@@ -1,0 +1,20 @@
+{
+  "model": {
+    "cases": [
+      {
+        "when": "winter_demo",
+        "model": {
+          "model": "winter:item/snowball",
+          "type": "minecraft:model"
+        }
+      }
+    ],
+    "index": 0,
+    "fallback": {
+      "model": "minecraft:item/snowball",
+      "type": "minecraft:model"
+    },
+    "property": "minecraft:custom_model_data",
+    "type": "minecraft:select"
+  }
+}

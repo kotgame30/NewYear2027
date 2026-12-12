@@ -1,0 +1,6 @@
+{
+  "textures": {
+    "layer0": "winter:item/snowball"
+  },
+  "parent": "minecraft:item/generated"
+}

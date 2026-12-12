@@ -1,0 +1,14 @@
+name: NewYearGate
+version: '0.23.2-economy'
+main: ny.GatePlugin
+api-version: '1.21.11'
+commands:
+  ny:
+    description: Runs the New Year gift round
+    usage: /ny <setgate|setcache|setdelivery|start|reset|claim|submit|event|bunker|mafia|snowballs|join|play|score|vote>
+permissions:
+  newyeargate.control:
+    description: Allows setting up and running the gift round
+    default: op
+
+

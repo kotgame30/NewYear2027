@@ -1,0 +1,59 @@
+# NewYearGate 0.5.0. Карта загружается с именем NewYear2027.
+gate: {world: NewYear2027, x: 1680.5, y: 69.0, z: -1701.5, yaw: 0}
+cache: {world: NewYear2027, x: 1628.5, y: 66.0, z: -1607.5}
+delivery: {world: NewYear2027, x: 1690.5, y: 72.0, z: -1582.5}
+festival:
+  sounds: false
+  lobby: {world: NewYear2027, x: 1680.5, y: 70.0, z: -1726.5}
+  shop: {world: NewYear2027, x: 1723.5, y: 75.0, z: -1572.5}
+  raid: {world: NewYear2027, x: 1803.5, y: 87.0, z: -1463.5, radius: 43}
+  lucky:
+    berry-1: {world: NewYear2027, x: 1504.5, y: 76.0, z: -1673.5}
+    berry-2: {world: NewYear2027, x: 1556.5, y: 79.0, z: -1652.5}
+    berry-3: {world: NewYear2027, x: 1592.5, y: 79.0, z: -1678.5}
+    pine-1: {world: NewYear2027, x: 1850.5, y: 88.0, z: -1673.5}
+    pine-2: {world: NewYear2027, x: 1769.5, y: 79.0, z: -1671.5}
+    pine-3: {world: NewYear2027, x: 1812.5, y: 107.0, z: -1647.5}
+    fox-1: {world: NewYear2027, x: 1552.5, y: 72.0, z: -1603.5}
+    fox-2: {world: NewYear2027, x: 1566.5, y: 71.0, z: -1561.5}
+    fox-3: {world: NewYear2027, x: 1513.5, y: 92.0, z: -1595.5}
+    star-1: {world: NewYear2027, x: 1509.5, y: 75.0, z: -1478.5}
+    star-2: {world: NewYear2027, x: 1553.5, y: 88.0, z: -1491.5}
+    star-3: {world: NewYear2027, x: 1599.5, y: 105.0, z: -1465.5}
+    bell-1: {world: NewYear2027, x: 1858.5, y: 73.0, z: -1503.5}
+    bell-2: {world: NewYear2027, x: 1860.5, y: 95.0, z: -1434.5}
+    bell-3: {world: NewYear2027, x: 1820.5, y: 78.0, z: -1396.5}
+  # Ведущий назначает владельцев на готовых местах командой /ny event setbase <ник>.
+  bases: {}
+  pilot:
+    lucky: fox-1
+    merchant: {world: NewYear2027, x: 1692.5, y: 72.0, z: -1566.5}
+    landmark: "Ищи лаки-блок 3.1 по указателю «ЛИСЬЯ», под красно-белым навесом."
+  winterLobby:
+    npc: {world: NewYear2027, x: 1680.5, y: 70.0, z: -1726.5, yaw: 180}
+    return: {world: NewYear2027, x: 1678.5, y: 72.0, z: -1591.5, yaw: 0}
+    view: {world: NewYear2027, x: 1680.5, y: 69.0, z: -1709.5, yaw: 0}
+quest:
+  hint: {world: NewYear2027, x: 1684.5, y: 69.0, z: -1705.5}
+  riddle: "Крыша бела, стены зеленеют от мха. От большой ели иди по дороге к Лисьей слободе. У указателя «ЛИСЬЯ / ПЛОЩАДЬ» сверни на узкую тропу в сторону ворот. Под низким навесом тебя ждёт сундук."
+  deliveryHint: "Осколок у тебя. Нажми ПКМ по золотой стойке у большой ели, со стороны рынка."
+  signs:
+    plaza:
+      x: 1673
+      y: 72
+      z: -1586
+      expect: "← СДАЧА"
+      lines: ["ПЛОЩАДЬ", "Ёлка · рынок", "Сдача у ёлки", "Со стороны рынка"]
+    cache:
+      x: 1626
+      y: 66
+      z: -1608
+      expect: "/ny claim"
+      lines: ["ТАЙНИК", "Сундук · ПКМ"]
+    old-delivery:
+      x: 1648
+      y: 70
+      z: -1571
+      expect: "ПРИЁМ ОСКОЛКА"
+      lines: ["ЛЕСНАЯ ТРОПА", "Сдача у ёлки", "Со стороны рынка"]
+
