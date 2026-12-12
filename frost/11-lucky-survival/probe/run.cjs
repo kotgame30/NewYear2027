@@ -34,16 +34,21 @@ async function main(){
         lines.push(line);
         console.log(line);
     });
-    const find=async (regex,seconds=140)=>{
+    const find=async (regex,seconds=140,from=0)=>{
         const end=Date.now()+seconds*1000;
         do {
-            const line=lines.find(line=>regex.test(line));
+            const line=lines.slice(from).find(line=>regex.test(line));
             if(line)return line;
             if(server.exitCode!==null)throw new Error('Java exited '+server.exitCode);
             if(clients.some(client=>client.exitCode!==null))throw new Error('Local client exited before validation');
             await sleep(100);
         }while(Date.now()<end);
         throw new Error('Timed out: '+regex);
+    };
+    const send=(line,result)=>{
+        const from=lines.length;
+        server.stdin.write(line+'\n');
+        return find(result,15,from);
     };
     try {
         await find(/Done \(/);
@@ -80,6 +85,37 @@ async function main(){
                 const group=await find(/There are 3 of a max/);
                 assert(names.every(name=>group.includes(name)));
                 assert.deepEqual(JSON.parse(fs.readFileSync(path.join(cwd,'ops.json'),'utf8')),[]);
+                if(fs.existsSync(path.join(cwd,'WinterSurvival','lucky-sites.tsv'))){
+                    for(const name of names){
+                        server.stdin.write('execute as '+name+' if entity @s[gamemode=survival] run say LUCKY GUEST SURVIVAL '+name+'\n');
+                        await find(new RegExp('LUCKY GUEST SURVIVAL '+name));
+                        server.stdin.write('data get entity '+name+' Pos\n');
+                        const line=await find(new RegExp(name+' has the following entity data: \\[-?[0-9.]'));
+                        const pos=line.match(/\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]$/);
+                        assert(pos && Math.abs(+pos[1]-1680.5)<2 && Math.abs(+pos[3]+1570.5)<3,'shelter spawn');
+                    }
+                    await sleep(3500);
+                    const [attacker,victim]=names;
+                    const health=async()=>{
+                        const line=await send('data get entity '+victim+' Health',new RegExp(victim+' has the following entity data: [\\d.]+f'));
+                        return +line.match(/([\d.]+)f$/)[1];
+                    };
+                    const attack=()=>send('damage '+victim+' 4 minecraft:player_attack by '+attacker,/Applied .* damage|invulnerable/);
+                    const safe=await health();
+                    await attack();
+                    assert.equal(await health(),safe,'inside damage');
+                    for(const x of [1705,1706]){
+                        await send('setblock '+x+' 78 -1576 minecraft:stone',/Changed the block/);
+                    }
+                    await send('tp '+attacker+' 1705.5 79 -1575.5',new RegExp('Teleported '+attacker));
+                    await attack();
+                    assert.equal(await health(),safe,'outside to inside damage');
+                    await send('tp '+victim+' 1706.5 79 -1575.5',new RegExp('Teleported '+victim));
+                    const before=await health();
+                    await attack();
+                    assert((await health())<before,'normal outside damage');
+                    console.log('LUCKY PVP PASS native player-attributed damage blocked at shelter and allowed outside');
+                }
             }
             console.log('LUCKY CLIENT PASS '+names.length+' simultaneous native NeoForge guests and native item delivery');
         }else{
