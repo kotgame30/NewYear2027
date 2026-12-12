@@ -1,6 +1,0 @@
-{
-  "textures": {
-    "layer0": "winter:item/amethyst_shard"
-  },
-  "parent": "minecraft:item/generated"
-}
