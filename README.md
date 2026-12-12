@@ -6,8 +6,8 @@ Free Minecraft survival with the original Lucky Block mod. Current test stack: M
 
 - [Our current LuckyGroundwork mod JAR](frost/11-lucky-survival/LuckyGroundwork.jar), [SHA-256](frost/11-lucky-survival/SHA256SUMS.txt) and [source](frost/11-lucky-survival/groundwork).
 - [Test notes](frost/11-lucky-survival/RESULTS.md) and [design for mandatory group events](frost/11-lucky-survival/EVENT-DESIGN.md).
-- The current map test is unfinished. The existing map export script expects a verified site manifest; there is no finished WinterSurvival.zip here. The next target is about 1700 by 1700, rather than the prototype's 2400 by 2400. The shop, currency and group events are not represented as a finished release.
-- No third-party binaries, test profiles, player data, real server configuration, logs or world saves are included. Preview and testing scripts expect downloaded dependencies and a local development layout, as described in the development notes.
+- [WinterSurvival.zip](frost/11-lucky-survival/WinterSurvival.zip) is the playtest map. The 1700 × 1700 Overworld contains 288 original Lucky Blocks across eight districts. The shop, currency and group events are still pending.
+- The approved map export is the only world archive in this snapshot. It contains clean generated terrain and the site manifest. Install third-party mods separately. Test profiles, player data, server settings and logs are omitted.
 
 ## Работа вдвоём и через ChatGPT
 

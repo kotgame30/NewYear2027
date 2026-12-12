@@ -5,8 +5,10 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import mod.lucky.java.game.LuckyBlockEntityData;
+import mod.lucky.neoforge.ForgeLuckyRegistry;
 import mod.lucky.neoforge.game.LuckyBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -37,27 +39,35 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @Mod("luckygroundwork")
 public final class Groundwork {
-    private static final int CX=1680, CZ=-1576, BORDER=2400, PROTECTED=13, LUCK_BUFFER=48;
+    private static final int CX=1680, CZ=-1576, BORDER=1700, PROTECTED=13, LUCK_BUFFER=48;
+    private static final int DISTRICTS=8, PER_DISTRICT=36, MID=460, MIN_TOTAL=250;
+    private static final String HEADER="x\tfeet-y\tz\ttier\tbiome\tapproaches\tdistrict\twalkable";
     private static final long SEED=20270101L;
     private static final TicketType SURVEY_TICKET=new TicketType(TicketType.NO_TIMEOUT,false,TicketType.TicketUse.LOADING);
     private static final Set<Block> SURFACES=Set.of(Blocks.GRASS_BLOCK,Blocks.DIRT,Blocks.PODZOL,Blocks.SNOW_BLOCK,
-        Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.SAND,Blocks.GRAVEL,Blocks.COARSE_DIRT);
+        Blocks.STONE,Blocks.ANDESITE,Blocks.GRANITE,Blocks.DIORITE,Blocks.SAND,Blocks.GRAVEL,Blocks.COARSE_DIRT,
+        Blocks.ICE,Blocks.PACKED_ICE);
     private static final int[][] SIDES={{1,0},{-1,0},{0,1},{0,-1}};
-    private final List<Cell> grid=new ArrayList<>();
     private final List<String> rows=new ArrayList<>();
     private final Set<BlockPos> chosen=new HashSet<>();
     private final EnumMap<Tier,Integer> counts=new EnumMap<>(Tier.class);
     private final Map<String,Integer> biomes=new TreeMap<>();
     private boolean active, preparing;
-    private int index, completed;
-    private final List<Pending> pending=new ArrayList<>();
-    private final Map<ChunkPos,Integer> tickets=new HashMap<>();
+    private final List<District> districts=new ArrayList<>();
+    private int inspected, badSurface, badAccess, unavailable;
+    private static ServerLevel protectedLevel;
     private ServerLevel level;
     private Path manifest;
     private Block luckyBlock;
     private enum Tier { NORMAL, FAVORABLE, VOLATILE }
-    private record Cell(int x,int z,Tier tier) {}
-    private record Pending(Cell cell,int attempt,int x,int z,CompletableFuture<ChunkResult<ChunkAccess>> chunk) {}
+    private record Pending(ChunkPos pos,CompletableFuture<ChunkResult<ChunkAccess>> chunk) {}
+    private static final class District {
+        final int id;
+        final Deque<ChunkPos> candidates=new ArrayDeque<>();
+        int placed;
+        Pending pending;
+        District(int id){this.id=id;}
+    }
 
     public Groundwork(){
         NeoForge.EVENT_BUS.addListener(this::start);
@@ -75,104 +85,164 @@ public final class Groundwork {
         manifest=event.getServer().getWorldPath(LevelResource.ROOT).resolve("lucky-sites.tsv");
         if(level.getSeed()!=SEED){System.out.println("LUCKY MAP WRONG SEED");return;}
         luckyBlock=BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse("lucky:lucky_block"));
-        if(Files.isRegularFile(manifest)){active=true;return;}
-        if(!Boolean.getBoolean("luckysurvival.prepare"))return;
-        var rng=new Random(SEED);
-        for(int z=-8;z<=8;z++)for(int x=-8;x<=8;x++) {
-            if(x==0 && z==0)continue;
-            int ring=Math.max(Math.abs(x),Math.abs(z)), mix=Math.floorMod(x*11+z*13,17);
-            Tier tier=ring<3?Tier.NORMAL:mix%5==1?Tier.FAVORABLE:mix%5==2?Tier.VOLATILE:Tier.NORMAL;
-            grid.add(new Cell(CX+x*138+rng.nextInt(31)-15,CZ+z*138+rng.nextInt(31)-15,tier));
+        if(Files.isRegularFile(manifest)){
+            try(var lines=Files.lines(manifest)){
+                if(lines.findFirst().orElse("").equals(HEADER) && level.getWorldBorder().getSize()==BORDER){
+                    protectedLevel=level;
+                    active=true;
+                    System.out.println("LUCKY SHELTER ACTIVE radius="+PROTECTED);
+                }else System.out.println("LUCKY MAP MANIFEST OR BORDER MISMATCH");
+            }catch(IOException failure){throw new IllegalStateException("Could not read the map manifest",failure);}
+            return;
         }
-        for(int d:new int[]{58,82,108})for(var side:SIDES)
-            grid.add(new Cell(CX+d*side[0],CZ+d*side[1],Tier.NORMAL));
-        rows.add("x\tfeet-y\tz\ttier\tbiome\tapproaches");
+        if(!Boolean.getBoolean("luckysurvival.prepare"))return;
+        plan();
+        rows.add(HEADER);
         pavilion(event.getServer());
         preparing=true;
     }
 
+    private void plan(){
+        var rng=new Random(SEED);
+        for(int i=0;i<DISTRICTS;i++)districts.add(new District(i));
+        var cells=new ArrayList<ChunkPos>();
+        for(int z=(CZ-BORDER/2+24)>>4;z<=(CZ+BORDER/2-24)>>4;z+=3)
+            for(int x=(CX-BORDER/2+24)>>4;x<=(CX+BORDER/2-24)>>4;x+=3){
+                var cell=new ChunkPos(x,z);
+                int cx=cell.getMiddleBlockX(),cz=cell.getMiddleBlockZ();
+                if(!inSquare(new BlockPos(cx,0,cz),LUCK_BUFFER+12)
+                    && Math.abs(Math.abs(cx-CX)-MID)>10 && Math.abs(Math.abs(cz-CZ)-MID)>10
+                    && Math.abs(cx-CX)>9 && Math.abs(cz-CZ)>9)cells.add(cell);
+            }
+        Collections.shuffle(cells,rng);
+        // Survey the nearest navigable terrain first so the first walks start at the shelter.
+        cells.sort(Comparator.comparingInt(cell->ring(cell.getMiddleBlockX(),cell.getMiddleBlockZ())<190?0:1));
+        for(ChunkPos cell:cells)districts.get(district(cell.getMiddleBlockX(),cell.getMiddleBlockZ())).candidates.add(cell);
+    }
+
+    private static int ring(int x,int z){return Math.max(Math.abs(x-CX),Math.abs(z-CZ));}
+    private static int district(int x,int z){
+        return (ring(x,z)>=MID?4:0)+(z<CZ?0:2)+(x<CX?0:1);
+    }
+
     private void tick(ServerTickEvent.Post event){
         if(!preparing)return;
-        if(completed==grid.size()){
+        if(districts.stream().allMatch(d->d.placed>=PER_DISTRICT || d.pending==null && d.candidates.isEmpty())){
             preparing=false;
-            if(chosen.size()<250){System.out.println("LUCKY MAP INCOMPLETE "+chosen.size());return;}
+            var totals=districts.stream().map(d->d.placed).toList();
+            if(chosen.size()<MIN_TOTAL || districtMinimum()<18){
+                System.out.printf("LUCKY MAP INCOMPLETE %s districts=%s inspected=%s surface=%s access=%s unavailable=%s%n",
+                    chosen.size(),totals,inspected,badSurface,badAccess,unavailable);
+                return;
+            }
             try{
+                rows.subList(1,rows.size()).sort(Comparator.naturalOrder());
                 event.getServer().saveEverything(false,true,true);
                 var scratch=Files.createTempFile(manifest.getParent(),"lucky-sites-",".tmp");
                 Files.write(scratch,rows);
                 Files.move(scratch,manifest,StandardCopyOption.ATOMIC_MOVE);
             } catch(IOException e){throw new IllegalStateException("Could not save generated map",e);}
+            protectedLevel=level;
             active=true;
-            System.out.printf("LUCKY MAP READY %s / %s tiers=%s biomes=%s%n",chosen.size(),grid.size(),counts,biomes);
+            System.out.printf("LUCKY MAP READY %s districts=%s tiers=%s biomes=%s inspected=%s surface=%s access=%s unavailable=%s%n",
+                chosen.size(),totals,counts,biomes,inspected,badSurface,badAccess,unavailable);
             return;
         }
-        while(index<grid.size() && pending.size()<8)pending.add(schedule(grid.get(index++),0));
-        for(int i=pending.size()-1;i>=0;i--){
-            Pending work=pending.get(i);
+        for(District area:districts){
+            if(area.placed>=PER_DISTRICT)continue;
+            if(area.pending==null && !area.candidates.isEmpty())area.pending=schedule(area.candidates.removeFirst());
+            Pending work=area.pending;
+            if(work==null)continue;
             if(!work.chunk.isDone())continue;
             var ready=work.chunk.join().orElse(null);
             LevelChunk chunk=ready instanceof LevelChunk full?full:ready instanceof ImposterProtoChunk proxy?proxy.getWrapped():null;
-            boolean placed=chunk!=null && placeSite(work.cell,work.x,work.z,chunk);
-            release(new ChunkPos(work.x,work.z));
-            if(placed || work.attempt==4){
-                pending.remove(i);
-                completed++;
-                if(completed%40==0)System.out.println("LUCKY SURVEY "+completed+" / "+grid.size()+" accepted="+chosen.size());
-            }else pending.set(i,schedule(work.cell,work.attempt+1));
+            if(chunk==null)unavailable++;
+            else if(placeSite(area.id,work.pos,chunk))area.placed++;
+            level.getChunkSource().removeTicketWithRadius(SURVEY_TICKET,work.pos,0);
+            area.pending=null;
+            if(++inspected%60==0)System.out.println("LUCKY SURVEY inspected="+inspected+" accepted="+chosen.size());
         }
     }
 
-    private Pending schedule(Cell cell,int attempt){
-        int[][] offsets={{0,0},{1,0},{-1,0},{0,1},{0,-1}};
-        int x=(cell.x>>4)+offsets[attempt][0],z=(cell.z>>4)+offsets[attempt][1];
+    private int districtMinimum(){return districts.stream().mapToInt(d->d.placed).min().orElse(0);}
+
+    private Pending schedule(ChunkPos pos){
         var source=level.getChunkSource();
-        var pos=new ChunkPos(x,z);
-        if(tickets.merge(pos,1,Integer::sum)==1)source.addTicketWithRadius(SURVEY_TICKET,pos,0);
+        source.addTicketWithRadius(SURVEY_TICKET,pos,0);
         // On the server thread this API waits for generation despite its return type.
-        var chunk=CompletableFuture.supplyAsync(()->source.getChunkFuture(x,z,ChunkStatus.FULL,true)).thenCompose(value->value);
-        return new Pending(cell,attempt,x,z,chunk);
+        var chunk=CompletableFuture.supplyAsync(()->source.getChunkFuture(pos.x,pos.z,ChunkStatus.FULL,true)).thenCompose(value->value);
+        return new Pending(pos,chunk);
     }
 
-    private void release(ChunkPos pos){
-        if(tickets.merge(pos,-1,Integer::sum)==0){
-            level.getChunkSource().removeTicketWithRadius(SURVEY_TICKET,pos,0);
-            tickets.remove(pos);
-        }
+    private static Tier tier(int x,int z){
+        if(ring(x,z)<230)return Tier.NORMAL;
+        int mix=Math.floorMod((x>>4)*11+(z>>4)*13,17);
+        return mix%5==1?Tier.FAVORABLE:mix%5==2?Tier.VOLATILE:Tier.NORMAL;
     }
 
-    private boolean placeSite(Cell cell,int chunkX,int chunkZ,LevelChunk chunk){
-        int baseX=chunkX<<4,baseZ=chunkZ<<4;
-        if(Math.abs(baseX-CX)>BORDER/2-20 || Math.abs(baseZ-CZ)>BORDER/2-20)return false;
+    private boolean placeSite(int area,ChunkPos cell,LevelChunk chunk){
+        int baseX=cell.getMinBlockX(), baseZ=cell.getMinBlockZ();
+        BlockPos[][] floors=new BlockPos[16][16];
+        for(int z=0;z<16;z++)for(int x=0;x<16;x++)floors[x][z]=surface(chunk,baseX+x,baseZ+z);
+        boolean foundSurface=false;
         for(int n=0;n<100;n++){
-                    int x=baseX+3+(n*17+2)%10,z=baseZ+3+(n*17+n/10)%10;
-                    if(inSquare(new BlockPos(x,0,z),LUCK_BUFFER))continue;
-                    BlockPos pos=surface(chunk,x,z);
-                    if(pos==null || chosen.stream().anyMatch(old->old.distSqr(pos)<14*14))continue;
-                    int approaches=0;
-                    for(int[] side:SIDES){
-                        BlockPos near=surface(chunk,x+side[0],z+side[1]),far=surface(chunk,x+side[0]*2,z+side[1]*2);
-                        if(near!=null && far!=null && Math.abs(near.getY()-pos.getY())<=1 && Math.abs(far.getY()-near.getY())<=1)approaches++;
-                    }
-                    if(approaches<2)continue;
-                    chunk.setBlockState(pos,luckyBlock.defaultBlockState(),Block.UPDATE_KNOWN_SHAPE);
-                    int luck=switch(cell.tier){case NORMAL->0;case FAVORABLE->24;case VOLATILE->-18;};
-                    var entity=(LuckyBlockEntity)chunk.getBlockEntity(pos);
-                    entity.setData(new LuckyBlockEntityData(List.of(),luck));
-                    entity.setChanged();
-                    if(cell.tier!=Tier.NORMAL){
-                        Block trim=cell.tier==Tier.FAVORABLE?Blocks.CYAN_WOOL:Blocks.ORANGE_WOOL;
-                        chunk.setBlockState(pos.below(),trim.defaultBlockState(),Block.UPDATE_KNOWN_SHAPE);
-                    }
-                    chosen.add(pos);
-                    counts.merge(cell.tier,1,Integer::sum);
-                    chunk.markUnsaved();
-                    String biome=chunk.getNoiseBiome(x>>2,pos.getY()>>2,z>>2).unwrapKey()
-                        .map(key->key.location().getPath()).orElse("unknown");
-                    biomes.merge(biome,1,Integer::sum);
-                    rows.add(x+"\t"+pos.getY()+"\t"+z+"\t"+cell.tier+"\t"+biome+"\t"+approaches);
-                    return true;
+            int x=3+(n*17+2)%10,z=3+(n*17+n/10)%10;
+            BlockPos pos=floors[x][z];
+            if(pos==null || inSquare(pos,LUCK_BUFFER)|| district(pos.getX(),pos.getZ())!=area)continue;
+            foundSurface=true;
+            int approaches=0;
+            for(int[] side:SIDES){
+                int dx=side[0],dz=side[1];
+                if(step(chunk,pos,floors[x+dx][z+dz]) && step(chunk,floors[x+dx][z+dz],floors[x+2*dx][z+2*dz]))approaches++;
+            }
+            if(approaches<2)continue;
+            int access=connected(chunk,floors,x,z);
+            if(access<36)continue;
+            Tier tier=tier(pos.getX(),pos.getZ());
+            chunk.setBlockState(pos,luckyBlock.defaultBlockState(),Block.UPDATE_KNOWN_SHAPE);
+            int luck=switch(tier){case NORMAL->0;case FAVORABLE->24;case VOLATILE->-18;};
+            var entity=(LuckyBlockEntity)chunk.getBlockEntity(pos);
+            entity.setComponents(DataComponentMap.builder().addAll(entity.components())
+                .set(ForgeLuckyRegistry.INSTANCE.getLuckComponent().get(),luck).build());
+            entity.setData(new LuckyBlockEntityData(List.of(),luck));
+            entity.setChanged();
+            if(tier!=Tier.NORMAL){
+                Block trim=tier==Tier.FAVORABLE?Blocks.CYAN_WOOL:Blocks.ORANGE_WOOL;
+                chunk.setBlockState(pos.below(),trim.defaultBlockState(),Block.UPDATE_KNOWN_SHAPE);
+            }
+            if(!chosen.add(pos))throw new IllegalStateException("Duplicate site");
+            counts.merge(tier,1,Integer::sum);
+            chunk.markUnsaved();
+            String biome=chunk.getNoiseBiome(pos.getX()>>2,pos.getY()>>2,pos.getZ()>>2).unwrapKey()
+                .map(key->key.location().getPath()).orElse("unknown");
+            biomes.merge(biome,1,Integer::sum);
+            rows.add(pos.getX()+"\t"+pos.getY()+"\t"+pos.getZ()+"\t"+tier+"\t"+biome+"\t"+approaches+"\t"+area+"\t"+access);
+            return true;
         }
+        if(foundSurface)badAccess++;else badSurface++;
         return false;
+    }
+
+    private static int connected(LevelChunk chunk,BlockPos[][] floors,int x,int z){
+        var todo=new ArrayDeque<Integer>();
+        var visited=new BitSet(256);
+        todo.add(x+16*z);visited.set(x+16*z);
+        while(!todo.isEmpty()){
+            int current=todo.removeFirst(),cx=current%16,cz=current/16;
+            for(int[] side:SIDES){
+                int nx=cx+side[0],nz=cz+side[1],index=nx+16*nz;
+                if(nx<0 || nx>15 || nz<0 || nz>15 || visited.get(index)
+                    || !step(chunk,floors[cx][cz],floors[nx][nz]))continue;
+                todo.add(index);visited.set(index);
+            }
+        }
+        return visited.cardinality();
+    }
+
+    private static boolean step(LevelChunk chunk,BlockPos a,BlockPos b){
+        if(a==null || b==null || Math.abs(a.getY()-b.getY())>1)return false;
+        if(a.getY()==b.getY())return true;
+        return chunk.getBlockState((a.getY()<b.getY()?a:b).above(2)).isAir();
     }
 
     private BlockPos surface(LevelChunk chunk,int x,int z){
@@ -224,7 +294,10 @@ public final class Groundwork {
         return Math.abs(p.getX()-CX)<=radius && Math.abs(p.getZ()-CZ)<=radius;
     }
     private boolean shelter(net.minecraft.world.level.LevelAccessor world,BlockPos pos){
-        return active && world==level && inSquare(pos,PROTECTED);
+        return world instanceof Level l && protects(l,pos);
+    }
+    public static boolean protects(Level world,BlockPos pos){
+        return world==protectedLevel && inSquare(pos,PROTECTED);
     }
     private boolean buffer(net.minecraft.world.level.LevelAccessor world,BlockPos pos){
         return active && world==level && inSquare(pos,LUCK_BUFFER);
@@ -248,6 +321,6 @@ public final class Groundwork {
     }
     private void join(PlayerEvent.PlayerLoggedInEvent e){
         if(active && e.getEntity() instanceof ServerPlayer p)
-            p.sendSystemMessage(Component.literal("Выживание открыто. Жёлтый блок «?» может помочь или устроить ловушку. Вне укрытия действует PvP."));
+            p.sendSystemMessage(Component.literal("Ломай жёлтые блоки «?». Каменные дорожки отмечают край укрытия. За ними свободная стройка и PvP."));
     }
 }

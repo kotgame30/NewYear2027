@@ -1,6 +1,8 @@
 *.jar
 !frost/11-lucky-survival/LuckyGroundwork.jar
 *.zip
+# Owner-approved clean map export only.
+!frost/11-lucky-survival/WinterSurvival.zip
 *.log
 runs/
 vendor-local/
