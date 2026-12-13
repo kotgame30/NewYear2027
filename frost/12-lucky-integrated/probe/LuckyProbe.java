@@ -68,6 +68,16 @@ public final class LuckyProbe {
         var rows=Files.readAllLines(server.getWorldPath(LevelResource.ROOT).resolve("lucky-sites.tsv"));
         var nativeBlock=BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse("lucky:lucky_block"));
         BlockPos floor=level.getSharedSpawnPos().below();
+        if (!floor.equals(new BlockPos(1680,65,-1571))
+                || level.getGameRules().getInt(net.minecraft.world.level.GameRules.RULE_SPAWN_RADIUS)!=0
+                || level.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_LOCATOR_BAR))
+            throw new IllegalStateException("Expected a shared shelter spawn without player tracking");
+        for (int x=-3;x<=3;x++) for (int z=-2;z<=2;z++) {
+            var support=floor.offset(x,0,z);
+            if (!level.getBlockState(support).isSolid() || !level.isEmptyBlock(support.above())
+                    || !level.isEmptyBlock(support.above(2))) throw new IllegalStateException("Unsafe spawn "+support);
+        }
+        System.out.println("FROST SPAWN PASS shared 7x5 deck, radius zero and locator bar off");
         if(!level.getBlockState(floor).isSolid())throw new IllegalStateException("Spawn footing");
         player.setPos(floor.getX()+.5,floor.getY()+1,floor.getZ()+.5);
         if(player.gameMode.destroyBlock(floor))throw new IllegalStateException("Shelter break accepted");

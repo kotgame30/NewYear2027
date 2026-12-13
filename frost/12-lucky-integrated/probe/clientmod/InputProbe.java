@@ -71,6 +71,9 @@ public final class InputProbe {
                     if(args.length>2) client.gameMode.handleInventoryMouseClick(s.getMenu().containerId,slot,0,ClickType.PICKUP,client.player);
                 }
                 case "close" -> client.player.closeContainer();
+                case "join-race" -> client.player.connection.sendCommand("race join");
+                case "leave-race" -> client.player.connection.sendCommand("race leave");
+                case "ready" -> client.player.connection.sendCommand("frost ready");
                 case "run" -> sprint=360;
                 case "respawn" -> {client.player.respawn();client.setScreen(null);}
                 default -> throw new IllegalArgumentException(args[0]);
