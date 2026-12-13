@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,7 +46,9 @@ public final class Integrated {
     Settings settings;
     final Arena arena = new Arena(this);
     final Recovery recovery = new Recovery(this);
+    final MapWarmup warmup = new MapWarmup(this);
     private boolean failed;
+    private BlockPos pendingShop;
 
     Integrated() {
         var bus = NeoForge.EVENT_BUS;
@@ -53,12 +56,15 @@ public final class Integrated {
         bus.addListener(this::stop);
         bus.addListener(this::tick);
         bus.addListener(this::join);
+        bus.addListener(this::dimensionChanged);
+        bus.addListener(this::respawned);
         bus.addListener(this::leave);
         bus.addListener(this::interact);
         bus.addListener(this::interactSpecific);
         bus.addListener(EventPriority.LOWEST,this::broken);
         bus.addListener(EventPriority.LOWEST,this::placed);
         bus.addListener(arena::commands);
+        bus.addListener(warmup::commands);
         bus.addListener(arena::damage);
         bus.addListener(arena::place);
         bus.addListener(arena::breakBlock);
@@ -93,8 +99,13 @@ public final class Integrated {
             boolean freshWorld=Files.notExists(root.resolve("lucky-integrated.nbt"));
             store = new SurvivalStore(server);
             current = this;
-            spawnTrader();
+            prepareShop();
             arena.start(freshWorld);
+            // Vanilla mirrors the offset overworld border into the End and the lobby.
+            // Keep its diameter but include the End arrival platform, lodge and ice track.
+            arena.level().getWorldBorder().setCenter(0,0);
+            var end=server.getLevel(Level.END);
+            if (end!=null) end.getWorldBorder().setCenter(0,0);
             System.out.println("LUCKY INTEGRATED READY sites="+sites.size()+" offers="+settings.offers().size());
         } catch (Exception failure) {
             // Refuse to load players into a possibly staged arena when its journal cannot be read.
@@ -104,13 +115,21 @@ public final class Integrated {
         }
     }
 
-    private void spawnTrader() {
+    private void prepareShop() {
         var level = server.overworld();
         var spawn = level.getSharedSpawnPos();
         var pos = new BlockPos(1682,spawn.getY(),-1577);
         level.getChunkAt(pos);
         if (!Groundwork.protects(level,pos) || !level.getBlockState(pos).isAir() || !level.getBlockState(pos.above()).isAir()
                 || !level.getBlockState(pos.below()).isSolidRender()) throw new IllegalStateException("Shop position obstructed");
+        pendingShop=pos;
+    }
+
+    private void spawnTrader(BlockPos pos) {
+        var level=server.overworld();
+        // Loading the terrain does not guarantee that the saved vendor has joined the level yet.
+        if (!level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(pos))) return;
+        pendingShop=null;
         for (var entity : level.getEntitiesOfClass(Villager.class,new net.minecraft.world.phys.AABB(pos).inflate(8),
                 v -> v.getTags().contains(VENDOR))) {
             entity.snapTo(pos.getX()+.5,pos.getY(),pos.getZ()+.5,0,0);
@@ -346,7 +365,12 @@ public final class Integrated {
     }
 
     private void tick(ServerTickEvent.Post event) {
+        warmup.tick();
         if (!ready()) return;
+        if (pendingShop!=null && !arena.active()) {
+            try { spawnTrader(pendingShop); }
+            catch (RuntimeException failure) { fail(failure); return; }
+        }
         rolls();
         if (!ready()) return;
         arena.tick();
@@ -354,8 +378,26 @@ public final class Integrated {
             for (var p : server.getPlayerList().getPlayers()) if (survival(p) && p.isAlive() && !arena.pending(p)) deliver(p);
     }
 
+    private void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
+        syncBorder(event.getEntity());
+    }
+
+    private void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        syncBorder(event.getEntity());
+    }
+
+    private void syncBorder(Player player) {
+        // PlayerList.sendLevelInfo always initializes clients with the overworld border.
+        // Leave the Nether alone: both client and server already scale its center by 8.
+        if (ready() && player instanceof ServerPlayer p &&
+                (p.level()==arena.level() || p.level().dimension()==Level.END))
+            p.connection.send(new ClientboundInitializeBorderPacket(p.level().getWorldBorder()));
+    }
+
     private void join(PlayerEvent.PlayerLoggedInEvent event) {
+        warmup.cancel("joined");
         if (ready() && event.getEntity() instanceof ServerPlayer p && arena.join(p)) {
+            syncBorder(p);
             p.sendSystemMessage(Component.literal("FROST WAR • Укрытие под красным навесом защищено. "+
                 "За каменной дорожкой свободная стройка и PvP. Ломай жёлтые блоки «?», меняй монеты у торговца. "+
                 "Состояние игры — /frost."));
@@ -368,6 +410,7 @@ public final class Integrated {
     }
 
     private void stop(ServerStoppingEvent event) {
+        warmup.cancel("shutdown");
         if (ready()) arena.shutdown();
         if (current==this) current=null;
     }
