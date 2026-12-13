@@ -100,6 +100,9 @@ const give=(name,item)=>command('give '+name+' '+item,new RegExp('Gave .*'+name)
 const set=(coordinates,block)=>command('setblock '+coordinates+' '+block,/Changed the block|Could not set the block/);
 
 async function main(){
+    if(['exploration','cold','warm'].includes(focus)){
+        return require('./exploration.cjs')({root,port,names,focus,start,stop,command,find,lines,pos,health,data,tp,spread});
+    }
     await start();
     await Promise.all(names.map(name=>launch(name)));
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'ops.json'),'utf8')),[]);
@@ -164,9 +167,12 @@ async function spread(){
         await command('tick query',/percentiles|tick time|P50/i);
     }
     await sample('shelter');
+    const began=performance.now();
     for (const [index,[x,y,z]] of chosen.entries()) {
         await tp(names[index],[x+.5,y+1,z+.5].join(' '));
     }
+    await command('list',new RegExp('There are '+names.length+' of a max'));
+    console.log('FROST SPREAD commands-ms='+Math.round(performance.now()-began));
     await sample('spread');
     for (const [index,[x,,z]] of chosen.entries()) {
         const location=JSON.parse((await pos(names[index])).replaceAll('d',''));
