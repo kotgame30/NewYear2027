@@ -1,0 +1,14 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="Local project test code"
+[[mods]]
+modId="luckysurvivalprobe"
+version="0.1.0"
+displayName="Lucky Survival Local Probe"
+description="Disposable loopback validation only"
+[[dependencies.luckysurvivalprobe]]
+modId="lucky"
+type="required"
+versionRange="[1.21.6-13.0,)"
+ordering="AFTER"
+side="SERVER"

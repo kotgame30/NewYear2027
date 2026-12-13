@@ -16,3 +16,4 @@ WinterSurvival/
 servers.dat*
 client.args
 .env*
+!frost/12-lucky-integrated/LuckyGroundwork.jar

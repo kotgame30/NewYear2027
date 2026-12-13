@@ -1,16 +1,11 @@
-# NewYear2027: Lucky Survival
+# NewYear2027 — Lucky Survival
 
-Current development snapshot, not a finished server pack. The old round-based implementation remains in Git history.
+Свободное выживание с оригинальным модом Lucky Block. В версии 0.3.0 добавлены редкие монеты, центральный торговец, общий ледовый забег и ограниченное восстановление после гибели. Карта 1700 × 1700 содержит 288 оригинальных Lucky Blocks в восьми районах.
 
-Free Minecraft survival with the original Lucky Block mod. Current test stack: Minecraft Java 1.21.8, Java 21, NeoForge 21.8.57 and Kotlin for Forge 5.12.0. Install the original dependencies separately from the official links in the [development notes](frost/11-lucky-survival/README.md).
+1. Скачай и распакуй `LuckySurvival-0.3.0-local.zip` из [предварительного релиза v0.3.0](https://github.com/kotgame30/NewYear2027/releases/tag/v0.3.0).
+2. Подготовь Java 21, Minecraft Java 1.21.8, NeoForge 21.8.57, оригинальный Lucky Block и Kotlin for Forge 5.12.0. Ссылки на зависимости и команда запуска есть в [инструкции](frost/12-lucky-integrated/README.md).
+3. Запусти отдельную копию для проверки на loopback. Ручной сценарий приёмки приведён в той же инструкции.
 
-- [Our current LuckyGroundwork mod JAR](frost/11-lucky-survival/LuckyGroundwork.jar), [SHA-256](frost/11-lucky-survival/SHA256SUMS.txt) and [source](frost/11-lucky-survival/groundwork).
-- [Test notes](frost/11-lucky-survival/RESULTS.md) and [design for mandatory group events](frost/11-lucky-survival/EVENT-DESIGN.md).
-- [WinterSurvival.zip](frost/11-lucky-survival/WinterSurvival.zip) is the playtest map. The 1700 × 1700 Overworld contains 288 original Lucky Blocks across eight districts. The shop, currency and group events are still pending.
-- The approved map export is the only world archive in this snapshot. It contains clean generated terrain and the site manifest. Install third-party mods separately. Test profiles, player data, server settings and logs are omitted.
-
-## Работа вдвоём и через ChatGPT
-
-- [AGENTS.md](AGENTS.md) — с чего начать, как делить задачи и что нельзя менять без команды.
-- [STATUS.md](STATUS.md) — что подтверждено и какой следующий шаг.
-- [CHANGELOG.md](CHANGELOG.md) — история проекта. Обновляйте её в каждом PR, а после push пишите в своём чате: что изменилось, что проверили и что осталось.
+- [Исходники 0.3.0](frost/12-lucky-integrated/groundwork) · [JAR](frost/12-lucky-integrated/LuckyGroundwork.jar) · [SHA-256](frost/12-lucky-integrated/SHA256SUMS.txt) · [SHA-256 комплекта](frost/12-lucky-integrated/BUNDLE-SHA256.txt) · [Отчёт о проверках](frost/12-lucky-integrated/ACCEPTANCE.md)
+- [Предварительный релиз карты v0.2.0](https://github.com/kotgame30/NewYear2027/releases/tag/v0.2.0) · [Проверки карты](frost/11-lucky-survival/RESULTS.md)
+- [AGENTS.md](AGENTS.md) — правила работы · [STATUS.md](STATUS.md) — текущий статус · [CHANGELOG.md](CHANGELOG.md) — история проекта
