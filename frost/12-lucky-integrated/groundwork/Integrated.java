@@ -47,6 +47,7 @@ public final class Integrated {
     final Arena arena = new Arena(this);
     final Recovery recovery = new Recovery(this);
     final MapWarmup warmup = new MapWarmup(this);
+    final WinterEvents winter = new WinterEvents(this);
     private boolean failed;
     private BlockPos pendingShop;
 
@@ -65,6 +66,7 @@ public final class Integrated {
         bus.addListener(EventPriority.LOWEST,this::placed);
         bus.addListener(arena::commands);
         bus.addListener(warmup::commands);
+        bus.addListener(winter::commands);
         bus.addListener(arena::damage);
         bus.addListener(arena::place);
         bus.addListener(arena::breakBlock);
@@ -91,6 +93,7 @@ public final class Integrated {
                 var pos = new BlockPos(Integer.parseInt(fields[0]),Integer.parseInt(fields[1]),Integer.parseInt(fields[2]));
                 if (!server.overworld().getWorldBorder().isWithinBounds(pos) || sites.put(pos,Long.toString(pos.asLong())) != null)
                     throw new IOException("Invalid mapped site");
+                if (Integer.parseInt(fields[5])>=3) winter.addSite(pos);
             }
             if (sites.size() != 288) throw new IOException("Expected all 288 mapped sites");
             settings = Settings.load(root.resolve("lucky-integrated.properties"));
@@ -101,6 +104,7 @@ public final class Integrated {
             current = this;
             prepareShop();
             arena.start(freshWorld);
+            winter.load();
             // Vanilla mirrors the offset overworld border into the End and the lobby.
             // Keep its diameter but include the End arrival platform, lodge and ice track.
             arena.level().getWorldBorder().setCenter(0,0);
@@ -189,8 +193,10 @@ public final class Integrated {
             SurvivalStore.child(next,"used").putBoolean(site,true);
             boolean won = server.overworld().random.nextInt(1000)<settings.coinOdds();
             if (won) grant(next,"site-"+site,hit.player(),1);
+            boolean bonus=winter.rush(next,pos,hit.player());
             try { store.commit(next); }
             catch (IOException failure) { fail(failure); return; }
+            if (bonus) winter.bonusMessage(hit.player());
         }
     }
 
@@ -374,6 +380,7 @@ public final class Integrated {
         rolls();
         if (!ready()) return;
         arena.tick();
+        if (ready()) winter.tick();
         if (!arena.active() && !store.view().getCompoundOrEmpty("grants").isEmpty() && server.getTickCount()%20==0)
             for (var p : server.getPlayerList().getPlayers()) if (survival(p) && p.isAlive() && !arena.pending(p)) deliver(p);
     }
@@ -402,16 +409,21 @@ public final class Integrated {
                 "За каменной дорожкой свободная стройка и PvP. Ломай жёлтые блоки «?», меняй монеты у торговца. "+
                 "Состояние игры — /frost."));
             recovery.tryKit(p);
+            winter.welcome(p);
         }
     }
 
     private void leave(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (ready() && event.getEntity() instanceof ServerPlayer p) arena.leave(p);
+        if (ready() && event.getEntity() instanceof ServerPlayer p) {
+            winter.leave(p);
+            arena.leave(p);
+        }
     }
 
     private void stop(ServerStoppingEvent event) {
         warmup.cancel("shutdown");
         if (ready()) arena.shutdown();
+        if (ready()) winter.save();
         if (current==this) current=null;
     }
 
