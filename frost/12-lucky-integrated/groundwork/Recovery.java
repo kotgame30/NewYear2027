@@ -16,6 +16,10 @@ final class Recovery {
 
     Recovery(Integrated mod) { this.mod=mod; }
 
+    private long survivalSeconds() {
+        return System.currentTimeMillis()/1000-mod.store.view().getLongOr("frozenSeconds",0);
+    }
+
     void death(LivingDeathEvent event) {
         if (!mod.ready() || mod.arena.active() || event.isCanceled()
                 || !(event.getEntity() instanceof ServerPlayer p) || !Integrated.survival(p)
@@ -23,7 +27,7 @@ final class Recovery {
                 || p.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)
                 || mod.settings.cooldown()==0) return;
         var old = mod.store.view().getCompoundOrEmpty("recovery").getCompoundOrEmpty(p.getStringUUID());
-        long seconds=System.currentTimeMillis()/1000;
+        long seconds=survivalSeconds();
         if (old.getLongOr("eligible",0)>seconds || old.contains("pending")) return;
         var next = mod.store.edit();
         var record = SurvivalStore.child(SurvivalStore.child(next,"recovery"),p.getStringUUID());
@@ -49,7 +53,7 @@ final class Recovery {
             boolean ok = mod.inventoryTransaction(p,() -> {
                 if (!Integrated.insert(p,new ItemStack(Items.BREAD,3)) || !Integrated.insert(p,new ItemStack(Items.STONE_AXE))) return false;
                 data.putString("lucky_kit",id);
-                data.putLong("lucky_shield",System.currentTimeMillis()/1000+mod.settings.shield());
+                data.putLong("lucky_shield",survivalSeconds()+mod.settings.shield());
                 return true;
             },() -> {
                 data.putString("lucky_kit",former);
@@ -69,7 +73,7 @@ final class Recovery {
     void damage(LivingIncomingDamageEvent event) {
         if (!mod.ready() || event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p)
                 || !(event.getSource().getEntity() instanceof ServerPlayer attacker) || attacker==p) return;
-        long seconds = System.currentTimeMillis()/1000;
+        long seconds = survivalSeconds();
         var data = attacker.getPersistentData();
         if (data.getLongOr("lucky_shield",0)>seconds) {
             long old = data.getLongOr("lucky_shield",0);

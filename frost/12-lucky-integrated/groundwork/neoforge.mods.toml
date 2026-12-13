@@ -3,9 +3,9 @@ loaderVersion="[1,)"
 license="Project code"
 [[mods]]
 modId="luckygroundwork"
-version="0.3.0"
+version="0.5.0"
 displayName="Lucky Survival Groundwork"
-description="Winter start and a small shared shelter"
+description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
 [[mixins]]
 config="luckygroundwork.mixins.json"
 [[dependencies.luckygroundwork]]

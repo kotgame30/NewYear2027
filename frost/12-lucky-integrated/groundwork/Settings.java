@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 
 record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int limit,int minimum,
-                int prize,int combatDelay,int cooldown,int shield) {
+                int prize,int combatDelay,int cooldown,int shield,boolean locatorBar,boolean startInLobby) {
     record Offer(int price,ItemStack item) {}
 
     static Settings load(Path file) throws IOException {
@@ -41,7 +41,16 @@ record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int lim
             number(properties,"event.interval-seconds",0,86400),number(properties,"event.warning-seconds",1,300),
             number(properties,"event.limit-seconds",10,600),number(properties,"event.minimum-players",2,12),
             number(properties,"event.coins",0,3),number(properties,"event.combat-delay-seconds",0,600),
-            number(properties,"recovery.cooldown-seconds",0,86400),number(properties,"recovery.shield-seconds",0,120));
+            number(properties,"recovery.cooldown-seconds",0,86400),number(properties,"recovery.shield-seconds",0,120),
+            flag(properties,"world.locator-bar"),flag(properties,"session.start-in-lobby"));
+    }
+
+    private static boolean flag(Properties properties,String key) {
+        return switch (properties.getProperty(key).trim()) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException("Expected true or false: "+key);
+        };
     }
 
     private static Offer offer(String text){

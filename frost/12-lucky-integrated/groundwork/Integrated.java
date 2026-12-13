@@ -21,6 +21,7 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.LevelResource;
@@ -87,10 +88,13 @@ public final class Integrated {
             }
             if (sites.size() != 288) throw new IOException("Expected all 288 mapped sites");
             settings = Settings.load(root.resolve("lucky-integrated.properties"));
+            var locator = server.overworld().getGameRules().getRule(GameRules.RULE_LOCATOR_BAR);
+            if (locator.get()!=settings.locatorBar()) locator.set(settings.locatorBar(),server);
+            boolean freshWorld=Files.notExists(root.resolve("lucky-integrated.nbt"));
             store = new SurvivalStore(server);
             current = this;
-            arena.start();
             spawnTrader();
+            arena.start(freshWorld);
             System.out.println("LUCKY INTEGRATED READY sites="+sites.size()+" offers="+settings.offers().size());
         } catch (Exception failure) {
             // Refuse to load players into a possibly staged arena when its journal cannot be read.
@@ -352,7 +356,9 @@ public final class Integrated {
 
     private void join(PlayerEvent.PlayerLoggedInEvent event) {
         if (ready() && event.getEntity() instanceof ServerPlayer p && arena.join(p)) {
-            p.sendSystemMessage(Component.literal("Ломай жёлтые блоки «?». Редкие монеты — торговцу под красным навесом. За каменной дорожкой свободная стройка и PvP."));
+            p.sendSystemMessage(Component.literal("FROST WAR • Укрытие под красным навесом защищено. "+
+                "За каменной дорожкой свободная стройка и PvP. Ломай жёлтые блоки «?», меняй монеты у торговца. "+
+                "Состояние игры — /frost."));
             recovery.tryKit(p);
         }
     }
