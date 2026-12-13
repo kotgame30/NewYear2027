@@ -13,8 +13,8 @@ const port=fs.readFileSync(props,'utf8').match(/^server-port=(\d+)\r?$/m)[1];
 const world=path.join(root,'WinterSurvival');
 const config=fs.readFileSync(path.join(__dirname,'../groundwork/lucky-integrated.properties'),'utf8')
     .replace('coin.per-thousand=65','coin.per-thousand=1000')
-    .replace('event.interval-seconds=2700','event.interval-seconds='+(focus==='automatic'?5:0))
-    .replace('event.warning-seconds=25','event.warning-seconds=2')
+    .replace(/^event\.interval-seconds=\d+/m,'event.interval-seconds='+(focus==='automatic'?5:0))
+    .replace(/^event\.warning-seconds=\d+/m,'event.warning-seconds=7')
     .replace('event.limit-seconds=120','event.limit-seconds='+(focus==='automatic'?10:65))
     .replace('event.combat-delay-seconds=45','event.combat-delay-seconds=0');
 fs.writeFileSync(path.join(world,'lucky-integrated.properties'),config);
@@ -86,6 +86,11 @@ function input(name,line){
     fs.writeFileSync(file+'.new',line);
     fs.renameSync(file+'.new',file);
 }
+async function guestInput(name,action){
+    const from=clientLines.length;
+    input(name,action);
+    await find(new RegExp('\\['+name+'\\] LUCKY CLIENT INPUT '+action+'$'),from,20,clientLines);
+}
 const tp=(name,where)=>command('tp '+name+' '+where,new RegExp('Teleported '+name));
 const data=(name,field)=>command('data get entity '+name+' '+field,new RegExp(name+' has the following entity data'));
 const inv=name=>data(name,'Inventory');
@@ -100,9 +105,20 @@ async function main(){
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'ops.json'),'utf8')),[]);
     await command('list',new RegExp('There are '+n+' of a max'));
     await sleep(2000);
+    for (const name of names) {
+        await command('execute as '+name+' at @s if dimension minecraft:overworld positioned 1680.5 66 -1570.5 '+
+            'if entity @s[gamemode=survival,distance=..4] run say SHARED START '+name,new RegExp('SHARED START '+name));
+    }
+    console.log('FROST SHARED START PASS '+n+' players at the winter shelter');
+    if(focus==='spread'){
+        await spread();
+        return;
+    }
     if(focus==='automatic'){
-        await find(new RegExp('LUCKY EVENT START runners='+n),0,100);
-        await find(/LUCKY EVENT RETURN winner=none/,0,30);
+        const from=lines.length;
+        await find(/LUCKY EVENT INVITE/,from,120);
+        await acceptRace();
+        await find(/LUCKY EVENT RETURN winner=none/,from,30);
         assert(!lines.some(line=>line.includes('LUCKY COIN GRANT')));
         console.log('LUCKY AUTOMATIC PASS scheduled event, timeout and no prize');
         return;
@@ -116,6 +132,8 @@ async function main(){
         await interruptions();
         return;
     }
+    await withdrawnConsent();
+    await sharedPause();
     if(n==='3'){
         await command('gamerule keepInventory true',/keepInventory.*true/);
         await economy();
@@ -127,6 +145,96 @@ async function main(){
         await interruptions();
     }
     console.log('LUCKY INTEGRATED PASS '+n+' simultaneous ordinary NeoForge guests');
+}
+
+async function spread(){
+    const sites=fs.readFileSync(path.join(world,'lucky-sites.tsv'),'utf8').trim().split(/\r?\n/).slice(1)
+        .map(row=>row.split('\t').map(Number));
+    const chosen=[];
+    for (const district of [4,5,7,6,0,3].slice(0,names.length)) {
+        const candidates=sites.filter(site=>site[6]===district && site[5]>=3);
+        const nearest=([x,,z])=>Math.min(Math.hypot(x-1680,z+1576),
+            ...chosen.map(([otherX,,otherZ])=>Math.hypot(otherX-x,otherZ-z)));
+        chosen.push(candidates.sort((a,b)=>nearest(b)-nearest(a))[0]);
+    }
+    async function sample(label){
+        await sleep(12000);
+        await command('list',new RegExp('There are '+names.length+' of a max'));
+        console.log('FROST TICK SAMPLE '+label);
+        await command('tick query',/percentiles|tick time|P50/i);
+    }
+    await sample('shelter');
+    for (const [index,[x,y,z]] of chosen.entries()) {
+        await tp(names[index],[x+.5,y+1,z+.5].join(' '));
+    }
+    await sample('spread');
+    for (const [index,[x,,z]] of chosen.entries()) {
+        const location=JSON.parse((await pos(names[index])).replaceAll('d',''));
+        assert(Math.hypot(location[0]-x,location[2]-z)<4,'guest left their district test point');
+        assert(await health(names[index])>0,'guest must survive the sample');
+    }
+    console.log('FROST SPREAD PASS '+names.length+' districts');
+}
+
+async function acceptRace(){
+    const from=lines.length;
+    await Promise.all(names.map(name=>guestInput(name,'join-race')));
+    await find(new RegExp('LUCKY EVENT START runners='+n),from,45);
+}
+
+async function startRace(){
+    await command('luckyevent start',/LUCKY EVENT INVITE/);
+    await acceptRace();
+}
+
+async function withdrawnConsent(){
+    const from=lines.length;
+    await command('luckyevent start',/LUCKY EVENT INVITE/);
+    await guestInput(c,'join-race');
+    await find(/LUCKY EVENT SIGNED count=1\b/,from);
+    await guestInput(c,'leave-race');
+    await find(/LUCKY EVENT SIGNED count=0\b/,from);
+    await Promise.all(names.filter(name=>name!==c).map(name=>guestInput(name,'join-race')));
+    await find(new RegExp('LUCKY EVENT SIGNED count='+(names.length-1)),from);
+    await find(/LUCKY EVENT SKIPPED/,from);
+    assert(!lines.slice(from).some(line=>line.includes('LUCKY EVENT START')));
+    for (const name of names)
+        await command('execute as '+name+' at @s if dimension minecraft:overworld run say STILL HOME '+name,new RegExp('STILL HOME '+name));
+    console.log('LUCKY CONSENT PASS withdrawal skips race for the whole group');
+}
+
+async function verifyLodge(name){
+    await command('execute as '+name+' at @s if dimension luckygroundwork:arena unless data entity @s Inventory[0] '+
+        'run say LODGE EMPTY '+name,new RegExp('LODGE EMPTY '+name));
+}
+
+async function sharedPause(){
+    await tp(c,'1674.5 66 -1579.5');
+    await give(c,'minecraft:amethyst_shard 4');
+    await set('1696 100 -1576','minecraft:stone');
+    const original=await pos(c);
+    const before=(await inv(c)).split('entity data: ').at(-1);
+    assert.match(before,/minecraft:amethyst_shard/);
+    await command('frost pause',/FROST PAUSE START/);
+    for (const name of names) await verifyLodge(name);
+    await command('execute in minecraft:overworld run setblock 1696 100 -1576 minecraft:obsidian',/Could not set the block/);
+    const leave=lines.length;
+    quit(c);
+    await find(new RegExp(c+' left the game'),leave);
+    await launch(c);
+    await verifyLodge(c);
+    const ready=lines.length;
+    await guestInput(a,'ready');
+    await find(/FROST READY count=1\b/,ready);
+    await command('frost resume',/FROST PAUSE END/);
+    for (const name of names) {
+        await command('execute as '+name+' at @s if dimension minecraft:overworld if entity @s[gamemode=survival] '+
+            'run say BACK HOME '+name,new RegExp('BACK HOME '+name));
+    }
+    assert.equal(await pos(c),original);
+    assert.equal((await inv(c)).split('entity data: ').at(-1),before);
+    await command('execute if block 1696 100 -1576 minecraft:stone run say PAUSE FROZEN',/PAUSE FROZEN/);
+    console.log('FROST PAUSE PASS isolated inventory, reconnect, one ready guest, group resume, position and item return');
 }
 
 async function economy(){
@@ -204,7 +312,7 @@ async function event(){
     await give(b,'minecraft:emerald 2');
     const aBefore=await inv(a),bBefore=await inv(b),healthBefore=await health(a);
     const begin=lines.length;
-    await command('luckyevent start',new RegExp('LUCKY EVENT START runners='+n),45);
+    await startRace();
     await command('execute as '+a+' at @s if dimension luckygroundwork:arena run say ARENA DIMENSION',/ARENA DIMENSION/);
     await command('execute in minecraft:overworld run setblock 1696 100 -1576 minecraft:obsidian',/Could not set the block/);
     const arenaInv=await command('execute as '+a+' unless data entity @s Inventory[0] run say ARENA EMPTY',/ARENA EMPTY/);
@@ -220,7 +328,7 @@ async function event(){
     await command('execute if block 1696 100 -1576 minecraft:stone run say WORLD FROZEN',/WORLD FROZEN/);
     assert.match(await inv(a),/lucky_coin/);
 
-    await command('luckyevent start',new RegExp('LUCKY EVENT START runners='+n),45);
+    await startRace();
     const leave=lines.length;
     quit(c);
     await find(new RegExp(c+' left the game'),leave);
@@ -234,7 +342,7 @@ async function event(){
     for (const name of names)
         await command('execute as '+name+' at @s if dimension minecraft:overworld run say RETURNED '+name,new RegExp('RETURNED '+name));
     const end=lines.length;
-    await command('luckyevent start',new RegExp('LUCKY EVENT START runners='+n),45);
+    await startRace();
     await command('luckyevent cancel',/LUCKY EVENT RETURN winner=none/);
     assert.equal(lines.slice(end).filter(l=>l.includes('LUCKY COIN GRANT')).length,0);
     console.log('LUCKY EVENT PASS '+n+' actual modded guests; prize; position, health and inventory return; cancellation and restart with offline participant');
@@ -299,14 +407,14 @@ async function interruptions(){
     const original=await pos(a);
     await give(a,'minecraft:copper_ingot 3');
     const initial=lines.length;
-    await command('luckyevent start',/LUCKY EVENT START runners=3/,45);
+    await startRace();
     await command('execute in luckygroundwork:arena run tp @a 1.5 101 17.5',/Teleported .* entities/);
     await sleep(400);
     await command('execute in luckygroundwork:arena run tp @a 1.5 101 31.5',/Teleported .* entities/);
     await find(/LUCKY EVENT RETURN winner=none/,initial);
     assert(!lines.slice(initial).some(l=>l.includes('LUCKY COIN GRANT')));
 
-    await command('luckyevent start',/LUCKY EVENT START runners=3/,45);
+    await startRace();
     const lost=lines.length;
     quit(c);
     await find(new RegExp(c+' left the game'),lost);
