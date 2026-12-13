@@ -1,0 +1,28 @@
+﻿FROST WAR • гостевой профиль для Windows
+Minecraft Java 1.21.8 · Java 21 x64 · NeoForge 21.8.57
+
+1. В официальном Minecraft Launcher войди в свою учётную запись, запусти Java Edition 1.21.8 до главного меню и закрой игру и лаунчер. Для установщика нужен Java 21 x64. Проверка в PowerShell — java -version.
+https://www.minecraft.net/download
+https://adoptium.net/temurin/releases/?version=21
+
+2. Скачай три файла в Загрузки с исходными именами. Список имён и SHA-256 есть в SHA256SUMS.txt.
+NeoForge 21.8.57
+https://maven.neoforged.net/releases/net/neoforged/neoforge/21.8.57/neoforge-21.8.57-installer.jar
+Lucky Block 13.0 для NeoForge (имя файла с 1.21.6 верное)
+https://www.curseforge.com/minecraft/mc-mods/lucky-block/files/7380115
+Kotlin for Forge 5.12.0 all
+https://www.curseforge.com/minecraft/mc-mods/kotlin-for-forge/files/8335665
+
+3. Распакуй гостевой ZIP. Открой PowerShell в распакованной папке и выполни
+powershell.exe -NoProfile -File .\Install.ps1
+Если загрузки находятся в другой папке, допиши -Downloads "D:\Downloads". Скрипт проверит три файла и создаст отдельную игровую папку с двумя модами. Скопируй путь из строки Game directory. Если папка уже существует, используй её для повторного запуска или выбери новую через -GameDir "D:\FrostGuest". При ошибке SHA заново скачай именно указанный файл.
+Если Windows блокирует скрипт, можно проверить каждый файл командой Get-FileHash, сверить SHA256SUMS.txt и вручную собрать новую папку с options.txt и подпапкой mods с Lucky Block и Kotlin for Forge.
+
+4. Запусти проверенный neoforge-21.8.57-installer.jar через Java 21 и выбери Install client. В Minecraft Launcher открой Java Edition → Установки → Новая установка. Назови её FROST WAR, выбери neoforge-21.8.57 и вставь путь Game directory в «Папка игры». В дополнительных параметрах выбери Java 21. Для начала рекомендуем -Xmx3G на ПК с 8 ГБ ОЗУ или -Xmx4G при 16 ГБ и более. Замени существующий -Xmx, сохрани остальные аргументы. Сохрани и запусти эту установку.
+https://docs.neoforged.net/user/docs/client/
+
+5. В меню Mods проверь Lucky Block и Kotlin for Forge. Лёгкие настройки уже включены, дальность 6 чанков, ограничение 60 кадров/с. Шейдеры и графические моды для прогона не требуются. LuckyGroundwork устанавливает только организатор на сервере.
+
+6. Когда организатор подтвердит доступ, выбери «Сетевая игра» → «Прямое подключение» и вставь полученный лично адрес с портом. При отказе белого списка сообщи организатору свой игровой ник. Пароли и коды входа остаются у тебя. Войди, осмотрись у укрытия, выйди через меню и подключись снова. Сообщи организатору, получилось ли вернуться, и как работает игра на твоём ПК. При несовпадении модов перепроверь выбранную установку и версии двух файлов.
+
+В комплекте только инструкции, настройки и проверка файлов. Зависимости устанавливаются из источников авторов по их условиям. Lucky Block распространяется с пометкой All Rights Reserved.
