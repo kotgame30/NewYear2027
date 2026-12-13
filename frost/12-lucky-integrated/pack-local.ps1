@@ -28,8 +28,13 @@ $bundle=[IO.Compression.ZipFile]::Open($pending,[IO.Compression.ZipArchiveMode]:
 try {
     foreach($name in $inputs){
         $file=if($name -eq 'WinterSurvival.zip'){$map}else{"$root/$name"}
-        $entry=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($bundle,$file,$name,[IO.Compression.CompressionLevel]::Optimal)
+        $entry=$bundle.CreateEntry($name,[IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime=[DateTimeOffset]::new(2000,1,1,0,0,0,[TimeSpan]::Zero)
+        $source=[IO.File]::OpenRead($file)
+        try {
+            $stream=$entry.Open()
+            try { $source.CopyTo($stream) } finally { $stream.Dispose() }
+        } finally { $source.Dispose() }
     }
 }finally{$bundle.Dispose()}
 Copy-Item -LiteralPath $pending -Destination $archive -Force
