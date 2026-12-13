@@ -22,8 +22,8 @@ try {
     if(@($world.Entries | Where-Object {$_.FullName -match '[/\\]level\.dat$'}).Count -ne 1){throw 'Map missing level.dat'}
 }finally{$world.Dispose()}
 $temp=(New-Item -ItemType Directory "$root/runs/package-$([guid]::NewGuid().ToString('N'))").FullName
-$archive="$root/FrostWar-0.5.0-local.zip"
-$pending="$temp/FrostWar-0.5.0-local.zip"
+$archive="$root/FrostWar-0.5.1-local.zip"
+$pending="$temp/FrostWar-0.5.1-local.zip"
 $bundle=[IO.Compression.ZipFile]::Open($pending,[IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach($name in $inputs){
