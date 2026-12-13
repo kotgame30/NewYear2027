@@ -1,7 +1,6 @@
 # Текущий статус Lucky Survival
 
-- **Карта для приёмки.** Overworld 1700 × 1700, 288 оригинальных Lucky Blocks, по 36 на район. Сборка LuckyGroundwork 0.2.0 для Minecraft Java 1.21.8, Java 21, NeoForge 21.8.57 и Kotlin for Forge 5.12.0. [Чистый ZIP](frost/11-lucky-survival/WinterSurvival.zip) · [JAR](frost/11-lucky-survival/LuckyGroundwork.jar) · [SHA-256](frost/11-lucky-survival/SHA256SUMS.txt)
-- **Подтверждено на loopback.** Три модовых клиента без OP, ванильная стройка и крафт, PvP за укрытием, защита его края от ломки, установки, TNT и изменения блоков исходом Lucky Block. Проверены сохранение удачи, отсутствие дублей и подходы. [Результаты](frost/11-lucky-survival/RESULTS.md)
-- **Приёмка человеком.** Оценить читаемость укрытия, заметность блоков ночью и удобство маршрутов.
-- **После приёмки.** Редкие монеты, центральная лавка и обязательные общие мини-игры ждут следующих этапов. Правила рейдов и баланс ещё обсуждаются.
-- [Запуск](frost/11-lucky-survival/README.md) · [Манифест](frost/11-lucky-survival/lucky-sites.tsv) · [Пути от укрытия](frost/11-lucky-survival/near-routes.tsv) · [Дизайн событий](frost/11-lucky-survival/EVENT-DESIGN.md)
+- **Кандидат 0.3.0.** Свободное модовое выживание на карте 1700 × 1700 с 288 оригинальными Lucky Blocks. В сборке есть монеты, торговец, обязательный ледовый забег, свободные рейды и ограниченное восстановление после поражения. [Предварительный релиз](https://github.com/kotgame30/NewYear2027/releases/tag/v0.3.0) · [Запуск](frost/12-lucky-integrated/README.md)
+- **Подтверждено на loopback.** Сквозной прогон с тремя клиентами без OP, забег на шестерых, монеты и покупки, рейд и восстановление, возврат после остановки процесса и запуск из чистого ZIP в Windows PowerShell 5.1. [Приёмка и методика](frost/12-lucky-integrated/ACCEPTANCE.md) · [SHA-256](frost/12-lucky-integrated/SHA256SUMS.txt) · [SHA-256 комплекта](frost/12-lucky-integrated/BUNDLE-SHA256.txt)
+- **Следующий шаг.** Совместная ручная приёмка пеших маршрутов, торговца, арены, темпа события и баланса цен, монет и восстановления. [Короткий сценарий](frost/12-lucky-integrated/README.md#совместная-проверка)
+- [История базового релиза v0.2.0](https://github.com/kotgame30/NewYear2027/releases/tag/v0.2.0) · [Манифест карты](frost/11-lucky-survival/lucky-sites.tsv)

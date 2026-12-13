@@ -1,2 +1,5 @@
 # Preserve the bytes of the map manifest referenced by SHA256SUMS.txt.
 frost/11-lucky-survival/lucky-sites.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+frost/12-lucky-integrated/lucky-sites.tsv -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+frost/12-lucky-integrated/SHA256SUMS.txt -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+frost/12-lucky-integrated/BUNDLE-SHA256.txt -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
