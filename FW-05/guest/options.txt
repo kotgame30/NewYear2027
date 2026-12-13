@@ -1,0 +1,6 @@
+fullscreen:false
+graphicsMode:0
+maxFps:60
+particles:1
+renderDistance:6
+simulationDistance:5
