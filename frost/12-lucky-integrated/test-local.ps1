@@ -1,7 +1,7 @@
 param(
     [ValidateSet(3,6)][int]$Players=3,
     [switch]$Map,
-    [ValidateSet('','raid','interruptions','automatic','spread','exploration','cold','warm')][string]$Focus='',
+    [ValidateSet('','raid','interruptions','automatic','spread','exploration','cold','warm','winter','rotation')][string]$Focus='',
     [string]$JdkDirectory="$PSScriptRoot/../../../jdk-21.0.13.1+2",
     [string]$VendorDirectory="$PSScriptRoot/../11-lucky-survival/vendor-local",
     [string]$LibrariesDirectory="$PSScriptRoot/../11-lucky-survival/neoforge-preview/libraries",
@@ -16,7 +16,7 @@ if($Map){
     & "$PSScriptRoot/build.ps1" -Probe -JdkDirectory $JdkDirectory -VendorDirectory $VendorDirectory -LibrariesDirectory "$folder/libraries"
     Copy-Item "$PSScriptRoot/runs/lucky-probe.jar" "$folder/mods"
     & node "$PSScriptRoot/probe/run.cjs" $folder $java mapcheck
-}elseif($Focus -in @('exploration','cold','warm')){
+}elseif($Focus -in @('exploration','cold','warm','winter','rotation')){
     & node "$PSScriptRoot/probe/integrated.cjs" $folder $java '-' $Players $Focus
 }else{
     $profiles=(Resolve-Path -LiteralPath $ClientDirectory).Path
