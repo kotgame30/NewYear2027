@@ -2,6 +2,8 @@
 
 ## 2026-12-14 — фейерверк Lucky Block · 0.7.1
 
+[PR №10](https://github.com/kotgame30/NewYear2027/pull/10) открыт для проверки.
+
 Ветка `frost/lucky-firework` продолжает [PR №9](https://github.com/kotgame30/NewYear2027/pull/9). Автопроверки `firework` и `quiet` прошли. Следующему разработчику нужно оценить вспышку днём и ночью с расстояния около 100 блоков на двух графических клиентах. [Порядок проверки](frost/12-lucky-integrated/ACCEPTANCE.md)
 
 ## 2026-12-14 — контрольная точка 0.7.0
