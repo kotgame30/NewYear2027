@@ -5,10 +5,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ChunkResult;
@@ -37,7 +34,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod("luckygroundwork")
 public final class Groundwork {
     private static final int CX=1680, CZ=-1576, BORDER=1700, PROTECTED=13, LUCK_BUFFER=48;
-    private static final int DISTRICTS=8, PER_DISTRICT=36, MID=460, MIN_TOTAL=250;
+    private static final int DISTRICTS=8, PER_DISTRICT=36, MID=460;
     private static final String HEADER="x\tfeet-y\tz\ttier\tbiome\tapproaches\tdistrict\twalkable";
     private static final long SEED=20270101L;
     private static final TicketType<ChunkPos> SURVEY_TICKET = TicketType.create("frost_survey_ticket", java.util.Comparator.comparingLong(ChunkPos::toLong));
@@ -127,7 +124,7 @@ public final class Groundwork {
         if(districts.stream().allMatch(d->d.placed>=PER_DISTRICT || d.pending==null && d.candidates.isEmpty())){
             preparing=false;
             var totals=districts.stream().map(d->d.placed).toList();
-            if(chosen.size()<MIN_TOTAL || districtMinimum()<18){
+            if(chosen.size()!=DISTRICTS*PER_DISTRICT || districtMinimum()!=PER_DISTRICT){
                 System.out.printf("LUCKY MAP INCOMPLETE %s districts=%s inspected=%s surface=%s access=%s unavailable=%s%n",
                     chosen.size(),totals,inspected,badSurface,badAccess,unavailable);
                 return;

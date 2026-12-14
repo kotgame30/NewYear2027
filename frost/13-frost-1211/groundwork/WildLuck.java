@@ -4,12 +4,10 @@ import java.io.IOException;
 import java.util.*;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /** A world has a finite budget. Every generated position is retired permanently on its first opening. */

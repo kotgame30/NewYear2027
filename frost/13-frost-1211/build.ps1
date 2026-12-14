@@ -1,5 +1,4 @@
 param(
-    [switch]$Probe,
     [string]$JdkDirectory = "$PSScriptRoot/../../../jdk-21.0.13.1+2",
     [string]$LibrariesDirectory = "$PSScriptRoot/runtime/libraries",
     [string]$OutputDirectory = $PSScriptRoot
@@ -16,13 +15,7 @@ $requiredJars = @(
 )
 $outputPath = (New-Item -ItemType Directory -Path $OutputDirectory -Force).FullName
 $modJar = "$outputPath/LuckyGroundwork.jar"
-if ($Probe) {
-    $source = "$PSScriptRoot/probe"
-    $requiredJars += $modJar
-} else {
-    $source = "$PSScriptRoot/groundwork"
-
-}
+$source = "$PSScriptRoot/groundwork"
 $classPath = @(Resolve-Path -LiteralPath $requiredJars | ForEach-Object Path)
 $classPath += @(Get-ChildItem -LiteralPath $libraries -Filter '*.jar' -Recurse -File |
     Where-Object { $_.FullName -notlike '*net\minecraft\server\*' -and $_.FullName -notlike '*neoforged\neoforge\21.1.268*' } |
@@ -39,13 +32,8 @@ if ($LASTEXITCODE) { throw 'Compile failed' }
 
 New-Item -ItemType Directory "$classes/META-INF" | Out-Null
 Copy-Item -LiteralPath "$source/neoforge.mods.toml" -Destination "$classes/META-INF"
-if (!$Probe) {
-    Copy-Item -LiteralPath "$source/luckygroundwork.mixins.json","$source/lucky-integrated.properties" -Destination $classes
-    Copy-Item -LiteralPath "$source/assets" -Destination $classes -Recurse
-    if (Test-Path -LiteralPath "$source/data") {
-        Copy-Item -LiteralPath "$source/data" -Destination $classes -Recurse
-    }
-}
+Copy-Item -LiteralPath "$source/luckygroundwork.mixins.json","$source/lucky-integrated.properties" -Destination $classes
+Copy-Item -LiteralPath "$source/assets","$source/data" -Destination $classes -Recurse
 # Normalize checkout line endings and ZIP timestamps for repeatable builds with the same JDK.
 Get-ChildItem -LiteralPath $classes -Recurse -File | Where-Object Extension -In '.toml','.json','.properties' | ForEach-Object {
     $text = [IO.File]::ReadAllText($_.FullName)
@@ -54,11 +42,6 @@ Get-ChildItem -LiteralPath $classes -Recurse -File | Where-Object Extension -In 
 & "$jdk/jar.exe" --create --date=2000-01-01T00:00:00Z --file "$work/build.jar" -C $classes .
 if ($LASTEXITCODE) { throw 'Packaging failed' }
 
-if ($Probe) {
-    $probePath = if ($outputPath -eq $PSScriptRoot) { "$PSScriptRoot/runs" } else { $outputPath }
-    Copy-Item -LiteralPath "$work/build.jar" -Destination "$probePath/lucky-probe.jar" -Force
-    return
-}
 
 Copy-Item -LiteralPath "$work/build.jar" -Destination $modJar -Force
 Get-FileHash -LiteralPath $modJar | ForEach-Object { $_.Hash + '  LuckyGroundwork.jar' } |

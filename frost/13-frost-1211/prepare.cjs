@@ -3,7 +3,6 @@ const fs=require('node:fs');
 const {spawn}=require('node:child_process');
 const readline=require('node:readline');
 const assert=require('node:assert/strict');
-const path=require('node:path');
 const java=process.argv[2]||'java';
 const props=fs.readFileSync('server.properties','utf8');
 for(const rule of ['server-ip=127.0.0.1','level-name=Frost1211','level-seed=20270101'])
@@ -18,6 +17,7 @@ for(const stream of [proc.stdout,proc.stderr])readline.createInterface({input:st
     if(line.includes('All dimensions are saved'))saved=true;
     if(/^LUCKY MAP (READY|WRONG|INCOMPLETE)/.test(line)){
         success=line.startsWith('LUCKY MAP READY 288 ');
+        saved=false;
         proc.stdin.write('stop\n');
     }
 });
