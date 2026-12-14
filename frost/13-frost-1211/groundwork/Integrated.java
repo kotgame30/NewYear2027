@@ -209,16 +209,23 @@ public final class Integrated {
             var next = store.edit();
             SurvivalStore.child(next,"used").putBoolean(site,true);
             stats.add(next,hit.player(),WinterStats.Score.BLOCKS,1);
+            // Count all rows so changing a cap later cannot reset this world's history.
+            var history=SurvivalStore.child(next,"luckyOutcomes");
+            var level=server.overworld();
+            var outcome=settings.outcomes().pick(hit.tier(),fresh,level.canSeeSky(pos),
+                history::getInt,level.random::nextInt);
+            history.putInt(outcome.id(),history.getInt(outcome.id())+1);
             boolean won = server.overworld().random.nextInt(1000)<settings.coinOdds();
             if (won) grant(next,"site-"+site,hit.player(),1);
             boolean bonus=!fresh && winter.rush(next,pos,hit.player());
             var progress=pacts.opened(next,hit.player());
             try { store.commit(next); }
             catch (IOException failure) { fail(failure); return; }
-            fortune.open(server.overworld(),pos,hit.tier(),hit.player());
+            fortune.open(level,pos,hit.tier(),hit.player(),outcome,settings.luckWarning());
             if (bonus) winter.bonusMessage(hit.player());
             if (progress!=null) pacts.report(progress);
-            if (fresh || server.overworld().random.nextInt(100)<settings.wild().extra()) relics.drop(pos);
+            int extra=fresh?settings.wild().newExtra():settings.wild().extra();
+            if (outcome.bonus() && level.random.nextInt(100)<extra) relics.drop(pos);
             if (ThreadLocalRandom.current().nextInt(100)<settings.fireworkPercent()) fireworks.put(pos,0);
         }
     }

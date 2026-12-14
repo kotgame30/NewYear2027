@@ -21,6 +21,7 @@ public final class InputProbe {
     private BlockPos mining;
     private int ticks;
     private int sprint;
+    private int retreat;
 
     public InputProbe() { NeoForge.EVENT_BUS.addListener(this::tick); }
 
@@ -28,6 +29,7 @@ public final class InputProbe {
         var client=Minecraft.getInstance();
         if (client.player==null || client.level==null || client.gameMode==null || client.getCurrentServer()==null
                 || !client.getCurrentServer().ip.matches("127\\.0\\.0\\.1:[0-9]+")) return;
+        if (retreat>0) client.options.keyUp.setDown(--retreat>0);
         if (sprint>0) {
             boolean run=--sprint>0 && client.level.dimension().location().toString().equals("luckygroundwork:arena");
             client.options.keyUp.setDown(run);
@@ -83,6 +85,7 @@ public final class InputProbe {
                 case "leave-race" -> client.player.connection.sendCommand("race leave");
                 case "ready" -> client.player.connection.sendCommand("frost ready");
                 case "run" -> sprint=360;
+                case "retreat" -> retreat=42;
                 case "respawn" -> {client.player.respawn();client.setScreen(null);}
                 default -> throw new IllegalArgumentException(args[0]);
             }

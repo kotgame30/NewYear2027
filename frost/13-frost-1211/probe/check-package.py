@@ -1,14 +1,14 @@
 """Verify the shipped map against actual saved block palettes. Requires nbtlib 2.0.4."""
 import nbtlib,zipfile,zlib,io,collections,pathlib,json,hashlib,sys
 out=pathlib.Path(sys.argv[1])
-with zipfile.ZipFile(out/'FrostWar-0.8.0-Server-1.21.1.zip') as archive:
+with zipfile.ZipFile(out/'FrostWar-0.8.1-Server-1.21.1.zip') as archive:
  buf=archive.read("Frost1211.zip")
  assert hashlib.sha256(buf).hexdigest()==archive.read("world.sha256").decode().strip().lower()
  jar=archive.read('LuckyGroundwork.jar')
  assert hashlib.sha256(jar).hexdigest()==archive.read("SHA256SUMS.txt").decode().split()[0].lower()
 world=zipfile.ZipFile(io.BytesIO(buf))
-with zipfile.ZipFile(out/'FrostWar-0.8.0-Guest-1.21.1.mrpack') as m:
- assert jar==m.read('overrides/mods/LuckyGroundwork.jar')==(out/'FrostWar-0.8.0-NeoForge-1.21.1.jar').read_bytes()
+with zipfile.ZipFile(out/'FrostWar-0.8.1-Guest-1.21.1.mrpack') as m:
+ assert jar==m.read('overrides/mods/LuckyGroundwork.jar')==(out/'FrostWar-0.8.1-NeoForge-1.21.1.jar').read_bytes()
  print(json.loads(m.read('modrinth.index.json'))['dependencies'])
 with zipfile.ZipFile(io.BytesIO(jar)) as j:
  for t in ['lucky_block','aurora_block','eclipse_block']:

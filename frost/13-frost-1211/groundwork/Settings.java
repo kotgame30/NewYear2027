@@ -15,8 +15,8 @@ import net.minecraft.world.item.alchemy.PotionContents;
 
 record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int limit,int minimum,
                 int prize,int combatDelay,int cooldown,int shield,boolean reducedDebugInfo,boolean startInLobby,
-                int fireworkPercent,Winter winter,Wild wild) {
-    record Wild(int interval,int limit,int extra,int gun,int pactTime,int cooldown,int reveal) {}
+                int fireworkPercent,Winter winter,Wild wild,LuckyTable outcomes,int luckWarning) {
+    record Wild(int interval,int limit,int extra,int newExtra,int gun,int pactTime,int cooldown,int reveal) {}
     record Offer(int price,ItemStack item) {}
     record Winter(int interval,int duration,int minimum,int maxDistance,int radius,int zone,int window,
                   int bagWeight,int lightsWeight,int rushWeight,int bagCoins,int lightsCoins,int rushCoins) {}
@@ -56,9 +56,14 @@ record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int lim
                 number(properties,"winter.rush.weight",0,100),number(properties,"winter.bag.coins",1,3),
                 number(properties,"winter.lights.coins",1,3),number(properties,"winter.rush.coins",1,3)),
             new Wild(number(properties,"wild.interval-seconds",0,7200),number(properties,"wild.world-limit",0,512),
-                number(properties,"wild.original-bonus-percent",0,100),number(properties,"wild.gun-percent",0,100),
+                number(properties,"wild.original-bonus-percent",0,100),number(properties,"wild.new-bonus-percent",0,100),
+                number(properties,"wild.gun-percent",0,100),
                 number(properties,"pact.duration-seconds",60,3600),number(properties,"pact.cooldown-seconds",0,7200),
-                number(properties,"pact.glow-seconds",10,180)));
+                number(properties,"pact.glow-seconds",10,180)),
+            LuckyTable.load(properties,id->{
+                var item=BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+                return item==Items.AIR ? 0 : new ItemStack(item).getMaxStackSize();
+            }),number(properties,"lucky.warning-seconds",4,15));
     }
 
     private static boolean flag(Properties properties,String key) {

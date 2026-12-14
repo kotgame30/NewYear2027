@@ -21,7 +21,24 @@ const config=fs.readFileSync(path.join(__dirname,'../groundwork/lucky-integrated
 assert.match(fs.readFileSync(props,'utf8'),/^server-ip=127\.0\.0\.1\r?$/m);
 assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
-fs.writeFileSync(path.join(world,'lucky-integrated.properties'),config);
+// Only change the scratch world. Exercise the same parser and registry as a real server.
+function writeRules(second=false){
+    let active=config;
+    if(mode==='outcomes'){
+        const forced=second?{choir:'1,0,0',share:'0,1,0',echo:'0,0,1',diamond_echo:'0,0,10000'}
+                           :{frost:'1,0,0',steps:'0,1,0',diamond_echo:'0,0,1'};
+        active=config.replace('coin.per-thousand=1000','coin.per-thousand=0')
+            .replace('wild.original-bonus-percent=20','wild.original-bonus-percent=100')
+            .replace(/^lucky\.outcome\.(\w+)=([^\r\n]+)/gm,(_,id,rule)=>{
+                const fields=rule.split('|');
+                fields[0]=forced[id];
+                if(id==='diamond_echo')fields[5]=second?'1':'0';
+                return 'lucky.outcome.'+id+'='+(forced[id]?fields.join('|'):'off');
+            });
+    }
+    fs.writeFileSync(path.join(world,'lucky-integrated.properties'),active);
+}
+writeRules();
 const lines=[];
 const clientLines=[];
 const clients=new Map();
@@ -157,6 +174,65 @@ async function echoCheck(rows){
     }
     throw Error('Inconclusive: no Echo in 20 random openings');
 }
+async function outcomes(rows){
+    // The test clients walk on a short, level exit path on the disposable map.
+    async function open(type,expected,second=false){
+        const [x,y,z]=rows.filter(r=>r[3]===type)[second?1:0].slice(0,3).map(Number);
+        await tp(a,[x+.5,y+1,z+.5].join(' '));
+        await sleep(1800);
+        await command('fill '+[x-1,y-1,z+1,x+1,y-1,z+14].join(' ')+' stone');
+        await command('fill '+[x-1,y,z+1,x+1,y+3,z+14].join(' ')+' air');
+        await tp(a,[x+.5,y,z+2.5,0,12].join(' '));
+        await tp(b,[x+.5,y+1,z+.5,0,18].join(' '));
+        await sleep(1700);
+        const from=lines.length;
+        await guestInput(b,'mine '+[x,y,z].join(' '));
+        const roll=await find(/FROST LUCK tier=/,from);
+        assert(roll.includes('row='+expected),roll);
+        return from;
+    }
+    await command('gamerule doMobSpawning false');
+    let from=await open('NORMAL','frost');
+    await guestInput(a,'retreat');
+    await sleep(1200);
+    await guestInput(b,'photo');
+    await find(/FROST CIRCLE FROST inside=1/,from);
+    assert.doesNotMatch(await data(a,'active_effects'),/minecraft:slowness/);
+    assert.match(await data(b,'active_effects'),/minecraft:slowness/);
+    console.log('FROST ESCAPE PASS walking clear, other player slowed');
+    from=await open('FAVORABLE','steps');
+    await find(/FROST TRAIL STEPS complete/,from);
+    await sleep(2300);
+    assert.doesNotMatch(await data(b,'active_effects'),/minecraft:slowness/);
+    for(const name of names)assert.doesNotMatch(await inv(name),/minecraft:(echo_shard|prismarine_shard|ender_pearl|golden_apple)/);
+    console.log('FROST STEPS PASS trail, no bonus and slowness expired');
+    await echoCheck(rows);
+    assert.match((await inv(a))+(await inv(b)),/minecraft:diamond/);
+    for(const name of names)await logout(name);
+    await stop();
+    writeRules(true);
+    await start();
+    await Promise.all(names.map(name=>launch(name)));
+    await sleep(3000);
+    await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
+    from=await open('NORMAL','choir',true);
+    await find(/FROST TRAIL CHOIR complete/,from);
+    console.log('FROST CHOIR PASS');
+    from=await open('FAVORABLE','share',true);
+    await find(/FROST CIRCLE SHARE inside=2/,from);
+    for(const name of names)assert.match(await inv(name),/minecraft:emerald/);
+    console.log('FROST SHARE PASS both received emeralds');
+    for(const name of names)await command('clear '+name+' minecraft:diamond');
+    from=await open('VOLATILE','echo',true);
+    await command('frost pause',/FROST PAUSE START/);
+    await sleep(7000);
+    assert(!lines.slice(from).some(l=>l.includes('FROST CIRCLE ECHO')));
+    await command('frost resume',/FROST PAUSE END/);
+    await find(/FROST CIRCLE ECHO inside=2/,from);
+    for(const name of names)assert.doesNotMatch(await inv(name),/minecraft:diamond/);
+    console.log('FROST HISTORY PASS capped outcome after restart, paused circle, no diamond');
+    for(const name of names)await logout(name);
+}
 async function main(){
     await start();
     await command('gamerule reducedDebugInfo',/reducedDebugInfo is currently set to: true/);
@@ -164,7 +240,7 @@ async function main(){
     await sleep(3500);
     console.log('FROST CLIENT PASS '+names.length);
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
-    if(b && mode!=='echo'){
+    if(b && mode==='normal'){
         const from=lines.length;
         await guestInput(a,'offer-pact');
         await sleep(500);
@@ -172,10 +248,11 @@ async function main(){
         await find(/FROST PACT formed/,from);
         console.log('FROST PACT PASS two clients');
     }
-    await showcase();
+    if(mode!=='outcomes')await showcase();
     const rows=fs.readFileSync(path.join(world,'lucky-sites.tsv'),'utf8').trim().split(/\r?\n/).slice(1)
         .map(row=>row.split('\t')).sort((p,q)=>dist(p)-dist(q));
     function dist([x,y,z]){return Math.hypot(Number(x)-1680,Number(z)+1571);}
+    if(mode==='outcomes')return outcomes(rows);
     if(mode==='echo'){
         await echoCheck(rows);
         for(const name of names)await logout(name);
@@ -192,7 +269,9 @@ async function main(){
         const roll=await find(new RegExp('FROST LUCK tier='+i+' outcome='),from);
         await find(new RegExp('LUCKY COIN GRANT '+who+' count=1'),from);
         await command('execute if block '+[x,y,z].join(' ')+' air run say BROKEN',/BROKEN/);
-        if(roll.includes('ECHO')){
+        if(roll.includes('FROST row=')){
+            await find(new RegExp('FROST CIRCLE FROST inside='+names.length),from);
+        }else if(roll.includes('ECHO')){
             await tp(a,'1674.5 66 -1579.5');
             await find(new RegExp('FROST CIRCLE ECHO inside='+(names.length-1)),from);
         }else if(roll.includes('SHARE')){
