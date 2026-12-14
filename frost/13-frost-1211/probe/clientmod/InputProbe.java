@@ -52,6 +52,7 @@ public final class InputProbe {
                 case "logout" -> client.level.disconnect();
                 case "offer-pact" -> client.player.connection.sendCommand("pact invite LuckyLocal2");
                 case "accept-pact" -> client.player.connection.sendCommand("pact accept LuckyLocal1");
+                case "split-pact" -> client.player.connection.sendCommand("pact split");
                 case "mine" -> {
                     mining=new BlockPos(Integer.parseInt(args[1]),Integer.parseInt(args[2]),Integer.parseInt(args[3]));
                     ticks=100;

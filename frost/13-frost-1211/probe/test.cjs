@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {createInterface}=require('node:readline');
 const {spawn}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
-const [root,java,assets,n='1']=process.argv.slice(2);
+const [root,java,assets,n='1',mode='normal']=process.argv.slice(2);
 const names=Array.from({length:Number(n)},(_,i)=>'LuckyLocal'+(i+1));
 assert(['1','2'].includes(n));
 const [a,b]=names;
@@ -17,7 +17,7 @@ const config=fs.readFileSync(path.join(__dirname,'../groundwork/lucky-integrated
     .replace('firework.percent=15','firework.percent=100')
     .replace('wild.interval-seconds=90','wild.interval-seconds=0')
     .replace('winter.interval-seconds=900','winter.interval-seconds=0')
-    .replace('event.interval-seconds=900','event.interval-seconds=0');
+    .replace(/^event\.interval-seconds=\d+/m,'event.interval-seconds=0');
 assert.match(fs.readFileSync(props,'utf8'),/^server-ip=127\.0\.0\.1\r?$/m);
 assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
@@ -128,6 +128,35 @@ async function logout(name){
     await find(new RegExp(name+' left the game'),from);
     quit(name);
 }
+async function echoCheck(rows){
+    // Sample actual outcomes without changing the shipped odds or injecting commands into the mod.
+    for(const row of rows.filter(r=>r[3]==='VOLATILE').slice(0,20)){
+        const [x,y,z]=row.slice(0,3).map(Number);
+        for(const who of names)await tp(who,[x+.5,y+1,z+.5].join(' '));
+        await sleep(2200);
+        const from=lines.length;
+        await guestInput(a,'mine '+[x,y,z].join(' '));
+        const roll=await find(/FROST LUCK tier=2 outcome=/,from);
+        if(!roll.includes('ECHO'))continue;
+        await tp(a,'1674.5 66 -1579.5');
+        await find(/FROST CIRCLE ECHO inside=1/,from);
+        const escaped=await data(a,'active_effects'),remained=await data(b,'active_effects');
+        assert.doesNotMatch(escaped,/minecraft:glowing/);
+        assert.match(remained,/minecraft:glowing/);
+        console.log('FROST ECHO PASS outside guest safe, inside guest glowing');
+        await tp(b,[x+.5,y+1,z+.5].join(' '));
+        await command('setblock '+[x,y,z].join(' ')+' luckygroundwork:eclipse_block',/Changed the block/);
+        await sleep(1000);
+        const again=lines.length;
+        await guestInput(b,'mine '+[x,y,z].join(' '));
+        await sleep(1800);
+        await command('execute if block '+[x,y,z].join(' ')+' air run say BROKEN',/BROKEN/);
+        assert(!lines.slice(again).some(s=>s.includes('FROST LUCK tier=')||s.includes('LUCKY COIN GRANT')));
+        console.log('FROST USED PASS replacement did not pay again');
+        return;
+    }
+    throw Error('Inconclusive: no Echo in 20 random openings');
+}
 async function main(){
     await start();
     await command('gamerule reducedDebugInfo',/reducedDebugInfo is currently set to: true/);
@@ -135,7 +164,7 @@ async function main(){
     await sleep(3500);
     console.log('FROST CLIENT PASS '+names.length);
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
-    if(b){
+    if(b && mode!=='echo'){
         const from=lines.length;
         await guestInput(a,'offer-pact');
         await sleep(500);
@@ -147,6 +176,11 @@ async function main(){
     const rows=fs.readFileSync(path.join(world,'lucky-sites.tsv'),'utf8').trim().split(/\r?\n/).slice(1)
         .map(row=>row.split('\t')).sort((p,q)=>dist(p)-dist(q));
     function dist([x,y,z]){return Math.hypot(Number(x)-1680,Number(z)+1571);}
+    if(mode==='echo'){
+        await echoCheck(rows);
+        for(const name of names)await logout(name);
+        return;
+    }
     const types=['NORMAL','FAVORABLE','VOLATILE'];
     for(let i=0;i<types.length;i++){
         const [x,y,z]=rows.find(r=>r[3]===types[i]).slice(0,3).map(Number);
@@ -167,7 +201,21 @@ async function main(){
         assert.equal(lines.slice(from).filter(l=>l.includes('FROST LUCK tier=')).length,1);
         console.log('FROST MINING PASS '+types[i]);
     }
-    await sleep(7000);
+    if(b){
+        await find(/FROST PACT contribution ready=true/);
+        await sleep(10500);
+        const from=lines.length;
+        await guestInput(a,'split-pact');
+        await find(/FROST PACT settled=split/,from);
+        for(const who of names)await find(new RegExp('LUCKY COIN GRANT '+who+' count=1'),from);
+        console.log('FROST SPLIT PASS one coin per player');
+    }
+    let spawned=false;
+    for(let i=0;i<12 && !spawned;i++){
+        const response=await command('frost wild spawn',/FROST WILD (spawned|skipped)/);
+        spawned=response.includes('spawned=');
+    }
+    assert(spawned,'wild block on loaded ground');
     await tp(a,'1674.5 66 -1579.5');
     await give(a,'minecraft:amethyst_shard 4');
     const before=(await inv(a)).split('entity data: ').at(-1);
@@ -179,7 +227,10 @@ async function main(){
     console.log('FROST LOBBY PASS inventory');
     for (const name of names)await logout(name);
     await stop();
+    const restarted=lines.length;
     await start();
+    await find(/FROST WILD loaded=1 /,restarted);
+    console.log('FROST WILD PASS restart');
     await launch(a);
     await sleep(1500);
     assert.equal((await inv(a)).split('entity data: ').at(-1),before);
