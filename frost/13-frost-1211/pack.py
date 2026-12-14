@@ -36,7 +36,7 @@ buf = BytesIO()
 with zipfile.ZipFile(buf, 'w') as archive:
     for f in files:
         add(archive,'Frost1211/'+f.relative_to(world).as_posix(),f.read_bytes())
-bundle = out/'FrostWar-0.8.1-Server-1.21.1.zip'
+bundle = out/'FrostWar-0.8.2-Server-1.21.1.zip'
 with zipfile.ZipFile(bundle,'w') as archive:
     for name in ['README.md','LuckyGroundwork.jar','SHA256SUMS.txt','Start-Frost.cmd','server.ps1']:
         data = (root/name).read_bytes()
@@ -45,9 +45,9 @@ with zipfile.ZipFile(bundle,'w') as archive:
         add(archive,name,data)
     add(archive,'Frost1211.zip',buf.getvalue())
     add(archive,'world.sha256',digest(buf.getvalue())+'\n')
-index = {'formatVersion':1,'game':'minecraft','versionId':'0.8.1','name':'FROST WAR 1.21.1',
+index = {'formatVersion':1,'game':'minecraft','versionId':'0.8.2','name':'FROST WAR 1.21.1',
          'files':[], 'dependencies':{'minecraft':'1.21.1','neoforge':'21.1.268'}}
-profile = out/'FrostWar-0.8.1-Guest-1.21.1.mrpack'
+profile = out/'FrostWar-0.8.2-Guest-1.21.1.mrpack'
 with zipfile.ZipFile(profile,'w') as archive:
     add(archive,'modrinth.index.json',json.dumps(index,indent=2))
     add(archive,'overrides/mods/LuckyGroundwork.jar',jar.read_bytes())

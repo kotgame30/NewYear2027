@@ -64,6 +64,7 @@ public final class Groundwork {
 
     public Groundwork(net.neoforged.bus.api.IEventBus modBus){
         Fortune.register(modBus);
+        AtlasItem.register(modBus);
         NeoForge.EVENT_BUS.addListener(this::start);
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::breakBlock);

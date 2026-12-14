@@ -240,6 +240,7 @@ async function main(){
     await sleep(3500);
     console.log('FROST CLIENT PASS '+names.length);
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
+    if(mode==='atlas')return require('./atlas.cjs')({names,profiles,guestInput,command,tp,inv,logout,stop,start,launch});
     if(b && mode==='normal'){
         const from=lines.length;
         await guestInput(a,'offer-pact');

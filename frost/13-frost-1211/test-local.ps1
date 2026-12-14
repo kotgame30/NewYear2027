@@ -4,11 +4,13 @@ param(
     [ValidateSet(1,2)][int]$Players=2,
     [switch]$CheckEcho,
     [switch]$CheckOutcomes,
+    [switch]$CheckAtlas,
     [string]$ServerDirectory="$PSScriptRoot/runtime"
 )
 $ErrorActionPreference='Stop'
 if ($CheckEcho -and $Players -ne 2){throw 'Use two guests for the Echo comparison'}
 if ($CheckOutcomes -and ($CheckEcho -or $Players -ne 2)){throw 'Use -CheckOutcomes alone with two guests'}
+if ($CheckAtlas -and ($CheckEcho -or $CheckOutcomes -or $Players -ne 2)){throw 'Use -CheckAtlas alone with two guests'}
 $java=(Resolve-Path "$JdkDirectory/bin/java.exe").Path
 $client=(Resolve-Path -LiteralPath $ClientDirectory).Path
 $server=(Resolve-Path -LiteralPath $ServerDirectory).Path
@@ -42,6 +44,6 @@ enforce-secure-profile=false
 view-distance=5
 simulation-distance=4
 "@
-$mode=if($CheckEcho){'echo'}elseif($CheckOutcomes){'outcomes'}else{'normal'}
+$mode=if($CheckEcho){'echo'}elseif($CheckOutcomes){'outcomes'}elseif($CheckAtlas){'atlas'}else{'normal'}
 & node "$PSScriptRoot/probe/test.cjs" $root $java $client $Players $mode
 if ($LASTEXITCODE) {throw "Local test failed. See $root"}
