@@ -18,7 +18,10 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
         users.set(name,client);
         client.messages=[];
         client.tracked=new Set();
-        client.on('login',p=>client.localId=p.entityId);
+        client.on('login',p=>{
+            client.localId=p.entityId;
+            client.reducedDebugInfo=p.reducedDebugInfo;
+        });
         client.on('spawn_entity',p=>client.tracked.add(p.entityId));
         client.on('entity_destroy',p=>p.entityIds.forEach(id=>client.tracked.delete(id)));
         client.on('game_state_change',p=>{
@@ -121,6 +124,9 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
     }
     try{
         await start();
+        if(focus==='privacy'){
+            return await require('./privacy.cjs')({root,names,users,join,start,stop,command,find,lines,pos,data,tp});
+        }
         if(focus==='firework'||focus==='quiet'){
             await Promise.all(names.map(join));
             await command('effect give @a minecraft:resistance 90 4 true',/Applied effect/);
@@ -192,7 +198,9 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
         if(focus!=='exploration')return await spread();
         await find(/WARMUP joined.*pending=0/,from);
         await command('gamerule locatorBar',/locatorBar is currently set to: false/);
+        await command('gamerule reducedDebugInfo',/reducedDebugInfo is currently set to: true/);
         for(const client of users.values()){
+            assert.equal(client.reducedDebugInfo,true);
             assert(client.commands.includes('frost'));
             for(const cmd of ['tp','teleport','data','seed','execute','locate','waypoint'])
                 assert(!client.commands.includes(cmd),cmd+' should not be available to guests');

@@ -1,5 +1,9 @@
 # Текущий статус FROST WAR / Lucky Survival
 
+## 2026-12-14 — координаты в F3 · 0.7.2
+
+Ветка `frost/reduced-debug` продолжает [PR №10](https://github.com/kotgame30/NewYear2027/pull/10). Стандартный F3 по умолчанию скрывает координаты. Пройдены `privacy` и `exploration` на копиях 1.21.8. Следующему разработчику при переносе сохранить правило `reducedDebugInfo` и проверить интерфейс гостя в игре. [Сценарии и границы проверки](frost/12-lucky-integrated/ACCEPTANCE.md)
+
 ## 2026-12-14 — фейерверк Lucky Block · 0.7.1
 
 [PR №10](https://github.com/kotgame30/NewYear2027/pull/10) открыт для проверки.

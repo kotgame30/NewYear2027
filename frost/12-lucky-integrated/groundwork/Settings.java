@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 
 record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int limit,int minimum,
-                int prize,int combatDelay,int cooldown,int shield,boolean locatorBar,boolean startInLobby,
+                int prize,int combatDelay,int cooldown,int shield,boolean locatorBar,boolean reducedDebugInfo,boolean startInLobby,
                 int fireworkPercent,Winter winter,Wild wild) {
     record Wild(int interval,int limit,int extra,int gun,int pactTime,int cooldown,int reveal) {}
     record Offer(int price,ItemStack item) {}
@@ -46,7 +46,7 @@ record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int lim
             number(properties,"event.limit-seconds",10,600),number(properties,"event.minimum-players",2,12),
             number(properties,"event.coins",0,3),number(properties,"event.combat-delay-seconds",0,600),
             number(properties,"recovery.cooldown-seconds",0,86400),number(properties,"recovery.shield-seconds",0,120),
-            flag(properties,"world.locator-bar"),flag(properties,"session.start-in-lobby"),
+            flag(properties,"world.locator-bar"),flag(properties,"world.reduced-debug-info"),flag(properties,"session.start-in-lobby"),
             number(properties,"firework.percent",0,100),
             new Winter(number(properties,"winter.interval-seconds",0,86400),
                 number(properties,"winter.duration-seconds",10,3600),number(properties,"winter.minimum-players",1,12),

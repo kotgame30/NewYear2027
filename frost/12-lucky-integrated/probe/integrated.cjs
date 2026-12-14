@@ -111,7 +111,7 @@ const give=(name,item)=>command('give '+name+' '+item,new RegExp('Gave .*'+name)
 const set=(coordinates,block)=>command('setblock '+coordinates+' '+block,/Changed the block|Could not set the block/);
 
 async function main(){
-    if(['exploration','cold','warm','winter','rotation','wild','plus','firework','quiet'].includes(focus)){
+    if(['exploration','cold','warm','winter','rotation','wild','plus','firework','quiet','privacy'].includes(focus)){
         return require('./exploration.cjs')({root,port,names,focus,start,stop,command,find,lines,pos,health,data,tp,spread});
     }
     await start();

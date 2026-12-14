@@ -114,6 +114,8 @@ public final class Integrated {
             settings = Settings.load(root.resolve("lucky-integrated.properties"));
             var locator = server.overworld().getGameRules().getRule(GameRules.RULE_LOCATOR_BAR);
             if (locator.get()!=settings.locatorBar()) locator.set(settings.locatorBar(),server);
+            var debug = server.overworld().getGameRules().getRule(GameRules.RULE_REDUCEDDEBUGINFO);
+            if (debug.get()!=settings.reducedDebugInfo()) debug.set(settings.reducedDebugInfo(),server);
             boolean freshWorld=Files.notExists(root.resolve("lucky-integrated.nbt"));
             store = new SurvivalStore(server);
             current = this;
