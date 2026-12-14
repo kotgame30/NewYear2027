@@ -18,7 +18,10 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
         users.set(name,client);
         client.messages=[];
         client.tracked=new Set();
-        client.on('login',p=>client.localId=p.entityId);
+        client.on('login',p=>{
+            client.localId=p.entityId;
+            client.reducedDebugInfo=p.reducedDebugInfo;
+        });
         client.on('spawn_entity',p=>client.tracked.add(p.entityId));
         client.on('entity_destroy',p=>p.entityIds.forEach(id=>client.tracked.delete(id)));
         client.on('game_state_change',p=>{
@@ -121,6 +124,49 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
     }
     try{
         await start();
+        if(focus==='privacy'){
+            return await require('./privacy.cjs')({root,names,users,join,start,stop,command,find,lines,pos,data,tp});
+        }
+        if(focus==='firework'||focus==='quiet'){
+            await Promise.all(names.map(join));
+            await command('effect give @a minecraft:resistance 90 4 true',/Applied effect/);
+            await tp(b,'1189.5 68 -1308.5'); // 107 blocks from the opening
+            const observer=users.get(b), sparks=[];
+            observer.on('world_particles',p=>{
+                if(p.particle.type==='firework' && p.x===1093.5 && p.z===-1356.5) sparks.push(p);
+            });
+            let seq=1;
+            async function open(){
+                await tp(a,'1093.5 64 -1356.5');
+                await sleep(900);
+                const from=observer.messages.length;
+                const dig=status=>users.get(a).write('block_dig',{status,location:{x:1093,y:63,z:-1357},face:1,sequence:seq++});
+                dig(0);
+                await sleep(900);
+                dig(2);
+                await sleep(1300);
+                assert.doesNotMatch(observer.messages.slice(from).join(' '),/1093|1357|1356/);
+                await command('execute unless block 1093 63 -1357 lucky:lucky_block run say OPENED',/OPENED/);
+            }
+            await open();
+            if(focus==='firework'){
+                assert(sparks.every(p=>p.longDistance && p.alwaysShow));
+                assert(sparks.some(p=>p.y<70));
+                assert.equal(sparks.filter(p=>p.y===99 && p.amount>=100).length,1);
+                sparks.length=0;
+                await command('setblock 1093 63 -1357 lucky:lucky_block',/Changed the block/);
+                await open();
+            }else await find(/LUCKY COIN GRANT/,0);
+            assert.equal(sparks.length,0);
+            console.log('FROST SIGNAL PASS '+focus+' at 107 blocks, no coordinates in observer chat');
+            return;
+        }
+        if(focus==='wild'||focus==='plus'){
+            return await require('./wild.cjs')({names,focus,users,join,start,stop,command,find,lines,data,tp});
+        }
+        if(focus==='winter'||focus==='rotation'){
+            return await require('./winter.cjs')({root,names,focus,users,join,start,stop,command,find,lines,data,tp});
+        }
         if(focus==='warm'){
             const from=lines.length;
             const began=performance.now();
@@ -152,7 +198,9 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
         if(focus!=='exploration')return await spread();
         await find(/WARMUP joined.*pending=0/,from);
         await command('gamerule locatorBar',/locatorBar is currently set to: false/);
+        await command('gamerule reducedDebugInfo',/reducedDebugInfo is currently set to: true/);
         for(const client of users.values()){
+            assert.equal(client.reducedDebugInfo,true);
             assert(client.commands.includes('frost'));
             for(const cmd of ['tp','teleport','data','seed','execute','locate','waypoint'])
                 assert(!client.commands.includes(cmd),cmd+' should not be available to guests');

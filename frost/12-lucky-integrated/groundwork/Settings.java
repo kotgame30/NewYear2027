@@ -14,8 +14,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 
 record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int limit,int minimum,
-                int prize,int combatDelay,int cooldown,int shield,boolean locatorBar,boolean startInLobby) {
+                int prize,int combatDelay,int cooldown,int shield,boolean locatorBar,boolean reducedDebugInfo,boolean startInLobby,
+                int fireworkPercent,Winter winter,Wild wild) {
+    record Wild(int interval,int limit,int extra,int gun,int pactTime,int cooldown,int reveal) {}
     record Offer(int price,ItemStack item) {}
+    record Winter(int interval,int duration,int minimum,int maxDistance,int radius,int zone,int window,
+                  int bagWeight,int lightsWeight,int rushWeight,int bagCoins,int lightsCoins,int rushCoins) {}
 
     static Settings load(Path file) throws IOException {
         var properties=new Properties();
@@ -42,7 +46,19 @@ record Settings(int coinOdds,List<Offer> offers,int interval,int warning,int lim
             number(properties,"event.limit-seconds",10,600),number(properties,"event.minimum-players",2,12),
             number(properties,"event.coins",0,3),number(properties,"event.combat-delay-seconds",0,600),
             number(properties,"recovery.cooldown-seconds",0,86400),number(properties,"recovery.shield-seconds",0,120),
-            flag(properties,"world.locator-bar"),flag(properties,"session.start-in-lobby"));
+            flag(properties,"world.locator-bar"),flag(properties,"world.reduced-debug-info"),flag(properties,"session.start-in-lobby"),
+            number(properties,"firework.percent",0,100),
+            new Winter(number(properties,"winter.interval-seconds",0,86400),
+                number(properties,"winter.duration-seconds",10,3600),number(properties,"winter.minimum-players",1,12),
+                number(properties,"winter.max-distance",300,1300),number(properties,"winter.search-radius",3,16),
+                number(properties,"winter.rush-radius",50,350),number(properties,"winter.lights.window-seconds",5,120),
+                number(properties,"winter.bag.weight",0,100),number(properties,"winter.lights.weight",0,100),
+                number(properties,"winter.rush.weight",0,100),number(properties,"winter.bag.coins",1,3),
+                number(properties,"winter.lights.coins",1,3),number(properties,"winter.rush.coins",1,3)),
+            new Wild(number(properties,"wild.interval-seconds",0,7200),number(properties,"wild.world-limit",0,512),
+                number(properties,"wild.original-bonus-percent",0,100),number(properties,"wild.gun-percent",0,100),
+                number(properties,"pact.duration-seconds",60,3600),number(properties,"pact.cooldown-seconds",0,7200),
+                number(properties,"pact.glow-seconds",10,180)));
     }
 
     private static boolean flag(Properties properties,String key) {

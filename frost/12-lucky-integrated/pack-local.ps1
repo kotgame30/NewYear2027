@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $root=(Resolve-Path -LiteralPath $BundleDirectory).Path
 $inputs=@('LuckyGroundwork.jar','WinterSurvival.zip','lucky-sites.tsv','SHA256SUMS.txt',
-    'preview-neoforge.ps1','README.md','ACCEPTANCE.md')
+    'preview-neoforge.ps1','gunsmod.ps1','install-guest-plus.ps1','README.md','ACCEPTANCE.md')
 $map="$root/WinterSurvival.zip"
 if (!(Test-Path -LiteralPath $map -PathType Leaf)) { $map="$PSScriptRoot/../11-lucky-survival/WinterSurvival.zip" }
 foreach ($line in Get-Content -LiteralPath "$root/SHA256SUMS.txt") {
@@ -22,8 +22,8 @@ try {
     if(@($world.Entries | Where-Object {$_.FullName -match '[/\\]level\.dat$'}).Count -ne 1){throw 'Map missing level.dat'}
 }finally{$world.Dispose()}
 $temp=(New-Item -ItemType Directory "$root/runs/package-$([guid]::NewGuid().ToString('N'))").FullName
-$archive="$root/FrostWar-0.5.1-local.zip"
-$pending="$temp/FrostWar-0.5.1-local.zip"
+$archive="$root/FrostWar-0.7.2-local.zip"
+$pending="$temp/FrostWar-0.7.2-local.zip"
 $bundle=[IO.Compression.ZipFile]::Open($pending,[IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach($name in $inputs){

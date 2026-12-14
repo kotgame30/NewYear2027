@@ -3,7 +3,12 @@ package groundwork;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -47,8 +52,14 @@ public final class Integrated {
     final Arena arena = new Arena(this);
     final Recovery recovery = new Recovery(this);
     final MapWarmup warmup = new MapWarmup(this);
+    final WinterEvents winter = new WinterEvents(this);
+    final WinterStats stats = new WinterStats(this);
+    final WildLuck wild = new WildLuck(this);
+    final Pacts pacts = new Pacts(this);
+    final Relics relics = new Relics(this);
     private boolean failed;
     private BlockPos pendingShop;
+    private final Map<BlockPos,Integer> fireworks = new HashMap<>();
 
     Integrated() {
         var bus = NeoForge.EVENT_BUS;
@@ -65,6 +76,12 @@ public final class Integrated {
         bus.addListener(EventPriority.LOWEST,this::placed);
         bus.addListener(arena::commands);
         bus.addListener(warmup::commands);
+        bus.addListener(winter::commands);
+        bus.addListener(stats::commands);
+        bus.addListener(wild::commands);
+        bus.addListener(pacts::commands);
+        bus.addListener(relics::use);
+        bus.addListener(EventPriority.HIGH,relics::balance);
         bus.addListener(arena::damage);
         bus.addListener(arena::place);
         bus.addListener(arena::breakBlock);
@@ -91,16 +108,21 @@ public final class Integrated {
                 var pos = new BlockPos(Integer.parseInt(fields[0]),Integer.parseInt(fields[1]),Integer.parseInt(fields[2]));
                 if (!server.overworld().getWorldBorder().isWithinBounds(pos) || sites.put(pos,Long.toString(pos.asLong())) != null)
                     throw new IOException("Invalid mapped site");
+                if (Integer.parseInt(fields[5])>=3) winter.addSite(pos);
             }
             if (sites.size() != 288) throw new IOException("Expected all 288 mapped sites");
             settings = Settings.load(root.resolve("lucky-integrated.properties"));
             var locator = server.overworld().getGameRules().getRule(GameRules.RULE_LOCATOR_BAR);
             if (locator.get()!=settings.locatorBar()) locator.set(settings.locatorBar(),server);
+            var debug = server.overworld().getGameRules().getRule(GameRules.RULE_REDUCEDDEBUGINFO);
+            if (debug.get()!=settings.reducedDebugInfo()) debug.set(settings.reducedDebugInfo(),server);
             boolean freshWorld=Files.notExists(root.resolve("lucky-integrated.nbt"));
             store = new SurvivalStore(server);
             current = this;
             prepareShop();
             arena.start(freshWorld);
+            winter.load();
+            wild.load();
             // Vanilla mirrors the offset overworld border into the End and the lobby.
             // Keep its diameter but include the End arrival platform, lodge and ice track.
             arena.level().getWorldBorder().setCenter(0,0);
@@ -147,15 +169,18 @@ public final class Integrated {
         if (!level.addFreshEntity(trader)) throw new IllegalStateException("Shop could not spawn");
     }
 
+    boolean mapped(BlockPos pos) { return sites.containsKey(pos); }
+
     private void broken(BlockEvent.BreakEvent event) {
         if (!ready() || arena.active() || event.isCanceled() || event.getLevel()!=server.overworld()
                 || !(event.getPlayer() instanceof ServerPlayer player) || !survival(player)
-                || !sites.containsKey(event.getPos()) || !event.getState().is(luckyBlock())) return;
+                || !event.getState().is(luckyBlock())) return;
         var block = server.overworld().getBlockEntity(event.getPos());
-        if (block != null) candidates.putIfAbsent(event.getPos().immutable(),new Broken(block,player.getUUID()));
+        if (block!=null && (mapped(event.getPos()) || wild.matches(event.getPos(),block)))
+            candidates.putIfAbsent(event.getPos().immutable(),new Broken(block,player.getUUID()));
     }
 
-    private net.minecraft.world.level.block.Block luckyBlock() {
+    net.minecraft.world.level.block.Block luckyBlock() {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse("lucky:lucky_block"));
     }
 
@@ -163,6 +188,7 @@ public final class Integrated {
         if (!ready() || event.isCanceled() || event.getLevel()!=server.overworld()
                 || !event.getPlacedBlock().is(luckyBlock())) return;
         String site = sites.get(event.getPos());
+        if (site==null) site=wild.site(event.getPos());
         if (site == null || store.view().getCompoundOrEmpty("used").contains(site)) return;
         try {
             var next = store.edit();
@@ -184,17 +210,49 @@ public final class Integrated {
             var hit = entry.getValue();
             if (server.overworld().getBlockEntity(pos)==hit.block()) continue;
             String site = sites.get(pos);
+            boolean fresh=site==null;
+            if (fresh) site=wild.site(pos);
+            if (site==null) continue;
             if (store.view().getCompoundOrEmpty("used").contains(site)) continue;
             var next = store.edit();
             SurvivalStore.child(next,"used").putBoolean(site,true);
+            stats.add(next,hit.player(),WinterStats.Score.BLOCKS,1);
             boolean won = server.overworld().random.nextInt(1000)<settings.coinOdds();
             if (won) grant(next,"site-"+site,hit.player(),1);
+            boolean bonus=!fresh && winter.rush(next,pos,hit.player());
+            var progress=pacts.opened(next,hit.player());
             try { store.commit(next); }
             catch (IOException failure) { fail(failure); return; }
+            if (bonus) winter.bonusMessage(hit.player());
+            if (progress!=null) pacts.report(progress);
+            if (fresh || server.overworld().random.nextInt(100)<settings.wild().extra()) relics.drop(pos);
+            if (ThreadLocalRandom.current().nextInt(100)<settings.fireworkPercent()) fireworks.put(pos,0);
         }
     }
 
-    static void grant(CompoundTag root,String id,UUID player,int count) {
+    // Visual only. Force long-distance particles even outside normal entity tracking range.
+    private void tickFireworks() {
+        if (fireworks.isEmpty()) return;
+        var level=server.overworld();
+        fireworks.entrySet().removeIf(entry -> {
+            var pos=entry.getKey();
+            int step=entry.getValue()+1;
+            double x=pos.getX()+0.5, y=pos.getY()+step*3, z=pos.getZ()+0.5;
+            level.sendParticles(ParticleTypes.FIREWORK,true,true,x,y,z,8,0.12,0.8,0.12,0.03);
+            if (step<12) {
+                entry.setValue(step);
+                return false;
+            }
+            level.sendParticles(ParticleTypes.FIREWORK,true,true,x,y,z,120,0.5,0.5,0.5,0.65);
+            level.sendParticles(new DustParticleOptions(0xffcc33,3f),true,true,x,y,z,60,3,3,3,0.1);
+            level.sendParticles(new DustParticleOptions(0x44eeff,3f),true,true,x,y,z,60,5,5,5,0.1);
+            level.playSound(null,x,y,z,SoundEvents.FIREWORK_ROCKET_BLAST,SoundSource.AMBIENT,5f,1f);
+            return true;
+        });
+    }
+
+    void grant(CompoundTag root,String id,UUID player,int count) {
+        stats.add(root,player,WinterStats.Score.COINS,count);
         var grant = new CompoundTag();
         grant.putString("player",player.toString());
         grant.putInt("coins",count);
@@ -373,7 +431,13 @@ public final class Integrated {
         }
         rolls();
         if (!ready()) return;
+        tickFireworks();
         arena.tick();
+        if (ready()) winter.tick();
+        if (ready() && !arena.active()) {
+            wild.tick();
+            pacts.tick();
+        }
         if (!arena.active() && !store.view().getCompoundOrEmpty("grants").isEmpty() && server.getTickCount()%20==0)
             for (var p : server.getPlayerList().getPlayers()) if (survival(p) && p.isAlive() && !arena.pending(p)) deliver(p);
     }
@@ -400,18 +464,24 @@ public final class Integrated {
             syncBorder(p);
             p.sendSystemMessage(Component.literal("FROST WAR • Укрытие под красным навесом защищено. "+
                 "За каменной дорожкой свободная стройка и PvP. Ломай жёлтые блоки «?», меняй монеты у торговца. "+
-                "Состояние игры — /frost."));
+                "Состояние игры — /frost. Личные итоги — /frost stats. Договор на двоих — /pact."));
             recovery.tryKit(p);
+            winter.welcome(p);
         }
     }
 
     private void leave(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (ready() && event.getEntity() instanceof ServerPlayer p) arena.leave(p);
+        if (ready() && event.getEntity() instanceof ServerPlayer p) {
+            winter.leave(p);
+            arena.leave(p);
+        }
     }
 
     private void stop(ServerStoppingEvent event) {
+        fireworks.clear();
         warmup.cancel("shutdown");
         if (ready()) arena.shutdown();
+        if (ready()) winter.save();
         if (current==this) current=null;
     }
 

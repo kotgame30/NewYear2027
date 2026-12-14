@@ -246,7 +246,7 @@ public final class Groundwork {
         return chunk.getBlockState((a.getY()<b.getY()?a:b).above(2)).isAir();
     }
 
-    private BlockPos surface(LevelChunk chunk,int x,int z){
+    static BlockPos surface(LevelChunk chunk,int x,int z){
         int y=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x&15,z&15)+1;
         BlockPos top=new BlockPos(x,y,z);
         if(chunk.getBlockState(top.below()).is(Blocks.SNOW))top=top.below();

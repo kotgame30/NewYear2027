@@ -17,3 +17,8 @@ servers.dat*
 client.args
 .env*
 !frost/12-lucky-integrated/LuckyGroundwork.jar
+!frost/13-frost-1211/LuckyGroundwork.jar
+/frost/13-frost-1211/runtime/
+/frost/13-frost-1211/client/
+/frost/13-frost-1211/Frost1211/
+*.mrpack

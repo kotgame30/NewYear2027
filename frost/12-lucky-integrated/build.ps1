@@ -64,7 +64,7 @@ if ($Probe) {
     return
 }
 if ($outputPath -ne $PSScriptRoot) {
-    foreach ($name in 'lucky-sites.tsv','preview-neoforge.ps1','README.md','ACCEPTANCE.md') {
+    foreach ($name in 'lucky-sites.tsv','preview-neoforge.ps1','gunsmod.ps1','install-guest-plus.ps1','README.md','ACCEPTANCE.md') {
         Copy-Item -LiteralPath "$PSScriptRoot/$name" -Destination $outputPath -Force
     }
 }

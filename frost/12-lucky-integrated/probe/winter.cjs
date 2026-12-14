@@ -1,0 +1,198 @@
+// Run on a fresh isolated fixture only. Site positions come from the server console.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {setTimeout:sleep}=require('node:timers/promises');
+
+module.exports=async function winter({root,names,focus,users,join,start,stop,command,find,lines,data,tp}){
+    const [a,b,c]=names;
+    const site=line=>line.match(/site=(-?\d+,-?\d+,-?\d+)/)[1].split(',').map(Number);
+    const ticks=line=>Number(line.match(/ticks=(\d+)/)[1]);
+    const status=()=>command('frost event status',/FROST WINTER (active|idle|disabled)/);
+    const begin=async kind=>site(await command('frost event '+kind,new RegExp('WINTER start kind='+kind)));
+    const visit=(who,[x,y,z])=>tp(who,[x+.5,y+1,z+.5].join(' '));
+    const guest=(who,cmd)=>users.get(who).write('chat_command',{command:'frost '+cmd});
+    const grants=()=>lines.filter(l=>l.includes('LUCKY COIN GRANT'));
+    const reconnect=async()=>{
+        const from=lines.length;
+        for(const user of users.values())user.end();
+        await Promise.all(names.map(name=>find(new RegExp(name+' left the game'),from)));
+        users.clear();
+        await stop();
+        await start();
+        await Promise.all(names.map(join));
+        await sleep(900);
+    };
+    await Promise.all([a,b].map(join));
+    await command('frost event bag',/WINTER refused/);
+    if(focus==='rotation'){
+        await sleep(5000);
+        assert.match(await status(),/idle/);
+        await command('frost event lights',/WINTER refused/);
+        await Promise.all(names.slice(2).map(join));
+        await find(/WINTER start kind=bag/,0,15);
+        await find(/WINTER timeout kind=bag/,0,20);
+        const from=lines.length;
+        await find(/WINTER start kind=bag/,from,12);
+        await command('frost event off',/WINTER off/);
+        await sleep(5100);
+        assert.match(await status(),/disabled/);
+        assert.equal(grants().length,0);
+        console.log('FROST ROTATION PASS low online, automatic start, timeout, next event and off');
+        return;
+    }
+    await Promise.all(names.slice(2).map(join));
+    await sleep(1000);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'ops.json'),'utf8')),[]);
+    guest(a,'event bag');
+    await sleep(500);
+    assert.match(await status(),/idle/);
+    const bag=await begin('bag');
+    await command('frost event lights',/WINTER refused/);
+    await command('luckyevent start');
+    guest(a,'event off');
+    const directions=[];
+    users.get(c).on('system_chat',p=>{if(p.isActionBar)directions.push(JSON.stringify(p.content));});
+    users.get(c).on('action_bar',p=>directions.push(JSON.stringify(p)));
+    guest(c,'trail');
+    guest(b,'claim');
+    await sleep(900);
+    assert(!lines.some(l=>l.includes('LUCKY EVENT INVITE')));
+    assert.match(await status(),/active kind=bag/);
+    assert(users.get(b).messages.some(m=>m.includes('/frost trail')));
+    assert(directions.some(d=>d.includes('до центра')));
+    guest(c,'trail off');
+    await sleep(500);
+    const stopped=directions.length;
+    await sleep(1300);
+    assert.equal(directions.length,stopped);
+    assert.equal(grants().length,0);
+    await command('frost pause',/PAUSE START/);
+    const paused=ticks(await status());
+    guest(a,'claim');
+    await sleep(1900);
+    assert.equal(ticks(await status()),paused);
+    await command('frost resume',/PAUSE END/);
+    await reconnect();
+    const restored=await status();
+    assert.deepEqual(site(restored),bag);
+    assert(ticks(restored)<=paused && ticks(restored)>paused-500);
+    for(const name of [a,b])await visit(name,bag);
+    await sleep(800);
+    guest(a,'trail');
+    await sleep(500);
+    assert(users.get(a).messages.some(m=>m.includes('run_command') && m.includes('/frost claim')));
+    const from=lines.length;
+    guest(a,'claim');
+    guest(b,'claim');
+    await find(/LUCKY COIN GRANT LuckyLocal[12] count=2/,from);
+    await sleep(1200);
+    assert.equal(grants().length,1);
+    assert.match(await status(),/idle/);
+    console.log('FROST BAG PASS distance, permissions, pause, restart, simultaneous claims, one payout');
+
+    const lights=await begin('lights');
+    await visit(a,lights);
+    await visit(b,lights);
+    await sleep(700);
+    const first=lines.length;
+    guest(a,'claim');
+    await find(/WINTER waiting/,first);
+    guest(a,'claim');
+    await sleep(400);
+    assert.match(await status(),/active kind=lights/);
+    await tp(a,'1680.5 66 -1570.5');
+    await sleep(400);
+    const waiting=lines.length;
+    guest(b,'claim');
+    await find(/WINTER waiting/,waiting);
+    assert.equal(grants().length,1);
+    await visit(a,lights);
+    await sleep(700);
+    guest(a,'claim');
+    await find(/COIN GRANT LuckyLocal1 count=1/,waiting);
+    await find(/COIN GRANT LuckyLocal2 count=1/,waiting);
+    assert.equal(grants().length,3);
+    // Both lit the garlands but only one won the first bag. Give the other a matching win.
+    const second=grants()[0].includes(a+' count=2')?b:a;
+    await visit(second,await begin('bag'));
+    await sleep(900);
+    const full=names.length===3;
+    if(full){
+        await command('clear '+second,/Removed/);
+        await command('give '+second+' minecraft:cobblestone 2304',/Gave 2304/);
+    }
+    const equalizer=lines.length;
+    guest(second,'claim');
+    await find(/WINTER claimed kind=bag/,equalizer);
+    if(full)await sleep(1300);
+    else await find(new RegExp('COIN GRANT '+second+' count=2'),equalizer);
+    assert.equal(grants().length,full?3:4);
+    const before=users.get(c).messages.length;
+    guest(c,'awards show');
+    await command('frost awards preview',/FROST AWARDS preview categories=2/);
+    await sleep(500);
+    assert(!users.get(c).messages.slice(before).some(m=>m.includes('Итоги вечера')));
+    assert(!lines.some(l=>l.includes('FROST AWARDS show')));
+    await command('frost event off',/WINTER off/);
+    await reconnect();
+    if(full){
+        assert.equal(grants().length,3);
+        await command('clear '+second+' minecraft:cobblestone 64',/Removed 64/);
+        await find(new RegExp('COIN GRANT '+second+' count=2'),equalizer);
+        await sleep(1200);
+        assert.equal(grants().length,4);
+        console.log('FROST QUEUE PASS full inventory, restart, delivery once after making space');
+    }
+    assert.match(await status(),/disabled/);
+    await command('frost event bag',/WINTER refused/);
+    await command('frost event on',/WINTER on/);
+    const view=users.get(c).messages.length;
+    await command('frost awards show',/FROST AWARDS show categories=2/);
+    await sleep(500);
+    const score=users.get(c).messages.slice(view).find(m=>m.includes('Итоги вечера'));
+    assert(score && score.includes('LuckyLocal1, LuckyLocal2'),'joint winners on restart');
+    console.log('FROST AWARDS PASS console preview, permissions, tie, persistence');
+    await begin('bag');
+    await command('frost event stop',/WINTER stop/);
+    assert.match(await status(),/idle/);
+    console.log('FROST LIGHTS PASS two distinct guests, departure, restart, administrative controls');
+
+    const rush=await begin('rush');
+    const sites=fs.readFileSync(path.join(root,'WinterSurvival','lucky-sites.tsv'),'utf8')
+        .trim().split(/\r?\n/).slice(1).map(row=>row.split('\t').slice(0,3).map(Number))
+        .filter(([x,,z])=>Math.hypot(x-rush[0],z-rush[2])<345 && (x!==rush[0]||z!==rush[2]));
+    assert(sites.length>=2);
+    let seq=1;
+    async function open(who,point){
+        const [x,y,z]=point;
+        await command('effect give '+who+' minecraft:resistance 90 4 true',/Applied effect/);
+        await visit(who,point);
+        await sleep(1200);
+        const client=users.get(who);
+        const packet=status=>client.write('block_dig',{status,location:{x,y,z},face:1,sequence:seq++});
+        packet(0);
+        await sleep(1100);
+        packet(2);
+        await sleep(1400);
+        await command('execute unless block '+point.join(' ')+' lucky:lucky_block run say OPENED',/OPENED/);
+    }
+    await open(c,rush);
+    assert.equal(grants().length,5);
+    await reconnect();
+    await open(c,sites[0]);
+    assert.equal(grants().length,5);
+    await open(b,sites[1]);
+    assert.equal(grants().length,6);
+    assert.equal(lines.filter(l=>l.includes('WINTER bonus')).length,2);
+    const previous=users.get(c).messages.length;
+    guest(c,'stats');
+    await sleep(600);
+    const stats=users.get(c).messages.slice(previous).find(m=>m.includes('Твои итоги'));
+    assert(stats && stats.includes('Lucky Blocks • 2') && stats.includes('Зимние события • 1') &&
+        stats.includes('Начислено монет • 1'),'two original sites, a single rush reward');
+    await command('frost awards preview',/FROST AWARDS preview categories=3/);
+    await command('frost event stop',/WINTER stop/);
+    assert.match(await status(),/idle/);
+    console.log('FROST RUSH PASS native blocks, one bonus per guest across restart');
+};

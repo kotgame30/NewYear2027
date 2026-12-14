@@ -42,6 +42,7 @@ final class Arena {
     Arena(Integrated mod) { this.mod=mod; }
     ServerLevel level() { return arena; }
     boolean active() { return running || paused; }
+    boolean inviting() { return announcement>0; }
     private long now() { return mod.server.getTickCount(); }
     private List<ServerPlayer> players() { return mod.server.getPlayerList().getPlayers(); }
 
@@ -113,6 +114,7 @@ final class Arena {
         if (paused) return "Общий перерыв • готовы "+readyGuests.size()+" из "+players().size()+". /frost ready";
         if (running) return "Ледовый забег • осталось "+Math.max(0,mod.settings.limit()-(now()-started)/20)+" сек.";
         if (announcement>0) return "Забег • записались "+signedUp.size()+" из "+roster().size()+". /race join или /race leave";
+        if (mod.winter.active()) return mod.winter.summary();
         return "Выживание • в игре "+players().size()+". Монеты из Lucky Blocks принимает торговец под красным навесом.";
     }
 
@@ -139,7 +141,7 @@ final class Arena {
     }
 
     private boolean announce() {
-        if (active() || announcement>0 || roster().size()<mod.settings.minimum()) return false;
+        if (active() || announcement>0 || mod.winter.active() || roster().size()<mod.settings.minimum()) return false;
         announcement = now()+20L*mod.settings.warning();
         var invite=Component.literal("Ледовый забег через "+mod.settings.warning()+
             " сек. Выживание приостановится только с согласия всех. /race join")
@@ -395,8 +397,11 @@ final class Arena {
             next.putLong("frozenSeconds",next.getLongOr("frozenSeconds",0)+elapsed);
         }
         state.putString("phase","return");
-        if (winner!=null && mod.settings.prize()>0)
-            Integrated.grant(next,"event-"+state.getStringOr("id",""),winner.getUUID(),mod.settings.prize());
+        if (winner!=null) {
+            mod.stats.add(next,winner.getUUID(),WinterStats.Score.RACES,1);
+            if (mod.settings.prize()>0)
+                mod.grant(next,"event-"+state.getStringOr("id",""),winner.getUUID(),mod.settings.prize());
+        }
         mod.store.commit(next);
     }
 
