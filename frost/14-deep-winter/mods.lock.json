@@ -1,0 +1,56 @@
+[
+  {
+    "slug": "windswept",
+    "version": "4.0.4",
+    "file": "windswept-1.21.1-4.0.4.jar",
+    "sha512": "34691ad221ffe7a6bce30758e1eec3416e43f1b72d1438c5ae64e378ebfb938d6faf80cbeaf8c932433092bfbd4c69995424ae1a6e836164fc7e5c44bdce2229",
+    "sha1": "24bc8f13c8ff8b34655f9b9bfd918291696da16a",
+    "size": 10382969,
+    "url": "https://cdn.modrinth.com/data/l0h5MtkA/versions/4IuP7gWB/windswept-1.21.1-4.0.4.jar"
+  },
+  {
+    "slug": "naturalist",
+    "version": "2.0.7+1.21.1-neoforge",
+    "file": "naturalist-2.0.7-neoforge-1.21.1.jar",
+    "sha512": "5d56ec2d1e5f994c9b63cf7578e9ed1be2cd4f58a055503e32bdd90c80d9802af04d3f6e1eec08394180e196ce32b2c2e71df8ba19d918e77df1694c9007e7e1",
+    "sha1": "a7f9f6d9991880c377d2248af5c1ea05a0aa1039",
+    "size": 11347884,
+    "url": "https://cdn.modrinth.com/data/F8BQNPWX/versions/9Yn8ig4c/naturalist-2.0.7-neoforge-1.21.1.jar"
+  },
+  {
+    "slug": "weather-storms-tornadoes",
+    "version": "1.21.0-2.8.7",
+    "file": "weather2-neoforge-1.21.0-2.8.7.jar",
+    "sha512": "c2779059af67dea39c19b7269a80569a5d9e950f12b37281ea45c8c52adfa7643b193c9b1ba499b57fac24b5d86936ed29b42ecb282dea2d10ead255810fe709",
+    "sha1": "a091ee91c7f4644e3bf6811007bbf29d268d906a",
+    "size": 6837067,
+    "url": "https://cdn.modrinth.com/data/dv5SFk5T/versions/yjf2exnB/weather2-neoforge-1.21.0-2.8.7.jar"
+  },
+  {
+    "slug": "blueprint",
+    "version": "8.2.4",
+    "file": "blueprint-1.21.1-8.2.4.jar",
+    "sha512": "84aa00f0e83b375ca7a7e7a8074ce9190b91c022387e97f12f7d068d3aabb15bd37a673eaabdfff9cf358d3e7630bd5614f7e67dcf690306163cef7b31d0e98a",
+    "sha1": "7bffd0c72b69872796fb9ff551d941f67d903bdc",
+    "size": 1253214,
+    "url": "https://cdn.modrinth.com/data/VsM5EDoI/versions/OAKZpEVW/blueprint-1.21.1-8.2.4.jar"
+  },
+  {
+    "slug": "geckolib",
+    "version": "4.9.6",
+    "file": "geckolib-neoforge-1.21.1-4.9.6.jar",
+    "sha512": "71c0a40068fcaeae30d22aae098de107a50d3584aac38f38e0479bd299e7bc1529c8bbdcf1176a7b92ed95fb841e636f07afeb41ab205a5e9ee857231409cf33",
+    "sha1": "56a92ca535021e7ebcc55c51617500d708416ca0",
+    "size": 639024,
+    "url": "https://cdn.modrinth.com/data/8BmcQJ2H/versions/k7D9pAsm/geckolib-neoforge-1.21.1-4.9.6.jar"
+  },
+  {
+    "slug": "coroutil",
+    "version": "1.21.0-1.3.8",
+    "file": "coroutil-neoforge-1.21.0-1.3.8.jar",
+    "sha512": "daae9e37acddedccad05e3f8e565f8b4c237f25b2462e043428f88b32fc27e4bc3a00955ed7426a7d7f93f068b4e96b37e2e42d121d40fdf94a31b6c2b7440e0",
+    "sha1": "b044c51d00d60b5645a0c0890812935cd933555f",
+    "size": 63981,
+    "url": "https://cdn.modrinth.com/data/rLLJ1OZM/versions/H2YXCYUY/coroutil-neoforge-1.21.0-1.3.8.jar"
+  }
+]
