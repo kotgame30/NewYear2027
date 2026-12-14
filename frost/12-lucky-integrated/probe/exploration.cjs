@@ -121,6 +121,9 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
     }
     try{
         await start();
+        if(focus==='wild'||focus==='plus'){
+            return await require('./wild.cjs')({names,focus,users,join,start,stop,command,find,lines,data,tp});
+        }
         if(focus==='winter'||focus==='rotation'){
             return await require('./winter.cjs')({root,names,focus,users,join,start,stop,command,find,lines,data,tp});
         }

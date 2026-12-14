@@ -1,7 +1,7 @@
 param(
     [ValidateSet(3,6)][int]$Players=3,
     [switch]$Map,
-    [ValidateSet('','raid','interruptions','automatic','spread','exploration','cold','warm','winter','rotation')][string]$Focus='',
+    [ValidateSet('','raid','interruptions','automatic','spread','exploration','cold','warm','winter','rotation','wild','plus')][string]$Focus='',
     [string]$JdkDirectory="$PSScriptRoot/../../../jdk-21.0.13.1+2",
     [string]$VendorDirectory="$PSScriptRoot/../11-lucky-survival/vendor-local",
     [string]$LibrariesDirectory="$PSScriptRoot/../11-lucky-survival/neoforge-preview/libraries",
@@ -9,14 +9,14 @@ param(
 )
 $ErrorActionPreference='Stop'
 $java=(Resolve-Path -LiteralPath "$JdkDirectory/bin/java.exe").Path
-$prepared=& "$PSScriptRoot/preview-neoforge.ps1" -PrepareOnly -JavaExe $java -VendorDirectory $VendorDirectory -LibrariesDirectory $LibrariesDirectory
+$prepared=& "$PSScriptRoot/preview-neoforge.ps1" -PrepareOnly -WithGuns:($Focus -eq 'plus') -JavaExe $java -VendorDirectory $VendorDirectory -LibrariesDirectory $LibrariesDirectory
 $folder=$prepared[-2]
 Write-Output ("LUCKY TEST JAR SHA256 "+(Get-FileHash "$folder/mods/LuckyGroundwork.jar").Hash)
 if($Map){
     & "$PSScriptRoot/build.ps1" -Probe -JdkDirectory $JdkDirectory -VendorDirectory $VendorDirectory -LibrariesDirectory "$folder/libraries"
     Copy-Item "$PSScriptRoot/runs/lucky-probe.jar" "$folder/mods"
     & node "$PSScriptRoot/probe/run.cjs" $folder $java mapcheck
-}elseif($Focus -in @('exploration','cold','warm','winter','rotation')){
+}elseif($Focus -in @('exploration','cold','warm','winter','rotation','wild','plus')){
     & node "$PSScriptRoot/probe/integrated.cjs" $folder $java '-' $Players $Focus
 }else{
     $profiles=(Resolve-Path -LiteralPath $ClientDirectory).Path

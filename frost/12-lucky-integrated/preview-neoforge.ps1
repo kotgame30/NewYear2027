@@ -3,6 +3,7 @@ param(
     [switch]$StartInLobby,
     [switch]$FetchDependencies,
     [switch]$Rehearsal,
+    [switch]$WithGuns,
     [string]$JavaExe,
     [string]$VendorDirectory,
     [string]$LibrariesDirectory,
@@ -59,6 +60,9 @@ foreach($name in $required.Keys){
     if(!(Test-Path -LiteralPath $item -PathType Leaf)){throw "Download $name separately from the official page in README"}
     if((Read-Sha256 $item) -ne $required[$name]){throw "Unexpected dependency hash: $name"}
 }
+if ($WithGuns) {
+    $extra=& "$PSScriptRoot/gunsmod.ps1" -Directory $VendorDirectory -Fetch:$FetchDependencies
+}
 $java=$JavaExe
 if(!$java){
     $localJava="$runtime/jdk-21.0.13.1+2/bin/java.exe"
@@ -112,6 +116,7 @@ if(Test-Path -LiteralPath "$cached/net/neoforged/neoforge/21.8.57/win_args.txt")
     } finally {Pop-Location}
 }
 $mods=(New-Item -ItemType Directory "$folder/mods").FullName
+if ($WithGuns) { Copy-Item -LiteralPath $extra -Destination $mods }
 Copy-Item -LiteralPath "$PSScriptRoot/LuckyGroundwork.jar","$VendorDirectory/lucky-block-neoforge-1.21.6-13.0.jar","$VendorDirectory/kotlinforforge-5.12.0-all.jar" -Destination $mods
 $socket=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
 try{$socket.Start();$port=$socket.LocalEndpoint.Port}finally{$socket.Stop()}

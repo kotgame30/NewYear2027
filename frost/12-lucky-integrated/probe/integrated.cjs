@@ -12,7 +12,11 @@ const props=path.join(root,'server.properties');
 const port=fs.readFileSync(props,'utf8').match(/^server-port=(\d+)\r?$/m)[1];
 const world=path.join(root,'WinterSurvival');
 const config=fs.readFileSync(path.join(__dirname,'../groundwork/lucky-integrated.properties'),'utf8')
-    .replace('coin.per-thousand=65','coin.per-thousand='+(focus==='winter'?0:1000))
+    .replace('coin.per-thousand=65','coin.per-thousand='+(['winter','wild','plus'].includes(focus)?0:1000))
+    .replace('wild.interval-seconds=90','wild.interval-seconds='+(focus==='wild'?5:0))
+    .replace('wild.world-limit=96','wild.world-limit=6')
+    .replace('wild.gun-percent=8','wild.gun-percent='+(focus==='plus'?100:0))
+    .replace('pact.cooldown-seconds=1200','pact.cooldown-seconds=2')
     .replace('winter.interval-seconds=900','winter.interval-seconds='+(focus==='rotation'?4:0))
     .replace('winter.duration-seconds=420','winter.duration-seconds='+(focus==='rotation'?10:120))
     .replace('winter.rush-radius=180','winter.rush-radius=350')
@@ -105,7 +109,7 @@ const give=(name,item)=>command('give '+name+' '+item,new RegExp('Gave .*'+name)
 const set=(coordinates,block)=>command('setblock '+coordinates+' '+block,/Changed the block|Could not set the block/);
 
 async function main(){
-    if(['exploration','cold','warm','winter','rotation'].includes(focus)){
+    if(['exploration','cold','warm','winter','rotation','wild','plus'].includes(focus)){
         return require('./exploration.cjs')({root,port,names,focus,start,stop,command,find,lines,pos,health,data,tp,spread});
     }
     await start();
