@@ -10,6 +10,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -47,6 +48,10 @@ public final class AtlasScreen extends Screen {
             client.setScreen(new AtlasScreen(message));
         }else if(client.screen instanceof AtlasScreen screen && screen.id.equals(message.id())){
             var old=screen.pins().copy();
+            if(!java.util.Arrays.equals(screen.view.getByteArray("terrain"),message.page().getByteArray("terrain"))){
+                screen.chart.close();
+                screen.chart=new AtlasPaper(message.page().getByteArray("terrain"));
+            }
             screen.view=message.page();
             screen.scroll=Math.min(screen.scroll,Math.max(0,screen.pins().size()-screen.rows()));
             screen.select(screen.selectedX,screen.selectedZ);
@@ -60,8 +65,8 @@ public final class AtlasScreen extends Screen {
         id=message.id();
         view=message.page();
         var player=Minecraft.getInstance().player;
-        selectedX=AtlasLibrary.cellX(player.getBlockX());
-        selectedZ=AtlasLibrary.cellZ(player.getBlockZ());
+        selectedX=Math.clamp(AtlasLibrary.cellX(player.getBlockX()),0,127);
+        selectedZ=Math.clamp(AtlasLibrary.cellZ(player.getBlockZ()),0,127);
         centre(selectedX,selectedZ);
     }
     private ListTag pins(){ return view.getList("pins",Tag.TAG_COMPOUND); }
@@ -96,7 +101,7 @@ public final class AtlasScreen extends Screen {
         label=addRenderableWidget(new EditBox(font,side+4,y+50,108,11,Component.literal("Подпись метки")));
         label.setBordered(false);
         label.setMaxLength(22);
-        label.setTextColor(INK);
+        label.setTextColor(PAPER);
         label.setHint(Component.literal("Название"));
         save=action(side,y+66,68,"Записать",b->send(kind),SEA);
         erase=action(side+70,y+66,46,"Стереть",b->send(0),0xff8b4433);
@@ -112,12 +117,12 @@ public final class AtlasScreen extends Screen {
     }
 
     private void select(int cx,int cz) {
-        selectedX=cx;selectedZ=cz;
+        selectedX=Math.clamp(cx,0,127);selectedZ=Math.clamp(cz,0,127);
         setFocused(null);
         var pins=pins();
         for(int i=0;i<pins.size();i++){
             var pin=pins.getCompound(i);
-            if(pin.getInt("x")==cx && pin.getInt("z")==cz){
+            if(pin.getInt("x")==selectedX && pin.getInt("z")==selectedZ){
                 kind=pin.getInt("kind");
                 label.setValue(pin.getString("label"));
                 erase.active=true;
@@ -137,7 +142,9 @@ public final class AtlasScreen extends Screen {
     @Override public boolean isPauseScreen(){return false;}
     @Override public void tick(){
         var player=minecraft.player;
-        if(player==null || !player.isAlive() || !id.equals(AtlasItem.id(player.getMainHandItem())))onClose();
+        if(player==null || !player.isAlive() || player.level().dimension()!=Level.OVERWORLD ||
+                !player.level().getWorldBorder().isWithinBounds(player.blockPosition()) ||
+                !id.equals(AtlasItem.id(player.getMainHandItem())))onClose();
     }
     @Override public void removed(){
         if(chart!=null){chart.close();chart=null;}
@@ -206,16 +213,76 @@ public final class AtlasScreen extends Screen {
     }
     private static void pin(GuiGraphics g,int u,int v,int kind) {
         for(int i=-4;i<=4;i++){
-            int dx=4-Math.abs(i);
+            int dx=switch(kind){
+                case 1 -> i<0?i+4:i==0?4:3;
+                case 2 -> (i+1+4)/2;
+                case 3 -> i<0?(i+5)/2:i<3?3:6-i;
+                case 4 -> Math.abs(i)==4?2:4;
+                default -> 4-Math.abs(i);
+            };
+            boolean edge=Math.abs(i)==4;
             g.fill(u-dx,v+i,u+dx+1,v+i+1,INK);
-            if(dx>0)g.fill(u-dx+1,v+i,u+dx,v+i+1,PINS[kind]);
+            if(dx>0 && !edge)g.fill(u-dx+1,v+i,u+dx,v+i+1,PINS[kind]);
         }
-        g.fill(u-1,v-1,u+1,v+1,0xffffefc3);
+        if(kind==2){
+            g.fill(u,v-1,u+1,v+1,PAPER);
+            g.fill(u,v+2,u+1,v+3,PAPER);
+        }else if(kind==4){
+            g.fill(u-3,v-1,u+4,v,INK);
+            g.fill(u-1,v-1,u+1,v+2,GOLD);
+        }else if(kind==1)g.fill(u-1,v+1,u+1,v+4,PAPER);
+        else g.fill(u-1,v-1,u+1,v+1,0xffffefc3);
     }
     private static void cross(GuiGraphics g,int u,int v,int colour){
         for(int i:new int[]{-1,1}){
             g.fill(u+3*i,v,u+7*i,v+1,colour);
             g.fill(u,v+3*i,u+1,v+7*i,colour);
+        }
+    }
+    private record Box(int left,int top,int width,int height) {
+        boolean overlaps(Box b) {
+            return left<=b.left+b.width && b.left<=left+width &&
+                top<=b.top+b.height && b.top<=top+height;
+        }
+    }
+
+    // At small scales reserve the pins first. Hide a crowded caption until it is hovered.
+    private void captions(GuiGraphics g,int mx,int my,int playerX,int playerY) {
+        var occupied=new java.util.ArrayList<Box>();
+        occupied.add(new Box(playerX-7,playerY-7,15,15));
+        var pins=pins();
+        int hover=-1;
+        double closest=7;
+        for(int i=0;i<pins.size();i++){
+            var p=pins.getCompound(i);
+            int u=px(p.getInt("x")),v=py(p.getInt("z"));
+            if(!over(u,v))continue;
+            occupied.add(new Box(u-4,v-4,9,9));
+            double distance=Math.hypot(mx-u,my-v);
+            if(distance<closest){hover=i;closest=distance;}
+        }
+        for(int i=0;i<pins.size();i++){
+            var p=pins.getCompound(i);
+            int u=px(p.getInt("x")),v=py(p.getInt("z"));
+            if(!over(u,v))continue;
+            String full=p.getString("label");
+            if(full.isBlank())continue;
+            if(i==hover){
+                setTooltipForNextRenderPass(Component.literal(full));
+                continue;
+            }
+            if(span>32)continue;
+            String shortName=font.plainSubstrByWidth(full,size-4);
+            int w=font.width(shortName)+4, left=Math.clamp(u-w/2,x,x+size-w);
+            for(Box box:new Box[]{new Box(left,v-20,w,10),new Box(left,v+11,w,10),
+                    new Box(u+11,v-5,w,10),new Box(u-w-10,v-5,w,10)}){
+                if(box.top<y || box.top+10>y+size || box.left<x || box.left+w>x+size)continue;
+                if(occupied.stream().anyMatch(box::overlaps))continue;
+                g.fill(box.left,box.top,box.left+w,box.top+10,0xdf412e21);
+                text(g,shortName,box.left+2,box.top+1,PAPER);
+                occupied.add(box);
+                break;
+            }
         }
     }
     private void drawMap(GuiGraphics g,int mx,int my){
@@ -226,17 +293,12 @@ public final class AtlasScreen extends Screen {
         for(int i=0;i<pins.size();i++){
             var mark=pins.getCompound(i);
             int u=px(mark.getInt("x")),v=py(mark.getInt("z"));
+            if(!over(u,v))continue;
             pin(g,u,v,mark.getInt("kind"));
-            String name=mark.getString("label");
-            if(!name.isBlank() && (span<=32 || Math.hypot(mx-u,my-v)<7)){
-                int w=font.width(name), left=Math.clamp(u-w/2,x+2,x+size-w-2);
-                int top=v-y<19?v+7:v-16;
-                g.fill(left-2,top-1,left+w+2,top+9,0xdf412e21);
-                text(g,name,left,top,PAPER);
-            }
         }
         int u=px(AtlasLibrary.cellX(minecraft.player.getBlockX()));
         int v=py(AtlasLibrary.cellZ(minecraft.player.getBlockZ()));
+        captions(g,mx,my,u,v);
         double yaw=Math.toRadians(minecraft.player.getYRot());
         g.renderOutline(u-5,v-5,11,11,0xfffff4d0);
         g.renderOutline(u-6,v-6,13,13,SEA);
@@ -262,6 +324,8 @@ public final class AtlasScreen extends Screen {
         text(g,"ПОЛЕВОЙ АТЛАС",x,y-15,PAPER);
         text(g,"↑ СЕВЕР",x+size-46,y-15,GOLD);
         text(g,"FROST WAR",side,y-15,PAPER);
+        String stamp="№"+AtlasLibrary.stamp(id);
+        text(g,stamp,side+116-font.width(stamp),y-15,GOLD);
         g.fill(side-5,y-2,side+121,y+size+2,PAPER);
         g.fill(side-7,y-3,side-6,y+size+2,0xff886343);
         drawMap(g,mx,my);
@@ -275,7 +339,7 @@ public final class AtlasScreen extends Screen {
             pin(g,u+10,y+21,i);
         }
         text(g,"ПОДПИСЬ",side,y+35,INK);
-        g.fill(side,y+46,side+116,y+62,0xffffedc4);
+        g.fill(side,y+46,side+116,y+62,0xff463b2c);
         g.fill(side,y+62,side+116,y+63,label.isFocused()?SEA:0xffac8855);
         g.fill(side,y+90,side+116,y+91,0xffba9763);
         text(g,"МЕТКИ",side,y+97,INK);
@@ -299,6 +363,6 @@ public final class AtlasScreen extends Screen {
         int cellX=over(mx,my)?firstX+cell(mx-x):selectedX;
         int cellZ=over(mx,my)?firstZ+cell(my-y):selectedZ;
         text(g,LAND[view.getByteArray("terrain")[cellZ*128+cellX]],x+94,y+size+9,INK);
-        text(g,System.currentTimeMillis()<noticeUntil?notice:"Тяни карту мышью",side,y+size+9,INK);
+        text(g,System.currentTimeMillis()<noticeUntil?notice:"Тяни мышью",side,y+size+9,INK);
     }
 }

@@ -7,12 +7,14 @@ with zipfile.ZipFile(out/'FrostWar-0.8.2-Server-1.21.1.zip') as archive:
  jar=archive.read('LuckyGroundwork.jar')
  assert hashlib.sha256(jar).hexdigest()==archive.read("SHA256SUMS.txt").decode().split()[0].lower()
 world=zipfile.ZipFile(io.BytesIO(buf))
+assert all('luckygroundwork_atlases' not in name for name in world.namelist())
 with zipfile.ZipFile(out/'FrostWar-0.8.2-Guest-1.21.1.mrpack') as m:
  assert jar==m.read('overrides/mods/LuckyGroundwork.jar')==(out/'FrostWar-0.8.2-NeoForge-1.21.1.jar').read_bytes()
  print(json.loads(m.read('modrinth.index.json'))['dependencies'])
 with zipfile.ZipFile(io.BytesIO(jar)) as j:
  recipe=json.loads(j.read('data/luckygroundwork/recipe/field_atlas.json'))
  assert recipe['result']=={'id':'luckygroundwork:field_atlas','count':1}
+ assert json.loads(j.read('data/luckygroundwork/advancement/recipes/misc/field_atlas.json'))['rewards']['recipes']==['luckygroundwork:field_atlas']
  assert sorted(item['item'] for item in recipe['ingredients'])==['minecraft:book','minecraft:ink_sac','minecraft:paper']
  assert j.read('assets/luckygroundwork/textures/item/field_atlas.png').startswith(b'\x89PNG')
  for name in ['AtlasScreen','AtlasPaper','AtlasItem','AtlasNetwork','AtlasLibrary']:

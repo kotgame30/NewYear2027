@@ -44,7 +44,8 @@ final class AtlasItem extends Item {
 
     static boolean allowed(ServerPlayer player) {
         return Integrated.operational() && Integrated.survival(player) && player.isAlive()
-            && player.level().dimension() == Level.OVERWORLD && !Integrated.freezes(player.level());
+            && player.level().dimension() == Level.OVERWORLD && !Integrated.freezes(player.level())
+            && player.level().getWorldBorder().isWithinBounds(player.blockPosition());
     }
 
     private static void hint(Player player, String text) {
@@ -56,7 +57,7 @@ final class AtlasItem extends Item {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(book);
         if (level.isClientSide) return InteractionResultHolder.success(book);
         if (!(player instanceof ServerPlayer p) || !allowed(p)) {
-            hint(player, "Полевой атлас открывается в Верхнем мире во время выживания.");
+            hint(player, "Атлас доступен в выживании внутри границ Верхнего мира.");
             return InteractionResultHolder.fail(book);
         }
         AtlasLibrary pages = AtlasLibrary.get(p.serverLevel());
@@ -76,7 +77,8 @@ final class AtlasItem extends Item {
             bind(blank, copy);
             p.getInventory().setChanged();
             p.inventoryMenu.broadcastChanges();
-            p.sendSystemMessage(Component.literal("Во второй руке отдельная копия. Проверь метки перед передачей."));
+            p.sendSystemMessage(Component.literal("Копия №"+AtlasLibrary.stamp(copy)+" во второй руке. Оригинал №"
+                +AtlasLibrary.stamp(source)+" остался в основной. Проверь метки перед передачей."));
         } else {
             if (source == null) {
                 source = pages.create();
@@ -102,6 +104,13 @@ final class AtlasItem extends Item {
         if (!selected || !(holder instanceof ServerPlayer p) || p.tickCount % 10 != 0 || !allowed(p)) return;
         UUID page = id(stack);
         if (page != null) AtlasLibrary.get(p.serverLevel()).reveal(page, p.serverLevel(), p.blockPosition());
+    }
+
+    @Override public Component getName(ItemStack stack) {
+        UUID page = id(stack);
+        var title = super.getName(stack);
+        return page == null ? title : title.copy().append(Component.literal(" №" + AtlasLibrary.stamp(page))
+            .withStyle(ChatFormatting.GOLD));
     }
 
     @Override public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {

@@ -34,6 +34,7 @@ public class AtlasLibraryCheck {
         for(int i=0;i<32;i++) assert a.edit(original,i,i,1,"База");
         assert !a.edit(original,32,32,1,"База");
         var copy=a.duplicate(original);
+        assert !AtlasLibrary.stamp(original).equals(AtlasLibrary.stamp(copy));
         assert !copy.equals(original) && a.view(copy).equals(a.view(original));
         assert a.edit(copy,2,2,4,"Тайник") && a.edit(original,1,1,0,"");
         var exposed=a.view(copy);

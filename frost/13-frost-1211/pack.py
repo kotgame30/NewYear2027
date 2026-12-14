@@ -24,7 +24,7 @@ for f in sorted(world.rglob('*')):
         continue
     if f.is_symlink() or f.suffix not in ('.dat','.mca','.tsv') or any(
         part in ('playerdata','players','stats','advancements','logs','serverconfig','datapacks') for part in rel.parts
-    ) or f.name.startswith('lucky-integrated'):
+    ) or f.name.startswith(('lucky-integrated','luckygroundwork_atlases')):
         raise SystemExit('Unexpected or played world file: '+str(rel))
     files.append(f)
 

@@ -14,12 +14,16 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.common.Mod;
@@ -82,6 +86,33 @@ public final class InputProbe {
             String[] args=Files.readString(INPUT).strip().split(" ");
             Files.delete(INPUT);
             switch (args[0]) {
+                case "atlas-grid" -> {
+                    if(client.level.getRecipeManager().byKey(ResourceLocation.parse("luckygroundwork:field_atlas")).isEmpty())
+                        throw new IllegalStateException("Missing client recipe for the field atlas");
+                    var menu=client.player.inventoryMenu;
+                    if(client.player.containerMenu!=menu || !menu.getCarried().isEmpty())
+                        throw new IllegalStateException("Expected an idle player inventory");
+                    int target=InventoryMenu.CRAFT_SLOT_START;
+                    for(var item:java.util.List.of(Items.BOOK,Items.PAPER,Items.INK_SAC)){
+                        int source=InventoryMenu.INV_SLOT_START;
+                        while(source<InventoryMenu.USE_ROW_SLOT_END && !menu.getSlot(source).getItem().is(item))source++;
+                        if(source==InventoryMenu.USE_ROW_SLOT_END || menu.getSlot(source).getItem().getCount()!=2)
+                            throw new IllegalStateException("Expected two "+item);
+                        client.gameMode.handleInventoryMouseClick(menu.containerId,source,0,ClickType.PICKUP,client.player);
+                        client.gameMode.handleInventoryMouseClick(menu.containerId,target++,0,ClickType.PICKUP,client.player);
+                    }
+                }
+                case "atlas-result" -> {
+                    var menu=client.player.inventoryMenu;
+                    var result=menu.getSlot(InventoryMenu.RESULT_SLOT).getItem();
+                    if(result.getCount()!=1 || !BuiltInRegistries.ITEM.getKey(result.getItem()).toString().equals("luckygroundwork:field_atlas"))
+                        throw new IllegalStateException("Expected a single atlas in the crafting result, found "+result);
+                    int dest=args[1].equals("off")?InventoryMenu.SHIELD_SLOT:
+                        InventoryMenu.USE_ROW_SLOT_START+client.player.getInventory().selected;
+                    if(menu.getSlot(dest).hasItem())throw new IllegalStateException("Expected empty hand");
+                    client.gameMode.handleInventoryMouseClick(menu.containerId,InventoryMenu.RESULT_SLOT,0,ClickType.PICKUP,client.player);
+                    client.gameMode.handleInventoryMouseClick(menu.containerId,dest,0,ClickType.PICKUP,client.player);
+                }
                 case "atlas-open" -> client.gameMode.useItem(client.player,InteractionHand.MAIN_HAND);
                 case "atlas-copy" -> {
                     var player=client.player;
@@ -109,8 +140,30 @@ public final class InputProbe {
                     button.onPress();
                 }
                 case "atlas-close" -> client.screen.onClose();
-                case "atlas-wide" -> client.screen.mouseScrolled(client.screen.width/2.0,client.screen.height/2.0,0,-1);
-                case "atlas-photo" -> net.minecraft.client.Screenshot.grab(client.gameDirectory,"atlas.png",
+                case "atlas-compact" -> client.screen.init(client,320,240);
+                case "atlas-normal" -> client.screen.init(client,client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());
+                case "atlas-spot" -> {
+                    int x=(int)atlasField(client.screen,"x"),y=(int)atlasField(client.screen,"y");
+                    int size=(int)atlasField(client.screen,"size"),span=(int)atlasField(client.screen,"span");
+                    double mx=x+size*(.5+2.5/span),my=y+size*(.5-1.5/span);
+                    client.screen.mouseClicked(mx,my,0);
+                    client.screen.mouseReleased(mx,my,0);
+                }
+                case "atlas-swap" -> client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId,
+                    45,client.player.getInventory().selected,ClickType.SWAP,client.player);
+                case "atlas-kind" -> {
+                    int x=(int)atlasField(client.screen,"side")+10+24*(Integer.parseInt(args[1])-1);
+                    int y=(int)atlasField(client.screen,"y")+20;
+                    client.screen.mouseClicked(x,y,0);
+                    client.screen.mouseReleased(x,y,0);
+                }
+                case "atlas-wide" -> {
+                    int x=(int)atlasField(client.screen,"x"),y=(int)atlasField(client.screen,"y");
+                    int half=(int)atlasField(client.screen,"size")/2;
+                    client.screen.mouseScrolled(x+half,y+half,0,-1);
+                }
+                case "atlas-photo","atlas-near" -> net.minecraft.client.Screenshot.grab(client.gameDirectory,
+                    args[0].equals("atlas-photo")?"atlas.png":"atlas-near.png",
                     client.getMainRenderTarget(),result -> System.out.println("FROST ATLAS PHOTO "+result.getString()));
                 case "hide" -> client.options.hideGui=true;
                 case "photo" -> net.minecraft.client.Screenshot.grab(client.gameDirectory,"frost-blocks.png",

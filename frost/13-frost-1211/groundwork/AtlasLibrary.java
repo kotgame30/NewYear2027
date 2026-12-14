@@ -60,6 +60,16 @@ final class AtlasLibrary extends SavedData {
 
     boolean exists(UUID id) { return pages.containsKey(id); }
 
+    // Visible spine mark. This is only a way to tell physical copies apart.
+    static String stamp(UUID id) {
+        return id.toString().substring(0,6).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private boolean stampTaken(UUID id) {
+        String candidate = stamp(id);
+        return pages.keySet().stream().anyMatch(old -> stamp(old).equals(candidate));
+    }
+
     UUID create() { return insert(new Page(new byte[SIZE * SIZE], new ListTag())); }
 
     UUID duplicate(UUID id) {
@@ -70,7 +80,7 @@ final class AtlasLibrary extends SavedData {
     private UUID insert(Page page) {
         if (readOnly || pages.size() >= MAX_PAGES) return null;
         UUID id;
-        do id = UUID.randomUUID(); while (pages.containsKey(id));
+        do id = UUID.randomUUID(); while (stampTaken(id));
         pages.put(id, page);
         setDirty();
         return id;

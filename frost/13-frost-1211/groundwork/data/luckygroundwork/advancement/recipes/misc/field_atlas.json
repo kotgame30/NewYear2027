@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "found_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "minecraft:book" } ] }
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "luckygroundwork:field_atlas" }
+    }
+  },
+  "requirements": [["found_book", "unlocked"]],
+  "rewards": { "recipes": ["luckygroundwork:field_atlas"] }
+}
