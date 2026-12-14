@@ -25,6 +25,7 @@ async function main(){
     if(probe)options.push('-Dluckysurvival.probe=true');
     if(mode==='map')options.push('-Dluckysurvival.prepare=true');
     if(mode==='mapcheck')options.push('-Dluckysurvival.mapcheck=true');
+    if(mode==='mapcheck' && clientRoot==='routes')options.push('-Dluckysurvival.routes=true');
     options.push('@libraries/net/neoforged/neoforge/21.8.57/win_args.txt','nogui');
     const server=spawn(java,options,{cwd});
     const finished=new Promise((resolve,reject)=>{server.on('error',reject);server.on('close',resolve);});
@@ -62,6 +63,15 @@ async function main(){
         }else if(mode==='mapcheck'){
             const result=await find(/LUCKY MAP CHECK (PASS|FAIL)/,250);
             assert(result.includes('PASS'),result);
+            if(clientRoot==='routes'){
+                const seen=lines.flatMap(line=>{
+                    const match=line.match(/^FROST ROUTES (\w+) sites=(\d+) dry=(\d+) within200=(\d+)/);
+                    if(!match)return [];
+                    assert(+match[4]<=+match[3] && +match[3]<=+match[2],line);
+                    return [match[1]];
+                });
+                assert.deepEqual(seen,['N','NE','E','SE','S','SW','W','NW']);
+            }
         }else if(mode==='client'||mode==='group'){
             const names=mode==='group'?['LuckyLocal1','LuckyLocal2','LuckyLocal3']:['LuckyLocalClient'];
             for(const name of names){

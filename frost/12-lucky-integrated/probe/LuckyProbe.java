@@ -78,6 +78,7 @@ public final class LuckyProbe {
                     || !level.isEmptyBlock(support.above(2))) throw new IllegalStateException("Unsafe spawn "+support);
         }
         System.out.println("FROST SPAWN PASS shared 7x5 deck, radius zero and locator bar off");
+        if(Boolean.getBoolean("luckysurvival.routes"))LuckyRoutes.check(level,floor.above(),rows);
         if(!level.getBlockState(floor).isSolid())throw new IllegalStateException("Spawn footing");
         player.setPos(floor.getX()+.5,floor.getY()+1,floor.getZ()+.5);
         if(player.gameMode.destroyBlock(floor))throw new IllegalStateException("Shelter break accepted");
