@@ -48,6 +48,7 @@ public final class Integrated {
     final Recovery recovery = new Recovery(this);
     final MapWarmup warmup = new MapWarmup(this);
     final WinterEvents winter = new WinterEvents(this);
+    final WinterStats stats = new WinterStats(this);
     private boolean failed;
     private BlockPos pendingShop;
 
@@ -67,6 +68,7 @@ public final class Integrated {
         bus.addListener(arena::commands);
         bus.addListener(warmup::commands);
         bus.addListener(winter::commands);
+        bus.addListener(stats::commands);
         bus.addListener(arena::damage);
         bus.addListener(arena::place);
         bus.addListener(arena::breakBlock);
@@ -191,6 +193,7 @@ public final class Integrated {
             if (store.view().getCompoundOrEmpty("used").contains(site)) continue;
             var next = store.edit();
             SurvivalStore.child(next,"used").putBoolean(site,true);
+            stats.add(next,hit.player(),WinterStats.Score.BLOCKS,1);
             boolean won = server.overworld().random.nextInt(1000)<settings.coinOdds();
             if (won) grant(next,"site-"+site,hit.player(),1);
             boolean bonus=winter.rush(next,pos,hit.player());
@@ -200,7 +203,8 @@ public final class Integrated {
         }
     }
 
-    static void grant(CompoundTag root,String id,UUID player,int count) {
+    void grant(CompoundTag root,String id,UUID player,int count) {
+        stats.add(root,player,WinterStats.Score.COINS,count);
         var grant = new CompoundTag();
         grant.putString("player",player.toString());
         grant.putInt("coins",count);
@@ -407,7 +411,7 @@ public final class Integrated {
             syncBorder(p);
             p.sendSystemMessage(Component.literal("FROST WAR • Укрытие под красным навесом защищено. "+
                 "За каменной дорожкой свободная стройка и PvP. Ломай жёлтые блоки «?», меняй монеты у торговца. "+
-                "Состояние игры — /frost."));
+                "Состояние игры — /frost. Личные итоги — /frost stats."));
             recovery.tryKit(p);
             winter.welcome(p);
         }

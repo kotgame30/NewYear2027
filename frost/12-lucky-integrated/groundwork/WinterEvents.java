@@ -277,7 +277,8 @@ final class WinterEvents {
 
     private void award(CompoundTag root,UUID player) {
         String id="winter-"+state().getStringOr("id","")+"-"+player;
-        Integrated.grant(root,id,player,reward());
+        mod.stats.add(root,player,WinterStats.Score.EVENTS,1);
+        mod.grant(root,id,player,reward());
     }
 
     private int claim(ServerPlayer player) {

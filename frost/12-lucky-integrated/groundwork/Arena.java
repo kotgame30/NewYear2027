@@ -397,8 +397,11 @@ final class Arena {
             next.putLong("frozenSeconds",next.getLongOr("frozenSeconds",0)+elapsed);
         }
         state.putString("phase","return");
-        if (winner!=null && mod.settings.prize()>0)
-            Integrated.grant(next,"event-"+state.getStringOr("id",""),winner.getUUID(),mod.settings.prize());
+        if (winner!=null) {
+            mod.stats.add(next,winner.getUUID(),WinterStats.Score.RACES,1);
+            if (mod.settings.prize()>0)
+                mod.grant(next,"event-"+state.getStringOr("id",""),winner.getUUID(),mod.settings.prize());
+        }
         mod.store.commit(next);
     }
 
