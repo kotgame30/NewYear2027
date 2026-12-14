@@ -3,7 +3,12 @@ package groundwork;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -54,6 +59,7 @@ public final class Integrated {
     final Relics relics = new Relics(this);
     private boolean failed;
     private BlockPos pendingShop;
+    private final Map<BlockPos,Integer> fireworks = new HashMap<>();
 
     Integrated() {
         var bus = NeoForge.EVENT_BUS;
@@ -218,7 +224,29 @@ public final class Integrated {
             if (bonus) winter.bonusMessage(hit.player());
             if (progress!=null) pacts.report(progress);
             if (fresh || server.overworld().random.nextInt(100)<settings.wild().extra()) relics.drop(pos);
+            if (ThreadLocalRandom.current().nextInt(100)<settings.fireworkPercent()) fireworks.put(pos,0);
         }
+    }
+
+    // Visual only. Force long-distance particles even outside normal entity tracking range.
+    private void tickFireworks() {
+        if (fireworks.isEmpty()) return;
+        var level=server.overworld();
+        fireworks.entrySet().removeIf(entry -> {
+            var pos=entry.getKey();
+            int step=entry.getValue()+1;
+            double x=pos.getX()+0.5, y=pos.getY()+step*3, z=pos.getZ()+0.5;
+            level.sendParticles(ParticleTypes.FIREWORK,true,true,x,y,z,8,0.12,0.8,0.12,0.03);
+            if (step<12) {
+                entry.setValue(step);
+                return false;
+            }
+            level.sendParticles(ParticleTypes.FIREWORK,true,true,x,y,z,120,0.5,0.5,0.5,0.65);
+            level.sendParticles(new DustParticleOptions(0xffcc33,3f),true,true,x,y,z,60,3,3,3,0.1);
+            level.sendParticles(new DustParticleOptions(0x44eeff,3f),true,true,x,y,z,60,5,5,5,0.1);
+            level.playSound(null,x,y,z,SoundEvents.FIREWORK_ROCKET_BLAST,SoundSource.AMBIENT,5f,1f);
+            return true;
+        });
     }
 
     void grant(CompoundTag root,String id,UUID player,int count) {
@@ -401,6 +429,7 @@ public final class Integrated {
         }
         rolls();
         if (!ready()) return;
+        tickFireworks();
         arena.tick();
         if (ready()) winter.tick();
         if (ready() && !arena.active()) {
@@ -447,6 +476,7 @@ public final class Integrated {
     }
 
     private void stop(ServerStoppingEvent event) {
+        fireworks.clear();
         warmup.cancel("shutdown");
         if (ready()) arena.shutdown();
         if (ready()) winter.save();

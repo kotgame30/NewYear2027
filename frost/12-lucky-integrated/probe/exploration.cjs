@@ -121,6 +121,40 @@ module.exports=async function exploration({root,port,names,focus,start,stop,comm
     }
     try{
         await start();
+        if(focus==='firework'||focus==='quiet'){
+            await Promise.all(names.map(join));
+            await command('effect give @a minecraft:resistance 90 4 true',/Applied effect/);
+            await tp(b,'1189.5 68 -1308.5'); // 107 blocks from the opening
+            const observer=users.get(b), sparks=[];
+            observer.on('world_particles',p=>{
+                if(p.particle.type==='firework' && p.x===1093.5 && p.z===-1356.5) sparks.push(p);
+            });
+            let seq=1;
+            async function open(){
+                await tp(a,'1093.5 64 -1356.5');
+                await sleep(900);
+                const from=observer.messages.length;
+                const dig=status=>users.get(a).write('block_dig',{status,location:{x:1093,y:63,z:-1357},face:1,sequence:seq++});
+                dig(0);
+                await sleep(900);
+                dig(2);
+                await sleep(1300);
+                assert.doesNotMatch(observer.messages.slice(from).join(' '),/1093|1357|1356/);
+                await command('execute unless block 1093 63 -1357 lucky:lucky_block run say OPENED',/OPENED/);
+            }
+            await open();
+            if(focus==='firework'){
+                assert(sparks.every(p=>p.longDistance && p.alwaysShow));
+                assert(sparks.some(p=>p.y<70));
+                assert.equal(sparks.filter(p=>p.y===99 && p.amount>=100).length,1);
+                sparks.length=0;
+                await command('setblock 1093 63 -1357 lucky:lucky_block',/Changed the block/);
+                await open();
+            }else await find(/LUCKY COIN GRANT/,0);
+            assert.equal(sparks.length,0);
+            console.log('FROST SIGNAL PASS '+focus+' at 107 blocks, no coordinates in observer chat');
+            return;
+        }
         if(focus==='wild'||focus==='plus'){
             return await require('./wild.cjs')({names,focus,users,join,start,stop,command,find,lines,data,tp});
         }

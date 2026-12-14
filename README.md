@@ -1,5 +1,7 @@
 # FROST WAR · NewYear2027
 
+**Кандидат 0.7.1.** Иногда открытие Lucky Block выдаёт место игрока фейерверком. [Принципы и настройка шанса](frost/12-lucky-integrated/README.md#случайные-блоки-магия-и-договор)
+
 **Контрольная точка 0.7.0.** Поверх [PR №8](https://github.com/kotgame30/NewYear2027/pull/8) появились случайные Lucky Blocks, руны и договор с выбором между разделом и предательством. Дополнительный профиль Plus включает GunsMod. [Правила и команды](frost/12-lucky-integrated/README.md#случайные-блоки-магия-и-договор) · [Проверки](frost/12-lucky-integrated/ACCEPTANCE.md)
 
 ## Основа 0.6.0
