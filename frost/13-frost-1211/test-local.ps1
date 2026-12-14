@@ -5,12 +5,15 @@ param(
     [switch]$CheckEcho,
     [switch]$CheckOutcomes,
     [switch]$CheckAtlas,
-    [string]$ServerDirectory="$PSScriptRoot/runtime"
+    [switch]$CheckCamp,
+    [string]$ServerDirectory
 )
 $ErrorActionPreference='Stop'
+if (!$ServerDirectory) { $ServerDirectory="$PSScriptRoot/runtime" }
 if ($CheckEcho -and $Players -ne 2){throw 'Use two guests for the Echo comparison'}
 if ($CheckOutcomes -and ($CheckEcho -or $Players -ne 2)){throw 'Use -CheckOutcomes alone with two guests'}
 if ($CheckAtlas -and ($CheckEcho -or $CheckOutcomes -or $Players -ne 2)){throw 'Use -CheckAtlas alone with two guests'}
+if ($CheckCamp -and ($CheckEcho -or $CheckOutcomes -or $CheckAtlas -or $Players -ne 1)){throw 'Use -CheckCamp alone with one guest'}
 $java=(Resolve-Path "$JdkDirectory/bin/java.exe").Path
 $client=(Resolve-Path -LiteralPath $ClientDirectory).Path
 $server=(Resolve-Path -LiteralPath $ServerDirectory).Path
@@ -44,6 +47,6 @@ enforce-secure-profile=false
 view-distance=5
 simulation-distance=4
 "@
-$mode=if($CheckEcho){'echo'}elseif($CheckOutcomes){'outcomes'}elseif($CheckAtlas){'atlas'}else{'normal'}
+$mode=if($CheckEcho){'echo'}elseif($CheckOutcomes){'outcomes'}elseif($CheckAtlas){'atlas'}elseif($CheckCamp){'camp'}else{'normal'}
 & node "$PSScriptRoot/probe/test.cjs" $root $java $client $Players $mode
 if ($LASTEXITCODE) {throw "Local test failed. See $root"}
