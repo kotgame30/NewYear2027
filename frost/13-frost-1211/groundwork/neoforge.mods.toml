@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="Project code"
+[[mods]]
+modId="luckygroundwork"
+version="0.8.0"
+displayName="FROST WAR"
+description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
+[[mixins]]
+config="luckygroundwork.mixins.json"
+[[dependencies.luckygroundwork]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.luckygroundwork]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
