@@ -24,6 +24,9 @@ public final class BeaverClient {
   @Override public void setCustomAnimations(BeaverMiner b,long id,AnimationState<BeaverMiner> s){
    super.setCustomAnimations(b,id,s);
    var m=getAnimationProcessor();var page=m.getBone("map");if(page!=null)page.setHidden(b.phase()!=0);
+   boolean standing=b.phase()>=2&&b.phase()<=10;
+   for(String n:new String[]{"leg_l","leg_r"}){var leg=m.getBone(n);if(leg!=null)leg.setHidden(standing);}
+   for(String n:new String[]{"stand_hip_0","stand_hip_1","stand_shin_0","stand_shin_1"}){var leg=m.getBone(n);if(leg!=null)leg.setHidden(!standing);}
    var charge=m.getBone("held_charge");if(charge!=null)charge.setHidden(!b.hasCharge());
   }
  }

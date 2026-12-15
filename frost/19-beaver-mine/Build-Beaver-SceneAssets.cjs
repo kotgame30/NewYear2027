@@ -6,7 +6,7 @@ const sourcePng=fs.readFileSync(path.join(source,'beaver_miner.png')),idat=[];
 for(let i=8;i<sourcePng.length;){const n=sourcePng.readUInt32BE(i);if(sourcePng.toString('ascii',i+4,i+8)==='IDAT')idat.push(sourcePng.subarray(i+8,i+8+n));i+=12+n;}
 const pixels=z.inflateSync(Buffer.concat(idat)),stride=1+S*4;
 if(pixels.length!==stride*S||Array.from({length:S},(_,i)=>pixels[i*stride]).some(Boolean))throw Error('Expect original unfiltered voxel atlas');
-const colors={red:[204,34,32],lit:[241,49,42],edge:[155,27,36],tape:[238,213,167],tapeEdge:[196,167,119],fuse:[56,48,53]};
+const colors={red:[204,34,32],lit:[241,49,42],edge:[155,27,36],tape:[238,213,167],tapeEdge:[196,167,119],fuse:[56,48,53],pants:[117,66,42],pantsLight:[139,79,45],boot:[89,48,34],bootTrim:[155,93,43],bootLight:[111,59,38],sole:[52,36,29]};
 const names=['north','south','west','east','up','down'];
 const maxUV=Math.max(...g.bones.flatMap(b=>b.cubes.flatMap(q=>Object.values(q.uv).map(u=>u.uv[1]+u.uv_size[1]))));
 if(maxUV>=975)throw Error('Original atlas overlaps prop');
@@ -37,6 +37,21 @@ function saveGeo(file,stem,bones){
  const obj={'format_version':geo.format_version,'minecraft:geometry':[{description:{...g.description,identifier:'geometry.'+stem},bones}]};
  fs.writeFileSync(asset('geo','entity',file+'.geo.json'),JSON.stringify(obj,null,2)+'\n');
 }
+
+for(const [i,s] of [[0,-1],[1,1]]){
+ const x=s*4.4,h='stand_hip_'+i,n='stand_shin_'+i;
+ g.bones.push({name:h,parent:'root',pivot:[x,12,-.9],cubes:[
+  box(x-3.13,6.45,-4.40,6.26,6.84,7.05,'pants'),
+  box(x-2.94,7.50,-4.66,5.88,4.36,1.56,'pantsLight')
+ ]});
+ g.bones.push({name:n,parent:h,pivot:[x,7.3,-1.7],cubes:[
+  box(x-2.71,2.50,-3.75,5.42,5.15,5.13,'boot'),
+  box(x-2.96,5.90,-4.00,5.92,1.23,5.62,'bootTrim'),
+  box(x-2.97,.78,-6.12,5.94,3.10,7.30,'bootLight'),
+  box(x-3.07,.15,-6.30,6.14,.91,7.55,'sole')
+ ]});
+}
+
 saveGeo('beaver_miner','beaver_miner',g.bones);
 const root={name:'root',pivot:[0,0,0],cubes:[]};
 saveGeo('beaver_cart','beaver_cart',[root,originalCart]);
@@ -111,6 +126,40 @@ for(const b of legBones){
  rise.rotation=vec(zero,[stance,0,0],.9);rise.position=vec(zero,end,.9);
  const sit=a[nm('sit')].bones[b.name];
  sit.rotation=vec([stance,0,0],zero,.9);sit.position=vec(end,zero,.9);
+}
+
+
+const contact=(hip,shin,th,knee)=>{
+ let low=Infinity;const p=hip.pivot,q=shin.pivot;
+ for(const cube of shin.cubes)for(const x of [0,1])for(const y of [0,1])for(const z of [0,1]){
+  const h=[x,y,z],c=cube.origin.map((v,i)=>v+h[i]*cube.size[i]-q[i]);
+  const f=rotate(c,[-knee,0,0]).map((v,i)=>v+q[i]-p[i]);
+  low=Math.min(low,rotate(f,[-th,0,0])[1]+p[1]);
+ }
+ return .20-low;
+};
+for(const name of ['walk','carry_walk','run','grab','carry','place','spark','duck']){
+ const b=a[nm(name)].bones,len=a[nm(name)].animation_length,moving=/walk|run/.test(name);
+ const amp=name==='run'?24:name==='carry_walk'?14:17;
+ b.chest.position=moving?frames([[0,[0,1.03,0]],[len/4,[0,1.43,0]],[len/2,[0,1.03,0]],[len*.75,[0,1.43,0]],[len,[0,1.03,0]]]):[0,1.05,0];
+ b.chest.rotation=[name==='duck'?23:name==='place'?17:name==='grab'?10:name==='run'?7:0,0,0];
+ for(let i=0;i<2;i++){
+  const h=g.bones.find(t=>t.name==='stand_hip_'+i),s=g.bones.find(t=>t.name==='stand_shin_'+i);
+  if(!moving){
+   const th=name==='duck'?14:0,knee=name==='duck'?19:0;
+   b[h.name]={rotation:[th,0,0],position:[0,contact(h,s,th,knee),0]};b[s.name]={rotation:[knee,0,0]};
+   continue;
+  }
+  const gait=Array.from({length:13},(_,j)=>{
+   const w=(j/12+i*.5)%1, wave=Math.cos(w*Math.PI*2);
+   const swing=w<.5?Math.sin(w*Math.PI*2):0;
+   const th=amp*wave,knee=swing*(name==='run'?29:19);
+   const v=contact(h,s,th,knee)+swing*(name==='run'?2.55:1.75);
+   return [j*len/12,th,knee,Math.round(v*100)/100];
+  });
+  const pack=(column)=>frames(gait.map(v=>[v[0],column===3?[0,v[column],0]:[v[column],0,0]]));
+  b[h.name]={rotation:pack(1),position:pack(3)};b[s.name]={rotation:pack(2)};
+ }
 }
 
 fs.writeFileSync(asset('animations','entity','beaver_miner.animation.json'),JSON.stringify(an,null,2)+'\n');

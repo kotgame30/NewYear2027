@@ -30,7 +30,7 @@ $t=$t.Replace('CrowCounter.register(modBus);',"CrowCounter.register(modBus);"+[c
 $toml="$work/groundwork/neoforge.mods.toml"
 $v=[IO.File]::ReadAllText($toml)
 if(-not $v.Contains('version="0.8.7"')){throw 'Stage 17 version mismatch'}
-[IO.File]::WriteAllText($toml,$v.Replace('version="0.8.7"','version="0.8.9-beaver.preview.3"'))
+[IO.File]::WriteAllText($toml,$v.Replace('version="0.8.7"','version="0.8.9-beaver.preview.5"'))
 Copy-Item -Path "$PSScriptRoot/overlay/*" -Destination $work -Recurse -Force
 $common="$work/groundwork/Groundwork.java"
 $t=[IO.File]::ReadAllText($common)
