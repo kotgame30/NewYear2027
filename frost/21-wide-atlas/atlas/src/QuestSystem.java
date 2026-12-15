@@ -1,6 +1,7 @@
 package northatlas;
 
 import groundwork.QuestBridge;
+import groundwork.TailorBridge;
 import net.minecraft.world.entity.player.Player;
 import java.util.*;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,9 @@ final class QuestSystem {
             AtlasMod.discover(p,e,true);
             return openConversation(p,e,0);
         };
-        QuestBridge.luckyOpened=p->bump(p,QuestDef.FIRST_LOOT,1,3);
+        TailorBridge.upgradeAllowed=p->QuestLedger.of(p).page(p).phase[QuestDef.HAUL]==2;
+        QuestBridge.luckyOpened=p->{bump(p,QuestDef.FIRST_LOOT,1,3);sableOuting(p,3);};
+        game.addListener(EventPriority.LOWEST,QuestSystem::mineForSable);
         QuestBridge.crowTrade=p->flag(p,QuestDef.CROW_TRADE,1);
         QuestBridge.bathSat=p->{if((marks(p,QuestDef.BATH)&3)==3)flag(p,QuestDef.BATH,4);};
         game.addListener(EventPriority.LOWEST,QuestSystem::fish);
@@ -52,8 +55,9 @@ final class QuestSystem {
         return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("luckygroundwork:crow_counter")?2:-1;
     }
     static boolean talk(ServerPlayer p,Entity e,InteractionHand hand){
-        if(hand!=InteractionHand.MAIN_HAND||!SkillData.active(p)||!inReach(p,e)||p.isShiftKeyDown())return false;
+        if(hand!=InteractionHand.MAIN_HAND||!SkillData.active(p)||!inReach(p,e))return false;
         int npc=npcOf(e);
+        if(p.isShiftKeyDown()&&npc!=Sites.SABLE.ordinal())return false;
         if(npc<=0)return false; // The shop handler owns both hand variants for merchants.
         if(npc==2&&(p.getMainHandItem().is(Items.AMETHYST_SHARD)||p.getOffhandItem().is(Items.AMETHYST_SHARD)))return false;
         return openConversation(p,e,npc);
@@ -62,6 +66,7 @@ final class QuestSystem {
         var old=CHATS.get(p);
         if(old!=null&&old.id()==e.getId()&&old.until()-2396>p.tickCount)return true;
         CHATS.put(p,new Session(e.getId(),npc,p.tickCount+2400));
+        if(npc==Sites.SABLE.ordinal())TailorBridge.converse(p,e);
         var db=QuestLedger.of(p);var page=db.page(p);
         if(page.remember(npc,1+npc))db.setDirty();
         int q=preferred(p,page,npc);
@@ -72,13 +77,31 @@ final class QuestSystem {
         return e!=null&&e.isAlive()&&e.level()==p.level()&&p.distanceToSqr(e)<=36&&p.hasLineOfSight(e);
     }
     static void choose(ServerPlayer p,QuestPackets.Choose click){
-        if(click.action()<0||click.action()>4||p.containerMenu!=p.inventoryMenu)return;
+        if(click.action()<0||click.action()>7||p.containerMenu!=p.inventoryMenu)return;
         var chat=CHATS.get(p);
         if(chat==null||p.tickCount>=chat.until()||!SkillData.active(p)||chat.id()!=click.entity()||chat.npc()!=click.npc())return;
         var entity=p.serverLevel().getEntity(chat.id());
         if(!inReach(p,entity)||npcOf(entity)!=chat.npc())return;
         if(LAST_ACTION.getOrDefault(p,-30)+3>p.tickCount)return;
         LAST_ACTION.put(p,p.tickCount);
+        if(chat.npc()==Sites.SABLE.ordinal())TailorBridge.converse(p,entity);
+        if(chat.npc()==5&&(click.action()==2||click.action()==5)){
+            CHATS.remove(p);TailorBridge.service(p,entity,click.action()==5);return;
+        }
+        if(chat.npc()==5&&(click.action()==6||click.action()==7)){
+            var db=QuestLedger.of(p);var page=db.page(p);int option=click.quest();
+            if(option<1||option>3)return;
+            if(click.action()==6&&page.phase[QuestDef.SEAM]==1&&page.marks[QuestDef.SEAM]==0){
+                if(option==3){page.marks[QuestDef.SEAM]=1;TailorBridge.stitch(p,entity);}
+                else page.remember(5,69+option);
+                db.setDirty();sync(p,true);
+            }
+            if(click.action()==7&&page.phase[QuestDef.HAUL]==1&&page.haulRoute==0&&TailorBridge.hasBackpack(p)){
+                page.haulRoute=option;page.haulBaseline=haulLoad(p,option);
+                page.remember(5,74+option);db.setDirty();sync(p,true);
+            }
+            return;
+        }
         if(click.action()==2){
             if(chat.npc()!=0&&chat.npc()!=4)return;
             CHATS.remove(p);QuestBridge.service(p,chat.npc(),entity);return;
@@ -102,6 +125,7 @@ final class QuestSystem {
         }else if(click.action()==1&&state==QuestPackets.READY){
             if(!finish(p,page,q)){sync(p,true);return;}
             page.phase[q]=2;db.setDirty();
+            if(q==QuestDef.SEAM)TailorBridge.stitch(p,entity);
 
         }
         sync(p,true);
@@ -113,6 +137,24 @@ final class QuestSystem {
             if(entrance>=0&&entrance<3)flag(p,QuestDef.BEAVER,1<<entrance);
         }
         if(p.tickCount%20==0)sync(p,false);
+    }
+    private static void sableOuting(ServerPlayer p,int route){
+        if(!doing(p,QuestDef.HAUL)||!TailorBridge.hasBackpack(p))return;
+        long dx=(long)p.getBlockX()-Sites.SABLE.x,dz=(long)p.getBlockZ()-Sites.SABLE.z;
+        if(dx*dx+dz*dz<48*48)return;
+        if(QuestLedger.of(p).page(p).haulRoute==route)flag(p,QuestDef.HAUL,1);
+    }
+    private static void mineForSable(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e){
+        if(e.isCanceled()||!(e.getPlayer() instanceof ServerPlayer p)||!e.getState().getBlock().builtInRegistryHolder().key().location().getPath().endsWith("_ore"))return;
+        sableOuting(p,1);
+    }
+    private static int haulLoad(ServerPlayer p,int route){
+        return TailorBridge.backpackMatching(p,s->switch(route){
+            case 1->s.is(Items.RAW_IRON)||s.is(Items.RAW_COPPER)||s.is(Items.RAW_GOLD)||s.is(Items.COAL)||s.is(Items.DIAMOND)||s.is(Items.EMERALD)||s.is(Items.REDSTONE)||s.is(Items.LAPIS_LAZULI);
+            case 2->fishBit(s)!=0;
+            case 3->s.is(Items.BREAD)||s.is(Items.AMETHYST_SHARD)||s.is(Items.IRON_INGOT)||s.is(Items.COOKED_BEEF)||s.is(Items.GOLDEN_APPLE)||s.is(Items.GOLD_NUGGET)||s.is(Items.GOLD_INGOT)||s.is(Items.DIAMOND);
+            default->false;
+        });
     }
     private static boolean doing(ServerPlayer p,int q){return SkillData.active(p)&&QuestLedger.of(p).page(p).phase[q]==1;}
     private static int marks(ServerPlayer p,int q){return QuestLedger.of(p).page(p).marks[q];}
@@ -136,6 +178,7 @@ final class QuestSystem {
             if(bit!=0){mask|=bit;count+=stack.getCount();}
         }
         if(count==0)return;
+        sableOuting(p,2);
         if(QuestBridge.isPier(e.getHookEntity().blockPosition())&&Math.abs(e.getHookEntity().getY()-62.8)<=1.2){
             bump(p,QuestDef.PIER,count,3);if((mask&3)!=0)flag(p,QuestDef.DINNER,mask&3);
         }
@@ -184,11 +227,13 @@ final class QuestSystem {
             case QuestDef.DINNER-> (m&3)==0?0:(m&12)==0?1: dinnerFish(p,m)!=null&&has(p,Items.BREAD)?3:2;
             case QuestDef.BATH,QuestDef.BEAVER->Integer.bitCount(m&7);
             case QuestDef.VARIETY->Math.min(3,Integer.bitCount(m&15));
+            case QuestDef.HAUL-> (m&1)==0?0:TailorBridge.hasBackpack(p)&&haulLoad(p,page.haulRoute)>page.haulBaseline?2:1;
             case QuestDef.CROW_SHINY->(has(p,Items.AMETHYST_SHARD)?1:0)+(has(p,Items.GOLD_NUGGET)?1:0)+(has(p,Items.GLOW_INK_SAC)?1:0);
             default->Math.min(d.target(),m);
         };
     }
     private static int state(ServerPlayer p,QuestLedger.Page page,int q){
+        if(q==QuestDef.HAUL&&page.phase[q]==0&&!TailorBridge.hasBackpack(p))return QuestPackets.LOCKED;
         return state(page,q,progress(p,page,q));
     }
     private static int state(QuestLedger.Page page,int q,int progress){
@@ -211,7 +256,7 @@ final class QuestSystem {
         if(force)reconcile(p,db,page);
         int[] states=new int[n], progress=new int[n];
         for(int i=0;i<n;i++){
-            progress[i]=progress(p,page,i);states[i]=state(page,i,progress[i]);
+            progress[i]=progress(p,page,i);states[i]=i==QuestDef.HAUL&&page.phase[i]==0&&!TailorBridge.hasBackpack(p)?QuestPackets.LOCKED:state(page,i,progress[i]);
             if(page.phase[i]==0)continue;
             int npc=QuestDef.ALL[i].npc();
             boolean changed=page.remember(npc,1+npc)|page.remember(npc,code(i,0))|page.remember(npc,code(i,1));
@@ -221,8 +266,8 @@ final class QuestSystem {
         }
         var snapshot=page.history.clone();
         var old=SENT.get(p);
-        if(!force&&old!=null&&Arrays.equals(old.states(),states)&&Arrays.equals(old.progress(),progress)&&Arrays.deepEquals(old.history(),snapshot))return;
-        var next=new QuestPackets.State(states,progress,snapshot);
+        if(!force&&old!=null&&Arrays.equals(old.states(),states)&&Arrays.equals(old.progress(),progress)&&Arrays.deepEquals(old.history(),snapshot)&&old.haulRoute()==page.haulRoute)return;
+        var next=new QuestPackets.State(states,progress,snapshot,page.haulRoute);
         SENT.put(p,next);QuestPackets.send(p,next);
     }
     private static final String RECEIPTS="frostwar_quest_receipts_v1";
@@ -283,6 +328,8 @@ final class QuestSystem {
             rewards=List.of(new ItemStack(Items.GOLDEN_APPLE),new ItemStack(Items.COOKED_BEEF,4));
         }else if(q==QuestDef.CROW_TRADE){
             rewards=List.of(new ItemStack(Items.SPYGLASS));
+        }else if(q==QuestDef.SEAM){
+            rewards=List.of(new ItemStack(Items.LEATHER,3),new ItemStack(Items.STRING,4));
         }else if(q==QuestDef.PIER){
             var rod=new ItemStack(Items.FISHING_ROD);rod.set(DataComponents.CUSTOM_NAME,Component.literal("Северный клёв"));
             var enchant=p.registryAccess().registryOrThrow(Registries.ENCHANTMENT);

@@ -83,16 +83,34 @@ public final class AtlasMod {
         }
     }
     private void interact(PlayerInteractEvent.EntityInteract e){
+        // NeoForge has already sent the entity packet before the client hook.
+        // Consume this targeted click locally so the held backpack doesn't fall through to Item.use().
+        if(clientTailorClick(e,e.getTarget())){
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if(e.getEntity() instanceof ServerPlayer p){
             discover(p,e.getTarget(),true);
             if(QuestSystem.talk(p,e.getTarget(),e.getHand())){e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);}
         }
     }
     private void interactSpecific(PlayerInteractEvent.EntityInteractSpecific e){
+        // NeoForge has already sent the entity packet before the client hook.
+        // Consume this targeted click locally so the held backpack doesn't fall through to Item.use().
+        if(clientTailorClick(e,e.getTarget())){
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if(e.getEntity() instanceof ServerPlayer p){
             discover(p,e.getTarget(),true);
             if(QuestSystem.talk(p,e.getTarget(),e.getHand())){e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);}
         }
+    }
+    private static boolean clientTailorClick(PlayerInteractEvent e,Entity target){
+        return e.getLevel().isClientSide&&e.getHand()==InteractionHand.MAIN_HAND
+            &&!e.getEntity().isSpectator()&&target.isAlive()&&Sites.match(target)==Sites.SABLE;
     }
     static void discover(ServerPlayer p,Entity entity,boolean used){
         if(!active(p)||!entity.isAlive()||entity.level()!=p.level()||(used&&(p.distanceToSqr(entity)>36||!p.hasLineOfSight(entity))))return;

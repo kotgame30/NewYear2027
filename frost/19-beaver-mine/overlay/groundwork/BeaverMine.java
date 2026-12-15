@@ -235,11 +235,19 @@ final class BeaverMine {
  }
  private static float facing(double dx,double dz){return(float)Math.toDegrees(Math.atan2(-dx,dz));}
  private void hold(BeaverMiner b,int phase,double x,double z,float yaw){
-  b.phase(phase);b.setPos(x,Y,z);b.setYRot(yaw);b.setYHeadRot(yaw);
+  b.phase(phase);b.stagePose(x,Y,z,yaw);
  }
  private void move(BeaverMiner b,int phase,int t,int lo,int hi,double x1,double z1,double x2,double z2){
-  double k=Math.clamp((double)(t-lo)/(hi-lo),0,1);
+  double k=trackProgress(t-lo,hi-lo);
   hold(b,phase,x1+(x2-x1)*k,z1+(z2-z1)*k,facing(x2-x1,z2-z1));
+ }
+ // Short acceleration/deceleration ramps retain every scheduled phase boundary, with flat speed in between.
+ static double trackProgress(int elapsed,int duration){
+  double ramp=Math.min(5,duration*.20),t=Math.clamp((double)elapsed,0,duration);
+  double length=duration-ramp;
+  if(t<ramp)return .5*t*t/ramp/length;
+  if(t>duration-ramp){double remaining=duration-t;return 1-.5*remaining*remaining/ramp/length;}
+  return (t-.5*ramp)/length;
  }
  private void playScene(ServerLevel l){
   if(!(l.getEntity(MINER) instanceof BeaverMiner b))return;
@@ -249,7 +257,10 @@ final class BeaverMine {
   }
   int t=(int)Math.min(1000,l.getGameTime()-sceneAt),route=d.round.chosen();
   if(route<0){sceneAt=-1;return;}
-  double gx=X+LANES[route]+.5, approach=Z+1.6, hideX=gx,hideZ=Z+5.75;
+  // The barricade ends at Z+1. Anchor the decorative bundle in the first open
+  // rail cell, with enough clearance for the whole model. Keep the same reach.
+  double gx=X+LANES[route]+.5,chargeX=gx+.18,chargeZ=p(LANES[route],0,1).getZ()+.36;
+  double approach=chargeZ+.91,hideX=gx,hideZ=Z+5.75;
   if(t<18)hold(b,1,HOME_X,HOME_Z,0);
   else if(t<43)move(b,2,t,18,43,HOME_X,HOME_Z,CRATE_X-.4,CRATE_Z-.8);
   else if(t<58){hold(b,3,CRATE_X-.4,CRATE_Z-.8,0);}
@@ -258,7 +269,7 @@ final class BeaverMine {
   else if(t<139)hold(b,6,gx,approach,180);
   else if(t<151){
    hold(b,7,gx,approach,180);
-   prop(l,CHARGE,1,gx+.18,Y+.03,Z+.69);
+   prop(l,CHARGE,1,chargeX,Y+.03,chargeZ);
    if(t==139)l.playSound(null,p(LANES[route],0,1),SoundEvents.TNT_PRIMED,SoundSource.BLOCKS,.38f,1.16f);
   }else if(t<172)move(b,8,t,151,172,gx,approach,hideX,hideZ);
   else if(t<196)hold(b,9,hideX,hideZ,0); // Keep the gate behind the beaver.
@@ -266,8 +277,8 @@ final class BeaverMine {
   else if(t<264)hold(b,11,HOME_X,HOME_Z,0);
   else {hold(b,0,HOME_X,HOME_Z,0);sceneAt=-1;}
   if(t>=145&&t<182&&t%3==0){
-   l.sendParticles(ParticleTypes.SMOKE,gx+.18,Y+.51,Z+.69,3,.06,.12,.06,.018);
-   l.sendParticles(ParticleTypes.FLAME,gx+.18,Y+.48,Z+.69,1,.04,.05,.04,.01);
+   l.sendParticles(ParticleTypes.SMOKE,chargeX,Y+.51,chargeZ,3,.06,.12,.06,.018);
+   l.sendParticles(ParticleTypes.FLAME,chargeX,Y+.48,chargeZ,1,.04,.05,.04,.01);
   }
   if(t>=182&&!d.gateOpened){
    hideCharge(l);open(l,route,true);d.gateOpened=true;d.setDirty();l.getDataStorage().save();
