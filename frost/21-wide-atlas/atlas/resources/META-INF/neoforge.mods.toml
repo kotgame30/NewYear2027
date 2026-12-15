@@ -1,0 +1,27 @@
+
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+[[mods]]
+modId="frostwar"
+version="0.1.2"
+displayName="FROST WAR: Northern Atlas"
+description='''An independent adventure journal for the winter world.'''
+[[dependencies.frostwar]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostwar]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostwar]]
+modId="luckygroundwork"
+type="required"
+versionRange="[0.8.9,)"
+ordering="AFTER"
+side="BOTH"
