@@ -47,7 +47,7 @@ final class QuestLedger extends SavedData{
     @Override public CompoundTag save(CompoundTag root,HolderLookup.Provider lookups){
         var list=new ListTag();
         pages.forEach((key,p)->{
-            var row=new CompoundTag();row.putUUID("id",key);row.putIntArray("phase",p.phase);row.putIntArray("marks",p.marks);
+            var row=new CompoundTag();row.putUUID("id",key);row.putIntArray("phase",p.phase.clone());row.putIntArray("marks",p.marks.clone());
             for(int npc=0;npc<5;npc++)row.putIntArray("history"+npc,p.history[npc]);
             list.add(row);
         });

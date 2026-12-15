@@ -12,6 +12,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 final class QuestPackets {
     static final int AVAILABLE=0, ACTIVE=1, READY=2, COMPLETE=3, LOCKED=4;
     private static volatile State last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[5][0]);
+    static void resetClient(){last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[5][0]);}
     static int[] history(int npc){return last.history()[npc];}
     static Consumer<Open> receiveOpen=ignored->{};
     static int status(int q){return last.states()[q];}

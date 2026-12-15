@@ -101,9 +101,10 @@ public final class SkillEffects {
         return vanilla;
     }
     public static int toolDamage(int amount,ItemStack stack,ServerPlayer p){
+        // Vanilla also calls hurtAndBreak without a player for automated item use.
+        if(p==null||amount<=0||amount>64||!(stack.getItem() instanceof PickaxeItem||stack.getItem() instanceof ShovelItem||stack.getItem() instanceof HoeItem))return amount;
         int v=bonus(p,Skill.TOOLS);
-        if(v<=0||amount<=0||!(stack.getItem() instanceof PickaxeItem||stack.getItem() instanceof ShovelItem||stack.getItem() instanceof HoeItem))return amount;
-        if(amount>64)return amount;
+        if(v<=0)return amount;
         int out=0;for(int i=0;i<amount;i++)if(p.getRandom().nextInt(100)>=v)out++;
         return out;
     }

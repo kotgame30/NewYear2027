@@ -24,6 +24,10 @@ final class AtlasData extends SavedData {
         final byte[] detail=new byte[DETAIL_LEN];
         final LinkedHashMap<Long,AtlasPackets.Pin> marks=new LinkedHashMap<>();
         int seen;
+        // Transient change set since the last ordered send. Never persist connection state.
+        final BitSet dirtySamples=new BitSet();
+        boolean coarseDirty;
+        java.lang.ref.WeakReference<ServerPlayer> recipient=new java.lang.ref.WeakReference<>(null);
         boolean issued;
         Page(){this(new byte[SIZE*SIZE],0,false);}
         Page(byte[] cells,int seen,boolean issued){this.cells=cells;this.seen=seen;this.issued=issued;}
@@ -56,7 +60,7 @@ final class AtlasData extends SavedData {
                 else land=3;
                 int altitude=Math.max(0, Math.min(7,(h-48)/9));
                 byte next=(byte)(land*8+altitude);
-                if(p.cells[index]!=next){p.cells[index]=next;changed=true;}
+                if(p.cells[index]!=next){p.cells[index]=next;p.coarseDirty=true;changed=true;}
             }
         int fx=gridFine(pos.getX(),WEST),fz=gridFine(pos.getZ(),NORTH);
         for(int z=Math.max(0,fz-(radius/SAMPLE+1));z<=Math.min(FINE-1,fz+(radius/SAMPLE+1));z++)
@@ -84,7 +88,7 @@ final class AtlasData extends SavedData {
                 }
                 byte encodedHeight=(byte)Math.clamp(surface+32,1,255);
                 if(p.detail[i]!=(byte)type||p.detail[i+1]!=encodedHeight){
-                    p.detail[i]=(byte)type;p.detail[i+1]=encodedHeight;changed=true;
+                    p.detail[i]=(byte)type;p.detail[i+1]=encodedHeight;p.dirtySamples.set(i/2);changed=true;
                 }
             }
         if(changed)setDirty();
@@ -148,8 +152,8 @@ final class AtlasData extends SavedData {
         ListTag list=new ListTag();
         pages.forEach((id,p)->{
             CompoundTag entry=new CompoundTag();entry.putUUID("id",id);
-            entry.putByteArray("cells",p.cells);entry.putInt("seen",p.seen);entry.putBoolean("issued",p.issued);
-            entry.putByteArray("detail",p.detail);
+            entry.putByteArray("cells",p.cells.clone());entry.putInt("seen",p.seen);entry.putBoolean("issued",p.issued);
+            entry.putByteArray("detail",p.detail.clone());
             ListTag marks=new ListTag();
             for(var pin:p.marks.values()){
                 var m=new CompoundTag();m.putInt("x",pin.x());m.putInt("z",pin.z());m.putByte("kind",(byte)pin.kind());m.putString("label",pin.label());marks.add(m);

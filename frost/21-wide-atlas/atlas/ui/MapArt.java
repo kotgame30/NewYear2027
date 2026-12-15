@@ -44,12 +44,15 @@ final class MapArt {
         final net.minecraft.client.multiplayer.ClientLevel level;
         final ResourceLocation[] textures=new ResourceLocation[SIDE*SIDE];
         ResourceLocation fog;
-        Input baked, pending, uploading;
+        Input baked, pending, uploading, requested;
         final java.util.ArrayDeque<Patch> patches=new java.util.ArrayDeque<>();
         boolean busy, closed;
         ChartCache(net.minecraft.client.multiplayer.ClientLevel level){this.level=level;}
         void request(Input snapshot){
-            pending=snapshot;next();
+            // Received arrays are immutable snapshots. A marks-only or position-only
+            // reopen reuses the same pair, even while the previous paint is pending.
+            if(snapshot.equals(requested))return;
+            requested=snapshot;pending=snapshot;next();
         }
         void next(){
             if(closed||busy||uploading!=null||pending==null)return;
@@ -62,7 +65,7 @@ final class MapArt {
                     Minecraft.getInstance().execute(()->ready(update));
                 }catch(RuntimeException failure){
                     com.mojang.logging.LogUtils.getLogger().warn("Failed to paint atlas",failure);
-                    Minecraft.getInstance().execute(()->{busy=false;next();});
+                    Minecraft.getInstance().execute(()->{busy=false;if(requested==wanted)requested=null;next();});
                 }
             });
         }
@@ -90,7 +93,7 @@ final class MapArt {
             finish();
         }
         void dispose(){
-            closed=true;pending=null;baked=null;uploading=null;
+            closed=true;requested=null;pending=null;baked=null;uploading=null;
             release(fog);fog=null;
             for(var texture:textures)release(texture);
             java.util.Arrays.fill(textures,null);

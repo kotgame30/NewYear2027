@@ -25,3 +25,5 @@ if(!(Test-Path "$anim/walrus_fisherman.animation.json")){throw 'Walrus animation
 Copy-Item "$anim/walrus_fisherman.animation.json" "$anim/entity/walrus_fisherman.animation.json" -Force
 & "$PSScriptRoot/Apply-Skills.ps1" -Tree $Tree
 & "$PSScriptRoot/Apply-QuestHooks.ps1" -Tree $Tree
+
+& "$PSScriptRoot/Apply-ServerAudit.ps1" -Tree $Tree

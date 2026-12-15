@@ -51,12 +51,14 @@ final class ExpandedLuck {
             String[] f=row.split("\t");if(f.length!=4)throw new IllegalStateException("Invalid outer index record");
             int key=Integer.parseInt(f[0]);Tile t=plan.get(key);
             BlockPos p=new BlockPos(Integer.parseInt(f[1]),Integer.parseInt(f[2]),Integer.parseInt(f[3]));
-            if(t==null||!outsideCore(p.getX(),p.getZ())||!new ChunkPos(p).equals(t.chunk())||
+            if(t==null||level.isOutsideBuildHeight(p)||!outsideCore(p.getX(),p.getZ())||!new ChunkPos(p).equals(t.chunk())||
                 built.put(key,p)!=null || sites.put(p,Long.toString(p.asLong()))!=null)
                 throw new IllegalStateException("Invalid outer index site: "+row);
             unloaded.remove(t.chunk().toLong());
         }
-        NeoForge.EVENT_BUS.addListener(this::chunk);
+        if(!unloaded.isEmpty() && !Boolean.getBoolean("frost.pregenerateOuter"))
+            throw new IllegalStateException("Incomplete outer index. Restore the matching world and index before starting.");
+        if(!unloaded.isEmpty()) NeoForge.EVENT_BUS.addListener(this::chunk);
         LOG.info("FROST EXPANDED border={} center={},{} core=288 outerPlanned={} outerSaved={}",l.getWorldBorder().getSize(),l.getWorldBorder().getCenterX(),l.getWorldBorder().getCenterZ(),NEW,built.size());
     }
     static int anchor(int n){return Math.floorDiv(n,16)*16+8;}
@@ -74,6 +76,7 @@ final class ExpandedLuck {
     }
     private static double distance(Tile t,int x,int z){return (double)(t.x-x)*(t.x-x)+(double)(t.z-z)*(t.z-z);}
     void tick(){
+        if(validated && unloaded.isEmpty())return;
         var src=level.getChunkSource();
         if(!started){started=true;
             for(var e:unloaded.entrySet()){Tile t=e.getValue();if(src.getChunkNow(t.x>>4,t.z>>4)!=null)queued.add(e.getKey());}

@@ -1,6 +1,7 @@
 package northatlas;
 
 import groundwork.QuestBridge;
+import net.minecraft.world.entity.player.Player;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -71,6 +72,7 @@ final class QuestSystem {
         return e!=null&&e.isAlive()&&e.level()==p.level()&&p.distanceToSqr(e)<=36&&p.hasLineOfSight(e);
     }
     static void choose(ServerPlayer p,QuestPackets.Choose click){
+        if(click.action()<0||click.action()>4||p.containerMenu!=p.inventoryMenu)return;
         var chat=CHATS.get(p);
         if(chat==null||p.tickCount>=chat.until()||!SkillData.active(p)||chat.id()!=click.entity()||chat.npc()!=click.npc())return;
         var entity=p.serverLevel().getEntity(chat.id());
@@ -78,6 +80,7 @@ final class QuestSystem {
         if(LAST_ACTION.getOrDefault(p,-30)+3>p.tickCount)return;
         LAST_ACTION.put(p,p.tickCount);
         if(click.action()==2){
+            if(chat.npc()!=0&&chat.npc()!=4)return;
             CHATS.remove(p);QuestBridge.service(p,chat.npc(),entity);return;
         }
         if(click.action()==4){
@@ -186,8 +189,11 @@ final class QuestSystem {
         };
     }
     private static int state(ServerPlayer p,QuestLedger.Page page,int q){
+        return state(page,q,progress(p,page,q));
+    }
+    private static int state(QuestLedger.Page page,int q,int progress){
         if(page.phase[q]==2)return QuestPackets.COMPLETE;
-        if(page.phase[q]==1)return progress(p,page,q)>=QuestDef.ALL[q].target()?QuestPackets.READY:QuestPackets.ACTIVE;
+        if(page.phase[q]==1)return progress>=QuestDef.ALL[q].target()?QuestPackets.READY:QuestPackets.ACTIVE;
         int req=QuestDef.ALL[q].requires();
         return req>=0&&page.phase[req]!=2?QuestPackets.LOCKED:QuestPackets.AVAILABLE;
     }
@@ -202,9 +208,10 @@ final class QuestSystem {
     }
     static void sync(ServerPlayer p,boolean force){
         var db=QuestLedger.of(p);var page=db.page(p);int n=QuestDef.ALL.length;
+        if(force)reconcile(p,db,page);
         int[] states=new int[n], progress=new int[n];
         for(int i=0;i<n;i++){
-            states[i]=state(p,page,i);progress[i]=progress(p,page,i);
+            progress[i]=progress(p,page,i);states[i]=state(page,i,progress[i]);
             if(page.phase[i]==0)continue;
             int npc=QuestDef.ALL[i].npc();
             boolean changed=page.remember(npc,1+npc)|page.remember(npc,code(i,0))|page.remember(npc,code(i,1));
@@ -218,15 +225,57 @@ final class QuestSystem {
         var next=new QuestPackets.State(states,progress,snapshot);
         SENT.put(p,next);QuestPackets.send(p,next);
     }
-    private static boolean finish(ServerPlayer p,QuestLedger.Page page,int q){
-        var d=QuestDef.ALL[q];
-        if(d.points()>0){
-            if(q==QuestDef.CROW_SHINY){take(p,Items.AMETHYST_SHARD);take(p,Items.GOLD_NUGGET);take(p,Items.GLOW_INK_SAC);}
-            SkillData.awardQuest(p,d.id(),d.points());
-            return true;
+    private static final String RECEIPTS="frostwar_quest_receipts_v1";
+
+    // A player's inventory may have reached disk before the world's SavedData files.
+    // Reconcile completion and point entries by stable ID, never by replaying the delivery.
+    private static void reconcile(ServerPlayer p,QuestLedger ledger,QuestLedger.Page page){
+        var receipts=p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(RECEIPTS);
+        var skills=SkillData.of(p);var player=skills.player(p);boolean changed=false;
+        for(int q=0;q<QuestDef.ALL.length;q++){
+            var d=QuestDef.ALL[q];
+            if(page.phase[q]!=2&&!receipts.getBoolean(d.id())&&!player.quests.contains(d.id()))continue;
+            if(page.phase[q]!=2){page.phase[q]=2;ledger.setDirty();}
+            changed|=skills.recordQuest(player,d);
         }
+        if(changed)SkillPackets.send(p,0);
+    }
+    private static boolean finish(ServerPlayer p,QuestLedger.Page page,int q){
+        var d=QuestDef.ALL[q];var skills=SkillData.of(p);var player=skills.player(p);
+        var root=p.getPersistentData();
+        var persist=root.getCompound(Player.PERSISTED_NBT_TAG);
+        var receipts=persist.getCompound(RECEIPTS);
+        if(receipts.getBoolean(d.id())||player.quests.contains(d.id()))return true;
         var inv=p.getInventory();var backup=new ItemStack[inv.getContainerSize()];
         for(int i=0;i<backup.length;i++)backup[i]=inv.getItem(i).copy();
+        boolean saved=false;
+        try{
+            if(!deliver(p,page,q))return false;
+            receipts.putBoolean(d.id(),true);
+            persist.put(RECEIPTS,receipts);
+            root.put(Player.PERSISTED_NBT_TAG,persist);
+            QuestBridge.persistReward(p);
+            saved=true;
+        }catch(java.io.IOException ex){
+            com.mojang.logging.LogUtils.getLogger().error("Quest hand-in not saved",ex);
+            p.displayClientMessage(Component.literal("Не удалось сохранить награду. Попробуй позже."),true);
+            return false;
+        }finally{
+            if(!saved){
+                receipts.remove(d.id());
+                for(int i=0;i<backup.length;i++)inv.setItem(i,backup[i]);
+            }
+            inv.setChanged();p.containerMenu.broadcastChanges();
+        }
+        if(skills.recordQuest(player,d))SkillPackets.send(p,0);
+        return true;
+    }
+    private static boolean deliver(ServerPlayer p,QuestLedger.Page page,int q){
+        if(QuestDef.ALL[q].points()>0){
+            if(q==QuestDef.CROW_SHINY){take(p,Items.AMETHYST_SHARD);take(p,Items.GOLD_NUGGET);take(p,Items.GLOW_INK_SAC);}
+            return true;
+        }
+        var inv=p.getInventory();
         List<ItemStack> rewards;
         if(q==QuestDef.DINNER){
             var fish=dinnerFish(p,page.marks[q]);if(fish==null||!has(p,Items.BREAD))return false;
@@ -244,11 +293,9 @@ final class QuestSystem {
         for(var stack:rewards){
             inv.add(stack);
             if(!stack.isEmpty()){
-                for(int i=0;i<backup.length;i++)inv.setItem(i,backup[i]);
-                inv.setChanged();p.containerMenu.broadcastChanges();
                 p.displayClientMessage(Component.literal("Освободи место в инвентаре, чтобы забрать награду."),true);return false;
             }
         }
-        inv.setChanged();p.containerMenu.broadcastChanges();return true;
+        return true;
     }
 }
