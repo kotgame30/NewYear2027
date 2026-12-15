@@ -36,7 +36,7 @@ public final class AtlasScreen extends Screen {
       {"....x....","...xxx...","..x.x.x..",".x..x..x.","x...x...x","....x....","..xxxxx.."}
     };
     private final AtlasPackets.View v;
-    private final MapArt art;
+    private final MapArt art; private final SkillPage skills=new SkillPage();
     private List<AtlasPackets.Pin> marks;
     private List<AtlasPackets.Pin> drawnMarks=List.of();
     private boolean selecting, editing, already;
@@ -119,6 +119,7 @@ public final class AtlasScreen extends Screen {
         tabs(g,px,py);
         if(tab==0)chart(g,px,py);
         else if(tab==1)journal(g,px,py);
+        else if(tab==4)skills.render(g,font,x+18,top+8,w-36,h-43,px,py);
         else g.drawCenteredString(font,tab==3?"Квесты и награды":TABS[tab],x+w/2,top+18,INK);
         for(int i=0;i<5;i++)if(tabHit(px,py,i))g.renderTooltip(font,Component.literal(i==3?"Квесты и награды":TABS[i]),px,py);
     }
@@ -298,7 +299,8 @@ public final class AtlasScreen extends Screen {
         }
     }
     @Override public boolean mouseClicked(double a,double b,int button){
-        if(button==0)for(int i=0;i<TABS.length;i++)if(tabHit(a,b,i)){tab=i;editing=false;selecting=false;return true;}
+        if(tab==4&&skills.click(a,b,button))return true;
+        if(button==0)for(int i=0;i<TABS.length;i++)if(tabHit(a,b,i)){boolean layout=(tab==4)!=(i==4);tab=i;editing=false;selecting=false;if(layout)init();return true;}
         if(tab==0&&editing){
             if(button==0&&a>=right&&a<right+Math.min(x+w-right-13,100)){
                 if(b>=my+20&&b<my+35){markKind=markKind%5+1;return true;}
@@ -336,6 +338,7 @@ public final class AtlasScreen extends Screen {
         return super.mouseReleased(a,b,button);
     }
     @Override public boolean mouseScrolled(double a,double b,double dx,double dy){
+        if(tab==4&&skills.scroll(a,b,dy))return true;
         if(tab==0&&!editing&&dy!=0&&chartHit(a,b)){
             double bx=(a-mx)/ms,bz=(b-my)/ms;
             double wx=ux+bx*span(),wz=uz+bz*span();

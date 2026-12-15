@@ -29,13 +29,13 @@ final class AtlasData extends SavedData {
     Page page(UUID id){return pages.computeIfAbsent(id,k->new Page());}
     static int grid(int block,int origin){return Math.floorDiv(block-origin,STEP);}
     static boolean valid(int v){return v>=0&&v<SIZE;}
-    boolean reveal(Page p,ServerLevel level,BlockPos pos){
+    boolean reveal(Page p,ServerLevel level,BlockPos pos,int radius){
         int mx=grid(pos.getX(),WEST), mz=grid(pos.getZ(),NORTH);
         boolean changed=false;
-        for(int z=Math.max(0,mz-3);z<=Math.min(SIZE-1,mz+3);z++)
-            for(int x=Math.max(0,mx-3);x<=Math.min(SIZE-1,mx+3);x++){
+        for(int z=Math.max(0,mz-(radius/STEP+1));z<=Math.min(SIZE-1,mz+(radius/STEP+1));z++)
+            for(int x=Math.max(0,mx-(radius/STEP+1));x<=Math.min(SIZE-1,mx+(radius/STEP+1));x++){
                 int dx=WEST+x*STEP+STEP/2-pos.getX(),dz=NORTH+z*STEP+STEP/2-pos.getZ();
-                if(dx*dx+dz*dz>RADIUS*RADIUS)continue;
+                if(dx*dx+dz*dz>radius*radius)continue;
                 int index=z*SIZE+x;
                 if(p.cells[index]!=0)continue;
                 int wx=WEST+x*STEP+STEP/2,wz=NORTH+z*STEP+STEP/2;
@@ -55,11 +55,11 @@ final class AtlasData extends SavedData {
                 changed=true;
             }
         int fx=gridFine(pos.getX(),WEST),fz=gridFine(pos.getZ(),NORTH);
-        for(int z=Math.max(0,fz-11);z<=Math.min(FINE-1,fz+11);z++)
-            for(int x=Math.max(0,fx-11);x<=Math.min(FINE-1,fx+11);x++){
+        for(int z=Math.max(0,fz-(radius/SAMPLE+1));z<=Math.min(FINE-1,fz+(radius/SAMPLE+1));z++)
+            for(int x=Math.max(0,fx-(radius/SAMPLE+1));x<=Math.min(FINE-1,fx+(radius/SAMPLE+1));x++){
                 int wx=WEST+x*SAMPLE+2,wz=NORTH+z*SAMPLE+2;
                 int dx=wx-pos.getX(),dz=wz-pos.getZ();
-                if(dx*dx+dz*dz>RADIUS*RADIUS)continue;
+                if(dx*dx+dz*dz>radius*radius)continue;
                 int i=(z*FINE+x)*2;
                 if(p.detail[i]!=0||!level.hasChunk(wx>>4,wz>>4))continue;
                 int surface=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz);

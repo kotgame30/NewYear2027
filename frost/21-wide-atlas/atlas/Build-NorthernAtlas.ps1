@@ -1,12 +1,12 @@
 
-param([Parameter(Mandatory)][string]$GroundworkJar,[switch]$QA,[string]$JdkDirectory='E:/NewYear2027/jdk-21.0.13.1+2',[string]$LibrariesDirectory='E:/NewYear2027/FrostWar-DeepWinter-Grinch/server/libraries',[string]$ClientDirectory="$env:APPDATA/.minecraft")
+param([Parameter(Mandatory)][string]$GroundworkJar,[Parameter(Mandatory)][string]$WeatherJar,[switch]$QA,[string]$JdkDirectory='E:/NewYear2027/jdk-21.0.13.1+2',[string]$LibrariesDirectory='E:/NewYear2027/FrostWar-DeepWinter-Grinch/server/libraries',[string]$ClientDirectory="$env:APPDATA/.minecraft")
 $ErrorActionPreference='Stop'
 $root=$PSScriptRoot
 $jdk=(Resolve-Path "$JdkDirectory/bin").Path
 $libs=(Resolve-Path $LibrariesDirectory).Path
 $neo="$libs/net/neoforged/neoforge/21.1.268"
 $base=@(Get-ChildItem -LiteralPath $libs -Filter '*.jar' -Recurse -File | Where-Object { $_.FullName -notlike '*net\minecraft\server\*' -and $_.FullName -notlike '*neoforged\neoforge\21.1.268*' } | Sort-Object FullName | ForEach-Object FullName)
-$server=@((Resolve-Path -LiteralPath $GroundworkJar).Path,"$neo/neoforge-21.1.268-server.jar","$neo/neoforge-21.1.268-universal.jar","$libs/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar")+$base
+$server=@((Resolve-Path -LiteralPath $GroundworkJar).Path,(Resolve-Path -LiteralPath $WeatherJar).Path,"$neo/neoforge-21.1.268-server.jar","$neo/neoforge-21.1.268-universal.jar","$libs/net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar")+$base
 $cl=(Resolve-Path "$ClientDirectory/libraries").Path
 $cn="$cl/net/neoforged/neoforge/21.1.268"
 $work=(New-Item -ItemType Directory "$root/build/$([Guid]::NewGuid().ToString('N'))" -Force).FullName

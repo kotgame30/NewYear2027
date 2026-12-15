@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"northatlas.mixin","compatibilityLevel":"JAVA_21","mixins":["SkillPlayerMixin","SkillSprintMixin","SkillAnvilMixin","SkillToolMixin","SkillFurnaceMixin"],"injectors":{"defaultRequire":1}}
