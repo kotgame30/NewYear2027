@@ -1,5 +1,8 @@
 # FROST WAR · NewYear2027
 
+**v0.8.6 — Йети и ворона.** [Сервер и гостевой профиль](https://github.com/kotgame30/NewYear2027/releases/tag/v0.8.6) · [Инструкция](frost/16-yeti-and-crow/README.md). На Deep Winter появились баня йети, вышка с обменом аметиста и новые анимации персонажей.
+
+
 **v0.8.4 — Deep Winter: Гринч.** [Сервер и гостевой профиль](https://github.com/kotgame30/NewYear2027/releases/tag/v0.8.4) · [Инструкция](frost/15-grinch/README.md). Гринч заменил торговца, карта и магазин остались прежними.
 
 
