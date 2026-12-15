@@ -11,6 +11,13 @@ public final class QuestBridge {
  public static java.util.function.BiPredicate<ServerPlayer,Entity> merchantConversation=(p,e)->false;
  public static boolean merchantTarget(Entity e){return Integrated.questMerchantTarget(e);}
  private QuestBridge(){}
+ public static boolean transferring(ServerPlayer p){return !Integrated.questAvailable(p);}
+ // Save inventory and its quest receipt in the same atomic player snapshot.
+ public static void persistReward(ServerPlayer p) throws java.io.IOException {
+  if(!Integrated.operational() || Integrated.freezes(p.level()) || p.hasDisconnected())
+   throw new java.io.IOException("Quest reward unavailable");
+  SurvivalStore.persist(p.serverLevel().getServer(),p);
+ }
  public static void service(ServerPlayer p,int npc,Entity target){
   if(p==null||target==null||p.level()!=target.level()||p.level().dimension()!=Level.OVERWORLD
       ||!p.isAlive()||p.isSpectator()||!target.isAlive()||p.distanceToSqr(target)>36||!p.hasLineOfSight(target))return;

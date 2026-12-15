@@ -48,21 +48,61 @@ public final class AtlasPackets {
         public Type<Edit> type(){return TYPE;}
     }
     static void register(RegisterPayloadHandlersEvent e){
-        var r=e.registrar("6"); SkillPackets.register(r);QuestPackets.register(r);
+        var r=e.registrar("7"); SkillPackets.register(r);QuestPackets.register(r);
         r.playToClient(Detail.TYPE,CustomPacketPayload.codec(Detail::write,Detail::new),(m,c)->receiveDetail.accept(m));
         r.playToClient(View.TYPE,CustomPacketPayload.codec(View::write,View::new),(m,c)->receive.accept(m));
         r.playToServer(Edit.TYPE,CustomPacketPayload.codec(Edit::write,Edit::new),(m,c)->{
-            if(!(c.player() instanceof ServerPlayer p)||!p.isAlive()||p.isSpectator()||!AtlasMod.holdingAtlas(p))return;
-            if(EDIT_TIMES.getOrDefault(p,-30)+3>p.tickCount)return;EDIT_TIMES.put(p,p.tickCount);
+            if(!(c.player() instanceof ServerPlayer p)||!p.isAlive()||p.isSpectator()||!AtlasMod.canUse(p)||!AtlasMod.holdingAtlas(p))return;
+            if(EDIT_TIMES.getOrDefault(p,-30)+3>p.tickCount)return;
+            EDIT_TIMES.put(p,p.tickCount);
             var d=AtlasMod.data(p);var page=d.page(p.getUUID());var mark=m.mark;
             if(!d.edit(page,mark.x(),mark.z(),mark.kind(),mark.label()))
                 p.displayClientMessage(Component.literal("Метка не сохранена: максимум 40 на игрока."),true);
             PacketDistributor.sendToPlayer(p,new View(new byte[0],new byte[0],page.seen,0,0,false,false,List.copyOf(page.marks.values())));
         });
     }
-    static void open(ServerPlayer p,AtlasData.Page page,boolean here){ SkillData.of(p).discover(p); SkillPackets.send(p,0); QuestSystem.sync(p,true);
-        for(int i=0;i<4;i++)PacketDistributor.sendToPlayer(p,new Detail(i,java.util.Arrays.copyOfRange(page.detail,i*PART,(i+1)*PART)));
-        PacketDistributor.sendToPlayer(p,new View(page.cells.clone(),new byte[0],page.seen,p.getBlockX(),p.getBlockZ(),
+    // The full fallback is split below NeoForge's per-payload bound. Small changes
+    // are sorted records (32-bit sample index + terrain and height). TCP preserves
+    // order: zero or more Detail packets, then a View ending this snapshot.
+    static final int PATCH=4, INITIAL=5, STRIDE=6;
+    static byte[] encode(byte[] chart,java.util.BitSet samples){
+        var b=java.nio.ByteBuffer.allocate(samples.cardinality()*STRIDE);
+        for(int i=samples.nextSetBit(0);i>=0;i=samples.nextSetBit(i+1))
+            b.putInt(i).put(chart[2*i]).put(chart[2*i+1]);
+        return b.array();
+    }
+    static byte[] apply(byte[] prior,Detail packet){
+        byte[] data=packet.pixels();
+        if(data.length>PART || data.length%STRIDE!=0 || (packet.index()!=INITIAL && packet.index()!=PATCH))
+            throw new IllegalArgumentException("Invalid atlas delta");
+        byte[] result=packet.index()==INITIAL ? new byte[AtlasData.DETAIL_LEN] : prior.clone();
+        var input=java.nio.ByteBuffer.wrap(data);
+        int last=-1;
+        while(input.hasRemaining()){
+            int i=input.getInt();
+            if(i<=last || i>=result.length/2)throw new IllegalArgumentException("Invalid atlas sample");
+            result[2*i]=input.get();result[2*i+1]=input.get();last=i;
+        }
+        return result;
+    }
+    static void open(ServerPlayer p,AtlasData.Page page,boolean here){
+        SkillData.of(p).discover(p);SkillPackets.send(p,0);QuestSystem.sync(p,true);
+        boolean fresh=page.recipient.get()!=p;
+        var samples=page.dirtySamples;
+        if(fresh){
+            samples.clear();
+            for(int i=0;i<page.detail.length;i+=2)
+                if(page.detail[i]!=0||page.detail[i+1]!=0)samples.set(i/2);
+        }
+        if(samples.cardinality()>PART/STRIDE){
+            for(int i=0;i<4;i++)PacketDistributor.sendToPlayer(p,new Detail(i,java.util.Arrays.copyOfRange(page.detail,i*PART,(i+1)*PART)));
+        }else if(fresh||!samples.isEmpty()){
+            PacketDistributor.sendToPlayer(p,new Detail(fresh?INITIAL:PATCH,encode(page.detail,samples)));
+        }
+        byte[] cells=fresh||page.coarseDirty?page.cells.clone():new byte[0];
+        PacketDistributor.sendToPlayer(p,new View(cells,new byte[0],page.seen,p.getBlockX(),p.getBlockZ(),
             here,true,List.copyOf(page.marks.values())));
+        if(fresh)page.recipient=new java.lang.ref.WeakReference<>(p);
+        samples.clear();page.coarseDirty=false;
     }
 }

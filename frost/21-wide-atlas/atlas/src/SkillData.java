@@ -21,7 +21,7 @@ final class SkillData extends SavedData{
     }
     static SkillData of(ServerPlayer p){return p.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,KEY);}
     PlayerSkills player(ServerPlayer p){return users.computeIfAbsent(p.getUUID(),u->new PlayerSkills());}
-    static boolean active(ServerPlayer p){return p.level().dimension()==Level.OVERWORLD&&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&p.isAlive()&&p.level().getWorldBorder().isWithinBounds(p.blockPosition())&&!groundwork.SkillBridge.paused(p);}
+    static boolean active(ServerPlayer p){return p!=null&&!p.hasDisconnected()&&p.level().dimension()==Level.OVERWORLD&&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&p.isAlive()&&p.level().getWorldBorder().isWithinBounds(p.blockPosition())&&!groundwork.SkillBridge.paused(p);}
     void discover(ServerPlayer p){
         if(!active(p))return;
         var s=player(p);
@@ -29,15 +29,15 @@ final class SkillData extends SavedData{
         if((s.seen|n)!=s.seen){s.seen|=n;setDirty();SkillPackets.send(p,0);}
     }
     // Store one entry per awarded point, guarding the entire quest with its stable ID.
-    static boolean awardQuest(ServerPlayer p,String id,int points){
-        if(id==null||id.isBlank()||points<1||points>2||!active(p))return false;
-        var db=of(p);var earned=db.player(p).quests;
-        if(!earned.add(id))return false;
-        if(points==2)earned.add(id+"#2");
-        db.setDirty();SkillPackets.send(p,0);return true;
+    boolean recordQuest(PlayerSkills skills,QuestDef quest){
+        if(quest.points()==0)return false;
+        boolean changed=skills.quests.add(quest.id());
+        if(quest.points()==2)changed|=skills.quests.add(quest.id()+"#2");
+        if(changed)setDirty();
+        return changed;
     }
     boolean buy(ServerPlayer p,int id,int expected){
-        if(id<0||id>=Skill.ALL.length)return false;
+        if(!active(p)||id<0||id>=Skill.ALL.length)return false;
         PlayerSkills s=player(p);
         if(s.levels[id]!=expected||expected>=Skill.ALL[id].max()||s.points(groundwork.SkillBridge.luckyPoints(p))<expected+1)return false;
         s.levels[id]++;setDirty();return true;
@@ -57,7 +57,7 @@ final class SkillData extends SavedData{
         }return db;
     }
     @Override public CompoundTag save(CompoundTag root,HolderLookup.Provider lookup){
-        var entries=new ListTag();users.forEach((u,s)->{var e=new CompoundTag();e.putUUID("id",u);e.putIntArray("levels",s.levels);
+        var entries=new ListTag();users.forEach((u,s)->{var e=new CompoundTag();e.putUUID("id",u);e.putIntArray("levels",s.levels.clone());
             var q=new ListTag();s.quests.forEach(id->q.add(StringTag.valueOf(id)));e.put("quests",q);
             e.putInt("seen",s.seen);e.putInt("legacySpent",s.legacySpent);entries.add(e);});
         root.put("users",entries);return root;

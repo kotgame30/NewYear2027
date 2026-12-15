@@ -48,28 +48,41 @@ public final class AtlasScreen extends Screen {
     private double ux,uz;
     private boolean dragged;
     private final int[][] pin=new int[Sites.values().length][4];
+    private static byte[] chart, cells, assembling;
+    private static int nextPart;
+    private static void acceptDetail(AtlasPackets.Detail packet){
+        int index=packet.index();
+        if(index==AtlasPackets.INITIAL||index==AtlasPackets.PATCH){
+            if(assembling!=null || index==AtlasPackets.PATCH && chart==null)
+                throw new IllegalArgumentException("Missing atlas snapshot");
+            chart=AtlasPackets.apply(chart,packet);
+            return;
+        }
+        if(index!=nextPart||packet.pixels().length!=AtlasPackets.PART)
+            throw new IllegalArgumentException("Out of order atlas fragment");
+        if(index==0)assembling=new byte[AtlasData.DETAIL_LEN];
+        System.arraycopy(packet.pixels(),0,assembling,index*AtlasPackets.PART,AtlasPackets.PART);
+        if(++nextPart==4){chart=assembling;assembling=null;nextPart=0;}
+    }
     @SubscribeEvent public static void setup(FMLClientSetupEvent e){
         e.enqueueWork(()->{
             QuestPackets.receiveOpen=p->{
                 var mc=Minecraft.getInstance();
                 if(mc.player!=null&&p.npc()<Sites.values().length)mc.setScreen(new QuestDialog(p.npc(),p.entity()));
             };
-            final byte[][] parts=new byte[4][];
-            AtlasPackets.receiveDetail=d->{
-                if(d.index()==0)java.util.Arrays.fill(parts,null);
-                if(d.index()>=0&&d.index()<4&&d.pixels().length==AtlasPackets.PART)parts[d.index()]=d.pixels();
-            };
+            AtlasPackets.receiveDetail=AtlasScreen::acceptDetail;
             AtlasPackets.receive=p->{
-            var mc=Minecraft.getInstance();
-            if(mc.player==null)return;
-            if(p.open()&&p.cells().length==AtlasData.SIZE*AtlasData.SIZE&&java.util.Arrays.stream(parts).allMatch(java.util.Objects::nonNull)){
-                byte[] chart=new byte[AtlasData.DETAIL_LEN];
-                for(int i=0;i<4;i++)System.arraycopy(parts[i],0,chart,i*AtlasPackets.PART,AtlasPackets.PART);
-                java.util.Arrays.fill(parts,null);
-                mc.setScreen(new AtlasScreen(new AtlasPackets.View(p.cells(),chart,p.seen(),p.x(),p.z(),p.here(),true,p.marks())));
-            }
-
-            else if(!p.open()&&mc.screen instanceof AtlasScreen atlas)atlas.marks=p.marks();};
+                var mc=Minecraft.getInstance();
+                if(mc.player==null)return;
+                if(!p.open()){
+                    if(mc.screen instanceof AtlasScreen atlas)atlas.marks=p.marks();
+                    return;
+                }
+                if(p.cells().length==AtlasData.SIZE*AtlasData.SIZE)cells=p.cells();
+                else if(p.cells().length!=0)throw new IllegalArgumentException("Incomplete atlas grid");
+                if(chart==null||cells==null||assembling!=null)throw new IllegalArgumentException("Incomplete atlas");
+                mc.setScreen(new AtlasScreen(new AtlasPackets.View(cells,chart,p.seen(),p.x(),p.z(),p.here(),true,p.marks())));
+            };
         });
     }
     AtlasScreen(AtlasPackets.View view){ super(Component.literal("Атлас Северных земель"));v=view;art=new MapArt(view);marks=view.marks();
@@ -86,6 +99,8 @@ public final class AtlasScreen extends Screen {
         if(editing)makeLabel(label==null?"":label.getValue());
     }
     @SubscribeEvent public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event){
+        chart=cells=assembling=null;nextPart=0;
+        SkillPackets.resetClient();QuestPackets.resetClient();
         MapArt.resetSession();
     }
     @Override public boolean isPauseScreen(){return false;}

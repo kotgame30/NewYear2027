@@ -38,8 +38,11 @@ public final class AtlasMod {
         LOG.info("NORTHERN ATLAS loaded: independent item and personal world journal");
     }
     private static int radius(ServerPlayer p){int v=SkillEffects.bonus(p,Skill.SCOUT);return v==0?AtlasData.RADIUS:v;}
+    static boolean canUse(ServerPlayer p){
+        return p.isAlive()&&!p.isSpectator()&&!p.hasDisconnected()&&!groundwork.QuestBridge.transferring(p);
+    }
     private static boolean active(ServerPlayer p){
-        return p.level().dimension()==Level.OVERWORLD && p.isAlive() && !p.isSpectator()
+        return p.level().dimension()==Level.OVERWORLD && canUse(p)
             && p.level().getWorldBorder().isWithinBounds(p.blockPosition());
     }
     static boolean holdingAtlas(ServerPlayer p){return p.getMainHandItem().is(BOOK.get())||p.getOffhandItem().is(BOOK.get());}
@@ -53,11 +56,12 @@ public final class AtlasMod {
     private void joined(PlayerLoggedInEvent e){
         if(!(e.getEntity() instanceof ServerPlayer p))return; SkillPackets.send(p,0); QuestSystem.sync(p,true);
         var d=data(p);var page=d.page(p.getUUID());
-        if(!page.issued&&issue(p)){page.issued=true;d.setDirty();p.sendSystemMessage(Component.literal("Северный атлас у тебя в инвентаре. Возьми в руку и нажми ПКМ."));}
+        if(canUse(p)&&!page.issued&&issue(p)){page.issued=true;d.setDirty();p.sendSystemMessage(Component.literal("Северный атлас у тебя в инвентаре. Возьми в руку и нажми ПКМ."));}
     }
     private void commands(RegisterCommandsEvent e){
         e.getDispatcher().register(Commands.literal("northernatlas").executes(c->{
             ServerPlayer p=c.getSource().getPlayerOrException();
+            if(!canUse(p))return 0;
             if(groundwork.AtlasSealBridge.northernBookSealed(p)){ p.sendSystemMessage(Component.literal("Северный атлас в талисмане. Забери его через /talisman.")); return 0; }
             if(!issue(p)){p.sendSystemMessage(Component.literal("Освободи слот для атласа."));return 0;}
             var d=data(p);var page=d.page(p.getUUID());page.issued=true;d.setDirty();
@@ -70,6 +74,7 @@ public final class AtlasMod {
         QuestSystem.tick(p);
         if(p.tickCount%20!=0||!active(p))return;
         var d=data(p);var page=d.page(p.getUUID());
+        if(!page.issued&&issue(p)){page.issued=true;d.setDirty();}
         d.reveal(page,p.serverLevel(),p.blockPosition(),radius(p));
         SkillData.of(p).discover(p);
         final int complete=(1<<Sites.values().length)-1;
@@ -90,7 +95,7 @@ public final class AtlasMod {
         }
     }
     static void discover(ServerPlayer p,Entity entity,boolean used){
-        if(!active(p))return;
+        if(!active(p)||!entity.isAlive()||entity.level()!=p.level()||(used&&(p.distanceToSqr(entity)>36||!p.hasLineOfSight(entity))))return;
         Sites site=Sites.match(entity);
         if(site==null&&groundwork.QuestBridge.merchantTarget(entity))site=Sites.GRINCH;
         if(site==null && used && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("luckygroundwork:crow_counter"))site=Sites.CROW;
@@ -105,7 +110,7 @@ public final class AtlasMod {
         Book(){super(new Properties().stacksTo(1));}
         @Override public InteractionResultHolder<ItemStack> use(Level level,net.minecraft.world.entity.player.Player player,InteractionHand hand){
             var stack=player.getItemInHand(hand);
-            if(player instanceof ServerPlayer p){
+            if(player instanceof ServerPlayer p && canUse(p)){
                 var d=data(p);var page=d.page(p.getUUID());
                 boolean here=active(p);
                 if(here)d.reveal(page,p.serverLevel(),p.blockPosition(),radius(p));
