@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$ModDirectory,
     [Parameter(Mandatory)][string]$ModJar,
     [Parameter(Mandatory)][string]$TestDirectory,
-    [ValidateSet('signal','cooldown','outcomes','normal','atlas')][string]$Mode='signal'
+    [ValidateSet('signal','cooldown','outcomes','normal','atlas','bird')][string]$Mode='signal',
+    [switch]$WithCharacters
 )
 $ErrorActionPreference='Stop'
 $base=(Resolve-Path "$PSScriptRoot/../13-frost-1211").Path
@@ -30,6 +31,10 @@ foreach($entry in (Get-Content "$setup/mods.lock.json" -Raw | ConvertFrom-Json))
 }
 Copy-Item -LiteralPath "$server/libraries","$server/eula.txt","$base/probe","$base/groundwork" -Destination $root -Recurse
 Copy-Item -Path "$PSScriptRoot/probe/*.cjs" -Destination "$root/probe"
+if($Mode -in 'bird' -or $WithCharacters){
+    Copy-Item -Path "$PSScriptRoot/../20-keepsakes/probe/*.cjs" -Destination "$root/probe"
+    New-Item -ItemType File "$root/beaver-fixture"|Out-Null
+}
 Copy-Item -LiteralPath "$setup/config-defaults" -Destination "$root/config" -Recurse
 Copy-Item -LiteralPath $ModJar -Destination "$root/LuckyGroundwork.jar"
 Copy-Item -LiteralPath $ModJar -Destination "$mods/LuckyGroundwork.jar"

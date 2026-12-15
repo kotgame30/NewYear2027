@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$ClientDirectory,
     [Parameter(Mandatory)][string]$GeckoLibJar,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$CheckRules
+    [switch]$CheckRules,
+    [ValidateSet('0.8.9','0.8.10')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
 $base=(Resolve-Path "$PSScriptRoot/../13-frost-1211").Path
@@ -47,6 +48,9 @@ $pier="$work/groundwork/FishingPier.java"
 $t=[IO.File]::ReadAllText($pier)
 if(-not $t.Contains('ready=true;')){throw 'Stage 18 guard hook mismatch'}
 [IO.File]::WriteAllText($pier,$t.Replace('ready=true;','ready=true;NpcBuildGuard.enable(level,NpcBuildGuard.Site.WALRUS);'))
+if ($Edition -ne '0.8.9') {
+    & "$PSScriptRoot/../20-keepsakes/Apply.ps1" -Tree $work -Edition $Edition
+}
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {
     $bin=(Resolve-Path "$JdkDirectory/bin").Path
