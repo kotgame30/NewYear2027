@@ -5,7 +5,7 @@ const path=require('node:path');
 const {setTimeout:sleep}=require('node:timers/promises');
 
 module.exports=async function signal({names,profiles,guestInput,command,tp,inv,data,logout,stop,start,
-    launch,lines,find,world}){
+    launch,lines,find,world,clientLines}){
     const [a,b]=names;
     const rows=fs.readFileSync(path.join(world,'lucky-sites.tsv'),'utf8').trim().split(/\r?\n/).slice(1)
         .map(row=>row.split('\t')).sort((p,q)=>distance(p)-distance(q));
@@ -44,6 +44,8 @@ module.exports=async function signal({names,profiles,guestInput,command,tp,inv,d
     await command('time set day');
     await command('weather clear');
     await command('clear @a');
+    for (const name of names)await guestInput(name,'leaf');
+    console.log('FROST LEAVES PASS Weather2 particle on both clients');
     const first=await open('NORMAL');
     await sleep(3600);
     await hold(a);
@@ -113,5 +115,18 @@ module.exports=async function signal({names,profiles,guestInput,command,tp,inv,d
     const spot=[interrupted.x,interrupted.y,interrupted.z].join(' ');
     await command('execute if block '+spot+' air run say USED',/USED/);
     console.log('FROST SIGNAL RESTART PASS interrupted event gone, opened block gone, inventories unchanged');
+    for (const name of names)await release(name);
+    await command('clear '+a);
+    await command('give '+a+' minecraft:dirt 2304',/Gave .*LuckyLocal1/);
+    assert.equal((await inv(a)).split('minecraft:dirt').length-1,36);
+    const full=await open('VOLATILE',1);
+    await hold(a);
+    await check(full.from,'SOLO');
+    await count(a,0);
+    await count(b,2);
+    const dropped='@e[type=minecraft:item,distance=..5,nbt={Item:{id:"minecraft:amethyst_shard",count:1}}]';
+    await command('execute at '+a+' if entity '+dropped+' run say DROPPED',/DROPPED/);
+    console.log('FROST SIGNAL FULL PASS shard on ground beside full inventory');
+    assert(!clientLines.some(line=>line.includes('NoSuchMethodError')),'client dependency mismatch');
     for(const name of names)await logout(name);
 };

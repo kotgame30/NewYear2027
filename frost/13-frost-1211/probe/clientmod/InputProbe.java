@@ -88,6 +88,15 @@ public final class InputProbe {
             switch (args[0]) {
                 case "crouch" -> client.options.keyShift.setDown(true);
                 case "stand" -> client.options.keyShift.setDown(false);
+                case "leaf" -> {
+                    // Exercise Weather2's real particle constructor even with no wind.
+                    var leaf=Class.forName("extendedrenderer.particle.entity.ParticleTexLeafColor");
+                    var player=client.player;
+                    var sprite=client.getBlockRenderer().getBlockModelShaper()
+                        .getParticleIcon(net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState());
+                    leaf.getConstructors()[0].newInstance(client.level,player.getX(),player.getY()-1,player.getZ(),
+                        0d,0d,0d,sprite);
+                }
                 case "crow" -> {
                     var target=client.level.getEntities(client.player,client.player.getBoundingBox().inflate(4),
                         e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("luckygroundwork:crow_counter"))

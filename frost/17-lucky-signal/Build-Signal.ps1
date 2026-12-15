@@ -15,7 +15,7 @@ Copy-Item -LiteralPath "$base/groundwork","$base/probe" -Destination $work -Recu
 Copy-Item -Path "$overlay/*" -Destination $work -Recurse -Force
 Copy-Item -Path "$PSScriptRoot/groundwork/*.java" -Destination "$work/groundwork"
 # Git for Windows can check out both the sources and the patch with CRLF.
-foreach($path in @("$PSScriptRoot/hooks.patch") + @(Get-ChildItem "$work/groundwork/*" -File -Include '*.java','*.properties','*.toml' | ForEach-Object FullName)){
+foreach($path in @("$PSScriptRoot/hooks.patch") + @(Get-ChildItem "$work/groundwork/*" -File -Include '*.java','*.properties','*.toml','*.json' | ForEach-Object FullName)){
     $file=if($path -like '*.patch'){"$work/hooks.patch"}else{$path}
     [IO.File]::WriteAllText($file,[IO.File]::ReadAllText($path).Replace("`r`n","`n"))
 }

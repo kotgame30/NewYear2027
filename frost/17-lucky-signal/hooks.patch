@@ -52,3 +52,11 @@
 +version="0.8.7"
  displayName="FROST WAR"
  description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
+--- a/groundwork/luckygroundwork.mixins.json
++++ b/groundwork/luckygroundwork.mixins.json
+@@ -5,4 +5,5 @@
+   "compatibilityLevel": "JAVA_21",
+   "mixins": ["ShelterWriteMixin", "WorldFreezeMixin"],
++  "client": ["LeafTintMixin"],
+   "injectors": { "defaultRequire": 1 }
+ }
