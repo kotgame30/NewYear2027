@@ -1,5 +1,8 @@
 # FROST WAR · NewYear2027
 
+**v0.8.4 — Deep Winter: Гринч.** [Сервер и гостевой профиль](https://github.com/kotgame30/NewYear2027/releases/tag/v0.8.4) · [Инструкция](frost/15-grinch/README.md). Гринч заменил торговца, карта и магазин остались прежними.
+
+
 **v0.8.3 — Deep Winter:** [зимняя карта и новый гостевой профиль](https://github.com/kotgame30/NewYear2027/releases/tag/v0.8.3). [Как запустить и что проверено](frost/14-deep-winter/README.md). База игры остаётся v0.8.2, Minecraft Java 1.21.1 / NeoForge 21.1.268. Прежняя карта и сборка сохранены ниже.
 
 
