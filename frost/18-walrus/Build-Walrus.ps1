@@ -30,7 +30,7 @@ $t=$t.Replace('CrowCounter.register(modBus);',"CrowCounter.register(modBus);"+[c
 $toml="$work/groundwork/neoforge.mods.toml"
 $v=[IO.File]::ReadAllText($toml)
 if(-not $v.Contains('version="0.8.7"')){throw 'Stage 17 version mismatch'}
-[IO.File]::WriteAllText($toml,$v.Replace('version="0.8.7"','version="0.8.8-walrus.preview.1"'))
+[IO.File]::WriteAllText($toml,$v.Replace('version="0.8.7"','version="0.8.8"'))
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {
     $bin=(Resolve-Path "$JdkDirectory/bin").Path
