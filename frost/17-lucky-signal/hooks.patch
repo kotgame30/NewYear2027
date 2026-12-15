@@ -1,0 +1,62 @@
+--- a/groundwork/Fortune.java
++++ b/groundwork/Fortune.java
+@@ -55,4 +55,6 @@
+     private final List<SoundTrail> trails=new ArrayList<>();
+
++    private final List<LuckySignal> signals=new ArrayList<>();
++
+     void open(ServerLevel level,BlockPos pos,int tier,UUID id,LuckyTable.Row row,int warning){
+         if(!row.items().isEmpty()){
+@@ -65,4 +67,5 @@
+         switch(row.effect()){
+             case NONE -> {}
++            case SIGNAL -> signals.add(new LuckySignal(level,pos));
+             case STAR -> level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING,pos.getX()+.5,pos.getY()+1,
+                 pos.getZ()+.5,50,.6,.7,.6,.12);
+@@ -98,5 +101,5 @@
+     }
+
+-    void clear(){circles.clear();trails.clear();}
++    void clear(){circles.clear();trails.clear();signals.clear();}
+
+     // Local spatial audio and particles only. Nothing is spawned or written into the terrain.
+@@ -126,4 +129,5 @@
+
+     void tick(ServerLevel level){
++        signals.removeIf(signal -> signal.tick(level));
+         if(circles.isEmpty() && trails.isEmpty())return;
+         long now=level.getGameTime();
+--- a/groundwork/LuckyTable.java
++++ b/groundwork/LuckyTable.java
+@@ -8,5 +8,5 @@
+ record LuckyTable(List<Row> rows) {
+     private static final String PREFIX = "lucky.outcome.";
+-    enum Effect { NONE, STAR, AURORA, SHARE, ECHO, FROST, STEPS, CHOIR }
++    enum Effect { NONE, STAR, AURORA, SHARE, ECHO, FROST, STEPS, CHOIR, SIGNAL }
+     enum Place {
+         ANY, ORIGINAL, WILD, SKY, COVERED;
+--- a/groundwork/lucky-integrated.properties
++++ b/groundwork/lucky-integrated.properties
+@@ -17,4 +17,5 @@
+ lucky.outcome.steps=10,9,10|any|steps|-|0-0|0|no
+ lucky.outcome.choir=9,8,8|any|choir|-|0-0|0|no
++lucky.outcome.signal=6,8,6|any|signal|-|0-0|0|no
+ # Everyone starts together. Keep directions to players private once they leave.
+ # Hide coordinates on the standard F3 screen. Applied at startup on the FROST WAR map.
+--- a/groundwork/neoforge.mods.toml
++++ b/groundwork/neoforge.mods.toml
+@@ -4,5 +4,5 @@
+ [[mods]]
+ modId="luckygroundwork"
+-version="0.8.6-crow.preview.1"
++version="0.8.7"
+ displayName="FROST WAR"
+ description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
+--- a/groundwork/luckygroundwork.mixins.json
++++ b/groundwork/luckygroundwork.mixins.json
+@@ -5,4 +5,5 @@
+   "compatibilityLevel": "JAVA_21",
+   "mixins": ["ShelterWriteMixin", "WorldFreezeMixin"],
++  "client": ["LeafTintMixin"],
+   "injectors": { "defaultRequire": 1 }
+ }
