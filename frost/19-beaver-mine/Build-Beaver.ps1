@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$GeckoLibJar,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [switch]$CheckRules,
-    [ValidateSet('0.8.9','0.8.10')][string]$Edition='0.8.9'
+    [ValidateSet('0.8.9','0.8.10','0.9.0')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
 $base=(Resolve-Path "$PSScriptRoot/../13-frost-1211").Path

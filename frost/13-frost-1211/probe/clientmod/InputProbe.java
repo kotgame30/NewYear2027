@@ -26,6 +26,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -86,6 +87,33 @@ public final class InputProbe {
             "terrain",Base64.getEncoder().encodeToString(view.getByteArray("terrain")),"pins",pins)));
     }
 
+    private static Map<String,Object> talismanItem(ItemStack stack) {
+        return Map.of("id",BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
+            "count",stack.getCount(),"name",stack.getHoverName().getString(),
+            "damage",stack.getDamageValue(),"enchanted",stack.isEnchanted());
+    }
+
+    // Sample the synchronised client menu, without linking the test client against the game mod.
+    private static void talismanSnapshot(Screen screen) throws Exception {
+        var file=Path.of("talisman-view.json");
+        if (!(screen instanceof AbstractContainerScreen<?> s)
+                || !s.getMenu().getClass().getName().equals("groundwork.TalismanMenu")) {
+            Files.writeString(file,"null");
+            return;
+        }
+        var menu=s.getMenu();
+        var type=menu.getClass();
+        var saved=type.getMethod("saved",int.class);
+        Files.writeString(file,new Gson().toJson(Map.of(
+            "hand",talismanItem((ItemStack)type.getMethod("hand").invoke(menu)),
+            "left",talismanItem((ItemStack)saved.invoke(menu,0)),
+            "right",talismanItem((ItemStack)saved.invoke(menu,1)),
+            "capacity",type.getMethod("capacity").invoke(menu),
+            "wait",type.getMethod("waitTicks").invoke(menu),
+            "reason",type.getMethod("reason").invoke(menu),
+            "accepts",type.getMethod("acceptsHand").invoke(menu))));
+    }
+
     private void tick(ClientTickEvent.Post ignored) {
         var client=Minecraft.getInstance();
         if (client.player==null || client.level==null || client.gameMode==null || !loopback(client)) return;
@@ -107,6 +135,39 @@ public final class InputProbe {
             String[] args=Files.readString(INPUT).strip().split(" ");
             Files.delete(INPUT);
             switch (args[0]) {
+                case "talisman-open" -> client.player.connection.sendCommand("talisman");
+                case "talisman-key" -> net.minecraft.client.KeyMapping.click(
+                    com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_K));
+                case "talisman-clean" -> {
+                    client.gui.getChat().clearMessages(false);
+                    client.getToasts().clear();
+                }
+                case "talisman-state" -> talismanSnapshot(client.screen);
+                case "talisman-press" -> {
+                    if(client.screen==null || !client.screen.getClass().getName().equals("groundwork.ui.TalismanScreen"))
+                        throw new IllegalStateException("Talisman is closed");
+                    var buttons=client.screen.children().stream().filter(c->c instanceof Button button
+                        && button.getWidth()>45).map(c->(Button)c).toList();
+                    if(buttons.size()!=2)throw new IllegalStateException("Expected two talisman buttons");
+                    var button=buttons.get(Integer.parseInt(args[1]));
+                    if(!button.active || !button.visible)throw new IllegalStateException("Inactive talisman button");
+                    button.onPress();
+                }
+                case "talisman-click" -> {
+                    var menu=client.player.containerMenu;
+                    if(!menu.getClass().getName().equals("groundwork.TalismanMenu"))
+                        throw new IllegalStateException("Talisman is closed");
+                    int action=Integer.parseInt(args[1]);
+                    // Send even for disabled buttons: the server must enforce every restriction.
+                    client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                    if(args.length>2 && args[2].equals("twice"))
+                        client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                }
+                case "talisman-photo" -> {
+                    client.gui.getChat().clearMessages(false);
+                    net.minecraft.client.Screenshot.grab(client.gameDirectory,"talisman.png",
+                        client.getMainRenderTarget(),result -> System.out.println("FROST TALISMAN PHOTO "+result.getString()));
+                }
                 case "crouch" -> client.options.keyShift.setDown(true);
                 case "stand" -> client.options.keyShift.setDown(false);
                 case "leaf" -> {

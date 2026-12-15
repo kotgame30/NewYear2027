@@ -25,7 +25,7 @@ assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
 // Only change the scratch world. Exercise the same parser and registry as a real server.
 function writeRules(second=false){
-    if(winter && ['cooldown','bird'].includes(mode))return;
+    if(winter && ['cooldown','bird','talisman'].includes(mode))return;
     if(winter && mode==='signal'){
         const file=path.join(world,'lucky-integrated.properties');
         const originals=fs.readFileSync(file,'utf8');
@@ -81,6 +81,7 @@ async function start(){
     boot=spawn(java,['-Xms512m','-Xmx3g','-XX:ActiveProcessorCount=6','-Dfile.encoding=UTF-8',
         ...(winter?['-Dfrost.greenMerchant=true','-Dfrost.banya=true','-Dfrost.crowTower=true','-Dfrost.previewTrace=true']:[]),
         ...(characters?['-Dfrost.walrus=true','-Dfrost.beaver=true']:[]),
+        ...(characters && mode==='talisman' && boot?['-Dfrost.talismans=1']:[]),
         '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt','nogui'],{cwd:root,windowsHide:true});
     read(boot,lines);
     await find(new RegExp('Starting Minecraft server on 127.0.0.1:'+port),from,140);
@@ -114,7 +115,8 @@ function launch(name,expect='joined the game'){
     const from=lines.length;
     const isolatedMod=path.join(root,'lucky-client-probe.jar');
     const proc=spawn(process.execPath,[path.join(__dirname,'client.cjs'),assets,java,port,name,profiles,
-        fs.existsSync(isolatedMod)?isolatedMod:path.join(__dirname,'../runs/lucky-client-probe.jar')],{windowsHide:true});
+        fs.existsSync(isolatedMod)?isolatedMod:path.join(__dirname,'../runs/lucky-client-probe.jar')],{
+            windowsHide:true,env:{...process.env,FROST_PROBE_RU:characters?'1':'0'}});
     clients.set(name,proc);
     read(proc,clientLines,'['+name+'] ');
     return find(new RegExp(name+' '+expect),from,190);
@@ -265,7 +267,7 @@ async function main(){
     console.log('FROST CLIENT PASS '+names.length);
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
     if(mode==='atlas')return require('./atlas.cjs')({names,profiles,guestInput,command,tp,inv,logout,stop,start,launch});
-    if(winter && ['signal','cooldown','bird'].includes(mode)){
+    if(winter && ['signal','cooldown','bird','talisman'].includes(mode)){
         return require('./'+mode+'.cjs')({names,profiles,guestInput,command,tp,inv,data,logout,stop,start,
             launch,lines,find,give,health,world,clientLines});
     }

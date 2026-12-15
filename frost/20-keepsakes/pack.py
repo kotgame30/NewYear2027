@@ -49,7 +49,7 @@ START = """Minecraft Java 1.21.1 · NeoForge 21.1.268 · Java 21 x64
 
 TALISMAN = """## Талисман
 
-Возьмите вещь в основную руку и введите /talisman. В личном меню по умолчанию две ячейки.
+Возьмите вещь в основную руку и нажмите K или введите /talisman. В личном меню по умолчанию две ячейки.
 В каждую можно положить только одну единицу, даже если в руке целый стак.
 Контейнеры и неизвестные предметы других модов не принимаются.
 
@@ -100,7 +100,8 @@ def mod_version(jar):
         if version not in EDITIONS or archive.testzip() is not None:
             raise SystemExit(f"Нужен исправный {JAR} версии 0.8.10 или 0.9.0")
         files = {f.filename for f in archive.infolist() if f.file_size}
-        required = REQUIRED | ({"groundwork/Talisman.class"} if version == "0.9.0" else set())
+        required = REQUIRED | ({"groundwork/Talisman.class", "groundwork/TalismanMenu.class",
+                                "groundwork/ui/TalismanScreen.class"} if version == "0.9.0" else set())
         if missing := sorted(required - files):
             raise SystemExit(f"В {JAR} отсутствуют или пусты файлы — {', '.join(missing)}")
         return version

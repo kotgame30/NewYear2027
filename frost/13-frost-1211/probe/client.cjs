@@ -72,7 +72,8 @@ async function main(){
     await fs.mkdir(game,{recursive:true});
     await fs.mkdir(path.join(game,'mods'),{recursive:true});
     await fs.copyFile(path.join(__dirname,'../LuckyGroundwork.jar'),path.join(game,'mods','LuckyGroundwork.jar'));
-    await fs.writeFile(path.join(game,"options.txt"),"renderDistance:6\nsimulationDistance:5\nmaxFps:30\nparticles:0\npauseOnLostFocus:false\ntutorialStep:none\n");
+    const language=process.env.FROST_PROBE_RU==='1'?'lang:ru_ru\n':'';
+    await fs.writeFile(path.join(game,"options.txt"),language+"renderDistance:6\nsimulationDistance:5\nmaxFps:30\nparticles:0\npauseOnLostFocus:false\ntutorialStep:none\n");
     if(testMod)await fs.copyFile(testMod,path.join(game,'mods','lucky-client-probe.jar'));
     const natives=path.join(game,'natives');await fs.mkdir(natives,{recursive:true});
     const vars={

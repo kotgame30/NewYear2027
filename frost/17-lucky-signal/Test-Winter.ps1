@@ -6,7 +6,7 @@ param(
     [Parameter(Mandatory)][string]$ModDirectory,
     [Parameter(Mandatory)][string]$ModJar,
     [Parameter(Mandatory)][string]$TestDirectory,
-    [ValidateSet('signal','cooldown','outcomes','normal','atlas','bird')][string]$Mode='signal',
+    [ValidateSet('signal','cooldown','outcomes','normal','atlas','bird','talisman')][string]$Mode='signal',
     [switch]$WithCharacters
 )
 $ErrorActionPreference='Stop'
@@ -31,7 +31,7 @@ foreach($entry in (Get-Content "$setup/mods.lock.json" -Raw | ConvertFrom-Json))
 }
 Copy-Item -LiteralPath "$server/libraries","$server/eula.txt","$base/probe","$base/groundwork" -Destination $root -Recurse
 Copy-Item -Path "$PSScriptRoot/probe/*.cjs" -Destination "$root/probe"
-if($Mode -in 'bird' -or $WithCharacters){
+if($Mode -in 'bird','talisman' -or $WithCharacters){
     Copy-Item -Path "$PSScriptRoot/../20-keepsakes/probe/*.cjs" -Destination "$root/probe"
     New-Item -ItemType File "$root/beaver-fixture"|Out-Null
 }
