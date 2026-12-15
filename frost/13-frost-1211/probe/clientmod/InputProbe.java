@@ -86,6 +86,14 @@ public final class InputProbe {
             String[] args=Files.readString(INPUT).strip().split(" ");
             Files.delete(INPUT);
             switch (args[0]) {
+                case "crouch" -> client.options.keyShift.setDown(true);
+                case "stand" -> client.options.keyShift.setDown(false);
+                case "crow" -> {
+                    var target=client.level.getEntities(client.player,client.player.getBoundingBox().inflate(4),
+                        e -> BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals("luckygroundwork:crow_counter"))
+                        .stream().findFirst().orElseThrow();
+                    client.gameMode.interact(client.player,target,InteractionHand.MAIN_HAND);
+                }
                 case "atlas-grid" -> {
                     if(client.level.getRecipeManager().byKey(ResourceLocation.parse("luckygroundwork:field_atlas")).isEmpty())
                         throw new IllegalStateException("Missing client recipe for the field atlas");

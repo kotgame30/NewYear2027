@@ -1,0 +1,55 @@
+param(
+    [Parameter(Mandatory)][string]$JdkDirectory,
+    [Parameter(Mandatory)][string]$ServerDirectory,
+    [Parameter(Mandatory)][string]$ClientDirectory,
+    [Parameter(Mandatory)][string]$WinterSetup,
+    [Parameter(Mandatory)][string]$ModDirectory,
+    [Parameter(Mandatory)][string]$ModJar,
+    [Parameter(Mandatory)][string]$TestDirectory,
+    [ValidateSet('signal','cooldown','outcomes','normal','atlas')][string]$Mode='signal'
+)
+$ErrorActionPreference='Stop'
+$base=(Resolve-Path "$PSScriptRoot/../13-frost-1211").Path
+$java=(Resolve-Path "$JdkDirectory/bin/java.exe").Path
+$server=(Resolve-Path $ServerDirectory).Path
+$client=(Resolve-Path $ClientDirectory).Path
+$setup=(Resolve-Path $WinterSetup).Path
+if(!(Select-String '^eula=true$' "$server/eula.txt" -Quiet)){throw 'Use a prepared server with accepted EULA'}
+if((Get-FileHash "$setup/Frost1211.zip").Hash -ne '5F7B4C3F1E78CF7AE936E64E9595E10D20FB5950BD41B3B61F1FF3B91E2976EC'){throw 'Expected unmodified Deep Winter 0.8.6 map'}
+if((Get-FileHash "$setup/mods.lock.json").Hash -ne 'AB2754BCC64FDBAC0D51AF3701A9DEB5BE3E0FD39A959377DC7AE2FD689E41A7'){throw 'Expected Deep Winter 0.8.6 dependencies'}
+$root=(New-Item -ItemType Directory (Join-Path $TestDirectory ("test-$Mode-"+[guid]::NewGuid().ToString('N').Substring(0,8)))).FullName
+Write-Output "Loopback test in $root"
+$mods=(New-Item -ItemType Directory "$root/mods").FullName
+$clients=foreach($name in 'LuckyLocal1','LuckyLocal2'){
+    (New-Item -ItemType Directory "$root/profiles/$name/mods").FullName
+}
+foreach($entry in (Get-Content "$setup/mods.lock.json" -Raw | ConvertFrom-Json)){
+    $file=Join-Path $ModDirectory $entry.file
+    if((Get-FileHash -LiteralPath $file -Algorithm SHA512).Hash -ne $entry.sha512){throw "Wrong mod: $file"}
+    foreach($dest in @($mods)+$clients){Copy-Item -LiteralPath $file -Destination $dest}
+}
+Copy-Item -LiteralPath "$server/libraries","$server/eula.txt","$base/probe","$base/groundwork" -Destination $root -Recurse
+Copy-Item -Path "$PSScriptRoot/probe/*.cjs" -Destination "$root/probe"
+Copy-Item -LiteralPath "$setup/config-defaults" -Destination "$root/config" -Recurse
+Copy-Item -LiteralPath $ModJar -Destination "$root/LuckyGroundwork.jar"
+Copy-Item -LiteralPath $ModJar -Destination "$mods/LuckyGroundwork.jar"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory("$setup/Frost1211.zip",$root)
+New-Item -ItemType File "$root/test-fixture","$root/deep-winter-fixture"|Out-Null
+& "$root/probe/build-client.ps1" -JdkDirectory $JdkDirectory -ClientDirectory $client -LibrariesDirectory "$server/libraries" -Output "$root/lucky-client-probe.jar"
+if($LASTEXITCODE){throw 'Client probe build failed'}
+$socket=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+try{$socket.Start();$available=$socket.LocalEndpoint.Port}finally{$socket.Stop()}
+Set-Content "$root/server.properties" -Encoding ASCII @"
+server-ip=127.0.0.1
+server-port=$available
+online-mode=false
+level-name=Frost1211
+level-seed=20270101
+spawn-protection=0
+enforce-secure-profile=false
+view-distance=5
+simulation-distance=4
+"@
+& node "$root/probe/test.cjs" $root $java $client 2 $Mode
+if($LASTEXITCODE){throw "Deep Winter test failed. See $root"}
