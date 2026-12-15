@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$ModDirectory,
     [Parameter(Mandatory)][string]$ModJar,
     [Parameter(Mandatory)][string]$TestDirectory,
-    [ValidateSet('signal','cooldown','outcomes','normal','atlas','bird','talisman')][string]$Mode='signal',
+    [ValidateSet('signal','cooldown','outcomes','normal','atlas','bird','talisman','trust')][string]$Mode='signal',
+    [ValidateSet('11','12','21','22')][string]$Votes='21',
     [switch]$WithCharacters
 )
 $ErrorActionPreference='Stop'
@@ -16,7 +17,8 @@ $server=(Resolve-Path $ServerDirectory).Path
 $client=(Resolve-Path $ClientDirectory).Path
 $setup=(Resolve-Path $WinterSetup).Path
 if(!(Select-String '^eula=true$' "$server/eula.txt" -Quiet)){throw 'Use a prepared server with accepted EULA'}
-if((Get-FileHash "$setup/Frost1211.zip").Hash -ne '5F7B4C3F1E78CF7AE936E64E9595E10D20FB5950BD41B3B61F1FF3B91E2976EC'){throw 'Expected unmodified Deep Winter 0.8.6 map'}
+$mapHash=if($Mode -eq 'trust'){'A4A352010FFD63C53158869B6742E055C9BFDAB2ADA85F2D8A64BE3C7B577FFD'}else{'5F7B4C3F1E78CF7AE936E64E9595E10D20FB5950BD41B3B61F1FF3B91E2976EC'}
+if((Get-FileHash "$setup/Frost1211.zip").Hash -ne $mapHash){throw 'Unexpected Deep Winter map for this scenario'}
 if((Get-FileHash "$setup/mods.lock.json").Hash -ne 'AB2754BCC64FDBAC0D51AF3701A9DEB5BE3E0FD39A959377DC7AE2FD689E41A7'){throw 'Expected Deep Winter 0.8.6 dependencies'}
 $root=(New-Item -ItemType Directory (Join-Path $TestDirectory ("test-$Mode-"+[guid]::NewGuid().ToString('N').Substring(0,8)))).FullName
 Write-Output "Loopback test in $root"
@@ -31,7 +33,13 @@ foreach($entry in (Get-Content "$setup/mods.lock.json" -Raw | ConvertFrom-Json))
 }
 Copy-Item -LiteralPath "$server/libraries","$server/eula.txt","$base/probe","$base/groundwork" -Destination $root -Recurse
 Copy-Item -Path "$PSScriptRoot/probe/*.cjs" -Destination "$root/probe"
-if($Mode -in 'bird','talisman' -or $WithCharacters){
+if($Mode -eq 'trust'){
+    if((Get-FileHash "$setup/FrostNorthernAtlas.jar").Hash -ne '51AAD69096D576A13BC249AC8C32F6E85FAA7635DB24D2939036A2CD68E4571C'){throw 'Expected Northern Atlas from 0.9.3'}
+    foreach($dest in @($mods)+$clients){Copy-Item -LiteralPath "$setup/FrostNorthernAtlas.jar" -Destination $dest}
+    Copy-Item -LiteralPath "$PSScriptRoot/../22-trust/probe/trust.cjs" -Destination "$root/probe"
+    Set-Content -LiteralPath "$root/trust-votes" -Value $Votes -Encoding ASCII
+}
+if($Mode -in 'bird','talisman','trust' -or $WithCharacters){
     Copy-Item -Path "$PSScriptRoot/../20-keepsakes/probe/*.cjs" -Destination "$root/probe"
     New-Item -ItemType File "$root/beaver-fixture"|Out-Null
 }

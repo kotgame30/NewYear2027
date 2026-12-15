@@ -25,7 +25,7 @@ assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
 // Only change the scratch world. Exercise the same parser and registry as a real server.
 function writeRules(second=false){
-    if(winter && ['cooldown','bird','talisman'].includes(mode))return;
+    if(winter && ['cooldown','bird','talisman','trust'].includes(mode))return;
     if(winter && mode==='signal'){
         const file=path.join(world,'lucky-integrated.properties');
         const originals=fs.readFileSync(file,'utf8');
@@ -81,12 +81,13 @@ async function start(){
     boot=spawn(java,['-Xms512m','-Xmx3g','-XX:ActiveProcessorCount=6','-Dfile.encoding=UTF-8',
         ...(winter?['-Dfrost.greenMerchant=true','-Dfrost.banya=true','-Dfrost.crowTower=true','-Dfrost.previewTrace=true']:[]),
         ...(characters?['-Dfrost.walrus=true','-Dfrost.beaver=true']:[]),
+        ...(characters && mode==='trust'?['-Dfrost.expand5500=true','-Dfrost.trust.test=true']:[]),
         ...(characters && mode==='talisman' && boot?['-Dfrost.talismans=1']:[]),
         '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt','nogui'],{cwd:root,windowsHide:true});
     read(boot,lines);
     await find(new RegExp('Starting Minecraft server on 127.0.0.1:'+port),from,140);
-    await find(/LUCKY INTEGRATED READY sites=288 offers=4/,from,140);
-    if(winter){
+    await find(mode==='trust'?/LUCKY INTEGRATED READY sites=3015 offers=4/:/LUCKY INTEGRATED READY sites=288 offers=4/,from,140);
+    if(winter && !(mode==='trust' && lines.slice(0,from).some(s=>s.includes('FROST TRUST START')))){
         const ready=['GREEN MERCHANT','BANYA','CROW TOWER'];
         if(characters)ready.push('WALRUS','BEAVER');
         for(const label of ready)await find(new RegExp('FROST '+label+' READY'),from,60);
@@ -262,9 +263,14 @@ async function outcomes(rows){
 async function main(){
     await start();
     await command('gamerule reducedDebugInfo',/reducedDebugInfo is currently set to: true/);
+    if(mode==='trust'&&fs.readFileSync(path.join(root,'trust-votes'),'ascii').trim()==='12'){
+        await command('frost pause',/FROST PAUSE START guests=0/);
+    }
     await Promise.all(names.map(name=>launch(name)));
     await sleep(3500);
     console.log('FROST CLIENT PASS '+names.length);
+    if(mode==='trust')return require('./trust.cjs')({names,profiles,guestInput,command,tp,inv,data,logout,stop,start,
+        launch,lines,find,give,health,world,clientLines});
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
     if(mode==='atlas')return require('./atlas.cjs')({names,profiles,guestInput,command,tp,inv,logout,stop,start,launch});
     if(winter && ['signal','cooldown','bird','talisman'].includes(mode)){

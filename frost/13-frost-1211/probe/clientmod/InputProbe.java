@@ -114,6 +114,26 @@ public final class InputProbe {
             "accepts",type.getMethod("acceptsHand").invoke(menu))));
     }
 
+    // Sample only the current participant's synchronised trial screen.
+    private static void trustSnapshot(Screen screen) throws Exception {
+        var file=Path.of("trust-view.json");
+        if(!(screen instanceof AbstractContainerScreen<?> s)
+                || !s.getClass().getName().equals("groundwork.ui.TrustScreen")) {
+            Files.writeString(file,"null");
+            return;
+        }
+        var menu=s.getMenu();
+        var type=menu.getClass();
+        Files.writeString(file,new Gson().toJson(Map.of(
+            "title",s.getTitle().getString(),
+            "phase",type.getMethod("phase").invoke(menu),
+            "choice",type.getMethod("choice").invoke(menu),
+            "paused",type.getMethod("paused").invoke(menu),
+            "seconds",type.getMethod("seconds").invoke(menu),
+            "reward",type.getMethod("reward").invoke(menu),
+            "outcome",type.getMethod("outcome").invoke(menu))));
+    }
+
     private void tick(ClientTickEvent.Post ignored) {
         var client=Minecraft.getInstance();
         if (client.player==null || client.level==null || client.gameMode==null || !loopback(client)) return;
@@ -135,6 +155,38 @@ public final class InputProbe {
             String[] args=Files.readString(INPUT).strip().split(" ");
             Files.delete(INPUT);
             switch (args[0]) {
+                case "trust-state" -> trustSnapshot(client.screen);
+                case "trust-press" -> {
+                    var screen=client.screen;
+                    if(screen==null || !screen.getClass().getName().equals("groundwork.ui.TrustScreen"))
+                        throw new IllegalStateException("Trust screen is closed");
+                    int x=(screen.width-312)/2+Integer.parseInt(args[1]);
+                    int y=(screen.height-224)/2+Integer.parseInt(args[2]);
+                    screen.mouseClicked(x,y,0);
+                    screen.mouseReleased(x,y,0);
+                }
+                case "trust-packet" -> {
+                    var menu=client.player.containerMenu;
+                    if(!menu.getClass().getName().equals("groundwork.TrustMenu"))
+                        throw new IllegalStateException("Trust menu is closed");
+                    int action=Integer.parseInt(args[1]);
+                    client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                    client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                }
+                case "trust-photo" -> {
+                    if(!args[1].matches("[a-zA-Z0-9_-]+"))throw new IllegalArgumentException("Invalid screenshot name");
+                    net.minecraft.client.Screenshot.grab(client.gameDirectory,args[1]+".png",
+                        client.getMainRenderTarget(),result -> System.out.println("FROST TRUST PHOTO "+result.getString()));
+                }
+                case "trust-desk" -> {
+                    var desk=client.player.blockPosition().north(4);
+                    if(!client.level.getBlockState(desk).is(net.minecraft.world.level.block.Blocks.LECTERN))
+                        throw new IllegalStateException("Missing trial lectern");
+                    client.gameMode.useItemOn(client.player,InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(desk),Direction.SOUTH,desk,false));
+                }
+                case "trust-chat" -> client.player.connection.sendChat(String.join(" ",args).substring("trust-chat ".length()));
+                case "trust-msg" -> client.player.connection.sendCommand("msg "+args[1]+" privateabc");
                 case "talisman-open" -> client.player.connection.sendCommand("talisman");
                 case "talisman-key" -> net.minecraft.client.KeyMapping.click(
                     com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_K));

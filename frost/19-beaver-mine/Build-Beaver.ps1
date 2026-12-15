@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory)][string]$GeckoLibJar,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [switch]$CheckRules,
-    [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1')][string]$Edition='0.8.9'
+    [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1','0.9.3-trust.1')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
 $base=(Resolve-Path "$PSScriptRoot/../13-frost-1211").Path
@@ -49,9 +49,18 @@ $t=[IO.File]::ReadAllText($pier)
 if(-not $t.Contains('ready=true;')){throw 'Stage 18 guard hook mismatch'}
 [IO.File]::WriteAllText($pier,$t.Replace('ready=true;','ready=true;NpcBuildGuard.enable(level,NpcBuildGuard.Site.WALRUS);'))
 if ($Edition -ne '0.8.9') {
-    & "$PSScriptRoot/../20-keepsakes/Apply.ps1" -Tree $work -Edition $(if($Edition -eq '0.9.1'){'0.9.0'}else{$Edition})
+    & "$PSScriptRoot/../20-keepsakes/Apply.ps1" -Tree $work -Edition $(if($Edition -in '0.9.1','0.9.3-trust.1'){'0.9.0'}else{$Edition})
 }
-if ($Edition -eq '0.9.1') { & "$PSScriptRoot/../21-wide-atlas/Apply.ps1" -Tree $work }
+if ($Edition -in '0.9.1','0.9.3-trust.1') { & "$PSScriptRoot/../21-wide-atlas/Apply.ps1" -Tree $work }
+if ($Edition -eq '0.9.3-trust.1') {
+    & "$PSScriptRoot/../22-trust/Apply.ps1" -Tree $work
+    if ($CheckRules) {
+        & "$JdkDirectory/bin/javac.exe" --release 21 -encoding UTF-8 -proc:none -d "$work/check" "$work/groundwork/TrustRules.java" "$PSScriptRoot/../22-trust/probe/TrustCheck.java"
+        if($LASTEXITCODE){throw 'Trust rules compilation failed'}
+        & "$JdkDirectory/bin/java.exe" -ea -cp "$work/check" groundwork.TrustCheck
+        if($LASTEXITCODE){throw 'Trust rules check failed'}
+    }
+}
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {
     $bin=(Resolve-Path "$JdkDirectory/bin").Path
