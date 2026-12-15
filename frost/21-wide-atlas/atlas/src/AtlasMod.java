@@ -28,7 +28,7 @@ public final class AtlasMod {
     private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(Registries.ITEM,ID);
     private static final net.neoforged.neoforge.registries.DeferredHolder<Item,Book> BOOK=ITEMS.register("northern_atlas",Book::new);
     public AtlasMod(IEventBus bus){
-        ITEMS.register(bus);
+        ITEMS.register(bus); SkillEffects.install();
         bus.addListener(AtlasPackets::register);
         var game=NeoForge.EVENT_BUS;
         game.addListener(this::joined);game.addListener(this::tick);
@@ -36,6 +36,7 @@ public final class AtlasMod {
         game.addListener(this::commands);
         LOG.info("NORTHERN ATLAS loaded: independent item and personal world journal");
     }
+    private static int radius(ServerPlayer p){int v=SkillEffects.bonus(p,Skill.SCOUT);return v==0?AtlasData.RADIUS:v;}
     private static boolean active(ServerPlayer p){
         return p.level().dimension()==Level.OVERWORLD && p.isAlive() && !p.isSpectator()
             && p.level().getWorldBorder().isWithinBounds(p.blockPosition());
@@ -49,7 +50,7 @@ public final class AtlasMod {
         return true;
     }
     private void joined(PlayerLoggedInEvent e){
-        if(!(e.getEntity() instanceof ServerPlayer p))return;
+        if(!(e.getEntity() instanceof ServerPlayer p))return; SkillPackets.send(p,0);
         var d=data(p);var page=d.page(p.getUUID());
         if(!page.issued&&issue(p)){page.issued=true;d.setDirty();p.sendSystemMessage(Component.literal("Северный атлас у тебя в инвентаре. Возьми в руку и нажми ПКМ."));}
     }
@@ -66,7 +67,8 @@ public final class AtlasMod {
     private void tick(PlayerTickEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0||!active(p))return;
         var d=data(p);var page=d.page(p.getUUID());
-        d.reveal(page,p.serverLevel(),p.blockPosition());
+        d.reveal(page,p.serverLevel(),p.blockPosition(),radius(p));
+        SkillData.of(p).discover(p);
         final int complete=(1<<Sites.values().length)-1;
         if(page.seen!=complete)for(Entity npc:p.serverLevel().getEntities(p,p.getBoundingBox().inflate(9),n->Sites.match(n)!=null)){
             if(p.distanceToSqr(npc)<=81 && p.hasLineOfSight(npc))discover(p,npc,false);
@@ -81,7 +83,7 @@ public final class AtlasMod {
         if(site==null)return;
         var d=data(p);var page=d.page(p.getUUID());
         if((page.seen&site.bit())==0){
-            page.seen|=site.bit();d.setDirty();
+            page.seen|=site.bit();d.setDirty();SkillData.of(p).discover(p);
             p.displayClientMessage(Component.literal("В атласе появилась запись: "+site.name),true);
         }
     }
@@ -92,7 +94,7 @@ public final class AtlasMod {
             if(player instanceof ServerPlayer p){
                 var d=data(p);var page=d.page(p.getUUID());
                 boolean here=active(p);
-                if(here)d.reveal(page,p.serverLevel(),p.blockPosition());
+                if(here)d.reveal(page,p.serverLevel(),p.blockPosition(),radius(p));
                 AtlasPackets.open(p,page,here);
             }
             return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);

@@ -23,3 +23,4 @@ Edit 'neoforge.mods.toml' 'version="0.9.0"' 'version="0.9.1"'
 $anim="$Tree/groundwork/assets/luckygroundwork/animations"
 if(!(Test-Path "$anim/walrus_fisherman.animation.json")){throw 'Walrus animation missing'}
 Copy-Item "$anim/walrus_fisherman.animation.json" "$anim/entity/walrus_fisherman.animation.json" -Force
+& "$PSScriptRoot/Apply-Skills.ps1" -Tree $Tree

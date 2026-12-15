@@ -48,7 +48,7 @@ public final class AtlasPackets {
         public Type<Edit> type(){return TYPE;}
     }
     static void register(RegisterPayloadHandlersEvent e){
-        var r=e.registrar("3");
+        var r=e.registrar("4"); SkillPackets.register(r);
         r.playToClient(Detail.TYPE,CustomPacketPayload.codec(Detail::write,Detail::new),(m,c)->receiveDetail.accept(m));
         r.playToClient(View.TYPE,CustomPacketPayload.codec(View::write,View::new),(m,c)->receive.accept(m));
         r.playToServer(Edit.TYPE,CustomPacketPayload.codec(Edit::write,Edit::new),(m,c)->{
@@ -60,7 +60,7 @@ public final class AtlasPackets {
             PacketDistributor.sendToPlayer(p,new View(new byte[0],new byte[0],page.seen,0,0,false,false,List.copyOf(page.marks.values())));
         });
     }
-    static void open(ServerPlayer p,AtlasData.Page page,boolean here){
+    static void open(ServerPlayer p,AtlasData.Page page,boolean here){ SkillData.of(p).discover(p); SkillPackets.send(p,0);
         for(int i=0;i<4;i++)PacketDistributor.sendToPlayer(p,new Detail(i,java.util.Arrays.copyOfRange(page.detail,i*PART,(i+1)*PART)));
         PacketDistributor.sendToPlayer(p,new View(page.cells.clone(),new byte[0],page.seen,p.getBlockX(),p.getBlockZ(),
             here,true,List.copyOf(page.marks.values())));
