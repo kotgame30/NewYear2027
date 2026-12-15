@@ -30,9 +30,10 @@ public final class AtlasMod {
     public AtlasMod(IEventBus bus){
         ITEMS.register(bus); SkillEffects.install();
         bus.addListener(AtlasPackets::register);
-        var game=NeoForge.EVENT_BUS;
+        var game=NeoForge.EVENT_BUS;QuestSystem.install(game);
         game.addListener(this::joined);game.addListener(this::tick);
-        game.addListener(this::interact);game.addListener(this::interactSpecific);
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGH,this::interact);
+        game.addListener(net.neoforged.bus.api.EventPriority.HIGH,this::interactSpecific);
         game.addListener(this::commands);
         LOG.info("NORTHERN ATLAS loaded: independent item and personal world journal");
     }
@@ -50,7 +51,7 @@ public final class AtlasMod {
         return true;
     }
     private void joined(PlayerLoggedInEvent e){
-        if(!(e.getEntity() instanceof ServerPlayer p))return; SkillPackets.send(p,0);
+        if(!(e.getEntity() instanceof ServerPlayer p))return; SkillPackets.send(p,0); QuestSystem.sync(p,true);
         var d=data(p);var page=d.page(p.getUUID());
         if(!page.issued&&issue(p)){page.issued=true;d.setDirty();p.sendSystemMessage(Component.literal("Северный атлас у тебя в инвентаре. Возьми в руку и нажми ПКМ."));}
     }
@@ -65,7 +66,9 @@ public final class AtlasMod {
         }));
     }
     private void tick(PlayerTickEvent.Post e){
-        if(!(e.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0||!active(p))return;
+        if(!(e.getEntity() instanceof ServerPlayer p))return;
+        QuestSystem.tick(p);
+        if(p.tickCount%20!=0||!active(p))return;
         var d=data(p);var page=d.page(p.getUUID());
         d.reveal(page,p.serverLevel(),p.blockPosition(),radius(p));
         SkillData.of(p).discover(p);
@@ -74,11 +77,22 @@ public final class AtlasMod {
             if(p.distanceToSqr(npc)<=81 && p.hasLineOfSight(npc))discover(p,npc,false);
         }
     }
-    private void interact(PlayerInteractEvent.EntityInteract e){if(e.getEntity() instanceof ServerPlayer p)discover(p,e.getTarget(),true);}
-    private void interactSpecific(PlayerInteractEvent.EntityInteractSpecific e){if(e.getEntity() instanceof ServerPlayer p)discover(p,e.getTarget(),true);}
-    private static void discover(ServerPlayer p,Entity entity,boolean used){
+    private void interact(PlayerInteractEvent.EntityInteract e){
+        if(e.getEntity() instanceof ServerPlayer p){
+            discover(p,e.getTarget(),true);
+            if(QuestSystem.talk(p,e.getTarget(),e.getHand())){e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);}
+        }
+    }
+    private void interactSpecific(PlayerInteractEvent.EntityInteractSpecific e){
+        if(e.getEntity() instanceof ServerPlayer p){
+            discover(p,e.getTarget(),true);
+            if(QuestSystem.talk(p,e.getTarget(),e.getHand())){e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);}
+        }
+    }
+    static void discover(ServerPlayer p,Entity entity,boolean used){
         if(!active(p))return;
         Sites site=Sites.match(entity);
+        if(site==null&&groundwork.QuestBridge.merchantTarget(entity))site=Sites.GRINCH;
         if(site==null && used && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("luckygroundwork:crow_counter"))site=Sites.CROW;
         if(site==null)return;
         var d=data(p);var page=d.page(p.getUUID());

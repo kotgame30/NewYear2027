@@ -5,6 +5,9 @@ import net.minecraft.core.*;
 import net.minecraft.nbt.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.tags.FluidTags;
@@ -13,6 +16,7 @@ import net.minecraft.tags.BiomeTags;
 final class AtlasData extends SavedData {
     static final int SIZE=275, STEP=20, WEST=-1070, NORTH=-4326, RADIUS=52;
     static final int FINE=1100, SAMPLE=5, DETAIL_LEN=FINE*FINE*2, MAX_MARKS=40;
+    static final int TIMBER=8, MASONRY=9;
     static final String KEY="frostwar_northern_atlas_v1";
     static final Factory<AtlasData> FACTORY=new Factory<>(AtlasData::new, AtlasData::load);
     static final class Page {
@@ -37,7 +41,7 @@ final class AtlasData extends SavedData {
                 int dx=WEST+x*STEP+STEP/2-pos.getX(),dz=NORTH+z*STEP+STEP/2-pos.getZ();
                 if(dx*dx+dz*dz>radius*radius)continue;
                 int index=z*SIZE+x;
-                if(p.cells[index]!=0)continue;
+                // Already surveyed cells are refreshed only inside this same local circle.
                 int wx=WEST+x*STEP+STEP/2,wz=NORTH+z*STEP+STEP/2;
                 if(!level.hasChunk(wx>>4,wz>>4))continue;
                 int h=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz);
@@ -51,8 +55,8 @@ final class AtlasData extends SavedData {
                 else if(b.is(BiomeTags.IS_TAIGA)||b.is(BiomeTags.IS_FOREST))land=2;
                 else land=3;
                 int altitude=Math.max(0, Math.min(7,(h-48)/9));
-                p.cells[index]=(byte)(land*8+altitude);
-                changed=true;
+                byte next=(byte)(land*8+altitude);
+                if(p.cells[index]!=next){p.cells[index]=next;changed=true;}
             }
         int fx=gridFine(pos.getX(),WEST),fz=gridFine(pos.getZ(),NORTH);
         for(int z=Math.max(0,fz-(radius/SAMPLE+1));z<=Math.min(FINE-1,fz+(radius/SAMPLE+1));z++)
@@ -61,25 +65,41 @@ final class AtlasData extends SavedData {
                 int dx=wx-pos.getX(),dz=wz-pos.getZ();
                 if(dx*dx+dz*dz>radius*radius)continue;
                 int i=(z*FINE+x)*2;
-                if(p.detail[i]!=0||!level.hasChunk(wx>>4,wz>>4))continue;
+                if(!level.hasChunk(wx>>4,wz>>4))continue;
                 int surface=level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,wx,wz);
                 var bp=new BlockPos(wx,surface-1,wz);
                 var bs=level.getBlockState(bp);var below=level.getBlockState(bp.below());
-                int leaf=level.getHeight(Heightmap.Types.MOTION_BLOCKING,wx,wz)-surface;
+                int crafted=craftedKind(bs.is(Blocks.SNOW)?below:bs);
                 int type;
                 if(bs.getFluidState().is(FluidTags.WATER))type=1;
                 else if(bs.is(Blocks.ICE)||bs.is(Blocks.PACKED_ICE)||bs.is(Blocks.BLUE_ICE)||bs.is(Blocks.FROSTED_ICE))type=2;
-                else if(bs.is(Blocks.DIRT_PATH)||bs.is(Blocks.GRAVEL)||bs.is(Blocks.COBBLESTONE)||bs.is(Blocks.SPRUCE_PLANKS))type=6;
-                else if(leaf>=2 || bs.is(net.minecraft.tags.BlockTags.LOGS))type=3;
-                else if(bs.is(Blocks.SNOW)||bs.is(Blocks.SNOW_BLOCK)||bs.is(Blocks.POWDER_SNOW)||below.is(Blocks.SNOW_BLOCK))type=4;
-                else if(bs.is(Blocks.STONE)||bs.is(Blocks.ANDESITE)||bs.is(Blocks.DEEPSLATE)||bs.is(Blocks.TUFF)||surface>=110)type=5;
-                else type=7;
-                p.detail[i]=(byte)type;
-                p.detail[i+1]=(byte)Math.clamp(surface+32,1,255);
-                changed=true;
+                else if(crafted!=0)type=crafted;
+                else if(bs.is(Blocks.DIRT_PATH)||bs.is(Blocks.GRAVEL)||bs.is(Blocks.COBBLESTONE))type=6;
+                else {
+                    int crown=level.getHeight(Heightmap.Types.MOTION_BLOCKING,wx,wz);
+                    if(crown>surface&&level.getBlockState(new BlockPos(wx,crown-1,wz)).is(BlockTags.LEAVES))type=3;
+                    else if(bs.is(Blocks.SNOW)||bs.is(Blocks.SNOW_BLOCK)||bs.is(Blocks.POWDER_SNOW)||below.is(Blocks.SNOW_BLOCK))type=4;
+                    else if(bs.is(Blocks.STONE)||bs.is(Blocks.ANDESITE)||bs.is(Blocks.DEEPSLATE)||bs.is(Blocks.TUFF)||surface>=110)type=5;
+                    else type=7;
+                }
+                byte encodedHeight=(byte)Math.clamp(surface+32,1,255);
+                if(p.detail[i]!=(byte)type||p.detail[i+1]!=encodedHeight){
+                    p.detail[i]=(byte)type;p.detail[i+1]=encodedHeight;changed=true;
+                }
             }
         if(changed)setDirty();
         return changed;
+    }
+    private static int craftedKind(BlockState s){
+        if(s.is(BlockTags.PLANKS)||s.is(BlockTags.WOODEN_STAIRS)||s.is(BlockTags.WOODEN_SLABS)
+            ||s.is(BlockTags.WOODEN_FENCES)||s.is(BlockTags.WOODEN_DOORS)||s.is(BlockTags.WOODEN_TRAPDOORS))return TIMBER;
+        if(s.is(BlockTags.STAIRS)||s.is(BlockTags.SLABS)||s.is(BlockTags.WALLS))return MASONRY;
+        String id=BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+        if(id.equals("bricks")||id.endsWith("_bricks")||id.endsWith("_tiles")||id.endsWith("_concrete")
+            ||id.endsWith("_terracotta")||id.equals("terracotta")||id.equals("glass")||id.endsWith("_glass")
+            ||id.endsWith("_glass_pane")||id.equals("glass_pane")||id.startsWith("polished_")
+            ||id.startsWith("cut_copper")||id.endsWith("_cut_copper"))return MASONRY;
+        return 0;
     }
     static int gridFine(int block,int origin){return Math.floorDiv(block-origin,SAMPLE);}
     private static long key(int x,int z){return ((long)x<<32)|(z&0xffffffffL);}

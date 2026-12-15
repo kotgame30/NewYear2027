@@ -28,14 +28,13 @@ final class SkillData extends SavedData{
         int n=AtlasMod.data(p).page(p.getUUID()).seen&31;
         if((s.seen|n)!=s.seen){s.seen|=n;setDirty();SkillPackets.send(p,0);}
     }
-    // Call once a real quest is completed; recording the ID makes retries safe.
-    static boolean awardQuest(ServerPlayer p,String id){
-        if(id==null||id.isBlank()||!active(p))return false;
-        var db=of(p);
-        if(!db.player(p).quests.add(id))return false;
-        db.setDirty();SkillPackets.send(p,0);
-        p.sendSystemMessage(net.minecraft.network.chat.Component.literal("+1 очко навыков за квест"));
-        return true;
+    // Store one entry per awarded point, guarding the entire quest with its stable ID.
+    static boolean awardQuest(ServerPlayer p,String id,int points){
+        if(id==null||id.isBlank()||points<1||points>2||!active(p))return false;
+        var db=of(p);var earned=db.player(p).quests;
+        if(!earned.add(id))return false;
+        if(points==2)earned.add(id+"#2");
+        db.setDirty();SkillPackets.send(p,0);return true;
     }
     boolean buy(ServerPlayer p,int id,int expected){
         if(id<0||id>=Skill.ALL.length)return false;
