@@ -33,7 +33,7 @@ def count(value):
 def snapshot(root):
     sites = (root / "lucky-sites.tsv").read_bytes()
     if len(sites.splitlines()) != 289:
-        raise ValueError("Ожидается реестр 288 точек этапа 13")
+        raise ValueError("Ожидается реестр 288 стартовых точек FROST WAR 0.8.x")
     journal = nbtlib.load(root / "lucky-integrated.nbt")
     if journal.get("format") != 1:
         raise ValueError("Неизвестный формат журнала")
@@ -116,11 +116,15 @@ def markdown(session, interval):
         lines += ["", "## Что выпало по основной таблице", ""]
         labels = {"cache":"Запасы", "feast":"Провизия", "aurora":"Сияние", "share":"Доля",
                   "star":"Звезда", "echo":"Эхо", "diamond_echo":"Эхо с алмазом",
-                  "frost":"Стужа", "steps":"Чужие шаги", "choir":"Куриный хор"}
+                  "frost":"Стужа", "steps":"Чужие шаги", "choir":"Куриный хор",
+                  "signal":"Перекличка (попытки)"}
         by_name = Counter()
         for key, value in session.outcomes.items():
             by_name[labels.get(key, "Другие строки")] += value
         lines += [f"- {name} — {n}" for name, n in by_name.most_common()]
+        if session.outcomes.get("signal",0):
+            lines += ["", "Перекличка учитывается при открытии блока. Успех пары, одиночный выигрыш "
+                      "и пропущенные попытки в сохранении не различаются."]
         lines += ["", "Имена означают строки стандартной таблицы. Изменённые правила и фактический подбор вещей проверяй отдельно."]
     return "\n".join(lines)+"\n"
 

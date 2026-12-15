@@ -62,6 +62,17 @@ class Evening(unittest.TestCase):
         b.manifest=b"other map"
         self.assertRaises(ValueError,change,b,a)
 
+    def test_signal_is_an_attempt(self):
+        a,b = self.record(1),self.record(3)
+        a.outcomes.clear()
+        b.outcomes.clear()
+        a.outcomes["signal"]=1
+        b.outcomes["signal"]=3
+        report=markdown(change(b,a),True)
+        self.assertIn("Перекличка (попытки) — 2",report)
+        self.assertIn("в сохранении не различаются",report)
+        self.assertNotIn("Другие строки",report)
+
     def test_short_session_and_legacy_counts(self):
         session=self.record(1)
         session.outcomes.clear()
