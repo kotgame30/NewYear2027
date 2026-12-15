@@ -26,7 +26,16 @@ final class QuestDialog extends Screen {
     private int firstChoice(){for(int i=0;i<QuestDef.ALL.length;i++)if(QuestDef.ALL[i].npc()==npc)return i;return -1;}
     private int secondChoice(){int first=firstChoice();for(int i=first+1;i<QuestDef.ALL.length;i++)if(QuestDef.ALL[i].npc()==npc)return i;return -1;}
     private int contentX(){return x+Math.min(126,w/3);}
-    private int each(){return Math.max(34,(x+w-11-contentX()-8)/3);}
+    private int footerSlots(){return npc==5?4:3;}
+    private int each(){return Math.max(1,(x+w-11-contentX()-4*(footerSlots()-1))/footerSlots());}
+    private boolean choosing(){
+        return quest>=0&&npc==5&&QuestPackets.status(quest)==QuestPackets.ACTIVE&&
+            (quest==QuestDef.SEAM||quest==QuestDef.HAUL&&QuestPackets.haulRoute()==0);
+    }
+    private int choiceY(){return Math.max(y+40+(secondChoice()>=0?25:0)+38,y+h-78)-24;}
+    private int choiceWidth(){return Math.max(1,(x+w-11-contentX()-8)/3);}
+    private static final String[] SEAMS={"Дно","Карман","Шов у лямки"};
+    private static final String[] OUTINGS={"В шахту","Припасы","На удачу"};
     private void button(GuiGraphics g,String text,int a,int b,int r,int mx,int my,boolean enabled,boolean primary){
         boolean hover=enabled&&QuestPage.hit(mx,my,a,b,r,b+19);
         int face=!enabled?0xffb49b77:primary?(hover?0xff386a76:QuestPage.TEAL):(hover?0xffd9ba84:0xffcfb280);
@@ -40,6 +49,10 @@ final class QuestDialog extends Screen {
         QuestPage.frame(g,x+3,y+3,x+w-3,y+31,QuestPage.GOLD,QuestPage.NAVY);
         QuestPage.corners(g,x+3,y+3,x+w-3,y+31);
         g.drawCenteredString(font,title,x+w/2,y+11,0xffffedc0);
+        if(npc==5){
+            var shop=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frostwar","textures/gui/sable_shop.png");
+            g.blit(shop,x+12,y+7,20,20,0f,0f,1024,1024,1024,1024);
+        }
         int a=contentX(),r=x+w-11,b=y+40,end=y+h-34,photoR=a-9,photoL=x+11;
         QuestPage.frame(g,photoL,b,photoR,end,QuestPage.BROWN,0xff43515b);
         QuestArt.portrait(g,npc,photoL+3,b+3,photoR-photoL-6,end-b-6);
@@ -55,7 +68,12 @@ final class QuestDialog extends Screen {
             var d=QuestDef.ALL[quest];int state=QuestPackets.status(quest);
             int rewardY=Math.max(b+37,end-44);
             QuestPage.frame(g,a,b,r,rewardY-4,QuestPage.BROWN,0xfff3e0ba);
-            renderHistory(g,a,b,r,rewardY-4,d,state);
+            int historyBottom=choosing()?choiceY()-3:rewardY-4;
+            if(historyBottom-b>12)renderHistory(g,a,b,r,historyBottom,d,state);
+            if(choosing()){
+                var options=quest==QuestDef.SEAM?SEAMS:OUTINGS;int cw=choiceWidth(),cy=choiceY();
+                for(int i=0;i<3;i++){int left=a+i*(cw+4);button(g,options[i],left,cy,left+cw,mx,my,true,true);}
+            }
             QuestPage.frame(g,a,rewardY,r,end,QuestPage.GOLD,QuestPage.TEAL);
             QuestPage.gem(g,a+7,rewardY+8);
             int lhs=a+22;
@@ -63,7 +81,7 @@ final class QuestDialog extends Screen {
             String reward=switch(state){
                 case 2->"Цель выполнена. Награда: "+d.reward();
                 case 3->"Награда получена";
-                case 4->"Сначала закончи предыдущий квест";
+                case 4->quest==QuestDef.HAUL?"Сначала купи рюкзак":"Сначала закончи предыдущий квест";
                 case 1->"Прогресс: "+QuestPackets.progress(quest)+"/"+d.target()+" · "+d.reward();
                 default->"Награда: "+d.reward();
             };
@@ -72,7 +90,8 @@ final class QuestDialog extends Screen {
         int sy=y+h-26,u=each(),state=quest<0?-1:QuestPackets.status(quest);
         button(g,state==2?"Сдать квест":state==3?"Выполнен":"Взять квест",a,sy,a+u,mx,my,state==0||state==2,true);
         button(g,QuestDef.serviceName(npc),a+u+4,sy,a+2*u+4,mx,my,true,false);
-        button(g,"Уйти",a+2*u+8,sy,r,mx,my,true,false);
+        if(npc==5)button(g,"Расширить",a+2*u+8,sy,a+3*u+8,mx,my,QuestPackets.status(QuestDef.HAUL)==QuestPackets.COMPLETE,false);
+        button(g,"Уйти",a+(footerSlots()-1)*(u+4),sy,r,mx,my,true,false);
         // No Screen.render pass: its background blur would blur the quest UI we just drew.
     }
     private void renderHistory(GuiGraphics g,int a,int b,int r,int end,QuestDef selected,int state){
@@ -130,6 +149,15 @@ final class QuestDialog extends Screen {
             else if(mx>=mid+2){quest=second;QuestPackets.choose(npc,entity,quest,3);}
             return true;
         }
+        if(choosing()){
+            int cy=choiceY(),cw=choiceWidth();
+            for(int i=0;i<3;i++){int left=a+i*(cw+4);
+                if(QuestPage.hit(mx,my,left,cy,left+cw,cy+19)){
+                    QuestPackets.choose(npc,entity,i+1,quest==QuestDef.SEAM?6:7);
+                    return true;
+                }
+            }
+        }
         int sy=y+h-26,u=each();
         if(QuestPage.hit(mx,my,a,sy,a+u,sy+19)&&quest>=0){
             int s=QuestPackets.status(quest);
@@ -137,7 +165,11 @@ final class QuestDialog extends Screen {
             return true;
         }
         if(QuestPage.hit(mx,my,a+u+4,sy,a+2*u+4,sy+19)){if(npc>=1&&npc<=3)QuestPackets.choose(npc,entity,-1,4);else {onClose();QuestPackets.choose(npc,entity,-1,2);}return true;}
-        if(QuestPage.hit(mx,my,a+2*u+8,sy,r,sy+19)){onClose();return true;}
+        if(npc==5&&QuestPage.hit(mx,my,a+2*u+8,sy,a+3*u+8,sy+19)){
+            if(QuestPackets.status(QuestDef.HAUL)==QuestPackets.COMPLETE){onClose();QuestPackets.choose(npc,entity,-1,5);}
+            return true;
+        }
+        if(QuestPage.hit(mx,my,a+(footerSlots()-1)*(u+4),sy,r,sy+19)){onClose();return true;}
         return super.mouseClicked(mx,my,button);
     }
 }

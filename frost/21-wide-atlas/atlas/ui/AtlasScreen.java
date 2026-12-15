@@ -439,7 +439,7 @@ public final class AtlasScreen extends Screen {
         g.drawString(font,s,a+(c-font.width(s))/2,b+3,INK,false);
     }
     private boolean seen(Sites s){return (v.seen()&s.bit())!=0;}
-    private static final String[] NPC_AREAS={"Торговый навес у спавна","Лесная баня","Вышка с аметистовым прилавком","Рыбацкий пирс","Шахта с тремя проходами"};
+    private static final String[] NPC_AREAS={"Торговый навес у спавна","Лесная баня","Вышка с аметистовым прилавком","Рыбацкий пирс","Шахта с тремя проходами","Мастерская у спавна"};
     private int dossierSplit(){return x+w*38/100;}
     private int dossierTop(){return top+28;}
     private int dossierRow(){return Math.max(12,Math.min(43,(y+h-14-dossierTop())/Sites.values().length));}
@@ -517,7 +517,7 @@ public final class AtlasScreen extends Screen {
       {"..yyyy...","..yyyyy..",".yyyyyyy.",".dgggggd.",".gegggeg.",".ggddggg.",".ggpwpgg.","..gwwgg..","..rrrrr.."}
     };
     private static void portrait(GuiGraphics g,Sites s,int x,int y,int q,boolean color){
-        int variant=s.ordinal();if(color){QuestArt.portrait(g,variant,x,y,q*9,q*9);return;} String[] a=FACE[variant];
+        int variant=s.ordinal();if(color){if(s==Sites.SABLE&&q==1)QuestArt.mapSable(g,x,y,q*9,q*9);else QuestArt.portrait(g,variant,x,y,q*9,q*9);return;}if(s==Sites.SABLE){silhouette(g,x,y,q*9);return;} String[] a=FACE[variant];
         for(int j=0;j<a.length;j++)for(int i=0;i<a[j].length();i++){
             char b=a[j].charAt(i);if(b=='.')continue;
             int c=!color?0xff7c7b7f:switch(b){

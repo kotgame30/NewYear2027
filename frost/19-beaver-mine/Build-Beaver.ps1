@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$ClientDirectory,
     [Parameter(Mandatory)][string]$GeckoLibJar,
     [Parameter(Mandatory)][string]$OutputDirectory,
+    [string]$SableBackpackJar,
     [switch]$CheckRules,
     [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1','0.9.3-trust.1')][string]$Edition='0.8.9'
 )
@@ -61,6 +62,7 @@ if ($Edition -eq '0.9.3-trust.1') {
         if($LASTEXITCODE){throw 'Trust rules check failed'}
     }
 }
+if($SableBackpackJar){if($Edition -ne '0.9.3-trust.1'){throw 'Sable requires the Trust base'}; & "$PSScriptRoot/../23-sable/Apply.ps1" -Tree $work -BackpackJar $SableBackpackJar}
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {
     $bin=(Resolve-Path "$JdkDirectory/bin").Path

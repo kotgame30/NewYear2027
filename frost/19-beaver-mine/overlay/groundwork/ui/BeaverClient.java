@@ -32,7 +32,7 @@ public final class BeaverClient {
  }
  private static final class Renderer extends GeoEntityRenderer<BeaverMiner> {
   Renderer(EntityRendererProvider.Context ctx){super(ctx,new Model());withScale(.94f);shadowRadius=.59f;}
-  @Override protected void applyRotations(BeaverMiner e,PoseStack p,float age,float ignored,float t,float scale){super.applyRotations(e,p,age,e.getYRot(),t,scale);}
+  @Override protected void applyRotations(BeaverMiner e,PoseStack p,float age,float ignored,float t,float scale){super.applyRotations(e,p,age,net.minecraft.util.Mth.rotLerp(t,e.yRotO,e.getYRot()),t,scale);}
  }
  private static final class PropModel extends DefaultedEntityGeoModel<BeaverProp>{
   PropModel(){super(r("beaver_miner"));}

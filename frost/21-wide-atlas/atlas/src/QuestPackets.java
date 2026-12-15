@@ -11,8 +11,9 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 final class QuestPackets {
     static final int AVAILABLE=0, ACTIVE=1, READY=2, COMPLETE=3, LOCKED=4;
-    private static volatile State last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[5][0]);
-    static void resetClient(){last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[5][0]);}
+    private static volatile State last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[Sites.values().length][0],0);
+    static void resetClient(){last=new State(new int[QuestDef.ALL.length],new int[QuestDef.ALL.length],new int[Sites.values().length][0],0);}
+    static int haulRoute(){return last.haulRoute();}
     static int[] history(int npc){return last.history()[npc];}
     static Consumer<Open> receiveOpen=ignored->{};
     static int status(int q){return last.states()[q];}
@@ -23,7 +24,7 @@ final class QuestPackets {
     private static <T extends CustomPacketPayload> Type<T> type(String path){return new Type<>(ResourceLocation.fromNamespaceAndPath(AtlasMod.ID,path));}
     private static int[] read(FriendlyByteBuf b){int[] a=new int[QuestDef.ALL.length];for(int i=0;i<a.length;i++)a[i]=b.readUnsignedByte();return a;}
     private static int[][] readHistory(FriendlyByteBuf b){
-        int[][] rows=new int[5][];
+        int[][] rows=new int[Sites.values().length][];
         for(int i=0;i<rows.length;i++){
             int length=b.readUnsignedByte();
             if(length>32)throw new IllegalArgumentException("Invalid quest dialogue length");
@@ -31,12 +32,12 @@ final class QuestPackets {
         }
         return rows;
     }
-    record State(int[] states,int[] progress,int[][] history) implements CustomPacketPayload {
+    record State(int[] states,int[] progress,int[][] history,int haulRoute) implements CustomPacketPayload {
         static final Type<State> TYPE=QuestPackets.type("quest_state");
-        State(FriendlyByteBuf b){this(read(b),read(b),readHistory(b));}
+        State(FriendlyByteBuf b){this(read(b),read(b),readHistory(b),b.readUnsignedByte());}
         void write(FriendlyByteBuf b){
             for(int n:states)b.writeByte(n);for(int n:progress)b.writeByte(n);
-            for(int[] row:history){b.writeByte(row.length);for(int code:row)b.writeByte(code);}
+            for(int[] row:history){b.writeByte(row.length);for(int code:row)b.writeByte(code);}b.writeByte(haulRoute);
         }
         public Type<State> type(){return TYPE;}
     }

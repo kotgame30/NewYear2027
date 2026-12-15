@@ -48,7 +48,7 @@ public final class AtlasPackets {
         public Type<Edit> type(){return TYPE;}
     }
     static void register(RegisterPayloadHandlersEvent e){
-        var r=e.registrar("7"); SkillPackets.register(r);QuestPackets.register(r);
+        var r=e.registrar("8"); SkillPackets.register(r);QuestPackets.register(r);
         r.playToClient(Detail.TYPE,CustomPacketPayload.codec(Detail::write,Detail::new),(m,c)->receiveDetail.accept(m));
         r.playToClient(View.TYPE,CustomPacketPayload.codec(View::write,View::new),(m,c)->receive.accept(m));
         r.playToServer(Edit.TYPE,CustomPacketPayload.codec(Edit::write,Edit::new),(m,c)->{

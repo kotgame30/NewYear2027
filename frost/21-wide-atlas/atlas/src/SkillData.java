@@ -16,7 +16,7 @@ final class SkillData extends SavedData{
         int seen, legacySpent;
         int spent(){int sum=0;for(int n:levels)sum+=n*(n+1)/2;return sum;}
         int points(int lucky){
-            return Math.max(0,Integer.bitCount(seen&31)+quests.size()+lucky+legacySpent-spent());
+            return Math.max(0,Integer.bitCount(seen&((1<<Sites.values().length)-1))+quests.size()+lucky+legacySpent-spent());
         }
     }
     static SkillData of(ServerPlayer p){return p.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,KEY);}
@@ -25,7 +25,7 @@ final class SkillData extends SavedData{
     void discover(ServerPlayer p){
         if(!active(p))return;
         var s=player(p);
-        int n=AtlasMod.data(p).page(p.getUUID()).seen&31;
+        int n=AtlasMod.data(p).page(p.getUUID()).seen&((1<<Sites.values().length)-1);
         if((s.seen|n)!=s.seen){s.seen|=n;setDirty();SkillPackets.send(p,0);}
     }
     // Store one entry per awarded point, guarding the entire quest with its stable ID.
@@ -47,7 +47,7 @@ final class SkillData extends SavedData{
         var db=new SkillData();for(Tag t:root.getList("users",Tag.TAG_COMPOUND)){
             var e=(CompoundTag)t;if(!e.hasUUID("id"))continue;var s=new PlayerSkills();
             var arr=e.getIntArray("levels");for(int i=0;i<Math.min(arr.length,s.levels.length);i++)s.levels[i]=Math.clamp(arr[i],0,Skill.ALL[i].max());
-            s.seen=e.getInt("seen")&31;
+            s.seen=e.getInt("seen")&((1<<Sites.values().length)-1);
             for(Tag q:e.getList("quests",Tag.TAG_STRING))s.quests.add(q.getAsString());
             // Keep bought ranks in old previews, but do not carry over unspent exploration points.
             s.legacySpent=e.contains("legacySpent",Tag.TAG_INT)

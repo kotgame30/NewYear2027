@@ -12,7 +12,8 @@ final class QuestLedger extends SavedData{
     private final Map<UUID,Page> pages=new HashMap<>();
     static final class Page {
         final int[] phase=new int[QuestDef.ALL.length], marks=new int[QuestDef.ALL.length];
-        final int[][] history=new int[5][0];
+        final int[][] history=new int[Sites.values().length][0];
+        int haulRoute, haulBaseline;
         boolean remember(int npc,int code){
             if(!validMessage(npc,code))return false;
             int[] before=history[npc];
@@ -22,8 +23,8 @@ final class QuestLedger extends SavedData{
             return true;
         }
         private static boolean validMessage(int npc,int code){
-            if(npc<0||npc>=5)return false;
-            if(code==1+npc||code==64+npc)return true;
+            if(npc<0||npc>=Sites.values().length)return false;
+            if(code==1+npc||code==64+npc||(npc==5&&(code==70||code==71||code>=75&&code<=77)))return true;
             int q=(code-16)/4;
             return code>=16&&q<QuestDef.ALL.length&&QuestDef.ALL[q].npc()==npc;
         }
@@ -39,7 +40,8 @@ final class QuestLedger extends SavedData{
                 var input=tag.getIntArray(key);var target=key.equals("phase")?p.phase:p.marks;
                 for(int i=0;i<Math.min(input.length,target.length);i++)target[i]=Math.clamp(input[i],0,key.equals("phase")?2:15);
             }
-            for(int npc=0;npc<5;npc++)for(int code:tag.getIntArray("history"+npc))p.remember(npc,code);
+            for(int npc=0;npc<Sites.values().length;npc++)for(int code:tag.getIntArray("history"+npc))p.remember(npc,code);
+            p.haulRoute=Math.clamp(tag.getInt("haulRoute"),0,3);p.haulBaseline=Math.max(0,tag.getInt("haulBaseline"));
             db.pages.put(tag.getUUID("id"),p);
         }
         return db;
@@ -48,7 +50,8 @@ final class QuestLedger extends SavedData{
         var list=new ListTag();
         pages.forEach((key,p)->{
             var row=new CompoundTag();row.putUUID("id",key);row.putIntArray("phase",p.phase.clone());row.putIntArray("marks",p.marks.clone());
-            for(int npc=0;npc<5;npc++)row.putIntArray("history"+npc,p.history[npc]);
+            for(int npc=0;npc<Sites.values().length;npc++)row.putIntArray("history"+npc,p.history[npc]);
+            row.putInt("haulRoute",p.haulRoute);row.putInt("haulBaseline",p.haulBaseline);
             list.add(row);
         });
         root.put("players",list);return root;
