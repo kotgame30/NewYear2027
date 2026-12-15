@@ -1,0 +1,45 @@
+--- a/groundwork/Groundwork.java
++++ b/groundwork/Groundwork.java
+@@ -74,4 +74,5 @@
+         AtlasItem.register(modBus);
+         Mockingbird.register(modBus);
++        TalismanMenu.register(modBus);
+         NeoForge.EVENT_BUS.addListener(this::start);
+         NeoForge.EVENT_BUS.addListener(this::tick);
+--- a/groundwork/Integrated.java
++++ b/groundwork/Integrated.java
+@@ -92,4 +92,5 @@
+         bus.addListener(recovery::death);
+         bus.addListener(recovery::respawn);
++        new Talisman(this);
+     }
+
+@@ -514,4 +515,5 @@
+                 "Состояние игры — /frost. Личные итоги — /frost stats. Договор на двоих — /pact."));
++            p.sendSystemMessage(Component.literal("Талисман • K или /talisman с вещью в руке. Запечатанное переживёт смерть. На площади доступ сразу."));
+             recovery.tryKit(p);
+             winter.welcome(p);
+         }
+--- a/groundwork/neoforge.mods.toml
++++ b/groundwork/neoforge.mods.toml
+@@ -4,5 +4,5 @@
+ [[mods]]
+ modId="luckygroundwork"
+-version="0.8.10"
++version="0.9.0"
+ displayName="FROST WAR"
+ description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
+--- a/groundwork/assets/luckygroundwork/lang/ru_ru.json
++++ b/groundwork/assets/luckygroundwork/lang/ru_ru.json
+@@ -1,3 +1,4 @@
+ {
++  "key.luckygroundwork.talisman": "Открыть талисман",
+   "item.luckygroundwork.mockingbird": "Пересмешник",
+   "item.luckygroundwork.field_atlas": "Полевой атлас",
+--- a/groundwork/assets/luckygroundwork/lang/en_us.json
++++ b/groundwork/assets/luckygroundwork/lang/en_us.json
+@@ -1,3 +1,4 @@
+ {
++  "key.luckygroundwork.talisman": "Open talisman",
+   "item.luckygroundwork.mockingbird": "Mockingbird",
+   "item.luckygroundwork.field_atlas": "Field Atlas",

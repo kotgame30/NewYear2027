@@ -8,10 +8,12 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -19,15 +21,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod("luckyclientprobe")
@@ -38,7 +43,25 @@ public final class InputProbe {
     private int sprint;
     private int retreat;
 
-    public InputProbe() { NeoForge.EVENT_BUS.addListener(this::tick); }
+    public InputProbe() {
+        NeoForge.EVENT_BUS.addListener(this::tick);
+        NeoForge.EVENT_BUS.addListener(this::birdAudio);
+    }
+
+    private static boolean loopback(Minecraft client) {
+        var server=client.getCurrentServer();
+        return server!=null && server.ip.matches("127\\.0\\.0\\.1:[0-9]+");
+    }
+
+    // Observe client playback requests, including their network-quantized positions.
+    private void birdAudio(PlaySoundEvent event) {
+        var sound=event.getSound();
+        if(sound==null || sound.getSource()!=SoundSource.RECORDS || !loopback(Minecraft.getInstance()))return;
+        var id=sound.getLocation().toString();
+        if(id.equals("minecraft:block.note_block.flute") || id.equals("minecraft:block.chest.open")
+                || (id.startsWith("minecraft:block.") && id.endsWith(".step")))
+            System.out.println("FROST BIRD AUDIO "+id+" "+sound.getX()+" "+sound.getY()+" "+sound.getZ());
+    }
 
     // Keep the probe independent of the production mod's compile-time class path.
     private static Object atlasField(Screen screen,String name) throws ReflectiveOperationException {
@@ -64,10 +87,36 @@ public final class InputProbe {
             "terrain",Base64.getEncoder().encodeToString(view.getByteArray("terrain")),"pins",pins)));
     }
 
+    private static Map<String,Object> talismanItem(ItemStack stack) {
+        return Map.of("id",BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
+            "count",stack.getCount(),"name",stack.getHoverName().getString(),
+            "damage",stack.getDamageValue(),"enchanted",stack.isEnchanted());
+    }
+
+    // Sample the synchronised client menu, without linking the test client against the game mod.
+    private static void talismanSnapshot(Screen screen) throws Exception {
+        var file=Path.of("talisman-view.json");
+        if (!(screen instanceof AbstractContainerScreen<?> s)
+                || !s.getMenu().getClass().getName().equals("groundwork.TalismanMenu")) {
+            Files.writeString(file,"null");
+            return;
+        }
+        var menu=s.getMenu();
+        var type=menu.getClass();
+        var saved=type.getMethod("saved",int.class);
+        Files.writeString(file,new Gson().toJson(Map.of(
+            "hand",talismanItem((ItemStack)type.getMethod("hand").invoke(menu)),
+            "left",talismanItem((ItemStack)saved.invoke(menu,0)),
+            "right",talismanItem((ItemStack)saved.invoke(menu,1)),
+            "capacity",type.getMethod("capacity").invoke(menu),
+            "wait",type.getMethod("waitTicks").invoke(menu),
+            "reason",type.getMethod("reason").invoke(menu),
+            "accepts",type.getMethod("acceptsHand").invoke(menu))));
+    }
+
     private void tick(ClientTickEvent.Post ignored) {
         var client=Minecraft.getInstance();
-        if (client.player==null || client.level==null || client.gameMode==null || client.getCurrentServer()==null
-                || !client.getCurrentServer().ip.matches("127\\.0\\.0\\.1:[0-9]+")) return;
+        if (client.player==null || client.level==null || client.gameMode==null || !loopback(client)) return;
         if (retreat>0) client.options.keyUp.setDown(--retreat>0);
         if (sprint>0) {
             boolean run=--sprint>0 && client.level.dimension().location().toString().equals("luckygroundwork:arena");
@@ -86,6 +135,39 @@ public final class InputProbe {
             String[] args=Files.readString(INPUT).strip().split(" ");
             Files.delete(INPUT);
             switch (args[0]) {
+                case "talisman-open" -> client.player.connection.sendCommand("talisman");
+                case "talisman-key" -> net.minecraft.client.KeyMapping.click(
+                    com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_K));
+                case "talisman-clean" -> {
+                    client.gui.getChat().clearMessages(false);
+                    client.getToasts().clear();
+                }
+                case "talisman-state" -> talismanSnapshot(client.screen);
+                case "talisman-press" -> {
+                    if(client.screen==null || !client.screen.getClass().getName().equals("groundwork.ui.TalismanScreen"))
+                        throw new IllegalStateException("Talisman is closed");
+                    var buttons=client.screen.children().stream().filter(c->c instanceof Button button
+                        && button.getWidth()>45).map(c->(Button)c).toList();
+                    if(buttons.size()!=2)throw new IllegalStateException("Expected two talisman buttons");
+                    var button=buttons.get(Integer.parseInt(args[1]));
+                    if(!button.active || !button.visible)throw new IllegalStateException("Inactive talisman button");
+                    button.onPress();
+                }
+                case "talisman-click" -> {
+                    var menu=client.player.containerMenu;
+                    if(!menu.getClass().getName().equals("groundwork.TalismanMenu"))
+                        throw new IllegalStateException("Talisman is closed");
+                    int action=Integer.parseInt(args[1]);
+                    // Send even for disabled buttons: the server must enforce every restriction.
+                    client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                    if(args.length>2 && args[2].equals("twice"))
+                        client.gameMode.handleInventoryButtonClick(menu.containerId,action);
+                }
+                case "talisman-photo" -> {
+                    client.gui.getChat().clearMessages(false);
+                    net.minecraft.client.Screenshot.grab(client.gameDirectory,"talisman.png",
+                        client.getMainRenderTarget(),result -> System.out.println("FROST TALISMAN PHOTO "+result.getString()));
+                }
                 case "crouch" -> client.options.keyShift.setDown(true);
                 case "stand" -> client.options.keyShift.setDown(false);
                 case "leaf" -> {
@@ -103,35 +185,52 @@ public final class InputProbe {
                         .stream().findFirst().orElseThrow();
                     client.gameMode.interact(client.player,target,InteractionHand.MAIN_HAND);
                 }
-                case "atlas-grid" -> {
-                    if(client.level.getRecipeManager().byKey(ResourceLocation.parse("luckygroundwork:field_atlas")).isEmpty())
-                        throw new IllegalStateException("Missing client recipe for the field atlas");
+                case "atlas-grid","bird-grid" -> {
+                    boolean bird=args[0].equals("bird-grid");
+                    var recipe=ResourceLocation.parse(bird?"luckygroundwork:mockingbird":"luckygroundwork:field_atlas");
+                    if(client.level.getRecipeManager().byKey(recipe).isEmpty())
+                        throw new IllegalStateException("Missing client recipe for "+recipe);
                     var menu=client.player.inventoryMenu;
                     if(client.player.containerMenu!=menu || !menu.getCarried().isEmpty())
                         throw new IllegalStateException("Expected an idle player inventory");
                     int target=InventoryMenu.CRAFT_SLOT_START;
-                    for(var item:java.util.List.of(Items.BOOK,Items.PAPER,Items.INK_SAC)){
+                    var ingredients=bird?java.util.List.of(Items.COPPER_INGOT,Items.AMETHYST_SHARD,Items.FEATHER,Items.REDSTONE)
+                        :java.util.List.of(Items.BOOK,Items.PAPER,Items.INK_SAC);
+                    int count=bird?1:2;
+                    for(var item:ingredients){
                         int source=InventoryMenu.INV_SLOT_START;
                         while(source<InventoryMenu.USE_ROW_SLOT_END && !menu.getSlot(source).getItem().is(item))source++;
-                        if(source==InventoryMenu.USE_ROW_SLOT_END || menu.getSlot(source).getItem().getCount()!=2)
-                            throw new IllegalStateException("Expected two "+item);
+                        if(source==InventoryMenu.USE_ROW_SLOT_END || menu.getSlot(source).getItem().getCount()!=count)
+                            throw new IllegalStateException("Expected "+count+" of "+item);
                         client.gameMode.handleInventoryMouseClick(menu.containerId,source,0,ClickType.PICKUP,client.player);
                         client.gameMode.handleInventoryMouseClick(menu.containerId,target++,0,ClickType.PICKUP,client.player);
                     }
                 }
-                case "atlas-result" -> {
+                case "atlas-result","bird-take" -> {
+                    boolean bird=args[0].equals("bird-take");
+                    String expected=bird?"luckygroundwork:mockingbird":"luckygroundwork:field_atlas";
                     var menu=client.player.inventoryMenu;
                     var result=menu.getSlot(InventoryMenu.RESULT_SLOT).getItem();
-                    if(result.getCount()!=1 || !BuiltInRegistries.ITEM.getKey(result.getItem()).toString().equals("luckygroundwork:field_atlas"))
-                        throw new IllegalStateException("Expected a single atlas in the crafting result, found "+result);
-                    int dest=args[1].equals("off")?InventoryMenu.SHIELD_SLOT:
+                    if(result.getCount()!=1 || !BuiltInRegistries.ITEM.getKey(result.getItem()).toString().equals(expected))
+                        throw new IllegalStateException("Expected one "+expected+" in the crafting result, found "+result);
+                    int dest=!bird && args[1].equals("off")?InventoryMenu.SHIELD_SLOT:
                         InventoryMenu.USE_ROW_SLOT_START+client.player.getInventory().selected;
                     if(menu.getSlot(dest).hasItem())throw new IllegalStateException("Expected empty hand");
                     client.gameMode.handleInventoryMouseClick(menu.containerId,InventoryMenu.RESULT_SLOT,0,ClickType.PICKUP,client.player);
                     client.gameMode.handleInventoryMouseClick(menu.containerId,dest,0,ClickType.PICKUP,client.player);
                 }
-                case "atlas-open" -> client.gameMode.useItem(client.player,InteractionHand.MAIN_HAND);
-                case "atlas-copy" -> {
+                case "bird-menu" -> {
+                    // Hover the selected hotbar slot for a repeatable vanilla tooltip screenshot.
+                    int selected=InventoryMenu.USE_ROW_SLOT_START+client.player.getInventory().selected;
+                    client.setScreen(new InventoryScreen(client.player) {
+                        @Override public void render(GuiGraphics graphics,int mouseX,int mouseY,float partialTick) {
+                            var slot=getMenu().getSlot(selected);
+                            super.render(graphics,leftPos+slot.x+8,topPos+slot.y+8,partialTick);
+                        }
+                    });
+                }
+                case "atlas-open","bird-use" -> client.gameMode.useItem(client.player,InteractionHand.MAIN_HAND);
+                case "atlas-copy","bird-decoy" -> {
                     var player=client.player;
                     player.input.shiftKeyDown=true;
                     player.connection.send(new ServerboundPlayerCommandPacket(player,

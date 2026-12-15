@@ -13,6 +13,7 @@ const props=path.join(root,'server.properties');
 const port=fs.readFileSync(props,'utf8').match(/^server-port=(\d+)\r?$/m)[1];
 const world=path.join(root,'Frost1211');
 const winter=fs.existsSync(path.join(root,'deep-winter-fixture'));
+const characters=winter && fs.existsSync(path.join(root,'beaver-fixture'));
 const config=fs.readFileSync(path.join(__dirname,'../groundwork/lucky-integrated.properties'),'utf8')
     .replace('coin.per-thousand=65','coin.per-thousand=1000')
     .replace('firework.percent=15','firework.percent=100')
@@ -24,7 +25,7 @@ assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
 // Only change the scratch world. Exercise the same parser and registry as a real server.
 function writeRules(second=false){
-    if(winter && mode==='cooldown')return;
+    if(winter && ['cooldown','bird','talisman'].includes(mode))return;
     if(winter && mode==='signal'){
         const file=path.join(world,'lucky-integrated.properties');
         const originals=fs.readFileSync(file,'utf8');
@@ -79,12 +80,17 @@ async function start(){
     const from=lines.length;
     boot=spawn(java,['-Xms512m','-Xmx3g','-XX:ActiveProcessorCount=6','-Dfile.encoding=UTF-8',
         ...(winter?['-Dfrost.greenMerchant=true','-Dfrost.banya=true','-Dfrost.crowTower=true','-Dfrost.previewTrace=true']:[]),
+        ...(characters?['-Dfrost.walrus=true','-Dfrost.beaver=true']:[]),
+        ...(characters && mode==='talisman' && boot?['-Dfrost.talismans=1']:[]),
         '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt','nogui'],{cwd:root,windowsHide:true});
     read(boot,lines);
     await find(new RegExp('Starting Minecraft server on 127.0.0.1:'+port),from,140);
     await find(/LUCKY INTEGRATED READY sites=288 offers=4/,from,140);
     if(winter){
-        for(const label of ['GREEN MERCHANT','BANYA','CROW TOWER'])await find(new RegExp('FROST '+label+' READY'),from,60);
+        const ready=['GREEN MERCHANT','BANYA','CROW TOWER'];
+        if(characters)ready.push('WALRUS','BEAVER');
+        for(const label of ready)await find(new RegExp('FROST '+label+' READY'),from,60);
+        if(characters)console.log('FROST CHARACTERS PASS walrus and beaver');
         console.log('FROST DEEP WINTER PASS merchant, banya and tower');
     }
 }
@@ -109,7 +115,8 @@ function launch(name,expect='joined the game'){
     const from=lines.length;
     const isolatedMod=path.join(root,'lucky-client-probe.jar');
     const proc=spawn(process.execPath,[path.join(__dirname,'client.cjs'),assets,java,port,name,profiles,
-        fs.existsSync(isolatedMod)?isolatedMod:path.join(__dirname,'../runs/lucky-client-probe.jar')],{windowsHide:true});
+        fs.existsSync(isolatedMod)?isolatedMod:path.join(__dirname,'../runs/lucky-client-probe.jar')],{
+            windowsHide:true,env:{...process.env,FROST_PROBE_RU:characters?'1':'0'}});
     clients.set(name,proc);
     read(proc,clientLines,'['+name+'] ');
     return find(new RegExp(name+' '+expect),from,190);
@@ -260,7 +267,7 @@ async function main(){
     console.log('FROST CLIENT PASS '+names.length);
     await command('effect give @a minecraft:resistance 240 4 true',/Applied effect/);
     if(mode==='atlas')return require('./atlas.cjs')({names,profiles,guestInput,command,tp,inv,logout,stop,start,launch});
-    if(winter && ['signal','cooldown'].includes(mode)){
+    if(winter && ['signal','cooldown','bird','talisman'].includes(mode)){
         return require('./'+mode+'.cjs')({names,profiles,guestInput,command,tp,inv,data,logout,stop,start,
             launch,lines,find,give,health,world,clientLines});
     }

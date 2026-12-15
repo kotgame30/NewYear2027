@@ -1,0 +1,101 @@
+
+package northatlas;
+
+import com.mojang.brigadier.Command;
+import org.slf4j.Logger;
+import com.mojang.logging.LogUtils;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+@Mod(AtlasMod.ID)
+public final class AtlasMod {
+    public static final String ID="frostwar";
+    private static final Logger LOG=LogUtils.getLogger();
+    private static final DeferredRegister<Item> ITEMS=DeferredRegister.create(Registries.ITEM,ID);
+    private static final net.neoforged.neoforge.registries.DeferredHolder<Item,Book> BOOK=ITEMS.register("northern_atlas",Book::new);
+    public AtlasMod(IEventBus bus){
+        ITEMS.register(bus);
+        bus.addListener(AtlasPackets::register);
+        var game=NeoForge.EVENT_BUS;
+        game.addListener(this::joined);game.addListener(this::tick);
+        game.addListener(this::interact);game.addListener(this::interactSpecific);
+        game.addListener(this::commands);
+        LOG.info("NORTHERN ATLAS loaded: independent item and personal world journal");
+    }
+    private static boolean active(ServerPlayer p){
+        return p.level().dimension()==Level.OVERWORLD && p.isAlive() && !p.isSpectator()
+            && p.level().getWorldBorder().isWithinBounds(p.blockPosition());
+    }
+    static boolean holdingAtlas(ServerPlayer p){return p.getMainHandItem().is(BOOK.get())||p.getOffhandItem().is(BOOK.get());}
+    static AtlasData data(ServerPlayer p){return AtlasData.of(p.serverLevel());}
+    private static boolean issue(ServerPlayer p){
+        ItemStack book=new ItemStack(BOOK.get());
+        if(p.getInventory().contains(book))return true;
+        if(!p.getInventory().add(book))return false;
+        return true;
+    }
+    private void joined(PlayerLoggedInEvent e){
+        if(!(e.getEntity() instanceof ServerPlayer p))return;
+        var d=data(p);var page=d.page(p.getUUID());
+        if(!page.issued&&issue(p)){page.issued=true;d.setDirty();p.sendSystemMessage(Component.literal("Северный атлас у тебя в инвентаре. Возьми в руку и нажми ПКМ."));}
+    }
+    private void commands(RegisterCommandsEvent e){
+        e.getDispatcher().register(Commands.literal("northernatlas").executes(c->{
+            ServerPlayer p=c.getSource().getPlayerOrException();
+            if(groundwork.AtlasSealBridge.northernBookSealed(p)){ p.sendSystemMessage(Component.literal("Северный атлас в талисмане. Забери его через /talisman.")); return 0; }
+            if(!issue(p)){p.sendSystemMessage(Component.literal("Освободи слот для атласа."));return 0;}
+            var d=data(p);var page=d.page(p.getUUID());page.issued=true;d.setDirty();
+            p.sendSystemMessage(Component.literal("Северный атлас в инвентаре. Записи остались с тобой."));
+            return Command.SINGLE_SUCCESS;
+        }));
+    }
+    private void tick(PlayerTickEvent.Post e){
+        if(!(e.getEntity() instanceof ServerPlayer p)||p.tickCount%20!=0||!active(p))return;
+        var d=data(p);var page=d.page(p.getUUID());
+        d.reveal(page,p.serverLevel(),p.blockPosition());
+        final int complete=(1<<Sites.values().length)-1;
+        if(page.seen!=complete)for(Entity npc:p.serverLevel().getEntities(p,p.getBoundingBox().inflate(9),n->Sites.match(n)!=null)){
+            if(p.distanceToSqr(npc)<=81 && p.hasLineOfSight(npc))discover(p,npc,false);
+        }
+    }
+    private void interact(PlayerInteractEvent.EntityInteract e){if(e.getEntity() instanceof ServerPlayer p)discover(p,e.getTarget(),true);}
+    private void interactSpecific(PlayerInteractEvent.EntityInteractSpecific e){if(e.getEntity() instanceof ServerPlayer p)discover(p,e.getTarget(),true);}
+    private static void discover(ServerPlayer p,Entity entity,boolean used){
+        if(!active(p))return;
+        Sites site=Sites.match(entity);
+        if(site==null && used && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("luckygroundwork:crow_counter"))site=Sites.CROW;
+        if(site==null)return;
+        var d=data(p);var page=d.page(p.getUUID());
+        if((page.seen&site.bit())==0){
+            page.seen|=site.bit();d.setDirty();
+            p.displayClientMessage(Component.literal("В атласе появилась запись: "+site.name),true);
+        }
+    }
+    private static final class Book extends Item {
+        Book(){super(new Properties().stacksTo(1));}
+        @Override public InteractionResultHolder<ItemStack> use(Level level,net.minecraft.world.entity.player.Player player,InteractionHand hand){
+            var stack=player.getItemInHand(hand);
+            if(player instanceof ServerPlayer p){
+                var d=data(p);var page=d.page(p.getUUID());
+                boolean here=active(p);
+                if(here)d.reveal(page,p.serverLevel(),p.blockPosition());
+                AtlasPackets.open(p,page,here);
+            }
+            return InteractionResultHolder.sidedSuccess(stack,level.isClientSide);
+        }
+    }
+}

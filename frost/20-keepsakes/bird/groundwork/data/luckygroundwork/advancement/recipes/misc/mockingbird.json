@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "found_shard": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "minecraft:amethyst_shard" } ] }
+    },
+    "unlocked": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "luckygroundwork:mockingbird" }
+    }
+  },
+  "requirements": [["found_shard", "unlocked"]],
+  "rewards": { "recipes": ["luckygroundwork:mockingbird"] }
+}

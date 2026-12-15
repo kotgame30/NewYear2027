@@ -1,0 +1,57 @@
+--- a/groundwork/Groundwork.java
++++ b/groundwork/Groundwork.java
+@@ -73,4 +73,5 @@
+         BeaverMiner.register(modBus); BeaverProp.register(modBus); BeaverMenu.register(modBus);
+         AtlasItem.register(modBus);
++        Mockingbird.register(modBus);
+         NeoForge.EVENT_BUS.addListener(this::start);
+         NeoForge.EVENT_BUS.addListener(this::tick);
+--- a/groundwork/Integrated.java
++++ b/groundwork/Integrated.java
+@@ -58,4 +58,5 @@
+     final Relics relics = new Relics(this);
+     final Fortune fortune = new Fortune();
++    final Mockingbird.Voices birds = new Mockingbird.Voices(this);
+     private boolean failed;
+     private BlockPos pendingShop;
+@@ -480,4 +481,5 @@
+         if (ready() && !arena.active()) {
+             fortune.tick(server.overworld());
++            birds.tick();
+             wild.tick();
+             pacts.tick();
+@@ -525,4 +527,5 @@
+         fireworks.clear();
+         fortune.clear();
++        birds.clear();
+         warmup.cancel("shutdown");
+         if (ready()) arena.shutdown();
+@@ -532,4 +535,5 @@
+
+     boolean ready() { return store!=null && !failed; }
++    static boolean playBird(ServerPlayer player) { return current!=null && current.birds.play(player); }
+     static boolean operational() { return current!=null && current.ready(); }
+     static boolean survival(ServerPlayer p) { return p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL; }
+--- a/groundwork/neoforge.mods.toml
++++ b/groundwork/neoforge.mods.toml
+@@ -4,5 +4,5 @@
+ [[mods]]
+ modId="luckygroundwork"
+-version="0.8.9"
++version="0.8.10"
+ displayName="FROST WAR"
+ description="FROST WAR: shared shelter, winter lodge and voluntary ice sprint"
+--- a/groundwork/assets/luckygroundwork/lang/ru_ru.json
++++ b/groundwork/assets/luckygroundwork/lang/ru_ru.json
+@@ -1,3 +1,4 @@
+ {
++  "item.luckygroundwork.mockingbird": "Пересмешник",
+   "item.luckygroundwork.field_atlas": "Полевой атлас",
+   "block.luckygroundwork.lucky_block": "Лаки-блок",
+--- a/groundwork/assets/luckygroundwork/lang/en_us.json
++++ b/groundwork/assets/luckygroundwork/lang/en_us.json
+@@ -1,3 +1,4 @@
+ {
++  "item.luckygroundwork.mockingbird": "Mockingbird",
+   "item.luckygroundwork.field_atlas": "Field Atlas",
+   "block.luckygroundwork.lucky_block": "Lucky Block",
