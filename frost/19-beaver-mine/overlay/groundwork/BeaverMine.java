@@ -44,14 +44,14 @@ final class BeaverMine {
  private final Set<ChunkPos> chunks=new LinkedHashSet<>();
  private static final class MineData extends SavedData{
   BeaverRound round=BeaverRound.start(RandomGenerator.getDefault());
-  boolean built,spidersSpawned;
+  boolean built,spidersSpawned,gateOpened;
   static MineData load(CompoundTag n,HolderLookup.Provider look){
    var d=new MineData();d.built=n.getBoolean("built");d.spidersSpawned=n.getBoolean("spiders");
-   d.round=new BeaverRound(n.getIntArray("order"),n.hasUUID("winner")?n.getUUID("winner"):null,n.getInt("chosen"),n.getBoolean("claimed"));
+   d.round=new BeaverRound(n.getIntArray("order"),n.hasUUID("winner")?n.getUUID("winner"):null,n.getInt("chosen"),n.getBoolean("claimed"));d.gateOpened=n.contains("opened")?n.getBoolean("opened"):d.round.chosen()>=0;
    return d;
   }
   @Override public CompoundTag save(CompoundTag n,HolderLookup.Provider look){
-   n.putBoolean("built",built);n.putBoolean("spiders",spidersSpawned);n.putIntArray("order",round.order());
+   n.putBoolean("built",built);n.putBoolean("opened",gateOpened);n.putBoolean("spiders",spidersSpawned);n.putIntArray("order",round.order());
    if(round.winner()!=null)n.putUUID("winner",round.winner());n.putInt("chosen",round.chosen());n.putBoolean("claimed",round.claimed());return n;
   }
  }
@@ -105,7 +105,7 @@ final class BeaverMine {
    m.put(p(c,3,1),Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING,true));
    m.put(p(c+1,2,1),(r==0?Blocks.LIME_STAINED_GLASS:r==1?Blocks.LIGHT_BLUE_STAINED_GLASS:Blocks.PURPLE_STAINED_GLASS).defaultBlockState());
    set(m,c+1,1,1,Blocks.SPRUCE_PLANKS);
-   set(m,c+2,1,1,Blocks.POLISHED_BLACKSTONE_BUTTON);
+
    set(m,c+2,0,1,Blocks.SPRUCE_PLANKS);
    set(m,c-1,2,-7,Blocks.TORCH);
    set(m,c+1,2,-11,Blocks.TORCH);
@@ -114,7 +114,7 @@ final class BeaverMine {
    m.put(chest(r),Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING,Direction.SOUTH));
   }
   set(m,-3,-1,3,Blocks.SPRUCE_PLANKS);set(m,-3,0,3,Blocks.SPRUCE_SIGN);
-  set(m,3,2,4,Blocks.LIGHT);
+  set(m,3,2,4,Blocks.LIGHT);set(m,5,0,5,Blocks.STRIPPED_SPRUCE_LOG);
   for(int x:new int[]{-10,10}){set(m,x,0,5,Blocks.STRIPPED_SPRUCE_LOG);set(m,x,1,5,Blocks.LANTERN);}
   return m;
  }
@@ -127,7 +127,7 @@ final class BeaverMine {
  }
  private void tick(ServerTickEvent.Post event){
   var l=event.getServer().overworld();
-  if(ready){if(l.getGameTime()%5==0)access(l);return;}
+  if(ready){playScene(l);if(l.getGameTime()%5==0)access(l);return;}
   if(!attempt||l.getGameTime()%10!=0)return;
   if(l.getSeed()!=20270101L||l.getWorldBorder().getSize()!=1700||!java.nio.file.Files.isRegularFile(event.getServer().getWorldPath(LevelResource.ROOT).resolve("lucky-sites.tsv"))){
    attempt=false;System.err.println("FROST BEAVER skipped: not the Deep Winter map");return;
@@ -150,12 +150,12 @@ final class BeaverMine {
    }
    map.forEach((pos,b)->l.setBlock(pos,b,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));
    if(l.getBlockEntity(SIGN) instanceof SignBlockEntity sign){
-    var t=sign.getFrontText().setMessage(0,Component.literal("Шахта бобра")).setMessage(1,Component.literal("Один выбор на мир")).setMessage(2,Component.literal("Щёлкни по кнопке")).setMessage(3,Component.literal("у одной из штолен"));
+    var t=sign.getFrontText().setMessage(0,Component.literal("Шахта бобра")).setMessage(1,Component.literal("Один выбор на мир")).setMessage(2,Component.literal("Поговори")).setMessage(3,Component.literal("с бобром у вагонетки"));
     sign.setText(t,true);sign.setChanged();
    }
    d.built=true;d.setDirty();l.getDataStorage().save();
   }
-  if(d.round.chosen()>=0)open(l,d.round.chosen(),false);
+  if(d.gateOpened&&d.round.chosen()>=0)open(l,d.round.chosen(),false);
   var e=l.getEntity(MINER);
   if(e==null){
    var b=BeaverMiner.TYPE.get().create(l);
@@ -163,7 +163,7 @@ final class BeaverMine {
    b.setUUID(MINER);b.setCustomName(Component.literal("Бобёр-шахтёр"));b.moveTo(X+3.45,Y,Z+4.4,0,0);
    if(!l.addFreshEntity(b)){attempt=false;return;}
   }else if(!(e instanceof BeaverMiner)){attempt=false;return;}
-  current=d; ready=true;
+  prop(l,CART,0,HOME_X,Y,HOME_Z);if(d.round.chosen()<0||!d.gateOpened)prop(l,CHARGE,1,CRATE_X,Y+1,CRATE_Z);else hideCharge(l); current=d; ready=true;
   System.out.printf("FROST BEAVER READY npc=%s gates=3 chosen=%d%n",NPC,d.round.chosen());
  }
  private void access(ServerLevel l){
@@ -173,7 +173,7 @@ final class BeaverMine {
    var pos=player.blockPosition();int x=pos.getX()-X,z=pos.getZ()-Z,y=pos.getY()-Y;
    if(z>0||z< -16||Math.abs(x)>11||y<0||y>3)continue;
    int route=-1;for(int r=0;r<3;r++)if(Math.abs(x-LANES[r])<=2){route=r;break;}
-   if(route<0||!d.round.owns(player.getUUID(),route)){
+   if(route<0||!d.gateOpened||!d.round.owns(player.getUUID(),route)){
     player.teleportTo(X+.5,Y,Z+2.55);
     player.displayClientMessage(Component.literal("Бобёр: ход только для того, кто открыл штольню."),true);
    }else if(z<=-7&&!d.spidersSpawned&&d.round.outcome(route)==BeaverRound.Outcome.SPIDERS){
@@ -202,35 +202,103 @@ final class BeaverMine {
  private static boolean here(ServerLevel l){return l.dimension().equals(ServerLevel.OVERWORLD);}
  private static void tell(ServerPlayer p,String s){p.displayClientMessage(Component.literal(s),true);}
  private static boolean eligible(ServerPlayer p){return !p.isCreative()&&!p.isSpectator()&&p.isAlive();}
+
+ private static final UUID CART=UUID.fromString("0665a372-02ca-4fdc-bccd-1e0297a49af0");
+ private static final UUID CHARGE=UUID.fromString("65bb2a59-2c2d-497c-98d9-03bac0b92330");
+ private static final double HOME_X=X+3.45,HOME_Z=Z+4.4;
+ private static final double CRATE_X=X+5.50,CRATE_Z=Z+5.50;
+ private long sceneAt=-1;
+ private BeaverProp prop(ServerLevel l,UUID id,int form,double x,double y,double z){
+  var old=l.getEntity(id);
+  if(old instanceof BeaverProp b){b.form(form);b.moveTo(x,y,z,0,0);return b;}
+  if(old!=null)return null;
+  var b=BeaverProp.TYPE.get().create(l);if(b==null)return null;
+  b.setUUID(id);b.form(form);b.moveTo(x,y,z,0,0);
+  return l.addFreshEntity(b)?b:null;
+ }
+ private void hideCharge(ServerLevel l){
+  if(l.getEntity(CHARGE) instanceof BeaverProp b)b.discard();
+ }
+ private boolean select(ServerPlayer player,int gate,BeaverMiner miner){
+  if(!ready||!eligible(player)||!here(player.serverLevel())||miner.isRemoved()
+    ||!MINER.equals(miner.getUUID())||player.distanceToSqr(miner)>36)return false;
+  var l=player.serverLevel();var d=current;
+  if(!d.round.choose(player.getUUID(),gate)){
+   tell(player,"Бобёр: кто-то уже выбрал. Больше связок нет.");player.closeContainer();return false;
+  }
+  d.gateOpened=false;d.setDirty();l.getDataStorage().save();
+  sceneAt=l.getGameTime();
+  player.closeContainer();
+  tell(player,"Бобёр: смотри за фонарём. Сейчас открою твою штольню.");
+  if(Boolean.getBoolean("frost.previewTrace"))System.out.println("FROST BEAVER CHOSEN "+gate+" scene=true");
+  return true;
+ }
+ private static float facing(double dx,double dz){return(float)Math.toDegrees(Math.atan2(-dx,dz));}
+ private void hold(BeaverMiner b,int phase,double x,double z,float yaw){
+  b.phase(phase);b.setPos(x,Y,z);b.setYRot(yaw);b.setYHeadRot(yaw);
+ }
+ private void move(BeaverMiner b,int phase,int t,int lo,int hi,double x1,double z1,double x2,double z2){
+  double k=Math.clamp((double)(t-lo)/(hi-lo),0,1);
+  hold(b,phase,x1+(x2-x1)*k,z1+(z2-z1)*k,facing(x2-x1,z2-z1));
+ }
+ private void playScene(ServerLevel l){
+  if(!(l.getEntity(MINER) instanceof BeaverMiner b))return;
+  var d=current;
+  if(sceneAt<0){
+   if(d.round.chosen()>=0&&!d.gateOpened)sceneAt=l.getGameTime();else return;
+  }
+  int t=(int)Math.min(1000,l.getGameTime()-sceneAt),route=d.round.chosen();
+  if(route<0){sceneAt=-1;return;}
+  double gx=X+LANES[route]+.5, approach=Z+1.6, hideX=gx,hideZ=Z+5.75;
+  if(t<18)hold(b,1,HOME_X,HOME_Z,0);
+  else if(t<43)move(b,2,t,18,43,HOME_X,HOME_Z,CRATE_X-.4,CRATE_Z-.8);
+  else if(t<58){hold(b,3,CRATE_X-.4,CRATE_Z-.8,0);}
+  else if(t<66){hideCharge(l);hold(b,4,CRATE_X-.4,CRATE_Z-.8,facing(gx-CRATE_X,approach-CRATE_Z));}
+  else if(t<123)move(b,5,t,66,123,CRATE_X-.4,CRATE_Z-.8,gx,approach);
+  else if(t<139)hold(b,6,gx,approach,180);
+  else if(t<151){
+   hold(b,7,gx,approach,180);
+   prop(l,CHARGE,1,gx+.18,Y+.03,Z+.69);
+   if(t==139)l.playSound(null,p(LANES[route],0,1),SoundEvents.TNT_PRIMED,SoundSource.BLOCKS,.38f,1.16f);
+  }else if(t<172)move(b,8,t,151,172,gx,approach,hideX,hideZ);
+  else if(t<196)hold(b,9,hideX,hideZ,180);
+  else if(t<245)move(b,10,t,196,245,hideX,hideZ,HOME_X,HOME_Z);
+  else if(t<264)hold(b,11,HOME_X,HOME_Z,0);
+  else {hold(b,0,HOME_X,HOME_Z,0);sceneAt=-1;}
+  if(t>=145&&t<182&&t%3==0){
+   l.sendParticles(ParticleTypes.SMOKE,gx+.18,Y+.51,Z+.69,3,.06,.12,.06,.018);
+   l.sendParticles(ParticleTypes.FLAME,gx+.18,Y+.48,Z+.69,1,.04,.05,.04,.01);
+  }
+  if(t>=182&&!d.gateOpened){
+   hideCharge(l);open(l,route,true);d.gateOpened=true;d.setDirty();l.getDataStorage().save();
+   if(Boolean.getBoolean("frost.previewTrace"))System.out.println("FROST BEAVER SCENE OPEN "+route);
+  }
+ }
+
+
  private void click(PlayerInteractEvent.RightClickBlock e){
   if(!ready||!(e.getEntity() instanceof ServerPlayer player)||!here(player.serverLevel())||!protectedSite(e.getPos()))return;
-  int gate=-1,loot=-1;for(int i=0;i<3;i++){if(panel(i).equals(e.getPos()))gate=i;if(chest(i).equals(e.getPos()))loot=i;}
-  if(gate<0&&loot<0)return;
+  int loot=-1;for(int i=0;i<3;i++)if(chest(i).equals(e.getPos()))loot=i;
+  if(loot<0)return;
   e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
   if(e.getHand()!=InteractionHand.MAIN_HAND||!eligible(player))return;
   var l=player.serverLevel();var d=current;
-  if(gate!=-1){
-   if(!d.round.choose(player.getUUID(),gate)){tell(player,"Бобёр: первый выбор уже сделан. Второго не будет.");return;}
-   d.setDirty();l.getDataStorage().save();
-   open(l,gate,true);
-   if(l.getEntity(MINER) instanceof BeaverMiner b)b.showMap();
-   tell(player,"Штольня открыта. Добыча только для тебя.");
-   if(Boolean.getBoolean("frost.previewTrace"))System.out.println("FROST BEAVER CHOSEN "+gate);
-  }else{
-   if(!d.round.owns(player.getUUID(),loot)||d.round.claimed()){tell(player,"Тайник уже пуст или открыт не тобой.");return;}
-   if(d.round.outcome(loot)==BeaverRound.Outcome.SPIDERS&&(!d.spidersSpawned||Arrays.stream(SPIDERS).anyMatch(id->{var ent=l.getEntity(id);return ent!=null&&ent.isAlive();}))){
-    tell(player,"Сначала разберись с пещерными пауками.");return;
-   }
-   var rewards=items(l,d.round.outcome(loot));
-   if(player.getInventory().items.stream().filter(ItemStack::isEmpty).count()<rewards.size()){tell(player,"Освободи "+rewards.size()+" ячейки в инвентаре.");return;}
-   if(!d.round.claim(player.getUUID(),loot))return;
-   d.setDirty();l.getDataStorage().save();
-   for(var stack:rewards)player.getInventory().add(stack);
-   l.playSound(null,chest(loot),SoundEvents.CHEST_OPEN,SoundSource.BLOCKS,.85f,.85f);
-   tell(player,"Тайник открыт.");
-   if(Boolean.getBoolean("frost.previewTrace"))System.out.println("FROST BEAVER CLAIMED "+d.round.outcome(loot));
+  if(!d.gateOpened||!d.round.owns(player.getUUID(),loot)||d.round.claimed()){
+   tell(player,"Тайник уже пуст или открыт не тобой.");return;
   }
+  if(d.round.outcome(loot)==BeaverRound.Outcome.SPIDERS&&(!d.spidersSpawned||Arrays.stream(SPIDERS).anyMatch(id->{var ent=l.getEntity(id);return ent!=null&&ent.isAlive();}))){
+   tell(player,"Сначала разберись с пещерными пауками.");return;
+  }
+  var rewards=items(l,d.round.outcome(loot));
+  if(player.getInventory().items.stream().filter(ItemStack::isEmpty).count()<rewards.size()){tell(player,"Освободи "+rewards.size()+" ячейки в инвентаре.");return;}
+  if(!d.round.claim(player.getUUID(),loot))return;
+  d.setDirty();l.getDataStorage().save();
+  for(var stack:rewards)player.getInventory().add(stack);
+  l.playSound(null,chest(loot),SoundEvents.CHEST_OPEN,SoundSource.BLOCKS,.85f,.85f);
+  tell(player,"Тайник открыт.");
+  if(Boolean.getBoolean("frost.previewTrace"))System.out.println("FROST BEAVER CLAIMED "+d.round.outcome(loot));
  }
+
  private static List<ItemStack> items(ServerLevel l,BeaverRound.Outcome out){
   return switch(out){
    case VEIN -> {
@@ -246,12 +314,17 @@ final class BeaverMine {
    }
   };
  }
+
  private void talk(PlayerInteractEvent.EntityInteract e){
-  if(!ready||!(e.getTarget() instanceof BeaverMiner b)||!(e.getEntity() instanceof ServerPlayer p))return;
+  if(!ready||!(e.getTarget() instanceof BeaverMiner miner)||!(e.getEntity() instanceof ServerPlayer player))return;
   e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
   if(e.getHand()!=InteractionHand.MAIN_HAND)return;
-  b.showMap();tell(p,current.round.winner()==null?"Бобёр: три пути. Жми одну кнопку. Выбор на весь мир.":"Бобёр: тут уже один попробовал удачу.");
+  if(current.round.winner()!=null){tell(player,"Бобёр: единственную связку уже использовали.");return;}
+  if(!eligible(player)){tell(player,"Выбор доступен в выживании.");return;}
+  miner.showMap();
+  player.openMenu(new net.minecraft.world.SimpleMenuProvider((id,inv,p)->new BeaverMenu(id,route->select(player,route,miner)),Component.literal("Бобёр-шахтёр")));
  }
+
  private void breaking(BlockEvent.BreakEvent e){
   if(ready&&e.getLevel() instanceof ServerLevel l&&here(l)&&protectedSite(e.getPos()))e.setCanceled(true);
  }
