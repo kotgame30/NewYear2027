@@ -34,6 +34,7 @@ Edit 'NpcBuildGuard.java' ' private void use(PlayerInteractEvent.RightClickBlock
  private void use(PlayerInteractEvent.RightClickBlock e){
 '@
 $modsPath="$Tree/groundwork/neoforge.mods.toml"
+[IO.File]::WriteAllText($modsPath,[IO.File]::ReadAllText($modsPath).Replace('version="0.9.3-trust.1"','version="0.9.6-privacy.1"'))
 Add-Content -LiteralPath $modsPath -Encoding utf8 -Value @'
 [[dependencies.luckygroundwork]]
 modId="travelersbackpack"

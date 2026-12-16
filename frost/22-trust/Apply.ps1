@@ -10,9 +10,14 @@ function Set-TrustHook($file,$from,$to){
 }
 Copy-Item -Path "$PSScriptRoot/groundwork/*" -Destination "$Tree/groundwork" -Recurse -Force
 Set-TrustHook 'neoforge.mods.toml' 'version="0.9.1"' 'version="0.9.3-trust.1"'
-Set-TrustHook 'luckygroundwork.mixins.json' '"WorldFreezeMixin"' '"WorldFreezeMixin", "TrustNoticeMixin"'
+Set-TrustHook 'luckygroundwork.mixins.json' '"WorldFreezeMixin"' '"WorldFreezeMixin", "TrustNoticeMixin", "DeathNoticeMixin"'
+Set-TrustHook 'Integrated.java' 'var debug = server.overworld().getGameRules()' @'
+server.overworld().getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false,server);
+            var debug = server.overworld().getGameRules()
+'@
+Set-TrustHook 'WinterStats.java' 'if (show) mod.server.getPlayerList().broadcastSystemMessage(text,false);' '// Organizer summary stays in the server console.'
 Set-TrustHook 'Integrated.java' 'public static boolean freezes(Level level) {' @'
-public static boolean privateAwards() { return current!=null && current.arena.trust.privateAwards(); }
+public static boolean privateAwards() { return operational(); }
     public static boolean freezes(Level level) {
 '@
 Set-TrustHook 'Groundwork.java' 'TalismanMenu.register(modBus);' 'TalismanMenu.register(modBus); TrustMenu.register(modBus);'

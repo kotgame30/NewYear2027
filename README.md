@@ -1,5 +1,7 @@
 # FROST WAR · NewYear2027
 
+**Личный прогресс · 0.9.6-privacy.1**. [Правило информационной скрытности и проверка двух клиентов](frost/25-privacy/README.md) поверх [выпуска 0.9.6](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.6).
+
 **FROST WAR 0.9.5 · Мастерская Соболя**
 
 [Релиз v0.9.5](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.5) · [Мастерская и запуск](frost/23-sable/README.md). Соболь-портной с двумя квестами, рюкзаками Traveler’s Backpack и анимированной мастерской. Бобёр и Соболь двигаются плавнее. Сервер и гостевой профиль обновляются парой.

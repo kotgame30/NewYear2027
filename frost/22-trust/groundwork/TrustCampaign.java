@@ -35,7 +35,6 @@ final class TrustCampaign {
     private int left;
     private boolean disconnected;
     private long shieldUntil;
-    private int quietUntil;
 
     TrustCampaign(Integrated mod,Arena arena){
         this.mod=mod;
@@ -50,7 +49,6 @@ final class TrustCampaign {
     private static CompoundTag seat(CompoundTag state,int i){return state.getCompound("seat"+i);}
     private int count(){return state().getInt("size");}
     boolean playing(){return plan!=null;}
-    boolean privateAwards(){return playing()||mod.server.getTickCount()<quietUntil;}
     boolean frozen(){return playing()&&disconnected;}
     private UUID uuid(int i){return seat(state(),i).getUUID("uuid");}
     private ServerPlayer player(int i){return mod.server.getPlayerList().getPlayer(uuid(i));}
@@ -152,7 +150,6 @@ final class TrustCampaign {
     void load() throws IOException{
         plan=null;
         shieldUntil=0;
-        quietUntil=0;
         opening.clear();
         held.clear();
         disconnected=false;
@@ -345,8 +342,6 @@ final class TrustCampaign {
         }
         mod.store.commit(next);
         if(cursor==count()){
-            // Inventory criteria can be evaluated on the next player tick after the final return.
-            quietUntil=mod.server.getTickCount()+40;
             plan=null;
             held.clear();
             opening.clear();
