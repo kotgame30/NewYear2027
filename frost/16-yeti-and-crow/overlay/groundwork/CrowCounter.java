@@ -56,13 +56,19 @@ public final class CrowCounter extends SeatedCharacter {
 
     private void tell(ServerPlayer p,String s){p.displayClientMessage(Component.literal(s),true);}
 
+    public static boolean acceptsPayment(ItemStack pay){
+        return pay.is(Items.AMETHYST_SHARD)||pay.is(Items.GOLD_INGOT)||pay.is(Items.LAPIS_LAZULI);
+    }
+
     private void tryTrade(ServerPlayer p){
         if(!(level() instanceof ServerLevel world)||p.distanceToSqr(this)>20.25||!p.hasLineOfSight(this))return;
         if(!(world.getEntity(CrowTower.CROW_ID) instanceof CrowHoarder crow)||!crow.isAlive()||distanceToSqr(crow)>12){
             tell(p,"Вороны сейчас нет у прилавка.");return;
         }
         var pay=p.getMainHandItem();
-        if(!pay.is(Items.AMETHYST_SHARD)){tell(p,"Ворона меняет находки на осколок аметиста.");return;}
+        if(!acceptsPayment(pay)){tell(p,"Ворона принимает один осколок аметиста, один золотой слиток или одну единицу лазурита.");return;}
+        Item paymentItem=pay.getItem();
+        boolean amethystPayment=pay.is(Items.AMETHYST_SHARD); // Capture before the stack may become empty.
         long now=world.getGameTime();
         if(now<p.getPersistentData().getLong(TRADE_UNTIL)){tell(p,"Ворона припрятала следующую находку. Загляни чуть позже.");return;}
         if(now<busyUntil){tell(p,"Подожди, ворона ещё перебирает блестяшки.");return;}
@@ -75,7 +81,7 @@ public final class CrowCounter extends SeatedCharacter {
                 slot=i;break;
             }
         }
-        if(slot<0){tell(p,"Освободи место в инвентаре. Аметист остался у тебя.");return;}
+        if(slot<0){tell(p,"Освободи место в инвентаре. Плата осталась у тебя.");return;}
 
         // One server-side transaction. The pile on the lid is only a rendering of the already granted stack.
         var existing=inv.getItem(slot);
@@ -88,8 +94,8 @@ public final class CrowCounter extends SeatedCharacter {
         crow.peck();
         world.playSound(null,blockPosition(),SoundEvents.ITEM_PICKUP,SoundSource.NEUTRAL,.48f,.78f);
         tell(p,"Ворона: "+loot.getHoverName().getString()+" ×"+loot.getCount()+" уже у тебя.");
-        if(Boolean.getBoolean("frost.previewTrace"))System.out.printf("FROST CROW TRADED cost=1 reward=%s count=%d%n",
-            BuiltInRegistries.ITEM.getKey(loot.getItem()),loot.getCount());
+        if(Boolean.getBoolean("frost.previewTrace"))System.out.printf("FROST CROW TRADED cost=1 reward=%s count=%d payment=%s%n",
+            BuiltInRegistries.ITEM.getKey(loot.getItem()),loot.getCount(),BuiltInRegistries.ITEM.getKey(paymentItem));
     }
     private static ItemStack roll(ServerLevel world){
         int n=world.getRandom().nextInt(100);

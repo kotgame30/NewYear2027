@@ -91,6 +91,23 @@ final class CrowTower {
         m.put(SIGN,Blocks.SPRUCE_SIGN.defaultBlockState());
         return m;
     }
+    private static void writeExchangeSign(ServerLevel level,boolean fresh){
+        if(!level.getBlockState(SIGN).is(Blocks.SPRUCE_SIGN)||!(level.getBlockEntity(SIGN) instanceof SignBlockEntity sign))return;
+        var front=sign.getFrontText();
+        if(!fresh){
+            // Only retitle the generated legacy face; keep custom, filtered, styled or unrelated text.
+            var former=new String[]{"","Вышка вороны","Обмен: аметист",""};
+            for(int i=0;i<4;i++){
+                var expected=Component.literal(former[i]);
+                if(!front.getMessage(i,false).equals(expected)||!front.getMessage(i,true).equals(expected))return;
+            }
+        }
+        var lines=new String[]{"Вышка вороны","Аметист (оск.)","Золотой слиток","Лазурит"};
+        for(int i=0;i<4;i++)front=front.setMessage(i,Component.literal(lines[i]));
+        sign.setText(front,true);
+        sign.setChanged();
+        level.sendBlockUpdated(SIGN,sign.getBlockState(),sign.getBlockState(),Block.UPDATE_CLIENTS);
+    }
     static boolean ensure(ServerLevel level){
         level.getChunkAt(CROW);
         level.getChunkAt(COUNTER);
@@ -106,12 +123,9 @@ final class CrowTower {
                     throw new IllegalStateException("Crow tower site obstructed: "+pos+" "+existing);
             }
             writes.forEach((pos,b)->level.setBlock(pos,b,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE));
-            if(level.getBlockEntity(SIGN) instanceof SignBlockEntity sign){
-                var text=sign.getFrontText().setMessage(1,Component.literal("Вышка вороны")).setMessage(2,Component.literal("Обмен: аметист"));
-                sign.setText(text,true);sign.setChanged();
-            }
+            writeExchangeSign(level,true);
             state.built=true;state.setDirty();
-        }
+        }else writeExchangeSign(level,false);
         var a=level.getEntity(CROW_ID);
         if(a==null){
             var crow=CrowHoarder.TYPE.get().create(level);
