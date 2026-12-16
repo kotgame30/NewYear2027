@@ -10,6 +10,7 @@ public final class QuestBridge {
  public static Consumer<ServerPlayer> luckyOpened=p->{}, crowTrade=p->{}, bathSat=p->{};
  public static java.util.function.BiPredicate<ServerPlayer,Entity> merchantConversation=(p,e)->false;
  public static boolean merchantTarget(Entity e){return Integrated.questMerchantTarget(e);}
+ public static boolean acceptsCrowPayment(net.minecraft.world.item.ItemStack stack){return CrowCounter.acceptsPayment(stack);}
  private QuestBridge(){}
  public static boolean transferring(ServerPlayer p){return !Integrated.questAvailable(p);}
  // Save inventory and its quest receipt in the same atomic player snapshot.

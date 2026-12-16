@@ -29,7 +29,7 @@ Edit 'Integrated' '    private boolean openShop(Player actor,net.minecraft.world
 '@
 Edit 'CrowCounter' '        world.playSound(null,blockPosition(),SoundEvents.ITEM_PICKUP,SoundSource.NEUTRAL,.48f,.78f);' @'
         world.playSound(null,blockPosition(),SoundEvents.ITEM_PICKUP,SoundSource.NEUTRAL,.48f,.78f);
-        QuestBridge.crowTrade.accept(p);
+        if(amethystPayment)QuestBridge.crowTrade.accept(p);
 '@
 Edit 'BathHouse' '        if(!player.startRiding(seat,true)){seat.discard();return false;}' @'
         if(!player.startRiding(seat,true)){seat.discard();return false;}

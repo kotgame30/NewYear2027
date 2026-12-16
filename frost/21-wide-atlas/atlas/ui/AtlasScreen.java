@@ -439,7 +439,7 @@ public final class AtlasScreen extends Screen {
         g.drawString(font,s,a+(c-font.width(s))/2,b+3,INK,false);
     }
     private boolean seen(Sites s){return (v.seen()&s.bit())!=0;}
-    private static final String[] NPC_AREAS={"Торговый навес у спавна","Лесная баня","Вышка с аметистовым прилавком","Рыбацкий пирс","Шахта с тремя проходами","Мастерская у спавна"};
+    private static final String[] NPC_AREAS={"Торговый навес у спавна","Лесная баня","Вышка с прилавком ворона","Рыбацкий пирс","Шахта с тремя проходами","Мастерская у спавна"};
     private int dossierSplit(){return x+w*38/100;}
     private int dossierTop(){return top+28;}
     private int dossierRow(){return Math.max(12,Math.min(43,(y+h-14-dossierTop())/Sites.values().length));}

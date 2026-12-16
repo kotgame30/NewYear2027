@@ -27,7 +27,7 @@ public final class SableTailor extends SeatedCharacter {
  private int routeTick,routeDuration;
  private int netSteps;
  private double netX,netY,netZ;
- private float netYaw,netPitch,lookPrev,lookNow,walkRate=1f;
+ private float netYaw,netPitch,lookPrev,lookNow,lookBlendPrev,lookBlendNow;
  private long nextPatrol,stayAtShelfUntil,holdUntil,showUntil;
  private boolean atShelf,patrol;
  private ServerPlayer audience;
@@ -39,6 +39,7 @@ public final class SableTailor extends SeatedCharacter {
  public boolean presenting(){int s=scene();return s==BUY||s==ALTER||s==SEATED_BUY||s==SEATED_ALTER;}
  public float seatedLook(){return entityData.get(SEATED_LOOK);}
  public float renderSeatedLook(float partial){return Mth.lerp(partial,lookPrev,lookNow);}
+ public float renderLookBlend(float partial){return Mth.lerp(partial,lookBlendPrev,lookBlendNow);}
  private boolean atSeat(){return Math.abs(getX()-BENCH_X)<.065&&Math.abs(getZ()-AISLE_Z)<.025;}
  private void seatedLook(float target){
   float current=seatedLook(),next=Mth.approach(current,target,8f);
@@ -67,7 +68,7 @@ public final class SableTailor extends SeatedCharacter {
    float limit=scene()==SEATED_TALK?95f:55f;
    float relative=Mth.wrapDegrees(target-180);
    // A listener directly behind should not flick the head between shoulders every tick.
-   if(Math.abs(relative)>172f&&Math.abs(seatedLook())>20f)relative=Math.copySign(Math.abs(relative),seatedLook());
+   if(Math.abs(relative)>150f&&Math.abs(seatedLook())>20f)relative=Math.copySign(Math.abs(relative),seatedLook());
    seatedLook(Mth.clamp(relative,-limit,limit));
   }else{
    seatedLook(0);
@@ -90,12 +91,7 @@ public final class SableTailor extends SeatedCharacter {
  @Override public void tick(){
   super.tick();
   if(level().isClientSide()){
-   double beforeX=getX(),beforeZ=getZ();
    interpolateClient();
-   if(scene()==WALK){
-    float target=Mth.clamp((float)(Math.hypot(getX()-beforeX,getZ()-beforeZ)/STEP),.33f,1.30f);
-    walkRate=Mth.lerp(.45f,walkRate,target);
-   }else walkRate=.42f;
    return;
   }
   if(!SableWorkshop.ID.equals(getUUID())||Integrated.freezes(level()))return;
@@ -127,6 +123,8 @@ public final class SableTailor extends SeatedCharacter {
  }
  private void interpolateClient(){
   lookPrev=lookNow;lookNow=Mth.lerp(.55f,lookNow,seatedLook());
+  lookBlendPrev=lookBlendNow;
+  lookBlendNow=Mth.approach(lookBlendNow,scene()>=SEATED_TALK?1f:0f,.20f);
   if(netSteps<=0)return;
   float fraction=1f/netSteps--;
   setPos(Mth.lerp(fraction,getX(),netX),Mth.lerp(fraction,getY(),netY),Mth.lerp(fraction,getZ(),netZ));
@@ -167,8 +165,9 @@ public final class SableTailor extends SeatedCharacter {
   var seatedTalk=RawAnimation.begin().thenLoop(key+"seated_talk");
   var seatedHandover=RawAnimation.begin().thenPlayAndHold(key+"seated_handover");
   var seatedStitch=RawAnimation.begin().thenLoop(key+"seated_stitch");
-  registrar.add(new AnimationController<>(this,"scene",4,state->{
-   state.getController().setAnimationSpeed(scene()==WALK?walkRate:1);
+  // GeckoLib multiplies elapsed phase by the current speed. Keep a fixed clock;
+  // the route eases in/out and the clip begins in a neutral stance.
+  registrar.add(new AnimationController<>(this,"scene",5,state->{
    return state.setAndContinue(switch(scene()){
    case WALK -> walk;
    case SHELF -> shelf;

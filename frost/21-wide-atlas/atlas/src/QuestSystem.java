@@ -59,7 +59,7 @@ final class QuestSystem {
         int npc=npcOf(e);
         if(p.isShiftKeyDown()&&npc!=Sites.SABLE.ordinal())return false;
         if(npc<=0)return false; // The shop handler owns both hand variants for merchants.
-        if(npc==2&&(p.getMainHandItem().is(Items.AMETHYST_SHARD)||p.getOffhandItem().is(Items.AMETHYST_SHARD)))return false;
+        if(npc==Sites.CROW.ordinal()&&QuestBridge.acceptsCrowPayment(p.getMainHandItem()))return false;
         return openConversation(p,e,npc);
     }
     private static boolean openConversation(ServerPlayer p,Entity e,int npc){

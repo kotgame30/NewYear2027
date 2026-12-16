@@ -20,7 +20,9 @@ public final class SableClient {
   @Override public void setCustomAnimations(SableTailor e,long id,software.bernie.geckolib.animation.AnimationState<SableTailor> state){
    super.setCustomAnimations(e,id,state);
    // Minecraft world yaw increases from north toward east here; a GeckoLib head facing -Z needs the opposite local Y rotation.
-   if(e.scene()>=7) getBone("head").ifPresent(b->b.setRotY(-e.renderSeatedLook(state.getPartialTick())*net.minecraft.util.Mth.DEG_TO_RAD));
+   float blend=e.renderLookBlend(state.getPartialTick());
+   if(blend>0) getBone("head").ifPresent(b->b.setRotY(net.minecraft.util.Mth.lerp(
+       blend,b.getRotY(),-e.renderSeatedLook(state.getPartialTick())*net.minecraft.util.Mth.DEG_TO_RAD)));
   }
  }
  private static final class Renderer extends GeoEntityRenderer<SableTailor>{
