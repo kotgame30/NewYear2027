@@ -1,5 +1,7 @@
 # FROST WAR · NewYear2027
 
+**Два обещания · 0.9.6-opening.1**. [Как запустить кампанию вшестером](frost/22-trust/START.md) · [Сборка и проверка](frost/22-trust/README.md). На чистой карте ведущий открывает сбор через `frost trust gather`. Все шестеро звонят в колокол у ёлки. После готовности 6/6 ведущий вводит `frost trust start`. Изменения в ветке `frost/campaign-gather` продолжают [PR №34](https://github.com/kotgame30/NewYear2027/pull/34).
+
 **Личный прогресс · 0.9.6-privacy.1**. [Правило информационной скрытности и проверка двух клиентов](frost/25-privacy/README.md) поверх [выпуска 0.9.6](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.6).
 
 **FROST WAR 0.9.5 · Мастерская Соболя**
