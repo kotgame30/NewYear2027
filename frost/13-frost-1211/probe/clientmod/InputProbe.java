@@ -196,6 +196,13 @@ public final class InputProbe {
                     net.minecraft.client.Screenshot.grab(client.gameDirectory,args[1]+".png",
                         client.getMainRenderTarget(),result -> System.out.println("FROST TRUST PHOTO "+result.getString()));
                 }
+                case "trust-bell" -> {
+                    var bell=new BlockPos(-48,102,-3);
+                    if(!client.level.getBlockState(bell).is(net.minecraft.world.level.block.Blocks.BELL))
+                        throw new IllegalStateException("Missing gathering bell");
+                    client.gameMode.useItemOn(client.player,InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(bell),Direction.SOUTH,bell,false));
+                }
                 case "trust-desk" -> {
                     var desk=client.player.blockPosition().north(4);
                     if(!client.level.getBlockState(desk).is(net.minecraft.world.level.block.Blocks.LECTERN))

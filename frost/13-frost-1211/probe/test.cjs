@@ -6,7 +6,7 @@ const {spawn}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
 const [root,java,assets,n='1',mode='normal']=process.argv.slice(2);
 const names=Array.from({length:Number(n)},(_,i)=>'LuckyLocal'+(i+1));
-assert(['1','2'].includes(n));
+assert(mode==='six'?n==='6':['1','2'].includes(n));
 const [a,b]=names;
 const profiles=path.join(root,'profiles');
 const props=path.join(root,'server.properties');
@@ -25,7 +25,7 @@ assert.match(fs.readFileSync(props,'utf8'),/^online-mode=false\r?$/m);
 assert(fs.existsSync(path.join(root,'test-fixture')));
 // Only change the scratch world. Exercise the same parser and registry as a real server.
 function writeRules(second=false){
-    if(winter && ['cooldown','bird','talisman','trust','privacy'].includes(mode))return;
+    if(winter && ['cooldown','bird','talisman','trust','privacy','six'].includes(mode))return;
     if(winter && mode==='signal'){
         const file=path.join(world,'lucky-integrated.properties');
         const originals=fs.readFileSync(file,'utf8');
@@ -78,17 +78,19 @@ async function find(regex,from=0,seconds=25,sink=lines){
 }
 async function start(){
     const from=lines.length;
-    boot=spawn(java,['-Xms512m','-Xmx3g','-XX:ActiveProcessorCount=6','-Dfile.encoding=UTF-8',
+    const jvm=mode==='six'?['-Xms384m','-Xmx1750m','-XX:ActiveProcessorCount=4','-XX:+UseSerialGC']:['-Xms512m','-Xmx3g','-XX:ActiveProcessorCount=6'];
+    boot=spawn(java,[...jvm,'-Dfile.encoding=UTF-8',
         ...(winter?['-Dfrost.greenMerchant=true','-Dfrost.banya=true','-Dfrost.crowTower=true','-Dfrost.previewTrace=true']:[]),
         ...(characters?['-Dfrost.walrus=true','-Dfrost.beaver=true']:[]),
         ...(characters && mode==='trust'?['-Dfrost.expand5500=true','-Dfrost.trust.test=true']:[]),
-        ...(characters && mode==='privacy'?['-Dfrost.expand5500=true']:[]),
+        ...(characters && ['privacy','six'].includes(mode)?['-Dfrost.expand5500=true']:[]),
         ...(characters && mode==='talisman' && boot?['-Dfrost.talismans=1']:[]),
         '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt','nogui'],{cwd:root,windowsHide:true});
     read(boot,lines);
     await find(new RegExp('Starting Minecraft server on 127.0.0.1:'+port),from,140);
-    await find(['trust','privacy'].includes(mode)?/LUCKY INTEGRATED READY sites=3015 offers=4/:/LUCKY INTEGRATED READY sites=288 offers=4/,from,140);
-    if(winter && !(mode==='trust' && lines.slice(0,from).some(s=>s.includes('FROST TRUST START')))){
+    await find(['trust','privacy','six'].includes(mode)?/LUCKY INTEGRATED READY sites=3015 offers=4/:/LUCKY INTEGRATED READY sites=288 offers=4/,from,140);
+    if(winter && !(mode==='trust' && lines.slice(0,from).some(s=>s.includes('FROST TRUST START')))
+              && !(mode==='six' && lines.slice(0,from).some(s=>s.includes('FROST TRUST GATHER OPEN')))){
         const ready=['GREEN MERCHANT','BANYA','CROW TOWER'];
         if(characters)ready.push('WALRUS','BEAVER');
         for(const label of ready)await find(new RegExp('FROST '+label+' READY'),from,60);
@@ -118,7 +120,7 @@ function launch(name,expect='joined the game'){
     const isolatedMod=path.join(root,'lucky-client-probe.jar');
     const proc=spawn(process.execPath,[path.join(__dirname,'client.cjs'),assets,java,port,name,profiles,
         fs.existsSync(isolatedMod)?isolatedMod:path.join(__dirname,'../runs/lucky-client-probe.jar')],{
-            windowsHide:true,env:{...process.env,FROST_PROBE_RU:characters?'1':'0'}});
+            windowsHide:true,env:{...process.env,FROST_PROBE_RU:characters?'1':'0',FROST_PROBE_SIX:mode==='six'?'1':'0'}});
     clients.set(name,proc);
     read(proc,clientLines,'['+name+'] ');
     return find(new RegExp(name+' '+expect),from,190);
@@ -267,9 +269,23 @@ async function main(){
     if(mode==='trust'&&fs.readFileSync(path.join(root,'trust-votes'),'ascii').trim()==='12'){
         await command('frost pause',/FROST PAUSE START guests=0/);
     }
-    await Promise.all(names.map(name=>launch(name)));
+    if(mode==='six'){
+        await command('frost trust gather',/FROST TRUST GATHER OPEN/);
+        await command('frost trust cancel',/FROST TRUST GATHER CANCELLED/);
+        await command('frost resume',/FROST PAUSE END/);
+        await command('frost trust gather',/FROST TRUST GATHER OPEN/);
+        await stop();
+        await start();
+        await command('frost trust status',/FROST TRUST STATUS gather/);
+        await command('frost trust start',/FROST TRUST REFUSED/);
+        for(let i=0;i<names.length;i+=2){
+            await Promise.all(names.slice(i,i+2).map(name=>launch(name)));
+            await sleep(1500);
+        }
+    }else await Promise.all(names.map(name=>launch(name)));
     await sleep(3500);
     console.log('FROST CLIENT PASS '+names.length);
+    if(mode==='six')return require('./six.cjs')({names,profiles,guestInput,command,tp,inv,logout,lines,find,health,world,clientLines});
     if(mode==='privacy')return require('./privacy.cjs')({names,profiles,guestInput,command,tp,logout,clientLines,find,lines});
     if(mode==='trust')return require('./trust.cjs')({names,profiles,guestInput,command,tp,inv,data,logout,stop,start,
         launch,lines,find,give,health,world,clientLines});
