@@ -1,3 +1,5 @@
+**Для разработчиков** · [Открытые вопросы и уведомления](docs/COORDINATION.md) · [Сверка 0.9.6](docs/AUDIT-2026-12-17.md) · [Где менять код](docs/SOURCE-MAP.md)
+
 # FROST WAR · NewYear2027
 
 **FROST WAR 0.9.5 · Мастерская Соболя**
