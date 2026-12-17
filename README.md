@@ -1,3 +1,5 @@
+**[Общая очередь FROST WAR](docs/BACKLOG.md)** · [Подготовка кампании и вечеринки](docs/specs/campaign.md) · [Реестр модов](docs/MOD-REGISTRY.md)
+
 **Для разработчиков** · [Открытые вопросы и уведомления](docs/COORDINATION.md) · [Сверка 0.9.6](docs/AUDIT-2026-12-17.md) · [Где менять код](docs/SOURCE-MAP.md)
 
 # FROST WAR · NewYear2027
