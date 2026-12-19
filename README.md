@@ -4,6 +4,8 @@
 
 # FROST WAR · NewYear2027
 
+**0.9.8 · Зимняя резиденция · кандидат** — [игрокам и ведущему](frost/28-lodge/PLAY.md) · [сборка](frost/28-lodge/README.md) · [проверки](frost/28-lodge/CHECKS.md). Кампания запускается как раньше. Для отдельной вечеринки добавьте `-Party`. Обновляйте Guest и Server Setup вместе.
+
 **[0.9.7 · Синий дозор](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.7)** · [Установка и бой](frost/26-blue-watch/README.md). Скачайте Guest и Server Setup одной версии. В комплекте личные достижения, сбор шести участников у колокола и Рысь-фонарщица. Организатор включает башню отдельно на чистой копии.
 
 **Два обещания · 0.9.6-opening.1**. [Как запустить кампанию вшестером](frost/22-trust/START.md) · [Сборка и проверка](frost/22-trust/README.md). На чистой карте ведущий открывает сбор через `frost trust gather`. Все шестеро звонят в колокол у ёлки. После готовности 6/6 ведущий вводит `frost trust start`. Изменения в ветке `frost/campaign-gather` продолжают [PR №34](https://github.com/kotgame30/NewYear2027/pull/34).
