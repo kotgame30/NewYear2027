@@ -7,6 +7,7 @@ param(
     [string]$SableBackpackJar,
     [switch]$CheckRules,
     [switch]$WithBlueWatch,
+    [switch]$WithLodge,
     [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1','0.9.3-trust.1')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
@@ -73,6 +74,11 @@ if ($WithBlueWatch) {
     $metadata = [IO.File]::ReadAllText($toml)
     if (!$metadata.Contains('version="0.9.6-opening.1"')) { throw 'Unexpected campaign base' }
     [IO.File]::WriteAllText($toml,$metadata.Replace('version="0.9.6-opening.1"','version="0.9.7"'))
+}
+if ($WithLodge) {
+    if (!$WithBlueWatch) { throw 'Lodge requires the Blue Watch overlay' }
+    & "$PSScriptRoot/../28-lodge/Apply.ps1" -Tree $work
+    [IO.File]::WriteAllText($toml,[IO.File]::ReadAllText($toml).Replace('version="0.9.7"','version="0.9.8"'))
 }
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {

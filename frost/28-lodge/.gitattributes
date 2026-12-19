@@ -1,0 +1,7 @@
+*.java text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+checks/*.js text eol=lf
+checks/*.cjs text eol=lf

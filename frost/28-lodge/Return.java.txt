@@ -1,0 +1,29 @@
+    // The original coordinates always win when clear. Never remove blocks, cross dimensions
+    // or use another base as an emergency destination.
+    private static net.minecraft.world.phys.Vec3 returnPoint(ServerLevel level,CompoundTag record) throws IOException {
+        var original=new net.minecraft.world.phys.Vec3(record.getDouble("x"),record.getDouble("y"),record.getDouble("z"));
+        var feet=BlockPos.containing(original);
+        level.getChunkAt(feet);
+        var box=new net.minecraft.world.phys.AABB(original.x-.30,original.y,original.z-.30,
+            original.x+.30,original.y+1.80,original.z+.30);
+        if (!level.getBlockCollisions(null,box).iterator().hasNext()) return original;
+        // Limit recovery to an adjacent walkable cell, one step up or down.
+        double best=Double.POSITIVE_INFINITY;
+        net.minecraft.world.phys.Vec3 choice=null;
+        for(int dy: new int[]{0,1,-1}) for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++) {
+            var pos=feet.offset(dx,dy,dz);
+            var candidate=net.minecraft.world.phys.Vec3.atBottomCenterOf(pos);
+            double distance=candidate.distanceToSqr(original);
+            if(distance>=best || !level.isInWorldBounds(pos.above()) || !level.getWorldBorder().isWithinBounds(pos))continue;
+            var floor=level.getBlockState(pos.below());
+            if(!floor.isCollisionShapeFullBlock(level,pos.below()) || floor.is(Blocks.MAGMA_BLOCK)
+                || floor.is(Blocks.CACTUS) || !floor.getFluidState().isEmpty()
+                || !level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) continue;
+            var body=box.move(candidate.subtract(original));
+            if(!level.getWorldBorder().isWithinBounds(body) || !level.noCollision(body))continue;
+            best=distance; choice=candidate;
+        }
+        if(choice==null)throw new IOException("Blocked return, clear the original location before recovery");
+        System.out.println("FROST SAFE ADJACENT RETURN");
+        return choice;
+    }

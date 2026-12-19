@@ -1,0 +1,56 @@
+// K03/K04 on an empty test map only. A test operator simulates a changed return block.
+const assert=require('node:assert/strict');
+module.exports=async({names:[a,b],guestInput:input,command,tp,inv,data,health,logout,stop,start,launch,lines,find,sleep})=>{
+    const location=async who=>(await data(who,'Pos')).split('data: [').at(-1).split(',').map(parseFloat);
+    const bag=async who=>(await inv(who)).split('entity data: ').at(-1);
+    const rot=async who=>(await data(who,'Rotation')).split('entity data: ').at(-1);
+    const fuel=async()=>+(await command('data get block 1730 155 -1651 BurnTime',/block data: \d+s?$/i)).match(/data: (\d+)s?$/)[1];
+    await command('gamerule doMobSpawning false');
+    await command('forceload add 1720 -1658 1748 -1643',/Marked 6 chunks in Overworld/);
+    await command('fill 1720 154 -1658 1748 154 -1643 stone',/Successfully filled/);
+    await tp(a,'1723.5 155 -1650.5 35 15');
+    await tp(b,'1726.5 155 -1650.5 10 5');
+    await command('item replace entity '+b+' armor.head with minecraft:iron_helmet',/Replaced/);
+    await command('item replace entity '+a+' weapon.offhand with minecraft:shield',/Replaced/);
+    await command('setblock 1730 155 -1651 furnace{Items:[{Slot:0b,id:"minecraft:raw_iron",count:32},{Slot:1b,id:"minecraft:coal",count:4}]}',/Changed the block/);
+    await sleep(4200);
+    const burning=await fuel();
+    assert(burning>0);
+    const hp=await health(b);
+    await command('damage '+b+' 3 minecraft:player_attack by '+a);
+    await sleep(1800);
+    assert((await health(b))<hp);
+    const keep=[await bag(a),await bag(b),await rot(a),await rot(b)];
+    const original=await location(a),fixed=await location(b);
+    const mark=lines.length;
+    // Work on the fixture while active. Frozen worlds correctly reject setblock.
+    await Promise.all([command('setblock 1723 155 -1651 stone',/Changed the block/),
+        command('frost pause',/FROST PAUSE START guests=2/)]);
+    const frozen=await fuel();
+    assert(frozen<burning);
+    await sleep(2100);
+    assert.equal(await fuel(),frozen);
+    for(const who of [a,b])await logout(who);
+    await stop();await start();await Promise.all([launch(a),launch(b)]);
+    await sleep(2000);
+    await command('setblock 1723 155 -1651 air',/Could not set the block/);
+    await command('frost resume',/FROST PAUSE END/);
+    await find(/FROST SAFE ADJACENT RETURN/,mark,8);
+    await sleep(1500);
+    const now=await fuel();
+    assert(now<frozen && frozen-now<100);
+    const moved=await location(a);
+    assert.deepEqual(await location(b),fixed);
+    assert.equal(Math.hypot(...moved.map((x,i)=>x-original[i])),1);
+    assert.equal(await health(a),20);
+    assert.deepEqual([await bag(a),await bag(b),await rot(a),await rot(b)],keep);
+    await command('execute if block 1723 155 -1651 stone run say K03_INTACT',/K03_INTACT/);
+    await command('luckyevent start',/LUCKY EVENT INVITE/);
+    await Promise.all([input(a,'join-race'),input(b,'join-race')]);
+    await find(/FROST SPRINT DEFERRED/,mark,12);
+    assert(!lines.slice(mark).some(l=>l.includes('LUCKY EVENT START runners=')));
+    assert.match(await data(a,'Dimension'),/minecraft:overworld/);
+    console.log('K03 PASS blocked and exact home, armor, view, recent combat locks sprint after restart');
+    console.log('K04 furnace PASS fuel',burning,frozen,frozen,now);
+    for(const who of [a,b])await logout(who);
+};
