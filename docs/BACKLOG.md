@@ -46,7 +46,7 @@
 | [K09](specs/campaign.md#k09) | Согласие на финал и отмена решения | P2 | K02 | DESIGN | — |
 | [K10](specs/campaign.md#k10) | Сценарий финала для разных стратегий | P2 | K09, P05 | DESIGN | — |
 | [K11](specs/campaign.md#k11) | Итоги и номинации без утечек | P2 | K09, M10 | DESIGN | — |
-| [K12](specs/campaign.md#k12) | Техническая встреча с гостями до 30 декабря | P0 | — | READY | — |
+| [K12](specs/campaign.md#k12) | Техническая встреча с гостями до 30 декабря | P0 | — | REVIEW | Codex · [лаунчер 1.0.0](../launcher/README.md) · frost/launcher-win-x64 · встреча впереди |
 | [K13](specs/campaign.md#k13) | Нагрузка и слабые ПК на текущей сборке | P0 | — | READY | — |
 | [K14](specs/campaign.md#k14) | Генеральная репетиция кампании | P0 | K03, K04, K05, K12, K13, K17, M10, W07 | BLOCKED | — |
 | [K15](specs/campaign.md#k15) | Проверка комплекта, резервной копии и отката | P0 | K14, K16 | BLOCKED | — |
