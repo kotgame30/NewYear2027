@@ -28,6 +28,7 @@ final class TrustCampaign {
     private static final String KEY="trustIntro";
     private final Integrated mod;
     private final Arena arena;
+    final TrustGathering gather;
     private final Random dice=new java.security.SecureRandom();
     private final Map<UUID,Integer> opening=new HashMap<>();
     private final Map<UUID,net.minecraft.world.phys.Vec3> held=new HashMap<>();
@@ -35,11 +36,11 @@ final class TrustCampaign {
     private int left;
     private boolean disconnected;
     private long shieldUntil;
-    private int quietUntil;
 
     TrustCampaign(Integrated mod,Arena arena){
         this.mod=mod;
         this.arena=arena;
+        this.gather=new TrustGathering(mod,arena,this::testSize);
         var bus=NeoForge.EVENT_BUS;
         bus.addListener(this::commands);
         bus.addListener(EventPriority.HIGHEST,this::chat);
@@ -50,7 +51,6 @@ final class TrustCampaign {
     private static CompoundTag seat(CompoundTag state,int i){return state.getCompound("seat"+i);}
     private int count(){return state().getInt("size");}
     boolean playing(){return plan!=null;}
-    boolean privateAwards(){return playing()||mod.server.getTickCount()<quietUntil;}
     boolean frozen(){return playing()&&disconnected;}
     private UUID uuid(int i){return seat(state(),i).getUUID("uuid");}
     private ServerPlayer player(int i){return mod.server.getPlayerList().getPlayer(uuid(i));}
@@ -61,7 +61,7 @@ final class TrustCampaign {
     private boolean online(){
         for(int i=0;i<count();i++){
             var p=player(i);
-            if(p==null||p.hasDisconnected()||p.isRemoved()||!p.isAlive())return false;
+            if(p==null||p.hasDisconnected()||p.isRemoved()||arena.pending(p)&&!p.isAlive())return false;
         }
         return true;
     }
@@ -85,12 +85,15 @@ final class TrustCampaign {
         e.getDispatcher().register(Commands.literal("frost")
             .then(Commands.literal("trust")
                 .requires(s->s.source==s.getServer()&&s.getEntity()==null)
+                .then(Commands.literal("gather").executes(c->gather.begin()))
+                .then(Commands.literal("cancel").executes(c->gather.cancel()))
                 .then(Commands.literal("start").executes(c->start()))
                 .then(Commands.literal("status").executes(c->{
                     if(!mod.ready())return 0;
-                    String phase=state().getString("phase");
+                    String phase=gather.active()?"gather":state().getString("phase");
                     System.out.println("FROST TRUST STATUS "+(phase.isBlank()?"idle":phase)
-                        +" paused="+frozen()+" shield="+protectedNow());
+                        +" paused="+(arena.inLodge()||frozen())+" shield="+protectedNow()
+                        +(gather.active()?" online="+mod.server.getPlayerCount()+" ready="+arena.readyCount()+"/"+testSize():""));
                     return 1;
                 }))));
     }
@@ -101,16 +104,21 @@ final class TrustCampaign {
     private int start(){
         if(!mod.ready())return refuse("Сервер ещё загружается.");
         if(mod.store.view().contains(KEY))return refuse("Кампания уже начата.");
-        if(!arena.inLodge())return refuse("Сначала соберите всех в резиденции через frost pause.");
+        if(!arena.inLodge())return refuse("Сначала соберите всех в резиденции через frost trust gather.");
         int n=testSize();
         var group=new ArrayList<>(mod.server.getPlayerList().getPlayers());
         var records=mod.store.view().getCompound("event").getCompound("players");
-        if(group.size()!=n||records.size()!=n)return refuse("В резиденции должны быть все участники. Нужно "+n+".");
+        // Arena retains detached players' snapshots for a future return. Only the live roster counts here.
+        if(group.size()!=n)return refuse("В резиденции должны быть все участники. Нужно "+n+".");
         for(var p:group){
             var record=records.getCompound(p.getStringUUID());
+            if(arena.pending(p)&&!record.getString("id").equals(mod.store.view().getCompound("event").getString("id")))
+                return refuse("Остался незавершённый возврат. "+(gather.active()?"Отмените сбор через frost trust cancel. ":"")
+                    +"При всех участниках введите frost resume и начните новый сбор.");
             if(!arena.pending(p)||!WinterLodge.contains(p)||!p.isAlive()||p.hasDisconnected()
                     ||!shelter(record)||free(record)>=36)
                 return refuse("Все должны прийти с защищённой площади со свободной ячейкой рюкзака.");
+            if(gather.active()&&!arena.ready(p))return refuse("Ждём готовности у колокола. Готовы "+arena.readyCount()+"/"+n+".");
         }
         String config;
         try{
@@ -124,6 +132,7 @@ final class TrustCampaign {
         }
         Collections.shuffle(group,dice);
         var next=mod.store.edit();
+        gather.clearFlag(next);
         var s=SurvivalStore.child(next,KEY);
         s.putInt("size",n);
         s.putString("rules",config);
@@ -135,6 +144,7 @@ final class TrustCampaign {
         }
         try{
             mod.store.commit(next);
+            gather.close();
             load();
             disconnected=false;
             for(int i=0;i<n;i++){
@@ -152,10 +162,10 @@ final class TrustCampaign {
     void load() throws IOException{
         plan=null;
         shieldUntil=0;
-        quietUntil=0;
         opening.clear();
         held.clear();
         disconnected=false;
+        gather.load();
         if(!mod.store.view().contains(KEY))return;
         var s=state();
         if(s.getString("phase").equals("done")){
@@ -205,6 +215,7 @@ final class TrustCampaign {
             Component.literal(seat(state(),i^1).getString("name"))));
     }
     private void lectern(PlayerInteractEvent.RightClickBlock e){
+        if(gather.interact(e))return;
         if(!playing()||!(e.getEntity() instanceof ServerPlayer p)||!arena.pending(p))return;
         if(e.getHand()==InteractionHand.MAIN_HAND&&inRoom(p)&&e.getPos().equals(TrustRooms.desk(index(p))))open(p);
         e.setCancellationResult(InteractionResult.SUCCESS);
@@ -313,6 +324,7 @@ final class TrustCampaign {
         return playing()||shieldUntil>0&&mod.server.overworld().getGameTime()<shieldUntil;
     }
     void leave(ServerPlayer p){
+        gather.leave(p);
         opening.remove(p.getUUID());
         held.remove(p.getUUID());
         if(playing()&&index(p)>=0)disconnected=true;
@@ -330,7 +342,10 @@ final class TrustCampaign {
             p.closeContainer();
             arena.restore(p);
             bell(p,1.9f);
-            p.displayClientMessage(Component.literal("Путь открыт. Выберите своё направление."),true);
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(6,28,12));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Выберите своё направление")));
+            p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Север открыт")
+                .withStyle(net.minecraft.ChatFormatting.AQUA)));
         }
         var next=mod.store.edit();
         var s=next.getCompound(KEY);
@@ -344,9 +359,8 @@ final class TrustCampaign {
             s.putLong("shieldUntil",shieldUntil);
         }
         mod.store.commit(next);
+        System.out.println("FROST TRUST RELEASE "+cursor+"/"+count()+" tick="+mod.server.getTickCount());
         if(cursor==count()){
-            // Inventory criteria can be evaluated on the next player tick after the final return.
-            quietUntil=mod.server.getTickCount()+40;
             plan=null;
             held.clear();
             opening.clear();
@@ -356,6 +370,7 @@ final class TrustCampaign {
     }
     void tick(){
         if(!playing()){
+            if(gather.active())gather.tick();
             if(shieldUntil>0&&mod.server.getTickCount()%20==0){
                 long remaining=shieldUntil-mod.server.overworld().getGameTime();
                 if(remaining<=0){
