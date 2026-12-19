@@ -1,3 +1,7 @@
+**[Общая очередь FROST WAR](docs/BACKLOG.md)** · [Подготовка кампании и вечеринки](docs/specs/campaign.md) · [Реестр модов](docs/MOD-REGISTRY.md)
+
+**Для разработчиков** · [Открытые вопросы и уведомления](docs/COORDINATION.md) · [Сверка 0.9.6](docs/AUDIT-2026-12-17.md) · [Где менять код](docs/SOURCE-MAP.md)
+
 # FROST WAR · NewYear2027
 
 **Два обещания · 0.9.6-opening.1**. [Как запустить кампанию вшестером](frost/22-trust/START.md) · [Сборка и проверка](frost/22-trust/README.md). На чистой карте ведущий открывает сбор через `frost trust gather`. Все шестеро звонят в колокол у ёлки. После готовности 6/6 ведущий вводит `frost trust start`. Изменения в ветке `frost/campaign-gather` продолжают [PR №34](https://github.com/kotgame30/NewYear2027/pull/34).
