@@ -1,4 +1,14 @@
+**[Общая очередь FROST WAR](docs/BACKLOG.md)** · [Подготовка кампании и вечеринки](docs/specs/campaign.md) · [Реестр модов](docs/MOD-REGISTRY.md)
+
+**Для разработчиков** · [Открытые вопросы и уведомления](docs/COORDINATION.md) · [Сверка 0.9.6](docs/AUDIT-2026-12-17.md) · [Где менять код](docs/SOURCE-MAP.md)
+
 # FROST WAR · NewYear2027
+
+**[0.9.7 · Синий дозор](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.7)** · [Установка и бой](frost/26-blue-watch/README.md). Скачайте Guest и Server Setup одной версии. В комплекте личные достижения, сбор шести участников у колокола и Рысь-фонарщица. Организатор включает башню отдельно на чистой копии.
+
+**Два обещания · 0.9.6-opening.1**. [Как запустить кампанию вшестером](frost/22-trust/START.md) · [Сборка и проверка](frost/22-trust/README.md). На чистой карте ведущий открывает сбор через `frost trust gather`. Все шестеро звонят в колокол у ёлки. После готовности 6/6 ведущий вводит `frost trust start`. Изменения в ветке `frost/campaign-gather` продолжают [PR №34](https://github.com/kotgame30/NewYear2027/pull/34).
+
+**Личный прогресс · 0.9.6-privacy.1**. [Правило информационной скрытности и проверка двух клиентов](frost/25-privacy/README.md) поверх [выпуска 0.9.6](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.6).
 
 **FROST WAR 0.9.5 · Мастерская Соболя**
 

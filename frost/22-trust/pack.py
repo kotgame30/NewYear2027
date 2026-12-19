@@ -1,22 +1,38 @@
-"""Assemble the paired 0.9.3-trust.1 test packages from both official 0.9.3 assets. Python 3.11+."""
+"""Assemble paired trial packages from the release matching the supplied mod. Python 3.11+."""
 import hashlib
 import json
 import shutil
 import sys
 import tomllib
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile, ZipInfo
 
 SERVER, GUEST = "Server-Setup.zip", "Guest.mrpack"
-ORIGINAL = {
-    SERVER: "a8b59a3cf28c6161f2edcbf81d9a74d3e7206756dc37abfdfbf7122a3f0e872d",
-    GUEST: "129f19b1a5b310a9d64087874556bea45188473c4f55656054b8c6c635c3e1d5",
-}
 JAR, ATLAS, WORLD = "LuckyGroundwork.jar", "FrostNorthernAtlas.jar", "Frost1211.zip"
 INDEX = "modrinth.index.json"
-ATLAS_HASH = "51aad69096d576a13bc249ac8c32f6e85faa7635db24d2939036a2cd68e4571c"
+
+
+@dataclass(frozen=True)
+class Release:
+    source: str
+    hashes: dict[str, str]
+    atlas: str
+
+
+OPENING = "0.9.6-opening.1"
+RELEASES = {
+    "0.9.3-trust.1": Release("0.9.3-Northern-Quests", {
+        SERVER: "a8b59a3cf28c6161f2edcbf81d9a74d3e7206756dc37abfdfbf7122a3f0e872d",
+        GUEST: "129f19b1a5b310a9d64087874556bea45188473c4f55656054b8c6c635c3e1d5",
+    }, "51aad69096d576a13bc249ac8c32f6e85faa7635db24d2939036a2cd68e4571c"),
+    OPENING: Release("0.9.6-Sable", {
+        SERVER: "776ffe0bbc1de43181e5db471340f6c95a9aacfb76d88080d660c9a68d1b8f35",
+        GUEST: "9875a5022b48dde54a1eadc702d4616a4005cdd13b2380708bc5eb5a945c71bd",
+    }, "d1971e0e98eab73492ae1ea83f3476c3eb2eb1d4e7e2063bcd93e933880e8a17"),
+}
 REQUIRED = {
     "groundwork/TrustCampaign.class", "groundwork/TrustMenu.class", "groundwork/ui/TrustScreen.class",
     "groundwork/TrustRooms.class", "groundwork/TrustRules.class", "groundwork/SkillBridge.class",
@@ -105,32 +121,42 @@ def check_mod(jar):
         info = tomllib.loads(mod.read("META-INF/neoforge.mods.toml").decode())
         version = next((m.get("version") for m in info.get("mods", [])
                         if m.get("modId") == "luckygroundwork"), None)
-        if version != "0.9.3-trust.1" or len(mod.namelist()) != len(set(mod.namelist())) or mod.testzip():
-            raise SystemExit("Нужен исправный LuckyGroundwork.jar версии 0.9.3-trust.1")
-        if missing := REQUIRED - {entry.filename for entry in mod.infolist() if entry.file_size}:
+        if version not in RELEASES or len(mod.namelist()) != len(set(mod.namelist())) or mod.testzip():
+            raise SystemExit("Нужен исправный LuckyGroundwork.jar версии " + " или ".join(RELEASES))
+        required = REQUIRED.copy()
+        if version == OPENING:
+            required.update({"groundwork/TrustGathering.class", "groundwork/SableTailor.class",
+                             "groundwork/mixin/DeathNoticeMixin.class"})
+        if missing := required - {entry.filename for entry in mod.infolist() if entry.file_size}:
             raise SystemExit("В моде отсутствуют или пусты файлы — " + ", ".join(sorted(missing)))
+        return version
 
 
-def changes(source, kind, jar):
+def changes(source, kind, jar, version):
     if kind == GUEST:
         index = json.loads(source.read(INDEX))
-        index.update(versionId="0.9.3-trust.1", name="FROST WAR · Испытание доверием",
+        index.update(versionId=version, name="FROST WAR · Испытание доверием",
                      summary="Три тайные пары, личный выбор и старт общей кампании в зимнем мире.")
         return {INDEX: json.dumps(index, ensure_ascii=False, indent=2).encode(),
                 "overrides/mods/" + JAR: jar}
     # server.ps1 reads the first line for LuckyGroundwork, then finds the Atlas line by name.
     hashes = (f"{hashlib.sha256(jar).hexdigest().upper()}  {JAR}\n"
-              f"{ATLAS_HASH.upper()}  {ATLAS}\n")
-    return {JAR: jar, "SHA256SUMS.txt": hashes.encode(), "README.md": README.encode()}
+              f"{RELEASES[version].atlas.upper()}  {ATLAS}\n")
+    readme = README.encode()
+    if version == OPENING:
+        guide = Path(__file__).with_name("START.md").read_bytes()
+        readme = guide + b"\n\n" + source.read("README.md")
+    return {JAR: jar, "SHA256SUMS.txt": hashes.encode(), "README.md": readme}
 
 
-def assemble(original, output, kind, jar):
+def assemble(original, output, kind, jar, version):
+    release = RELEASES[version]
     with original.open("rb") as stream:
-        if digest(stream) != ORIGINAL[kind]:
-            raise SystemExit(f"SHA-256 не совпадает с релизом 0.9.3 — {original.name}")
+        if digest(stream) != release.hashes[kind]:
+            raise SystemExit(f"SHA-256 не совпадает с релизом {release.source} — {original.name}")
         stream.seek(0)
         with ZipFile(stream) as source:
-            updates = changes(source, kind, jar)
+            updates = changes(source, kind, jar, version)
             names = sorted(source.namelist())
             if len(names) != len(set(names)) or not updates.keys() <= set(names):
                 raise SystemExit(f"Неверный состав архива {original.name}")
@@ -149,7 +175,7 @@ def assemble(original, output, kind, jar):
                     raise SystemExit(f"Изменился состав архива {output.name}")
                 atlas = ATLAS if kind == SERVER else "overrides/mods/" + ATLAS
                 expected = {name: hashlib.sha256(data).hexdigest() for name, data in updates.items()}
-                expected[atlas] = ATLAS_HASH
+                expected[atlas] = release.atlas
                 if kind == SERVER:
                     expected[WORLD] = source.read("world.sha256").decode().strip().lower()
                 for name in names:
@@ -165,17 +191,18 @@ def assemble(original, output, kind, jar):
 
 def main(folder, mod, out):
     jar = mod.read_bytes()
-    check_mod(jar)
+    version = check_mod(jar)
+    release = RELEASES[version]
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise SystemExit("Для сборки нужна пустая папка вывода")
     with TemporaryDirectory(dir=out) as temp:
         work = Path(temp)
         lines = []
-        for kind in ORIGINAL:
-            name = f"FrostWar-0.9.3-trust.1-{kind}"
-            src = folder / f"FrostWar-0.9.3-Northern-Quests-{kind}"
-            lines.append(f"{assemble(src, work / name, kind, jar)}  {name}\n")
+        for kind in release.hashes:
+            name = f"FrostWar-{version}-{kind}"
+            src = folder / f"FrostWar-{release.source}-{kind}"
+            lines.append(f"{assemble(src, work / name, kind, jar, version)}  {name}\n")
         (work / "SHA256SUMS.txt").write_text("".join(lines), encoding="ascii", newline="\n")
         for path in work.iterdir():
             path.rename(out / path.name)
@@ -184,7 +211,7 @@ def main(folder, mod, out):
 
 if __name__ == "__main__":
     if len(sys.argv) != 4:
-        raise SystemExit("python pack.py <папка архивов v0.9.3> <LuckyGroundwork.jar> <пустая папка вывода>")
+        raise SystemExit("python pack.py <папка архивов v0.9.6 или v0.9.3> <LuckyGroundwork.jar> <пустая папка вывода>")
     try:
         main(*map(Path, sys.argv[1:]))
     except (OSError, BadZipFile, KeyError, ValueError) as error:

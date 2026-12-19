@@ -1,0 +1,5 @@
+*.java text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+resources/** -text
+resources/**/lang/*.json text eol=crlf

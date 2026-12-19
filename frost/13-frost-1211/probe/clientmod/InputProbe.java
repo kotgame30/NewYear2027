@@ -46,6 +46,12 @@ public final class InputProbe {
     public InputProbe() {
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::birdAudio);
+        NeoForge.EVENT_BUS.addListener(this::notice);
+    }
+
+    private void notice(net.neoforged.neoforge.client.event.ClientChatReceivedEvent event) {
+        if(Files.exists(Path.of("privacy-probe")))
+            System.out.println("FROST NOTICE "+event.getMessage());
     }
 
     private static boolean loopback(Minecraft client) {
@@ -156,6 +162,18 @@ public final class InputProbe {
             Files.delete(INPUT);
             switch (args[0]) {
                 case "trust-state" -> trustSnapshot(client.screen);
+                case "privacy-toast" -> System.out.println("FROST TOAST "+(client.getToasts().getToast(
+                    net.minecraft.client.gui.components.toasts.AdvancementToast.class,
+                    net.minecraft.client.gui.components.toasts.Toast.NO_TOKEN)!=null));
+                case "privacy-page" -> client.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(
+                    client.player.connection.getAdvancements()));
+                case "privacy-death" -> {
+                    if(!(client.screen instanceof net.minecraft.client.gui.screens.DeathScreen screen))
+                        throw new IllegalStateException("Expected private death screen");
+                    var field=screen.getClass().getDeclaredField("causeOfDeath");
+                    field.setAccessible(true);
+                    System.out.println("FROST PRIVATE DEATH "+field.get(screen));
+                }
                 case "trust-press" -> {
                     var screen=client.screen;
                     if(screen==null || !screen.getClass().getName().equals("groundwork.ui.TrustScreen"))
@@ -177,6 +195,13 @@ public final class InputProbe {
                     if(!args[1].matches("[a-zA-Z0-9_-]+"))throw new IllegalArgumentException("Invalid screenshot name");
                     net.minecraft.client.Screenshot.grab(client.gameDirectory,args[1]+".png",
                         client.getMainRenderTarget(),result -> System.out.println("FROST TRUST PHOTO "+result.getString()));
+                }
+                case "trust-bell" -> {
+                    var bell=new BlockPos(-48,102,-3);
+                    if(!client.level.getBlockState(bell).is(net.minecraft.world.level.block.Blocks.BELL))
+                        throw new IllegalStateException("Missing gathering bell");
+                    client.gameMode.useItemOn(client.player,InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(bell),Direction.SOUTH,bell,false));
                 }
                 case "trust-desk" -> {
                     var desk=client.player.blockPosition().north(4);

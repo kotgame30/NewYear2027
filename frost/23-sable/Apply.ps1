@@ -34,6 +34,7 @@ Edit 'NpcBuildGuard.java' ' private void use(PlayerInteractEvent.RightClickBlock
  private void use(PlayerInteractEvent.RightClickBlock e){
 '@
 $modsPath="$Tree/groundwork/neoforge.mods.toml"
+[IO.File]::WriteAllText($modsPath,[IO.File]::ReadAllText($modsPath).Replace('version="0.9.3-trust.1"','version="0.9.6-opening.1"'))
 Add-Content -LiteralPath $modsPath -Encoding utf8 -Value @'
 [[dependencies.luckygroundwork]]
 modId="travelersbackpack"
@@ -58,7 +59,7 @@ try{
    $data['neoforge:conditions']=@(@{type='neoforge:false'})
   }else{
    if($data['type'] -ne 'travelersbackpack:add_item'){continue}
-   $data['conditions']=@(@{condition='minecraft:random_chance';chance=0.0})
+   $data['conditions']=@([ordered]@{chance=0.0;condition='minecraft:random_chance'})
   }
   [IO.File]::WriteAllText($to,($data|ConvertTo-Json -Depth 30 -Compress))
  }

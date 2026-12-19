@@ -10,9 +10,14 @@ function Set-TrustHook($file,$from,$to){
 }
 Copy-Item -Path "$PSScriptRoot/groundwork/*" -Destination "$Tree/groundwork" -Recurse -Force
 Set-TrustHook 'neoforge.mods.toml' 'version="0.9.1"' 'version="0.9.3-trust.1"'
-Set-TrustHook 'luckygroundwork.mixins.json' '"WorldFreezeMixin"' '"WorldFreezeMixin", "TrustNoticeMixin"'
+Set-TrustHook 'luckygroundwork.mixins.json' '"WorldFreezeMixin"' '"WorldFreezeMixin", "TrustNoticeMixin", "DeathNoticeMixin"'
+Set-TrustHook 'Integrated.java' 'var debug = server.overworld().getGameRules()' @'
+server.overworld().getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false,server);
+            var debug = server.overworld().getGameRules()
+'@
+Set-TrustHook 'WinterStats.java' 'if (show) mod.server.getPlayerList().broadcastSystemMessage(text,false);' '// Organizer summary stays in the server console.'
 Set-TrustHook 'Integrated.java' 'public static boolean freezes(Level level) {' @'
-public static boolean privateAwards() { return current!=null && current.arena.trust.privateAwards(); }
+public static boolean privateAwards() { return operational(); }
     public static boolean freezes(Level level) {
 '@
 Set-TrustHook 'Groundwork.java' 'TalismanMenu.register(modBus);' 'TalismanMenu.register(modBus); TrustMenu.register(modBus);'
@@ -38,11 +43,31 @@ void tick() {
         trust.tick();
         if(intro)return;
 '@
-foreach($name in 'pause','resume'){
-    Set-TrustHook 'Arena.java' "private int $name() {" "private int $name() { if(trust.playing())return 0;"
-}
+Set-TrustHook 'Arena.java' 'private int pause() {' 'int pause() { if(trust.playing())return 0;'
+Set-TrustHook 'Arena.java' 'private int resume() {' @'
+private int resume() {
+        if(trust.playing())return 0;
+        if(trust.gather.active()){
+            System.out.println("FROST TRUST GATHER LOCKED | frost trust start или frost trust cancel");
+            return 0;
+        }
+'@
+Set-TrustHook 'Arena.java' 'state.putString("phase",phase);' 'state.putString("phase",phase); trust.gather.save(state);'
+Set-TrustHook 'Arena.java' '        WinterLodge.enter(player,arena);' '        WinterLodge.enter(player,arena); if(trust.gather.active()){trust.gather.welcome(player);return;}'
+Set-TrustHook 'Arena.java' 'guest.displayClientMessage(Component.literal("Общий перерыв' 'if(trust.gather.active()){trust.gather.hint(guest,readyGuests.contains(guest.getUUID()));continue;} guest.displayClientMessage(Component.literal("Общий перерыв'
+Set-TrustHook 'Arena.java' 'private int toggleReady(ServerPlayer player) {' @'
+int readyCount(){return readyGuests.size();}
+    void resetReady(){readyGuests.clear();}
+    boolean ready(ServerPlayer p){return readyGuests.contains(p.getUUID());}
+    int toggleReady(ServerPlayer player) {
+'@
+Set-TrustHook 'Arena.java' 'chat(player.getGameProfile().getName()+(ready ?' 'if(!trust.gather.active())chat(player.getGameProfile().getName()+(ready ?'
 Set-TrustHook 'Arena.java' 'boolean join(ServerPlayer p) {' @'
 boolean join(ServerPlayer p) {
+        if(trust.gather.full()){
+            p.connection.disconnect(Component.literal("В резиденции уже собрался полный состав."));
+            return false;
+        }
         if(trust.playing()){
             try {return trust.join(p);}
             catch(Exception e){mod.fail(e);return false;}
