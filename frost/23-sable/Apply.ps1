@@ -59,7 +59,7 @@ try{
    $data['neoforge:conditions']=@(@{type='neoforge:false'})
   }else{
    if($data['type'] -ne 'travelersbackpack:add_item'){continue}
-   $data['conditions']=@(@{condition='minecraft:random_chance';chance=0.0})
+   $data['conditions']=@([ordered]@{chance=0.0;condition='minecraft:random_chance'})
   }
   [IO.File]::WriteAllText($to,($data|ConvertTo-Json -Depth 30 -Compress))
  }
