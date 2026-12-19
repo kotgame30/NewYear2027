@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project code"
+[[mods]]
+modId="frostlynx"
+version="0.9.7"
+displayName="FROST WAR | Синий дозор"
+description="Рысь-фонарщица и Синий дозор"
+[[dependencies.frostlynx]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.frostlynx]]
+modId="geckolib"
+type="required"
+versionRange="[4.9.6,5)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frostlynx]]
+modId="luckygroundwork"
+type="required"
+versionRange="[0.9.7]"
+ordering="AFTER"
+side="BOTH"

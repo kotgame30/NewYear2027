@@ -132,7 +132,13 @@ module.exports=async({names,profiles,guestInput,command,tp,inv,logout,lines,find
     console.log('FROST SIX EXIT PASS 1-2-3 priority, one return every 80 ticks');
     await command('frost trust start',/FROST TRUST REFUSED/);
     await all(seats,async(who,i)=>{
-        const items=await inv(who);
+        // AtlasMod.tick issues the first atlas every 20 player ticks after the guest is released.
+        let items=await inv(who);
+        const until=Date.now()+2500;
+        while(!items.includes('northern_atlas')&&Date.now()<until){
+            await sleep(180);
+            items=await inv(who);
+        }
         assert.equal(items.split('northern_atlas').length-1,1);
         for(const [j,id] of ['bread','torch','iron_ingot'].entries()){
             const count=i===j?[6,12,3][j]:0;

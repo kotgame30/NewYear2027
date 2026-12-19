@@ -2,6 +2,10 @@
 
 Сверено 17 декабря по [0.9.6 в main](https://github.com/kotgame30/NewYear2027/tree/f480bc55ad950ed51ba64058eb8972a1626b8c5549049f237c0277ec329f3bad). Minecraft Java 1.21.1, NeoForge 21.1.268, Java 21. [Активные уведомления](COORDINATION.md) · [Результаты аудита](AUDIT-2026-12-17.md).
 
+## Дополнение 0.9.7
+
+[Этап 26](../frost/26-blue-watch/README.md) добавляет ключ `-WithBlueWatch` после этапа 23. [Watch.java](../frost/26-blue-watch/src/fw/lynx/Watch.java) отвечает за размещение и выдачу, [Combat.java](../frost/26-blue-watch/src/fw/lynx/Combat.java) за тайминги и радиусы. [pack.py](../frost/26-blue-watch/pack.py) собирает пару из исходных выпусков и двух новых JAR. Стартовую проверку атласа в six.cjs выполняйте с учётом шага выдачи в 20 тиков.
+
 ## Как получается итоговая сборка
 
 1. [Build-Beaver.ps1](../frost/19-beaver-mine/Build-Beaver.ps1) формирует рабочую копию для `LuckyGroundwork.jar`. Для цепочки 0.9.6 нужны `-Edition 0.9.3-trust.1` и `-SableBackpackJar` с Traveler’s Backpack 10.1.41. Старое имя параметра выбирает этапы. Без последнего аргумента пропускается Соболь.

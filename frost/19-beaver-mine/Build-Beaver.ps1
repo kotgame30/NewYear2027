@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [string]$SableBackpackJar,
     [switch]$CheckRules,
+    [switch]$WithBlueWatch,
     [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1','0.9.3-trust.1')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
@@ -63,6 +64,16 @@ if ($Edition -eq '0.9.3-trust.1') {
     }
 }
 if($SableBackpackJar){if($Edition -ne '0.9.3-trust.1'){throw 'Sable requires the Trust base'}; & "$PSScriptRoot/../23-sable/Apply.ps1" -Tree $work -BackpackJar $SableBackpackJar}
+if ($WithBlueWatch) {
+    if (!$SableBackpackJar) { throw 'Blue Watch requires the Sable overlay' }
+    $api = [IO.File]::ReadAllText($routes)
+    $gate = 'static boolean questAvailable(ServerPlayer p)'
+    if (!$api.Contains('    '+$gate)) { throw 'Campaign availability check changed' }
+    [IO.File]::WriteAllText($routes,$api.Replace('    '+$gate,'    public '+$gate))
+    $metadata = [IO.File]::ReadAllText($toml)
+    if (!$metadata.Contains('version="0.9.6-opening.1"')) { throw 'Unexpected campaign base' }
+    [IO.File]::WriteAllText($toml,$metadata.Replace('version="0.9.6-opening.1"','version="0.9.7"'))
+}
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {
     $bin=(Resolve-Path "$JdkDirectory/bin").Path
