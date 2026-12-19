@@ -4,6 +4,8 @@
 
 # FROST WAR · NewYear2027
 
+**[Скачать лаунчер Windows x64](https://github.com/kotgame30/NewYear2027/releases/download/launcher-v1.0.0/FrostWarLauncher.exe)** · [Установка и проверка](launcher/README.md). При первом запуске введи ник и полученный от организатора адрес. Для серверов с обязательной авторизацией используй профиль с аккаунтом.
+
 **0.9.8 · Зимняя резиденция · кандидат** — [игрокам и ведущему](frost/28-lodge/PLAY.md) · [сборка](frost/28-lodge/README.md) · [проверки](frost/28-lodge/CHECKS.md). Кампания запускается как раньше. Для отдельной вечеринки добавьте `-Party`. Обновляйте Guest и Server Setup вместе.
 
 **[0.9.7 · Синий дозор](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.7)** · [Установка и бой](frost/26-blue-watch/README.md). Скачайте Guest и Server Setup одной версии. В комплекте личные достижения, сбор шести участников у колокола и Рысь-фонарщица. Организатор включает башню отдельно на чистой копии.

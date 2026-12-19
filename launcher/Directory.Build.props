@@ -1,0 +1,9 @@
+<Project>
+  <!-- The repository uses SHA-256 object names. The SDK's SourceLink expects SHA-1. -->
+  <PropertyGroup>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildThisFileDirectory)=/launcher/</PathMap>
+  </PropertyGroup>
+</Project>
