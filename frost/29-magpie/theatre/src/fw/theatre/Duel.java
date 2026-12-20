@@ -14,6 +14,10 @@ public final class Duel {
         boolean clear(double x, double z);
         /** Thin line of sight can reach a player's centre closer to a wall than a doll can stand. */
         default boolean visible(double x, double z) { return clear(x, z); }
+        default boolean guest(Target p){ return Math.abs(p.x())<=11.25 && Math.abs(p.z())<=9.25; }
+        default double pursuitX(Target target,double x){return clampX(x);}
+        default double pursuitZ(Target target,double z){return clampZ(z);}
+        default Cell bypass(double x,double z,double tx,double tz){return route(this,x,z,tx,tz);}
     }
 
     public static final int CUT_HOLD = 240;
@@ -63,8 +67,8 @@ public final class Duel {
         List<Target> valid = new ArrayList<>();
         Set<Integer> ids = new HashSet<>();
         for (Target p : players) {
-            // Inside surface of the walls is 11.5 / 9.5 from the floor origin.
-            if (p.id >= 0 && Math.abs(p.x) <= 11.25 && Math.abs(p.z) <= 9.25
+            // The dedicated theatre admits the seats too. Trials keep their exact footprint.
+            if (p.id >= 0 && board.guest(p)
                     && Double.isFinite(p.vx) && Double.isFinite(p.vz) && ids.add(p.id)) valid.add(p);
         }
         for (Doll d : dolls) {
@@ -72,7 +76,16 @@ public final class Duel {
             if (d.attacking() && !ids.contains(d.target)) d.start("idle");
         }
         List<Hit> hits = new ArrayList<>();
-        boss.step(valid, board, hits);
+        // Do not aim at an upper seat or through a balcony. The dolls can pursue
+        // over the stairs while the bird continues its patrol above the stage.
+        List<Target> apron=valid;
+        for(int i=0;i<valid.size();i++) {
+            Target p=valid.get(i);
+            if(Math.abs(p.x())>11.25||Math.abs(p.z())>9.25){
+                if(apron==valid)apron=new ArrayList<>(valid.subList(0,i));
+            }else if(apron!=valid)apron.add(p);
+        }
+        boss.step(apron, board, hits);
         // Joint nearest assignment with hysteresis. An ongoing swing owns its target until recovery.
         Target a = null, b = null;
         double best = Double.POSITIVE_INFINITY;
@@ -85,6 +98,41 @@ public final class Duel {
         dolls[1].step(b, valid, board, hits);
         if (boss.contact() || (dolls[0].attacking() && dolls[0].age == dolls[0].impactTick())
                 || (dolls[1].attacking() && dolls[1].age == dolls[1].impactTick())) lastContact = time;
+        return hits;
+    }
+
+    /** Solo rooms use the original doll score, with no bird, partner, cord or knot in the world. */
+    private Doll solo;
+    Doll enterSolo(int index,double x,double z) {
+        if (time!=-1 || solo!=null || index<0 || index>1 || !Double.isFinite(x) || !Double.isFinite(z))
+            throw new IllegalStateException("Invalid solo encounter");
+        solo=dolls[index];
+        solo.x=x;
+        solo.z=z;
+        return solo;
+    }
+    List<Hit> tickSolo(List<Target> players,Board board) {
+        if (solo==null) throw new IllegalStateException("Missing solo actor");
+        time++;
+        List<Target> valid=new ArrayList<>(players.size());
+        Target focus=null;
+        double best=Double.POSITIVE_INFINITY;
+        boolean retained=false;
+        for (Target p: players) {
+            if (p.id<0 || !Double.isFinite(p.x) || !Double.isFinite(p.z)
+                    || !Double.isFinite(p.vx) || !Double.isFinite(p.vz)) continue;
+            boolean found=false;
+            for (Target q:valid) if (p.id==q.id) {found=true; break;}
+            if (found)continue;
+            valid.add(p);
+            if (p.id==solo.target)retained=true;
+            double cost=solo.cost(p);
+            if (cost<best) {best=cost; focus=p;}
+        }
+        if (solo.attacking() && !retained) solo.start("idle");
+        var hits=new ArrayList<Hit>(1);
+        solo.step(focus,valid,board,hits);
+        if (solo.attacking() && solo.age==solo.impactTick())lastContact=time;
         return hits;
     }
 
@@ -177,8 +225,8 @@ public final class Duel {
                 fromZ = z;
                 double nx = -Math.sin(Math.toRadians(yaw)), nz = Math.cos(Math.toRadians(yaw));
                 double travel = jump ? Math.max(0, distance - 0.8) : 0;
-                endX = clampX(x + nx * travel);
-                endZ = clampZ(z + nz * travel);
+                endX = board.pursuitX(p,x + nx * travel);
+                endZ = board.pursuitZ(p,z + nz * travel);
                 double reach = Math.min(distance, travel + (jump ? 0.80 : 1.05));
                 zoneX = x + nx * reach;
                 zoneZ = z + nz * reach;
@@ -196,8 +244,8 @@ public final class Duel {
             if (!clip.equals("walk")) start("walk");
             // Warden aims ahead of a running player while closing. Never retarget a telegraph.
             double lead = jump ? 0 : Math.min(12, distance * 1.8);
-            move(board, clampX(p.x + Math.clamp(p.vx * lead, -2.6, 2.6)),
-                        clampZ(p.z + Math.clamp(p.vz * lead, -2.6, 2.6)));
+            move(board, board.pursuitX(p,p.x + Math.clamp(p.vx * lead, -2.6, 2.6)),
+                        board.pursuitZ(p,p.z + Math.clamp(p.vz * lead, -2.6, 2.6)));
         }
 
         private boolean takePosition(Target p, double distance, Board board) {
@@ -267,7 +315,7 @@ public final class Duel {
                     return;
                 }
                 if (attempt != 0 || time < detourUntil) return;
-                detour = route(board, x, z, tx, tz);
+                detour = board.bypass(x, z, tx, tz);
                 detourUntil = time + (detour == null ? 12 : 28);
             }
         }

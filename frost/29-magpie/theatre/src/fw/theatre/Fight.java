@@ -7,15 +7,17 @@ import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.*;
 import static fw.theatre.Theatre.*;
 
-final class Fight implements Duel.Board {
+final class Fight extends RakedStage {
  final Duel ai=new Duel();
  final Performer bird;
  final Performer[] doll=new Performer[2],knot=new Performer[2];
  final Vec3 beam=ORIGIN.add(0,5,-4);
- final ServerBossEvent bar=new ServerBossEvent(Component.literal("Сорока"),BossEvent.BossBarColor.PURPLE,BossEvent.BossBarOverlay.PROGRESS);
+ final BossPhases phases=new BossPhases();
+ final ServerBossEvent bar=new ServerBossEvent(Component.literal("Сорока · Фаза I"),BossEvent.BossBarColor.RED,BossEvent.BossBarOverlay.PROGRESS);
  final String[] last={"",""};
  final Vec3[] before=new Vec3[2];
  final double[] stride={0,0};
@@ -47,6 +49,8 @@ final class Fight implements Duel.Board {
  }
  Fight(){
   bird=create(Performer.BIRD.get(),beam);
+  bird.getAttribute(Attributes.MAX_HEALTH).setBaseValue(bird.getMaxHealth()*.5);
+  bird.setHealth(bird.getMaxHealth());
   for(int i=0;i<2;i++)doll[i]=create(i==0?Performer.JUMPER.get():Performer.WARDEN.get(),foot(ai.doll(i)));
   LOG.info("THEATRE BEGIN actors={}/{}/{}",bird.getId(),doll[0].getId(),doll[1].getId());
   LOG.info("ENCORE START hp={} three per descent, two per window",bird.getHealth());
@@ -72,9 +76,8 @@ final class Fight implements Duel.Board {
   if(ending())return;
   endingAge=0;
   Trophies.of(world).win(winner);
+  SnowPlay.complete("victory");
   bar.setProgress(0);
-  bar.setName(Component.literal("§6Занавес · Сорока побеждена"));
-  bar.setColor(BossEvent.BossBarColor.YELLOW);
   for(int i=0;i<2;i++){
    if(knot[i]!=null){knot[i].discard();knot[i]=null;}
    var a=doll[i];
@@ -101,24 +104,25 @@ final class Fight implements Duel.Board {
   if(frame<37)return false; // 0..36 inclusive, including a final held pose.
   world.sendParticles(ParticleTypes.ENCHANTED_HIT,v.x,v.y+.57,v.z,17,.4,.32,.4,.04);
   sound(v,SoundEvents.AMETHYST_BLOCK_CHIME,1.28f);
-  for(var p:audience)p.sendSystemMessage(Component.literal("§6Занавес! Сорока побеждена. §fДля повтора всем выйти в тамбур и вернуться."));
   LOG.info("THEATRE CURTAIN end frames=0..36 players={}",audience.size());
   return true;
  }
- boolean low(){return !ending()&&ai.boss().open()&&taken<2&&totalTaken<3&&ai.cycle()==cycle&&ai.window()==window;}
+ boolean low(){return !ending()&&!phases.transitioning()&&ai.boss().open()&&taken<2&&totalTaken<3&&ai.cycle()==cycle&&ai.window()==window;}
  int cycle,window,taken,totalTaken,punishes;
- String state="",caption="";
+ String state="";
+ void defeatedPhase(ServerPlayer who){
+  if(phases.phase()==1){
+   if(phases.drainFirst()){
+    bar.setProgress(0);
+    LOG.info("ENCORE PHASE I depleted tick={}",ai.time());
+   }
+  }else curtain(who);
+ }
  void punish(ServerPlayer who,float before,float after){
   taken++;totalTaken++;punishes++;
   LOG.info("ENCORE PUNISH tick={} cycle={} window={} used={}/{} actor={} hp={}->{}",ai.time(),cycle,window,taken,totalTaken,who.getId(),before,after);
  }
- Vec3 foot(Duel.Doll d){return ORIGIN.add(d.x(),0,d.z());}
- public boolean clear(double x,double z){return free(x,z,.58);}
- public boolean visible(double x,double z){return free(x,z,.10);}
- boolean free(double x,double z,double r){
-  double xx=x+ORIGIN.x,zz=z+ORIGIN.z,y=ORIGIN.y;
-  return world.noCollision(new AABB(xx-r,y+.002,zz-r,xx+r,y+2.81,zz+r));
- }
+ Vec3 foot(Duel.Doll d){return ORIGIN.add(d.x(),Apron.floor(d.x(),d.z(),.58),d.z());}
  int gesture(int i){
   var d=ai.doll(i);
   if(d.attacking())return (i==0?86:142)+(int)Math.round(Rig.attackTime(i,d.age(),d.impactTick()));
@@ -127,17 +131,6 @@ final class Fight implements Duel.Board {
   if(ai.time()<13)return ai.time();
   if(d.cut())return Math.min(219,204+d.age());
   return i==0?68:40;
- }
- String tell(Ringleader b){
-  if(b.warning())return switch(b.clip()){
-   case "dive" -> "Сверху! Уйди из круга";
-   case "thrust" -> "Выпад с задержкой · шаг вбок";
-   case "backhand" -> "Обратный взмах · отскок";
-   default -> "Ножницы · жди продолжения";
-  };
-  if(ai.doll(0).warning())return "Прыгун · вбок или режь узел";
-  if(ai.doll(1).warning())return "Сторож · из круга или режь узел";
-  return "";
  }
  void direct(){
   var b=ai.boss();
@@ -172,24 +165,11 @@ final class Fight implements Duel.Board {
    world.sendParticles(ParticleTypes.CRIT,zone.x,zone.y+.18,zone.z,25,.68,.26,.68,.12);
    if(TRACE)LOG.info("ENCORE CONTACT tick={} clip={} target={} frame={} radius={} at={}/{}/{}",ai.time(),state,b.targetId(),b.age(),b.radius(),b.x(),b.y(),b.z());
   }
-  boolean one=ai.doll(0).cut()||ai.doll(1).cut();
-  String warn=tell(b);
-  String title=(ai.phase2()?"§5II §f· ":"§dI §f· ")+(!warn.isEmpty()?"§c"+warn:low()?
-      (Math.min(2-taken,3-totalTaken)==2?"§eБей Сороку · 2 удара":"§eБей Сороку · 1 удар"):switch(state){
-      case "rise" -> "§7Сорока уходит на балки";
-      case "drop" -> b.zoneX()==0?"§6К центру · готовь меч":"§6На фланг · жди у золотой метки";
-      case "chase","slash","thrust","backhand","recover","stagger" -> "§6Ножницы · отойди";
-      default -> ai.exposed()?"§6К центру сцены":one?"§eОсталась одна нить":"§fСорока · режь золотые узлы";
-     });
-  if(!title.equals(caption)){
-   caption=title;bar.setName(Component.literal(title));
-   bar.setColor(low()?BossEvent.BossBarColor.YELLOW:!warn.isEmpty()?BossEvent.BossBarColor.RED:BossEvent.BossBarColor.PURPLE);
-  }
-  bar.setProgress(Math.clamp(bird.getHealth()/bird.getMaxHealth(),0f,1f));
+  bar.setProgress(phases.progress(bird.getHealth(),bird.getMaxHealth()));
  }
  void animate(int i){
   var d=ai.doll(i);var actor=doll[i];
-  Vec3 point=foot(d), zone=ORIGIN.add(d.zoneX(),0,d.zoneZ());
+  Vec3 point=foot(d), zone=ORIGIN.add(d.zoneX(),Apron.floor(d.zoneX(),d.zoneZ(),.025),d.zoneZ());
   int flags=(ai.time()>=10&&ai.time()<13?32:0)|(d.canCut()?1:0)|(d.warning()?2:0)|(d.attacking()&&d.age()>=d.impactTick()&&d.age()<d.impactTick()+3?4:0)|(d.cut()?8:0);
   if(ai.time()<13)flags|=StageCues.NOTICE;
   if(i==0&&jumpMiss&&d.attacking()&&d.age()>=d.impactTick())flags|=StageCues.MISSED;
@@ -239,12 +219,19 @@ final class Fight implements Duel.Board {
     bar.addPlayer(p);LOG.info("ENCORE ENTRY tick={} actor={} hp={} armor={} ironSword={}",ai.time()+1,p.getId(),p.getHealth(),p.getArmorValue(),p.getMainHandItem().is(net.minecraft.world.item.Items.IRON_SWORD));
    }
    var pos=p.position();var old=previous.put(p.getUUID(),pos);
+   // If someone climbs to an upper box, keep them in the audience and
+   // keep the fight alive. Never aim an attack at the deck below their feet.
+   if(Math.abs(pos.y-ORIGIN.y-Apron.floor(pos.x-ORIGIN.x,pos.z-ORIGIN.z,.30))>2.65)continue;
    targets.add(new Duel.Target(p.getId(),pos.x-ORIGIN.x,pos.z-ORIGIN.z,old==null?0:pos.x-old.x,old==null?0:pos.z-old.z));
   }
-  if(!ai.phase2()&&bird.getHealth()<=bird.getMaxHealth()*.5f){
-   ai.phase2(true);sound(bird.position(),SoundEvents.BELL_BLOCK,1.34f);
+  if(phases.transitioning()){
+   if(!phases.tick())return;
+   bird.setHealth(bird.getMaxHealth());
+   ai.phase2(true);
+   bar.setName(Component.literal("Сорока · Фаза II"));
+   bar.setProgress(1);
+   sound(bird.position(),SoundEvents.BELL_BLOCK,1.34f);
    LOG.info("ENCORE PHASE II tick={} hp={}",ai.time()+1,bird.getHealth());
-   for(var p:players)p.displayClientMessage(Component.literal("§dВторой акт · следи за паузами перед выпадом"),true);
   }
   if(ai.time()<0)entrance=players.getFirst().getId();
   var hits=ai.tick(targets,this);
@@ -264,6 +251,7 @@ final class Fight implements Duel.Board {
   }
   for(var h:hits)for(var player:players)if(h.targetId()==player.getId()){
    int i=h.doll();var attacker=i==2?bird:doll[i];
+   if(Math.abs(player.getY()-attacker.getY())>2.45||!attacker.hasLineOfSight(player))continue;
    float hp=player.getHealth();
    boolean applied=player.hurt(attacker.damageSources().mobAttack(attacker),h.damage());
    if(applied)hitCount[i]++;

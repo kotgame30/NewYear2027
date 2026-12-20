@@ -20,6 +20,10 @@ public final class TheatreClient {
  @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers e){
   for(var t:java.util.List.of(Performer.JUMPER,Performer.WARDEN,Performer.BIRD,Performer.KNOT))
    e.registerEntityRenderer(t.get(),PuppetRenderer::new);
+  e.registerEntityRenderer(Ragling.TYPE.get(),RaglingVisual::new);
+  e.registerEntityRenderer(Threader.TYPE.get(),ThreaderVisual::new);
+  e.registerEntityRenderer(StageMob.PROMPTER.get(),PrompterVisual::new);
+  e.registerEntityRenderer(StageMob.CURTAIN.get(),CurtainVisual::new);
  }
  // Weak keys, with no entity in the value. No state survives entity
  // replacement/rejoin. The main and cord passes sample one shared palette.
@@ -84,6 +88,7 @@ public final class TheatreClient {
  }
  static final class PuppetRenderer extends EntityRenderer<Performer>{
   private final BoneMesh mesh=new BoneMesh();
+  private final Plumage plumage=new Plumage();
   private long measured,skipped,submitted;
   private void observe(int part){
    for(float[] bone:Rig.RIGS[part].quads)submitted+=bone.length/9;
@@ -135,6 +140,7 @@ public final class TheatreClient {
      int overlay=OverlayTexture.pack(0,p.hurtTime>0);
      mesh.draw(ps.last(),v,m.rig,m.pose,shade,overlay,Math.max(light,LightTexture.pack(11,10)),
        net.minecraft.client.Minecraft.getInstance().levelRenderer.getFrustum(),pos,m.facingRotation);
+     if(part==2)plumage.draw(ps.last(),buffers.getBuffer(Plumage.TYPE),m.wings,Math.max(light,LightTexture.pack(11,10)),overlay);
      if(PROFILE)observe(part);
     }finally{ps.popPose();}
     if(part!=2&&(flags&8)!=0)return;

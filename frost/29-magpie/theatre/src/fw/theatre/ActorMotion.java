@@ -12,6 +12,8 @@ import org.joml.Quaternionf;
 final class ActorMotion {
  final Rig rig;
  final int part;
+ final FlightWings wings;
+ private double turnRate;
  final float[] pose,previous,aux;
  private final Matrix3f rotations=new Matrix3f();
  private final Quaternionf qa=new Quaternionf(),qb=new Quaternionf();
@@ -60,7 +62,7 @@ final class ActorMotion {
  }
 
  ActorMotion(int part){
-  this.part=part;
+  this.part=part; wings=part==2?new FlightWings():null;
   rig=Rig.RIGS[part];
   int length=rig.name.length*12;
   pose=new float[length];
@@ -118,6 +120,9 @@ final class ActorMotion {
    boolean committed=(state&2)!=0||(part==2&&action.equals("drop"));
    double lead=!changed&&committed&&remaining>=1&&remaining<=3?
      (4-remaining)/3.0:0;
+   // Curved airborne approaches brake at the endpoint already. Applying
+   // the straight sword predictor would overshoot a landing underneath a beam.
+   if(part==2 && (action.equals("drop")||action.equals("dive")))lead=0;
    if(lead>0&&!exact&&tick==rawAge+1){
     double dx=incoming.x-raw.x,dz=incoming.z-raw.z;
     to=incoming.add(dx*lead,0,dz*lead);
@@ -143,6 +148,7 @@ final class ActorMotion {
     if(left>=164&&left<167)toB+=(left-163)/3.;
     if(right==105||left==167){if(right==105)fromA=right;if(left==167)fromB=left;}
    }
+   if(part==2)turnRate=reset?0:turnRate*.56+.44*delta(facing-rawYaw);
    raw=incoming;rawYaw=facing;rawAge=tick;flags=state;clip=action;rawA=right;rawB=left;
    impact=hit;packetAt=now;
    advance(now);
@@ -178,6 +184,15 @@ final class ActorMotion {
     default -> 0;
    };
    if(stroke!=0)rotateShears(stroke);
+   wings.prepare(clip,age,impact,position.y-Math.floor(position.y),turnRate);
+   if(wings.span>0){
+    // Remove the authored vertical root jump from the vault: server position
+    // now describes the complete arc. Keep leg tuck and bank around the chest.
+    var body=Acting.bits(1,48);
+    if(clip.equals("rise")||clip.equals("dive"))
+     Acting.move(pose,body,0,-wings.span*Math.max(0,pose[rig.chest+7]-1.12),0);
+    Acting.turn(pose,body,2,6*wings.span,0,wings.bank);
+   }
   }
   // Overlay after sampling once, before crossfade, so body and cords share one time.
   // Never apply a recoil to an attack contact or to a gameplay anchor.
@@ -192,6 +207,7 @@ final class ActorMotion {
    if(t>=1)fadeFor=0;
    else blend(previous,pose,(float)(t*t*(3-2*t)),pose,fadeMask);
   }
+  if(wings!=null)wings.pose(pose,rig.chest);
   poseUpdates++;
  }
  private void rotateShears(float stroke){

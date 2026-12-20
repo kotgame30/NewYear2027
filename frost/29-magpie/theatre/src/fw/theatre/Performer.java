@@ -15,6 +15,8 @@ import org.joml.Vector3f;
 
 public final class Performer extends PathfinderMob {
  // Cached mixed pose, shared across every vertex & world attachment of this actor.
+ RoomFights.Slot elite;
+ boolean roomElite(){return elite!=null;}
  int torso=-1, rightPose=-1, leftPose=-1; float[] basis;
  float[] blend;
  static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(Registries.ENTITY_TYPE,"frosttheatre");
@@ -82,21 +84,36 @@ public final class Performer extends PathfinderMob {
   // Keep the final pose on the very same actor; never enter vanilla's death roll or drop path.
   if(!level().isClientSide&&Theatre.fight!=null&&Theatre.fight.bird==this){
    if(Theatre.fight.ending())return;
-   if(source.getDirectEntity() instanceof ServerPlayer player && Theatre.accepts(this,player)){
+   var player=Theatre.attacker(this,source);
+   if(player!=null){
     setHealth(1);
-    Theatre.fight.curtain(player);
+    Theatre.fight.defeatedPhase(player);
     return;
    }
   }
   super.die(source);
+  if(roomElite() && isDeadOrDying())elite.killed(this,source);
  }
  @Override public boolean hurt(DamageSource s,float amount){
-  if(level().isClientSide||!(s.getDirectEntity() instanceof ServerPlayer p)||!Theatre.accepts(this,p))return false;
+  if(level().isClientSide||amount<=0)return false;
+  if(roomElite()){
+   if(!(s.getEntity() instanceof ServerPlayer player) || !elite.room.contains(player)
+      || groundwork.Integrated.freezes(player.serverLevel()) || !player.hasLineOfSight(this))return false;
+   if(s.getDirectEntity()!=player && Theatre.projectileOwner(s)!=player)return false;
+   if(s.getDirectEntity()==player && !player.canInteractWithEntity(this,0))return false;
+   return super.hurt(s,amount);
+  }
+  if(Theatre.fight==null||Theatre.fight.bird!=this){
+   var shooter=Theatre.projectileOwner(s);
+   return shooter!=null && Theatre.cut(this,shooter);
+  }
+  var p=Theatre.attacker(this,s);
+  if(p==null)return false;
   float hp=getHealth();
   // The last fraction of a nominal six-point sword hit can differ by one float ULP.
   if(amount>0&&amount<hp&&hp-amount<=.00002f)amount=hp;
   boolean applied=super.hurt(s,amount);
-  if(applied&&getHealth()<hp)Theatre.fight.punish(p,hp,Theatre.fight.ending()?0:getHealth());
+  if(applied&&getHealth()<hp)Theatre.fight.punish(p,hp,Theatre.fight.ending()||Theatre.fight.phases.transitioning()?0:getHealth());
   return applied;
  }
 }

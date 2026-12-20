@@ -19,6 +19,7 @@ import static fw.theatre.TheatreClient.*;
 public final class FrontRow {
  private static final ActorMotion[] preview={new ActorMotion(0),new ActorMotion(1),new ActorMotion(2)};
  private static final BoneMesh mesh=new BoneMesh();
+ private static final Plumage plumage=new Plumage();
  private static boolean waiting,painted;
  private static long exitAt=-1000;
  private static Level level;
@@ -40,7 +41,7 @@ public final class FrontRow {
   Minecraft mc=Minecraft.getInstance();
   if(mc.level!=level||mc.player==null||!mc.player.isAlive())return;
   Vec3 o=Theatre.ORIGIN,eye=e.getCamera().getPosition(),p=mc.player.position();
-  if(Math.abs(p.x-o.x)>4.6||p.z<o.z+8.8||p.z>o.z+16.6||Math.abs(p.y-o.y)>4)return;
+  if(!Amphitheatre.preview(p.x-o.x,p.y-o.y,p.z-o.z))return;
   float partial=e.getPartialTick().getGameTimeDeltaPartialTick(false);
   double ticks=(level.getGameTime()%Prelude.LOOP)+partial;
   PoseStack ps=e.getPoseStack();
@@ -57,6 +58,12 @@ public final class FrontRow {
     mesh.draw(ps.last(),buffers.getBuffer(type),m.rig,m.pose,-1,OverlayTexture.NO_OVERLAY,
        LightTexture.pack(13,11),e.getFrustum(),m.position,m.facingRotation);
     buffers.endBatch(type);
+    if(m.part==2){
+     m.wings.prepare("idle",0,-1,0,0);
+     m.wings.pose(m.pose,m.rig.chest);
+     plumage.draw(ps.last(),buffers.getBuffer(Plumage.TYPE),m.wings,LightTexture.pack(13,11),OverlayTexture.NO_OVERLAY);
+     buffers.endBatch(Plumage.TYPE);
+    }
    }finally{ps.popPose();}
   }
   var ink=RenderType.debugQuads();

@@ -1,123 +1,122 @@
-"""Produce matching FROST WAR 0.9.9 packs from the verified release 0.9.8."""
+"""Repackage the pinned v0.9.9 guest and clean world with the v0.9.10 first-party modules."""
 import hashlib
+import io
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import tomllib
 from zipfile import ZipFile, ZipInfo
 
-VERSION = "0.9.9"
-PREFIX = f"FrostWar-{VERSION}-Magpie-"
-MODS = ("LastStitch.jar", "EntrActe.jar", "FrostTheatre.jar")
-IDS = ("stitch", "entracte", "frosttheatre")
-OLD = "FrostWar-0.9.8-Lodge-"
+VERSION = "0.9.10"
+OLD = "FrostWar-0.9.9-Magpie-"
+NEW = "FrostWar-0.9.10-Magpie-"
 PINS = {
-    "Guest.mrpack": "ECC002FCB1F440FA624F669EC648CB293480E8670A8D78624A8886B93682F0C8",
-    "Server-Setup.zip": "DD83EAA797F2015AFF5A3023AEBA7EAA41BB11D8363DD1225902D3F478FD8B97",
-    "manifest": "B9B4A4A56A694D25A37C2C6AF259D1F9DAF0D895B89B785FE5DBFD4A8A3D708F",
+    OLD+"Guest.mrpack": "BD7A3DFCA85560FF374B60ED3C41D1F8979AE313817C611DEDDE1222C7371FF1",
+    OLD+"Server-Setup.zip": "C7270A67F4A3093E2006A9168CA9B7FF6A0CC1E91E9066DD5ED01D00A25B8556",
+    "FrostWar-0.9.9-manifest.json": "8D0C9981EE2BC44FAAB47CD7C381FEE310FF8D7D1FE7C318B8A2CE5476060CAF",
 }
+MODS = {"LastStitch.jar":"stitch","EntrActe.jar":"entracte","FrostTheatre.jar":"frosttheatre"}
 
-def digest(p):
-    with p.open("rb") as f:
+def require(ok, text):
+    if not ok:
+        raise ValueError(text)
+
+def digest(path):
+    with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest().upper()
 
-def sha(b):
-    return hashlib.sha256(b).hexdigest().upper()
+def sha(data):
+    return hashlib.sha256(data).hexdigest().upper()
 
-def check(ok, message):
-    if not ok:
-        raise ValueError(message)
+def js(data):
+    return (json.dumps(data, ensure_ascii=False, indent=2)+"\n").encode()
 
-def js(v):
-    return (json.dumps(v, indent=2, ensure_ascii=False) + "\n").encode()
+def once(s, a, b):
+    require(s.count(a)==1, "Changed baseline script: "+a)
+    return s.replace(a,b)
 
-def once(s, old, new):
-    check(s.count(old) == 1, "Changed baseline script: " + old)
-    return s.replace(old, new)
-
-def launcher(data, entry):
-    s = data.decode("utf-8-sig").replace("\r\n", "\n")
-    s = once(s, "[switch]$Party,", r"""[switch]$Party,
-    [switch]$Magpie,""")
-    s = once(s, "$root=$PSScriptRoot", r"""$root=$PSScriptRoot
-if($Party -and $Magpie){throw 'Magpie Theatre is available only in the campaign.'}""")
-    if entry == "Start-DeepWinter.ps1":
-        s = once(s, "'LuckyGroundwork.jar','FrostNorthernAtlas.jar','FrostLynx.jar'",
-                 "'LuckyGroundwork.jar','FrostNorthernAtlas.jar','FrostLynx.jar','LastStitch.jar','EntrActe.jar','FrostTheatre.jar'")
-        s = once(s, "-Party:$Party -PrepareOnly:", "-Party:$Party -Magpie:$Magpie -PrepareOnly:")
-    else:
-        s = once(s, "    if(!(Test-Path server.properties)){", r"""    foreach($name in 'LastStitch.jar','EntrActe.jar','FrostTheatre.jar'){
-        $lines=@(Get-Content "$root/SHA256SUMS.txt" | Where-Object { $_ -match ("  "+[regex]::Escape($name)+"$") })
-        if($lines.Count -ne 1){throw "Missing checksum for $name"}
-        $pin=($lines[0] -split ' ')[0]
-        Assert-FrostDigest "$root/$name" $pin
-        if(!(Test-Path -LiteralPath "mods/$name")){Copy-Item -LiteralPath "$root/$name" -Destination mods}
-        Assert-FrostDigest "mods/$name" $pin
+def script(data, server):
+    s=data.decode("ascii").replace("\r\n","\n")
+    s=once(s,"$runtime=Join-Path $root 'runtime'",
+      "$runtime=Join-Path $root 'runtime'\nif($Magpie){$runtime=Join-Path $root 'runtime-theatre'}")
+    if server:
+        s=once(s,"    if(!(Select-String '^level-name=Frost1211$' server.properties -Quiet))",
+          """    if($Magpie){
+        foreach($key in 'online-mode','enforce-secure-profile'){
+            $matches=@(Get-Content -LiteralPath 'server.properties' | Where-Object {$_ -match ('^\\s*'+$key+'\\s*[=:]')})
+            if($matches.Count -ne 1 -or $matches[0] -cne "$key=true"){throw "Theatre requires $key=true"}
+        }
     }
-    if(!(Test-Path server.properties)){""")
-        s = once(s, "        & $java $modeArg -Xms512m", r"""        $magpieArg=if($Magpie){'-Dfrost.magpie=true'}else{'-Dfrost.magpie=false'}
-        & $java $modeArg $magpieArg -Xms512m""")
-    return s.replace("\n", "\r\n").encode("ascii")
+    if(!(Select-String '^level-name=Frost1211$' server.properties -Quiet))""")
+        s=once(s,"        & $java $modeArg $magpieArg -Xms512m",
+          """        $snowArg=if($Magpie){'-Dfrost.snowTheatre=true'}else{'-Dfrost.snowTheatre=false'}
+        & $java $modeArg $magpieArg $snowArg -Xms512m""")
+    return s.replace("\n","\r\n").encode("ascii")
 
-def archive(original, output, replacements, additions):
-    with ZipFile(original) as src, ZipFile(output, "x") as out:
-        names = src.namelist()
-        existing = set(names)
-        check(len(existing) == len(names) and not existing.intersection(additions), "Bad ZIP inventory")
-        check(not set(replacements).difference(existing), "Missing entries")
-        for name in sorted(existing | set(additions)):
-            entry = ZipInfo(name, (2000, 1, 1, 0, 0, 0))
-            entry.create_system = 0
-            if name in replacements:
-                out.writestr(entry, replacements[name])
-            elif name in additions:
-                out.writestr(entry, additions[name])
+def rewrite(source, output, changes):
+    with ZipFile(source) as a, ZipFile(output,"x") as b:
+        names=a.namelist()
+        require(len(set(names))==len(names) and changes.keys()<=set(names),"Unexpected ZIP entries")
+        for name in sorted(names):
+            p=PurePosixPath(name)
+            require(not p.is_absolute() and ".." not in p.parts and "\\" not in name,"Unsafe ZIP path")
+            z=ZipInfo(name,(2000,1,1,0,0,0))
+            z.create_system=0
+            if name in changes:
+                b.writestr(z,changes[name])
             else:
-                with src.open(name) as a, out.open(entry, "w") as b:
-                    shutil.copyfileobj(a, b, 1024 * 1024)
+                with a.open(name) as x,b.open(z,"w") as y:
+                    shutil.copyfileobj(x,y,1024*1024)
 
 def main(base, jars, output):
-    oldpath = base / "FrostWar-0.9.8-manifest.json"
-    check(digest(oldpath) == PINS["manifest"], "Wrong v0.9.8 manifest")
-    manifest = json.loads(oldpath.read_bytes())
-    for name in ("Guest.mrpack", "Server-Setup.zip"):
-        check(digest(base / (OLD + name)) == PINS[name], "Wrong baseline " + name)
-    mods = {name:(jars/name).read_bytes() for name in MODS}
-    for name, mod_id in zip(MODS, IDS):
-        with ZipFile(jars/name) as jar:
-            mod, = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode("utf-8-sig"))["mods"]
-            check(mod["modId"] == mod_id and mod["version"] == VERSION, "Wrong built mod metadata")
-    manifest.update(version=VERSION, base="v0.9.8", artifacts=[])
-    manifest["firstPartyMods"] += [dict(file=n, sha256=sha(b)) for n,b in mods.items()]
-    output.mkdir(parents=True, exist_ok=True)
-    check(not any(output.iterdir()), "Output must be empty")
-    guest = output / (PREFIX + "Guest.mrpack")
-    server = output / (PREFIX + "Server-Setup.zip")
+    for name,pin in PINS.items():
+        require(digest(base/name)==pin,"Wrong baseline: "+name)
+    manifest=json.loads((base/"FrostWar-0.9.9-manifest.json").read_bytes())
+    blobs={name:(jars/name).read_bytes() for name in MODS}
+    for name,mod_id in MODS.items():
+        with ZipFile(io.BytesIO(blobs[name])) as z:
+            mod,=tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8-sig"))["mods"]
+            require(mod["modId"]==mod_id and mod["version"]==VERSION and z.testzip() is None,"Wrong built mod")
+    manifest.update(version=VERSION,base="v0.9.9",artifacts=[])
+    for item in manifest["firstPartyMods"]:
+        if item["file"] in blobs:
+            item["sha256"]=sha(blobs[item["file"]])
+    output.mkdir(parents=True,exist_ok=True)
+    require(not any(output.iterdir()),"Output must be empty")
+    guest=output/(NEW+"Guest.mrpack")
+    server=output/(NEW+"Server-Setup.zip")
     with ZipFile(base/(OLD+"Guest.mrpack")) as z:
-        index = json.loads(z.read("modrinth.index.json"))
-    index.update(versionId=VERSION, name="FROST WAR: Magpie Theatre", summary="Magpie, puppets, and two victory prizes.")
-    archive(base/(OLD+"Guest.mrpack"), guest, {"modrinth.index.json":js(index)}, {"overrides/mods/"+n:b for n,b in mods.items()})
+        index=json.loads(z.read("modrinth.index.json"))
+    index.update(versionId=VERSION,name="FROST WAR: Snow Theatre",summary="Five floors, four mobs and the two-phase Magpie.")
+    rewrite(base/(OLD+"Guest.mrpack"),guest,{"modrinth.index.json":js(index),**{"overrides/mods/"+n:b for n,b in blobs.items()}})
     with ZipFile(base/(OLD+"Server-Setup.zip")) as z:
-        pins = "".join(f'{o["sha256"]}  {o["file"]}\n' for o in manifest["firstPartyMods"]).encode("ascii")
-        changes = {n:launcher(z.read(n),n) for n in ("server.ps1","Start-DeepWinter.ps1")}
-        old_readme = z.read("README.md").decode("utf-8-sig")
-        play = Path(__file__).with_name("PLAY.md").read_text(encoding="utf-8-sig")
-    changes.update({"SHA256SUMS.txt":pins, "README.md":(play+"\n\n"+old_readme).encode()})
-    archive(base/(OLD+"Server-Setup.zip"), server, changes, mods)
-    for p in (server, guest):
-        manifest["artifacts"].append(dict(file=p.name, bytes=p.stat().st_size, sha256=digest(p)))
-    outjson = output/f"FrostWar-{VERSION}-manifest.json"
+        original=z.read("README.md").decode("utf-8-sig")
+        # Strip the tag-specific 0.9.9 instructions, retaining the underlying setup documentation.
+        base_note=original.split("\n# ",2)[-1]
+        changes={name:script(z.read(name),name=="server.ps1") for name in ("server.ps1","Start-DeepWinter.ps1")}
+        require(sha(z.read("Frost1211.zip"))==manifest["world"]["archiveSha256"],"Base map hash changed")
+        with ZipFile(io.BytesIO(z.read("Frost1211.zip"))) as world:
+            bad={"playerdata","advancements","stats","session.lock","usercache.json","ops.json","frost_snow_play.dat"}
+            require(all(p.parts[0]=="Frost1211" and not bad.intersection(p.parts) and ".." not in p.parts
+                       for p in map(PurePosixPath,world.namelist())),"Base map contains progress or unsafe data")
+    changes.update(blobs)
+    changes["README.md"]=(Path(__file__).with_name("PLAY.md").read_text("utf-8")+"\n\n# "+base_note).encode()
+    changes["SHA256SUMS.txt"]="".join(f'{o["sha256"]}  {o["file"]}\n' for o in manifest["firstPartyMods"]).encode("ascii")
+    rewrite(base/(OLD+"Server-Setup.zip"),server,changes)
+    for p in (guest,server):
+        manifest["artifacts"].append(dict(file=p.name,bytes=p.stat().st_size,sha256=digest(p)))
+    outjson=output/f"FrostWar-{VERSION}-manifest.json"
     outjson.write_bytes(js(manifest))
     with ZipFile(guest) as g, ZipFile(server) as s:
-        for name in manifest["firstPartyMods"]:
-            check(sha(g.read("overrides/mods/"+name["file"])) == name["sha256"] ==
-                  sha(s.read(name["file"])), "Client and server JAR mismatch: "+name["file"])
-    sums = "".join(f"{digest(p)}  {p.name}\n" for p in (guest,server,outjson))
-    (output/"SHA256SUMS.txt").write_text(sums, encoding="ascii", newline="\n")
-    print(sums, end="")
+        for mod in manifest["firstPartyMods"]:
+            n=mod["file"]
+            require(sha(g.read("overrides/mods/"+n))==mod["sha256"]==sha(s.read(n)),"Client/server mod mismatch: "+n)
+        require(sha(s.read("Frost1211.zip"))==manifest["world"]["archiveSha256"],"Packaged map changed")
+    sums="".join(f"{digest(p)}  {p.name}\n" for p in (guest,server,outjson))
+    (output/"SHA256SUMS.txt").write_text(sums,encoding="ascii",newline="\n")
+    print(sums,end="")
 
-if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        raise SystemExit("python pack.py <release-0.9.8> <built-jars> <empty-output>")
+if __name__=="__main__":
+    require(len(sys.argv)==4,"python pack.py <release-0.9.9> <built-jars> <empty-output>")
     main(*map(Path,sys.argv[1:]))

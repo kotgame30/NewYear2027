@@ -8,7 +8,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.sounds.*;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.item.*;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod("frosttheatre")
 public final class Theatre {
  static final org.slf4j.Logger LOG=LogUtils.getLogger();
- static final BlockPos SITE=new BlockPos(1627,66,-1627);
+ static final BlockPos SITE=SnowPlay.at(103,-31,64);
  static final Vec3 ORIGIN=Vec3.atBottomCenterOf(SITE);
  static ServerLevel world;
  static Fight fight;
@@ -37,19 +38,26 @@ public final class Theatre {
  static final Set<UUID> members=new HashSet<>();
  static final Map<UUID,Vec3> previous=new HashMap<>();
  public Theatre(IEventBus mod){
+  SnowDecor.register(mod);
   Performer.register(mod);
+  Ragling.register(mod);
+  Threader.register(mod);
+  StageMob.register(mod);
+  AttackFx.register(mod);
   mod.addListener(StageCues::register);
   var bus=NeoForge.EVENT_BUS;
   bus.addListener(this::start);bus.addListener(this::end);bus.addListener(this::tick);
   bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e)->{
-   if(world!=null&&e.getEntity() instanceof ServerPlayer p)Trophies.of(world).grant(p);
+   if(world!=null&&e.getEntity() instanceof ServerPlayer p){
+    Trophies.of(world).grant(p);
+   }
   });
-  bus.addListener(this::sword);bus.addListener(this::commands);
+  bus.addListener(this::attack);bus.addListener(this::commands);
+  bus.addListener(SnowPlay::click);bus.addListener(SnowWild::check);
   bus.addListener(this::dig);bus.addListener(this::place);bus.addListener(this::blast);
  }
  private boolean protectedAt(BlockPos p){
-  int x=p.getX()-SITE.getX(), y=p.getY()-SITE.getY(), z=p.getZ()-SITE.getZ();
-  return Math.abs(x)<=13&&y>=-2&&y<=14&&z>=-11&&z<=17;
+  return SnowPlay.inside(p);
  }
  private void dig(BlockEvent.BreakEvent e){if(e.getLevel()==world&&protectedAt(e.getPos()))e.setCanceled(true);}
  private void place(BlockEvent.EntityPlaceEvent e){if(e.getLevel()==world&&protectedAt(e.getPos()))e.setCanceled(true);}
@@ -59,7 +67,7 @@ public final class Theatre {
    .executes(c->{
      var p=c.getSource().getPlayerOrException();
      if(!groundwork.Integrated.freezes(p.serverLevel()))Trophies.of(world).grant(p);
-     p.sendSystemMessage(Component.literal("The Magpie Theatre: 1627, 66, -1627. Entrance from the south."));
+     SnowPlay.guide(p);
      return 1;
    }));
  }
@@ -69,26 +77,43 @@ public final class Theatre {
   var w=s.overworld();
   if(!w.getSharedSpawnPos().closerThan(new BlockPos(1680,66,-1571),4.0))
    throw new IllegalStateException("The Magpie Theatre requires the FROST WAR campaign map");
-  if(w.getBlockState(SITE.below()).is(net.minecraft.world.level.block.Blocks.STRIPPED_BAMBOO_BLOCK))TheatreHall.verify(w,SITE);
-  else TheatreHall.build(w,SITE);
+  if(!Boolean.getBoolean("frost.snowTheatre") || !s.usesAuthentication() || !s.enforceSecureProfile())
+   throw new IllegalStateException("Snow Theatre requires its dedicated launch mode with online-mode=true and enforce-secure-profile=true");
   world=w;waitEmpty=false;
+  SnowPlay.open(w);SnowWild.prepare();
   LOG.info("THEATRE CAMPAIGN READY origin={}",SITE.toShortString());
  }
- private void end(ServerStoppedEvent e){reset("stop");StageCues.clear();world=null;waitEmpty=false;previous.clear();players.clear();}
+ private void end(ServerStoppedEvent e){reset("stop");SnowPlay.shutdown();StageCues.clear();world=null;waitEmpty=false;previous.clear();players.clear();}
  static void reset(String why){
   if(fight!=null){fight.clear();fight=null;LOG.info("THEATRE CLEAR {}",why);}
   members.clear();
  }
  static boolean inHall(ServerPlayer p){
+  return world!=null&&SnowPlay.allowed()&&p.level()==world&&p.isAlive()
+   &&!p.isSpectator()&&!p.isCreative()&&!groundwork.Integrated.freezes(world)&&inBossBounds(p);
+ }
+ static boolean inBossBounds(ServerPlayer p){
   Vec3 v=p.position();
-  return world!=null&&p.level()==world&&p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&!groundwork.Integrated.freezes(world)
-   &&Math.abs(v.x-ORIGIN.x)<=11.25&&Math.abs(v.z-ORIGIN.z)<=9.25&&v.y-ORIGIN.y>=-.2&&v.y-ORIGIN.y<3;
+  return Amphitheatre.inside(v.x-ORIGIN.x,v.y-ORIGIN.y,v.z-ORIGIN.z);
  }
  static boolean accepts(Performer actor,ServerPlayer p){
   return fight!=null&&actor==fight.bird&&inHall(p)&&fight.low()&&p.canInteractWithEntity(actor,0)&&p.hasLineOfSight(actor);
  }
- private void sword(AttackEntityEvent e){
+ static ServerPlayer projectileOwner(DamageSource source){
+  if(source.getEntity() instanceof ServerPlayer p &&
+    source.getDirectEntity() instanceof Projectile shot && shot.getOwner()==p)return p;
+  return null;
+ }
+ static ServerPlayer attacker(Performer actor,DamageSource source){
+  if(fight==null||fight.ending()||actor!=fight.bird)return null;
+  if(source.getDirectEntity() instanceof ServerPlayer p && accepts(actor,p))return p;
+  var p=projectileOwner(source);
+  return p!=null && inHall(p) && fight.low() &&
+    p.hasLineOfSight(actor) ? p : null;
+ }
+ private void attack(AttackEntityEvent e){
   if(!(e.getEntity() instanceof ServerPlayer p)||!(e.getTarget() instanceof Performer target)||fight==null)return;
+  if(target.roomElite())return;
   if(fight.ending()){e.setCanceled(true);return;}
   if(accepts(target,p))return;
   if(target==fight.bird&&inHall(p)&&p.canInteractWithEntity(target,0)){
@@ -97,33 +122,53 @@ public final class Theatre {
   }
   e.setCanceled(true);
   if(!inHall(p)||!p.canInteractWithEntity(target,0)||!p.hasLineOfSight(target))return;
-  if(!p.getMainHandItem().is(ItemTags.SWORDS)&&!net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString().equals("stitch:scissors")){p.displayClientMessage(Component.literal("§eВозьми меч или Последний стежок"),true);return;}
+  cut(target,p);
+ }
+ // Any player attack can cut an exposed knot. Range/line for melee are checked by attack().
+ // Projectile impact was resolved by vanilla; the shooter still has to be inside the arena.
+ static boolean cut(Performer target,ServerPlayer p){
+  if(fight==null||fight.ending()||!inHall(p)||!p.hasLineOfSight(target))return false;
   for(int i=0;i<2;i++){
    if(fight.doll[i]!=target&&fight.knot[i]!=target)continue;
-   if(!fight.ai.cut(i)){p.displayClientMessage(Component.literal("§7Жди золотого узла над куклой"),true);return;}
+   if(!fight.ai.cut(i))return false;
    fight.severed(i,p);
    Vec3 impact=Rig.knot(fight.doll[i]);
    if(fight.knot[i]!=null){fight.knot[i].discard();fight.knot[i]=null;}
    sound(impact,SoundEvents.CHAIN_BREAK,1.3f);
    world.sendParticles(ParticleTypes.ELECTRIC_SPARK,impact.x,impact.y,impact.z,14,.15,.2,.15,.05);
    LOG.info("THEATRE CUT doll={} actor={} tick={} via={} both={}",i,p.getId(),fight.ai.time()+1,target.part(),fight.ai.exposed());
-   return;
+   return true;
   }
+  return false;
  }
  static void sound(Vec3 p,SoundEvent s,float tone){
   world.playSound(null,p.x,p.y,p.z,s,SoundSource.HOSTILE,.82f,tone);
  }
+ private final Amphitheatre.Departure grace=new Amphitheatre.Departure();
  private final List<ServerPlayer> players=new ArrayList<>(4);
  private void tick(ServerTickEvent.Post e){
   if(world==null||groundwork.Integrated.freezes(world))return;
+  SnowPlay.tick(world);
   players.clear();
   if(world.getGameTime()%60==0){
    var book=Trophies.of(world);
    for(var p:world.players())if(book.waiting(p)&&p.getInventory().getFreeSlot()>=0)book.grant(p);
   }
+  if(SnowPlay.done("victory")&&(fight==null||!fight.ending())){
+   if(fight!=null)reset("victory-saved");
+   previous.clear();
+   StageCues.refresh(false);
+   return;
+  }
   for(var p:world.players())if(inHall(p))players.add(p);
+  boolean gone=grace.emptyForLongEnough(!players.isEmpty());
   if(players.isEmpty()){
-   reset("empty");waitEmpty=false;previous.clear();StageCues.refresh(true);return;
+   if(fight!=null&&fight.ending()){
+    if(fight.finalBow(players)){reset("victory");waitEmpty=true;}
+   }else if(gone){reset("empty");waitEmpty=false;}
+   else if(fight!=null)fight.bar.removeAllPlayers();
+   previous.clear();members.clear();
+   StageCues.refresh(fight==null&&!waitEmpty);return;
   }
   if(waitEmpty)return;
   if(fight!=null&&fight.ending()){

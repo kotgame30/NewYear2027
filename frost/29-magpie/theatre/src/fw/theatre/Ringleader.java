@@ -17,6 +17,7 @@ public final class Ringleader {
     private float yaw;
     private Cell detour;
     private int searchAt;
+    private double interrupted=1.;
 
     Ringleader(Duel duel) { this.duel = duel; }
     public double x() { return x; }
@@ -89,7 +90,7 @@ public final class Ringleader {
                 } else if (age >= 32) ascend();
             }
             case "rise" -> {
-                airPath(1 - age / (double) RISE);
+                airPath(interrupted * (1 - age / (double) RISE));
                 if (age == RISE) {
                     if (grounded) {
                         grounded = false;
@@ -163,33 +164,49 @@ public final class Ringleader {
         if (Math.abs(x) >= SIDE) direction = -direction;
         yaw = face(direction, .62);
         double hop = Math.clamp((Math.abs(x) - 2) / 3, 0, 1);
-        y = PERCH_Y + 2.88 * hop * (1 - hop);
+        y = PERCH_Y + .72 * Math.pow(Math.sin(Math.PI*hop),2);
     }
 
-    // t=0 at the perch, t=1 on the floor. First clear the beam lip, then descend.
-    // Even a target directly underneath the beam can be approached without clipping through it.
+    /** One analytic track in either direction. A fixed side slip opens a corridor around
+     * the lintel even if the marked point is immediately underneath the perch. The
+     * horizontal easing is flat only at a stop; velocity and height are continuous. */
+    static double smooth(double t) {t=Math.clamp(t,0,1); return t*t*(3-2*t);}
+    static double run(double t) {
+        final double s=.19;
+        t=Math.clamp(t,0,1);
+        return (t<s?t*t/(2*s):t>1-s?1-s-(1-t)*(1-t)/(2*s):t-s*.5)/(1-s);
+    }
+    static double wingX(double from,double end,double t){
+        boolean outside=Math.abs(end)>8.95 && from*end>0;
+        return from+(end-from)*run(outside?(t-.23)/.744:t/.974);
+    }
+    static double wingY(double t){
+        double flare=Math.sin(Math.PI*Math.min(1,t/.27));
+        return PERCH_Y*(1-smooth((t-.23)/.53))+.22*flare*flare;
+    }
+    static double wingZ(double end,double t){
+        double distance=Math.abs(end-PERCH_Z),side=Math.copySign(1.,end-PERCH_Z);
+        // Only return under the beam once the head is clear. Smooth endpoints eliminate
+        // the kick at takeoff and drift on the final contact sample.
+        double lip=3.12;
+        double drift=distance-lip;
+        double u=distance<3.12?(t-.68)/.29:(t-.08)/.90;
+        double offset=lip*smooth(t/.23)+drift*run(u);
+        return PERCH_Z+side*offset;
+    }
     private void airPath(double t) {
-        double sideZ = PERCH_Z + Math.copySign(1.42, endZ - PERCH_Z);
-        double clear = Math.min(1, t / .22);
-        double drop = Math.clamp((t - .22) / .64, 0, 1);
-        double travel = Math.clamp((t - .16) / .84, 0, 1);
-        if (Math.abs(endX) > 9.1) travel = Math.min(travel, Math.clamp((t-.39)/.61, 0, 1));
-        double passBelow = Math.abs(endZ - PERCH_Z) < 1.25
-                ? Math.clamp((t - .75) / .25, 0, 1) : travel;
-        x = perchX + (endX - perchX) * travel;
-        z = PERCH_Z + (sideZ - PERCH_Z) * clear + (endZ - sideZ) * passBelow;
-        y = PERCH_Y * (1 - drop);
-        if (t >= 1) { x = endX; y = 0; z = endZ; }
+        if(t>=1){x=endX;y=0;z=endZ;return;}
+        x=wingX(perchX,endX,t); y=wingY(t); z=wingZ(endZ,t);
     }
 
     private void abortDive() {
-        // Retrace the already cleared section, starting at its actual height.
-        int elapsed = Math.max(0, age - 7);
+        // Retrace precisely the already traversed curve, even between sample times.
+        interrupted=Math.clamp((age-7)/19.,0,1);
         enter("rise");
-        age = Math.clamp((int)Math.round(RISE * (1 - elapsed / 19.0)), 0, RISE - 1);
     }
 
     private void ascend() {
+        interrupted=1;
         endX = x; endZ = z;
         perchX = (cycle + dives) % 2 == 0 ? -6.9 : 6.9;
         if (grounded) {
