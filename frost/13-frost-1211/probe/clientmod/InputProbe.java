@@ -90,7 +90,13 @@ public final class InputProbe {
             .map(p->Map.of("x",p.getInt("x"),"z",p.getInt("z"),"kind",p.getInt("kind"),"label",p.getString("label")))
             .toList();
         Files.writeString(file,new Gson().toJson(Map.of("id",atlasField(screen,"id").toString(),
-            "terrain",Base64.getEncoder().encodeToString(view.getByteArray("terrain")),"pins",pins)));
+            "terrain",Base64.getEncoder().encodeToString(view.getByteArray("terrain")),"pins",pins,
+            "firstX",atlasField(screen,"firstX"),"firstZ",atlasField(screen,"firstZ"),"span",atlasField(screen,"span"))));
+    }
+
+    private static void atlasClick(Screen screen,double x,double y) {
+        if(!screen.mouseClicked(x,y,0))throw new IllegalStateException("Atlas missed click at "+x+", "+y);
+        screen.mouseReleased(x,y,0);
     }
 
     private static Map<String,Object> talismanItem(ItemStack stack) {
@@ -333,6 +339,24 @@ public final class InputProbe {
                     button.onPress();
                 }
                 case "atlas-close" -> client.screen.onClose();
+                case "atlas-check-count" -> {
+                    int count=Integer.bitCount((int)atlasField(client.screen,"mask"));
+                    if(count!=Integer.parseInt(args[1]))throw new IllegalStateException("Selected atlas notes: "+count);
+                }
+                case "atlas-button" -> {
+                    var button=(Button)atlasField(client.screen,args[1]);
+                    if(!button.active || !button.visible)throw new IllegalStateException("Inactive atlas button "+args[1]);
+                    atlasClick(client.screen,button.getX()+button.getWidth()/2.,button.getY()+button.getHeight()/2.);
+                }
+                case "atlas-cell" -> {
+                    int col=Integer.parseInt(args[1])-(int)atlasField(client.screen,"firstX");
+                    int row=Integer.parseInt(args[2])-(int)atlasField(client.screen,"firstZ");
+                    int span=(int)atlasField(client.screen,"span");
+                    if(col<0 || row<0 || col>=span || row>=span)throw new IllegalArgumentException("Cell outside view");
+                    double step=(int)atlasField(client.screen,"size")/(double)span;
+                    atlasClick(client.screen,(int)atlasField(client.screen,"x")+(col+.5)*step,
+                        (int)atlasField(client.screen,"y")+(row+.5)*step);
+                }
                 case "atlas-compact" -> client.screen.init(client,320,240);
                 case "atlas-normal" -> client.screen.init(client,client.getWindow().getGuiScaledWidth(),client.getWindow().getGuiScaledHeight());
                 case "atlas-spot" -> {
@@ -350,10 +374,10 @@ public final class InputProbe {
                     client.screen.mouseClicked(x,y,0);
                     client.screen.mouseReleased(x,y,0);
                 }
-                case "atlas-wide" -> {
+                case "atlas-wide","atlas-zoom" -> {
                     int x=(int)atlasField(client.screen,"x"),y=(int)atlasField(client.screen,"y");
                     int half=(int)atlasField(client.screen,"size")/2;
-                    client.screen.mouseScrolled(x+half,y+half,0,-1);
+                    client.screen.mouseScrolled(x+half,y+half,0,args[0].equals("atlas-wide")?-1:1);
                 }
                 case "atlas-photo","atlas-near" -> net.minecraft.client.Screenshot.grab(client.gameDirectory,
                     args[0].equals("atlas-photo")?"atlas.png":"atlas-near.png",

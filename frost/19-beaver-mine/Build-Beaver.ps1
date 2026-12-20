@@ -78,7 +78,7 @@ if ($WithBlueWatch) {
 if ($WithLodge) {
     if (!$WithBlueWatch) { throw 'Lodge requires the Blue Watch overlay' }
     & "$PSScriptRoot/../28-lodge/Apply.ps1" -Tree $work
-    [IO.File]::WriteAllText($toml,[IO.File]::ReadAllText($toml).Replace('version="0.9.7"','version="0.9.8"'))
+    [IO.File]::WriteAllText($toml,[IO.File]::ReadAllText($toml).Replace('version="0.9.7"','version="0.9.9-field.1"'))
 }
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {

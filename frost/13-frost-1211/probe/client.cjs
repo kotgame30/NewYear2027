@@ -74,8 +74,9 @@ async function main(){
     await fs.copyFile(path.join(__dirname,'../LuckyGroundwork.jar'),path.join(game,'mods','LuckyGroundwork.jar'));
     const language=process.env.FROST_PROBE_RU==='1'?'lang:ru_ru\n':'';
     const six=process.env.FROST_PROBE_SIX==='1';
+    const field=process.env.FROST_PROBE_FIELD==='1';
     const quality=six?"renderDistance:2\nsimulationDistance:4\nmaxFps:12\ngraphicsMode:0\nguiScale:2\nparticles:1\nbiomeBlendRadius:0\nmipmapLevels:0\nentityShadows:false\n":"renderDistance:6\nsimulationDistance:5\nmaxFps:30\nparticles:0\n";
-    await fs.writeFile(path.join(game,"options.txt"),language+quality+"pauseOnLostFocus:false\ntutorialStep:none\n");
+    await fs.writeFile(path.join(game,"options.txt"),language+quality+(field?"guiScale:2\n":"")+"pauseOnLostFocus:false\ntutorialStep:none\n");
     if(testMod)await fs.copyFile(testMod,path.join(game,'mods','lucky-client-probe.jar'));
     const natives=path.join(game,'natives');await fs.mkdir(natives,{recursive:true});
     const vars={
@@ -85,7 +86,7 @@ async function main(){
         auth_player_name:username,game_directory:game,assets_root:assets,
         assets_index_name:vanilla.assetIndex.id,auth_uuid:hashes(Buffer.from(username),'md5'),
         auth_access_token:'0',clientid:'0',auth_xuid:'0',user_type:'legacy',version_type:'release',
-        resolution_width:six?'800':'1024',resolution_height:six?'480':'576',quickPlayPath:path.join(game,'quick-play','local.json'),
+        resolution_width:six?'800':field?'1280':'1024',resolution_height:six?'480':field?'720':'576',quickPlayPath:path.join(game,'quick-play','local.json'),
         quickPlayMultiplayer:'127.0.0.1:'+port
     };
     const expand=list=>list.flatMap(a=>typeof a==='string'?[a]:permitted(a.rules)?[a.value].flat():[])

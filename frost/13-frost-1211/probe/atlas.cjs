@@ -11,7 +11,10 @@ module.exports=async function atlas({names,profiles,guestInput,command,tp,inv,lo
     const home='Приют',west='Рудник',east='Перевал',secret='Подвал';
     const x=1729,z=-1569;
     const travel=(who,dx)=>tp(who,[x+.5+dx,145,z+.5,0,-90].join(' '));
-    const known=(view,pin)=>Buffer.from(view.terrain,'base64')[pin.z*128+pin.x]!==0;
+    const known=(view,pin)=>{
+        const bytes=Buffer.from(view.terrain,'base64');
+        return bytes[pin.z*Math.sqrt(bytes.length)+pin.x]!==0;
+    };
     const labels=view=>view.pins.map(p=>p.label).sort();
 
     async function read(who,expected=()=>true){
@@ -22,7 +25,7 @@ module.exports=async function atlas({names,profiles,guestInput,command,tp,inv,lo
             view=JSON.parse(fs.readFileSync(path.join(profiles,who,'atlas-view.json'),'utf8'));
             if(view && expected(view)){
                 const terrain=Buffer.from(view.terrain,'base64');
-                assert.equal(terrain.length,128*128);
+                assert([128*128,394*394].includes(terrain.length));
                 assert(terrain.some(Boolean),'empty atlas');
                 return view;
             }
