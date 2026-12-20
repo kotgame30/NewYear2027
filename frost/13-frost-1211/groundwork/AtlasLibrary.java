@@ -5,6 +5,9 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.Deflater;
+import java.util.zip.Inflater;
+import java.util.zip.DataFormatException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -24,7 +27,11 @@ import net.minecraft.world.level.storage.LevelResource;
 final class AtlasLibrary extends SavedData {
     private static final String FILE = "luckygroundwork_atlases";
     private static final Factory<AtlasLibrary> FACTORY = new Factory<>(AtlasLibrary::new, AtlasLibrary::load);
-    private static final int SIZE = 128, STEP = 14, RADIUS = 48, CX = 1680, CZ = -1576;
+    // Keep the old 14-block lattice. Adding 133 rows on every side preserves every old cell exactly.
+    static final int SIZE = 394, STEP = 14;
+    private static final int RADIUS = 48, CX = 1680, CZ = -1576, LEGACY = 128;
+    private static final int OFFSET = (SIZE - LEGACY) / 2;
+    static final int CELLS = SIZE * SIZE;
     private static final int MAX_PAGES = 512, MAX_PINS = 32;
     private final Map<UUID,Page> pages = new HashMap<>();
     private boolean readOnly;
@@ -44,19 +51,87 @@ final class AtlasLibrary extends SavedData {
         return library;
     }
 
-    private record Page(byte[] terrain, ListTag pins) {
-        Page snapshot() { return new Page(terrain.clone(), pins.copy()); }
+    /** Rectangular print area in world-aligned cells. The mask refers to the current ordered pin list. */
+    record Clip(int x,int z,int span,int mask) {
+        boolean valid() {
+            return span>=1 && span<=SIZE && x>=0 && z>=0 && x<=SIZE-span && z<=SIZE-span;
+        }
+        boolean contains(int px,int pz) {
+            return px>=x && px<x+span && pz>=z && pz<z+span;
+        }
+        boolean includes(int index,CompoundTag pin) {
+            return (mask & (1<<index))!=0 && contains(pin.getInt("x"),pin.getInt("z"));
+        }
+    }
 
-        CompoundTag export() {
-            var data = new CompoundTag();
-            data.putByteArray("terrain", terrain.clone());
-            data.put("pins", pins.copy());
+    private static final class Page {
+        final byte[] terrain;
+        final ListTag pins;
+        long revision;
+        // A bookmark for the buyer. It never contains the original ID, the seller or the pin mask.
+        Clip bookmark;
+        Page(byte[] terrain,ListTag pins){this.terrain=terrain;this.pins=pins;}
+
+        Page snapshot(Clip clip) {
+            byte[] copy=new byte[CELLS];
+            for(int z=clip.z;z<clip.z+clip.span;z++){
+                int start=z*SIZE+clip.x;
+                System.arraycopy(terrain,start,copy,start,clip.span);
+            }
+            ListTag selected=new ListTag();
+            for(int i=0;i<pins.size();i++){
+                var pin=pins.getCompound(i);
+                if(clip.includes(i,pin))selected.add(pin.copy());
+            }
+            var page=new Page(copy,selected);
+            if(clip.span<SIZE)page.bookmark=new Clip(clip.x,clip.z,clip.span,0);
+            return page;
+        }
+
+        CompoundTag annotations(){
+            var data=new CompoundTag();
+            data.put("pins",pins.copy());
+            data.putLong("revision",revision);
+            if(bookmark!=null)data.putIntArray("area",new int[]{bookmark.x,bookmark.z,bookmark.span});
             return data;
         }
     }
 
+    // One bounded stream per page. Almost blank books should not cost 155 KB each on disk or on login.
+    static byte[] encode(byte[] cells) {
+        Deflater codec=new Deflater(Deflater.BEST_SPEED);
+        try{
+            codec.setInput(cells);
+            codec.finish();
+            byte[] out=new byte[CELLS+1024];
+            int len=codec.deflate(out);
+            if(!codec.finished())throw new IllegalStateException("Oversized atlas");
+            return java.util.Arrays.copyOf(out,len);
+        }finally{codec.end();}
+    }
+
+    static byte[] decode(byte[] packed){
+        var codec=new Inflater();
+        try{
+            if(packed.length==0 || packed.length>CELLS+1024)throw new IllegalStateException("Invalid atlas length");
+            codec.setInput(packed);
+            byte[] out=new byte[CELLS];
+            if(codec.inflate(out)!=CELLS || !codec.finished() || codec.getRemaining()!=0)
+                throw new IllegalStateException("Incomplete atlas");
+            for(byte b:out)if(b<0||b>8)throw new IllegalStateException("Unknown terrain");
+            return out;
+        }catch(DataFormatException bad){
+            throw new IllegalStateException("Corrupt atlas",bad);
+        }finally{codec.end();}
+    }
+
     static int cellX(int blockX) { return SIZE / 2 + Math.floorDiv(blockX - CX, STEP); }
     static int cellZ(int blockZ) { return SIZE / 2 + Math.floorDiv(blockZ - CZ, STEP); }
+
+    boolean current(UUID id,long revision) {
+        var page=pages.get(id);
+        return page!=null && page.revision==revision;
+    }
 
     boolean exists(UUID id) { return pages.containsKey(id); }
 
@@ -74,7 +149,13 @@ final class AtlasLibrary extends SavedData {
 
     UUID duplicate(UUID id) {
         var original = pages.get(id);
-        return original == null ? null : insert(original.snapshot());
+        return original==null ? null : insert(original.snapshot(new Clip(0,0,SIZE,-1)));
+    }
+
+    UUID duplicate(UUID id, Clip clip, long revision) {
+        var original=pages.get(id);
+        if(original==null || !clip.valid() || original.revision!=revision)return null;
+        return insert(original.snapshot(clip));
     }
 
     private UUID insert(Page page) {
@@ -88,7 +169,18 @@ final class AtlasLibrary extends SavedData {
 
     CompoundTag view(UUID id) {
         var page = pages.get(id);
-        return page == null ? null : page.export();
+        if(page==null)return null;
+        var data=page.annotations();
+        data.putByteArray("terrain",page.terrain.clone());
+        return data;
+    }
+
+    CompoundTag packet(UUID id,boolean includeMap){
+        var page=pages.get(id);
+        if(page==null)return null;
+        var data=page.annotations();
+        if(includeMap)data.putByteArray("chart",encode(page.terrain));
+        return data;
     }
 
     boolean reveal(UUID id, ServerLevel level, BlockPos viewer) {
@@ -99,25 +191,38 @@ final class AtlasLibrary extends SavedData {
         int x1 = Math.min(SIZE - 1, cellX(viewer.getX() + RADIUS));
         int z0 = Math.max(0, cellZ(viewer.getZ() - RADIUS));
         int z1 = Math.min(SIZE - 1, cellZ(viewer.getZ() + RADIUS));
+        // Partial cells along the actual border must sample inside the playable world.
+        var border=level.getWorldBorder();
+        int west=(int)Math.ceil(border.getMinX()),east=(int)Math.ceil(border.getMaxX())-1;
+        int north=(int)Math.ceil(border.getMinZ()),south=(int)Math.ceil(border.getMaxZ())-1;
+        if(west>east || north>south)return false;
         boolean changed = false;
         for (int z = z0; z <= z1; z++) {
-            int bz = CZ + (z - SIZE / 2) * STEP + STEP / 2;
+            int bz = sample(CZ,z,north,south);
+            if(bz==Integer.MIN_VALUE)continue;
             for (int x = x0; x <= x1; x++) {
                 int index = z * SIZE + x;
-                if (page.terrain[index] != 0) continue;
-                int bx = CX + (x - SIZE / 2) * STEP + STEP / 2;
+                int bx = sample(CX,x,west,east);
+                if(bx==Integer.MIN_VALUE)continue;
                 int dx = bx - viewer.getX(), dz = bz - viewer.getZ();
                 if (dx * dx + dz * dz > RADIUS * RADIUS || !level.getWorldBorder().isWithinBounds(bx, bz)) continue;
                 var chunk = level.getChunkSource().getChunkNow(bx >> 4, bz >> 4);
                 if (chunk == null) continue;
                 // Fixed biome slice avoids reading buildings or revealing a new tower by its height.
                 var biome = chunk.getNoiseBiome(QuartPos.fromBlock(bx), QuartPos.fromBlock(80), QuartPos.fromBlock(bz));
-                page.terrain[index] = symbol(biome);
+                byte value=symbol(biome);
+                if(page.terrain[index]==value)continue;
+                page.terrain[index] = value;
                 changed = true;
             }
         }
-        if (changed) setDirty();
+        if (changed) { page.revision++; setDirty(); }
         return changed;
+    }
+
+    static int sample(int origin,int cell,int min,int max) {
+        int start=origin+(cell-SIZE/2)*STEP;
+        return start>max || start+STEP<=min ? Integer.MIN_VALUE : Math.clamp(start+STEP/2,min,max);
     }
 
     private static byte symbol(Holder<Biome> biome) {
@@ -166,6 +271,7 @@ final class AtlasLibrary extends SavedData {
                 page.pins.add(pin);
             }
         }
+        page.revision++;
         setDirty();
         return true;
     }
@@ -173,11 +279,12 @@ final class AtlasLibrary extends SavedData {
     @Override public CompoundTag save(CompoundTag root, HolderLookup.Provider provider) {
         var books = new ListTag();
         pages.forEach((id, page) -> {
-            var entry = page.export();
+            var entry = page.annotations();
+            entry.putByteArray("chart",encode(page.terrain));
             entry.putUUID("id", id);
             books.add(entry);
         });
-        root.putInt("format", 1);
+        root.putInt("format", 2);
         root.put("books", books);
         return root;
     }
@@ -185,26 +292,50 @@ final class AtlasLibrary extends SavedData {
     private static AtlasLibrary load(CompoundTag root, HolderLookup.Provider provider) {
         var library = new AtlasLibrary();
         var books = root.getList("books", Tag.TAG_COMPOUND);
-        if (root.getInt("format") != 1 || books.size() > MAX_PAGES || root.get("books") != books)
+        int format=root.getInt("format");
+        if ((format!=1 && format!=2) || books.size() > MAX_PAGES || root.get("books") != books)
             throw new IllegalStateException("Unsupported atlas library");
         for (int i = 0; i < books.size(); i++) {
             var entry = books.getCompound(i);
             UUID id = entry.getUUID("id");
-            var terrain = entry.getByteArray("terrain");
+            byte[] terrain;
+            if(format==1){
+                var old=entry.getByteArray("terrain");
+                if(old.length!=LEGACY*LEGACY)throw new IllegalStateException("Invalid old atlas");
+                terrain=new byte[CELLS];
+                for(int z=0;z<LEGACY;z++)
+                    System.arraycopy(old,z*LEGACY,terrain,(z+OFFSET)*SIZE+OFFSET,LEGACY);
+            }else terrain=decode(entry.getByteArray("chart"));
             var pins = entry.getList("pins", Tag.TAG_COMPOUND);
             if (terrain.length != SIZE * SIZE || library.exists(id) || pins.size() > MAX_PINS || entry.get("pins") != pins)
                 throw new IllegalStateException("Invalid atlas page");
             for (byte value : terrain)
                 if (value < 0 || value > 8) throw new IllegalStateException("Invalid atlas symbol");
+            pins=pins.copy();
             var occupied = new HashSet<Integer>();
             for (int j = 0; j < pins.size(); j++) {
                 var pin = pins.getCompound(j);
                 int x = pin.getInt("x"), z = pin.getInt("z"), kind = pin.getInt("kind");
+                if(!pin.contains("x",Tag.TAG_INT)||!pin.contains("z",Tag.TAG_INT)||!pin.contains("kind",Tag.TAG_INT)
+                    ||!pin.contains("label",Tag.TAG_STRING))throw new IllegalStateException("Missing pin data");
+                if(format==1){
+                    if(x<0 || z<0 || x>=LEGACY || z>=LEGACY)throw new IllegalStateException("Invalid old pin");
+                    x+=OFFSET; z+=OFFSET; pin.putInt("x",x); pin.putInt("z",z);
+                }
                 if (kind == 0 || !valid(x, z, kind, pin.getString("label")) || !occupied.add(z * SIZE + x))
                     throw new IllegalStateException("Invalid atlas pin");
             }
-            library.pages.put(id, new Page(terrain, pins));
+            var page=new Page(terrain,pins);
+            if(format==2 && entry.contains("area")){
+                int[] a=entry.getIntArray("area");
+                if(a.length!=3)throw new IllegalStateException("Invalid atlas bookmark");
+                page.bookmark=new Clip(a[0],a[1],a[2],0);
+                if(!page.bookmark.valid())throw new IllegalStateException("Invalid atlas area");
+            }
+            page.revision=entry.getLong("revision");
+            library.pages.put(id,page);
         }
+        if(format==1)library.setDirty();
         return library;
     }
 }

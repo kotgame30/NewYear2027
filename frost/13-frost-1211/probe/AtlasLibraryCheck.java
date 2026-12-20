@@ -1,9 +1,26 @@
 package groundwork;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.Random;
+import java.util.function.Consumer;
+import java.lang.reflect.InvocationTargetException;
 import java.io.*;
 import net.minecraft.nbt.*;
 import net.minecraft.core.HolderLookup;
+import groundwork.AtlasLibrary.Clip;
+
 public class AtlasLibraryCheck {
+    private static final int SIZE=394, CELLS=SIZE*SIZE;
+    private static int corruptions;
+
+    private static CompoundTag first(CompoundTag root) {
+        return root.getList("books",Tag.TAG_COMPOUND).getCompound(0);
+    }
+
+    private static ListTag pins(CompoundTag entry) {
+        return entry.getList("pins",Tag.TAG_COMPOUND);
+    }
+
     private static AtlasLibrary read(CompoundTag root) throws Exception {
         var loader=AtlasLibrary.class.getDeclaredMethod("load",CompoundTag.class,HolderLookup.Provider.class);
         loader.setAccessible(true);
@@ -12,22 +29,231 @@ public class AtlasLibraryCheck {
         var loaded=NbtIo.readCompressed(new ByteArrayInputStream(bytes.toByteArray()),NbtAccounter.unlimitedHeap());
         return (AtlasLibrary)loader.invoke(null,loaded,null);
     }
-    public static void main(String[] args) throws Exception {
-        if (!AtlasLibraryCheck.class.desiredAssertionStatus()) throw new AssertionError("Run with -ea");
-        assert AtlasLibrary.cellX(1680)==64 && AtlasLibrary.cellX(1679)==63;
-        assert AtlasLibrary.cellZ(-1576)==64 && AtlasLibrary.cellZ(-1577)==63;
+    private static void reject(CompoundTag root,Consumer<CompoundTag> breakData) throws Exception {
+        var damaged=root.copy();
+        breakData.accept(damaged);
+        try {
+            read(damaged);
+            throw new AssertionError("Corruption accepted: "+breakData);
+        } catch (InvocationTargetException failure) {
+            if (!(failure.getCause() instanceof IllegalStateException)) throw failure;
+            corruptions++;
+        }
+    }
+
+    private static void geography() {
+        assert AtlasLibrary.SIZE==SIZE && AtlasLibrary.STEP==14 && AtlasLibrary.CELLS==CELLS;
+        assert AtlasLibrary.cellX(1680)==197 && AtlasLibrary.cellX(1679)==196;
+        assert AtlasLibrary.cellZ(-1576)==197 && AtlasLibrary.cellZ(-1577)==196;
+        for(int i=0;i<5500;i++) {
+            int expected=(i+8)/14;
+            assert AtlasLibrary.cellX(-1070+i)==expected;
+            assert AtlasLibrary.cellZ(-4326+i)==expected;
+        }
+        for(int x:new int[]{-1070,4429}) for(int z:new int[]{-4326,1173}) {
+            int cx=AtlasLibrary.cellX(x), cz=AtlasLibrary.cellZ(z);
+            assert cx==(x<0?0:393) && cz==(z<0?0:393);
+            assert Math.abs(AtlasLibrary.sample(1680,cx,-1070,4429)-x)<=5;
+            assert Math.abs(AtlasLibrary.sample(-1576,cz,-4326,1173)-z)<=5;
+        }
+        for(int origin:new int[]{1680,-1576}) {
+            int low=origin-2750, high=origin+2749;
+            assert AtlasLibrary.sample(origin,0,low,high)==low;
+            assert AtlasLibrary.sample(origin,393,low,high)==high;
+            assert AtlasLibrary.sample(origin,197,low,high)==origin+7;
+            assert AtlasLibrary.sample(origin,197,origin+13,high)==origin+13;
+            assert AtlasLibrary.sample(origin,197,low,origin)==origin;
+            assert AtlasLibrary.sample(origin,197,origin+14,high)==Integer.MIN_VALUE;
+            assert AtlasLibrary.sample(origin,197,low,origin-1)==Integer.MIN_VALUE;
+        }
+    }
+
+    private static void migration() throws Exception {
+        var id=UUID.randomUUID();
+        var legacy=new CompoundTag();
+        var books=new ListTag();
+        var book=new CompoundTag();
+        var marks=new ListTag();
+        byte[] old=new byte[128*128];
+        for(int i=0;i<old.length;i++) old[i]=(byte)(1+i%7);
+        old[old.length-1]=8;
+        for(int x:new int[]{0,127}) for(int z:new int[]{0,127}) {
+            var mark=new CompoundTag();
+            mark.putInt("x",x);
+            mark.putInt("z",z);
+            mark.putInt("kind",3);
+            mark.putString("label","Стоянка");
+            marks.add(mark);
+        }
+        book.putUUID("id",id);
+        book.put("pins",marks);
+        book.putByteArray("terrain",old);
+        books.add(book);
+        legacy.put("books",books);
+        legacy.putInt("format",1);
+        var migrated=read(legacy);
+        assert migrated.isDirty() && migrated.exists(id);
+        var view=migrated.view(id);
+        byte[] cells=view.getByteArray("terrain");
+        assert cells.length==CELLS && pins(view).size()==4;
+        for(int z=0;z<SIZE;z++) for(int x=0;x<SIZE;x++) {
+            int u=x-133,v=z-133;
+            int expected=u>=0 && v>=0 && u<128 && v<128 ? old[v*128+u] : 0;
+            assert cells[z*SIZE+x]==expected;
+        }
+        for(int i=0;i<4;i++) {
+            var pin=marks.getCompound(i).copy();
+            pin.putInt("x",pin.getInt("x")+133);
+            pin.putInt("z",pin.getInt("z")+133);
+            assert pin.equals(pins(view).getCompound(i));
+        }
+        var current=migrated.save(new CompoundTag(),null);
+        var entry=first(current);
+        assert current.getInt("format")==2 && entry.getUUID("id").equals(id);
+        assert !entry.contains("terrain") && entry.contains("chart",Tag.TAG_BYTE_ARRAY);
+        var reloaded=read(current);
+        assert !reloaded.isDirty() && reloaded.view(id).equals(view);
+        reject(legacy,r->first(r).putByteArray("terrain",new byte[128*128-1]));
+        reject(legacy,r->first(r).getByteArray("terrain")[0]=9);
+        reject(legacy,r->pins(first(r)).getCompound(0).putInt("z",128));
+        reject(current,r->r.putInt("format",3));
+        reject(current,r->r.remove("books"));
+        reject(current,r->r.getList("books",Tag.TAG_COMPOUND).add(first(r).copy()));
+        reject(current,r->first(r).remove("pins"));
+        reject(current,r->pins(first(r)).add(pins(first(r)).getCompound(0).copy()));
+        reject(current,r->pins(first(r)).getCompound(0).remove("x"));
+        reject(current,r->pins(first(r)).getCompound(0).putInt("kind",0));
+        reject(current,r->pins(first(r)).getCompound(0).putString("label","\u202E"));
+        reject(current,r->first(r).putIntArray("area",new int[]{1,1,SIZE}));
+        reject(current,r->first(r).putIntArray("area",new int[]{1,2}));
+        reject(current,r->first(r).remove("chart"));
+        byte[] compressed=entry.getByteArray("chart");
+        reject(current,r->first(r).putByteArray("chart",Arrays.copyOf(compressed,compressed.length-1)));
+        reject(current,r->first(r).putByteArray("chart",Arrays.copyOf(compressed,compressed.length+1)));
+        reject(current,r->first(r).getByteArray("chart")[0]^=1);
+        reject(current,r->first(r).putByteArray("chart",new byte[CELLS+1025]));
+        reject(current,r->first(r).putByteArray("chart",AtlasLibrary.encode(new byte[CELLS-1])));
+        reject(current,r->first(r).putByteArray("chart",AtlasLibrary.encode(new byte[CELLS+1])));
+        byte[] bad=cells.clone();
+        bad[CELLS-1]=-1;
+        reject(current,r->first(r).putByteArray("chart",AtlasLibrary.encode(bad)));
+    }
+
+    private static int rawSize(CompoundTag packet) throws IOException {
+        var bytes=new ByteArrayOutputStream();
+        NbtIo.write(packet,new DataOutputStream(bytes));
+        return bytes.size();
+    }
+
+    // Diagnostic only. Neither CI speed nor the player's CPU is a gameplay condition.
+    private static void timeCodec(String name,byte[] cells) {
+        long[] pack=new long[80],unpack=new long[80];
+        for(int i=-20;i<pack.length;i++) {
+            long start=System.nanoTime();
+            var bytes=AtlasLibrary.encode(cells);
+            long middle=System.nanoTime();
+            var decoded=AtlasLibrary.decode(bytes);
+            long end=System.nanoTime();
+            assert Arrays.equals(cells,decoded);
+            if(i<0)continue;
+            pack[i]=middle-start;
+            unpack[i]=end-middle;
+        }
+        Arrays.sort(pack);
+        Arrays.sort(unpack);
+        System.out.printf("Atlas %s median pack/unpack %d/%d us (80 rounds after warmup)%n",
+            name,pack[40]/1000,unpack[40]/1000);
+    }
+
+    private static void printing() throws Exception {
+        var a=new AtlasLibrary();
+        var id=a.create();
+        int blank=rawSize(a.packet(id,true));
+        assert blank<2048;
+        var root=a.save(new CompoundTag(),null);
+        byte[] noise=new byte[CELLS];
+        var random=new Random(5500);
+        for(int i=0;i<CELLS;i++) noise[i]=(byte)random.nextInt(9);
+        timeCodec("empty",new byte[CELLS]);
+        timeCodec("noise",noise);
+        first(root).putByteArray("chart",AtlasLibrary.encode(noise));
+        a=read(root);
+        var clip=new Clip(300,360,34,0x80000005);
+        assert clip.valid() && clip.contains(300,360) && clip.contains(333,393);
+        assert !clip.contains(299,360) && !clip.contains(334,393);
+        assert a.edit(id,300,360,1,"Я".repeat(22));
+        assert a.edit(id,301,360,2,"Скрыто");
+        assert a.edit(id,334,360,3,"Вне района");
+        for(int i=3;i<31;i++) assert a.edit(id,i,0,1,"終".repeat(22));
+        long stale=a.view(id).getLong("revision");
+        assert a.edit(id,333,393,5,"Последняя");
+        var source=a.view(id);
+        long revision=source.getLong("revision");
+        assert stale==31 && revision==32;
+        a=read(a.save(new CompoundTag(),null));
+        assert a.view(id).equals(source);
+        assert a.duplicate(id,clip,stale)==null && a.duplicate(UUID.randomUUID(),clip,revision)==null;
+        for(var bad:new Clip[]{new Clip(-1,0,1,-1),new Clip(0,-1,1,-1),new Clip(0,0,0,-1),
+                new Clip(0,0,-1,-1),new Clip(0,0,395,-1),new Clip(393,393,2,-1),
+                new Clip(0,361,34,-1),new Clip(Integer.MAX_VALUE,0,1,-1)}) {
+            assert !bad.valid() && a.duplicate(id,bad,revision)==null;
+        }
+        assert !a.isDirty();
+        var full=a.packet(id,true);
+        var delta=a.packet(id,false);
+        int noisy=rawSize(full), marks=rawSize(delta);
+        assert Arrays.equals(AtlasLibrary.decode(full.getByteArray("chart")),noise);
+        full.remove("chart");
+        assert full.equals(delta) && !delta.contains("terrain") && !delta.contains("chart");
+        assert pins(delta).equals(pins(source)) && delta.getLong("revision")==revision;
+        assert noisy>65536 && noisy<160*1024 && marks<4096;
+        pins(delta).clear();
+        assert a.view(id).equals(source);
+        var print=a.duplicate(id,clip,revision);
+        assert print!=null && !print.equals(id) && a.isDirty();
+        var area=a.view(print);
+        assert Arrays.equals(area.getIntArray("area"),new int[]{300,360,34});
+        assert read(a.save(new CompoundTag(),null)).view(print).equals(area);
+        assert !a.current(id,stale) && a.current(id,revision);
+        assert area.getLong("revision")==0 && pins(area).size()==2;
+        assert pins(area).getCompound(0).equals(pins(source).getCompound(0));
+        assert pins(area).getCompound(1).equals(pins(source).getCompound(31));
+        byte[] map=area.getByteArray("terrain");
+        for(int z=0;z<SIZE;z++) for(int x=0;x<SIZE;x++) {
+            int i=z*SIZE+x;
+            assert map[i]==(x>=300 && x<=333 && z>=360 ? noise[i] : 0);
+        }
+        var unmarked=a.view(a.duplicate(id,new Clip(0,0,SIZE,0),revision));
+        assert pins(unmarked).isEmpty() && Arrays.equals(noise,unmarked.getByteArray("terrain"));
+        var single=a.view(a.duplicate(id,new Clip(333,393,1,Integer.MIN_VALUE),revision));
+        assert pins(single).size()==1 && pins(single).getCompound(0).equals(pins(source).getCompound(31));
+        assert a.edit(print,300,360,0,"") && a.view(id).equals(source);
+        assert a.edit(id,333,393,1,"Подмена") && a.duplicate(id,clip,revision)==null;
+        var restored=read(a.save(new CompoundTag(),null));
+        assert restored.view(print).equals(a.view(print)) && restored.view(id).equals(a.view(id));
+        assert pins(restored.view(print)).getCompound(0).getString("label").equals("Последняя");
+        System.out.printf("PASS: raw NbtIo.write bytes blank=%d noisy+32=%d pins-only=%d; clip 34x34, bit 32, stale revision, independent prints%n",
+                blank,noisy,marks);
+    }
+
+    private static void copies() throws Exception {
         var a=new AtlasLibrary();
         var original=a.create();
         var missing=UUID.randomUUID();
         assert a.exists(original) && !a.exists(missing) && a.duplicate(missing)==null;
         assert a.view(missing)==null && !a.edit(missing,1,1,1,"test");
-        assert !a.edit(original,-1,0,1,"x") && !a.edit(original,0,128,1,"x");
+        assert a.packet(missing,true)==null && a.packet(missing,false)==null;
+        assert !a.edit(original,-1,0,1,"x") && !a.edit(original,0,SIZE,1,"x");
+        assert !a.edit(original,65535,0,1,"x") && !a.edit(original,0,0,-1,"x");
+        assert !a.edit(original,0,0,1,null) && !a.edit(original,0,0,1,"\uD800");
         assert !a.edit(original,1,0,6,"x") && !a.edit(original,0,1,1,"§c");
         assert !a.edit(original,1,2,1,"xx\n") && !a.edit(original,1,2,1,"\u202E");
         assert !a.edit(original,1,2,1,"a".repeat(23)) && a.edit(original,1,2,1,"a".repeat(22));
         assert a.edit(original,1,2,0,"");
         var seeded=a.save(new CompoundTag(),null);
-        seeded.getList("books",Tag.TAG_COMPOUND).getCompound(0).getByteArray("terrain")[22]=8;
+        var terrain=AtlasLibrary.decode(first(seeded).getByteArray("chart"));
+        terrain[22]=8;
+        first(seeded).putByteArray("chart",AtlasLibrary.encode(terrain));
         assert a.view(original).getByteArray("terrain")[22]==0;
         a=read(seeded);
         assert a.view(original).getByteArray("terrain")[22]==8;
@@ -35,7 +261,9 @@ public class AtlasLibraryCheck {
         assert !a.edit(original,32,32,1,"База");
         var copy=a.duplicate(original);
         assert !AtlasLibrary.stamp(original).equals(AtlasLibrary.stamp(copy));
-        assert !copy.equals(original) && a.view(copy).equals(a.view(original));
+        var expected=a.view(original);
+        expected.putLong("revision",0);
+        assert !copy.equals(original) && a.view(copy).equals(expected);
         assert a.edit(copy,2,2,4,"Тайник") && a.edit(original,1,1,0,"");
         var exposed=a.view(copy);
         exposed.getByteArray("terrain")[22]=0;
@@ -53,6 +281,14 @@ public class AtlasLibraryCheck {
         assert fresh.edit(copy,2,2,3,"Пост") && fresh.isDirty();
         for(int i=2;i<512;i++) assert fresh.create()!=null;
         assert fresh.create()==null && fresh.duplicate(original)==null;
-        System.out.println("PASS: Atlas library cells, labels, pin cap, independent copies, view isolation, compressed NBT reload, dirty flags and 512-page cap");
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (!AtlasLibraryCheck.class.desiredAssertionStatus()) throw new AssertionError("Run with -ea");
+        geography();
+        migration();
+        copies();
+        printing();
+        System.out.printf("PASS: Atlas world 5500x5500, 4 corners, partial cells, format 1 -> 2 (128 + 2*133 = 394), %d corruptions rejected, labels, isolation, dirty flags, 512 pages%n",corruptions);
     }
 }

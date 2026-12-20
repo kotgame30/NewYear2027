@@ -67,18 +67,10 @@ final class AtlasItem extends Item {
             return InteractionResultHolder.fail(book);
         }
         if (p.isShiftKeyDown()) {
-            ItemStack blank = p.getOffhandItem();
-            if (source == null || !blank.is(this) || id(blank) != null || blank.getCount() != 1) {
-                hint(p, "Для копии возьми изученный атлас в основную руку, а чистый — во вторую.");
+            if(source==null || !copyToBlank(p,pages,source,null,0)){
+                if(source==null)hint(p,"Сначала открой основной атлас.");
                 return InteractionResultHolder.fail(book);
             }
-            UUID copy = pages.duplicate(source);
-            if (copy == null) return full(p, book);
-            bind(blank, copy);
-            p.getInventory().setChanged();
-            p.inventoryMenu.broadcastChanges();
-            p.sendSystemMessage(Component.literal("Копия №"+AtlasLibrary.stamp(copy)+" во второй руке. Оригинал №"
-                +AtlasLibrary.stamp(source)+" остался в основной. Проверь метки перед передачей."));
         } else {
             if (source == null) {
                 source = pages.create();
@@ -93,6 +85,40 @@ final class AtlasItem extends Item {
         level.playSound(null, p.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, .45f, 1f);
         p.getCooldowns().addCooldown(this, 5);
         return InteractionResultHolder.consume(book);
+    }
+
+    static void print(ServerPlayer p,UUID source,AtlasLibrary.Clip clip,long revision){
+        if(copyToBlank(p,AtlasLibrary.get(p.serverLevel()),source,clip,revision))
+            p.playNotifySound(SoundEvents.BOOK_PAGE_TURN,SoundSource.PLAYERS,.8f,1.15f);
+    }
+
+    private static boolean copyToBlank(ServerPlayer p,AtlasLibrary pages,UUID source,AtlasLibrary.Clip clip,long revision){
+        var blank=p.getOffhandItem();
+        if(!source.equals(id(p.getMainHandItem()))||!allowed(p))return false;
+        boolean preview=clip!=null;
+        if(!clean(blank)){
+            if(preview)AtlasNetwork.receipt(p,source,"Нужна чистая книга во второй руке",false);
+            else hint(p,"Для копии возьми чистый Полевой атлас во вторую руку.");
+            return false;
+        }
+        UUID copy=preview?pages.duplicate(source,clip,revision):pages.duplicate(source);
+        if(copy==null){
+            if(preview)AtlasNetwork.receipt(p,source,"Сверь лист или проверь лимит книг",true);
+            else full(p,p.getMainHandItem());
+            return false;
+        }
+        bind(blank,copy);
+        p.getInventory().setChanged();
+        p.inventoryMenu.broadcastChanges();
+        String notice="Копия №"+AtlasLibrary.stamp(copy)+" во второй руке";
+        if(preview)AtlasNetwork.receipt(p,source,notice,false,true);
+        else p.sendSystemMessage(Component.literal(notice+". Оригинал №"+AtlasLibrary.stamp(source)
+            +" остался в основной. Проверь метки перед передачей."));
+        return true;
+    }
+
+    static boolean clean(ItemStack item){
+        return item.getItem() instanceof AtlasItem && id(item)==null && item.getCount()==1;
     }
 
     private static InteractionResultHolder<ItemStack> full(ServerPlayer player, ItemStack book) {
@@ -117,6 +143,7 @@ final class AtlasItem extends Item {
         boolean blank = id(stack) == null;
         lines.add(Component.literal(blank ? "Чистый • ПКМ в основной руке" : "Запись пути в основной руке • ПКМ для просмотра")
             .withStyle(blank ? ChatFormatting.GRAY : ChatFormatting.AQUA));
-        lines.add(Component.literal("Копия • чистый атлас во второй руке и Shift + ПКМ").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Копия района • открой атлас и нажми «Копия»").withStyle(ChatFormatting.GOLD));
+        lines.add(Component.literal("Shift + ПКМ • весь лист со всеми метками").withStyle(ChatFormatting.GRAY));
     }
 }
