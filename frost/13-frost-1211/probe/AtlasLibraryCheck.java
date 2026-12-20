@@ -283,12 +283,136 @@ public class AtlasLibraryCheck {
         assert fresh.create()==null && fresh.duplicate(original)==null;
     }
 
+    private static CompoundTag book(CompoundTag root,UUID id) {
+        var books=root.getList("books",Tag.TAG_COMPOUND);
+        for(int i=0;i<books.size();i++) {
+            var entry=books.getCompound(i);
+            if(entry.getUUID("id").equals(id))return entry;
+        }
+        throw new AssertionError("Missing book "+id);
+    }
+
+    private static void routes() throws Exception {
+        var a=new AtlasLibrary();
+        var src=a.create();
+        var all=new Clip(0,0,SIZE,-1);
+        var clip=new Clip(300,300,94,0x8000000f);
+        assert a.edit(src,350,301,5,"Старт");
+        assert a.edit(src,301,301,3,"Чужая база");
+        assert a.edit(src,299,301,5,"Вне рамки");
+        assert a.edit(src,300,300,5,"Тайная роща");
+        for(int i=4;i<31;i++)assert a.edit(src,300+i,302,5,"Не выбрано");
+        assert a.edit(src,393,393,5,"Финиш");
+        var root=a.save(new CompoundTag(),null);
+        var cells=new byte[CELLS];
+        Arrays.fill(cells,(byte)7);
+        first(root).putByteArray("chart",AtlasLibrary.encode(cells));
+        a=read(root);
+        assert a.seal(src,clip,31)==null && a.seal(src,new Clip(300,300,94,7),32)==null;
+        assert a.seal(src,new Clip(-1,0,1,-1),32)==null && !a.isDirty();
+        var id=a.seal(src,clip,32);
+        assert id!=null && !src.equals(id) && a.sealed(id) && !a.sealed(src);
+        var saved=a.save(new CompoundTag(),null);
+        assert saved.getInt("format")==3;
+        reject(saved,r->r.putInt("format",2));
+        reject(saved,r->book(r,id).remove("pending"));
+        reject(saved,r->book(r,id).putInt("stage",2));
+        reject(saved,r->book(r,id).putInt("stages",2));
+        reject(saved,r->book(r,id).putLong("revision",-1));
+        reject(saved,r->book(r,id).putIntArray("area",new int[]{0,0,5}));
+        reject(saved,r->book(r,id).getList("pending",Tag.TAG_COMPOUND).getCompound(0).putInt("kind",2));
+        reject(saved,r->book(r,id).getList("pending",Tag.TAG_COMPOUND).set(0,pins(book(r,id)).getCompound(0).copy()));
+        reject(saved,r->pins(book(r,id)).getCompound(0).putString("extra","Подмена"));
+        var original=pins(a.view(src));
+        assert a.edit(src,393,393,5,"Подмена");
+        int[] selected={0,3,31};
+        for(int i=0;i<3;i++) {
+            a=read(a.save(new CompoundTag(),null));
+            assert a.sealed(id) && a.current(id,i);
+            var expected=new CompoundTag();
+            var visible=new ListTag();
+            for(int j=0;j<=i;j++)visible.add(original.getCompound(selected[j]).copy());
+            expected.put("pins",visible);
+            expected.putLong("revision",i);
+            expected.putInt("stage",i+1);
+            expected.putInt("stages",3);
+            assert a.packet(id,false).equals(expected);
+            expected.putByteArray("chart",AtlasLibrary.encode(new byte[CELLS]));
+            assert a.packet(id,true).equals(expected);
+            expected.remove("chart");
+            expected.putByteArray("terrain",new byte[CELLS]);
+            assert a.view(id).equals(expected);
+            assert !a.edit(id,350,301,0,"") && a.duplicate(id)==null;
+            assert a.duplicate(id,all,i)==null && a.seal(id,all,i)==null;
+            assert !a.merge(src,33,id,i,all) && !a.merge(id,i,src,33,all);
+            var target=visible.getCompound(i);
+            int x=target.getInt("x"),z=target.getInt("z");
+            assert !a.arrive(id,x-1,z) && !a.arrive(id,x,z-1) && !a.isDirty();
+            assert a.arrive(id,x,z) && a.current(id,i+1) && a.isDirty();
+            assert !a.arrive(id,x,z);
+        }
+        assert !a.sealed(id) && !a.view(id).contains("stage") && !a.packet(id,true).contains("stages");
+        assert a.save(new CompoundTag(),null).getInt("format")==2;
+        assert a.duplicate(id)!=null && a.edit(id,393,393,4,"Готово");
+        var path=a.create();
+        for(int i=0;i<32;i++)assert a.edit(path,i,0,5,"Путь");
+        var longest=a.seal(path,all,32);
+        assert a.sealed(longest) && a.view(longest).getInt("stages")==32;
+        for(int i=0;i<32;i++)assert a.arrive(longest,i,0);
+        assert !a.sealed(longest);
+    }
+
+    private static void merging() throws Exception {
+        var a=new AtlasLibrary();
+        var src=a.create();
+        var dst=a.create();
+        assert a.edit(src,390,390,5,"А") && a.edit(src,391,391,2,"Б");
+        assert a.edit(src,389,391,4,"Вне рамки");
+        assert a.edit(dst,391,391,2,"Конфликт");
+        var root=a.save(new CompoundTag(),null);
+        var cells=new byte[CELLS];
+        cells[0]=4;
+        cells[CELLS-1]=6;
+        cells[CELLS-2]=2;
+        book(root,src).putByteArray("chart",AtlasLibrary.encode(cells));
+        var known=new byte[CELLS];
+        known[CELLS-2]=8;
+        book(root,dst).putByteArray("chart",AtlasLibrary.encode(known));
+        a=read(root);
+        var from=a.view(src);
+        var before=a.view(dst);
+        var all=new Clip(390,390,4,-1);
+        var partial=new Clip(390,390,4,5);
+        assert !a.merge(dst,1,src,3,all) && !a.merge(src,3,src,3,partial);
+        assert !a.merge(dst,0,src,3,partial) && !a.merge(dst,1,src,2,partial);
+        assert !a.merge(dst,1,src,3,new Clip(390,390,5,0));
+        assert !a.isDirty() && a.view(dst).equals(before) && a.view(src).equals(from);
+        assert a.merge(dst,1,src,3,partial) && a.isDirty() && a.current(dst,2);
+        known[CELLS-1]=6;
+        assert Arrays.equals(a.view(dst).getByteArray("terrain"),known);
+        assert pins(a.view(dst)).size()==2 && pins(a.view(dst)).getCompound(1).equals(pins(from).getCompound(0));
+        assert !a.merge(dst,2,src,3,partial);
+        assert a.edit(dst,390,390,5,"Новая") && a.view(src).equals(from);
+        var full=a.create();
+        for(int i=0;i<31;i++)assert a.edit(full,i,0,1,"Пост");
+        a=read(a.save(new CompoundTag(),null));
+        before=a.view(full);
+        assert !a.merge(full,31,src,3,all) && !a.isDirty() && a.view(full).equals(before);
+        assert a.merge(full,31,src,3,partial) && pins(a.view(full)).size()==32;
+        assert a.merge(full,32,src,3,new Clip(0,0,SIZE,1));
+        assert a.view(full).getByteArray("terrain")[0]==4 && a.view(src).equals(from);
+        assert !a.merge(full,33,src,3,new Clip(0,0,SIZE,0));
+    }
+
     public static void main(String[] args) throws Exception {
         if (!AtlasLibraryCheck.class.desiredAssertionStatus()) throw new AssertionError("Run with -ea");
         geography();
         migration();
         copies();
         printing();
+        routes();
+        merging();
+        System.out.println("PASS: sealed routes 3/32 targets, packet privacy, restart at final target, atomic merge and conflicts");
         System.out.printf("PASS: Atlas world 5500x5500, 4 corners, partial cells, format 1 -> 2 (128 + 2*133 = 394), %d corruptions rejected, labels, isolation, dirty flags, 512 pages%n",corruptions);
     }
 }

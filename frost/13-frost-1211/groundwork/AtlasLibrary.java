@@ -70,6 +70,8 @@ final class AtlasLibrary extends SavedData {
         long revision;
         // A bookmark for the buyer. It never contains the original ID, the seller or the pin mask.
         Clip bookmark;
+        // Server only. Empty means the last target is visible but has not yet been reached.
+        ListTag pending;
         Page(byte[] terrain,ListTag pins){this.terrain=terrain;this.pins=pins;}
 
         Page snapshot(Clip clip) {
@@ -93,6 +95,10 @@ final class AtlasLibrary extends SavedData {
             data.put("pins",pins.copy());
             data.putLong("revision",revision);
             if(bookmark!=null)data.putIntArray("area",new int[]{bookmark.x,bookmark.z,bookmark.span});
+            if(pending!=null){
+                data.putInt("stage",pins.size());
+                data.putInt("stages",pins.size()+pending.size());
+            }
             return data;
         }
     }
@@ -149,13 +155,84 @@ final class AtlasLibrary extends SavedData {
 
     UUID duplicate(UUID id) {
         var original = pages.get(id);
-        return original==null ? null : insert(original.snapshot(new Clip(0,0,SIZE,-1)));
+        return original==null || original.pending!=null ? null : insert(original.snapshot(new Clip(0,0,SIZE,-1)));
     }
 
     UUID duplicate(UUID id, Clip clip, long revision) {
         var original=pages.get(id);
-        if(original==null || !clip.valid() || original.revision!=revision)return null;
+        if(!available(original,revision) || clip==null || !clip.valid())return null;
         return insert(original.snapshot(clip));
+    }
+
+    private static boolean available(Page page,long revision) {
+        return page!=null && page.pending==null && page.revision==revision;
+    }
+
+    boolean sealed(UUID id) {
+        var page=pages.get(id);
+        return page!=null && page.pending!=null;
+    }
+
+    UUID seal(UUID source,Clip clip,long revision) {
+        var original=pages.get(source);
+        if(!available(original,revision) || clip==null || !clip.valid())return null;
+        var targets=new ListTag();
+        for(int i=0;i<original.pins.size();i++){
+            var pin=original.pins.getCompound(i);
+            if(pin.getInt("kind")==5 && clip.includes(i,pin))targets.add(pin.copy());
+        }
+        if(targets.size()<2)return null;
+        var page=new Page(new byte[CELLS],new ListTag());
+        page.pins.add(targets.remove(0));
+        page.pending=targets;
+        return insert(page);
+    }
+
+    boolean arrive(UUID id,int cellX,int cellZ) {
+        var page=pages.get(id);
+        if(page==null || page.pending==null)return false;
+        var goal=page.pins.getCompound(page.pins.size()-1);
+        if(goal.getInt("x")!=cellX || goal.getInt("z")!=cellZ)return false;
+        if(page.pending.isEmpty())page.pending=null;
+        else page.pins.add(page.pending.remove(0));
+        page.revision++;
+        setDirty();
+        return true;
+    }
+
+    boolean merge(UUID dest,long revision,UUID source,long sourceRevision,Clip clip) {
+        var to=pages.get(dest);
+        var from=pages.get(source);
+        if(to==from || !available(to,revision) || !available(from,sourceRevision)
+                || clip==null || !clip.valid())return false;
+
+        // Check the whole selection before copying even a single terrain cell.
+        var additions=new ListTag();
+        for(int i=0;i<from.pins.size();i++){
+            var pin=from.pins.getCompound(i);
+            if(!clip.includes(i,pin) || to.pins.contains(pin))continue;
+            if(to.pins.size()+additions.size()>=MAX_PINS)return false;
+            for(int j=0;j<to.pins.size();j++){
+                var existing=to.pins.getCompound(j);
+                if(existing.getInt("x")==pin.getInt("x") && existing.getInt("z")==pin.getInt("z"))
+                    return false;
+            }
+            additions.add(pin.copy());
+        }
+        boolean changed=!additions.isEmpty();
+        for(int z=clip.z;z<clip.z+clip.span;z++){
+            int start=z*SIZE+clip.x;
+            for(int i=start;i<start+clip.span;i++){
+                if(to.terrain[i]!=0 || from.terrain[i]==0)continue;
+                to.terrain[i]=from.terrain[i];
+                changed=true;
+            }
+        }
+        if(!changed)return false;
+        to.pins.addAll(additions);
+        to.revision++;
+        setDirty();
+        return true;
     }
 
     private UUID insert(Page page) {
@@ -247,7 +324,7 @@ final class AtlasLibrary extends SavedData {
 
     boolean edit(UUID id, int x, int z, int kind, String label) {
         var page = pages.get(id);
-        if (page == null || !valid(x, z, kind, label)) return false;
+        if (page == null || page.pending != null || !valid(x, z, kind, label)) return false;
         int index = 0;
         while (index < page.pins.size()) {
             var pin = page.pins.getCompound(index);
@@ -281,10 +358,12 @@ final class AtlasLibrary extends SavedData {
         pages.forEach((id, page) -> {
             var entry = page.annotations();
             entry.putByteArray("chart",encode(page.terrain));
+            if(page.pending!=null)entry.put("pending",page.pending.copy());
             entry.putUUID("id", id);
             books.add(entry);
         });
-        root.putInt("format", 2);
+        // Old readers must fail closed instead of silently dropping unopened targets on save.
+        root.putInt("format",pages.values().stream().anyMatch(page->page.pending!=null)?3:2);
         root.put("books", books);
         return root;
     }
@@ -293,10 +372,12 @@ final class AtlasLibrary extends SavedData {
         var library = new AtlasLibrary();
         var books = root.getList("books", Tag.TAG_COMPOUND);
         int format=root.getInt("format");
-        if ((format!=1 && format!=2) || books.size() > MAX_PAGES || root.get("books") != books)
+        if (format<1 || format>3 || books.size() > MAX_PAGES || root.get("books") != books)
             throw new IllegalStateException("Unsupported atlas library");
+        boolean hasRoutes=false;
         for (int i = 0; i < books.size(); i++) {
             var entry = books.getCompound(i);
+            if(!entry.hasUUID("id"))throw new IllegalStateException("Missing atlas ID");
             UUID id = entry.getUUID("id");
             byte[] terrain;
             if(format==1){
@@ -312,29 +393,49 @@ final class AtlasLibrary extends SavedData {
             for (byte value : terrain)
                 if (value < 0 || value > 8) throw new IllegalStateException("Invalid atlas symbol");
             pins=pins.copy();
+            int visible=pins.size();
+            boolean route=entry.contains("pending") || entry.contains("stage") || entry.contains("stages");
+            if(route){
+                var queue=entry.getList("pending",Tag.TAG_COMPOUND);
+                int count=visible+queue.size();
+                if(format!=3 || entry.get("pending")!=queue || visible==0 || count<2 || count>MAX_PINS
+                        || !entry.contains("stage",Tag.TAG_INT) || entry.getInt("stage")!=visible
+                        || !entry.contains("stages",Tag.TAG_INT) || entry.getInt("stages")!=count
+                        || entry.contains("area"))throw new IllegalStateException("Invalid atlas route");
+                hasRoutes=true;
+                pins.addAll(queue.copy());
+            }
             var occupied = new HashSet<Integer>();
             for (int j = 0; j < pins.size(); j++) {
                 var pin = pins.getCompound(j);
                 int x = pin.getInt("x"), z = pin.getInt("z"), kind = pin.getInt("kind");
-                if(!pin.contains("x",Tag.TAG_INT)||!pin.contains("z",Tag.TAG_INT)||!pin.contains("kind",Tag.TAG_INT)
+                if(pin.size()!=4 || !pin.contains("x",Tag.TAG_INT)||!pin.contains("z",Tag.TAG_INT)||!pin.contains("kind",Tag.TAG_INT)
                     ||!pin.contains("label",Tag.TAG_STRING))throw new IllegalStateException("Missing pin data");
                 if(format==1){
                     if(x<0 || z<0 || x>=LEGACY || z>=LEGACY)throw new IllegalStateException("Invalid old pin");
                     x+=OFFSET; z+=OFFSET; pin.putInt("x",x); pin.putInt("z",z);
                 }
-                if (kind == 0 || !valid(x, z, kind, pin.getString("label")) || !occupied.add(z * SIZE + x))
+                if (kind == 0 || (route && kind!=5) || !valid(x, z, kind, pin.getString("label")) || !occupied.add(z * SIZE + x))
                     throw new IllegalStateException("Invalid atlas pin");
             }
             var page=new Page(terrain,pins);
-            if(format==2 && entry.contains("area")){
+            if(route){
+                page.pending=new ListTag();
+                while(pins.size()>visible)page.pending.add(pins.remove(visible));
+            }
+            if(format>=2 && entry.contains("area")){
                 int[] a=entry.getIntArray("area");
                 if(a.length!=3)throw new IllegalStateException("Invalid atlas bookmark");
                 page.bookmark=new Clip(a[0],a[1],a[2],0);
                 if(!page.bookmark.valid())throw new IllegalStateException("Invalid atlas area");
             }
             page.revision=entry.getLong("revision");
+            if(format>=2 && (!entry.contains("revision",Tag.TAG_LONG) || page.revision<0
+                    || page.revision==Long.MAX_VALUE || (route && page.revision<visible-1)))
+                throw new IllegalStateException("Invalid atlas revision");
             library.pages.put(id,page);
         }
+        if(format==3 && !hasRoutes)throw new IllegalStateException("Missing atlas routes");
         if(format==1)library.setDirty();
         return library;
     }
