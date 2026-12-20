@@ -13,12 +13,15 @@ final class AtlasPaper implements AutoCloseable {
     };
     private static final int MAX_PIXELS = 1024;
     private static final byte[] GRAIN = grain();
-    private final byte[] terrain;
+    private final byte[] terrain,original;
     private final int side;
     private ResourceLocation texture;
     private int left, top, extent, scale;
 
-    AtlasPaper(byte[] cells) {
+    AtlasPaper(byte[] cells) { this(cells,null); }
+
+    AtlasPaper(byte[] cells,byte[] before) {
+        original=before;
         terrain = cells;
         side = (int)Math.sqrt(cells.length);
         if (side == 0 || side * side != cells.length) throw new IllegalArgumentException("Invalid chart size");
@@ -122,6 +125,14 @@ final class AtlasPaper implements AutoCloseable {
                     else if (ink[i-halo]!=k || ink[i+halo]!=k || ink[i-halo*stride]!=k || ink[i+halo*stride]!=k)
                         rgb=0xa9d0ca;
                 } else if (l!=k || t!=k) shade-=17;
+            }
+            if(original!=null && k!=0){
+                int cell=(v/scale)*side+u/scale;
+                if(original[cell]==0 && terrain[cell]!=0){
+                    // Turquoise crosshatching on tracing paper belongs to the preview only.
+                    if(scale<=4 || (u+v)%10<3)rgb=0x218f87;
+                    else rgb=((rgb & 0xfefefe)>>>1)+0x4c766b;
+                }
             }
             dot(sheet,x,y,rgb+shade*0x010101);
         }

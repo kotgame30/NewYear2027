@@ -37,7 +37,19 @@ public final class AtlasScreen extends Screen {
     private EditBox label;
     private Button save,erase,copy,print,scope,allPins,bookmark;
     private static final int WORLD=AtlasLibrary.SIZE;
-    private boolean printing;
+    private boolean printing,comparing,guiding;
+    private Button guide,forward,backward,direct,stopGuide,seal,compare,combine,goal;
+    private int pathCount,conflicts;
+    private ListTag ink=new ListTag();
+    private int inkMask;
+    private boolean inkReady,secretPreview;
+    private boolean sealed(){return view.getInt("stage")>0;}
+    private boolean editing(){return !sealed() && !printing && !guiding;}
+    private CompoundTag source(){return comparing?view.getCompound("other"):view;}
+    private ListTag original(){return view.getList("pins",Tag.TAG_COMPOUND);}
+    private static boolean sameCell(CompoundTag a,CompoundTag b){
+        return a.getInt("x")==b.getInt("x") && a.getInt("z")==b.getInt("z");
+    }
     private int mask,areaPins;
     private int areaX=-1,areaZ,areaSpan,known;
     private final int[] inFrame=new int[32];
@@ -60,6 +72,14 @@ public final class AtlasScreen extends Screen {
             data.putByteArray("terrain", AtlasLibrary.decode(data.getByteArray("chart")));
             data.remove("chart");
         }
+        if(data.contains("other")){
+            var other=data.getCompound("other");
+            if(!other.getUUID("id").equals(AtlasItem.id(client.player.getOffhandItem())))data.remove("other");
+            else{
+                other.putByteArray("terrain",AtlasLibrary.decode(other.getByteArray("chart")));
+                other.remove("chart");
+            }
+        }
         if(message.open()){
             if(data.contains("terrain"))client.setScreen(new AtlasScreen(message));
         }else if(client.screen instanceof AtlasScreen screen && screen.id.equals(message.id())){
@@ -70,7 +90,7 @@ public final class AtlasScreen extends Screen {
     private void apply(CompoundTag data){
         if(data.contains("receipt")){
             notice=data.getString("receipt");
-            if(data.getBoolean("printed"))prepare(false);
+            if(data.getBoolean("printed") || data.contains("terrain"))prepare(false);
         }else{
             var next=data.getList("pins",Tag.TAG_COMPOUND);
             notice=pins().equals(next)?"Без изменений":pins().size()>next.size()?"Метка удалена":"Метка записана";
@@ -91,6 +111,8 @@ public final class AtlasScreen extends Screen {
             select(selectedX,selectedZ);
             scroll=Math.min(scroll,Math.max(0,pins().size()-rows()));
         }
+        if(sealed())focusGoal();
+        controls();
         noticeUntil=System.currentTimeMillis()+2400;
     }
 
@@ -102,9 +124,21 @@ public final class AtlasScreen extends Screen {
         selectedX=Math.clamp(AtlasLibrary.cellX(player.getBlockX()),0,WORLD-1);
         selectedZ=Math.clamp(AtlasLibrary.cellZ(player.getBlockZ()),0,WORLD-1);
         centre(selectedX,selectedZ);
+        if(sealed())focusGoal();
     }
-    private ListTag pins(){ return view.getList("pins",Tag.TAG_COMPOUND); }
-    private int rows(){return Math.max(1,(size-(printing?109:116))/14);}
+    private void focusGoal(){
+        var mark=original().getCompound(original().size()-1);
+        selectedX=mark.getInt("x");selectedZ=mark.getInt("z");
+        // This is also called by the constructor, before Screen.init assigns minecraft.
+        var player=Minecraft.getInstance().player;
+        int cx=AtlasLibrary.cellX(player.getBlockX()),cz=AtlasLibrary.cellZ(player.getBlockZ());
+        int delta=Math.max(Math.abs(selectedX-cx),Math.abs(selectedZ-cz));
+        span=16;
+        while(span<WORLD && span<delta+5)span=Math.min(WORLD,span*2);
+        centre((selectedX+cx)/2,(selectedZ+cz)/2);
+    }
+    private ListTag pins(){ return source().getList("pins",Tag.TAG_COMPOUND); }
+    private int rows(){return Math.max(1,(size-(printing?(comparing?109:129):116))/14);}
     private int clamp(int start){return Math.clamp(start,0,WORLD-span);}
     private void centre(int cx,int cz){ firstX=clamp(cx-span/2);firstZ=clamp(cz-span/2); }
     private int px(int cx){return x+(int)((cx-firstX+.5)*size/span);}
@@ -151,23 +185,46 @@ public final class AtlasScreen extends Screen {
             int[] area=view.getIntArray("area");
             span=area[2];firstX=area[0];firstZ=area[1];
         },SEA);
-        copy=action(side,y+size+4,88,"Копия",b->prepare(!printing),SEA);
+        guide=action(side,y+size+4,42,"Поход",b->{
+            if(printing || guiding)prepare(false);
+            else{guiding=true;setFocused(null);controls();}
+        },SEA);
+        copy=action(side+44,y+size+4,45,"Копия",b->prepare(true),0xff86502c);
+        compare=action(side+44,y+size+4,45,"Сверка",b->{comparing=true;prepare(true);},0xff86502c);
+        goal=action(side+44,y+size+4,45,"К цели",b->focusGoal(),0xff8b4433);
+        forward=action(side,y+19,116,"По маршруту",b->navigate(sealed()?3:1),SEA);
+        backward=action(side,y+39,116,"Обратный путь",b->navigate(-1),SEA);
+        direct=action(side,y+59,116,"К перекрестию",b->navigate(2),0xff86502c);
+        stopGuide=action(side,y+79,116,"Убрать компас",b->navigate(0),0xff8b4433);
         scope=action(side,y+15,116,"Весь лист",b->overview(),SEA);
         allPins=action(side,y+34,116,"Все метки",b->{ updateArea();mask=(mask==areaPins?0:areaPins); },SEA);
-        print=action(side,y+size-17,116,"Снять копию",b->{
-            updateArea();
-            var clip=new AtlasLibrary.Clip(firstX,firstZ,span,mask & areaPins);
-            PacketDistributor.sendToServer(new AtlasNetwork.Print(id,view.getLong("revision"),clip));
-        },0xff86502c);
+        print=action(side,y+size-17,116,"Снять копию",b->sendClip(false),0xff86502c);
+        seal=action(side,y+size-36,116,"Тайный путь",b->sendClip(true),0xff8b4433);
+        combine=action(side,y+size-17,116,"Перенести",b->sendClip(false),SEA);
         controls();
         action(side+91,y+size+4,25,"×",b->onClose(),0xff8b4433);
         select(selectedX,selectedZ);
         if(draft!=null)label.setValue(draft);
     }
 
+    private void sendClip(boolean secret){
+        updateArea();
+        var clip=new AtlasLibrary.Clip(firstX,firstZ,span,mask & areaPins);
+        long revision=view.getLong("revision");
+        if(comparing){
+            var other=source();
+            PacketDistributor.sendToServer(new AtlasNetwork.Trace(id,revision,other.getUUID("id"),other.getLong("revision"),clip));
+        }else PacketDistributor.sendToServer(new AtlasNetwork.Print(id,revision,clip,secret));
+    }
+    private void navigate(int direction){
+        PacketDistributor.sendToServer(new AtlasNetwork.Navigate(id,view.getLong("revision"),direction,selectedX,selectedZ));
+        onClose();
+    }
     private void prepare(boolean enable){
         discardPreview();
         printing=enable;
+        guiding=false;
+        if(!enable)comparing=false;
         mask=scroll=0;
         areaX=-1;
         noticeUntil=0;
@@ -175,10 +232,21 @@ public final class AtlasScreen extends Screen {
         controls();
     }
     private void controls(){
-        bookmark.visible=!printing && view.contains("area");
-        label.visible=save.visible=erase.visible=!printing;
-        print.visible=scope.visible=allPins.visible=printing;
-        copy.setMessage(Component.literal(printing?"Назад":"Копия"));
+        bookmark.visible=editing() && view.contains("area");
+        label.visible=save.visible=erase.visible=editing();
+        boolean books=AtlasItem.id(minecraft.player.getOffhandItem())!=null;
+        copy.visible=editing() && !books;
+        compare.visible=editing() && books;
+        compare.active=view.contains("other");
+        guide.setMessage(Component.literal(printing || guiding?"Назад":"Поход"));
+        goal.visible=sealed() && !guiding;
+        forward.visible=stopGuide.visible=guiding;
+        direct.visible=backward.visible=guiding && !sealed();
+        forward.setMessage(Component.literal(sealed()?"Вести к печати":"По маршруту"));
+        forward.active=backward.active=original().stream().anyMatch(p->((CompoundTag)p).getInt("kind")==5);
+        scope.visible=allPins.visible=printing;
+        print.visible=seal.visible=printing && !comparing;
+        combine.visible=comparing;
         if(printing)updateArea();
     }
     private void overview(){
@@ -189,22 +257,36 @@ public final class AtlasScreen extends Screen {
         if(firstX!=areaX || firstZ!=areaZ || span!=areaSpan){
             discardPreview();
             areaX=firstX;areaZ=firstZ;areaSpan=span;
-            scroll=count=areaPins=known=0;
+            scroll=count=areaPins=known=conflicts=0;
+            inkReady=false;
             var clip=new AtlasLibrary.Clip(firstX,firstZ,span,-1);
             var list=pins();
             for(int i=0;i<list.size();i++){
                 if(!clip.includes(i,list.getCompound(i)))continue;
+                if(comparing){
+                    var incoming=list.getCompound(i);
+                    if(original().contains(incoming))continue;
+                    if(original().stream().anyMatch(p->sameCell((CompoundTag)p,incoming)))conflicts|=1<<i;
+                }
                 inFrame[count++]=i;
-                areaPins|=1<<i;
+                if((conflicts & 1<<i)==0)areaPins|=1<<i;
             }
             mask&=areaPins;
-            byte[] terrain=view.getByteArray("terrain");
+            byte[] terrain=source().getByteArray("terrain"),own=view.getByteArray("terrain");
             for(int row=firstZ;row<firstZ+span;row++)
-                for(int col=firstX;col<firstX+span;col++)if(terrain[row*WORLD+col]!=0)known++;
+                for(int col=firstX;col<firstX+span;col++){
+                    int i=row*WORLD+col;
+                    if(terrain[i]!=0 && (!comparing || own[i]==0))known++;
+                }
             scope.setMessage(Component.literal(span==WORLD?"К району":"Весь лист"));
         }
-        allPins.active=count!=0;
-        String caption=count>0 && mask==areaPins?"Убрать все метки":"Все метки в рамке";
+        allPins.active=areaPins!=0;
+        pathCount=0;
+        ListTag notes=pins();
+        for(int i=0;i<notes.size();i++)if(has(i) && notes.getCompound(i).getInt("kind")==5)pathCount++;
+        seal.active=pathCount>=2 && AtlasItem.clean(minecraft.player.getOffhandItem());
+        combine.active=(known>0 || mask!=0) && Integer.bitCount(mask)+original().size()<=32;
+        String caption=areaPins!=0 && mask==areaPins?"Убрать все метки":"Все метки в рамке";
         if(!allPins.getMessage().getString().equals(caption))allPins.setMessage(Component.literal(caption));
         print.active=AtlasItem.clean(minecraft.player.getOffhandItem()) && (known>0 || mask!=0);
     }
@@ -212,7 +294,7 @@ public final class AtlasScreen extends Screen {
     private void select(int cx,int cz) {
         selectedX=Math.clamp(cx,0,WORLD-1);selectedZ=Math.clamp(cz,0,WORLD-1);
         setFocused(null);
-        var pins=pins();
+        var pins=original();
         for(int i=0;i<pins.size();i++){
             var pin=pins.getCompound(i);
             if(pin.getInt("x")==selectedX && pin.getInt("z")==selectedZ){
@@ -235,6 +317,10 @@ public final class AtlasScreen extends Screen {
     @Override public boolean isPauseScreen(){return false;}
     @Override public void tick(){
         var player=minecraft.player;
+        if(player!=null && view.contains("other") && !view.getCompound("other").getUUID("id").equals(AtlasItem.id(player.getOffhandItem()))){
+            view.remove("other");
+            prepare(false);
+        }
         if(player==null || !player.isAlive() || player.level().dimension()!=Level.OVERWORLD ||
                 !player.level().getWorldBorder().isWithinBounds(player.blockPosition()) ||
                 !id.equals(AtlasItem.id(player.getMainHandItem())))onClose();
@@ -245,8 +331,8 @@ public final class AtlasScreen extends Screen {
         super.removed();
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
-        if(printing && key==256){prepare(false);return true;}
-        if(!printing && (key==257 || key==335) && label.isFocused() && save.active){send(kind);return true;}
+        if((printing || guiding) && key==256){prepare(false);return true;}
+        if(editing() && (key==257 || key==335) && label.isFocused() && save.active){send(kind);return true;}
         return super.keyPressed(key,scan,mods);
     }
 
@@ -274,12 +360,12 @@ public final class AtlasScreen extends Screen {
             dragging=true;anchorX=mx;anchorY=my;baseX=firstX;baseZ=firstZ;
             return true;
         }
-        if(button==0 && mx>=side && mx<side+116){
-            if(!printing && my>=y+13 && my<y+30){kind=Math.min(5,1+(int)((mx-side)/24));return true;}
+        if(button==0 && !guiding && mx>=side && mx<side+116){
+            if(editing() && my>=y+13 && my<y+30){kind=Math.min(5,1+(int)((mx-side)/24));return true;}
             if(my>=listTop() && my<listTop()+rows()*14){
                 int index=scroll+(int)(my-listTop())/14;
                 if(index<listSize()){
-                    if(printing){mask^=1<<pinAt(index);return true;}
+                    if(printing){mask^=areaPins & (1<<pinAt(index));return true;}
                     var pin=pins().getCompound(index);
                     select(pin.getInt("x"),pin.getInt("z"));
                     if(span>32)span=16;
@@ -312,7 +398,7 @@ public final class AtlasScreen extends Screen {
                         double d=Math.hypot(mx-px(p.getInt("x")),my-py(p.getInt("z")));
                         if(d<distance){distance=d;best=inFrame[i];}
                     }
-                    if(best>=0)mask^=1<<best;
+                    if(best>=0)mask^=areaPins & (1<<best);
                 }else if(span>32){
                     int cx=firstX+cell(mx-x),cz=firstZ+cell(my-y);
                     double distance=9;
@@ -381,11 +467,10 @@ public final class AtlasScreen extends Screen {
     private void captions(GuiGraphics g,int mx,int my,int playerX,int playerY) {
         var occupied=new java.util.ArrayList<Box>();
         if(!printing)occupied.add(new Box(playerX-7,playerY-7,15,15));
-        var pins=pins();
+        var pins=ink;
         int hover=-1;
         double closest=7;
         for(int i=0;i<pins.size();i++){
-            if(!has(i))continue;
             var p=pins.getCompound(i);
             int u=px(p.getInt("x")),v=py(p.getInt("z"));
             if(!over(u,v))continue;
@@ -394,7 +479,6 @@ public final class AtlasScreen extends Screen {
             if(distance<closest){hover=i;closest=distance;}
         }
         for(int i=0;i<pins.size();i++){
-            if(!has(i))continue;
             var p=pins.getCompound(i);
             int u=px(p.getInt("x")),v=py(p.getInt("z"));
             if(!over(u,v))continue;
@@ -423,7 +507,7 @@ public final class AtlasScreen extends Screen {
         boolean start=true;
         for(int i=0;i<list.size();i++){
             var p=list.getCompound(i);
-            if(p.getInt("kind")!=5 || !has(i))continue;
+            if(p.getInt("kind")!=5)continue;
             int u=px(p.getInt("x")),v=py(p.getInt("z"));
             if(!start){
                 int dx=u-lastX,dy=v-lastY;
@@ -446,21 +530,21 @@ public final class AtlasScreen extends Screen {
 
     // On the world sheet a group becomes a numbered tab. A click reopens a local sheet.
     private void clusters(GuiGraphics g,int mx,int my,int playerU,int playerV){
-        var list=pins();
+        var list=ink;
         tabs.clear();
-        int used=0;
+        long used=0;
         for(int i=0;i<list.size();i++){
-            if(!has(i) || (used & 1<<i)!=0)continue;
+            if((used & 1L<<i)!=0)continue;
             var mark=list.getCompound(i);
             int u=px(mark.getInt("x")),v=py(mark.getInt("z"));
             if(!over(u,v))continue;
             int n=1;
             for(int j=i+1;j<list.size();j++){
-                if(!has(j) || (used & 1<<j)!=0)continue;
+                if((used & 1L<<j)!=0)continue;
                 var other=list.getCompound(j);
                 int ox=px(other.getInt("x")),oy=py(other.getInt("z"));
                 if(over(ox,oy) && Math.abs(ox-u)<=16 && Math.abs(oy-v)<=14){
-                    used|=1<<j;
+                    used|=1L<<j;
                     n++;
                 }
             }
@@ -485,28 +569,50 @@ public final class AtlasScreen extends Screen {
         }
     }
 
+    // Compose the actual pin order once per selection. Existing route legs precede imported ones.
+    private void project(boolean hidden){
+        if(!printing){ink=original();inkReady=false;secretPreview=false;return;}
+        if(inkReady && inkMask==mask && secretPreview==hidden)return;
+        if(hidden!=secretPreview)discardPreview();
+        secretPreview=hidden;
+        inkReady=true;
+        inkMask=mask;
+        ink=new ListTag();
+        if(comparing)ink.addAll(original());
+        var notes=pins();
+        for(int i=0;i<notes.size();i++){
+            if(!has(i))continue;
+            var mark=notes.getCompound(i);
+            if(hidden && mark.getInt("kind")!=5)continue;
+            ink.add(mark);
+            if(hidden)break;
+        }
+    }
+
     private void drawMap(GuiGraphics g,int mx,int my){
         g.fill(x-2,y-2,x+size+2,y+size+2,INK);
         // Ink at the edges must come from the same clipped cells as the buyer's atlas.
-        if(printing && span<WORLD && !dragging && preview==null){
-            byte[] data=new byte[AtlasLibrary.CELLS];
-            byte[] source=view.getByteArray("terrain");
-            for(int i=0;i<span;i++){
+        project(on(seal,mx,my) && seal.active);
+        if(printing && (secretPreview || comparing || span<WORLD) && !dragging && preview==null){
+            byte[] data=comparing?view.getByteArray("terrain").clone():new byte[AtlasLibrary.CELLS];
+            byte[] source=source().getByteArray("terrain");
+            for(int i=0;!secretPreview && i<span;i++){
                 int start=(firstZ+i)*WORLD+firstX;
-                System.arraycopy(source,start,data,start,span);
+                if(comparing){
+                    for(int j=start;j<start+span;j++)if(data[j]==0)data[j]=source[j];
+                }else System.arraycopy(source,start,data,start,span);
             }
-            preview=new AtlasPaper(data);
+            preview=new AtlasPaper(data,comparing?view.getByteArray("terrain"):null);
         }
         (preview==null?chart:preview).render(g,x,y,size,firstX,firstZ,span);
         g.enableScissor(x,y,x+size,y+size);
-        var pins=pins();
+        var pins=ink;
         int u=px(AtlasLibrary.cellX(minecraft.player.getBlockX()));
         int v=py(AtlasLibrary.cellZ(minecraft.player.getBlockZ()));
         routes(g,pins);
         if(span>32)clusters(g,mx,my,u,v);
         else{
             for(int i=0;i<pins.size();i++){
-                if(!has(i))continue;
                 var mark=pins.getCompound(i);
                 int a=px(mark.getInt("x")),b=py(mark.getInt("z"));
                 if(!over(a,b))continue;
@@ -542,9 +648,11 @@ public final class AtlasScreen extends Screen {
         g.fill(x-7,y-20,right-2,bottom-2,0xffd5af72);
         g.fill(x-6,y-19,right-3,y-4,SEA);
         for(int i=y+4;i<y+size;i+=7)g.fill(x-6,i,x-5,i+4,0xff8a623b);
-        text(g,printing?(size<180?"КОПИЯ":"КОПИЯ  /  ПРОСМОТР"):"ПОЛЕВОЙ АТЛАС",x,y-15,PAPER);
-        if(size>=275 && span>32){
-            String hint=printing?"Метки в списке":"Нажми для приближения";
+        String title=comparing?"СВЕРКА КАРТ":printing?(size<180?"КОПИЯ":"КОПИЯ  /  ПРОСМОТР"):
+                sealed()?"ТАЙНЫЙ ПУТЬ":guiding?"ЭКСПЕДИЦИЯ":"ПОЛЕВОЙ АТЛАС";
+        text(g,title,x,y-15,PAPER);
+        if(size>=275 && (span>32 || comparing)){
+            String hint=comparing?"Бирюзой • новое":printing?"Метки в списке":"Нажми для приближения";
             text(g,hint,x+size-58-font.width(hint),y-15,PAPER);
         }
         text(g,"↑ СЕВЕР",x+size-46,y-15,GOLD);
@@ -555,13 +663,27 @@ public final class AtlasScreen extends Screen {
         g.fill(side-7,y-3,side-6,y+size+2,0xff886343);
         if(printing)updateArea();
         drawMap(g,mx,my);
-        if(printing)drawPreview(g);
+        if(printing)drawPreview(g,mx,my);
+        else if(guiding)drawJourney(g);
+        else if(sealed())drawSeal(g);
         else drawEditor(g,mx,my);
-        drawList(g,mx,my);
-        drawLegend(g);
+        if(!guiding){
+            drawList(g,mx,my);
+            drawLegend(g);
+        }
+        if(compare.visible && !compare.active && on(compare,mx,my))
+            setTooltipForNextRenderPass(Component.literal("Открой атласы у стола картографа"));
+        if(copy.visible && on(copy,mx,my))setTooltipForNextRenderPass(Component.literal("Копия или тайный путь • чистый атлас во второй руке"));
+        if(guiding && on(direct,mx,my))setTooltipForNextRenderPass(Component.literal("Выбери место на листе левой кнопкой"));
+        if(guiding && on(backward,mx,my))setTooltipForNextRenderPass(Component.literal("От последнего знака «Путь» к первому"));
+        if(guide.visible && !printing && !guiding && on(guide,mx,my))
+            setTooltipForNextRenderPass(Component.literal("Выбери путь или цель и включи компас"));
         int cellX=over(mx,my)?firstX+cell(mx-x):selectedX;
         int cellZ=over(mx,my)?firstZ+cell(my-y):selectedZ;
-        String terrain=LAND[view.getByteArray("terrain")[cellZ*WORLD+cellX]];
+        int index=cellZ*WORLD+cellX;
+        int cell=secretPreview?0:view.getByteArray("terrain")[index];
+        if(comparing && cell==0 && over(mx,my))cell=source().getByteArray("terrain")[index];
+        String terrain=LAND[cell];
         String width=span==WORLD?"Весь мир":"≈ "+span*AtlasLibrary.STEP+" бл.";
         if(size>=196)text(g,width,x+size-font.width(width),y+size+9,INK);
         if(size>=270)text(g,terrain,x+146,y+size+9,INK);
@@ -572,8 +694,8 @@ public final class AtlasScreen extends Screen {
         }
     }
     private void drawLegend(GuiGraphics g){
-        int bottom=y+size-(printing?36:2);
-        if(bottom-listTop()-listSize()*14<48)return;
+        int bottom=y+size-(printing?(comparing?36:56):2);
+        if(bottom-listTop()-Math.max(2,listSize())*14<48)return;
         int u=side+20,v=bottom-22;
         g.fill(side,bottom-45,side+116,bottom-44,0xffba9763);
         // Engraved compass and a rough length for the path actually drawn on this sheet.
@@ -599,10 +721,10 @@ public final class AtlasScreen extends Screen {
         text(g,"Ю",u-3,v+14,INK);
         int n=0,cx=0,cz=0;
         double blocks=0;
-        var list=pins();
+        var list=ink;
         for(int i=0;i<list.size();i++){
             var p=list.getCompound(i);
-            if(!has(i) || p.getInt("kind")!=5)continue;
+            if(p.getInt("kind")!=5)continue;
             int a=p.getInt("x"),b=p.getInt("z");
             if(n++>0)blocks+=Math.hypot(a-cx,b-cz)*AtlasLibrary.STEP;
             cx=a;cz=b;
@@ -618,16 +740,112 @@ public final class AtlasScreen extends Screen {
         }
     }
 
-    private void drawPreview(GuiGraphics g){
-        text(g,"В КОПИИ",side,y+2,INK);
-        String cells=known+" кл.";
+    private static boolean on(Button b,int mx,int my){
+        return b.visible && mx>=b.getX() && mx<b.getX()+b.getWidth() && my>=b.getY() && my<b.getY()+16;
+    }
+
+    private void drawPreview(GuiGraphics g,int mx,int my){
+        text(g,comparing?"НОВЫХ":secretPreview?"ПЕЧАТЬ":"В КОПИИ",side,y+2,INK);
+        String cells=secretPreview?"1 / "+pathCount:(comparing?"+":"")+known+" кл.";
         text(g,cells,side+116-font.width(cells),y+2,SEA);
-        text(g,"ВЫБЕРИ МЕТКИ",side,y+56,INK);
+        text(g,comparing?"ДОБАВИТЬ":"ВЫБЕРИ МЕТКИ",side,y+56,INK);
         String n=Integer.bitCount(mask)+"/"+count;
         text(g,n,side+116-font.width(n),y+56,SEA);
-        String hint=AtlasItem.clean(minecraft.player.getOffhandItem())?
-            (known==0 && mask==0?"Пустой район":"Атлас готов"):"Нужен чистый атлас";
-        text(g,hint,side,y+size-30,print.active?SEA:0xff893127);
+        if(comparing){
+            String hint=combine.active?"Из №"+AtlasLibrary.stamp(source().getUUID("id")):
+                (known==0 && mask==0?"Нет новых данных":"Не хватает места");
+            text(g,hint,side,y+size-30,combine.active?SEA:0xff893127);
+            if(on(combine,mx,my))setTooltipForNextRenderPass(Component.literal("Дополнить основной атлас • свои записи сохранятся"));
+            return;
+        }
+        String hint=!AtlasItem.clean(minecraft.player.getOffhandItem())?"Нужен чистый атлас":
+            (known==0 && mask==0?"Пустой район":pathCount>=2?"Печатей • "+pathCount:"Копия по рамке");
+        text(g,hint,side,y+size-49,print.active?SEA:0xff893127);
+        if(on(seal,mx,my))setTooltipForNextRenderPass(Component.literal(pathCount<2?
+            "Выбери хотя бы два знака «Путь»":"Только точки пути • по одной, без рельефа"));
+        if(on(print,mx,my))setTooltipForNextRenderPass(Component.literal("Весь район и выбранные метки сразу"));
+    }
+
+    private void drawSeal(GuiGraphics g){
+        int n=view.getInt("stage"),total=view.getInt("stages");
+        var target=original().getCompound(n-1);
+        text(g,"ПЕЧАТЬ",side,y+4,0xff882f22);
+        String step=n+" / "+total;
+        text(g,step,side+116-font.width(step),y+4,INK);
+        g.fill(side,y+17,side+116,y+20,0xffcbab76);
+        g.fill(side,y+17,side+116*(n-1)/total,y+20,SEA);
+        g.fill(side+116*(n-1)/total,y+16,side+116*n/total,y+21,0xffa43e2c);
+        int u=side+16,v=y+42;
+        for(int i=-12;i<=12;i++){
+            int w=(int)Math.sqrt(156-i*i);
+            g.fill(u-w,v+i+2,u+w+1,v+i+3,0xff915736);
+            g.fill(u-w,v+i,u+w+1,v+i+1,0xff7c2d22);
+            if(w>2)g.fill(u-w+2,v+i,u+w-1,v+i+1,i<0?0xffbe5130:0xffa03b2a);
+        }
+        pin(g,u,v,5);
+        text(g,"Дойди до",side+35,y+32,INK);
+        text(g,"этой точки",side+35,y+44,INK);
+        String name=target.getString("label");
+        text(g,font.plainSubstrByWidth(name.isBlank()?"Точка "+n:name,115),side,y+63,SEA);
+        text(g,"Поход • компас",side,y+79,INK);
+        g.fill(side,y+92,side+116,y+93,0xffba9763);
+        text(g,"ОТКРЫТО",side,y+98,INK);
+    }
+
+    private void drawJourney(GuiGraphics g){
+        text(g,"КОМПАС",side,y+4,SEA);
+        g.fill(side,y+14,side+116,y+15,0xffba9763);
+        if(sealed()){
+            text(g,"До печати",side,y+43,INK);
+            text(g,view.getInt("stage")+" / "+view.getInt("stages"),side+75,y+43,0xff882f22);
+            text(g,"Цель сменится",side,y+55,INK);
+            text(g,"на месте",side,y+66,INK);
+        }
+        text(g,"Держи книгу",side,y+103,INK);
+        text(g,"в основной руке",side,y+115,INK);
+        if(size<164)return;
+        g.fill(side,y+130,side+116,y+131,0xffba9763);
+        var list=original();
+        int n=0;
+        for(int i=0;i<list.size();i++){
+            var p=list.getCompound(i);
+            if(p.getInt("kind")!=5)continue;
+            int top=y+141+14*n++;
+            if(top+11>=y+size)break;
+            String name=p.getString("label");
+            text(g,""+n,side,top,0xff8a5635);
+            pin(g,side+19,top+4,5);
+            text(g,font.plainSubstrByWidth(name.isBlank()?"Точка":name,87),side+28,top,INK);
+        }
+        if(n==0){
+            text(g,"Для маршрута",side,y+140,INK);
+            text(g,"ставь знаки «Путь»",side,y+152,INK);
+        }
+        if(size>222+14*n && !sealed())profile(g);
+    }
+
+    // Sample only the ink already on the page. Unknown cells never query the client world.
+    private void profile(GuiGraphics g){
+        int cx=AtlasLibrary.cellX(minecraft.player.getBlockX()),cz=AtlasLibrary.cellZ(minecraft.player.getBlockZ());
+        if(cx<0 || cz<0 || cx>=WORLD || cz>=WORLD)return;
+        int dx=selectedX-cx,dz=selectedZ-cz;
+        byte[] terrain=view.getByteArray("terrain");
+        int[] colours={0xffac9068,0xff97ab62,0xff487450,0xff357d98,0xff765539,0xffeeeede,0xffd79240,0xff8ca78f,0xff47776a};
+        int top=y+size-55;
+        g.fill(side,top,side+116,top+1,0xffba9763);
+        text(g,"К ПЕРЕКРЕСТИЮ",side,top+6,INK);
+        g.fill(side,top+18,side+116,top+29,INK);
+        int water=0,unknown=0;
+        for(int i=0;i<114;i++){
+            int a=cx+Math.round(i*dx/113f),b=cz+Math.round(i*dz/113f);
+            int k=terrain[b*WORLD+a];
+            if(k==3)water++;
+            if(k==0)unknown++;
+            g.fill(side+1+i,top+19,side+2+i,top+28,colours[k]);
+        }
+        String distance="≈ "+Math.round(Math.hypot(dx,dz)*AtlasLibrary.STEP/10)*10+" бл.";
+        text(g,distance,side,top+34,SEA);
+        text(g,unknown>0?"Есть белые пятна":water>0?"На пути вода":"По прямой",side,top+45,INK);
     }
     private void drawEditor(GuiGraphics g,int mx,int my){
         var pins=pins();
@@ -666,7 +884,10 @@ public final class AtlasScreen extends Screen {
             boolean selected=printing?has(i):mark.getInt("x")==selectedX && mark.getInt("z")==selectedZ;
             if(selected || hover)g.fill(side,top,side+116,top+13,selected?0xffddbf88:0xffe6ce97);
             if(printing){
-                g.renderOutline(side+2,top+2,9,9,INK);
+                if((conflicts & 1<<i)!=0){
+                    text(g,"×",side+4,top+3,0xff982d1f);
+                    if(hover)setTooltipForNextRenderPass(Component.literal("Здесь уже есть твоя метка"));
+                }else g.renderOutline(side+2,top+2,9,9,INK);
                 if(selected)g.fill(side+4,top+4,side+9,top+9,SEA);
             }
             int type=mark.getInt("kind");
