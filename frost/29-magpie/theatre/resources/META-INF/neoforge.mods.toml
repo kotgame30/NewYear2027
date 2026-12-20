@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project code"
+[[mods]]
+modId="frosttheatre"
+version="0.9.9"
+displayName="FROST WAR | Театр Сороки"
+description="Локальный театр Сороки • антракт за занавесом и живые реакции"
+[[dependencies.frosttheatre]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.frosttheatre]]
+modId="geckolib"
+type="required"
+versionRange="[4.9.6,5)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frosttheatre]]
+modId="luckygroundwork"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.frosttheatre]]
+modId="entracte"
+type="required"
+versionRange="[0.2.1,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frosttheatre]]
+modId="stitch"
+type="required"
+versionRange="[0.1.3,)"
+ordering="AFTER"
+side="BOTH"
