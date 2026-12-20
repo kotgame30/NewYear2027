@@ -97,7 +97,7 @@
 | [M09](specs/maps.md#m09) | Личные сделки, союзы и временные договоры | P1 | E04 | DESIGN | — |
 | [M10](specs/maps.md#m10) | Приватность №34 · два клиента 0.9.7 пройдены, нужна живая проверка | P0 | — | REVIEW | — |
 | [M11](specs/maps.md#m11) | Сквозная торговля информацией | P1 | M04, M05, M07, M09, M10 | BLOCKED | — |
-| [M12](specs/maps.md#m12) | Отдельный Полевой атлас для сравнения | P1 | — | IN PROGRESS | Олег · frost/field-atlas-5500 |
+| [M12](specs/maps.md#m12) | Отдельный Полевой атлас для сравнения | P1 | — | REVIEW | Олег · [№42](https://github.com/kotgame30/NewYear2027/pull/42) · frost/field-atlas-5500 |
 
 ## Базы и рейды
 
