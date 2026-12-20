@@ -98,6 +98,7 @@
 | [M10](specs/maps.md#m10) | Приватность №34 · два клиента 0.9.7 пройдены, нужна живая проверка | P0 | — | REVIEW | — |
 | [M11](specs/maps.md#m11) | Сквозная торговля информацией | P1 | M04, M05, M07, M09, M10 | BLOCKED | — |
 | [M12](specs/maps.md#m12) | Отдельный Полевой атлас для сравнения | P1 | — | REVIEW | Олег · [№42](https://github.com/kotgame30/NewYear2027/pull/42) · frost/field-atlas-5500 |
+| [M13](specs/maps.md#m13) | Походы, сверка у стола и карты с секретным путём | P1 | M12 | IN PROGRESS | Олег · [№42](https://github.com/kotgame30/NewYear2027/pull/42) · frost/field-atlas-5500 |
 
 ## Базы и рейды
 
