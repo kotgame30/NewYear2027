@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="Project code"
 [[mods]]
 modId="frosttheatre"
-version="0.9.9"
+version="0.9.10"
 displayName="FROST WAR | Театр Сороки"
 description="Локальный театр Сороки • антракт за занавесом и живые реакции"
 [[dependencies.frosttheatre]]

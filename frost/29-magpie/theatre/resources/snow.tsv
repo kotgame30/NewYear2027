@@ -1,0 +1,2182 @@
+room	0	68	0	box	5	4	1	Касса
+room	0	47	51	in	5	5	1	Спуск со двора
+room	-11	47	51	closet	3	4	1	Запертый чулан
+room	15	47	51	check	6	6	1	Приёмка
+room	34	47	51	dolls	7	6	1	Подвесные куклы
+room	34	47	37	springs	4	4	1	Запас пружин
+room	50	47	51	supply	5	5	1	Склад припасов
+room	15	47	71	rags	7	7	1	Лоскутники
+room	0	47	71	rubble	4	4	1	Обвал
+room	34	47	71	bench	6	6	1	Верстаки
+room	34	47	89	master	5	5	1	Ящик мастера
+room	55	47	89	cut	6	5	1	Раскройная
+room	55	47	71	jump	8	7	1	Прыгун
+room	69	47	71	fly	3	4	1	Горний мост
+room	96	37	71	up	6	6	2	Северное крыло
+room	96	35	51	east	6	5	2	Восточный мост
+room	114	37	71	stage2	5	5	2	Галерея теней
+room	114	35	51	secret	5	5	2	Тайник
+room	114	35	35	glass	5	4	2	Запас линз
+room	81	35	51	screen	4	4	2	Пустой экран
+room	81	37	71	light1	4	5	2	Верхний свет
+room	64	32	71	west	6	6	2	Западный балкон
+room	50	32	71	back	4	4	2	Подсобка
+room	50	32	86	blind	4	4	2	Слепая ложа
+room	81	31	34	light2	5	5	2	Нижний свет
+room	60	31	34	duo	8	6	2	Суфлёр и нить
+room	60	31	20	low	5	4	2	Нижний балкон
+room	41	31	34	drop2	4	4	2	Спуск в гардероб
+room	-4	16	39	wardin	4	4	3	Дверь портных
+room	12	16	39	coats	6	6	3	Гардероб
+room	12	16	57	wing	6	6	3	Кулисы
+room	-4	16	57	board	4	4	3	Заколочено
+room	12	16	75	hidden	5	5	3	За костюмами
+room	33	16	75	mirror	6	6	3	Гримёрка
+room	33	16	57	poster	6	6	3	Афиша
+room	33	16	39	solo	7	6	3	Голос в проходе
+room	53	16	39	pass	6	6	3	Задний проход
+room	53	16	24	fake	4	4	3	Ложная дверь
+room	53	16	57	masks	6	6	3	Три маски
+room	53	16	75	keys	5	5	3	Ключница
+room	68	16	75	old	5	4	3	Старые ключи
+room	68	16	57	drop3	4	4	3	Спуск к рельсам
+room	111	3	57	machine	4	5	4	Рельсы и грузы
+room	94	3	57	desk	6	6	4	Диспетчерская
+room	94	3	75	booth	5	5	4	Кабина механика
+room	110	3	75	view	5	5	4	Смотровая
+room	69	3	57	train	7	5	4	Путь грузов
+room	69	6	78	cat	5	5	4	Верхняя галерея
+room	44	3	57	hoist	6	6	4	Лебёдочная
+room	27	3	57	lift	5	5	4	Подъёмник
+room	74	3	35	guardcloth	8	6	4	Занавесник
+room	44	3	35	work	6	6	4	Служебный ход
+room	24	3	35	metal	5	5	4	Запас деталей
+room	24	3	20	stone	4	4	4	Завал
+room	54	3	20	rope	5	5	4	Запас троса
+room	27	-18	57	orch	5	5	5	Оркестровый ход
+room	45	-18	57	tune	6	5	5	Настройка
+room	27	-18	38	pit	5	6	5	Яма оркестра
+room	45	-18	38	guard	8	7	5	Сторож
+room	45	-18	22	deaf	4	4	5	Глухое крыло
+room	65	-18	38	rest	6	6	5	Предсценье
+room	65	-18	57	side	5	6	5	Боковая ложа
+room	65	-18	21	shortcut	5	4	5	Короткий путь
+room	80	-18	21	store	4	4	5	Склад ширм
+room	81	-18	38	stageway	4	5	5	Спуск на сцену
+room	81	-18	56	ruin	4	5	5	Сорванный балкон
+room	103	-18	31	step	6	5	5	Амфитеатр
+room	103	-31	64	stage	9	9	5	Сорока
+room	121	-31	64	out	4	4	5	Выход
+prop	-4	68	2	00_01	0	0.64
+prop	81	37	74	02_03	0	1.36
+prop	81	31	37	02_03	0	1.4
+prop	56	19	61	03_02	0	0.92
+prop	68	3	56	04_01	0	0.83
+prop	65	3	60	04_02	0	0.75
+prop	30	3	60	04_05	0	0.79
+prop	72	6	56	04_03	0	0.91
+prop	91	3	60	04_06	0	0.76
+prop	97	3	78	04_06	0	0.99
+prop	11	47	55	01_01	0	1.58
+prop	38	48	75	01_02	0	1.39
+prop	58	47	92	01_04	0	1.55
+prop	31	47	92	01_06	0	1.33
+prop	81	36	54	02_01	0	1.02
+prop	50	32	89	02_06	0	1.06
+prop	9	16	78	03_06	0	1.03
+prop	30	18	62	03_05	0	1.15
+prop	29	16	79	03_04	0	1.44
+prop	37	16	79	03_04	0	1.44
+prop	78	-18	59	03_03	0	1.05
+prop	103	-31	74	05_01	0	1.63
+prop	103	-31	77	05_05	0	1.72
+prop	98	-19	37	05_03	180	0.94
+prop	94	-19	37	05_03	180	0.94
+prop	98	-21	39	05_03	180	0.94
+prop	94	-21	39	05_03	180	0.94
+prop	98	-23	41	05_03	180	0.94
+prop	94	-23	41	05_03	180	0.94
+prop	98	-25	43	05_03	180	0.94
+prop	94	-25	43	05_03	180	0.94
+prop	98	-27	45	05_03	180	0.94
+prop	94	-27	45	05_03	180	0.94
+prop	98	-29	47	05_03	180	0.94
+prop	94	-29	47	05_03	180	0.94
+prop	95	-31	51	05_04	180	0.86
+prop	97	-20	64	05_06	0	1.03
+prop	90	-26	69	05_02	0	0.88
+prop	108	-19	37	05_03	180	0.94
+prop	112	-19	37	05_03	180	0.94
+prop	108	-21	39	05_03	180	0.94
+prop	112	-21	39	05_03	180	0.94
+prop	108	-23	41	05_03	180	0.94
+prop	112	-23	41	05_03	180	0.94
+prop	108	-25	43	05_03	180	0.94
+prop	112	-25	43	05_03	180	0.94
+prop	108	-27	45	05_03	180	0.94
+prop	112	-27	45	05_03	180	0.94
+prop	108	-29	47	05_03	180	0.94
+prop	112	-29	47	05_03	180	0.94
+prop	111	-31	51	05_04	180	0.86
+prop	109	-20	64	05_06	0	1.03
+prop	116	-26	69	05_02	0	0.88
+prop	29	49	48	01_03	180	1.47
+prop	29	49	54	01_03	0	1.47
+prop	32	49	48	01_03	180	1.47
+prop	32	49	54	01_03	0	1.47
+prop	36	49	48	01_03	180	1.47
+prop	36	49	54	01_03	0	1.47
+prop	39	49	48	01_03	180	1.47
+prop	39	49	54	01_03	0	1.47
+prop	0	47	44	00_02	0	1.19
+prop	0	51	30	00_03	0	0.97
+prop	-12	47	53	00_06	-90	1.14
+prop	34	47	34	01_05	180	1.43
+prop	50	47	55	01_02	0	1.52
+prop	15	47	77	01_04	0	1.14
+prop	-2	47	73	00_06	0	1.14
+prop	31	47	75	01_01	0	1.92
+prop	55	50	65	01_03	180	1.69
+prop	69	50	68	00_03	180	0.85
+prop	96	37	76	02_02	0	0.92
+prop	93	35	55	01_05	0	1.43
+prop	114	37	68	02_04	180	1.14
+prop	114	35	54	02_01	0	1.14
+prop	114	35	33	02_04	180	1.14
+prop	64	32	75	02_04	0	1.14
+prop	50	32	68	01_02	180	1.52
+prop	64	31	39	02_02	0	0.92
+prop	63	31	20	02_05	90	1.14
+prop	39	34	37	00_05	0	1.26
+prop	-6	16	39	03_03	-90	1.25
+prop	12	16	35	03_01	180	1.22
+prop	9	16	62	03_01	0	0.85
+prop	-6	16	59	00_06	0	1.14
+prop	31	18	44	03_05	0	1.14
+prop	57	16	39	03_01	90	1.22
+prop	53	16	22	03_03	180	1.25
+prop	53	16	79	01_02	0	1.52
+prop	68	16	77	01_06	0	1.14
+prop	70	16	57	03_03	90	1.25
+prop	111	3	60	04_02	0	1.14
+prop	110	3	78	02_06	0	1.14
+prop	69	7	81	04_03	0	1.18
+prop	41	3	61	04_04	0	1.28
+prop	72	3	39	03_03	0	1.25
+prop	41	3	39	04_04	0	1.28
+prop	24	3	39	01_02	0	1.52
+prop	24	3	18	00_06	180	1.14
+prop	54	3	24	01_05	0	1.43
+prop	25	-15	61	00_05	0	1.26
+prop	45	-18	60	01_01	0	1.92
+prop	27	-18	34	05_03	180	1.14
+prop	43	-16	44	05_02	0	0.77
+prop	45	-18	19	05_01	180	0.43
+prop	63	-16	43	05_02	0	0.77
+prop	65	-18	61	05_04	0	0.8
+prop	65	-15	18	00_05	180	1.26
+prop	82	-18	20	03_06	90	1.14
+prop	84	-16	38	05_02	90	0.77
+prop	119	-28	67	00_05	0	1.26
+prop	15	47	46	01_02	180	1.55
+prop	37	47	76	01_05	0	1.46
+prop	47	3	61	04_04	0	1.09
+prop	55	47	93	01_04	0	1.21
+prop	8	16	35	03_01	180	0.92
+prop	72	6	78	00_04	90	0.8
+prop	57	31	39	00_02	0	0.91
+prop	47	47	54	01_06	0	1.1
+prop	33	19	52	00_05	180	1.1
+prop	114	3	75	02_01	90	0.96
+prop	66	6	81	04_04	0	1.07
+prop	33	16	79	03_01	0	1.19
+prop	24	-18	38	05_03	-90	1.09
+sign	0	51	55	Спуск со двора	south
+sign	-11	51	54	Запертый чулан	south
+sign	15	51	56	Приёмка	south
+sign	34	51	56	Подвесные куклы	south
+sign	34	51	40	Запас пружин	south
+sign	50	51	55	Склад припасов	south
+sign	15	51	77	Лоскутники	south
+sign	0	51	74	Обвал	south
+sign	34	51	76	Верстаки	south
+sign	34	51	93	Ящик мастера	south
+sign	55	51	93	Раскройная	south
+sign	55	51	77	Прыгун	south
+sign	69	51	74	Горний мост	south
+sign	96	41	76	Северное крыло	south
+sign	96	39	55	Восточный мост	south
+sign	114	41	75	Галерея теней	south
+sign	114	39	55	Тайник	south
+sign	114	39	38	Запас линз	south
+sign	81	39	54	Пустой экран	south
+sign	81	41	75	Верхний свет	south
+sign	64	36	76	Западный балкон	south
+sign	50	36	74	Подсобка	south
+sign	50	36	89	Слепая ложа	south
+sign	81	35	38	Нижний свет	south
+sign	60	35	39	Суфлёр и нить	south
+sign	60	35	23	Нижний балкон	south
+sign	41	35	37	Спуск в гардероб	south
+sign	-4	20	42	Дверь портных	south
+sign	12	20	44	Гардероб	south
+sign	12	20	62	Кулисы	south
+sign	-4	20	60	Заколочено	south
+sign	12	20	79	За костюмами	south
+sign	33	20	80	Гримёрка	south
+sign	33	20	62	Афиша	south
+sign	33	20	44	Голос в проходе	south
+sign	53	20	44	Задний проход	south
+sign	53	20	27	Ложная дверь	south
+sign	53	20	62	Три маски	south
+sign	53	20	79	Ключница	south
+sign	68	20	78	Старые ключи	south
+sign	68	20	60	Спуск к рельсам	south
+sign	111	7	61	Рельсы и грузы	south
+sign	94	7	62	Диспетчерская	south
+sign	94	7	79	Кабина механика	south
+sign	110	7	79	Смотровая	south
+sign	69	7	61	Путь грузов	south
+sign	69	10	82	Верхняя галерея	south
+sign	44	7	62	Лебёдочная	south
+sign	27	7	61	Подъёмник	south
+sign	74	7	40	Занавесник	south
+sign	44	7	40	Служебный ход	south
+sign	24	7	39	Запас деталей	south
+sign	24	7	23	Завал	south
+sign	54	7	24	Запас троса	south
+sign	27	-14	61	Оркестровый ход	south
+sign	45	-14	61	Настройка	south
+sign	27	-14	43	Яма оркестра	south
+sign	45	-14	44	Сторож	south
+sign	45	-14	25	Глухое крыло	south
+sign	65	-14	43	Предсценье	south
+sign	65	-14	62	Боковая ложа	south
+sign	65	-14	24	Короткий путь	south
+sign	80	-14	24	Склад ширм	south
+sign	81	-14	42	Спуск на сцену	south
+sign	81	-14	60	Сорванный балкон	south
+sign	121	-27	67	Выход	south
+sign	0	73	-4	ТЕАТР|под снегом	south
+sign	4	69	4	Вход|↓ мастерские|Внутри|ищи тёплый свет	south
+sign	103	-14	50	Последний акт	south
+sign	64	49	69	I|Победи|Прыгуна	west
+sign	66	49	73	I|Победи|Прыгуна	east
+sign	35	33	32	II|Два света|на балконах	west
+sign	37	33	36	II|Два света|на балконах	east
+sign	61	18	55	III|Три маски|Смотри афишу	west
+sign	63	18	59	III|Три маски|Смотри афишу	east
+sign	55	-16	36	V|Сторож|держит дверь	west
+sign	57	-16	40	V|Сторож|держит дверь	east
+sign	116	-29	62	Выход|Победи Сороку	west
+sign	118	-29	66	Выход|Победи Сороку	east
+sign	79	38	73	Верхний|свет|ПКМ	south
+sign	78	32	36	Нижний|свет|ПКМ	south
+sign	55	17	59	I|Луна|ПКМ	south
+sign	56	17	59	II|Перо|ПКМ	south
+sign	57	17	59	III|Колокол|ПКМ	south
+sign	36	17	60	АФИША|III • I • II|ночной показ	south
+sign	26	4	54	Клетка|вниз ↓|ПКМ	south
+sign	26	-17	54	Клетка|вверх ↑|ПКМ	south
+sign	62	-17	41	Антракт|Открыть срезку|ПКМ	south
+sign	65	-17	17	На поверхность|ПКМ	south
+sign	4	69	0	К предсценью|после отдыха|ПКМ	south
+sign	122	-30	65	Выход|на снег|ПКМ	south
+sign	3	48	53	I   Мастерская|Прыгун →|через верстаки	south
+sign	111	38	74	II   Тени|← верхний|вниз • нижний	south
+sign	9	17	42	III   Маски|Афиша ↑|или за сценой	south
+sign	91	4	53	IV   Рельсы|← грузовой мост|↓ обход	south
+sign	30	-17	60	V   Финал|Сторож →|дальше отдых	south
+sign	30	17	61	АФИША|Сперва звон,|затем луна,|последним перо	south
+sign	-3	69	-3	Костюмерная|Комплект для|репетиции|↓	south
+sign	3	69	-3	Костюмерная|Комплект для|репетиции|↓	south
+sign	83	32	36	Свет № 2|нажми ПКМ	south
+sign	97	4	53	Грузы ←|↓ обход|Занавесник	south
+sign	73	4	59	Сигнал!|Уйди с рельс	south
+sign	68	-17	40	Кресла →|Спуск к сцене	south
+sign	106	-17	33	V   Сцена|вниз ↓	south
+sign	87	-16	32	Начало боя|за порогом|Выход назад	south
+use	79	38	74	light1	81	37	74
+use	78	32	37	light2	81	31	37
+use	55	17	60	mask0	56	19	61
+use	56	17	60	mask1	56	19	61
+use	57	17	60	mask2	56	19	61
+use	36	17	61	bill
+use	26	4	55	down	30	3	60
+use	26	-17	55	up
+use	62	-17	42	rest
+use	65	-17	18	home
+use	4	69	1	resume
+use	122	-30	66	exit
+gate	65	47	71	jump
+gate	36	31	34	lights
+gate	62	16	57	masks
+gate	56	-18	38	guard
+gate	117	-31	64	victory
+fight	15	47	71	rags	rag	6	6
+fight	55	47	71	jump	jumper	7	6
+fight	96	35	51	east	thread	5	4
+fight	60	31	34	duo	duet	7	5
+fight	12	16	57	wing	rag	5	5
+fight	33	16	39	solo	prompt	6	5
+fight	74	3	35	guardcloth	curtain	7	5
+fight	45	-18	38	guard	guard	7	6
+path	-11	47	51
+path	-10	47	51
+path	-9	47	51
+path	-8	47	51
+path	-7	47	51
+path	-6	47	51
+path	-5	47	51
+path	-4	16	25
+path	-4	16	26
+path	-4	16	27
+path	-4	16	28
+path	-4	16	29
+path	-4	16	30
+path	-4	16	31
+path	-4	16	32
+path	-4	16	33
+path	-4	16	34
+path	-4	16	35
+path	-4	16	36
+path	-4	16	37
+path	-4	16	38
+path	-4	16	39
+path	-4	16	57
+path	-4	47	51
+path	-3	16	25
+path	-3	16	39
+path	-3	16	57
+path	-3	47	51
+path	-2	16	25
+path	-2	16	39
+path	-2	16	57
+path	-2	47	51
+path	-1	16	25
+path	-1	16	39
+path	-1	16	57
+path	-1	47	51
+path	0	16	25
+path	0	16	39
+path	0	16	57
+path	0	47	26
+path	0	47	27
+path	0	47	28
+path	0	47	29
+path	0	47	30
+path	0	47	31
+path	0	47	32
+path	0	47	33
+path	0	47	34
+path	0	47	35
+path	0	47	36
+path	0	47	37
+path	0	47	38
+path	0	47	39
+path	0	47	40
+path	0	47	41
+path	0	47	42
+path	0	47	43
+path	0	47	44
+path	0	47	45
+path	0	47	46
+path	0	47	47
+path	0	47	48
+path	0	47	49
+path	0	47	50
+path	0	47	51
+path	0	47	71
+path	0	48	25
+path	0	49	24
+path	0	50	23
+path	0	51	22
+path	0	52	21
+path	0	53	20
+path	0	54	19
+path	0	55	18
+path	0	56	17
+path	0	57	16
+path	0	58	15
+path	0	59	14
+path	0	60	13
+path	0	61	12
+path	0	62	11
+path	0	63	10
+path	0	64	9
+path	0	65	8
+path	0	66	7
+path	0	67	6
+path	0	68	0
+path	0	68	1
+path	0	68	2
+path	0	68	3
+path	0	68	4
+path	0	68	5
+path	1	16	25
+path	1	16	39
+path	1	16	57
+path	1	47	51
+path	1	47	71
+path	2	16	25
+path	2	16	39
+path	2	16	57
+path	2	47	51
+path	2	47	71
+path	3	16	25
+path	3	16	39
+path	3	16	57
+path	3	47	51
+path	3	47	71
+path	4	16	25
+path	4	16	39
+path	4	16	57
+path	4	47	51
+path	4	47	71
+path	5	16	25
+path	5	16	39
+path	5	16	57
+path	5	47	51
+path	5	47	71
+path	6	16	25
+path	6	16	39
+path	6	16	57
+path	6	47	51
+path	6	47	71
+path	7	16	25
+path	7	16	39
+path	7	16	57
+path	7	47	51
+path	7	47	71
+path	8	16	25
+path	8	16	39
+path	8	16	57
+path	8	47	51
+path	8	47	71
+path	9	16	25
+path	9	16	39
+path	9	16	57
+path	9	47	51
+path	9	47	71
+path	10	16	25
+path	10	16	39
+path	10	16	57
+path	10	47	51
+path	10	47	71
+path	11	16	25
+path	11	16	39
+path	11	16	57
+path	11	47	51
+path	11	47	71
+path	12	16	25
+path	12	16	39
+path	12	16	40
+path	12	16	41
+path	12	16	42
+path	12	16	43
+path	12	16	44
+path	12	16	45
+path	12	16	46
+path	12	16	47
+path	12	16	48
+path	12	16	49
+path	12	16	50
+path	12	16	51
+path	12	16	52
+path	12	16	53
+path	12	16	54
+path	12	16	55
+path	12	16	56
+path	12	16	57
+path	12	16	58
+path	12	16	59
+path	12	16	60
+path	12	16	61
+path	12	16	62
+path	12	16	63
+path	12	16	64
+path	12	16	65
+path	12	16	66
+path	12	16	67
+path	12	16	68
+path	12	16	69
+path	12	16	70
+path	12	16	71
+path	12	16	72
+path	12	16	73
+path	12	16	74
+path	12	16	75
+path	12	47	51
+path	12	47	71
+path	13	16	25
+path	13	16	39
+path	13	16	57
+path	13	16	75
+path	13	47	51
+path	13	47	71
+path	14	16	25
+path	14	16	39
+path	14	16	57
+path	14	16	75
+path	14	47	51
+path	14	47	71
+path	15	16	39
+path	15	16	57
+path	15	16	75
+path	15	17	25
+path	15	47	51
+path	15	47	52
+path	15	47	53
+path	15	47	54
+path	15	47	55
+path	15	47	56
+path	15	47	57
+path	15	47	58
+path	15	47	59
+path	15	47	60
+path	15	47	61
+path	15	47	62
+path	15	47	63
+path	15	47	64
+path	15	47	65
+path	15	47	66
+path	15	47	67
+path	15	47	68
+path	15	47	69
+path	15	47	70
+path	15	47	71
+path	16	-18	89
+path	16	-18	90
+path	16	-18	91
+path	16	-17	88
+path	16	-16	87
+path	16	-15	86
+path	16	-14	85
+path	16	-13	84
+path	16	-12	83
+path	16	-11	82
+path	16	-10	81
+path	16	-9	80
+path	16	-8	79
+path	16	-7	78
+path	16	-6	77
+path	16	-5	76
+path	16	-4	75
+path	16	-3	74
+path	16	-2	73
+path	16	-1	72
+path	16	0	71
+path	16	1	70
+path	16	2	69
+path	16	3	66
+path	16	3	67
+path	16	3	68
+path	16	16	39
+path	16	16	57
+path	16	16	75
+path	16	18	25
+path	16	47	51
+path	16	47	71
+path	17	-18	91
+path	17	3	66
+path	17	16	39
+path	17	16	57
+path	17	16	75
+path	17	19	25
+path	17	47	51
+path	17	47	71
+path	18	-18	91
+path	18	3	66
+path	18	16	39
+path	18	16	57
+path	18	16	75
+path	18	20	25
+path	18	47	51
+path	18	47	71
+path	19	-18	91
+path	19	3	66
+path	19	16	39
+path	19	16	57
+path	19	16	75
+path	19	21	25
+path	19	47	51
+path	19	47	71
+path	20	-18	91
+path	20	3	66
+path	20	16	39
+path	20	16	57
+path	20	16	75
+path	20	22	25
+path	20	47	51
+path	20	47	71
+path	21	-18	91
+path	21	3	66
+path	21	16	39
+path	21	16	57
+path	21	16	75
+path	21	23	25
+path	21	47	51
+path	21	47	71
+path	22	-18	91
+path	22	3	66
+path	22	16	39
+path	22	16	57
+path	22	16	75
+path	22	24	25
+path	22	47	51
+path	22	47	71
+path	23	-18	91
+path	23	3	66
+path	23	16	39
+path	23	16	57
+path	23	16	75
+path	23	25	25
+path	23	47	51
+path	23	47	71
+path	24	-18	91
+path	24	3	20
+path	24	3	21
+path	24	3	22
+path	24	3	23
+path	24	3	24
+path	24	3	25
+path	24	3	26
+path	24	3	27
+path	24	3	28
+path	24	3	29
+path	24	3	30
+path	24	3	31
+path	24	3	32
+path	24	3	33
+path	24	3	34
+path	24	3	35
+path	24	3	66
+path	24	16	39
+path	24	16	57
+path	24	16	75
+path	24	26	25
+path	24	47	51
+path	24	47	71
+path	25	-18	91
+path	25	3	35
+path	25	3	66
+path	25	16	39
+path	25	16	57
+path	25	16	75
+path	25	27	25
+path	25	47	51
+path	25	47	71
+path	26	-18	91
+path	26	3	35
+path	26	3	66
+path	26	16	39
+path	26	16	57
+path	26	16	75
+path	26	28	25
+path	26	47	51
+path	26	47	71
+path	27	-18	38
+path	27	-18	39
+path	27	-18	40
+path	27	-18	41
+path	27	-18	42
+path	27	-18	43
+path	27	-18	44
+path	27	-18	45
+path	27	-18	46
+path	27	-18	47
+path	27	-18	48
+path	27	-18	49
+path	27	-18	50
+path	27	-18	51
+path	27	-18	52
+path	27	-18	53
+path	27	-18	54
+path	27	-18	55
+path	27	-18	56
+path	27	-18	57
+path	27	-18	58
+path	27	-18	59
+path	27	-18	60
+path	27	-18	61
+path	27	-18	62
+path	27	-18	63
+path	27	-18	64
+path	27	-18	65
+path	27	-18	66
+path	27	-18	67
+path	27	-18	68
+path	27	-18	69
+path	27	-18	70
+path	27	-18	71
+path	27	-18	72
+path	27	-18	73
+path	27	-18	74
+path	27	-18	75
+path	27	-18	76
+path	27	-18	77
+path	27	-18	78
+path	27	-18	79
+path	27	-18	80
+path	27	-18	81
+path	27	-18	82
+path	27	-18	83
+path	27	-18	84
+path	27	-18	85
+path	27	-18	86
+path	27	-18	87
+path	27	-18	88
+path	27	-18	89
+path	27	-18	90
+path	27	-18	91
+path	27	3	35
+path	27	3	57
+path	27	3	58
+path	27	3	59
+path	27	3	60
+path	27	3	61
+path	27	3	62
+path	27	3	63
+path	27	3	64
+path	27	3	65
+path	27	3	66
+path	27	16	39
+path	27	16	57
+path	27	16	75
+path	27	29	25
+path	27	47	51
+path	27	47	71
+path	28	-18	38
+path	28	-18	57
+path	28	3	35
+path	28	3	57
+path	28	16	39
+path	28	16	57
+path	28	16	75
+path	28	30	25
+path	28	47	51
+path	28	47	71
+path	29	-18	38
+path	29	-18	57
+path	29	3	35
+path	29	3	57
+path	29	16	39
+path	29	16	57
+path	29	16	75
+path	29	31	25
+path	29	47	51
+path	29	47	71
+path	30	-18	38
+path	30	-18	57
+path	30	3	35
+path	30	3	57
+path	30	16	39
+path	30	16	57
+path	30	16	75
+path	30	31	25
+path	30	47	51
+path	30	47	71
+path	31	-18	38
+path	31	-18	57
+path	31	3	35
+path	31	3	57
+path	31	16	39
+path	31	16	57
+path	31	16	75
+path	31	31	25
+path	31	47	51
+path	31	47	71
+path	32	-18	38
+path	32	-18	57
+path	32	3	35
+path	32	3	57
+path	32	16	39
+path	32	16	57
+path	32	16	75
+path	32	31	25
+path	32	47	51
+path	32	47	71
+path	33	-18	38
+path	33	-18	57
+path	33	3	35
+path	33	3	57
+path	33	16	39
+path	33	16	57
+path	33	16	58
+path	33	16	59
+path	33	16	60
+path	33	16	61
+path	33	16	62
+path	33	16	63
+path	33	16	64
+path	33	16	65
+path	33	16	66
+path	33	16	67
+path	33	16	68
+path	33	16	69
+path	33	16	70
+path	33	16	71
+path	33	16	72
+path	33	16	73
+path	33	16	74
+path	33	16	75
+path	33	31	25
+path	33	47	51
+path	33	47	71
+path	34	-18	38
+path	34	-18	57
+path	34	3	35
+path	34	3	57
+path	34	16	39
+path	34	16	57
+path	34	31	25
+path	34	47	37
+path	34	47	38
+path	34	47	39
+path	34	47	40
+path	34	47	41
+path	34	47	42
+path	34	47	43
+path	34	47	44
+path	34	47	45
+path	34	47	46
+path	34	47	47
+path	34	47	48
+path	34	47	49
+path	34	47	50
+path	34	47	51
+path	34	47	52
+path	34	47	53
+path	34	47	54
+path	34	47	55
+path	34	47	56
+path	34	47	57
+path	34	47	58
+path	34	47	59
+path	34	47	60
+path	34	47	61
+path	34	47	62
+path	34	47	63
+path	34	47	64
+path	34	47	65
+path	34	47	66
+path	34	47	67
+path	34	47	68
+path	34	47	69
+path	34	47	70
+path	34	47	71
+path	34	47	72
+path	34	47	73
+path	34	47	74
+path	34	47	75
+path	34	47	76
+path	34	47	77
+path	34	47	78
+path	34	47	79
+path	34	47	80
+path	34	47	81
+path	34	47	82
+path	34	47	83
+path	34	47	84
+path	34	47	85
+path	34	47	86
+path	34	47	87
+path	34	47	88
+path	34	47	89
+path	35	-18	38
+path	35	-18	57
+path	35	3	35
+path	35	3	57
+path	35	16	39
+path	35	16	57
+path	35	31	25
+path	35	31	26
+path	35	31	27
+path	35	31	28
+path	35	31	29
+path	35	31	30
+path	35	31	31
+path	35	31	32
+path	35	31	33
+path	35	31	34
+path	35	47	51
+path	35	47	71
+path	35	47	89
+path	36	-18	38
+path	36	-18	57
+path	36	3	35
+path	36	3	57
+path	36	16	39
+path	36	16	57
+path	36	31	34
+path	36	47	51
+path	36	47	71
+path	36	47	89
+path	37	-18	38
+path	37	-18	57
+path	37	3	35
+path	37	3	57
+path	37	16	39
+path	37	16	57
+path	37	31	34
+path	37	47	51
+path	37	47	71
+path	37	47	89
+path	38	-18	38
+path	38	-18	57
+path	38	3	35
+path	38	3	57
+path	38	16	39
+path	38	16	57
+path	38	31	34
+path	38	47	51
+path	38	47	71
+path	38	47	89
+path	39	-18	38
+path	39	-18	57
+path	39	3	35
+path	39	3	57
+path	39	16	39
+path	39	16	57
+path	39	31	34
+path	39	47	51
+path	39	47	71
+path	39	47	89
+path	40	-18	38
+path	40	-18	57
+path	40	3	35
+path	40	3	57
+path	40	16	39
+path	40	16	57
+path	40	31	34
+path	40	47	51
+path	40	47	71
+path	40	47	89
+path	41	-18	38
+path	41	-18	57
+path	41	3	35
+path	41	3	57
+path	41	16	39
+path	41	16	57
+path	41	31	20
+path	41	31	21
+path	41	31	22
+path	41	31	23
+path	41	31	24
+path	41	31	25
+path	41	31	26
+path	41	31	27
+path	41	31	28
+path	41	31	29
+path	41	31	30
+path	41	31	31
+path	41	31	32
+path	41	31	33
+path	41	31	34
+path	41	47	51
+path	41	47	71
+path	41	47	89
+path	42	-18	38
+path	42	-18	57
+path	42	3	35
+path	42	3	57
+path	42	16	39
+path	42	16	57
+path	42	31	20
+path	42	31	34
+path	42	47	51
+path	42	47	71
+path	42	47	89
+path	43	-18	38
+path	43	-18	57
+path	43	3	35
+path	43	3	57
+path	43	16	39
+path	43	16	57
+path	43	31	20
+path	43	31	34
+path	43	47	51
+path	43	47	71
+path	43	47	89
+path	44	-18	38
+path	44	-18	57
+path	44	3	20
+path	44	3	21
+path	44	3	22
+path	44	3	23
+path	44	3	24
+path	44	3	25
+path	44	3	26
+path	44	3	27
+path	44	3	28
+path	44	3	29
+path	44	3	30
+path	44	3	31
+path	44	3	32
+path	44	3	33
+path	44	3	34
+path	44	3	35
+path	44	3	36
+path	44	3	37
+path	44	3	38
+path	44	3	39
+path	44	3	40
+path	44	3	41
+path	44	3	42
+path	44	3	43
+path	44	3	44
+path	44	3	45
+path	44	3	46
+path	44	3	47
+path	44	3	48
+path	44	3	49
+path	44	3	50
+path	44	3	51
+path	44	3	52
+path	44	3	53
+path	44	3	54
+path	44	3	55
+path	44	3	56
+path	44	3	57
+path	44	3	58
+path	44	3	59
+path	44	3	60
+path	44	3	61
+path	44	3	62
+path	44	3	63
+path	44	3	64
+path	44	3	65
+path	44	3	66
+path	44	4	67
+path	44	5	68
+path	44	6	69
+path	44	6	70
+path	44	6	71
+path	44	6	72
+path	44	6	73
+path	44	6	74
+path	44	6	75
+path	44	6	76
+path	44	6	77
+path	44	6	78
+path	44	16	39
+path	44	16	57
+path	44	31	20
+path	44	31	34
+path	44	47	51
+path	44	47	71
+path	44	47	89
+path	45	-18	22
+path	45	-18	23
+path	45	-18	24
+path	45	-18	25
+path	45	-18	26
+path	45	-18	27
+path	45	-18	28
+path	45	-18	29
+path	45	-18	30
+path	45	-18	31
+path	45	-18	32
+path	45	-18	33
+path	45	-18	34
+path	45	-18	35
+path	45	-18	36
+path	45	-18	37
+path	45	-18	38
+path	45	-18	39
+path	45	-18	40
+path	45	-18	41
+path	45	-18	42
+path	45	-18	43
+path	45	-18	44
+path	45	-18	45
+path	45	-18	46
+path	45	-18	47
+path	45	-18	48
+path	45	-18	49
+path	45	-18	50
+path	45	-18	51
+path	45	-18	52
+path	45	-18	53
+path	45	-18	54
+path	45	-18	55
+path	45	-18	56
+path	45	-18	57
+path	45	3	20
+path	45	3	35
+path	45	3	57
+path	45	6	78
+path	45	16	39
+path	45	16	57
+path	45	31	20
+path	45	31	34
+path	45	47	51
+path	45	47	71
+path	45	47	89
+path	46	-18	38
+path	46	3	20
+path	46	3	35
+path	46	3	57
+path	46	6	78
+path	46	16	39
+path	46	16	57
+path	46	31	20
+path	46	31	34
+path	46	47	51
+path	46	47	71
+path	46	47	89
+path	47	-18	38
+path	47	3	20
+path	47	3	35
+path	47	3	57
+path	47	6	78
+path	47	16	39
+path	47	16	57
+path	47	31	20
+path	47	31	34
+path	47	47	51
+path	47	47	71
+path	47	47	89
+path	48	-18	38
+path	48	3	20
+path	48	3	35
+path	48	3	57
+path	48	6	78
+path	48	16	39
+path	48	16	57
+path	48	31	20
+path	48	31	34
+path	48	47	51
+path	48	47	71
+path	48	47	89
+path	49	-18	38
+path	49	3	20
+path	49	3	35
+path	49	3	57
+path	49	6	78
+path	49	16	39
+path	49	16	57
+path	49	31	20
+path	49	31	34
+path	49	47	51
+path	49	47	71
+path	49	47	89
+path	50	-18	38
+path	50	3	20
+path	50	3	35
+path	50	3	57
+path	50	6	78
+path	50	16	39
+path	50	16	57
+path	50	31	20
+path	50	31	34
+path	50	32	71
+path	50	32	72
+path	50	32	73
+path	50	32	74
+path	50	32	75
+path	50	32	76
+path	50	32	77
+path	50	32	78
+path	50	32	79
+path	50	32	80
+path	50	32	81
+path	50	32	82
+path	50	32	83
+path	50	32	84
+path	50	32	85
+path	50	32	86
+path	50	47	51
+path	50	47	71
+path	50	47	89
+path	51	-18	38
+path	51	3	20
+path	51	3	35
+path	51	3	57
+path	51	6	78
+path	51	16	39
+path	51	16	57
+path	51	31	20
+path	51	31	34
+path	51	32	71
+path	51	47	71
+path	51	47	89
+path	52	-18	38
+path	52	3	20
+path	52	3	35
+path	52	3	57
+path	52	6	78
+path	52	16	39
+path	52	16	57
+path	52	31	20
+path	52	31	34
+path	52	32	71
+path	52	47	71
+path	52	47	89
+path	53	-18	38
+path	53	3	20
+path	53	3	35
+path	53	3	57
+path	53	6	78
+path	53	16	24
+path	53	16	25
+path	53	16	26
+path	53	16	27
+path	53	16	28
+path	53	16	29
+path	53	16	30
+path	53	16	31
+path	53	16	32
+path	53	16	33
+path	53	16	34
+path	53	16	35
+path	53	16	36
+path	53	16	37
+path	53	16	38
+path	53	16	39
+path	53	16	40
+path	53	16	41
+path	53	16	42
+path	53	16	43
+path	53	16	44
+path	53	16	45
+path	53	16	46
+path	53	16	47
+path	53	16	48
+path	53	16	49
+path	53	16	50
+path	53	16	51
+path	53	16	52
+path	53	16	53
+path	53	16	54
+path	53	16	55
+path	53	16	56
+path	53	16	57
+path	53	16	58
+path	53	16	59
+path	53	16	60
+path	53	16	61
+path	53	16	62
+path	53	16	63
+path	53	16	64
+path	53	16	65
+path	53	16	66
+path	53	16	67
+path	53	16	68
+path	53	16	69
+path	53	16	70
+path	53	16	71
+path	53	16	72
+path	53	16	73
+path	53	16	74
+path	53	16	75
+path	53	31	20
+path	53	31	34
+path	53	32	71
+path	53	47	71
+path	53	47	89
+path	54	-18	38
+path	54	3	20
+path	54	3	35
+path	54	3	57
+path	54	6	78
+path	54	16	57
+path	54	16	75
+path	54	31	20
+path	54	31	34
+path	54	32	71
+path	54	47	71
+path	54	47	89
+path	55	-18	38
+path	55	3	35
+path	55	3	57
+path	55	6	78
+path	55	16	57
+path	55	16	75
+path	55	31	20
+path	55	31	34
+path	55	32	71
+path	55	47	71
+path	55	47	72
+path	55	47	73
+path	55	47	74
+path	55	47	75
+path	55	47	76
+path	55	47	77
+path	55	47	78
+path	55	47	79
+path	55	47	80
+path	55	47	81
+path	55	47	82
+path	55	47	83
+path	55	47	84
+path	55	47	85
+path	55	47	86
+path	55	47	87
+path	55	47	88
+path	55	47	89
+path	56	-18	38
+path	56	3	35
+path	56	3	57
+path	56	6	78
+path	56	16	57
+path	56	16	75
+path	56	31	20
+path	56	31	34
+path	56	32	71
+path	56	47	71
+path	57	-18	38
+path	57	3	35
+path	57	3	57
+path	57	6	78
+path	57	16	57
+path	57	16	75
+path	57	31	20
+path	57	31	34
+path	57	32	71
+path	57	47	71
+path	58	-18	38
+path	58	3	35
+path	58	3	57
+path	58	6	78
+path	58	16	57
+path	58	16	75
+path	58	31	20
+path	58	31	34
+path	58	32	71
+path	58	47	71
+path	59	-18	38
+path	59	3	35
+path	59	3	57
+path	59	6	78
+path	59	16	57
+path	59	16	75
+path	59	31	20
+path	59	31	34
+path	59	32	71
+path	59	47	71
+path	60	-18	38
+path	60	3	35
+path	60	3	57
+path	60	6	78
+path	60	16	57
+path	60	16	75
+path	60	31	20
+path	60	31	21
+path	60	31	22
+path	60	31	23
+path	60	31	24
+path	60	31	25
+path	60	31	26
+path	60	31	27
+path	60	31	28
+path	60	31	29
+path	60	31	30
+path	60	31	31
+path	60	31	32
+path	60	31	33
+path	60	31	34
+path	60	31	35
+path	60	31	36
+path	60	31	37
+path	60	31	38
+path	60	31	39
+path	60	31	40
+path	60	31	41
+path	60	32	42
+path	60	32	43
+path	60	32	44
+path	60	32	45
+path	60	32	46
+path	60	32	47
+path	60	32	48
+path	60	32	71
+path	60	47	71
+path	61	-18	38
+path	61	3	35
+path	61	3	57
+path	61	6	78
+path	61	16	57
+path	61	16	75
+path	61	31	34
+path	61	32	48
+path	61	32	71
+path	61	47	71
+path	62	-18	38
+path	62	3	35
+path	62	3	57
+path	62	6	78
+path	62	16	57
+path	62	16	75
+path	62	31	34
+path	62	32	48
+path	62	32	71
+path	62	47	71
+path	63	-18	38
+path	63	3	35
+path	63	3	57
+path	63	6	78
+path	63	16	57
+path	63	16	75
+path	63	31	34
+path	63	32	48
+path	63	32	71
+path	63	47	71
+path	64	-18	38
+path	64	3	35
+path	64	3	57
+path	64	6	78
+path	64	16	57
+path	64	16	75
+path	64	31	34
+path	64	32	48
+path	64	32	49
+path	64	32	50
+path	64	32	51
+path	64	32	52
+path	64	32	53
+path	64	32	54
+path	64	32	55
+path	64	32	56
+path	64	32	57
+path	64	32	58
+path	64	32	59
+path	64	32	60
+path	64	32	61
+path	64	32	62
+path	64	32	63
+path	64	32	64
+path	64	32	65
+path	64	32	66
+path	64	32	67
+path	64	32	68
+path	64	32	69
+path	64	32	70
+path	64	32	71
+path	64	47	71
+path	65	-18	21
+path	65	-18	22
+path	65	-18	23
+path	65	-18	24
+path	65	-18	25
+path	65	-18	26
+path	65	-18	27
+path	65	-18	28
+path	65	-18	29
+path	65	-18	30
+path	65	-18	31
+path	65	-18	32
+path	65	-18	33
+path	65	-18	34
+path	65	-18	35
+path	65	-18	36
+path	65	-18	37
+path	65	-18	38
+path	65	-18	39
+path	65	-18	40
+path	65	-18	41
+path	65	-18	42
+path	65	-18	43
+path	65	-18	44
+path	65	-18	45
+path	65	-18	46
+path	65	-18	47
+path	65	-18	48
+path	65	-18	49
+path	65	-18	50
+path	65	-18	51
+path	65	-18	52
+path	65	-18	53
+path	65	-18	54
+path	65	-18	55
+path	65	-18	56
+path	65	-18	57
+path	65	3	35
+path	65	3	57
+path	65	6	78
+path	65	16	57
+path	65	16	75
+path	65	31	34
+path	65	32	71
+path	65	47	71
+path	66	-18	21
+path	66	-18	38
+path	66	3	35
+path	66	3	57
+path	66	6	78
+path	66	16	57
+path	66	16	75
+path	66	31	34
+path	66	32	71
+path	66	47	71
+path	67	-18	21
+path	67	-18	38
+path	67	3	35
+path	67	3	57
+path	67	6	78
+path	67	16	57
+path	67	16	75
+path	67	31	34
+path	67	32	71
+path	67	47	71
+path	68	-18	21
+path	68	-18	38
+path	68	3	35
+path	68	3	57
+path	68	6	78
+path	68	16	41
+path	68	16	42
+path	68	16	43
+path	68	16	44
+path	68	16	45
+path	68	16	46
+path	68	16	47
+path	68	16	48
+path	68	16	49
+path	68	16	50
+path	68	16	51
+path	68	16	52
+path	68	16	53
+path	68	16	54
+path	68	16	55
+path	68	16	56
+path	68	16	57
+path	68	16	75
+path	68	31	34
+path	68	32	71
+path	68	47	71
+path	69	-18	21
+path	69	-18	38
+path	69	3	35
+path	69	3	57
+path	69	3	58
+path	69	3	59
+path	69	3	60
+path	69	3	61
+path	69	3	62
+path	69	3	63
+path	69	3	64
+path	69	3	65
+path	69	3	66
+path	69	4	67
+path	69	5	68
+path	69	6	69
+path	69	6	70
+path	69	6	71
+path	69	6	72
+path	69	6	73
+path	69	6	74
+path	69	6	75
+path	69	6	76
+path	69	6	77
+path	69	6	78
+path	69	16	41
+path	69	31	34
+path	69	32	71
+path	69	47	71
+path	69	47	72
+path	69	47	73
+path	69	47	74
+path	69	47	75
+path	69	47	76
+path	69	47	77
+path	69	47	78
+path	69	47	79
+path	69	47	80
+path	69	47	81
+path	69	47	82
+path	69	47	83
+path	69	47	84
+path	69	47	85
+path	69	47	86
+path	69	47	87
+path	69	47	88
+path	70	-18	21
+path	70	-18	38
+path	70	3	35
+path	70	3	57
+path	70	16	41
+path	70	31	34
+path	70	32	71
+path	70	47	88
+path	71	-18	21
+path	71	-18	38
+path	71	3	35
+path	71	3	57
+path	71	16	41
+path	71	31	34
+path	71	33	71
+path	71	47	88
+path	72	-18	21
+path	72	-18	38
+path	72	3	35
+path	72	3	57
+path	72	16	41
+path	72	31	34
+path	72	34	71
+path	72	47	88
+path	73	-18	21
+path	73	-18	38
+path	73	3	35
+path	73	3	57
+path	73	16	41
+path	73	31	34
+path	73	35	71
+path	73	47	88
+path	74	-18	21
+path	74	-18	38
+path	74	3	35
+path	74	3	57
+path	74	16	41
+path	74	31	34
+path	74	36	71
+path	74	47	88
+path	75	-18	21
+path	75	-18	38
+path	75	3	35
+path	75	3	57
+path	75	16	41
+path	75	31	34
+path	75	37	71
+path	75	47	88
+path	76	-18	21
+path	76	-18	38
+path	76	3	35
+path	76	3	57
+path	76	16	41
+path	76	31	34
+path	76	37	71
+path	76	47	88
+path	77	-18	21
+path	77	-18	38
+path	77	3	35
+path	77	3	57
+path	77	16	41
+path	77	31	34
+path	77	37	71
+path	77	47	88
+path	78	-18	21
+path	78	-18	38
+path	78	3	35
+path	78	3	57
+path	78	16	28
+path	78	16	29
+path	78	16	30
+path	78	16	31
+path	78	16	32
+path	78	16	33
+path	78	16	34
+path	78	16	35
+path	78	16	36
+path	78	16	37
+path	78	16	38
+path	78	16	39
+path	78	16	40
+path	78	16	41
+path	78	31	34
+path	78	37	71
+path	78	47	88
+path	79	-18	21
+path	79	-18	38
+path	79	3	35
+path	79	3	57
+path	79	16	28
+path	79	31	34
+path	79	37	71
+path	79	47	88
+path	80	-18	21
+path	80	-18	38
+path	80	3	35
+path	80	3	57
+path	80	16	28
+path	80	31	34
+path	80	37	71
+path	80	47	88
+path	81	-18	31
+path	81	-18	32
+path	81	-18	33
+path	81	-18	34
+path	81	-18	35
+path	81	-18	36
+path	81	-18	37
+path	81	-18	38
+path	81	-18	39
+path	81	-18	40
+path	81	-18	41
+path	81	-18	42
+path	81	-18	43
+path	81	-18	44
+path	81	-18	45
+path	81	-18	46
+path	81	-18	47
+path	81	-18	48
+path	81	-18	49
+path	81	-18	50
+path	81	-18	51
+path	81	-18	52
+path	81	-18	53
+path	81	-18	54
+path	81	-18	55
+path	81	-18	56
+path	81	3	35
+path	81	3	57
+path	81	16	28
+path	81	31	34
+path	81	35	51
+path	81	37	71
+path	81	46	88
+path	82	-18	31
+path	82	3	35
+path	82	3	57
+path	82	16	28
+path	82	31	34
+path	82	35	51
+path	82	37	71
+path	82	45	88
+path	83	-18	31
+path	83	3	35
+path	83	3	57
+path	83	16	28
+path	83	31	34
+path	83	35	51
+path	83	37	71
+path	83	44	88
+path	84	-18	31
+path	84	3	35
+path	84	3	57
+path	84	16	28
+path	84	31	34
+path	84	35	51
+path	84	37	71
+path	84	43	88
+path	85	-18	31
+path	85	3	35
+path	85	3	57
+path	85	16	28
+path	85	31	34
+path	85	35	51
+path	85	37	71
+path	85	42	88
+path	86	-18	31
+path	86	3	35
+path	86	3	57
+path	86	15	28
+path	86	31	34
+path	86	35	51
+path	86	37	71
+path	86	41	88
+path	87	-18	31
+path	87	3	35
+path	87	3	57
+path	87	14	28
+path	87	31	34
+path	87	35	51
+path	87	37	71
+path	87	40	88
+path	88	-18	31
+path	88	3	35
+path	88	3	57
+path	88	13	28
+path	88	31	34
+path	88	35	51
+path	88	37	71
+path	88	39	88
+path	89	-18	31
+path	89	3	35
+path	89	3	57
+path	89	12	28
+path	89	31	34
+path	89	35	51
+path	89	37	71
+path	89	38	88
+path	90	-18	31
+path	90	3	35
+path	90	3	57
+path	90	11	28
+path	90	31	34
+path	90	35	51
+path	90	37	71
+path	90	37	88
+path	91	-18	31
+path	91	3	35
+path	91	3	57
+path	91	10	28
+path	91	31	34
+path	91	35	51
+path	91	37	71
+path	91	37	88
+path	92	-18	31
+path	92	3	35
+path	92	3	57
+path	92	9	28
+path	92	31	34
+path	92	35	51
+path	92	37	71
+path	92	37	88
+path	93	-18	31
+path	93	3	35
+path	93	3	57
+path	93	8	28
+path	93	31	34
+path	93	35	51
+path	93	37	71
+path	93	37	88
+path	94	-18	31
+path	94	3	35
+path	94	3	36
+path	94	3	37
+path	94	3	38
+path	94	3	39
+path	94	3	40
+path	94	3	41
+path	94	3	42
+path	94	3	43
+path	94	3	44
+path	94	3	45
+path	94	3	46
+path	94	3	47
+path	94	3	48
+path	94	3	49
+path	94	3	50
+path	94	3	51
+path	94	3	52
+path	94	3	53
+path	94	3	54
+path	94	3	55
+path	94	3	56
+path	94	3	57
+path	94	3	58
+path	94	3	59
+path	94	3	60
+path	94	3	61
+path	94	3	62
+path	94	3	63
+path	94	3	64
+path	94	3	65
+path	94	3	66
+path	94	3	67
+path	94	3	68
+path	94	3	69
+path	94	3	70
+path	94	3	71
+path	94	3	72
+path	94	3	73
+path	94	3	74
+path	94	3	75
+path	94	7	28
+path	94	31	34
+path	94	35	51
+path	94	37	71
+path	94	37	88
+path	95	-18	31
+path	95	3	57
+path	95	3	75
+path	95	6	28
+path	95	31	34
+path	95	35	51
+path	95	37	71
+path	95	37	88
+path	96	-18	31
+path	96	3	57
+path	96	3	75
+path	96	5	28
+path	96	31	34
+path	96	31	35
+path	96	31	36
+path	96	31	37
+path	96	31	38
+path	96	31	39
+path	96	31	40
+path	96	31	41
+path	96	32	42
+path	96	33	43
+path	96	34	44
+path	96	35	45
+path	96	35	46
+path	96	35	47
+path	96	35	48
+path	96	35	49
+path	96	35	50
+path	96	35	51
+path	96	35	52
+path	96	35	53
+path	96	35	54
+path	96	35	55
+path	96	35	56
+path	96	35	57
+path	96	35	58
+path	96	35	59
+path	96	35	60
+path	96	36	61
+path	96	37	62
+path	96	37	63
+path	96	37	64
+path	96	37	65
+path	96	37	66
+path	96	37	67
+path	96	37	68
+path	96	37	69
+path	96	37	70
+path	96	37	71
+path	96	37	88
+path	97	-18	31
+path	97	3	57
+path	97	3	75
+path	97	4	28
+path	97	35	51
+path	97	37	71
+path	97	37	88
+path	98	-18	31
+path	98	3	28
+path	98	3	57
+path	98	3	75
+path	98	35	51
+path	98	37	71
+path	98	37	88
+path	99	-18	31
+path	99	3	28
+path	99	3	57
+path	99	3	75
+path	99	35	51
+path	99	37	71
+path	99	37	88
+path	100	-18	31
+path	100	3	28
+path	100	3	57
+path	100	3	75
+path	100	35	51
+path	100	37	71
+path	100	37	88
+path	101	-18	31
+path	101	3	28
+path	101	3	57
+path	101	3	75
+path	101	35	51
+path	101	37	71
+path	101	37	88
+path	102	-18	31
+path	102	3	28
+path	102	3	57
+path	102	3	75
+path	102	35	51
+path	102	37	71
+path	102	37	88
+path	103	-31	49
+path	103	-31	50
+path	103	-31	51
+path	103	-31	52
+path	103	-31	53
+path	103	-31	54
+path	103	-31	55
+path	103	-31	56
+path	103	-31	57
+path	103	-31	58
+path	103	-31	59
+path	103	-31	60
+path	103	-31	61
+path	103	-31	62
+path	103	-31	63
+path	103	-31	64
+path	103	-30	48
+path	103	-29	47
+path	103	-28	46
+path	103	-27	45
+path	103	-26	44
+path	103	-25	43
+path	103	-24	42
+path	103	-23	41
+path	103	-22	40
+path	103	-21	39
+path	103	-20	38
+path	103	-19	37
+path	103	-18	31
+path	103	-18	32
+path	103	-18	33
+path	103	-18	34
+path	103	-18	35
+path	103	-18	36
+path	103	3	28
+path	103	3	57
+path	103	3	75
+path	103	35	51
+path	103	37	71
+path	103	37	88
+path	104	-31	64
+path	104	3	28
+path	104	3	57
+path	104	3	75
+path	104	35	51
+path	104	37	71
+path	104	37	88
+path	105	-31	64
+path	105	3	28
+path	105	3	57
+path	105	3	75
+path	105	35	51
+path	105	37	71
+path	105	37	88
+path	106	-31	64
+path	106	3	28
+path	106	3	57
+path	106	3	75
+path	106	35	51
+path	106	37	71
+path	106	37	88
+path	107	-31	64
+path	107	3	28
+path	107	3	57
+path	107	3	75
+path	107	35	51
+path	107	37	71
+path	107	37	88
+path	108	-31	64
+path	108	3	28
+path	108	3	57
+path	108	3	75
+path	108	35	51
+path	108	37	71
+path	108	37	88
+path	109	-31	64
+path	109	3	28
+path	109	3	57
+path	109	3	75
+path	109	35	51
+path	109	37	71
+path	109	37	88
+path	110	-31	64
+path	110	3	28
+path	110	3	57
+path	110	3	75
+path	110	35	51
+path	110	37	71
+path	110	37	88
+path	111	-31	64
+path	111	3	28
+path	111	3	29
+path	111	3	30
+path	111	3	31
+path	111	3	32
+path	111	3	33
+path	111	3	34
+path	111	3	35
+path	111	3	36
+path	111	3	37
+path	111	3	38
+path	111	3	39
+path	111	3	40
+path	111	3	41
+path	111	3	42
+path	111	3	43
+path	111	3	44
+path	111	3	45
+path	111	3	46
+path	111	3	47
+path	111	3	48
+path	111	3	49
+path	111	3	50
+path	111	3	51
+path	111	3	52
+path	111	3	53
+path	111	3	54
+path	111	3	55
+path	111	3	56
+path	111	3	57
+path	111	35	51
+path	111	37	71
+path	111	37	88
+path	112	-31	64
+path	112	35	51
+path	112	37	71
+path	112	37	88
+path	113	-31	64
+path	113	35	51
+path	113	37	71
+path	113	37	88
+path	114	-31	64
+path	114	35	35
+path	114	35	36
+path	114	35	37
+path	114	35	38
+path	114	35	39
+path	114	35	40
+path	114	35	41
+path	114	35	42
+path	114	35	43
+path	114	35	44
+path	114	35	45
+path	114	35	46
+path	114	35	47
+path	114	35	48
+path	114	35	49
+path	114	35	50
+path	114	35	51
+path	114	37	71
+path	114	37	72
+path	114	37	73
+path	114	37	74
+path	114	37	75
+path	114	37	76
+path	114	37	77
+path	114	37	78
+path	114	37	79
+path	114	37	80
+path	114	37	81
+path	114	37	82
+path	114	37	83
+path	114	37	84
+path	114	37	85
+path	114	37	86
+path	114	37	87
+path	114	37	88
+path	115	-31	64
+path	116	-31	64
+path	117	-31	64
+path	118	-31	64
+path	119	-31	64
+path	120	-31	64
+path	121	-31	64
+prop	36	47	40	01_06	0	0.915
+prop	53	47	55	01_06	0	0.915
+prop	37	47	93	01_06	0	0.915
+prop	117	35	55	01_06	0	0.915
+prop	117	35	38	01_06	0	0.915
+prop	52	32	74	01_06	0	0.915
+prop	15	16	79	01_06	0	0.915
+prop	56	16	79	01_06	0	0.915
+prop	71	16	78	01_06	0	0.915
+prop	91	3	71	01_06	180	0.915
+prop	27	3	39	01_06	0	0.915
+prop	57	3	24	01_06	0	0.915
+prop	30	-18	43	01_06	0	0.915
+prop	68	-18	62	01_06	0	0.915
+prop	82	-18	24	01_06	0	0.915
+loot	36	47	40	springs	1
+loot	53	47	55	supply	1
+loot	37	47	93	master	2
+loot	117	35	55	secret	2
+loot	117	35	38	glass	1
+loot	52	32	74	back	2
+loot	15	16	79	hidden	3
+loot	56	16	79	keys	2
+loot	71	16	78	old	3
+loot	91	3	71	booth	3
+loot	27	3	39	metal	3
+loot	57	3	24	rope	3
+loot	30	-18	43	pit	4
+loot	68	-18	62	side	4
+loot	82	-18	24	store	4
+loot	38	48	75	bench-extra	5
+loot	31	47	92	master-extra	5
+loot	9	16	78	hidden-extra	5
+loot	-12	47	53	closet-extra	5
+loot	50	47	55	supply-extra	5
+loot	-2	47	73	rubble-extra	5
+loot	50	32	68	back-extra	5
+loot	-6	16	59	board-extra	5
+loot	53	16	79	keys-extra	5
+loot	68	16	77	old-extra	5
+loot	24	3	39	metal-extra	5
+loot	24	3	18	stone-extra	5
+loot	82	-18	20	store-extra	5
+loot	15	47	46	check-extra	5
+loot	47	47	54	supply-extra	5

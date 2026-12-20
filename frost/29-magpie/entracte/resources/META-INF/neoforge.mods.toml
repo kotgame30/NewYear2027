@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="Project code"
 [[mods]]
 modId="entracte"
-version="0.9.9"
+version="0.9.10"
 displayName="FROST WAR | Антракт"
 description="Походная палатка за победу над Сорокой"
 [[dependencies.entracte]]
@@ -27,6 +27,6 @@ side="BOTH"
 [[dependencies.entracte]]
 modId="stitch"
 type="required"
-versionRange="[0.9.9]"
+versionRange="[0.9.10]"
 ordering="AFTER"
 side="BOTH"

@@ -1,3 +1,5 @@
+**[0.9.10 · Театр под снегом](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.10)** · [Как зайти](frost/29-magpie/PLAY.md). Пятиэтажный данж и одноразовый бой с Сорокой. Для этой сборки используйте авторизованный Minecraft Java профиль.
+
 **[Общая очередь FROST WAR](docs/BACKLOG.md)** · [Подготовка кампании и вечеринки](docs/specs/campaign.md) · [Реестр модов](docs/MOD-REGISTRY.md)
 
 **Для разработчиков** · [Открытые вопросы и уведомления](docs/COORDINATION.md) · [Сверка 0.9.6](docs/AUDIT-2026-12-17.md) · [Где менять код](docs/SOURCE-MAP.md)

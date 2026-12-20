@@ -30,8 +30,7 @@ final class StageCues {
   if(!idle&&seats.isEmpty())return;
   for(ServerPlayer p:world.players()){
    double z=p.getZ()-ORIGIN.z,y=p.getY()-ORIGIN.y;
-   boolean ready=idle&&p.isAlive()&&!p.isSpectator()&&z>9.25&&z<=16.5&&y>=-.25&&y<3.75
-     &&Math.abs(p.getX()-ORIGIN.x)<4.5;
+   boolean ready=idle&&SnowPlay.allowed()&&p.isAlive()&&!p.isSpectator()&&Amphitheatre.preview(p.getX()-ORIGIN.x,y,z);
    if(ready?seats.add(p.getId()):seats.remove(p.getId())){
     PacketDistributor.sendToPlayer(p,new Seat(ready));
     if(TRACE)LOG.info("STRINGS SEAT player={} ready={}",p.getId(),ready);
