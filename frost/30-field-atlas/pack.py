@@ -21,7 +21,7 @@ pack, once, encoded = build["pack"], build["once"], build["encoded"]
 sha, checksum, lines = build["sha"], build["checksum"], build["lines"]
 parse, digest, require = checks["parse"], checks["digest"], checks["require"]
 
-VERSION = "0.9.9-field.1"
+VERSION = "0.9.9-field.2"
 SERVER, GUEST = "Server-Setup.zip", "Guest.mrpack"
 PREFIX = f"FrostWar-{VERSION}-"
 TOML = "META-INF/neoforge.mods.toml"
@@ -56,7 +56,7 @@ def retarget_lynx(old):
 def check_groundwork(original, candidate):
     with ZipFile(BytesIO(original)) as old, ZipFile(BytesIO(candidate)) as new:
         names = checks["files"](new, 12 * MIB)
-        allowed = re.compile(r"groundwork/Atlas(Item|Library|Network|Paper|Screen)(\$[\w$]+)?\.class")
+        allowed = re.compile(r"groundwork/Atlas(Item|Library|Network|Paper|Screen|Guide|Compass)(\$[\w$]+)?\.class")
         for name in set(old.namelist()) ^ names:
             require(allowed.fullmatch(name), "Unexpected Groundwork inventory change: " + name)
         expected = tomllib.loads(old.read(TOML).decode("utf-8-sig"))

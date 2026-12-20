@@ -91,12 +91,33 @@ public final class InputProbe {
             .toList();
         Files.writeString(file,new Gson().toJson(Map.of("id",atlasField(screen,"id").toString(),
             "terrain",Base64.getEncoder().encodeToString(view.getByteArray("terrain")),"pins",pins,
+            "stage",view.getInt("stage"),"stages",view.getInt("stages"),"pending",view.contains("pending"),
             "firstX",atlasField(screen,"firstX"),"firstZ",atlasField(screen,"firstZ"),"span",atlasField(screen,"span"))));
     }
 
     private static void atlasClick(Screen screen,double x,double y) {
         if(!screen.mouseClicked(x,y,0))throw new IllegalStateException("Atlas missed click at "+x+", "+y);
         screen.mouseReleased(x,y,0);
+    }
+
+    // Observe the last bearing actually delivered to the client, without sending navigation packets.
+    private static void checkCompass(String[] args) throws ReflectiveOperationException {
+        var target=Class.forName("groundwork.AtlasCompass").getDeclaredField("target");
+        target.setAccessible(true);
+        var bearing=target.get(null);
+        if(args[1].equals("off")){
+            if(bearing!=null)throw new IllegalStateException("Compass did not stop");
+            return;
+        }
+        if(bearing==null)throw new IllegalStateException("No compass bearing");
+        String[] fields={"n","total","dx","dz","label"};
+        for(int i=0;i<fields.length;i++){
+            var field=bearing.getClass().getDeclaredField(fields[i]);
+            field.setAccessible(true);
+            String expected=i==4?new String(HexFormat.of().parseHex(args[i+1]),StandardCharsets.UTF_8):args[i+1];
+            if(!expected.equals(String.valueOf(field.get(bearing))))
+                throw new IllegalStateException("Unexpected compass "+fields[i]+": "+field.get(bearing));
+        }
     }
 
     private static Map<String,Object> talismanItem(ItemStack stack) {
@@ -329,6 +350,7 @@ public final class InputProbe {
                 case "atlas-drop" -> client.gameMode.handleInventoryMouseClick(client.player.inventoryMenu.containerId,
                     45,0,ClickType.THROW,client.player);
                 case "atlas-state" -> atlasSnapshot(client.screen);
+                case "atlas-bearing" -> checkCompass(args);
                 case "atlas-label" -> {
                     var input=(EditBox)atlasField(client.screen,"label");
                     input.setValue(new String(HexFormat.of().parseHex(args[1]),StandardCharsets.UTF_8));

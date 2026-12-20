@@ -44,9 +44,9 @@ module.exports=async function field({names,profiles,guestInput:input,command,tp,
         await click(who,'save');
         return read(who,v=>v.pins.some(p=>p.x===col && p.z===row && p.label===label && p.kind===kind));
     }
-    async function photo(who,name){
+    async function photo(who,name,hud=false){
         await input(who,'talisman-clean');
-        await input(who,'hide');
+        await input(who,hud?'show':'hide');
         await sleep(650);
         await input(who,'trust-photo '+name);
         const filename=path.join(profiles,who,'screenshots',name+'.png');
@@ -282,5 +282,155 @@ module.exports=async function field({names,profiles,guestInput:input,command,tp,
     }
     await compare(views);
     console.log('FIELD FULL PASS opt-in, select and clear all, whole terrain without pins, legacy Shift-use keeps annotations');
+
+    // M13. Discard only the two extra copies created above in this disposable world.
+    function bearing(who,next,n,total,from={x:cx,z:cz}){
+        return input(who,['atlas-bearing',n,total,next.x-from.x,next.z-from.z,Buffer.from(next.label).toString('hex')].join(' '));
+    }
+    async function guide(who,direction,screenPhoto){
+        await click(who,'guide');
+        if(screenPhoto)await photo(who,screenPhoto);
+        await click(who,direction);
+        await sleep(600);
+        await input(who,'atlas-state');
+        assert.equal(snapshot(who),null,'navigation left the book open');
+        if(direction==='stopGuide')await input(who,'atlas-bearing off');
+    }
+    await home(a);
+    await home(b,4);
+    for(const who of names){
+        await command('item replace entity '+who+' weapon.offhand with '+(who===a?book:'minecraft:air'));
+    }
+    await sleep(900);
+    assert.equal((await inventory(a)).split('FrostAtlas').length-1,1);
+    assert.equal((await inventory(b)).split(book).length-1,1);
+    await input(b,'atlas-swap'); // Keep the buyer's eastern survey safe in the other hand.
+    await sleep(500);
+    assert.match(await inventory(b),/Slot: -106b/);
+
+    unchanged(await open(a),original);
+    await cell(a,cx-5,cz+3);
+    await guide(a,'backward','field-guide');
+    await bearing(a,original.pins.find(p=>p.label==='Дозор'),1,3);
+    await photo(a,'field-return-hud',true);
+    await open(a);
+    await guide(a,'stopGuide');
+    await open(a);
+    await cell(a,cx-5,cz-4);
+    await guide(a,'direct');
+    await bearing(a,original.pins.find(p=>p.label==='Сосновый стан'),1,1);
+    await input(a,'atlas-swap');
+    await sleep(600);
+    await input(a,'atlas-bearing off');
+    await input(a,'atlas-swap');
+    await sleep(650);
+    await input(a,'atlas-bearing off');
+    console.log('FIELD GUIDE PASS reverse route, stop, direct destination and cancellation on swap');
+
+    const pathPins=original.pins.filter(p=>p.kind===5);
+    assert.equal(pathPins.length,3);
+    unchanged(await open(a),original);
+    await click(a,'copy');
+    await click(a,'allPins');
+    await photo(a,'field-seal');
+    await click(a,'seal');
+    await sleep(900);
+    unchanged(await read(a),original);
+    await close(a);
+    assert.equal((await inventory(a)).split('FrostAtlas').length-1,2);
+    await home(a,0,-90);
+    await sleep(500);
+    await input(a,'atlas-drop');
+    await home(a,4); // Behind the reader, outside the expedition HUD screenshot.
+    await tp(b,[x+.5,128,z+.5,66,8].join(' '));
+    await sleep(3200);
+    assert.equal((await inventory(a)).split(book).length-1,1);
+    assert.equal((await inventory(b)).split('FrostAtlas').length-1,2);
+    const journey=await open(b);
+    assert.notEqual(journey.id,original.id);
+    assert.notEqual(journey.id,views[b].id);
+    function stage(view,index){
+        assert.equal(view.id,journey.id);
+        assert.equal(view.pending,false,'unrevealed names reached the client');
+        assert.deepEqual([view.stage,view.stages],index?[index,3]:[0,0]);
+        assert.deepEqual(view.pins,pathPins.slice(0,index||3));
+    }
+    stage(journey,1);
+    assert(known(journey,cx,cz));
+    assert(!known(journey,cx-5,cz-4) && !known(journey,0,0),'sealed route leaked the original terrain');
+    await photo(b,'field-sealed');
+    await guide(b,'forward','field-expedition');
+    await bearing(b,pathPins[0],1,3);
+    await tp(b,[x+.5,128,z+5.25,44,32].join(' '));
+    await sleep(900);
+    await photo(b,'field-compass',true);
+    const visit=async pin=>{
+        await tp(b,[x+14*(pin.x-cx)+.5,160,z+14*(pin.z-cz)+.5,0,8].join(' '));
+        await sleep(1300);
+    };
+    // Passing the final waypoint out of order must not open the next seal.
+    await visit(pathPins[2]);
+    stage(await open(b),1);
+    await close(b);
+    for(let i=0;i<pathPins.length;i++){
+        await visit(pathPins[i]);
+        if(i<2)await bearing(b,pathPins[i+1],i+2,3,pathPins[i]);
+        else await input(b,'atlas-bearing off');
+        const checkpoint=await open(b);
+        stage(checkpoint,i===2?0:i+2);
+        await close(b);
+        if(i===0){
+            // Restart with the last point still sealed. A book keeps its progress, the HUD is per session.
+            await home(b);
+            await sleep(1250);
+            const saved=await open(b);
+            stage(saved,2);
+            await close(b);
+            for(const who of names)await logout(who);
+            await stop();
+            await start();
+            await Promise.all(names.map(who=>launch(who)));
+            await sleep(3500);
+            await input(b,'atlas-bearing off');
+            const restored=await open(b);
+            stage(restored,2);
+            unchanged(restored,saved);
+            await guide(b,'forward');
+            await bearing(b,pathPins[1],2,3);
+            console.log('FIELD MIDPOINT PASS server restart on stage 2, compass reset, last point still private');
+        }
+    }
+    console.log('FIELD SEALED PASS physical handoff, first point only, wrong order ignored, stages 1/2/3 and unsealed');
+
+    // The completed expedition has neither the eastern note nor the seller's old terrain.
+    // At a real table import the other hand into this same page; verify both copies byte by byte.
+    await home(b);
+    await command('setblock '+[x+2,128,z+1].join(' ')+' minecraft:cartography_table',/Changed the block/);
+    await sleep(1800);
+    const finished=await open(b);
+    stage(finished,0);
+    assert(!known(finished,cx+40,cz));
+    await click(b,'compare');
+    await sleep(750);
+    await click(b,'scope');
+    await sleep(400);
+    await click(b,'allPins');
+    await photo(b,'field-compare');
+    await click(b,'combine');
+    const merged=await read(b,v=>v.pins.some(p=>p.label==='Восточный путь'));
+    assert.equal(merged.id,journey.id);
+    assert.deepEqual(merged.pins,[...pathPins,...views[b].pins]);
+    const union=cells(finished),eastCells=cells(views[b]);
+    for(let i=0;i<union.length;i++)if(!union[i])union[i]=eastCells[i];
+    assert(cells(merged).equals(union),'merge changed known cells or missed terrain');
+    await close(b);
+    await input(b,'atlas-swap');
+    await sleep(750);
+    await compare(views);
+    await input(b,'atlas-swap');
+    await sleep(750);
+    unchanged(await open(b),merged);
+    await close(b);
+    console.log('FIELD MERGE PASS eastern survey merged at cartography table, both source books still independent');
     for(const who of names)await logout(who);
 };
