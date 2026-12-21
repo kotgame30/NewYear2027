@@ -1,0 +1,1 @@
+{"providers": [{"type": "bitmap", "file": "luckygroundwork:gui/north_letters.png", "ascent": 10, "height": 12, "chars": ["АБВГДЕЁЖЗИЙ", "КЛМНОПРСТУФ", "ХЦЧШЩЪЫЬЭЮЯ"]}, {"type": "reference", "id": "minecraft:default"}]}
