@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZIP_DEFLATED, ZipFile
 
 BASE = '0.9.10'
-VERSION = '0.9.10-field-ink-exp'
+VERSION = '0.9.10-field-next.1'
 CORE = 'LuckyGroundwork.jar'
 CORE_SLOT = 'overrides/mods/' + CORE
 
@@ -28,7 +28,7 @@ def digest(path):
 
 def is_atlas(path):
     return (path.startswith('groundwork/Atlas') and path.endswith('.class')
-        or path.startswith(('assets/luckygroundwork/font/north_', 'assets/luckygroundwork/textures/gui/north_')))
+        or path.startswith(('assets/luckygroundwork/font/north_', 'assets/luckygroundwork/font/atlas_', 'assets/luckygroundwork/textures/gui/north_')))
 
 def unique_safe(zip_file):
     paths = zip_file.namelist()
@@ -68,7 +68,7 @@ def assemble(guest, manifest_path, core, output):
         validate_core(stock.read(CORE_SLOT),new_core)
         index = json.loads(stock.read('modrinth.index.json'))
         require(index['versionId'] == BASE, 'Unexpected Modrinth index version')
-        index.update(versionId=VERSION,name='FROST WAR: Northern Leaf (Experiment)')
+        index.update(versionId=VERSION,name='FROST WAR: Полевой атлас · Новый лист')
         replacements={CORE_SLOT:new_core,'modrinth.index.json':
             (json.dumps(index,ensure_ascii=False,indent=2)+'\n').encode('utf-8')}
         with ZipFile(output,'x',ZIP_DEFLATED) as out:

@@ -17,7 +17,26 @@ final class AtlasPaper implements AutoCloseable {
     private final int side;
     private final boolean highContrast;
     private ResourceLocation texture;
-    private int left, top, extent, scale;
+    private int left, top, extent, scale, detail;
+
+    private static double smooth(double t){return t*t*(3-2*t);}
+    private static float lift(float fraction){return fraction*(.78f+.44f*fraction);}
+    private double height(int x,int z,double a,double b){
+        int i=x+(a<0?-1:0),j=z+(b<0?-1:0);
+        int q=heightCell(x,z,0);
+        if(q==0)return 0;
+        double u=a<0?a+1:a,v=b<0?b+1:b;
+        int nw=heightFrom(x,z,i,j,q),ne=heightFrom(x,z,i+1,j,q);
+        int sw=heightFrom(x,z,i,j+1,q),se=heightFrom(x,z,i+1,j+1,q);
+        // Keep derivative interpolation inside the measured range. No exterior height or fake summits.
+        double n=nw+(ne-nw)*u,t=sw+(se-sw)*u;
+        return (n+(t-n)*v)*2-66;
+    }
+
+    private int heightFrom(int x,int z,int col,int row,int fallback){
+        if(col!=x && row!=z && (cell(col,z)==0 || cell(x,row)==0))return fallback;
+        return heightCell(col,row,fallback);
+    }
 
     AtlasPaper(byte[] cells) { this(cells,null,false); }
 
@@ -39,19 +58,26 @@ final class AtlasPaper implements AutoCloseable {
 
     // One cached sheet, with a margin so ordinary panning only changes blit coordinates.
     void render(GuiGraphics g, int x, int y, int pixels, int startX, int startZ, int cells) {
-        int resolution = Math.clamp(Math.clamp(pixels*5/2,360,760)/cells,2,Math.min(96,MAX_PIXELS/cells));
-        if (texture == null || scale != resolution || startX < left || startZ < top
-                || startX + cells > left + extent || startZ + cells > top + extent) {
+        renderWindow(g,x,y,pixels,pixels,startX,startZ,cells,cells);
+    }
+
+    void renderWindow(GuiGraphics g,int x,int y,int width,int height,int startX,int startZ,int cellsX,int cellsZ){
+        int cells=Math.max(cellsX,cellsZ);
+        int resolution=Math.clamp(Math.clamp(Math.max(width,height)*5/2,360,900)/cells,2,Math.min(96,MAX_PIXELS/cells));
+        int band=cellsZ<=16?2:cellsZ<=64?1:0;
+        if (texture == null || scale != resolution || detail!=band || startX < left || startZ < top
+                || startX + cellsX > left + extent || startZ + cellsZ > top + extent) {
             close();
-            scale = resolution;
+            scale=resolution;detail=band;
             extent = Math.min(side, Math.min(MAX_PIXELS / scale, cells + cells * 3 / 4));
-            left = Math.clamp(startX - (extent - cells) / 2, 0, side - extent);
-            top = Math.clamp(startZ - (extent - cells) / 2, 0, side - extent);
+            left = Math.clamp(startX - (extent - cellsX) / 2, 0, side - extent);
+            top = Math.clamp(startZ - (extent - cellsZ) / 2, 0, side - extent);
             var sheet = new DynamicTexture(drawSheet());
-            texture = Minecraft.getInstance().getTextureManager().register("frost_atlas", sheet);
+            texture=Minecraft.getInstance().getTextureManager().register("frost_atlas",sheet);
+            sheet.setFilter(!highContrast,false);
         }
-        g.blit(texture, x, y, pixels, pixels, (float)((startX-left)*scale), (float)((startZ-top)*scale),
-                cells*scale, cells*scale, extent*scale, extent*scale);
+        g.blit(texture,x,y,width,height,(float)((startX-left)*scale),(float)((startZ-top)*scale),
+                cellsX*scale,cellsZ*scale,extent*scale,extent*scale);
     }
 
     @Override public void close() {
@@ -88,9 +114,9 @@ final class AtlasPaper implements AutoCloseable {
     }
 
     // All coordinates are sheet-space. Decorative randomness is anchored to the book grid.
-    private static final int PAPER=0xe7d5ad, INK=0x30464a, WATER=0x76979b, SURF=0xc6cebb;
-    private static final int[] PIGMENT={PAPER,0xd5c18e,0x89986d,WATER,0xc0ad8e,
-        0xe9e0ca,0xd7bd88,0x8caa95,0x879b80,0xcbd6ca};
+    private static final int PAPER=0xe8dfce, INK=0x465b5c, WATER=0x628f9d, SURF=0xb6ccc5;
+    private static final int[] PIGMENT={PAPER,0xd4c59c,0x8e9f71,WATER,0xb7ad98,
+        0xeeebdb,0xd1ad76,0x9aa788,0x76927c,0xc7d9d4};
     private int known(int x,int z,int fallback){
         int k=cell(x,z); return k>0&&k<PIGMENT.length?k:fallback;
     }
@@ -117,8 +143,15 @@ final class AtlasPaper implements AutoCloseable {
             double nudgeX=scale>3?stain(u*12/scale+51,v*12/scale)/320.0:0;
             double nudgeZ=scale>3?stain(u*12/scale,v*12/scale+57)/320.0:0;
             // Dust and impressed fibers, not a tiling asset. Fine paper survives without a texture pack.
-            int tint=gr/7+dust/3-(Math.floorMod(u+v*2+stain(u/2,v/2)/5,107)==0?5:0);
-            if(k<=0||k>=PIGMENT.length){dot(out,x,y,shade(PAPER,tint));continue;}
+            int wx=u*16/scale,wz=v*16/scale;
+            int tint=gr/11+dust/4;
+            if(k<=0 || k>=PIGMENT.length){
+                boolean ruling=(cx%8==0 && u%scale==0 || cz%8==0 && v%scale==0) && (u+v)%5<2;
+                boolean tick=(Math.floorMod(wx,128)<=2 && Math.floorMod(wz,128)<13) ||
+                    (Math.floorMod(wz,128)<=2 && Math.floorMod(wx,128)<13);
+                dot(out,x,y,shade(PAPER,tint-(tick?19:ruling?11:0)));
+                continue;
+            }
             // Cut the engraved edge INSIDE the known footprint. Nothing draws in an unknown cell.
             float boundary=1;
             if(cell(cx-1,cz)==0)boundary=Math.min(boundary,fx);
@@ -136,7 +169,7 @@ final class AtlasPaper implements AutoCloseable {
             if(scale>7&&boundary<cut){dot(out,x,y,shade(PAPER,tint));continue;}
             double a=fx+nudgeX-.5,b=fz+nudgeZ-.5;
             int dx=a<0?-1:1,dz=b<0?-1:1;
-            float ax=Math.min(.64f,(float)Math.abs(a)),az=Math.min(.64f,(float)Math.abs(b));
+            float ax=lift(Math.min(.64f,(float)Math.abs(a))),az=lift(Math.min(.64f,(float)Math.abs(b)));
             int h=known(cx+dx,cz,k),j=known(cx,cz+dz,k),m=known(cx+dx,cz+dz,k);
             // Do not blend through a diagonal if it is completely cut off by unknown.
             if(cell(cx+dx,cz)==0&&cell(cx,cz+dz)==0)m=k;
@@ -152,11 +185,15 @@ final class AtlasPaper implements AutoCloseable {
                 int centre=wetHeight(cx,cz,0);
                 int bed=Math.round(centre*w0+wetHeight(cx+dx,cz,centre)*w1+wetHeight(cx,cz+dz,centre)*w2+
                     wetHeight(cx+dx,cz+dz,centre)*w3);
-                int deep=bed==0?WATER:blend(WATER,0x476d7b,Math.clamp((63-(bed*2-66))*3,0,85));
+                int deep=bed==0?WATER:blend(WATER,0x284f65,Math.clamp((63-(bed*2-66))*5,0,127));
                 // No bed-depth shading at a grid boundary: transition wash comes from the coastline.
-                land=blend(deep,SURF,rim?180:shoal?103:0);
+                land=blend(deep,SURF,rim?192:shoal?108:0);
+                if(scale>=4 && wet>.60f && wet<.69f)land=blend(land,0xe0ddc3,120);
                 if(ice>.13f){
-                    land=blend(land,0xdce3cb,Math.min(215,(int)(ice*253)));
+                    land=blend(land,0xe1e9e3,Math.min(222,(int)(ice*270)));
+                    if(detail>0 && ice>.6f && scale>=5 && (Math.floorMod(wx+stain(wx/4,wz/8)/4,27)<2 ||
+                            Math.floorMod(wz+stain(wx/6,wz/3)/8,40)==0))
+                        land=blend(land,0x79999d,55);
                     if(scale>=6 && Math.floorMod(u+2*v+gr/9,19)==0 && Math.floorMod(v+u/5,33)<12)
                         land=blend(land,0x426369,109);
                 }
@@ -169,28 +206,35 @@ final class AtlasPaper implements AutoCloseable {
                 if(wet>.45f)land=blend(land,0x53695d,103);
                 int q=heightCell(cx,cz,0);
                 if(q!=0){
-                    int qx=heightCell(cx+dx,cz,q),qz=heightCell(cx,cz+dz,q),qd=heightCell(cx+dx,cz+dz,(qx+qz)/2);
-                    if(cell(cx+dx,cz)==0&&cell(cx,cz+dz)==0)qd=q;
-                    float alt=(q*w0+qx*w1+qz*w2+qd*w3)*2-66;
-                    float ex=((qx-q)*(1-az)+(qd-qz)*az)*dx;
-                    float ez=((qz-q)*(1-ax)+(qd-qx)*ax)*dz;
-                    float slope=Math.abs(ex)+Math.abs(ez);
-                    int hill=Math.clamp(Math.round((ex+.85f*ez)*2.1f),-33,19);
-                    tint+=hill;
-                    if(alt>76)land=blend(land,0xe6d7b4,Math.clamp((int)((alt-76)*4),0,122));
-                    if(slope>3 && scale>=5 && hill<-8 && Math.floorMod(u+2*v+gr/4,Math.clamp(scale/2,7,16))==0)
-                        land=blend(land,0x5c6358,82);
-                    int interval=scale<5?28:scale<11?16:10;
-                    float line=Math.abs(alt-Math.round(alt/interval)*interval);
-                    if(slope>1.3f && line<Math.clamp(slope/scale,.17f,1.30f)){
-                        boolean major=Math.floorMod(Math.round(alt/interval),4)==0;
-                        land=blend(land,0x485a52,major?154:97);
+                    double offsetX=fx-.5,offsetZ=fz-.5;
+                    double alt=height(cx,cz,offsetX,offsetZ);
+                    double ex=height(cx,cz,offsetX+.26,offsetZ)-height(cx,cz,offsetX-.26,offsetZ);
+                    double ez=height(cx,cz,offsetX,offsetZ+.26)-height(cx,cz,offsetX,offsetZ-.26);
+                    double slope=Math.hypot(ex,ez);
+                    double exposure=(ex*.70+ez*.54)/(9+slope);
+                    int shadow=Math.clamp((int)Math.round(Math.max(0,exposure)*157),0,100);
+                    int light=Math.clamp((int)Math.round(Math.max(0,-exposure)*152),0,100);
+                    // Cool lee slopes, warm illuminated slopes. Heights alone drive the shadow.
+                    land=blend(land,0x586371,shadow);
+                    land=blend(land,0xf5ebd6,light);
+                    if(k==4 && alt>82)land=blend(land,0xdfdcd1,Math.clamp((int)((alt-82)*4),0,90));
+                    if(detail>0 && exposure>.28 && slope>4 && Math.floorMod(wx+2*wz+gr/6,13)<2)
+                        land=blend(land,0x52535b,71);
+                    int interval=detail==0?32:detail==1?16:8;
+                    int level=(int)Math.round(alt/interval);
+                    double line=Math.abs(alt-level*interval);
+                    if(slope>1.3 && line<Math.clamp(slope/Math.max(3,scale)*1.24,.21,1.9)){
+                        boolean major=Math.floorMod(level,4)==0;
+                        land=blend(land,major?0x675341:0x71694e,major?149:86);
                     }
                 }
                 if(trees>.26f){
                     // Two broad washes and sparse speckle bind tree groups into a single forest mass.
                     int grove=stain(u*10/scale+73,v*10/scale+9);
-                    land=blend(land,grove>0?0x54765d:0x9ca57e,Math.clamp((int)(trees*(37+Math.abs(grove))),0,125));
+                    int canopy=grove>4?0x426b56:0x94a077;
+                    land=blend(land,canopy,Math.clamp((int)(trees*(57+Math.abs(grove))),0,152));
+                    if(detail>0 && trees>.46f && (hash(wx/2,wz/2)&31)<3)
+                        land=blend(land,grove>0?0x445d4e:0xb4bb91,57);
                     if(scale>=5 && (hash(u/2,v/3)&63)==0)tint-=14;
                 }
             }

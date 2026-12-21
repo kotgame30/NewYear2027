@@ -47,12 +47,19 @@ public final class AtlasScreen extends Screen {
     private CompoundTag view;
     private AtlasPaper chart,preview,reviewPaper;
     private int reviewFirstX,reviewFirstZ,reviewSpan;
+    private Button proofToggle;
+    private record FloorTab(int floor,int x,int y,int width){}
+    private final java.util.List<FloorTab> floorTabs=new java.util.ArrayList<>();
     private final long atlasOpened=System.nanoTime();
     private void discardPreview(){
         if(preview!=null){preview.close();preview=null;}
         if(reviewPaper!=null){reviewPaper.close();reviewPaper=null;}
     }
     private int x,y,side,size,firstX,firstZ,span=16;
+    private static final String[] QUICK_NAMES={"Я здесь","Найти","Метка","Копия","Поход","Поля"};
+    private final Button[] quick=new Button[QUICK_NAMES.length];
+    private boolean evidenceView,selectingSheet;
+    private double sheetFromX,sheetFromY,sheetToX,sheetToY;
     private AtlasLayout.Dungeon dungeonLayout;
     private int selectedX,selectedZ,kind=1,scroll;
     private boolean firstPinPlace,folded,foldDown;
@@ -294,7 +301,7 @@ public final class AtlasScreen extends Screen {
         id=message.id();
         view=message.page();
         draftOriginal=view.hasUUID("draftOriginal")?view.getUUID("draftOriginal"):null;
-        folded=editing() && draftOriginal==null && original().isEmpty();
+        folded=editing() && draftOriginal==null;
         if(!loadedPreferences){
             highContrast=AtlasPreferences.load(Minecraft.getInstance().gameDirectory.toPath());
             loadedPreferences=true;
@@ -336,7 +343,20 @@ public final class AtlasScreen extends Screen {
     private void centre(int cx,int cz){ firstX=clamp(cx-span/2);firstZ=clamp(cz-span/2); }
     private int px(int cx){return x+(int)((cx-firstX+.5)*size/span);}
     private int py(int cz){return y+(int)((cz-firstZ+.5)*size/span);}
-    private boolean over(double mx,double my){return mx>=x && mx<x+size && my>=y && my<y+size;}
+    private int marginCells(){return folded?Math.max(0,(x-8)*span/size):0;}
+    private AtlasLibrary.Clip traceFrame(){
+        int a=cell(sheetFromX-x),b=cell(sheetFromY-y);
+        int c=cell(sheetToX-x),d=cell(sheetToY-y);
+        int n=Math.clamp(Math.max(Math.abs(a-c),Math.abs(b-d))+1,1,span);
+        int left=Math.clamp(c<a?a+1-n:a,0,span-n),top=Math.clamp(d<b?b+1-n:b,0,span-n);
+        return new AtlasLibrary.Clip(firstX+left,firstZ+top,n,0);
+    }
+    private int firstVisibleX(){return Math.max(0,firstX-marginCells());}
+    private int endVisibleX(){return Math.min(WORLD,firstX+span+marginCells());}
+    private int edgeX(int col){return x+Math.floorDiv((col-firstX)*size,span);}
+    private int sheetLeft(){return edgeX(firstVisibleX());}
+    private int sheetRight(){return edgeX(endVisibleX());}
+    private boolean over(double mx,double my){return mx>=sheetLeft() && mx<sheetRight() && my>=y && my<y+size;}
     private int cell(double delta){return (int)Math.floor(delta*span/size);}
 
     private Button action(AtlasLayout.Rect rect,String title,Button.OnPress press,int colour){
@@ -352,6 +372,12 @@ public final class AtlasScreen extends Screen {
             @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
                 int bx=getX(),by=getY();
                 int w=getWidth();
+                if(folded && panel==Panel.NONE && (this==overviewControl || this==contrast)){
+                    var title=AtlasSurface.label(this==overviewControl?"Вписать":highContrast?"Ч/Б":"Контраст");
+                    g.drawString(font,title,bx+(w-font.width(title))/2,by+4,isHoveredOrFocused()?AtlasSurface.GOLD:AtlasSurface.WHITE,false);
+                    g.fill(bx+4,by+h-2,bx+w-4,by+h-1,isHoveredOrFocused()?AtlasSurface.GOLD:AtlasSurface.EDGE);
+                    return;
+                }
                 int tone=this==reviewConfirm && review!=null && review.answer==0?SEA:
                     this==noteCopyMode?switch(noteMode){case 2->WAX;case 1->COPY;case 3->0xff375f86;default->SEA;}:
                     this==contrast && highContrast?0xff355540:
@@ -453,6 +479,8 @@ public final class AtlasScreen extends Screen {
         direct=action(side,y+59,116,"К перекрестию",b->navigate(2),0xff86502c);
         stopGuide=action(side,y+79,116,"Убрать компас",b->navigate(0),0xff8b4433);
         scope=action(side,y+15,116,"Весь лист",b->overview(),SEA);
+        scope.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+            "Весь лист или участок. Потяни правой кнопкой на карте, чтобы очертить район.")));
         allPins=action(side,y+34,116,"Все метки",b->{ updateArea();mask=(mask==areaPins?0:areaPins); },SEA);
         print=action(side,y+size-17,116,"Проверить копию",b->openReview(),0xff86502c);
         seal=action(side,y+size-36,116,"Тайный путь",b->sendClip(true),0xff8b4433);
@@ -462,6 +490,7 @@ public final class AtlasScreen extends Screen {
             b.setMessage(Component.literal(COPY_LABELS[noteMode]));
         },0xff86502c);
         action(side+91,y+size+4,25,"×",b->onClose(),0xff8b4433);
+        initQuickActions();
         mapWidgets.clear();
         for(var child:children())if(child instanceof AbstractWidget widget)mapWidgets.add(widget);
         initPanel(oldNotes,oldLegend);
@@ -483,6 +512,38 @@ public final class AtlasScreen extends Screen {
         else if(panel==Panel.REVIEW || panel==Panel.ERASE_MARK)setFocused(panelBack);
         else if(panel==Panel.ROOM)setFocused(roomFields[0]);
         else if(panel==Panel.DUNGEON)setFocused(dungeonCapture.active?dungeonCapture:dungeonFit);
+    }
+
+    private void initQuickActions(){
+        int tile=Math.clamp((width-25)/QUICK_NAMES.length,42,58),left=(width-QUICK_NAMES.length*tile)/2;
+        Button.OnPress[] commands={
+            b->playerHome.onPress(),b->openSearch(),b->editFromSheet(true),
+            b->editFromSheet(false),b->{toggleFold();guide.onPress();},b->toggleFold()
+        };
+        String[] hints={"К своему месту","Поиск по знакам и записям · Ctrl+F","Поставить знак в выбранной точке",
+                        "Снять отдельную копию. Возьми чистую книгу во вторую руку.",
+                        "Выбрать маршрут или цель","Открыть инструменты книги · F"};
+        for(int i=0;i<quick.length;i++){
+            int index=i;
+            var button=new Button(left+i*tile,y+size+5,tile-2,25,Component.literal(QUICK_NAMES[i]),commands[i],java.util.function.Supplier::get){
+                @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
+                    AtlasSurface.tool(g,font,getX(),getY(),getWidth(),getHeight(),index,QUICK_NAMES[index],active,isHoveredOrFocused());
+                }
+            };
+            button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(hints[i])));
+            quick[i]=addRenderableWidget(button);
+        }
+    }
+
+    private void editFromSheet(boolean marker){
+        if(!folded)return;
+        toggleFold();
+        if(marker){
+            firstPinPlace=true;
+            controls();
+            setFocused(label);
+            label.setFocused(true);
+        }else if(copy.visible && copy.active)copy.onPress();
     }
 
     @Override public void resize(Minecraft client,int width,int height){
@@ -532,6 +593,7 @@ public final class AtlasScreen extends Screen {
         if(!enable)comparing=false;
         if(panel==Panel.REVIEW){panel=Panel.NONE;review=null;reviewPending=false;}
         copyRow=-1;
+        selectingSheet=false;
         mask=scroll=noteMode=0;
         areaX=-1;
         noticeUntil=0;
@@ -564,10 +626,17 @@ public final class AtlasScreen extends Screen {
         noteCopyMode.visible=printing && !comparing;
         noteCopyMode.setMessage(Component.literal(COPY_LABELS[noteMode]));
         if(printing)updateArea();
+        for(Button quickAction:quick)quickAction.visible=false;
         if(panel!=Panel.NONE)for(AbstractWidget widget:mapWidgets)widget.visible=false;
         else if(folded){
             for(AbstractWidget widget:mapWidgets)widget.visible=false;
-            fold.visible=zoomOut.visible=zoomIn.visible=playerHome.visible=overviewControl.visible=contrast.visible=true;
+            for(Button quickAction:quick)quickAction.visible=true;
+            quick[1].active=!original().isEmpty();
+            quick[3].active=!books;
+            overviewControl.visible=contrast.visible=true;
+            int right=width-9;
+            overviewControl.setX(right-91);overviewControl.setY(y-21);
+            contrast.setX(right-47);contrast.setY(y-21);
         }else{
             fold.visible=editing();
             if(waitingForSpot())label.visible=save.visible=legendBook.visible=false;
@@ -587,8 +656,36 @@ public final class AtlasScreen extends Screen {
     }
 
     private void overview(){
-        span=span==WORLD?16:WORLD;
-        centre(selectedX,selectedZ);
+        if(printing || !folded){
+            span=span==WORLD?16:WORLD;
+            centre(selectedX,selectedZ);
+            return;
+        }
+        fitExploration();
+    }
+
+    private void fitExploration(){
+        byte[] explored=view.getByteArray("terrain");
+        int left=WORLD,right=-1,top=WORLD,bottom=-1;
+        for(int i=0;i<explored.length;i++){
+            if(explored[i]==0)continue;
+            int u=i%WORLD,v=i/WORLD;
+            left=Math.min(left,u);right=Math.max(right,u);
+            top=Math.min(top,v);bottom=Math.max(bottom,v);
+        }
+        for(var item:original()){
+            var mark=(CompoundTag)item;
+            int u=mark.getInt("x"),v=mark.getInt("z");
+            left=Math.min(left,u);right=Math.max(right,u);
+            top=Math.min(top,v);bottom=Math.max(bottom,v);
+        }
+        if(right<left || bottom<top){playerHome.onPress();return;}
+        int columns=right-left+1,rows=bottom-top+1;
+        int viewWidth=Math.max(size,width-20);
+        int target=Math.max(rows,(int)Math.ceil((double)columns*size/viewWidth))+6;
+        span=16;
+        while(span<target && span<WORLD)span=Math.min(WORLD,span*2);
+        centre((left+right)/2,(top+bottom)/2);
     }
     private void updateArea(){
         if(firstX!=areaX || firstZ!=areaZ || span!=areaSpan){
@@ -882,6 +979,16 @@ public final class AtlasScreen extends Screen {
             course=visibleCourse;
             if(roomLinkArmed)setFocused(dungeonLink.active?dungeonLink:dungeonUnlink);
             else setFocused(dungeonEdit.active?dungeonEdit:dungeonCapture);
+        }
+    }
+
+    private void jumpToFloor(int floor){
+        if(floor==dungeonFloor)return;
+        int direction=Integer.signum(floor-dungeonFloor);
+        while(dungeonFloor!=floor){
+            int old=dungeonFloor;
+            shiftDungeonFloor(direction);
+            if(old==dungeonFloor)break;
         }
     }
 
@@ -1229,6 +1336,12 @@ public final class AtlasScreen extends Screen {
         reviewFolios=action(panelX+14+notesWidth,optionsY,panelWidth-26-notesWidth,"Схемы данжей: нет",b->toggleReviewFolios(),LINK);
         reviewFolios.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
             "Включать схемы только выбранных наземных меток; записи ограничивает выбранный режим")));
+        proofToggle=action(panelX+panelWidth-141,panelY+25,129,"Что остаётся",b->{
+            evidenceView=!evidenceView;
+            b.setMessage(Component.literal(evidenceView?"Копия получателя":"Что остаётся"));
+        },SEA);
+        proofToggle.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+            "Сравнить копию с исходным листом. Выделение видно только тебе.")));
         filterSearch(false);
     }
 
@@ -1314,6 +1427,8 @@ public final class AtlasScreen extends Screen {
         reviewSecretsArmed=false;
         review=countReview(clip,view.getLong("revision"),known,noteMode,false);
         panel=Panel.REVIEW;
+        evidenceView=false;
+        proofToggle.setMessage(Component.literal("Что остаётся"));
         noticeUntil=0;
         controls();
         setFocused(panelBack);
@@ -1390,6 +1505,8 @@ public final class AtlasScreen extends Screen {
     }
 
     private void searchReviewControls(){
+        proofToggle.visible=panel==Panel.REVIEW && review!=null;
+        proofToggle.active=!reviewPending;
         if(reviewFolios==null)return;
         boolean search=panel==Panel.SEARCH;
         searchQuery.visible=searchClear.visible=searchPrev.visible=searchNext.visible=search;
@@ -1878,7 +1995,7 @@ public final class AtlasScreen extends Screen {
     }
 
     private void zoom(boolean closer,double mx,double my){
-        int next=closer?(span==WORLD?256:Math.max(8,span/2)):Math.min(WORLD,span*2);
+        int next=closer?(span==WORLD?256:Math.max(1,span/2)):Math.min(WORLD,span*2);
         double fx=(mx-x)/size, fz=(my-y)/size;
         int change=span-next;
         span=next;
@@ -1886,6 +2003,7 @@ public final class AtlasScreen extends Screen {
         firstZ=clamp(firstZ+(int)Math.round(fz*change));
     }
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){
+        if(selectingSheet)return true;
         if(panel==Panel.DUNGEON && overDungeon(mx,my) && dy!=0){
             zoomDungeon(dy>0,mx,my);
             return true;
@@ -1913,6 +2031,11 @@ public final class AtlasScreen extends Screen {
                 return true;
             }
             if(panel==Panel.DUNGEON && button==0){
+                for(FloorTab tab:floorTabs){
+                    if(mx<tab.x || mx>=tab.x+tab.width || my<tab.y || my>=tab.y+17)continue;
+                    if(!roomPending && !dungeonLocatePending)jumpToFloor(tab.floor);
+                    return true;
+                }
                 if(overDungeon(mx,my)){
                     int u=dungeonTile(mx-dungeonLeft(),true),v=dungeonTile(my-dungeonTop(),false);
                     var room=dungeonRoom(u,v,dungeonFloor);
@@ -1947,6 +2070,18 @@ public final class AtlasScreen extends Screen {
             return clickPanelWidgets(mx,my,button);
         }
         copyRow=-1;
+        if(printing && button==1 && over(mx,my)){
+            selectingSheet=true;
+            sheetFromX=sheetToX=mx;
+            sheetFromY=sheetToY=my;
+            return true;
+        }
+        if(folded && button==1 && over(mx,my)){
+            select(firstX+cell(mx-x),firstZ+cell(my-y));
+            centre(selectedX,selectedZ);
+            editFromSheet(selectedPin()==null);
+            return true;
+        }
         if(button==0 && over(mx,my)){
             dragging=true;anchorX=mx;anchorY=my;baseX=firstX;baseZ=firstZ;
             return true;
@@ -1980,6 +2115,11 @@ public final class AtlasScreen extends Screen {
         return handled;
     }
     @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){
+        if(selectingSheet && button==1){
+            sheetToX=Math.clamp(mx,x,x+size-.001);
+            sheetToY=Math.clamp(my,y,y+size-.001);
+            return true;
+        }
         if(dungeonDragging && panel==Panel.DUNGEON && button==1){
             dungeonView.set(dragStartU+(int)Math.round((dragOriginX-mx)*dungeonView.span()/dungeonExtent()),
                 dragStartV+(int)Math.round((dragOriginY-my)*dungeonView.span()/dungeonExtent()));
@@ -1993,6 +2133,17 @@ public final class AtlasScreen extends Screen {
         return super.mouseDragged(mx,my,button,dx,dy);
     }
     @Override public boolean mouseReleased(double mx,double my,int button){
+        if(selectingSheet && button==1){
+            selectingSheet=false;
+            if(Math.hypot(sheetToX-sheetFromX,sheetToY-sheetFromY)>=4){
+                var crop=traceFrame();
+                firstX=crop.x();firstZ=crop.z();span=crop.span();
+                areaX=-1;
+                discardPreview();
+                updateArea();
+            }
+            return true;
+        }
         if(dungeonDragging && button==1){dungeonDragging=false;return true;}
         if(dragging && button==0){
             dragging=false;
@@ -2031,7 +2182,10 @@ public final class AtlasScreen extends Screen {
                     select(cx,cz);
                     centre(cx,cz);
                 }else select(firstX+cell(mx-x),firstZ+cell(my-y));
-                if(folded)toggleFold();
+                if(folded){
+                    if(selectedX<firstX || selectedX>=firstX+span)centre(selectedX,selectedZ);
+                    toggleFold();
+                }
                 else controls();
             }
             return true;
@@ -2090,6 +2244,10 @@ public final class AtlasScreen extends Screen {
     private void captions(GuiGraphics g,int mx,int my,int playerX,int playerY) {
         var occupied=new java.util.ArrayList<Box>();
         if(!printing)occupied.add(new Box(playerX-7,playerY-7,15,15));
+        if(folded){
+            occupied.add(new Box(sheetRight()-48,y+3,48,52));
+            occupied.add(new Box(sheetRight()-92,y+size-30,92,30));
+        }
         var pins=ink;
         int hover=-1;
         double closest=7;
@@ -2112,16 +2270,21 @@ public final class AtlasScreen extends Screen {
                 continue;
             }
             String shortName=font.plainSubstrByWidth(full,size-4);
-            int w=font.width(shortName)+4, left=Math.clamp(u-w/2,x,x+size-w);
+            int w=font.width(shortName)+6, left=Math.clamp(u-w/2,sheetLeft(),sheetRight()-w);
             for(Box box:new Box[]{new Box(left,v-20,w,10),new Box(left,v+11,w,10),
                     new Box(u+11,v-5,w,10),new Box(u-w-10,v-5,w,10)}){
-                if(box.top<y || box.top+10>y+size || box.left<x || box.left+w>x+size)continue;
+                if(box.top<y || box.top+10>y+size || box.left<sheetLeft() || box.left+w>sheetRight())continue;
                 if(occupied.stream().anyMatch(box::overlaps))continue;
                 if(!highContrast && !printing && !sealed()){
-                    g.fill(box.left+1,box.top,box.left+w-1,box.top+10,0xf2eee0bc);
-                    g.fill(box.left,box.top+2,box.left+1,box.top+8,0xff795941);
-                    g.fill(box.left+1,box.top+9,box.left+w-1,box.top+10,0xffa7885b);
-                    text(g,shortName,box.left+2,box.top+1,INK);
+                    boolean selected=p.getInt("x")==selectedX && p.getInt("z")==selectedZ;
+                    int colour=selected?0xffefe3c1:p.getInt("kind")==2?0xff783826:0xff253b40;
+                    if(selected){
+                        g.fill(box.left+1,box.top,box.left+w-1,box.top+10,0xe530484a);
+                    }else{
+                        for(int[] step:new int[][]{{-1,0},{1,0},{0,-1},{0,1}})
+                            text(g,shortName,box.left+3+step[0],box.top+1+step[1],0xffe6dbc0);
+                    }
+                    text(g,shortName,box.left+3,box.top+1,colour);
                 }else{
                     g.fill(box.left,box.top,box.left+w,box.top+10,0xdf412e21);
                     text(g,shortName,box.left+2,box.top+1,PAPER);
@@ -2143,8 +2306,8 @@ public final class AtlasScreen extends Screen {
                 int dx=u-lastX,dy=v-lastY;
                 boolean horizontal=Math.abs(dx)>=Math.abs(dy);
                 int run=horizontal?dx:dy,origin=horizontal?lastX:lastY,min=horizontal?x:y;
-                int low=Math.max(min,Math.min(origin,origin+run));
-                int high=Math.min(min+size,Math.max(origin,origin+run));
+                int low=Math.max(horizontal?sheetLeft():min,Math.min(origin,origin+run));
+                int high=Math.min(horizontal?sheetRight():min+size,Math.max(origin,origin+run));
                 for(int at=low;run!=0 && at<high;at++){
                     if(Math.abs(at-origin)%7>3)continue;
                     float t=(float)(at-origin)/run;
@@ -2186,7 +2349,7 @@ public final class AtlasScreen extends Screen {
                     n++;
                 }
             }
-            int a=Math.clamp(u,x+8,x+size-9),b=Math.clamp(v,y+6,y+size-7);
+            int a=Math.clamp(u,sheetLeft()+8,sheetRight()-9),b=Math.clamp(v,y+6,y+size-7);
             if(!printing && Math.abs(a-playerU)<15 && Math.abs(b-playerV)<14){
                 b=playerV+(playerV>y+18?-16:16);
                 g.fill(a,Math.min(v,b),a+1,Math.max(v,b),INK);
@@ -2228,8 +2391,11 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawMap(GuiGraphics g,int mx,int my){
-        g.fill(x-2,y-2,x+size+2,y+size+2,COVER_EDGE);
-        g.renderOutline(x-2,y-2,size+4,size+4,BRASS);
+        int left=sheetLeft(),right=sheetRight();
+        if(!folded){
+            g.fill(left-2,y-2,right+2,y+size+2,COVER_EDGE);
+            g.renderOutline(left-2,y-2,right-left+4,size+4,BRASS);
+        }
         // Ink at the edges must come from the same clipped cells as the buyer's atlas.
         project(on(seal,mx,my) && seal.active);
         boolean clipPreview=printing && (secretPreview || comparing || span<WORLD);
@@ -2258,8 +2424,10 @@ public final class AtlasScreen extends Screen {
                 g.fill(x+tick,y+2,x+tick+1,y+5,0xffae9a74);
                 g.fill(x+2,y+tick,x+5,y+tick+1,0xffae9a74);
             }
+        }else if(folded){
+            chart.renderWindow(g,left,y,right-left,size,firstVisibleX(),firstZ,endVisibleX()-firstVisibleX(),span);
         }else (preview==null?chart:preview).render(g,x,y,size,firstX,firstZ,span);
-        g.enableScissor(x,y,x+size,y+size);
+        g.enableScissor(left,y,right,y+size);
         var pins=ink;
         int u=px(AtlasLibrary.cellX(minecraft.player.getBlockX()));
         int v=py(AtlasLibrary.cellZ(minecraft.player.getBlockZ()));
@@ -2284,6 +2452,16 @@ public final class AtlasScreen extends Screen {
             captions(g,mx,my,u,v);
         }
         if(printing){
+            if(selectingSheet){
+                var clip=traceFrame();
+                int a=edgeX(clip.x()),b=y+(clip.z()-firstZ)*size/span;
+                int c=edgeX(clip.x()+clip.span()),d=y+(clip.z()+clip.span()-firstZ)*size/span;
+                g.fill(x,y,x+size,b,0x77243439);
+                g.fill(x,d,x+size,y+size,0x77243439);
+                g.fill(x,b,a,d,0x77243439);
+                g.fill(c,b,x+size,d,0x77243439);
+                AtlasSurface.corners(g,a,b,c-a,d-b,AtlasSurface.GOLD);
+            }
             g.disableScissor();
             g.renderOutline(x-1,y-1,size+2,size+2,GOLD);
             return;
@@ -2291,7 +2469,7 @@ public final class AtlasScreen extends Screen {
         double yaw=Math.toRadians(minecraft.player.getYRot());
         // Readable over snow and dark forest: a directional nib, not another square pin.
         drawBearing(g,u,v,yaw);
-        if(over(u,v) && span<=32 && Math.hypot(u-mx,v-my)<9){
+        if(!folded && over(u,v) && span<=32 && Math.hypot(u-mx,v-my)<9){
             setTooltipForNextRenderPass(Component.literal("Ты здесь · носик показывает направление"));
         }
         if(span<=32 && !waitingForSpot() && (selectedPin()==null || guiding || sealed()))cross(g,px(selectedX),py(selectedZ),WAX);
@@ -2332,9 +2510,9 @@ public final class AtlasScreen extends Screen {
         g.fill(panelX+6,divider,right-6,divider+1,0xffb0ada2);
         String title=switch(panel){
             case SEARCH->dungeonSearch?"ПОИСК ПО ЭТАЖАМ":schemesOnly?"СХЕМЫ ДАНЖЕЙ":"НАЙТИ МЕТКУ";
-            case REVIEW->"Что уйдёт с копией";
+            case REVIEW->"Калька для передачи";
             case ERASE_MARK->"СТЕРЕТЬ МЕТКУ?";
-            case DUNGEON->draftEditing()?"План копии":"План подземелья";
+            case DUNGEON->draftEditing()?"План на копии":"Поэтажная съёмка";
             case ROOM->draftEditing()?"Запись в копии":roomAction==0?"ЗАРИСОВКА НА МЕСТЕ":"ЗАПИСЬ ПОДЗЕМЕЛЬЯ";
             default->notes?"СВЯЗАННЫЕ ЗАПИСИ":"СЪЁМНАЯ ЛЕГЕНДА";
         };
@@ -2419,8 +2597,8 @@ public final class AtlasScreen extends Screen {
         text(g,clip.span()==WORLD?"Весь лист":"Участок · "+clip.span()*AtlasLibrary.STEP+" блоков",left,panelY+28,LOW);
         int options=AtlasLayout.copyOptionsY(panelHeight);
         boolean shortReview=options<113;
-        int cardEnd=panelY+Math.min(118,options-3);
-        int top=panelY+44, face=Math.min(left+73-left,Math.max(14,cardEnd-top-3));
+        int cardEnd=panelY+options-7;
+        int top=panelY+48, face=Math.min((panelWidth-31)*47/100,Math.max(34,panelY+options-top-9));
         if(reviewPaper==null){
             byte[] land=view.getByteArray("terrain"),oldHeight=view.getByteArray("heightRaw");
             byte[] clipped=new byte[AtlasLibrary.CELLS],height=new byte[AtlasLibrary.CELLS];
@@ -2450,49 +2628,55 @@ public final class AtlasScreen extends Screen {
                 Math.clamp((loZ+hiZ-reviewSpan)/2,clip.z(),clip.z()+clip.span()-reviewSpan);
             reviewPaper=new AtlasPaper(clipped,null,height,highContrast);
         }
-        g.fill(left-2,top-2,left+face+2,top+face+2,0xff8b7651);
-        reviewPaper.render(g,left,top,face,reviewFirstX,reviewFirstZ,reviewSpan);
+        g.fill(left-3,top-3,left+face+4,top+face+5,0xffa09783);
+        (evidenceView?chart:reviewPaper).render(g,left,top,face,reviewFirstX,reviewFirstZ,reviewSpan);
+        AtlasSurface.corners(g,left-1,top-1,face+2,face+2,evidenceView?WAX:SEA);
         g.enableScissor(left,top,left+face,top+face);
         var selected=original();
         for(int i=0;i<selected.size();i++){
             var pin=selected.getCompound(i);
-            if(!clip.includes(i,pin))continue;
+            boolean included=clip.includes(i,pin);
+            if(!included && !evidenceView)continue;
             int u=left+((pin.getInt("x")-reviewFirstX)*face+face/2)/reviewSpan;
             int v=top+((pin.getInt("z")-reviewFirstZ)*face+face/2)/reviewSpan;
-            int tone=PINS[pin.getInt("kind")];
-            g.fill(u-2,v-2,u+3,v+3,0xff4c4434);
-            g.fill(u-1,v-1,u+2,v+2,tone);
+            if(included)pin(g,u,v,pin.getInt("kind"));
+            else{
+                g.renderOutline(u-4,v-4,9,9,0xff8a574d);
+                for(int d=-3;d<=3;d++){
+                    g.fill(u+d,v+d,u+d+1,v+d+1,WAX);
+                    g.fill(u+d,v-d,u+d+1,v-d+1,WAX);
+                }
+            }
         }
         g.disableScissor();
-        int summary=left+face+9,mid=left+(right-left)*56/100;
-        g.fill(mid+4,panelY+43,right,cardEnd,0xfff5f0e2);
-        text(g,reviewSpan<clip.span()?"Калька крупнее":"На кальке",summary,panelY+50,SEA);
-        text(g,shortLabel("Меток: "+count,mid-summary-3),summary,panelY+63,INK);
-        text(g,shortLabel("Снято: "+review.known,mid-summary-3),summary,panelY+76,INK);
-
-        String plans=review.includeFolios?"На схемах: "+review.rooms+" мет.":"Подземелья не входят";
-        if(!shortReview)text(g,shortLabel(plans,mid-summary-3),summary,panelY+96,LOW);
-        text(g,"Получатель увидит",mid+11,panelY+50,SEA);
+        int mid=left+face+14;
+        int letterSpace=right-mid-13;
+        g.fill(mid,panelY+47,right,cardEnd,0xfff8f2df);
+        g.fill(mid,panelY+47,mid+2,cardEnd,evidenceView?WAX:SEA);
+        text(g,shortLabel(evidenceView?"Остаётся на оригинале":"На листе получателя",letterSpace),mid+7,panelY+54,INK);
+        int omitted=original().size()-count;
+        String stats=evidenceView?omitted+" меток остаются":count+" меток · "+review.known+" клеток";
+        text(g,shortLabel(stats,letterSpace),mid+7,panelY+67,SEA);
+        if(!shortReview){
+            String notes=(review.seen+review.guess)+" записей";
+            String secrets=review.answer>0?" · "+review.answer+" разгадок":" · без разгадок";
+            text(g,shortLabel(notes+secrets,letterSpace),mid+7,panelY+81,review.answer>0?WAX:LOW);
+            String plans=review.includeFolios?"На планах: "+review.rooms+" меток":"Планы подземелий скрыты";
+            text(g,shortLabel(plans,letterSpace),mid+7,panelY+94,LOW);
+        }
         var pins=original();
-        int shown=0;
-        for(int i=0;i<pins.size() && shown<(shortReview?2:3);i++){
+        int shown=0,firstY=panelY+(shortReview?84:113);
+        int room=Math.max(0,(cardEnd-firstY-10)/14);
+        for(int i=0;i<pins.size() && shown<room;i++){
             var pin=pins.getCompound(i);
-            if(!review.clip.includes(i,pin))continue;
-            int row=panelY+66+shown*12;
-            pin(g,mid+14,row+4,pin.getInt("kind"));
-            String name=pin.getString("label");
-            text(g,shortLabel(name.isBlank()?NAMES[pin.getInt("kind")]:name,right-mid-30),mid+23,row,INK);
+            if(review.clip.includes(i,pin)==evidenceView)continue;
+            int row=firstY+shown*14;
+            pin(g,mid+12,row+4,pin.getInt("kind"));
+            text(g,shortLabel(markName(pin),Math.max(1,right-mid-30)),mid+22,row,INK);
             shown++;
         }
-        if(shown==0)text(g,"Ни одной метки",mid+11,panelY+67,LOW);
-        if(count>shown)text(g,"И ещё "+(count-shown),mid+11,panelY+(shortReview?89:103),LOW);
-        else if(shown<=2 && !shortReview && review.mode!=0){
-            String records=(review.seen+review.guess)+" обычных записей";
-            text(g,shortLabel(records,right-mid-15),mid+11,panelY+103,LOW);
-        }
-        int badgeLeft=mid+4,badgeY=panelY+24;
-        g.fill(badgeLeft,badgeY,right,badgeY+16,review.answer>0?WAX:0xffd5e0d9);
-        text(g,review.answer>0?"! Разгадки: "+review.answer:"Разгадки скрыты",badgeLeft+6,badgeY+4,review.answer>0?PAPER:SEA);
+        int remaining=(evidenceView?omitted:count)-shown;
+        if(remaining>0 && firstY+shown*14+9<cardEnd)text(g,"Ещё "+remaining,mid+7,firstY+shown*14,LOW);
         String hint=reviewPending?"Печатаю…":view.getLong("revision")!=review.revision?
             "Лист изменился. Вернись к выбору.":!canConfirmReview()?"Возьми чистый Атлас во вторую руку.":
             review.answer>0?(reviewSecretsArmed?"Нажми ту же кнопку ещё раз.":"Вместе с листом уйдут разгадки."):
@@ -2520,17 +2704,16 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawSurvey(GuiGraphics g,int x,int y,int width,byte[] pixels){
-        int fill=highContrast?0xfffdf4d5:0xffd0dbd9,edge=highContrast?0xffffdf7e:0xff78ada8;
-        for(int row=0;row<width;row++)for(int c=0;c<width;){
-            byte ink=pixels[row*width+c];
-            int end=c+1;
-            while(end<width && pixels[row*width+end]==ink)end++;
-            if(ink!=0){
-                int pigment=ink==1?fill:edge;
-                if(!highContrast && ink==1 && row%5==1)pigment=0xffbdcbc9;
-                g.fill(x+c,y+row,x+end,y+row+1,pigment);
-            }
-            c=end;
+        if(pixels.length!=width*width)return;
+        for(int row=0;row<width;row++)for(int col=0;col<width;){
+            int ink=pixels[row*width+col];
+            int colour=ink==0?0:highContrast?(ink==1?0xfffdf4d5:0xffffdf7e):
+                0xff000000|AtlasSurface.floorPixel(ink,col,row);
+            int next=col+1;
+            while(next<width && pixels[row*width+next]==ink && (ink==0 || highContrast ||
+                    (0xff000000|AtlasSurface.floorPixel(ink,next,row))==colour))next++;
+            if(colour!=0)g.fill(x+col,y+row,x+next,y+row+1,colour);
+            col=next;
         }
     }
 
@@ -2554,12 +2737,13 @@ public final class AtlasScreen extends Screen {
         int samples=0;
         for(int p:surveyed())if(AtlasSurvey.floor(p)==dungeonFloor)samples++;
         boolean actual=samples>0;
-        int empty=actual?0xff213b48:highContrast?0xff253036:0xffe6ce9a;
-        int grid=highContrast?0xff45545a:0xffc7aa72;
+        int empty=highContrast?0xff252c31:0xff182730;
+        int grid=highContrast?0xff45545a:0xff2b4047;
         g.fill(left,top,left+extent,top+extent,empty);
         if(actual){
             // Very quiet drafting grid: distinguishes the unknown from mapped, walkable ground.
             for(int i=1;i<dungeonView.span();i++){
+                if(i%2!=0 && dungeonView.span()>8)continue;
                 int edge=i*extent/dungeonView.span();
                 g.fill(left+edge,top,left+edge+1,top+extent,0xff2a4b56);
                 g.fill(left,top+edge,left+extent,top+edge+1,0xff2a4b56);
@@ -2644,8 +2828,34 @@ public final class AtlasScreen extends Screen {
         g.fill(railStart,panelY+64,railEnd,panelY+80,here?0xffcadcd3:RAIL);
         String floorName=shortLabel(floor,railEnd-railStart-7);
         text(g,floorName,railStart+(railEnd-railStart-font.width(floorName))/2,panelY+68,INK);
-        int discovered=0;
-        for(boolean knownFloor:dungeonFloors())if(knownFloor)discovered++;
+        floorTabs.clear();
+        var knownFloors=dungeonFloors();
+        if(panelHeight>=225){
+            int first=tools,topTab=panelY+176;
+            text(g,"Снятые этажи",first,topTab,SEA);
+            int place=0,perRow=Math.max(1,(right-first)/23);
+            int max=perRow*Math.max(1,(panelHeight-234)/20);
+            int firstFloor=0;
+            int currentIndex=0;
+            for(int i=0;i<knownFloors.length && i-ROOM_RADIUS<dungeonFloor;i++)if(knownFloors[i])currentIndex++;
+            if(currentIndex>=max)firstFloor=currentIndex-max+1;
+            int seen=0;
+            for(int i=knownFloors.length-1;i>=0;i--){
+                if(!knownFloors[i])continue;
+                int value=i-ROOM_RADIUS;
+                // Keep the active floor reachable if a plan contains many storeys.
+                if(seen++<firstFloor && value<dungeonFloor)continue;
+                if(place>=max)break;
+                int ux=first+(place%perRow)*23,uy=topTab+13+(place/perRow)*20;
+                floorTabs.add(new FloorTab(value,ux,uy,21));
+                boolean active=value==dungeonFloor,hereNow=cursorVisible && dungeonCursor[2]==value;
+                g.fill(ux,uy,ux+21,uy+17,active?SEA:0xffd5e0d9);
+                if(hereNow)g.fill(ux+1,uy+15,ux+20,uy+16,GOLD);
+                String label=signedFloor(value);
+                text(g,label,ux+(21-font.width(label))/2,uy+4,active?PAPER:INK);
+                place++;
+            }
+        }
         if(!actual && count==0 && !roomPending){
             String blank="План ещё не снят";
             g.fill(left+4,top+extent-16,left+extent-4,top+extent-4,0xe91c3036);
@@ -2778,17 +2988,36 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawFold(GuiGraphics g,int mx,int my){
-        northBinding(g,x-8,y-23,x+size+8,y+size+23);
-        g.fill(x-5,y-21,x+size+5,y+size+20,0xffe6d9bb);
-        g.fill(x-5,y-5,x+size+5,y-4,0xff9d9275);
-        northTitle(g,"СЕВЕРНЫЙ ЛИСТ",x,y-14);
+        g.fill(0,0,width,height,AtlasSurface.NIGHT);
+        g.fill(0,y-3,width,y-2,AtlasSurface.EDGE);
+        int a=sheetLeft(),b=sheetRight();
         drawMap(g,mx,my);
-        g.fill(x-5,y+size+2,x+size+5,y+size+3,0xffa19b85);
-        if(size>=240){
-            String scale=span==WORLD?"Весь мир":"↔ "+(span*AtlasLibrary.STEP)+" бл.";
-            text(g,scale,x+size-font.width(scale)-4,y+size+9,INK);
-            if(waitingForSpot() && size>=270)
-                text(g,"Нажми для метки",x+152,y+size+9,INK);
+        g.fill(0,y+size+1,width,y+size+2,AtlasSurface.EDGE);
+        String heading="Полевой атлас";
+        g.drawString(font,AtlasSurface.label(heading),12,y-18,AtlasSurface.WHITE,false);
+        if(width>=410){
+            String stamp="№ "+AtlasLibrary.stamp(id);
+            text(g,stamp,16+font.width(heading),y-17,AtlasSurface.MUTED);
+            String terrain=over(mx,my)?LAND[view.getByteArray("terrain")[(firstZ+cell(my-y))*WORLD+firstX+cell(mx-x)]]:"";
+            int mid=(width-font.width(terrain))/2;
+            if(mid>font.width(heading)+font.width(stamp)+25)text(g,terrain,mid,y-17,AtlasSurface.MUTED);
+        }
+        g.fill(a,y,a+1,y+size,0x64526757);
+        g.fill(b-1,y,b,y+size,0x64526757);
+        if(b-a>=160){
+            g.fill(b-44,y+6,b-4,y+50,0xdfeedab6);
+            AtlasSurface.compass(g,font,b-24,y+31);
+            int blocks=span>=128?1000:span>=32?200:50;
+            double pixelsPerBlock=(double)size/(span*AtlasLibrary.STEP);
+            int scaleWidth=Math.max(font.width(blocks+" бл."),(int)Math.round(blocks*pixelsPerBlock))+16;
+            g.fill(b-scaleWidth-5,y+size-26,b-4,y+size-4,0xdfeedab6);
+            AtlasSurface.scale(g,font,b-12,y+size-10,pixelsPerBlock,blocks);
+        }
+        if(waitingForSpot() && b-a>185){
+            String hint="Нажми на карту, чтобы поставить метку";
+            int w=font.width(hint),left=(a+b-w)/2,top=y+size-27;
+            g.fill(left-7,top-5,left+w+7,top+12,0xe5233940);
+            text(g,hint,left,top,AtlasSurface.WHITE);
         }
     }
 

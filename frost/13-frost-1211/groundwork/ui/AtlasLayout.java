@@ -36,14 +36,14 @@ record AtlasLayout(int size,int x,int y,int side,int panelWidth,int panelHeight,
     Dungeon dungeon(int sideCells){
         int unit=Math.clamp((panelHeight-62)/sideCells,3,5);
         var panel=new Rect(panelX,panelY,panelWidth,panelHeight);
-        int extent=Math.max(70,Math.min(panelHeight-67,panelWidth-171));
+        int extent=Math.max(70,Math.min(panelHeight-67,panelWidth-163));
         var grid=new Rect(panelX+12,panelY+31,extent,extent);
         int right=panelX+panelWidth-12,tools=grid.x+grid.width+10;
         return new Dungeon(panel,grid,unit,tools,right-tools,panelY+panelHeight-23);
     }
 
     static int visibleSearchRows(int height){return Math.clamp(1+(height-23-62-16)/18,1,5);}
-    static int copyOptionsY(int height){return Math.min(126,height-51);}
+    static int copyOptionsY(int height){return height-66;}
     static int copyHintY(int height){return height-(height<188?34:40);}
 
     static AtlasLayout forWindow(int width,int height){return forWindow(width,height,false);}
@@ -52,11 +52,11 @@ record AtlasLayout(int size,int x,int y,int side,int panelWidth,int panelHeight,
         int x=(width-size-146)/2+9;
         int y=(height-size-46)/2+22;
         if(folded){
-            size=Math.max(108,Math.min(450,Math.min(width-20,height-50)));
+            size=Math.max(92,Math.min(470,Math.min(width-16,height-58)));
             x=(width-size)/2;
-            y=(height-size-44)/2+22;
+            y=25+(height-58-size)/2;
         }
-        int pw=Math.min(326,width-16),ph=Math.min(206,height-8);
+        int pw=Math.min(496,width-18),ph=Math.min(300,height-14);
         return new AtlasLayout(size,x,y,x+size+11,pw,ph,(width-pw)/2,(height-ph)/2);
     }
 }
