@@ -181,7 +181,7 @@ final class AtlasLibrary extends SavedData {
         }finally{codec.end();}
     }
 
-    static byte[] decode(byte[] packed){return decodeLayer(packed,8);}
+    static byte[] decode(byte[] packed){return decodeLayer(packed,9);}
 
     static byte[] decodeRelief(byte[] packed){return decodeLayer(packed,193);}
 

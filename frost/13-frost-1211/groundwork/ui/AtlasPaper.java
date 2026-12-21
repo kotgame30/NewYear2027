@@ -8,9 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 
 /** An inked chart generated solely from this book's surveyed cells. */
 final class AtlasPaper implements AutoCloseable {
-    private static final int[] WASHES = {
-        0xe9dfc3,0xe5dfc2,0xa1ad96,0x315e72,0xbbbbac,0xeee7d1,0xd4c09c,0xa1ada0,0x9ca99b
-    };
     private static final int[] CONTRAST_WASHES = {
         0x303030,0xebebeb,0xdedede,0xc0c0c0,0xd1d1d1,0xf6f6f6,0xe3e3e3,0xcdcdcd,0xd5d5d5,0xf1f1f1
     };
@@ -42,12 +39,12 @@ final class AtlasPaper implements AutoCloseable {
 
     // One cached sheet, with a margin so ordinary panning only changes blit coordinates.
     void render(GuiGraphics g, int x, int y, int pixels, int startX, int startZ, int cells) {
-        int resolution = Math.clamp(Math.min(1080,pixels*4)/cells,2,Math.min(96,MAX_PIXELS/cells));
+        int resolution = Math.clamp(Math.clamp(pixels*5/2,360,760)/cells,2,Math.min(96,MAX_PIXELS/cells));
         if (texture == null || scale != resolution || startX < left || startZ < top
                 || startX + cells > left + extent || startZ + cells > top + extent) {
             close();
             scale = resolution;
-            extent = Math.min(side, Math.min(MAX_PIXELS / scale, cells + cells / 2));
+            extent = Math.min(side, Math.min(MAX_PIXELS / scale, cells + cells * 3 / 4));
             left = Math.clamp(startX - (extent - cells) / 2, 0, side - extent);
             top = Math.clamp(startZ - (extent - cells) / 2, 0, side - extent);
             var sheet = new DynamicTexture(drawSheet());
@@ -128,7 +125,14 @@ final class AtlasPaper implements AutoCloseable {
             if(cell(cx+1,cz)==0)boundary=Math.min(boundary,1-fx);
             if(cell(cx,cz-1)==0)boundary=Math.min(boundary,fz);
             if(cell(cx,cz+1)==0)boundary=Math.min(boundary,1-fz);
-            double cut=.045+gr/680.0;
+            // Round outward grid corners inward without exposing unsigned cells.
+            boolean west=cell(cx-1,cz)==0,east=cell(cx+1,cz)==0,north=cell(cx,cz-1)==0,south=cell(cx,cz+1)==0;
+            float edgeX=west&&fx<.5f?fx:east&&fx>.5f?1-fx:1;
+            float edgeZ=north&&fz<.5f?fz:south&&fz>.5f?1-fz:1;
+            double radius=.23;
+            if(edgeX<radius&&edgeZ<radius)
+                boundary=(float)Math.min(boundary,radius-Math.hypot(radius-edgeX,radius-edgeZ));
+            double cut=.037+stain(u*12/scale+11,v*12/scale+33)/1024.0;
             if(scale>7&&boundary<cut){dot(out,x,y,shade(PAPER,tint));continue;}
             double a=fx+nudgeX-.5,b=fz+nudgeZ-.5;
             int dx=a<0?-1:1,dz=b<0?-1:1;

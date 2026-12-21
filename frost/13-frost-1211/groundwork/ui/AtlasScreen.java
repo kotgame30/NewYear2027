@@ -45,10 +45,11 @@ public final class AtlasScreen extends Screen {
             && draftOriginal.equals(AtlasItem.id(minecraft.player.getOffhandItem()));
     }
     private CompoundTag view;
-    private AtlasPaper chart,preview;
+    private AtlasPaper chart,preview,reviewPaper;
     private final long atlasOpened=System.nanoTime();
     private void discardPreview(){
         if(preview!=null){preview.close();preview=null;}
+        if(reviewPaper!=null){reviewPaper.close();reviewPaper=null;}
     }
     private int x,y,side,size,firstX,firstZ,span=16;
     private AtlasLayout.Dungeon dungeonLayout;
@@ -292,6 +293,7 @@ public final class AtlasScreen extends Screen {
         id=message.id();
         view=message.page();
         draftOriginal=view.hasUUID("draftOriginal")?view.getUUID("draftOriginal"):null;
+        folded=editing() && draftOriginal==null && original().isEmpty();
         if(!loadedPreferences){
             highContrast=AtlasPreferences.load(Minecraft.getInstance().gameDirectory.toPath());
             loadedPreferences=true;
@@ -354,7 +356,7 @@ public final class AtlasScreen extends Screen {
                     this==contrast && highContrast?0xff355540:
                     panel==Panel.ROOM && this==roomKinds[roomKind-1]?SEA:colour;
                 boolean primary=this==save || this==reviewConfirm || this==dungeonCourse || this==dungeonSurvey;
-                if(panel==Panel.NONE && !printing && !guiding && !sealed() && !highContrast){
+                if((panel==Panel.NONE && !guiding && !sealed() || panel==Panel.DUNGEON) && !highContrast){
                     // Printed tabs and pen tools, instead of a wall of stone buttons.
                     boolean focus=isHoveredOrFocused();
                     int letter=!active?0xff746d55:tone==WAX?0xff833d2c:0xff2e4946;
@@ -1306,6 +1308,7 @@ public final class AtlasScreen extends Screen {
         updateArea();
         if(!printing || comparing || !print.active || panel!=Panel.NONE)return;
         var clip=new AtlasLibrary.Clip(firstX,firstZ,span,mask & areaPins);
+        discardPreview();
         reviewSecretsArmed=false;
         review=countReview(clip,view.getLong("revision"),known,noteMode,false);
         panel=Panel.REVIEW;
@@ -1426,7 +1429,7 @@ public final class AtlasScreen extends Screen {
         reviewFolios.setMessage(Component.literal(shortLabel(planLabel,reviewFolios.getWidth()-9)));
     }
 
-    private static String contrastLabel(){return highContrast?"Контр. +":"Контр. −";}
+    private static String contrastLabel(){return highContrast?"Ч/Б: да":"Ч/Б: нет";}
 
     private void toggleContrast(){
         highContrast=!highContrast;
@@ -1808,7 +1811,10 @@ public final class AtlasScreen extends Screen {
             return true;
         }
         if(folded){
-            if(key==256){if(!dismissDown){dismissDown=true;toggleFold();}return true;}
+            if(key==256){
+                if(!dismissDown){dismissDown=true;if(waitingForSpot())onClose();else toggleFold();}
+                return true;
+            }
             return super.keyPressed(key,scan,mods);
         }
         if((mods&2)!=0 && key==70 && editing()){
@@ -2109,8 +2115,15 @@ public final class AtlasScreen extends Screen {
                     new Box(u+11,v-5,w,10),new Box(u-w-10,v-5,w,10)}){
                 if(box.top<y || box.top+10>y+size || box.left<x || box.left+w>x+size)continue;
                 if(occupied.stream().anyMatch(box::overlaps))continue;
-                g.fill(box.left,box.top,box.left+w,box.top+10,0xdf412e21);
-                text(g,shortName,box.left+2,box.top+1,PAPER);
+                if(!highContrast && !printing && !sealed()){
+                    g.fill(box.left+1,box.top,box.left+w-1,box.top+10,0xf2eee0bc);
+                    g.fill(box.left,box.top+2,box.left+1,box.top+8,0xff795941);
+                    g.fill(box.left+1,box.top+9,box.left+w-1,box.top+10,0xffa7885b);
+                    text(g,shortName,box.left+2,box.top+1,INK);
+                }else{
+                    g.fill(box.left,box.top,box.left+w,box.top+10,0xdf412e21);
+                    text(g,shortName,box.left+2,box.top+1,PAPER);
+                }
                 occupied.add(box);
                 break;
             }
@@ -2217,7 +2230,8 @@ public final class AtlasScreen extends Screen {
         g.renderOutline(x-2,y-2,size+4,size+4,BRASS);
         // Ink at the edges must come from the same clipped cells as the buyer's atlas.
         project(on(seal,mx,my) && seal.active);
-        if(printing && (secretPreview || comparing || span<WORLD) && preview==null){
+        boolean clipPreview=printing && (secretPreview || comparing || span<WORLD);
+        if(clipPreview && !dragging && preview==null){
             // Preview the exact clipped terrain and relief. A sealed path receives no landscape.
             byte[] own=view.getByteArray("terrain");
             byte[] data=comparing?own.clone():new byte[AtlasLibrary.CELLS];
@@ -2235,7 +2249,14 @@ public final class AtlasScreen extends Screen {
             }
             preview=new AtlasPaper(data,comparing?own:null,relief,highContrast);
         }
-        (preview==null?chart:preview).render(g,x,y,size,firstX,firstZ,span);
+        if(clipPreview && dragging){
+            // A temporary blank trace as the frame moves, never the owner's full terrain.
+            g.fill(x,y,x+size,y+size,0xffe6d5aa);
+            for(int tick=12;tick<size;tick+=12){
+                g.fill(x+tick,y+2,x+tick+1,y+5,0xffae9a74);
+                g.fill(x+2,y+tick,x+5,y+tick+1,0xffae9a74);
+            }
+        }else (preview==null?chart:preview).render(g,x,y,size,firstX,firstZ,span);
         g.enableScissor(x,y,x+size,y+size);
         var pins=ink;
         int u=px(AtlasLibrary.cellX(minecraft.player.getBlockX()));
@@ -2390,20 +2411,46 @@ public final class AtlasScreen extends Screen {
 
     private void drawReview(GuiGraphics g){
         if(review==null)return;
-        int left=panelX+12,right=panelX+panelWidth-12,mid=left+(right-left)*52/100;
-        int count=Integer.bitCount(review.clip.mask());
-        String scope=review.clip.span()==WORLD?"Весь лист":"Участок · "+review.clip.span()*AtlasLibrary.STEP+" бл.";
-        text(g,scope,left,panelY+28,LOW);
+        int left=panelX+12,right=panelX+panelWidth-12;
+        var clip=review.clip;
+        int count=Integer.bitCount(clip.mask());
+        text(g,clip.span()==WORLD?"Весь лист":"Участок · "+clip.span()*AtlasLibrary.STEP+" блоков",left,panelY+28,LOW);
         int options=AtlasLayout.copyOptionsY(panelHeight);
         boolean shortReview=options<113;
         int cardEnd=panelY+Math.min(118,options-3);
-        g.fill(left,panelY+43,mid-6,cardEnd,RAIL);
+        int top=panelY+44, face=Math.min(left+73-left,Math.max(14,cardEnd-top-3));
+        if(reviewPaper==null){
+            byte[] land=view.getByteArray("terrain"),oldHeight=view.getByteArray("heightRaw");
+            byte[] clipped=new byte[AtlasLibrary.CELLS],height=new byte[AtlasLibrary.CELLS];
+            for(int i=0;i<clip.span();i++){
+                int start=(clip.z()+i)*WORLD+clip.x();
+                System.arraycopy(land,start,clipped,start,clip.span());
+                if(oldHeight.length==height.length)System.arraycopy(oldHeight,start,height,start,clip.span());
+            }
+            reviewPaper=new AtlasPaper(clipped,null,height,highContrast);
+        }
+        g.fill(left-2,top-2,left+face+2,top+face+2,0xff8b7651);
+        reviewPaper.render(g,left,top,face,clip.x(),clip.z(),clip.span());
+        g.enableScissor(left,top,left+face,top+face);
+        var selected=original();
+        for(int i=0;i<selected.size();i++){
+            var pin=selected.getCompound(i);
+            if(!clip.includes(i,pin))continue;
+            int u=left+((pin.getInt("x")-clip.x())*face+face/2)/clip.span();
+            int v=top+((pin.getInt("z")-clip.z())*face+face/2)/clip.span();
+            int tone=PINS[pin.getInt("kind")];
+            g.fill(u-2,v-2,u+3,v+3,0xff4c4434);
+            g.fill(u-1,v-1,u+2,v+2,tone);
+        }
+        g.disableScissor();
+        int summary=left+face+9,mid=left+(right-left)*56/100;
         g.fill(mid+4,panelY+43,right,cardEnd,0xfff5f0e2);
-        text(g,"Содержимое",left+7,panelY+50,SEA);
-        text(g,shortLabel("Метки: "+count+" · Рельеф: "+review.known,mid-left-14),left+7,panelY+65,INK);
+        text(g,"На кальке",summary,panelY+50,SEA);
+        text(g,shortLabel("Меток: "+count,mid-summary-3),summary,panelY+63,INK);
+        text(g,shortLabel("Снято: "+review.known,mid-summary-3),summary,panelY+76,INK);
 
         String plans=review.includeFolios?"На схемах: "+review.rooms+" мет.":"Подземелья не входят";
-        if(!shortReview)text(g,shortLabel(plans,mid-left-14),left+7,panelY+98,LOW);
+        if(!shortReview)text(g,shortLabel(plans,mid-summary-3),summary,panelY+96,LOW);
         text(g,"Получатель увидит",mid+11,panelY+50,SEA);
         var pins=original();
         int shown=0;
@@ -2452,12 +2499,16 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawSurvey(GuiGraphics g,int x,int y,int width,byte[] pixels){
-        int fill=highContrast?0xfffdf4d5:0xffdfd4b8,edge=highContrast?0xffffdf7e:0xff79bfb9;
+        int fill=highContrast?0xfffdf4d5:0xffd0dbd9,edge=highContrast?0xffffdf7e:0xff78ada8;
         for(int row=0;row<width;row++)for(int c=0;c<width;){
             byte ink=pixels[row*width+c];
             int end=c+1;
             while(end<width && pixels[row*width+end]==ink)end++;
-            if(ink!=0)g.fill(x+c,y+row,x+end,y+row+1,ink==1?fill:edge);
+            if(ink!=0){
+                int pigment=ink==1?fill:edge;
+                if(!highContrast && ink==1 && row%5==1)pigment=0xffbdcbc9;
+                g.fill(x+c,y+row,x+end,y+row+1,pigment);
+            }
             c=end;
         }
     }
@@ -2482,15 +2533,15 @@ public final class AtlasScreen extends Screen {
         int samples=0;
         for(int p:surveyed())if(AtlasSurvey.floor(p)==dungeonFloor)samples++;
         boolean actual=samples>0;
-        int empty=actual?0xff18272e:highContrast?0xff253036:0xffe6ce9a;
+        int empty=actual?0xff213b48:highContrast?0xff253036:0xffe6ce9a;
         int grid=highContrast?0xff45545a:0xffc7aa72;
         g.fill(left,top,left+extent,top+extent,empty);
         if(actual){
             // Very quiet drafting grid: distinguishes the unknown from mapped, walkable ground.
             for(int i=1;i<dungeonView.span();i++){
                 int edge=i*extent/dungeonView.span();
-                g.fill(left+edge,top,left+edge+1,top+extent,0xff22353d);
-                g.fill(left,top+edge,left+extent,top+edge+1,0xff22353d);
+                g.fill(left+edge,top,left+edge+1,top+extent,0xff2a4b56);
+                g.fill(left,top+edge,left+extent,top+edge+1,0xff2a4b56);
             }
             drawSurvey(g,left,top,extent,surveyRaster(extent));
         }
@@ -2715,6 +2766,8 @@ public final class AtlasScreen extends Screen {
         if(size>=240){
             String scale=span==WORLD?"Весь мир":"↔ "+(span*AtlasLibrary.STEP)+" бл.";
             text(g,scale,x+size-font.width(scale)-4,y+size+9,INK);
+            if(waitingForSpot() && size>=258)
+                text(g,shortLabel("Нажми на карту: первая метка",size-218),x+148,y+size+9,INK);
         }
     }
 
@@ -2838,24 +2891,31 @@ public final class AtlasScreen extends Screen {
         if(bottom-listTop()-Math.max(2,listSize())*14<48)return;
         int u=side+20,v=bottom-22;
         g.fill(side,bottom-45,side+116,bottom-44,0xffba9763);
-        // Engraved compass and a rough length for the path actually drawn on this sheet.
-        for(int i=0;i<32;i++){
-            double angle=i*Math.PI/16;
-            int a=u+(int)Math.round(12*Math.cos(angle)),b=v+(int)Math.round(12*Math.sin(angle));
-            g.fill(a,b,a+1,b+1,0xffb89962);
+        // A copper-plate rose: directions read by shape, labels, and colour.
+        for(int r:new int[]{11,13})for(int i=0;i<64;i++){
+            double angle=i*Math.PI/32;
+            int a=u+(int)Math.round(r*Math.cos(angle)),b=v+(int)Math.round(r*Math.sin(angle));
+            g.fill(a,b,a+1,b+1,r==13?0xff766648:0xffb49a67);
         }
         for(int i=-7;i<=7;i++){
-            g.fill(u+i,v+i,u+i+1,v+i+1,0xffa88148);
-            g.fill(u+i,v-i,u+i+1,v-i+1,0xffa88148);
+            g.fill(u+i,v+i,u+i+1,v+i+1,0xffa58754);
+            g.fill(u+i,v-i,u+i+1,v-i+1,0xffa58754);
         }
-        for(int i=-13;i<=13;i++){
-            int w=(13-Math.abs(i))/3;
-            g.fill(u-w,v+i,u+w+1,v+i+1,i<0?0xff983b29:SEA);
-            g.fill(u+i,v-w,u+i+1,v+w+1,INK);
-            g.fill(u+i,v-w,u+i+1,v,0xffb28a44);
+        for(int i=0;i<15;i++){
+            int arm=(14-i)/4;
+            int north=i==14?INK:WAX,south=highContrast?INK:0xff4b6765;
+            g.fill(u-arm,v-i,u+1,v-i+1,north);
+            g.fill(u+1,v-i,u+arm+1,v-i+1,0xffc48a5d);
+            g.fill(u-arm,v+i,u+1,v+i+1,south);
+            g.fill(u+1,v+i,u+arm+1,v+i+1,0xff9aab94);
+            if(i<=10){
+                int cross=(10-i)/4;
+                g.fill(u-i,v-cross,u-i+1,v+1,INK);
+                g.fill(u+i,v,u+i+1,v+cross+1,INK);
+            }
         }
-        g.fill(u-1,v-1,u+2,v+2,GOLD);
-        text(g,"С",u-2,v-22,INK);
+        g.fill(u-1,v-1,u+2,v+2,0xffdac588);
+        text(g,"С",u-2,v-22,WAX);
         text(g,"З",u-20,v-3,INK);
         text(g,"В",u+15,v-3,INK);
         text(g,"Ю",u-3,v+14,INK);
@@ -2871,8 +2931,8 @@ public final class AtlasScreen extends Screen {
         }
         if(n>=2){
             text(g,"МАРШРУТ",side+48,v-15,SEA);
-            text(g,"Точек • "+n,side+48,v-3,INK);
-            text(g,"≈ "+Math.round(blocks/10)*10+" бл.",side+48,v+8,INK);
+            text(g,"Точек: "+n,side+48,v-3,INK);
+            text(g,"≈ "+Math.round(blocks/10)*10+" блоков",side+48,v+8,INK);
         }else{
             text(g,"МАСШТАБ",side+48,v-15,SEA);
             text(g,"Колесо мыши",side+48,v-3,INK);
@@ -3051,7 +3111,7 @@ public final class AtlasScreen extends Screen {
             boolean hover=mx>=side && mx<side+116 && my>=top && my<top+14;
             boolean selected=printing?has(i):mark.getInt("x")==selectedX && mark.getInt("z")==selectedZ;
             boolean linked=reference>=0 && pinCell(mark)==reference;
-            if(row%2==0)g.fill(side,top,side+116,top+13,0x1b8c6b3b);
+            if(row%2==0 && (printing || sealed()))g.fill(side,top,side+116,top+13,0x1b8c6b3b);
             if(selected || hover || linked){
                 int background=selected?0xffc7d7c6:linked?PALE_LINK:0xffefd8a4;
                 g.fill(side,top,side+116,top+13,background);
