@@ -74,7 +74,9 @@ module.exports=async({names,profiles,guestInput:input,command,logout,inv})=>{
   await command('frost resume');await command('difficulty peaceful');
   await command('gamerule doMobSpawning false');await command('gamerule fallDamage false');
   await command('time set 6000');await command('weather clear');
-  for(const name of names){await input(name,'respawn');await command('gamemode survival '+name);await command('clear '+name);}
+  for(const name of names){await input(name,'respawn');await command('gamemode survival '+name);}
+  if(process.env.ATLAS_NEXT_RESUME!=='1'){
+  for(const name of names)await command('clear '+name);
   await command('forceload add '+[X-18,Z-13,X+34,Z+28].join(' '));await sleep(1100);
   await fill(-17,-1,-11,32,-1,27,'minecraft:stone');
   await go();await go(-5,0,0,b);
@@ -156,7 +158,11 @@ module.exports=async({names,profiles,guestInput:input,command,logout,inv})=>{
   await room(20,8,3,'На галерею');
   await room(20,13,6,'Выход к залу');
   await room(25,22,6,'Кованый затвор',true);
+  console.log('NEXT DUNGEON PASS '+survey.length+' visible walkable blocks on three floors in a branched complex');
+  }
   await go(24,16,6);await schema();
+  await button('dungeonLocate');await sleep(550);
+  await input(a,'atlas-dungeon-floor 2');
   await input(a,'atlas-key 86 0');
   await photo('floor-upper');
   await button('dungeonPreviousFloor');await input(a,'atlas-key 86 0');
@@ -164,7 +170,7 @@ module.exports=async({names,profiles,guestInput:input,command,logout,inv})=>{
   await button('dungeonPreviousFloor');await input(a,'atlas-key 86 0');
   await photo('floor-lower');
   await close();
-  console.log('NEXT DUNGEON PASS '+survey.length+' visible walkable blocks on three floors in a branched complex');
+  console.log('NEXT FLOOR UI PASS located upper level, switched between three surveyed plans');
 
   await go();await command('item replace entity '+a+' weapon.offhand with '+id,/Replaced a slot/);
   await sleep(650);

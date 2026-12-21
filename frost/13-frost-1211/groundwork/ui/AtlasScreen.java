@@ -740,11 +740,11 @@ public final class AtlasScreen extends Screen {
         boolean marked=pin!=null;
         erase.active=linkedNotes.active=dungeon.active=marked;
         if(panel==Panel.NONE){
-            erase.visible=linkedNotes.visible=dungeon.visible=editing() && marked;
+            erase.visible=linkedNotes.visible=dungeon.visible=editing() && marked && !folded;
         }
         save.active=marked || original().size()<32;
         save.setMessage(Component.literal(marked?"Сохранить":"Поставить"));
-        dungeon.setMessage(Component.literal(marked && pin.contains("folio",Tag.TAG_COMPOUND)?"Схема":"Данж"));
+        dungeon.setMessage(Component.literal(marked && pin.contains("folio",Tag.TAG_COMPOUND)?"Схема":"План"));
     }
 
     private void send(int type) {
@@ -2835,16 +2835,15 @@ public final class AtlasScreen extends Screen {
             text(g,"Снятые этажи",first,topTab,SEA);
             int place=0,perRow=Math.max(1,(right-first)/23);
             int max=perRow*Math.max(1,(panelHeight-234)/20);
-            int firstFloor=0;
-            int currentIndex=0;
-            for(int i=0;i<knownFloors.length && i-ROOM_RADIUS<dungeonFloor;i++)if(knownFloors[i])currentIndex++;
-            if(currentIndex>=max)firstFloor=currentIndex-max+1;
+            int above=0;
+            for(int i=knownFloors.length-1;i>ROOM_RADIUS+dungeonFloor;i--)if(knownFloors[i])above++;
+            int firstFloor=Math.max(0,above-(max-1)/2);
             int seen=0;
             for(int i=knownFloors.length-1;i>=0;i--){
                 if(!knownFloors[i])continue;
                 int value=i-ROOM_RADIUS;
                 // Keep the active floor reachable if a plan contains many storeys.
-                if(seen++<firstFloor && value<dungeonFloor)continue;
+                if(seen++<firstFloor)continue;
                 if(place>=max)break;
                 int ux=first+(place%perRow)*23,uy=topTab+13+(place/perRow)*20;
                 floorTabs.add(new FloorTab(value,ux,uy,21));

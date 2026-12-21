@@ -7,6 +7,7 @@ from copy import copy
 import hashlib
 import io
 import json
+import shutil
 from pathlib import Path, PurePosixPath
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -82,10 +83,67 @@ def assemble(guest, manifest_path, core, output):
             require(sha(out.read(CORE_SLOT))==sha(new_core), 'Wrong Atlas in experiment')
     print('PACK PASS',VERSION,digest(output),output.name)
 
+def assemble_server(server, manifest_path, core, output):
+    manifest = json.loads(manifest_path.read_text('utf-8-sig'))
+    require(manifest['version'] == BASE, 'Expected official 0.9.10')
+    meta, = (x for x in manifest['artifacts'] if x['file'].endswith('Server-Setup.zip'))
+    require(digest(server) == meta['sha256'].upper(), 'Official server SHA-256 mismatch')
+    new_core = core.read_bytes()
+    with ZipFile(server) as stock:
+        old_paths = unique_safe(stock)
+        pins = {x['file']: x['sha256'].upper() for x in manifest['firstPartyMods']}
+        require(len(pins) == 6 and CORE in pins, 'Unexpected server mod manifest')
+        for name, checksum in pins.items():
+            require(sha(stock.read(name)) == checksum, 'Official pinned module changed: ' + name)
+        validate_core(stock.read(CORE), new_core)
+        sums = stock.read('SHA256SUMS.txt').decode('ascii')
+        marker = pins[CORE] + '  ' + CORE
+        require(sums.count(marker) == 1, 'Expected one server Groundwork checksum')
+        guide = (
+            '# Полевой атлас · Новый лист\n\n'
+            'Пара сервера и клиента 0.9.10-field-next.1. Распакуйте сервер отдельно и установите'
+            ' соответствующий гостевой профиль. Перед переносом сохранения сделайте полную копию.\n\n'
+            'Откройте Полевой атлас правой кнопкой. Колесо меняет масштаб, левая кнопка'
+            ' перемещает лист, а щелчок открывает запись о месте. В режиме копирования'
+            ' потяните правой кнопкой, чтобы выбрать район.\n\n'
+        ).encode('utf-8')
+        instructions = stock.read('README.md').decode('utf-8-sig')
+        instructions = (instructions
+            .replace('FrostWar-0.9.8-Lodge-Server-Setup.zip', output.name)
+            .replace('FrostWar-0.9.8-Lodge-Guest.mrpack', 'FrostWar-0.9.10-AtlasNext-Guest.mrpack')
+            .replace('Нужна пара 0.9.8.', 'Нужна пара 0.9.10-field-next.1.'))
+        replacements = {
+            CORE: new_core,
+            'SHA256SUMS.txt': sums.replace(marker, sha(new_core) + '  ' + CORE).encode('ascii'),
+            'README.md': guide + instructions.encode('utf-8'),
+        }
+        with ZipFile(output, 'x', ZIP_DEFLATED) as result:
+            for info in stock.infolist():
+                if info.filename in replacements:
+                    result.writestr(copy(info), replacements[info.filename])
+                else:
+                    with stock.open(info) as source, result.open(copy(info), 'w') as destination:
+                        shutil.copyfileobj(source, destination, length=1024 * 1024)
+        with ZipFile(output) as checked:
+            require(unique_safe(checked) == old_paths and checked.testzip() is None, 'Broken server archive')
+            for name in old_paths - replacements.keys():
+                with stock.open(name) as a, checked.open(name) as b:
+                    require(hashlib.file_digest(a, 'sha256').digest() == hashlib.file_digest(b, 'sha256').digest(),
+                            'Changed server entry: ' + name)
+            require(sha(checked.read(CORE)) == sha(new_core), 'Wrong Atlas in server package')
+    print('SERVER PACK PASS', VERSION, digest(output), output.name)
+
+
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    for key in ('guest','manifest','core','out'):
-        parser.add_argument('--'+key,type=Path,required=True)
-    args=parser.parse_args()
-    assemble(args.guest,args.manifest,args.core,args.out)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--guest', type=Path)
+    target.add_argument('--server', type=Path)
+    for key in ('manifest', 'core', 'out'):
+        parser.add_argument('--' + key, type=Path, required=True)
+    args = parser.parse_args()
+    if args.guest:
+        assemble(args.guest, args.manifest, args.core, args.out)
+    else:
+        assemble_server(args.server, args.manifest, args.core, args.out)
 
