@@ -46,6 +46,7 @@ public final class AtlasScreen extends Screen {
     }
     private CompoundTag view;
     private AtlasPaper chart,preview,reviewPaper;
+    private int reviewFirstX,reviewFirstZ,reviewSpan;
     private final long atlasOpened=System.nanoTime();
     private void discardPreview(){
         if(preview!=null){preview.close();preview=null;}
@@ -356,7 +357,7 @@ public final class AtlasScreen extends Screen {
                     this==contrast && highContrast?0xff355540:
                     panel==Panel.ROOM && this==roomKinds[roomKind-1]?SEA:colour;
                 boolean primary=this==save || this==reviewConfirm || this==dungeonCourse || this==dungeonSurvey;
-                if((panel==Panel.NONE && !guiding && !sealed() || panel==Panel.DUNGEON) && !highContrast){
+                if((panel==Panel.NONE && !guiding && !sealed() || panel==Panel.DUNGEON) && !highContrast && this!=dungeonFit){
                     // Printed tabs and pen tools, instead of a wall of stone buttons.
                     boolean focus=isHoveredOrFocused();
                     int letter=!active?0xff746d55:tone==WAX?0xff833d2c:0xff2e4946;
@@ -1220,11 +1221,12 @@ public final class AtlasScreen extends Screen {
         reviewEdit=action(panelX+16+printWidth,footer,editWidth,"Черновик",b->confirmReview(true),SEA);
         reviewEdit.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
             "Снять копию и открыть её для правки. Оригинал останется во второй руке.")));
-        int notesWidth=(panelWidth-24)*52/100-20;
-        reviewNotes=action(panelX+19,panelY+77,notesWidth,"Без записей",b->toggleReviewNotes(),SEA);
+        int notesWidth=(panelWidth-26)/2;
+        int optionsY=panelY+AtlasLayout.copyOptionsY(panelHeight);
+        reviewNotes=action(panelX+12,optionsY,notesWidth,"Без записей",b->toggleReviewNotes(),SEA);
         reviewNotes.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
             "Какие записи уйдут вместе с метками. Нажми, чтобы сменить состав.")));
-        reviewFolios=action(panelX+12,panelY+AtlasLayout.copyOptionsY(panelHeight),126,"Схемы данжей: нет",b->toggleReviewFolios(),LINK);
+        reviewFolios=action(panelX+14+notesWidth,optionsY,panelWidth-26-notesWidth,"Схемы данжей: нет",b->toggleReviewFolios(),LINK);
         reviewFolios.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
             "Включать схемы только выбранных наземных меток; записи ограничивает выбранный режим")));
         filterSearch(false);
@@ -2422,22 +2424,41 @@ public final class AtlasScreen extends Screen {
         if(reviewPaper==null){
             byte[] land=view.getByteArray("terrain"),oldHeight=view.getByteArray("heightRaw");
             byte[] clipped=new byte[AtlasLibrary.CELLS],height=new byte[AtlasLibrary.CELLS];
+            int loX=WORLD,loZ=WORLD,hiX=-1,hiZ=-1;
             for(int i=0;i<clip.span();i++){
-                int start=(clip.z()+i)*WORLD+clip.x();
+                int z=clip.z()+i,start=z*WORLD+clip.x();
                 System.arraycopy(land,start,clipped,start,clip.span());
                 if(oldHeight.length==height.length)System.arraycopy(oldHeight,start,height,start,clip.span());
+                for(int j=0;j<clip.span();j++)if(clipped[start+j]!=0){
+                    int x=clip.x()+j;
+                    loX=Math.min(loX,x);hiX=Math.max(hiX,x);loZ=Math.min(loZ,z);hiZ=Math.max(hiZ,z);
+                }
             }
+            var selected=original();
+            for(int i=0;i<selected.size();i++){
+                var mark=selected.getCompound(i);
+                if(!clip.includes(i,mark))continue;
+                int x=mark.getInt("x"),z=mark.getInt("z");
+                loX=Math.min(loX,x);hiX=Math.max(hiX,x);loZ=Math.min(loZ,z);hiZ=Math.max(hiZ,z);
+            }
+            // On a whole-sheet print, show an enlarged view of the ink. The saved scope is unchanged.
+            reviewSpan=hiX<0 || clip.span()!=WORLD?clip.span():
+                Math.min(clip.span(),Math.max(8,Math.max(hiX-loX,hiZ-loZ)+5));
+            reviewFirstX=reviewSpan==clip.span()?clip.x():
+                Math.clamp((loX+hiX-reviewSpan)/2,clip.x(),clip.x()+clip.span()-reviewSpan);
+            reviewFirstZ=reviewSpan==clip.span()?clip.z():
+                Math.clamp((loZ+hiZ-reviewSpan)/2,clip.z(),clip.z()+clip.span()-reviewSpan);
             reviewPaper=new AtlasPaper(clipped,null,height,highContrast);
         }
         g.fill(left-2,top-2,left+face+2,top+face+2,0xff8b7651);
-        reviewPaper.render(g,left,top,face,clip.x(),clip.z(),clip.span());
+        reviewPaper.render(g,left,top,face,reviewFirstX,reviewFirstZ,reviewSpan);
         g.enableScissor(left,top,left+face,top+face);
         var selected=original();
         for(int i=0;i<selected.size();i++){
             var pin=selected.getCompound(i);
             if(!clip.includes(i,pin))continue;
-            int u=left+((pin.getInt("x")-clip.x())*face+face/2)/clip.span();
-            int v=top+((pin.getInt("z")-clip.z())*face+face/2)/clip.span();
+            int u=left+((pin.getInt("x")-reviewFirstX)*face+face/2)/reviewSpan;
+            int v=top+((pin.getInt("z")-reviewFirstZ)*face+face/2)/reviewSpan;
             int tone=PINS[pin.getInt("kind")];
             g.fill(u-2,v-2,u+3,v+3,0xff4c4434);
             g.fill(u-1,v-1,u+2,v+2,tone);
@@ -2445,7 +2466,7 @@ public final class AtlasScreen extends Screen {
         g.disableScissor();
         int summary=left+face+9,mid=left+(right-left)*56/100;
         g.fill(mid+4,panelY+43,right,cardEnd,0xfff5f0e2);
-        text(g,"На кальке",summary,panelY+50,SEA);
+        text(g,reviewSpan<clip.span()?"Калька крупнее":"На кальке",summary,panelY+50,SEA);
         text(g,shortLabel("Меток: "+count,mid-summary-3),summary,panelY+63,INK);
         text(g,shortLabel("Снято: "+review.known,mid-summary-3),summary,panelY+76,INK);
 
@@ -2469,7 +2490,7 @@ public final class AtlasScreen extends Screen {
             String records=(review.seen+review.guess)+" обычных записей";
             text(g,shortLabel(records,right-mid-15),mid+11,panelY+103,LOW);
         }
-        int badgeLeft=panelX+145,badgeY=panelY+options;
+        int badgeLeft=mid+4,badgeY=panelY+24;
         g.fill(badgeLeft,badgeY,right,badgeY+16,review.answer>0?WAX:0xffd5e0d9);
         text(g,review.answer>0?"! Разгадки: "+review.answer:"Разгадки скрыты",badgeLeft+6,badgeY+4,review.answer>0?PAPER:SEA);
         String hint=reviewPending?"Печатаю…":view.getLong("revision")!=review.revision?
@@ -2766,8 +2787,8 @@ public final class AtlasScreen extends Screen {
         if(size>=240){
             String scale=span==WORLD?"Весь мир":"↔ "+(span*AtlasLibrary.STEP)+" бл.";
             text(g,scale,x+size-font.width(scale)-4,y+size+9,INK);
-            if(waitingForSpot() && size>=258)
-                text(g,shortLabel("Нажми на карту: первая метка",size-218),x+148,y+size+9,INK);
+            if(waitingForSpot() && size>=270)
+                text(g,"Нажми для метки",x+152,y+size+9,INK);
         }
     }
 
