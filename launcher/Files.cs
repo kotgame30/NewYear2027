@@ -143,17 +143,12 @@ internal static class Net
         PooledConnectionLifetime=TimeSpan.FromMinutes(8)
     }) { Timeout=Timeout.InfiniteTimeSpan };
 
-    internal const string AntiqueAtlasUrl = "https://mediafilez.forgecdn.net/files/6849/155/Antique%20Atlas-1.21.1-8.0.1-NeoForge.jar";
-
-    internal static bool ModDownload(string source) =>
-        source.StartsWith("https://cdn.modrinth.com/data/",StringComparison.Ordinal) || source==AntiqueAtlasUrl;
-
     internal static void Check(Uri url)
     {
         Require(url.IsAbsoluteUri && url.Scheme=="https" && url.IsDefaultPort && url.UserInfo.Length==0 &&
-            (url.Host is "api.github.com" or "github.com" or "objects.githubusercontent.com" or "release-assets.githubusercontent.com"
+            url.Host is "api.github.com" or "github.com" or "objects.githubusercontent.com" or "release-assets.githubusercontent.com"
                 or "piston-meta.mojang.com" or "piston-data.mojang.com" or "resources.download.minecraft.net"
-                or "libraries.minecraft.net" or "maven.neoforged.net" or "cdn.modrinth.com" || url.AbsoluteUri==AntiqueAtlasUrl),
+                or "libraries.minecraft.net" or "maven.neoforged.net" or "cdn.modrinth.com",
             "Неизвестный источник файла.");
     }
     static async Task<HttpResponseMessage> Open(string source, CancellationToken token)

@@ -32,21 +32,6 @@ static void Unit()
         Rejected(()=>At(AppContext.BaseDirectory,path),"file boundaries");
     foreach(string url in new[]{"http://github.com/x","https://example.org/x","https://github.com:1234/x"})
         Rejected(()=>Net.Check(new Uri(url)),"download domain / protocol");
-    Net.Check(new Uri(Net.AntiqueAtlasUrl));
-    Pass(Net.ModDownload(Net.AntiqueAtlasUrl),"pinned Antique Atlas download");
-    Rejected(()=>Net.Check(new Uri(Net.AntiqueAtlasUrl.Replace("/155/","/156/"))),"other CurseForge download rejected");
-    using(var buffer=new MemoryStream())
-    {
-        using(var draft=new System.IO.Compression.ZipArchive(buffer,System.IO.Compression.ZipArchiveMode.Create,true))
-        {
-            using(var file=draft.CreateEntry("overrides/north.csv").Open())file.Write("vetted"u8);
-            using(var file=draft.CreateEntry("oversized").Open())file.Write(new byte[262_145]);
-        }
-        buffer.Position=0;
-        using var pack=new System.IO.Compression.ZipArchive(buffer);
-        Pass(Engine.ReadNorth(pack.GetEntry("overrides/north.csv"))!.SequenceEqual("vetted"u8.ToArray()),"North campaign data read");
-        Rejected(()=>Engine.ReadNorth(pack.GetEntry("oversized")),"oversized North data rejected");
-    }
     Rejected(()=>(first with {Guest=first.Guest with {Sha=new string('a',64)}}).Validate(),"baseline integrity");
     var one=new ServerBook([]).Edit("127.0.0.1:1",null);
     Pass(one.SequenceEqual(new ServerBook(one).Edit("127.0.0.1:1",null)),"servers.dat no duplicate on relaunch");
@@ -96,38 +81,10 @@ File.WriteAllText(marker,"Disposable");
 bool blocked=false;
 try {using var again=e.LockFiles();} catch(IOException){blocked=true;}
 Pass(blocked,"two installers cannot write to one profile");
-int candidate=Array.IndexOf(args,"--candidate");
-Catalog feed;
-if(candidate<0)feed=await Catalog.Fetch(default);
-else
-{
-    string source=Path.GetFullPath(args[candidate+1]);
-    string manifestPath=Directory.GetFiles(source,"FrostWar-*-manifest.json").Single();
-    string guestPath=Directory.GetFiles(source,"FrostWar-*-Guest.mrpack").Single();
-    string tag="v"+Read<JsonElement>(manifestPath).Str("version");
-    string url=Site+"/releases/download/"+tag+"/";
-    var pack=new Package(tag,"Local candidate","Verified before release",
-        new(url+Path.GetFileName(guestPath),HashFile(guestPath),new FileInfo(guestPath).Length),
-        new(url+Path.GetFileName(manifestPath),HashFile(manifestPath),new FileInfo(manifestPath).Length));
-    pack.Validate();
-    string cache=At(dest,"cache/"+tag);
-    Directory.CreateDirectory(cache);
-    File.Copy(guestPath,At(cache,"guest.mrpack"),true);
-    File.Copy(manifestPath,At(cache,"manifest.json"),true);
-    feed=new Catalog([pack],null);
-}
+var feed=await Catalog.Fetch(default);
 Console.WriteLine("FEED "+feed.Releases[0].Tag+" "+feed.Releases[0].Title);
 await e.Install(feed.Releases[0]);
 Pass(Engine.Installed(dest)?.Tag==feed.Releases[0].Tag,"clean installation and active version");
-if(candidate>=0)
-{
-    using var guest=System.IO.Compression.ZipFile.OpenRead(At(dest,"cache/"+feed.Releases[0].Tag+"/guest.mrpack"));
-    Pass(File.ReadAllBytes(At(e.Game,"north.csv")).SequenceEqual(Engine.ReadNorth(guest.GetEntry("overrides/north.csv"))!),
-        "North campaign data unchanged in installed game");
-    Pass(Directory.GetFiles(At(e.Game,"mods"),"*.jar").Length==19 &&
-        Matches(At(e.Game,"mods/Frost-Private-Antique-Atlas-0.8.0.jar"),"4403BD65F3E2283713E749EBE7AED6E8ACF81654A69B8EADDE76FEE129EB86A4"),
-        "all 19 mods installed, tested Atlas jar preserved");
-}
 var options=new Settings {Nick="FrostTrial", Host="127.0.0.1:58331", Consented=true, Ram=2560, Width=960, Height=540,Directory=dest}.Checked();
 var launch=e.Arguments(options);
 Pass(launch.Contains("--width") && launch.Contains("960") && launch.Contains("540") &&

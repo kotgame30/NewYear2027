@@ -8,7 +8,7 @@
     <AssemblyName>FrostWarLauncher</AssemblyName>
     <Product>FROST WAR Launcher</Product>
     <Company>FROST WAR</Company>
-    <Version>1.0.1</Version>
+    <Version>1.0.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets/frost.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
