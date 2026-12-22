@@ -199,6 +199,58 @@ public final class AtlasScreen extends Screen {
     private int pointX(double wx){return mx+(int)Math.round((((wx-AtlasData.WEST)/20)-ux)*ms/span());}
     private int pointZ(double wz){return my+(int)Math.round((((wz-AtlasData.NORTH)/20)-uz)*ms/span());}
     private boolean chartHit(double a,double b){return hit(a,b,mx,my,mx+ms,my+ms);}
+    // Separate from the NPC discovery bits and personal, editable pins.
+    private final int[][] entrances={{3856,124,-64},{1662,68,-1597}};
+    private final String[] bosses={"Рысь","Сорока"};
+    private final String[] places={"Синий дозор · Вход","Театр под снегом · Касса"};
+    private final int[][] badges={{-99,-99},{-99,-99}};
+    private int dungeonWidth(){return (x+w-12-right-3)/2;}
+    private int dungeonAt(double a,double b){
+        for(int i=0;i<2;i++){
+            int left=right+i*(dungeonWidth()+3);
+            if(ms>=112&&hit(a,b,left,my+ms-53,left+dungeonWidth(),my+ms-39))return i;
+            int[] p=badges[i];
+            if(chartHit(a,b)&&hit(a,b,p[0]-6,p[1]-6,p[0]+7,p[1]+7))return i;
+        }
+        return -1;
+    }
+    private void dungeonIcon(GuiGraphics g,int i,int a,int b,boolean hot){
+        int edge=hot?0xffffedaa:0xffc09659;
+        int ink=i==0?0xff91ecff:0xffffb3ac;
+        g.fill(a-5,b-6,a+6,b+6,edge);
+        g.fill(a-6,b-5,a+7,b+5,edge);
+        g.fill(a-5,b-5,a+6,b+5,i==0?0xff153349:0xff522438);
+        String[] glyph=i==0?new String[]{"#.....#","##...##","#######","#.###.#",".......",".##.##.","...#..."}:
+          new String[]{"...###.","..#####",".##.#.#",".####..","###....","##.....","#......"};
+        for(int j=0;j<7;j++)for(int k=0;k<7;k++)if(glyph[j].charAt(k)=='#')
+            g.fill(a-3+k,b-3+j,a-2+k,b-2+j,ink);
+    }
+    private void dungeonPins(GuiGraphics g,int px,int py){
+        for(int i=0;i<2;i++){
+            int[] p=badges[i],site=entrances[i];
+            int a=pointX(site[0]+.5),b=pointZ(site[2]+.5);
+            p[0]=p[1]=-99;
+            if(!chartHit(a,b))continue;
+            int u=Math.clamp(a,mx+7,mx+ms-8),r=Math.clamp(b,my+7,my+ms-8);
+            search:for(int step=0;step<40;step++){
+                int k=(step+3)/4*15;
+                int tx=u+(step%4==1?-k:step%4==2?k:0),tz=r+(step%4==3?-k:step%4==0?k:0);
+                if(!chartHit(tx-7,tz-7)||!chartHit(tx+7,tz+7))continue;
+                for(int[] q:pin)if(chartHit(q[2],q[3])&&Math.abs(q[0]-tx)<13&&Math.abs(q[1]-tz)<13)continue search;
+                for(var m:drawnMarks)if(Math.abs(pointX(m.x()+.5)-tx)<12&&Math.abs(pointZ(m.z()+.5)-tz)<12)continue search;
+                var pl=Minecraft.getInstance().player;
+                if(v.here()&&pl!=null&&Math.abs(pointX(pl.getX())-tx)<14&&Math.abs(pointZ(pl.getZ())-tz)<14)continue;
+                u=tx;r=tz;break;
+            }
+            p[0]=u;p[1]=r;
+            int len=Math.max(Math.abs(u-a),Math.abs(r-b));
+            for(int j=0;j<len;j++){
+                int xx=a+(u-a)*j/len,zz=b+(r-b)*j/len;
+                g.fill(xx,zz,xx+1,zz+1,0xffffd795);
+            }
+            dungeonIcon(g,i,u,r,dungeonAt(px,py)==i);
+        }
+    }
     private void chart(GuiGraphics g,int px,int py){
         g.drawString(font,"Северные земли",mx,top+7,INK,false);
         if(!editing){
@@ -244,6 +296,7 @@ public final class AtlasScreen extends Screen {
             int a=pointX(markX+.5),b=pointZ(markZ+.5);
             if(chartHit(a,b))marker(g,markKind,a,b,true);
         }
+        dungeonPins(g,px,py);
         if(ms>=90)compass(g,mx+ms-21,my+23);
         if(v.here()){
             var player=Minecraft.getInstance().player;
@@ -255,6 +308,16 @@ public final class AtlasScreen extends Screen {
         QuestPage.corners(g,mx-4,my-4,mx+ms+4,my+ms+4);
         if(editing){editPanel(g,px,py);return;}
         mapSidebar(g,px,py);
+        int dungeon=dungeonAt(px,py);
+        if(dungeon>=0){
+            int[] q=entrances[dungeon];
+            List<Component> info=new ArrayList<>();
+            info.add(Component.literal("§6"+bosses[dungeon]+" §7· §f"+places[dungeon]));
+            info.add(Component.literal("§bX "+q[0]+"   Y "+q[1]+"   Z "+q[2]));
+            info.add(Component.literal("§eЛКМ §7· Приблизить вход"));
+            g.renderComponentTooltip(font,info,px,py);
+            return;
+        }
         var marked=findMark(px,py);if(marked!=null){
             g.renderTooltip(font,Component.literal(marked.label().isBlank()?MARK_NAMES[marked.kind()]:marked.label()),px,py);return;
         }
@@ -315,6 +378,11 @@ public final class AtlasScreen extends Screen {
             }
         }
 
+        for(int i=0;i<2;i++){
+            int l=right+i*(dungeonWidth()+3);
+            mapButton(g,l,b-53,dungeonWidth(),bosses[i],px,py,true);
+            if(dungeonWidth()>=font.width(bosses[i])+30)dungeonIcon(g,i,l+8,b-46,dungeonAt(px,py)==i);
+        }
         mapButton(g,right,b-36,remaining,"К себе",px,py,v.here());
         mapButton(g,right,b-18,remaining,"Вся карта",px,py,true);
     }
@@ -546,6 +614,12 @@ public final class AtlasScreen extends Screen {
                 if(already&&hit(a,b,left+22+2*ww,yy,left+22+3*ww,yy+18)){editDone(0);return true;}
             }
             return true;
+        }
+        if(tab==0&&button==0&&dungeonAt(a,b)>=0){
+            int[] site=entrances[dungeonAt(a,b)];
+            zoom=4;ux=(site[0]+.5-AtlasData.WEST)/20.-span()/2;
+            uz=(site[2]+.5-AtlasData.NORTH)/20.-span()/2;
+            bound();dragged=true;return true;
         }
         if(tab==0&&chartHit(a,b)&&button==1){editAt(a,b,findMark(a,b));return true;}
         if(button==0&&tab==0&&ms>=112&&a>=right&&a<x+w-12){

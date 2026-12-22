@@ -1,0 +1,25 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project code"
+[[mods]]
+modId="frostlynx"
+version="0.9.10-nightfall"
+displayName="FROST WAR | Синий дозор"
+description="Обратный след — Рысь-фонарщица, двор E2"
+[[dependencies.frostlynx]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="BOTH"
+[[dependencies.frostlynx]]
+modId="geckolib"
+type="required"
+versionRange="[4.9.6,5)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frostlynx]]
+modId="bluetrace"
+type="required"
+versionRange="[0.1.0,)"
+ordering="AFTER"
+side="BOTH"

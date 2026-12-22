@@ -1,0 +1,53 @@
+{
+  "name": "SnowHound Drift",
+  "fps": 60,
+  "tickRate": 20,
+  "frames": "zero-based intervals [first,end), 8 sprite samples, contact instantaneous",
+  "axes": "joint offsets XYZ in Blender local basis before glTF rig root",
+  "bite": {
+    "lock": 15,
+    "contact": 27,
+    "arc": [
+      21,
+      33
+    ],
+    "socket": "Jaw",
+    "offset": [
+      0,
+      -0.41,
+      0.02
+    ],
+    "size": [
+      1.04,
+      0.55
+    ]
+  },
+  "dash": {
+    "lock": 33,
+    "contact": 54,
+    "rake": [
+      18,
+      32
+    ],
+    "paw": "FL_Paw",
+    "ribbon": [
+      33,
+      62
+    ],
+    "history": "world path last 4 ticks since lock, each side",
+    "skid": {
+      "FR_Paw": [
+        60,
+        79
+      ],
+      "FL_Paw": [
+        61,
+        80
+      ],
+      "requires": "actual solid support, no trail across a collision"
+    }
+  },
+  "both": {
+    "bite_shard": "only on server-confirmed health or absorption loss; fixed world contact, 18 frames; none on miss"
+  }
+}
