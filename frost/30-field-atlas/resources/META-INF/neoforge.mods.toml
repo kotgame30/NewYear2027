@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="GPL-3.0-or-later"
+[[mods]]
+modId="frost_private_atlas"
+version="0.8.0"
+displayName="Frost Private Antique Atlas"
+description="Physical expedition journals, surveyed maps and transferable sheets for Antique Atlas 8.0.1."
+[[mixins]]
+config="frost_private_atlas.mixins.json"
+[[dependencies.frost_private_atlas]]
+modId="antiqueatlas"
+type="required"
+versionRange="[8.0.1,8.0.2)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frost_private_atlas]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

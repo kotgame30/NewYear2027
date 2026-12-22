@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "privateatlas.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ServerAtlasTick",
+    "ServerNetworkWrites",
+    "DisableSharedJournal",
+    "DisableServerDeathMark",
+    "ClientScanner",
+    "UseBook",
+    "UseBlank",
+    "NoSharedClones",
+    "LostCarrier",
+    "Walked"
+  ],
+  "client": [
+    "MarkerIndex",
+    "IgnoreRemoteDeletion",
+    "TileIndex",
+    "IgnoreRemoteMap",
+    "TintMapTile",
+    "TintHeldMap",
+    "HolderTilt",
+    "ReliefWorld",
+    "ReliefTile",
+    "ReliefIterator"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
