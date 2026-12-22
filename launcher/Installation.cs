@@ -91,8 +91,9 @@ internal sealed partial class Engine
             "Этот пакет несовместим с платформой лаунчера.");
         var builtins=manifest.Items("firstPartyMods").ToArray();
         var external=manifest.Items("serverModLock").ToArray();
+        var north = z.Entries.SingleOrDefault(e=>e.FullName=="overrides/north.csv");
         Require(builtins.Length is > 0 and <=32 && external.Length<=120 &&
-                z.Entries.Count==builtins.Length+1 && index.Items("files").Count()==external.Length,
+                z.Entries.Count==builtins.Length+1+(north==null?0:1) && index.Items("files").Count()==external.Length,
                 "Состав модов изменился. Нужен обновлённый лаунчер.");
         var verified=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
         foreach(var mod in builtins)
@@ -112,7 +113,7 @@ internal sealed partial class Engine
             var sha=mod.Str("sha512");
             var url=mod.Str("url");
             var len=mod.GetProperty("size").GetInt64();
-            Require(url.StartsWith("https://cdn.modrinth.com/data/",StringComparison.Ordinal) &&
+            Require(Net.ModDownload(url) &&
                 f.Items("downloads").Single().GetString()==url &&
                 f.GetProperty("fileSize").GetInt64()==len && sha.Length==128 &&
                 f.GetProperty("hashes").Str("sha512")==sha && f.GetProperty("hashes").Str("sha1")==mod.Str("sha1"),
@@ -123,11 +124,24 @@ internal sealed partial class Engine
         await Group(add,92,99,"Устанавливаю моды");
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Game);
-        Activate(pack,cache,verified);
+        var northBytes = ReadNorth(north);
+        Activate(pack,cache,verified,northBytes);
         notify(new(100,"Сборка готова",pack.Tag));
     }
 
-    void Activate(Package pack,string cache,Dictionary<string,string> files)
+    // Download already verifies the hash of the whole Guest archive against the release manifest.
+    internal static byte[]? ReadNorth(ZipArchiveEntry? north)
+    {
+        if(north==null)return null;
+        Require(north.Length is >0 and <=262_144,"Неожиданный размер north.csv.");
+        using var source=north.Open();
+        var data=new byte[(int)north.Length];
+        source.ReadExactly(data);
+        Require(source.ReadByte()==-1,"Не совпал размер north.csv.");
+        return data;
+    }
+
+    void Activate(Package pack,string cache,Dictionary<string,string> files,byte[]? north)
     {
         string mods=At(Game,"mods"),active=At(root,"selected.json");
         string stage=At(root,"pending-mods");
@@ -160,8 +174,32 @@ internal sealed partial class Engine
             token.ThrowIfCancellationRequested();
             Swap(stage,mods);
         }
-        try {Save(active,pack);}
-        catch {
+        string northPath=At(Game,"north.csv");
+        byte[]? oldNorth=null;
+        bool northWritten=false;
+        try
+        {
+            if(north!=null)
+            {
+                if(File.Exists(northPath))
+                {
+                    var existing=new FileInfo(northPath);
+                    Require(!existing.Attributes.HasFlag(FileAttributes.ReparsePoint) && existing.Length<=262_144,
+                        "Некорректный прежний файл north.csv.");
+                    oldNorth=File.ReadAllBytes(northPath);
+                }
+                Atomic(northPath,s=>s.Write(north));
+                northWritten=true;
+            }
+            Save(active,pack);
+        }
+        catch
+        {
+            if(northWritten)
+            {
+                if(oldNorth==null)File.Delete(northPath);
+                else Atomic(northPath,s=>s.Write(oldNorth));
+            }
             if(!valid && Directory.Exists(previous))
             {
                 Backup(mods);
