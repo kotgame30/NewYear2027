@@ -39,6 +39,7 @@ public final class HandInk {
         if(v==null||p==null||!FolioClient.held())return;
         var brush=new HandInk(batch,stack,light);
         if(cave())brush.plan(v,p);else brush.surface(v,p);
+        if(v.following()!=null)brush.guide(v,p,cave()?GRID:1.9f*AntiqueAtlas.CONFIG.tileSize/16f);
         brush.north();
         double theta=Math.toRadians(p.getYRot());
         brush.arrow(X,Y,(float)-Math.sin(theta),(float)Math.cos(theta),16,CREAM);
@@ -101,11 +102,28 @@ public final class HandInk {
                     if(b>BOTTOM+1||b+scale<TOP-1)continue;
                     float a=X+(float)(row.left()-p.getX())*scale;
                     float c=X+(float)(row.right()-p.getX())*scale;
-                    rect(a-pad,b-pad,c+pad,b+scale+pad,pad==1?CREAM:0xff437d79);
+                    rect(a-pad,b-pad,c+pad,b+scale+pad,pad==1?0xff533e2b:0xffdbbf8d);
                 }
             }
+            z=-.004f;
+            var streets=v.page.content.streets;
+            int rx=(int)(215/scale+15),rz=(int)(149/scale+15);
+            for(int cx=(p.getBlockX()-rx)>>4;cx<=(p.getBlockX()+rx)>>4;cx++)
+                for(int cz=(p.getBlockZ()-rz)>>4;cz<=(p.getBlockZ()+rz)>>4;cz++)
+                    for(var m:streets.sector(cx,cz)){
+                        float a=X+(float)(m.pos().getX()-p.getX())*scale;
+                        float b=Y+(float)(m.pos().getZ()-p.getZ())*scale;
+                        if(a<LEFT||b<TOP||a>RIGHT||b>BOTTOM||m.kind()==Streets.ROAD)continue;
+                        int dye=switch(m.kind()){
+                            case Streets.GATE,Streets.ROOF -> RED;
+                            case Streets.BRIDGE,Streets.WOOD -> 0xffb9804c;
+                            case Streets.COPPER,Streets.WINDOW -> 0xff327377;
+                            default -> 0xff55443a;
+                        };
+                        rect(a,b,a+Math.max(1,scale),b+Math.max(1,scale),dye);
+                    }
             z=-.005f;
-            for(var step:v.steps){
+            if(v.following()==null)for(var step:v.steps){
                 float a=X+(float)(step.getX()+.5-p.getX())*scale;
                 float b=Y+(float)(step.getZ()+.5-p.getZ())*scale;
                 rect(a-1,b-1,a+1,b+1,0xffffd777);
@@ -118,6 +136,7 @@ public final class HandInk {
                 z=-.006f;mark(a,b,7,CREAM);mark(a,b,5,DARK);mark(a,b,3,GOLD);
             }
         }
+        if(v.following()!=null)return;
         var target=v.goal();if(target==null)return;
         float dx=(float)(target.x()+.5-p.getX())*scale,dy=(float)(target.z()+.5-p.getZ())*scale;
         float length=(float)Math.hypot(dx,dy);if(length<.1f)return;
@@ -136,6 +155,31 @@ public final class HandInk {
         }else{
             mark(a,b,13,CREAM);mark(a,b,10,RED);mark(a,b,5,GOLD);mark(a,b,2,RED);
         }
+    }
+    private void guide(FolioClient v,LocalPlayer p,float scale){
+        var path=v.following();int dir=v.heading();
+        var floor=cave()?v.live.view():null;
+        int level=floor==null?0:floor.level(v.liveBand(p).getY());
+        for(int i=Math.max(1,v.step-50);i<=Math.min(path.last(),v.step+50);i++){
+            int distance=(i-v.step)*dir;
+            if(distance< -6)continue;
+            var a=path.point(i-1);var b=path.point(i);var s=path.steps.get(i);
+            if(s.edge()==Trail.BREAK||floor!=null&&(floor.footLevel(a)!=level||floor.footLevel(b)!=level))continue;
+            float ax=X+(float)(a.getX()+.5-p.getX())*scale,ay=Y+(float)(a.getZ()+.5-p.getZ())*scale;
+            float bx=X+(float)(b.getX()+.5-p.getX())*scale,by=Y+(float)(b.getZ()+.5-p.getZ())*scale;
+            if(bx<LEFT-12||bx>RIGHT+12||by<TOP-12||by>BOTTOM+12||Math.abs(ax-bx)+Math.abs(ay-by)>8*scale)continue;
+            z=-.022f;stroke(ax,ay,bx,by,3,floor==null?CREAM:DARK);
+            z=-.025f;stroke(ax,ay,bx,by,2,distance<0?0xff829791:s.uncertain()?0xffeb733b:floor==null?RED:GOLD);
+            if(path.signs.containsKey(i)&&bx>LEFT+8&&bx<RIGHT-8&&by>TOP+8&&by<BOTTOM-8){
+                mark(bx,by,7,CREAM);mark(bx,by,5,RED);
+            }
+        }
+        var q=path.point(v.step);
+        float dx=(float)(q.getX()+.5-p.getX()),dy=(float)(q.getZ()+.5-p.getZ()),n=(float)Math.hypot(dx,dy);
+        if(n<.6&&q.getY()!=p.getBlockY()){dx=0;dy=q.getY()>p.getBlockY()?-1:1;n=1;}
+        if(n<.01)return;
+        float a=X+dx*31/n,b=Y+dy*31/n;
+        z=-.034f;arrow(a,b,dx/n,dy/n,12,DARK);arrow(a,b,dx/n,dy/n,9,GOLD);
     }
     private static final float GRID=8;
     private float x(LocalPlayer p,BlockPos a){return X+(float)(a.getX()+.5-p.getX())*GRID;}
@@ -180,7 +224,7 @@ public final class HandInk {
             rect(a-1.5f,b-1.5f,a+1.5f,b+1.5f,0xffadc0bf);
         }
         z=-.009f;BlockPos prev=null;
-        for(var step:v.steps){
+        if(v.following()==null)for(var step:v.steps){
             if(view.footLevel(step)!=level){prev=null;continue;}
             if(prev!=null&&Math.abs(x(player,step)-X)<230&&Math.abs(y(player,step)-Y)<160){
                 float ax=x(player,prev),ay=y(player,prev),bx=x(player,step),by=y(player,step);
@@ -189,7 +233,7 @@ public final class HandInk {
             }
             prev=step;
         }
-        if(v.steps.size()>2&&view.footLevel(v.steps.getFirst())==level){
+        if(v.following()==null&&v.steps.size()>2&&view.footLevel(v.steps.getFirst())==level){
             float a=x(player,v.steps.getFirst()),b=y(player,v.steps.getFirst());
             if(a>=LEFT+6&&a<RIGHT-6&&b>=TOP+6&&b<BOTTOM-6){
                 mark(a,b,6,DARK);mark(a,b,4,GOLD);

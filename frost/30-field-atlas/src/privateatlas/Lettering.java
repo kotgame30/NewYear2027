@@ -10,8 +10,8 @@ final class Lettering {
         return switch(ui.pane){
             case JOURNAL,GROUP,PIN,WRITE -> 2;
             case PLAN,PLANS,NOTE -> 1;
-            case ROUTES,ROUTE,PATH -> 3;
-            case COPIES,CUT,OBSERVATIONS,DEST,REVIEW,PROOF -> 4;
+            case ROUTES,ROUTE,PATH,COURSE,STAMP -> 3;
+            case COPIES,CUT,HIDE,OBSERVATIONS,DEST,REVIEW,PROOF -> 4;
             case ERASE,BURN -> 4;
             default -> ui.below?1:0;
         };

@@ -43,6 +43,8 @@ final class PlanView {
                 }
                 sources.put(cell,p);
                 drawing.cells.put(cell,ink);
+                drawing.feature(cell,Byte.toUnsignedInt(raw.features.getOrDefault(p,(byte)0)));
+                if(raw.rises.containsKey(p))drawing.rises.put(cell,raw.rises.get(p));
             }
         }
         floors=List.copyOf(pages);
@@ -63,7 +65,9 @@ final class PlanView {
             if(((lower|upper)&DROP)!=0)continue;
             // Minecraft can sample both the lower half of a stair and the air
             // above the very same tread. Never merge two ordinary floors.
-            if(p.getY()==q.getY()+1&&(lower&upper&STEP)!=0)continue;
+            if(raw.rises.containsKey(p)&&raw.rises.containsKey(q)){
+                if(Math.abs(raw.height(p)-raw.height(q))<2)continue;
+            }else if(p.getY()==q.getY()+1&&(lower&upper&STEP)!=0)continue;
             return true;
         }
         return false;

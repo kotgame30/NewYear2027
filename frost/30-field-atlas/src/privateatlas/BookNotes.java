@@ -57,7 +57,9 @@ final class BookNotes {
     void route(UUID id){
         var path=ui.page().routes.get(id);if(path==null)return;
         ui.routeId=id;ui.below=false;ui.pane(Pane.ROUTE);
-        if(!path.points().isEmpty()){
+        if(path.exact()&&!path.done()){
+            GuideInk.fit(ui.land,path.course(),0,path.course().last(),0,0,0);
+        }else if(!path.points().isEmpty()){
             var v=path.visible();ui.land.center(v.x()+.5,v.z()+.5);
             if(!path.sealed()&&path.points().size()>1){
                 var page=new Page();page.routes.put(id,path);ui.land.fitPaper(page);
@@ -135,6 +137,8 @@ final class BookNotes {
         pointed=null;
         switch(ui.pane){
             case BOOK -> book();
+            case COURSE -> ui.walk.panel();
+            case STAMP -> ui.walk.stampPanel();
             case WRITE -> writePane();
             case JOURNAL -> journal();
             case GROUP -> group();
@@ -263,6 +267,7 @@ final class BookNotes {
             });
         }
         if(!ui.readOnly()){
+            ui.walk.visited(v.x(),v.z(),null);
             ui.duo("edit","Изменить",()->write(v,false,false),"copyPin","На лист",()->ui.desk.pin(v));
         }
         if(!v.plan().equals(NONE)&&ui.page().plans.containsKey(v.plan()))ui.row("openPlan","Открыть план",8,0,"",()->plan(v.plan()));
@@ -310,13 +315,16 @@ final class BookNotes {
         refresh();var found=results;
         ui.option("important","Только важные",onlyStars,"Показывать только важные",()->{onlyStars=!onlyStars;ui.scroll=0;});
         ui.beginList();
-        if(!ui.readOnly()&&ui.hasDraft()&&search.isBlank())
-            ui.row("resume",ui.draftTitle(),8,0,"Вернуться на последний ярус",ui::openDraft);
-        if(!ui.page().plans.isEmpty()){
-            ui.row("plans","Планы · "+ui.page().plans.size(),8,0,"",()->ui.pane(Pane.PLANS));
-            for(var s:planResults)
-                ui.row("match"+s.id,s.title,8,0,"",()->plan(s.id));
+        if(search.isBlank()&&filter<0&&!onlyStars){
+            ui.duo("plans","Планы · "+ui.page().plans.size(),()->ui.pane(Pane.PLANS),
+                "routes","Пути · "+ui.page().routes.size(),()->ui.pane(Pane.ROUTES));
+            if(ui.walk.ready())ui.row("saveWalk","Сохранить путь",10,0,"Недавние шаги в этой книге",ui.walk::begin);
         }
+        if(!search.isBlank())for(var r:ui.page().routes.values())
+            if(r.title().toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT)))
+                ui.row("match"+r.id(),r.title(),10,0,"",()->route(r.id()));
+        if(!search.isBlank())for(var s:planResults)
+            ui.row("match"+s.id,s.title,8,0,"",()->plan(s.id));
         if(found.isEmpty()&&planResults.isEmpty())ui.paragraph(ui.page().pins.isEmpty()?(ui.readOnly()?"Здесь нет меток.":"Нажми ПКМ на карте, чтобы отметить место."):"Совпадений нет. Проверь фильтр.",MUTED);
         entries(found);
     }
@@ -349,30 +357,9 @@ final class BookNotes {
     }
     void plans(){
         ui.panel("Планы",8);
-        if(!ui.readOnly()&&!ui.recording()&&!client.archive)
-            ui.row("manualCave","План здесь",8,1,FolioScreen.LOCAL_HINT,ui::localPlan);
-        if(!ui.readOnly()&&ui.hasDraft()){
-            ui.row("resume",ui.draftTitle(),12,ui.recording()?1:0,
-                ui.recording()?"Вернуться к следу":"Посмотреть без новых замеров",ui::openDraft);
-            ui.row("finishTrip","Сохранить и завершить",9,0,"Сохранить план и начать новый след",()->{
-                var t=new CompoundTag();t.putBoolean("finish",true);ui.request("savePlan",t);
-            });
-            ui.row("separate","Сохранить отдельно",18,0,"Новая страница этой вылазки",()->{
-                var t=new CompoundTag();t.putBoolean("separate",true);ui.request("savePlan",t);
-            });
-        }
-        if(!ui.readOnly()&&client.prior){
-            ui.line("Черновики · "+client.drafts+" / "+Expedition.DRAFTS,client.drafts>=Expedition.DRAFTS?RED:TEAL);
-            ui.line("Первый · "+client.oldCells+" кл.",MUTED);
-            ui.row("prior","Сохранить первый",9,0,"Самый ранний черновик станет планом",()->{
-                var t=new CompoundTag();t.putBoolean("prior",true);ui.request("savePlan",t);
-            });
-        }
-        if(!ui.readOnly()&&(client.prior||ui.hasDraft()&&!ui.savedDraft())){
-            if(client.drafts>=Expedition.DRAFTS)ui.paragraph("Ещё одна новая пещера вытеснит первый черновик.",RED);
-            ui.paragraph("Сохрани черновики до выхода из игры, смены мира или передачи книги.",MUTED);
-        }
-        if(ui.page().plans.isEmpty())ui.paragraph("Сохранённые планы появятся здесь.",MUTED);
+        if(!ui.readOnly()&&ui.recording()&&ui.hasDraft())
+            ui.row("resume","К своему месту",12,1,"",ui::openDraft);
+        if(ui.page().plans.isEmpty())ui.paragraph(ui.readOnly()?"На листе нет планов.":"Когда осмотришь постройку, её план появится здесь сам.",MUTED);
         int i=0;
         for(var plan:ui.page().plans.values()){
             ui.row("plan"+i++,plan.title,8,0,"Ярусов · "+plan.view().floors.size(),()->plan(plan.id));
@@ -387,15 +374,18 @@ final class BookNotes {
             },"copyPlan","На лист",()->ui.desk.plan(s));
         }else ui.paragraph(s.title,INK);
         ui.line("Ярусов · "+s.view().floors.size()+"   Записей · "+s.notes.size(),MUTED);
-        if(!ui.readOnly()&&client.live!=null&&s.overlap(client.live)>0){
-            ui.row("extend","Дополнить план",13,0,"Добавить новые наблюдения",()->ui.request("savePlan",ref(s.id)));
-        }
+        ui.row("whole",ui.overview?"Показать ярус":"Весь комплекс",8,0,"Показать все ярусы вместе",()->{
+            ui.overview=!ui.overview;
+            if(ui.overview)GuideInk.fitPlan(ui.cave,s);else ui.cave.fitSurvey(s,ui.cave.level);
+        });
         if(!ui.readOnly())ui.paragraph("Нажми на участок плана, чтобы оставить запись.",TEAL);
         for(var e:s.notes.entrySet()){
             var v=e.getValue();var c=e.getKey();
             String title=!v.seen().isBlank()?v.seen():!v.guess().isBlank()?v.guess():v.answer();
             ui.row("note"+c.asLong(),title,9,0,title,()->{ui.cave.level=s.view().level(c.getY());cell(c);});
         }
+        if(!ui.readOnly()&&s.entrance!=null)ui.walk.visited(s.entrance.getX(),s.entrance.getZ(),s.entrance.getY());
+        if(!ui.readOnly()&&client.live==s)ui.row("imprint","Отдельный оттиск",18,0,"Добавить независимый снимок плана в журнал",()->ui.request("savePlan"));
         ui.row("plans","Все планы",8,0,"",()->ui.pane(Pane.PLANS));
         if(!ui.readOnly())ui.row("delete","Удалить план",15,0,"С подтверждением",()->erase("plan",s.id));
     }
@@ -403,14 +393,16 @@ final class BookNotes {
         ui.panel("Запись на плане",9);
         if(ui.readOnly()){printInk(ink());return;}
         bits(true);ui.row("saveNote","Записать",18,1,"Сохранить в этом плане",this::saveNote);
+        if(ui.here!=null)ui.walk.visited(ui.here.getX(),ui.here.getZ(),ui.here.getY());
         if(ui.plan()!=null&&ui.plan().notes.containsKey(ui.here))ui.row("eraseNote","Удалить запись",15,0,"С подтверждением",()->erase("note",ui.planId));
         ui.paragraph("На лист можно вынести только наблюдение.",MUTED);
     }
     void routes(){
         ui.panel("Маршруты",10);
-        if(!ui.readOnly())ui.row("newRoute","Проложить путь",13,1,"Отметь точки на карте",()->editPath(null,false));
+        if(ui.walk.ready())ui.row("saveWalk","Сохранить путь",10,1,"По своим недавним шагам",ui.walk::begin);
+        if(!ui.readOnly())ui.row("newRoute","По ориентирам",13,0,"Вручную отметить точки на карте",()->editPath(null,false));
         if(!client.guide.equals(NONE)&&!ui.proof)ui.row("stop","Остановить",15,0,"Метки сохранятся",()->client.send("stop"));
-        if(ui.page().routes.isEmpty())ui.paragraph(ui.readOnly()?"На листе нет пути.":"Выбирай ориентиры по порядку. Линия указывает направление. За проходимость отвечаешь ты.",MUTED);
+        if(ui.page().routes.isEmpty())ui.paragraph(ui.readOnly()?"На листе нет пути.":"Пройди путь с книгой и сохрани его здесь. Либо выбери ориентиры на карте.",MUTED);
         int i=0;
         for(var path:ui.page().routes.values()){
             ui.row("route"+i++,path.title(),path.sealed()?19:10,path.id().equals(client.guide)?1:0,path.title(),()->route(path.id()));
@@ -421,6 +413,7 @@ final class BookNotes {
         ui.panel("Маршрут",10);
         var path=ui.page().routes.get(ui.routeId);if(path==null)return;
         ui.paragraph(path.title(),INK);
+        if(path.exact()){ui.walk.detail(path);return;}
         if(path.sealed()){
             Bearing.progress(ui,path);
             if(!path.done())ui.line("Печать "+(path.stage()+1)+" из "+path.total(),RED);

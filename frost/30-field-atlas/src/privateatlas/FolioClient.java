@@ -38,10 +38,23 @@ public final class FolioClient {
     }
     String name,caution="";
     Expedition.Origin origin=Expedition.Origin.START;
-    boolean archive,automatic,manual,back,clear,cut,prior,preferSurface;
+    boolean archive,automatic,manual,back,clear,cut,preferSurface;
     long seq,view,preview;
-    int slot=-1,missing,step,direction,remaining,version,drafts,oldCells;
+    int slot=-1,missing,step,direction,remaining,version,adviceEnd;
+    Route returning;
+    Trail.Sign advice;
+    Route path(){
+        return returning!=null&&returning.id().equals(guide)?returning:page.content.routes.get(guide);
+    }
+    Trail following(){
+        var r=path();
+        return r!=null&&r.exact()&&!r.done()&&step>=0&&step<r.course().size()?r.course():null;
+    }
+    int heading(){return direction<0?-1:1;}
+    boolean advising(){return advice!=null&&mc().player!=null&&mc().player.tickCount<adviceEnd;}
     UUID guide=NONE,savedPlan=NONE;
+    final Map<UUID,Double> chosenScale=new HashMap<>();
+    double atlasScale;
     Survey live;
     Layer proof;
     String proofTitle="";
@@ -99,8 +112,9 @@ public final class FolioClient {
     Stop goal(){
         var pin=page.content.pins.get(guide);
         if(pin!=null)return new Stop(pin.x(),pin.z(),pin.title());
-        var r=page.content.routes.get(guide);
+        var r=path();
         if(r==null||r.done())return null;
+        if(r.exact())return following()!=null?r.course().stop(step):null;
         return r.sealed()?r.visible():step<r.total()&&step>=0?r.points().get(step):null;
     }
     /** The camera crosses a band before the landing packet arrives. Use the last
@@ -163,6 +177,7 @@ public final class FolioClient {
         e.getToolTip().add(net.minecraft.network.chat.Component.literal(label).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
     @SubscribeEvent public static void out(ClientPlayerNetworkEvent.LoggingOut e){forget();}
+    @SubscribeEvent public static void guideSlip(RenderGuiEvent.Post e){GuideSlip.render(e.getGuiGraphics());}
     @SubscribeEvent public static void tick(ClientTickEvent.Post e){
         var v=current;
         if(v==null)return;
@@ -195,7 +210,19 @@ public final class FolioClient {
                 v.page.content.index(t,true);v.name=t.getString("name");v.archive=t.getBoolean("archive");
                 v.remaining=Math.max(0,t.getInt("n")-v.page.content.land.size());v.version++;
             }
-            case "plan" -> {var s=Survey.read(t);v.page.content.plans.put(s.id,s);v.version++;}
+            case "plan" -> {
+                var s=Survey.read(t);v.page.content.plans.put(s.id,s);
+                if(v.live!=null&&v.live.id.equals(s.id))v.live=s;
+                v.version++;
+            }
+            case "streets" -> {v.page.content.streets.read(t);return;}
+            case "journey" -> {if(!v.sheet)v.page.content.journal.read(t);return;}
+            case "routePage" -> {var r=Route.read(t,true);v.page.content.routes.put(r.id(),r);v.version++;return;}
+            case "return" -> {v.returning=Route.read(t,true);return;}
+            case "advice" -> {
+                v.advice=new Trail.Sign(t.getInt("kind"),t.getString("text"));
+                v.adviceEnd=m.player.tickCount+105;return;
+            }
             case "cover" -> {v.name=t.getString("name");v.archive=t.getBoolean("archive");return;}
             case "pinned" -> {
                 var pin=Pin.read(t);v.page.content.pins.put(pin.id(),pin);v.version++;
@@ -217,10 +244,12 @@ public final class FolioClient {
                 v.version++;
             }
             case "land" -> {v.page.apply(t);v.remaining=t.getInt("left");return;}
-            case "focus" -> {v.guide=id(t,"id");v.step=t.getInt("step");v.direction=t.getInt("dir");}
+            case "focus" -> {
+                v.guide=id(t,"id");v.step=t.getInt("step");v.direction=t.getInt("dir");
+                if(v.returning!=null&&!v.guide.equals(v.returning.id()))v.returning=null;
+            }
             case "live" -> {
                 var previous=v.live;
-                v.drafts=t.getInt("drafts");v.prior=v.drafts>0;v.oldCells=t.getInt("oldCells");
                 v.automatic=t.getBoolean("auto");v.manual=t.getBoolean("manual");v.back=t.getBoolean("back");
                 v.clear=t.getBoolean("clear");v.cut=t.getBoolean("cut");v.caution=t.getString("warn");
                 v.origin=Expedition.Origin.read(t.getString("origin"),v.cut);
@@ -235,6 +264,7 @@ public final class FolioClient {
                 if(t.contains("map")){
                     var row=t.getCompound("map");
                     if(v.live==null)v.live=Survey.read(row);else v.live.apply(row);
+                    if(!v.live.cells.isEmpty()&&v.savedPlan.equals(v.live.id))v.page.content.plans.put(v.live.id,v.live);
                 }
                 if(t.contains("steps")){
                     int drop=t.getInt("drop"),keep=t.getInt("keep");
@@ -252,7 +282,7 @@ public final class FolioClient {
                 }
                 boolean replaced=previous!=null&&(v.live==null||!previous.id.equals(v.live.id));
                 if(replaced){
-                    v.bookmarks.forget(previous.id);v.explored.clear();v.preferSurface=false;
+                    v.explored.clear();
                 }
                 if(m.screen instanceof FolioScreen ui&&ui.client==v&&v.valid())ui.surveyUpdated(replaced);
                 v.version++;return;
@@ -261,6 +291,7 @@ public final class FolioClient {
                 if(!v.valid()||!(m.screen instanceof FolioScreen ui)||!ui.preparing||ui.ticket!=t.getLong("request"))return;
                 v.proof=new Layer();v.preview=t.getLong("nonce");v.proofTitle=t.getString("name");v.proof.content.index(t,true);return;
             }
+            case "proofStreets" -> {if(v.proof!=null)v.proof.content.streets.read(t);return;}
             case "proofLand" -> {if(v.proof!=null)v.proof.apply(t);return;}
             case "proofPlan" -> {if(v.proof!=null){var s=Survey.read(t);v.proof.content.plans.put(s.id,s);}return;}
         }

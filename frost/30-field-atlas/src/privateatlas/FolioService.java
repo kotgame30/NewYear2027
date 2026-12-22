@@ -27,7 +27,7 @@ import static privateatlas.Transfers.check;
 @EventBusSubscriber(modid=PrivateAtlas.ID)
 public final class FolioService {
     private static final Map<UUID,Session> sessions=new HashMap<>();
-    // A paused survey consumes no world storage. Every key must still match a physical book
+    // Paused navigation is transient. Every key must still match a physical book
     // in the same living player's current inventory (including the inventory cursor).
     private record Pause(ServerPlayer p,UUID id,ResourceLocation dim,Expedition trip,UUID guide,int step,int direction){}
     private static final Map<UUID,Map<UUID,Pause>> paused=new HashMap<>();
@@ -38,7 +38,7 @@ public final class FolioService {
         return hold;
     }
     private static void pause(Session s){
-        if(s.volume.sheet||s.trip.map==null&&s.trip.previousPlan()==null&&s.guide.equals(NONE))return;
+        if(s.volume.sheet||s.trip.map==null&&s.guide.equals(NONE)&&s.page.journal.size()==0)return;
         s.trip.interrupt();
         var hold=new Pause(s.p,s.id,s.dim,s.trip,s.guide,s.step,s.direction);
         paused.computeIfAbsent(s.p.getUUID(),k->new HashMap<>()).put(s.id,hold);
@@ -136,9 +136,13 @@ public final class FolioService {
         if(p.tickCount-s.lastOpen<3)return;
         s.lastOpen=p.tickCount;
         s.hand=hand;s.slot=slot;s.view=nonce();s.cancelPending();s.fire=-1;
+        if(!s.writing()&&!volume.sheet)s.journal();
         if(s.writing()){
             s.trip.tick(p,true);
-            if(s.trip.surface(p))s.survey(12);
+            if(s.trip.surface(p)){
+                s.survey(12);s.sight.observe(p,s.page.streets,true);
+            }
+            s.changed();s.journal();
         }
         s.flushLand();
         s.live(false);
@@ -157,18 +161,19 @@ public final class FolioService {
         if(old!=null&&old.p==p&&old.id.equals(id)&&old.volume==v&&old.dim.equals(dim))return old;
         var hold=takePause(p,id);
         if(old!=null){
-            if(old.p==p&&old.dim.equals(dim)&&old.possessed()){
-                pause(old);
-                if(old.trip.map!=null)warn(p,"Черновик на паузе · сохрани его до передачи книги или выхода");
-            }
+            if(old.p==p&&old.dim.equals(dim)&&old.possessed())pause(old);
             old.revoke();
         }
         var s=new Session(p,ledger,id,v);sessions.put(p.getUUID(),s);
         if(hold!=null&&hold.p==p&&hold.dim.equals(dim)&&!v.sheet){
-            s.trip=hold.trip;
+            if(hold.trip.page==s.page)s.trip=hold.trip;
             var route=s.page.routes.get(hold.guide);
-            if(s.page.pins.containsKey(hold.guide)||route!=null&&!route.done()&&hold.step>=0&&hold.step<route.total()){
+            if(s.page.pins.containsKey(hold.guide)||route!=null&&!route.done()&&hold.step>=0&&(route.exact()||hold.step<route.total())){
                 s.guide=hold.guide;s.step=hold.step;s.direction=hold.direction;
+                if(route!=null&&route.exact()){
+                    s.navigator.begin(route,s.direction<0,s.step);
+                    s.navigator.cursor=Math.clamp(s.step,0,s.navigator.leg.last());
+                }
             }
         }
         if(!v.sheet)p.getPersistentData().putUUID(ACTIVE,id);
@@ -179,14 +184,16 @@ public final class FolioService {
     }
     @SubscribeEvent public static void stopped(ServerStoppedEvent e){sessions.clear();paused.clear();}
     // A brief move between inventory slots must not erase the expedition. Never authorise a
-    // request from the cursor. Only keep the unsaved draft while that same stack is actually held.
+    // request from the cursor. Only keep navigation while the same stack is actually held.
     private static boolean onCursor(ServerPlayer p,UUID id){
         return !id.equals(NONE)&&id.equals(key(p.containerMenu.getCarried()))&&exclusive(p,id);
     }
     public static void walked(ServerPlayer p){
         if(!p.serverLevel().getServer().isSameThread())return;
         var s=sessions.get(p.getUUID());
-        if(s!=null&&s.p==p&&s.writing()&&s.trip.follows(p)&&s.possessed())s.trip.walked(p);
+        if(s!=null&&s.p==p&&s.writing()&&s.trip.follows(p)&&s.possessed()){
+            s.trip.walked(p);s.changed();
+        }
     }
     @SubscribeEvent public static void tick(PlayerTickEvent.Post e){
         if(!(e.getEntity() instanceof ServerPlayer p))return;
@@ -198,7 +205,7 @@ public final class FolioService {
             if(held.isEmpty())paused.remove(p.getUUID());
         }
         var s=sessions.get(p.getUUID());
-        if(s!=null&&s.volume.sheet&&s.view==0&&s.guide.equals(NONE)&&p.tickCount-s.lastOpen>=5){
+        if(s!=null&&s.volume.sheet&&s.view==0&&s.guide.equals(NONE)&&p.tickCount-s.lastOpen>=5&&p.tickCount>=s.hintEnd){
             s.revoke();sessions.remove(p.getUUID());s=null;
         }
         if(s!=null&&!s.possessed()){
@@ -218,8 +225,21 @@ public final class FolioService {
             if(locate(p,id)<0){
                 var hand=p.getMainHandItem();
                 if(!book(hand))hand=p.getOffhandItem();
-                if(!book(hand))return;
-                id=key(hand);
+                id=book(hand)?key(hand):NONE;
+                if(id.equals(NONE)){
+                    // One unambiguous, already identified field book can be surveyed in
+                    // a free slot after pickup. Do not choose among different owners' books.
+                    if(p.tickCount%10!=1)return;
+                    for(int slot:SLOTS){
+                        var item=p.getInventory().getItem(slot);
+                        if(!book(item))continue;
+                        var book=ledger.volumes.get(key(item));
+                        if(book==null||book.archive||book.sheet)continue;
+                        if(!id.equals(NONE))return;
+                        id=key(item);
+                    }
+                    if(id.equals(NONE))return;
+                }
             }
             var v=ledger.volumes.get(id);
             if(v==null||v.sheet||locate(p,id)<0||!exclusive(p,id))return;
@@ -241,7 +261,18 @@ public final class FolioService {
     private record Pending(long nonce,int end,UUID dest,int slot,Folio target,int rev,Folio result,boolean replace){}
     private static final class Session {
         final ServerPlayer p;final FolioStore ledger;final UUID id;final Folio volume;final ResourceLocation dim;
-        final Page page;final long session=nonce();Expedition trip=new Expedition();
+        final Page page;final long session=nonce();Expedition trip;
+        final Guide navigator=new Guide();
+        final Streets.Sight sight=new Streets.Sight();
+        Route improvised;
+        boolean historyChanged;
+        void changed(){
+            if(page.journal.consumeDirty()){historyChanged=true;ledger.setDirty();}
+            if(trip.changed()||page.streets.changed())ledger.setDirty();
+        }
+        void journal(){
+            if(!volume.sheet){send("journey",page.journal.tag());historyChanged=false;}
+        }
         long seq,view;int slot=-1,commands,fire=-1,heartbeat,lastPreview=-100,lastOpen=-100;
         int scan,refresh;long center=Long.MIN_VALUE;
         InteractionHand hand;
@@ -256,6 +287,7 @@ public final class FolioService {
             dim=p.level().dimension().location();
             // A sheet never learns the terrain or dimensions of a recipient.
             page=v.sheet?v.pages.getOrDefault(dim,new Page()):v.page(dim);
+            trip=new Expedition(page);
         }
         boolean writing(){return !volume.sheet&&!volume.archive;}
         boolean possessed(){
@@ -287,11 +319,13 @@ public final class FolioService {
                 for(long k:page.land.keySet())if(Math.abs(ChunkPos.getX(k)-pos.x)>9||Math.abs(ChunkPos.getZ(k)-pos.z)>9)queue.addLast(k);
             }else queue.addAll(page.land.keySet());
             plans.addAll(page.plans.keySet());
-            if(trip.map!=null||trip.previousPlan()!=null)live(true);
+            if(trip.map!=null)live(true);
+            if(!page.streets.isEmpty())send("streets",page.streets.tag());
             focus();
         }
         void index(){
-            var t=page.index(true);t.putString("name",volume.name);t.putBoolean("archive",volume.archive);send("index",t);
+            var t=page.index(true,true);t.putString("name",volume.name);t.putBoolean("archive",volume.archive);send("index",t);
+            for(var path:page.routes.values())send("routePage",path.tag(true));
         }
         void cover(){
             var t=new CompoundTag();t.putString("name",volume.name);t.putBoolean("archive",volume.archive);send("cover",t);
@@ -305,10 +339,12 @@ public final class FolioService {
             if(fire>=0&&(p.tickCount-heartbeat>10||p.hurtTime>0)){fire=-1;fail("Уничтожение прервано");}
             if(writing()){
                 trip.tick(p,false);
+                if(p.tickCount%4==0&&trip.surface(p))sight.observe(p,page.streets,false);
                 if(p.tickCount%6==0&&trip.surface(p))survey(6);
-                live(false);
+                changed();live(false);
+                if(view!=0&&historyChanged&&p.tickCount%20==0)journal();
             }
-            if(p.tickCount%4==0&&!guide.equals(NONE))advance();
+            if(!guide.equals(NONE)&&(navigator.leg!=null||p.tickCount%4==0))advance();
             flushLand();
         }
         void survey(int budget){
@@ -341,6 +377,7 @@ public final class FolioService {
             scan%=RINGS.length;refresh%=RINGS.length;
         }
         void flushLand(){
+            if(page.streets.changed())send("streets",page.streets.patch());
             int bytes=0;
             while(!plans.isEmpty()&&bytes<16000){
                 var plan=page.plans.get(plans.removeFirst());
@@ -359,20 +396,80 @@ public final class FolioService {
         void focus(){
             var t=ref(guide);t.putInt("step",step);t.putInt("dir",direction);send("focus",t);
         }
-        void clearGuide(){guide=NONE;step=direction=0;focus();}
-        void guide(UUID key,boolean reverse){
-            var r=page.routes.get(key);
+        void clearGuide(){
+            guide=NONE;step=direction=0;improvised=null;navigator.leg=null;focus();
+        }
+        void guide(UUID key,boolean reverse,int start){
+            var r=improvised!=null&&key.equals(improvised.id())?improvised:page.routes.get(key);
             check(page.pins.containsKey(key)||r!=null&&!r.done(),"Цель уже недоступна");
-            guide=key;direction=reverse&&r!=null&&!r.sealed()?-1:1;
-            step=direction<0?r.total()-1:0;trip.stopReturn();live(false);focus();
+            if(improvised!=r)improvised=null;
+            cautionAt=-1;guide=key;direction=reverse&&r!=null&&!r.sealed()?-1:1;
+            navigator.leg=null;step=direction<0?r.total()-1:0;
+            if(r!=null&&r.exact()){
+                navigator.begin(r,reverse,start);step=navigator.cursor;
+            }
+            trip.stopReturn();live(false);focus();
+        }
+        void goBack(CompoundTag t){
+            var j=page.journal;
+            check(j.size()>=2,"Пройди несколько шагов с книгой");
+            int at=j.entry();
+            if(t.contains("serial")){
+                long n=t.getLong("serial");
+                check(n>=j.first()&&n<j.end(),"Обнови запись пути");at=(int)(n-j.first());
+            }
+            check(at<j.size()-1&&!j.trail().point(at).equals(j.last()),"Ты уже здесь");
+            var path=j.wayBack(at);
+            boolean reverse=path.size()<2;
+            if(reverse)path=j.trail().slice(at,j.size()-1);
+            check(path.size()>=2,"Ты уже здесь");
+            improvised=Route.recorded(UUID.randomUUID(),"Возвращение","",path,-1);
+            send("return",improvised.tag(true));guide(improvised.id(),reverse,-1);
+        }
+        int hintEnd;
+        int cautionAt=-1;
+        void hint(Trail.Sign sign){
+            hintEnd=p.tickCount+105;
+            var t=new CompoundTag();t.putInt("kind",sign.type());t.putString("text",sign.caption());send("advice",t);
         }
         void advance(){
             var pin=page.pins.get(guide);
             if(pin!=null){
-                if(Math.hypot(pin.x()+0.5-p.getX(),pin.z()+0.5-p.getZ())<=3){clearGuide();warn(p,"Цель рядом");}
+                if(Math.hypot(pin.x()+0.5-p.getX(),pin.z()+0.5-p.getZ())<=3){clearGuide();hint(new Trail.Sign(0,"Цель рядом"));}
                 return;
             }
-            var r=page.routes.get(guide);if(r==null||r.done()){clearGuide();return;}
+            var r=improvised!=null?improvised:page.routes.get(guide);
+            if(r==null||r.done()){clearGuide();return;}
+            if(r.exact()){
+                if(r.sealed()&&(fire>=0||pending!=null))return;
+                if(improvised!=null&&navigator.cursor!=cautionAt){
+                    int edge=direction>0?navigator.cursor:navigator.cursor+1;
+                    if(edge<navigator.leg.size()){
+                        var s=navigator.leg.steps.get(edge);
+                        if(s.uncertain()&&(edge==0||navigator.leg.steps.get(edge-1).edge()!=s.edge())){
+                            cautionAt=navigator.cursor;
+                            hint(new Trail.Sign(2,s.edge()==Trail.DROP?"Высокий уступ. Может понадобиться подъём":
+                                s.edge()==Trail.BREAK?"Проход не записан. Дальше виден прежний след":
+                                Trail.warning(s.edge())+" · проверь обратный путь"));
+                        }
+                    }
+                }
+                var move=navigator.advance(p);
+                if(!move.moved())return;
+                if(move.sign()!=null)hint(move.sign());
+                if(move.done()){
+                    if(r.sealed()){
+                        r=r.advance();page.routes.put(guide,r);touch();send("clue",r.tag(true));
+                        if(!r.done()){
+                            navigator.begin(r,false,0);
+                            if(navigator.leg.size()>1)navigator.cursor=1;
+                            step=navigator.cursor;focus();return;
+                        }
+                    }
+                    clearGuide();if(move.sign()==null)hint(new Trail.Sign(6,"Путь пройден"));return;
+                }
+                step=navigator.cursor;focus();return;
+            }
             var stop=r.sealed()?r.visible():r.points().get(step);
             if(!stop.reached(p.getBlockX(),p.getBlockZ()))return;
             if(r.sealed()){
@@ -391,7 +488,12 @@ public final class FolioService {
             switch(op){
                 case "close" -> close();
                 case "cancel" -> cancelPending();
-                case "guide" -> {guide(key,t.getBoolean("reverse"));msg("ok","Направление выбрано");}
+                case "guide" -> {guide(key,t.getBoolean("reverse"),t.contains("start")?t.getInt("start"):-1);msg("ok","Направление выбрано");}
+                case "adjust" -> {
+                    var r=improvised!=null?improvised:page.routes.get(guide);
+                    check(r!=null&&r.exact()&&guide.equals(key),"Выбери прохождение");
+                    navigator.adjust(t.getInt("delta"),r.sealed());step=navigator.cursor;focus();
+                }
                 case "stop" -> {clearGuide();msg("ok","Ведение остановлено");}
                 case "merge" -> propose(t,key);
                 case "confirm" -> commit(t);
@@ -433,7 +535,30 @@ public final class FolioService {
                     }else check(page.pins.containsKey(pin.id()),"Метка уже удалена");
                     page.pins.put(pin.id(),pin);touch();send("pinned",pin.tag());
                 }
+                case "capture" -> {
+                    boolean fresh=t.getBoolean("new");
+                    Route r;
+                    if(fresh){
+                        check(page.routes.size()<ROUTES,"В книге уже "+ROUTES+" пути");
+                        var path=page.journal.snapshot(t).edit(t,false);
+                        r=Route.recorded(UUID.randomUUID(),t.getString("title").strip(),t.getString("about").strip(),path,-1);
+                    }else{
+                        var original=page.routes.get(key);
+                        check(original!=null&&original.exact()&&!original.sealed(),"Открой свой путь заново");
+                        r=original.redact(key,t,false);
+                        if(guide.equals(key))clearGuide();
+                    }
+                    page.routes.put(r.id(),r);touch();send("routed",r.tag(true));
+                }
+                case "travelNote" -> {
+                    check(writing(),"Книга на паузе");
+                    page.journal.note(t.getLong("serial"),t.getBoolean("remove")?null:
+                        new Trail.Sign(t.getInt("kind"),t.getString("text").strip()));
+                    touch();journal();msg("inscribed","Отметка в пути");
+                }
+                case "return" -> {goBack(t);msg("ok","Веду по известному пути");}
                 case "route" -> {
+                    require(!t.contains("trail"));
                     var r=Route.read(t,false);require(!r.sealed());
                     if(t.getBoolean("new")){
                         check(page.routes.size()<ROUTES,"В книге уже "+ROUTES+" пути");
@@ -448,6 +573,7 @@ public final class FolioService {
                         case "route" -> page.routes.remove(key)!=null;
                         case "plan" -> {
                             if(page.plans.remove(key)==null)yield false;
+                            trip.deleted(key);
                             page.pins.replaceAll((k,pin)->pin.plan().equals(key)?pin.identity(k,NONE):pin);
                             yield true;
                         }
@@ -467,7 +593,12 @@ public final class FolioService {
                     check(writing()&&trip.active(),"Нужен живой след");
                     trip.toggle();if(trip.back)clearGuide();live(false);
                 }
-                case "savePlan" -> savePlan(t);
+                case "savePlan" -> {
+                    check(trip.map!=null&&!trip.map.cells.isEmpty(),"Осмотрись рядом с проходом");
+                    check(page.plans.size()<PLANS,"В книге нет свободных страниц");
+                    var copy=trip.map.copy(UUID.randomUUID());copy.impression=true;copy.title="Оттиск "+(page.plans.size()+1);
+                    page.plans.put(copy.id,copy);touch();send("plan",copy.tag());send("saved",ref(copy.id));
+                }
                 case "annotate" -> {
                     var plan=page.plans.get(key);var at=BlockPos.of(t.getLong("at"));
                     check(plan!=null&&plan.cells.containsKey(at),"Выбери разведанный участок плана");
@@ -487,40 +618,6 @@ public final class FolioService {
                 default -> fail("Неизвестное действие");
             }
         }
-        void savePlan(CompoundTag t){
-            boolean old=t.getBoolean("prior"),finish=!old&&t.getBoolean("finish");
-            var map=old?trip.previousPlan():trip.map;
-            check(map!=null&&!map.cells.isEmpty(),"В этой вылазке пока нет замеров");
-            var requested=t.getString("title").strip();
-            var prior=page.plans.get(id(t,"id"));
-            if(t.contains("id"))check(prior!=null,"План больше недоступен");
-            if(prior==null&&!old&&!t.getBoolean("separate")&&trip.written()!=null)prior=page.plans.get(trip.written());
-            if(prior==null&&!t.getBoolean("separate")){
-                int best=0;
-                for(var s:page.plans.values()){
-                    int n=s.overlap(map);
-                    if(n>best){prior=s;best=n;}
-                }
-            }
-            check(prior==null||prior.overlap(map)>0,"Нет общих участков с этим планом");
-            check(prior!=null||page.plans.size()<PLANS,"В книге уже "+PLANS+" планов");
-            var plan=prior==null?new Survey(UUID.randomUUID(),"План "+(page.plans.size()+1)):prior.copy(prior.id);
-            if(!requested.isEmpty()){require(name(requested));plan.title=requested;}
-            plan.cells.putAll(map.cells);plan.links.addAll(map.links);
-            // Older drafts have a single save action. If they would overflow an
-            // overlapping page, keep both documents instead of blocking the queue.
-            if(old&&!plan.fits()&&prior!=null&&!t.contains("id")){
-                check(page.plans.size()<PLANS,"Сначала освободи место для нового плана");
-                prior=null;plan=map.copy(UUID.randomUUID());
-                plan.title=requested.isEmpty()?"План "+(page.plans.size()+1):requested;
-            }
-            check(plan.fits(),"Слишком большой план. Сохрани отдельно");
-            page.plans.put(plan.id,plan);trip.saved(old,plan.id);touch();send("plan",plan.tag());
-            if(finish)trip.finish(p);
-            live(false);
-            var result=ref(plan.id);result.putBoolean("updated",prior!=null);
-            result.putBoolean("finished",finish);send("saved",result);
-        }
         void throttle(){
             check(p.tickCount-lastPreview>=4,"Погоди, страница ещё сохнет");
             lastPreview=p.tickCount;cancelPending();
@@ -533,6 +630,7 @@ public final class FolioService {
             send("proof",summary);
             var sub=result.page(dim);
             if(!sub.land.isEmpty())send("proofLand",ground(sub.land));
+            if(!sub.streets.isEmpty())send("proofStreets",sub.streets.tag());
             proofPlans.addAll(sub.plans.values());
             sendProof();
         }
@@ -570,9 +668,6 @@ public final class FolioService {
             pending=new Pending(nonce(),p.tickCount+1200,dest,target,other,other.revision,result,replace);
             var summary=merge.report().tag();
             summary.putLong("request",seq);summary.putLong("nonce",pending.nonce);summary.putBoolean("replace",replace);
-            if(!volume.sheet&&trip.hasDrafts())summary.putBoolean("drafts",true);
-            var held=paused.get(p.getUUID());
-            if(replace&&held!=null&&held.containsKey(dest)&&held.get(dest).trip.hasDrafts())summary.putBoolean("losesDraft",true);
             summary.putBoolean("empty",other.empty());summary.putString("name",result.name);
             summary.putString("to",other.name);summary.putInt("before",other.tiles());send("summary",summary);
         }
@@ -612,7 +707,7 @@ public final class FolioService {
             }
             identify(target,dest,a.result);ledger.put(dest,a.result);p.getInventory().setItem(a.slot,target);
             if(rest>=0&&rest!=slot)p.getInventory().setItem(rest,unused);
-            if(a.replace)takePause(p,dest);
+            takePause(p,dest);
             if(volume.sheet){
                 consume("Лист вклеен в «"+a.result.name+"»",rest==slot?unused:ItemStack.EMPTY);
                 activate(p,ledger,dest,a.result);

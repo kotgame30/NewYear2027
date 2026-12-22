@@ -86,6 +86,11 @@ final class Bearing {
         if(n<2)return;
         if(!ui.lineVisible(16)){ui.iy+=16;return;}
         var g=ui.g;int a=ui.left()+6,b=a+ui.inner-12,y=ui.iy+7;
+        if(n>(b-a)/5){
+            int done=a+Math.round((float)(b-a)*route.stage()/n);
+            g.fill(a,y-1,b,y+2,RULE);g.fill(a,y-1,done,y+2,TEAL);
+            circle(g,done,y,4,RED);circle(g,done,y,2,GOLD);ui.iy+=16;return;
+        }
         int size=Math.min(3,Math.max(1,(b-a)/n/3));
         g.fill(a,y,b,y+1,RULE);
         for(int i=0;i<n;i++){

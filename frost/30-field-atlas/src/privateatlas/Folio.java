@@ -11,7 +11,7 @@ import net.minecraft.world.level.ChunkPos;
  * The wire representation is deliberately constructed separately from the save format.
  */
 final class Folio {
-    static final int TILES=262144, PINS=256, PLANS=16, ROUTES=32, WAYPOINTS=24, AREA=32;
+    static final int TILES=262144, PINS=256, PLANS=80, ROUTES=32, WAYPOINTS=24, AREA=32;
     static final long NO_HEIGHT=0x8000800080008000L;
     static final String[] KINDS={"Место","Лагерь","Опасность","Ресурсы","Вход","Тайник"};
     static final UUID NONE=new UUID(0,0);
@@ -105,12 +105,34 @@ final class Folio {
         }
     }
     // stage=-1 is an editable line. Otherwise the server has all stops, clients have at most one.
-    record Route(UUID id,String title,List<Stop> points,int stage,int total){
+    record Route(UUID id,String title,List<Stop> points,int stage,int total,Trail course,String description){
+        Route(UUID id,String title,List<Stop> points,int stage,int total){this(id,title,points,stage,total,null,"");}
+        boolean exact(){return course!=null;}
+        static Route recorded(UUID id,String title,String description,Trail path,int stage){
+            return recorded(id,title,description,path,stage,path.gates.size(),false);
+        }
+        private static Route recorded(UUID id,String title,String description,Trail path,int stage,int total,boolean wire){
+            require(!id.equals(NONE)&&name(title)&&clean(description,120)&&total>=2&&total<=Trail.LIMIT&&stage>=-1&&stage<=total);
+            List<Stop> points;
+            if(wire&&stage>=0){
+                require(stage==total?path.size()==0:path.size()>0&&path.size()<=Trail.STAGE+1);
+                points=stage==total?List.of():List.of(path.stop(path.last()));
+            }else{
+                require(path.size()>=2&&path.gates.size()==total);
+                points=path.gates.stream().map(path::stop).toList();
+            }
+            return new Route(id,title,points,stage,total,path,description);
+        }
+        Route redact(UUID id,CompoundTag edit,boolean copy){
+            require(exact()&&!sealed());
+            return recorded(id,edit.getString("title").strip(),edit.getString("about").strip(),course.edit(edit,copy),-1);
+        }
         Route{points=List.copyOf(points);}
         boolean sealed(){return stage>=0;}
         boolean done(){return sealed()&&stage==total;}
         Stop visible(){return done()||points.isEmpty()?null:points.get(sealed()&&points.size()==total?stage:0);}
         boolean valid(boolean wire){
+            if(exact())return !id.equals(NONE)&&name(title)&&clean(description,120)&&total>=2&&total<=Trail.LIMIT;
             if(id.equals(NONE)||!name(title)||total<1||total>WAYPOINTS||stage< -1||stage>total)return false;
             if(points.size()!=(wire&&sealed()?(done()?0:1):total))return false;
             Stop last=null;
@@ -120,11 +142,17 @@ final class Folio {
             }
             return true;
         }
-        Route key(UUID key){return new Route(key,title,points,stage,total);}
-        Route advance(){return new Route(id,title,points,stage+1,total);}
-        boolean same(Route other){return title.equals(other.title)&&points.equals(other.points)&&stage==other.stage;}
+        Route key(UUID key){return new Route(key,title,points,stage,total,course,description);}
+        Route advance(){return new Route(id,title,points,stage+1,total,course,description);}
+        boolean same(Route other){return title.equals(other.title)&&points.equals(other.points)&&stage==other.stage
+            &&Objects.equals(course,other.course)&&description.equals(other.description);}
         CompoundTag tag(boolean wire){
             var t=ref(id);t.putString("title",title);t.putInt("stage",stage);t.putInt("total",total);
+            if(exact()){
+                t.putString("about",description);
+                t.put("trail",(wire&&sealed()?course.leg(stage):course).tag());
+                return t;
+            }
             var list=new ListTag();
             if(wire&&sealed()){
                 if(visible()!=null)list.add(visible().tag());
@@ -132,7 +160,10 @@ final class Folio {
             t.put("points",list);return t;
         }
         static Route read(CompoundTag t,boolean wire){
-            integers(t,"stage","total");var rows=list(t,"points",Tag.TAG_COMPOUND);require(rows.size()<=WAYPOINTS);
+            integers(t,"stage","total");
+            if(t.contains("trail"))return recorded(Folio.id(t,"id"),t.getString("title"),t.getString("about"),
+                Trail.read(t.getCompound("trail")),t.getInt("stage"),t.getInt("total"),wire);
+            var rows=list(t,"points",Tag.TAG_COMPOUND);require(rows.size()<=WAYPOINTS);
             var stops=new ArrayList<Stop>();
             for(int i=0;i<rows.size();i++)stops.add(Stop.read(rows.getCompound(i)));
             var r=new Route(Folio.id(t,"id"),t.getString("title"),stops,t.getInt("stage"),t.getInt("total"));
@@ -144,19 +175,23 @@ final class Folio {
         final LinkedHashMap<UUID,Pin> pins=new LinkedHashMap<>();
         final LinkedHashMap<UUID,Survey> plans=new LinkedHashMap<>();
         final LinkedHashMap<UUID,Route> routes=new LinkedHashMap<>();
+        final Journey journal=new Journey();
+        final Streets streets=new Streets();
         Bounds bounds;
         Page copy(){
             var p=new Page();
             p.land.putAll(land);p.pins.putAll(pins);p.routes.putAll(routes);
             plans.forEach((id,plan)->p.plans.put(id,plan.copy(id)));
+            journal.copyTo(p.journal);streets.copyTo(p.streets,null);
             p.bounds=bounds;return p;
         }
-        boolean empty(){return land.isEmpty()&&pins.isEmpty()&&plans.isEmpty()&&routes.isEmpty();}
+        boolean empty(){return land.isEmpty()&&pins.isEmpty()&&plans.isEmpty()&&routes.isEmpty()&&journal.size()==0&&streets.isEmpty();}
         boolean fits(){return land.size()<=TILES&&pins.size()<=PINS&&plans.size()<=PLANS&&routes.size()<=ROUTES;}
-        CompoundTag index(boolean wire){
+        CompoundTag index(boolean wire){return index(wire,false);}
+        CompoundTag index(boolean wire,boolean separate){
             var t=new CompoundTag();
             var markers=new ListTag();pins.values().forEach(p->markers.add(p.tag()));t.put("pins",markers);
-            var paths=new ListTag();routes.values().forEach(r->paths.add(r.tag(wire)));t.put("paths",paths);
+            var paths=new ListTag();if(!separate)routes.values().forEach(r->paths.add(r.tag(wire)));t.put("paths",paths);
             if(bounds!=null)t.put("bounds",bounds.tag());
             t.putInt("n",land.size());return t;
         }
@@ -198,6 +233,8 @@ final class Folio {
         pages.forEach((dim,p)->{
             var row=p.index(false);row.putString("dim",dim.toString());
             row.put("land",ground(p.land));
+            if(!sheet&&p.journal.size()>0)row.put("walk",p.journal.tag());
+            if(!p.streets.isEmpty())row.put("streets",p.streets.tag());
             var plans=new ListTag();p.plans.values().forEach(plan->plans.add(plan.tag()));row.put("plans",plans);
             list.add(row);
         });t.put("pages",list);return t;
@@ -210,6 +247,8 @@ final class Folio {
         for(int i=0;i<rows.size();i++){
             var row=rows.getCompound(i);var dim=ResourceLocation.parse(row.getString("dim"));require(!f.pages.containsKey(dim));
             integers(row,"n");var p=f.page(dim);p.index(row,false);
+            if(row.contains("walk")){require(!f.sheet);p.journal.read(row.getCompound("walk"));}
+            if(row.contains("streets"))p.streets.read(row.getCompound("streets"));
             p.land.putAll(ground(row.getCompound("land")));require(p.land.size()==row.getInt("n"));
             var plans=list(row,"plans",Tag.TAG_COMPOUND);require(plans.size()<=PLANS);
             for(int j=0;j<plans.size();j++){var s=Survey.read(plans.getCompound(j));require(p.plans.put(s.id,s)==null);}

@@ -58,7 +58,10 @@ final class Blueprint {
         var plan=view.drawing;
         if(highlight!=null)highlight=view.project(highlight);
         int n=Math.max(1,(int)c.scale),r=n/2;
-        if(live&&view.floors.size()>1)adjacent(g,c,view,client.steps);
+        if(view.floors.size()>1){
+            shadows(g,c,view);
+            if(live)adjacent(g,c,view,client.steps);
+        }
         if(n>=5)wash(g,c,view,left,top,right,bottom);
         if(n<13)for(var e:plan.cells.entrySet()){
             var p=e.getKey();
@@ -90,19 +93,30 @@ final class Blueprint {
                 }
             }
         }
+        if(n>=3)finishes(g,c,plan,n);
         if(c.scale>=1.5)for(var e:plan.cells.entrySet()){
             var p=e.getKey();
             if(p.getY()!=c.level||p.getX()<left||p.getX()>right||p.getZ()<top||p.getZ()>bottom)continue;
             int a=c.sx(p.getX()),b=c.sy(p.getZ());
             int width=c.sx(p.getX()+1)-a,height=c.sy(p.getZ()+1)-b;
+            int trim=Byte.toUnsignedInt(plan.features.getOrDefault(p,(byte)0));
             for(int i=0;i<4;i++){
                 boolean wall=(e.getValue()&1<<i)!=0;
                 var neighbor=plan.cells.get(p.offset(DX[i],0,DZ[i]));
-                if(!wall&&neighbor!=null)continue;
+                if(!wall&&neighbor!=null&&(trim&1<<i)==0)continue;
                 int u=a+(i==1?width:0),v=b+(i==2?height:0);
                 boolean horizontal=i==0||i==2;
                 int len=horizontal?width:height;
-                if(wall){
+                if((trim&1<<i)!=0&&n>=4){
+                    int mx=u+(horizontal?len/2:0),my=v+(horizontal?0:len/2);
+                    g.fill(mx-(horizontal?r:1),my-(horizontal?1:r),mx+(horizontal?r:2),my+(horizontal?2:r),0xffbb724c);
+                    if(n>=8){
+                        g.fill(u-1,v-1,u+2,v+2,WALL);
+                        g.fill(u+(horizontal?len:0)-1,v+(horizontal?0:len)-1,
+                            u+(horizontal?len:0)+2,v+(horizontal?0:len)+2,WALL);
+                        circle(g,mx,my,1,GOLD);
+                    }
+                }else if(wall){
                     if(n>=9&&neighbor==null){
                         for(int j=2;j<n;j+=4){
                             int xx=u+(horizontal?j:0),yy=v+(horizontal?0:j);
@@ -117,7 +131,7 @@ final class Blueprint {
                 }
             }
         }
-        if(live){
+        if(live&&client.following()==null){
             for(var p:client.explored)if(view.footLevel(p)==c.level){
                 int u=c.sx(p.getX()+.5),v=c.sy(p.getZ()+.5);
                 if(!c.contains(u,v))continue;
@@ -157,6 +171,62 @@ final class Blueprint {
             circle(g,u,v,6,RED);icon(g,9,u-4,v-4,WHITE);
         }
         if(highlight!=null&&highlight.getY()==c.level)outline(g,c.sx(highlight.getX())-1,c.sy(highlight.getZ())-1,n+2,n+2,GOLD);
+    }
+    /** Hatching on a neighbouring drawing stops at this floor's outline. Only show
+     * a connected floor and only at actual measured locations outside this footprint. */
+    private static void shadows(GuiGraphics g,Chart c,PlanView view){
+        var plan=view.drawing;int here=c.level;
+        var linked=new java.util.HashSet<Integer>();
+        for(var link:plan.links){
+            if(link.from().getY()==here)linked.add(link.to().getY());
+            if(link.to().getY()==here)linked.add(link.from().getY());
+        }
+        if(linked.isEmpty())return;
+        for(var p:plan.cells.keySet()){
+            if(!linked.contains(p.getY()))continue;
+            int x=c.sx(p.getX()),y=c.sy(p.getZ());
+            if(x<c.x-32||y<c.y-32||x>=c.x+c.w||y>=c.y+c.h||
+                plan.cells.containsKey(new BlockPos(p.getX(),here,p.getZ())))continue;
+            int u=Math.max(x+1,c.sx(p.getX()+1)),v=Math.max(y+1,c.sy(p.getZ()+1));
+            g.fill(x,y,u,v,p.getY()>here?0x26e6ca91:0x275ba8c4);
+            if(c.scale>=5)line(g,x+1,v-1,u-1,y+1,1,0x526f969a);
+        }
+    }
+    private static void finishes(GuiGraphics g,Chart c,Survey survey,int n){
+        for(var e:survey.features.entrySet()){
+            var p=e.getKey();if(p.getY()!=c.level)continue;
+            int decor=Byte.toUnsignedInt(e.getValue())>>4;
+            if(decor==0)continue;
+            int a=c.sx(p.getX()),b=c.sy(p.getZ()),u=c.sx(p.getX()+1),v=c.sy(p.getZ()+1);
+            if(u<c.x||v<c.y||a>=c.x+c.w||b>=c.y+c.h)continue;
+            int x=(a+u)/2,y=(b+v)/2,seed=(p.getX()*31+p.getZ()*13)&7;
+            if(decor>=1&&decor<=4){
+                int k=decor-1,dx=DX[k],dz=DZ[k];
+                g.fill(a,b,u,v,0xc78e835c);
+                int span=Math.max(1,n/2-1);
+                for(int i=-span;i<=span;i+=Math.max(2,n/4)){
+                    int ax=x+dx*i,ay=y+dz*i;
+                    line(g,ax+dz*span,ay-dx*span,ax-dz*span,ay+dx*span,1,0xffe5cd97);
+                }
+                // One small chevron on a flight, never a label on every tread.
+                if(n>=7&&((dx==0?p.getX():p.getZ())&2)==0&&((dx==0?p.getZ():p.getX())&1)==0){
+                    int r=Math.min(5,n/2);
+                    for(int side:new int[]{-1,1})line(g,x+dx*r,y+dz*r,x+side*dz*(r-1),y-side*dx*(r-1),1.7f,0xff423322);
+                }
+            }else if(decor==LADDER){
+                g.fill(a+1,b,a+2,v,GOLD);g.fill(u-2,b,u-1,v,GOLD);
+                for(int z=b+1;z<v;z+=3)g.fill(a+1,z,u-1,z+1,GOLD);
+            }else if(decor==TIMBER){
+                g.fill(a,b,u,v,0xb98b5938);g.fill(a,b,u,b+1,0xffc1956b);
+                if(n>6){g.fill(a,b+1,a+1,v,0xa4413022);g.fill(a+2,y,u-1,y+1,0x78d3a473);}
+            }else if(decor==COURT){
+                g.fill(a,b,u,v,0x44ddcb7f);
+                if(n>=6&&seed<3)g.fill(a+1,b+2,a+Math.max(2,n/3),b+3,0x6edde2b0);
+            }else if(decor==PAVING&&n>=6){
+                g.fill(a,b,u,b+1,0x44273738);
+                int at=(p.getZ()&1)==1?x:a;g.fill(at,b,at+1,v,0x40263738);
+            }
+        }
     }
     /** Only a contiguous trail touching a real link may cast faint dots on the adjacent page.
      * Draw before the floor wash so overlapping passages never merge into this floor. */

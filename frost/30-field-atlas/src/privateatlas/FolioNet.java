@@ -18,7 +18,7 @@ final class FolioNet {
         static final StreamCodec<RegistryFriendlyByteBuf,Request> CODEC=StreamCodec.of((buf,m)->{
             buf.writeLong(m.session);buf.writeLong(m.seq);buf.writeUtf(m.op,24);buf.writeNbt(m.data);
         },buf->{
-            if(buf.readableBytes()>16384){buf.skipBytes(buf.readableBytes());return new Request(0,0,"",null);}
+            if(buf.readableBytes()>30720){buf.skipBytes(buf.readableBytes());return new Request(0,0,"",null);}
             return new Request(buf.readLong(),buf.readLong(),buf.readUtf(24),buf.readNbt());
         });
     }
@@ -30,7 +30,7 @@ final class FolioNet {
         },buf->new Frame(buf.readLong(),buf.readUtf(24),buf.readNbt()));
     }
     static void register(RegisterPayloadHandlersEvent event){
-        var bus=event.registrar("8.4");
+        var bus=event.registrar("9.0");
         bus.playToServer(Request.TYPE,Request.CODEC,(m,c)->{
             if(c.player() instanceof ServerPlayer p)FolioService.handle(p,m);
         });

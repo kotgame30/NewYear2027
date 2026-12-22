@@ -44,8 +44,7 @@ final class Crossings {
         int radius(){return half;}
         void title(boolean space){
             if(grouped()){label(target+" +");return;}
-            if(!space||flow==0){label(String.valueOf(target));return;}
-            label(switch(flow){case ARRIVE->"С яруса "+target;case DEPART->"На ярус "+target;default->"Ярус "+target;});
+            label(String.valueOf(target));
         }
         String hint(){
             if(grouped())return "Ярус "+target+" · переходов рядом "+dots.size()+". Нажми, чтобы различить их";
@@ -103,7 +102,7 @@ final class Crossings {
         if(view.footLevel(foot)!=c.level)return null;
         int x=c.sx(foot.getX()+.5),y=c.sy(foot.getZ()+.5);
         if(!c.contains(x,y))return null;
-        var mark=new Badge(x,y);mark.label(c.w>=220?title:"");return mark;
+        var mark=new Badge(x,y);mark.label("");return mark;
     }
     void layout(Chart c,Survey source,List<Integer> floors,FolioClient live){
         signs.clear();placed.clear();start=gap=null;
@@ -188,8 +187,8 @@ final class Crossings {
         else{circle(g,mark.ax,mark.ay,3,ink);circle(g,mark.ax,mark.ay,1,DARK);}
         tag(g,mark,old?BREAK:FLAG,ink,hot);
         String hint=old?ui.client.origin.reason+" · конец серого следа. Проверь этот участок сам":
-            ui.client.cut?"После разрыва вернуться по следу можно только до флажка":
-            ui.client.origin==Expedition.Origin.LIMIT?"Начало доступного отрезка · более ранние шаги стёрлись":
+            ui.client.cut?"До этого места путь мог измениться":
+            ui.client.origin==Expedition.Origin.LIMIT?"Начало золотого следа · предыдущие шаги в журнале":
             "Начало следа · сюда ведёт золотая линия";
         if(hot)ui.tip=hint;
         if(mark.half>0)ui.hit(old?"breakPoint":"startPoint",mark.x-mark.half,mark.y-8,2*mark.half+1,17,hint,

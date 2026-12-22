@@ -82,8 +82,8 @@ final class PlanFootprint {
             return;
         }
         fill(g,c,2,hot?GOLD:0xffffe5ac);
-        fill(g,c,1,0xff213f48);
-        fill(g,c,0,active?0xff3d7576:0xff658180);
+        fill(g,c,1,0xff5a4939);
+        fill(g,c,0,active?0xffdcc490:0xffcdbd99);
     }
     static Survey at(FolioScreen ui,double x,double y){
         if(ui.readOnly()||ui.pane!=FolioScreen.Pane.MAP||ui.tool!=FolioScreen.Tool.READ||!ui.land.contains(x,y))return null;
@@ -93,27 +93,29 @@ final class PlanFootprint {
         return null;
     }
     static void draw(FolioScreen ui){
-        if(ui.readOnly()||ui.pane!=FolioScreen.Pane.MAP||ui.tool!=FolioScreen.Tool.READ)return;
-        var c=ui.land;
-        var g=ui.g;
-        var hot=at(ui,ui.mx,ui.my);
-        var draft=ui.client.live;
-        for(var plan:ui.page().plans.values())plan.footprint().draw(g,c,false,plan==hot);
-        if(draft!=null){
-            draft.footprint().draw(g,c,true,draft==hot);
-            if(c.scale>=1)for(var p:ui.client.explored){
-                int x=c.sx(p.getX()+.5),z=c.sy(p.getZ()+.5);
-                if(c.contains(x,z))g.fill(x,z,x+1,z+1,0xffb2e7d4);
-            }
-            var path=ui.client.steps;
-            for(int i=1;i<path.size()&&c.scale>=.5;i++){
-                var a=path.get(i-1);
-                var b=path.get(i);
-                int x=c.sx(a.getX()+.5),y=c.sy(a.getZ()+.5);
-                if(!c.contains(x,y))continue;
-                line(g,x,y,c.sx(b.getX()+.5),c.sy(b.getZ()+.5),1.7f,Blueprint.PATH);
+        if(ui.tool!=FolioScreen.Tool.READ||ui.pane==FolioScreen.Pane.WRITE)return;
+        var c=ui.land;var g=ui.g;var hot=at(ui,ui.mx,ui.my);
+        var live=ui.readOnly()?null:ui.client.live;
+        for(var plan:ui.page().plans.values()){
+            var shape=plan.footprint();
+            if(!shape.inFrame(c))continue;
+            shape.draw(g,c,live==plan,hot==plan);
+            if(c.scale<1.5||shape.compact(c))continue;
+            for(var cell:plan.cells.entrySet()){
+                var p=cell.getKey();int flags=cell.getValue();
+                int x=c.sx(p.getX()),y=c.sy(p.getZ()),end=c.sx(p.getX()+1),base=c.sy(p.getZ()+1);
+                if(end<c.x||x>c.x+c.w||base<c.y||y>c.y+c.h)continue;
+                if((flags&Survey.WATER)!=0)g.fill(x,y,end,base,0xff6e9b9e);
+                else if((flags&Survey.DROP)!=0)g.fill(x,y,end,base,0xff957c5e);
+                else if(c.scale>=3&&(p.getZ()&3)==0&&((p.getX()+3*p.getZ())&7)<3)
+                    g.fill(x,y+1,end,y+2,0xffb49c73);
+                int wall=0xff69513f;
+                if((flags&1)!=0)g.fill(x,y,end,y+1,wall);
+                if((flags&2)!=0)g.fill(end-1,y,end,base,wall);
+                if((flags&4)!=0)g.fill(x,base-1,end,base,wall);
+                if((flags&8)!=0)g.fill(x,y,x+1,base,wall);
             }
         }
-        if(hot!=null)ui.tip=hot==draft?"Открыть план вылазки":"Открыть план «"+hot.title+"»";
+        if(hot!=null)ui.tip="Открыть план «"+hot.title+"»";
     }
 }

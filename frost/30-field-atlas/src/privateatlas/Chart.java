@@ -73,6 +73,10 @@ final class Chart {
     }
     void fitPaper(Page p){
         if(p.bounds!=null){fitArea(p.bounds,Double.POSITIVE_INFINITY);return;}
+        if(p.routes.size()==1&&p.pins.isEmpty()){
+            var r=p.routes.values().iterator().next();
+            if(r.exact()&&!r.done()){GuideInk.fit(this,r.course(),0,r.course().last(),0,0,0);return;}
+        }
         int a=Integer.MAX_VALUE,b=Integer.MAX_VALUE,c=Integer.MIN_VALUE,d=Integer.MIN_VALUE;
         for(var v:p.pins.values()){
             a=Math.min(a,v.x());b=Math.min(b,v.z());c=Math.max(c,v.x());d=Math.max(d,v.z());

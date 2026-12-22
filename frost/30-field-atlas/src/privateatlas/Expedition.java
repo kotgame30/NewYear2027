@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.*;
 import static privateatlas.Survey.*;
 
-/** A disposable sight survey attached to one held or explicitly active book. Never serialized as an account. */
+/** Server-side observations for the active physical book, including in a free inventory slot. */
 final class Expedition {
     private static final int TRAIL=768;
     private static final int[] DX={0,1,0,-1},DZ={-1,0,1,0},LEVELS={0,1,-1};
@@ -44,11 +44,11 @@ final class Expedition {
     }
     private Origin origin=Origin.START;
     private int warnUntil;
-    static final int DRAFTS=3;
+    final Folio.Page page;
     Survey map;
-    private final Deque<Survey> drafts=new ArrayDeque<>();
-    private UUID written;
-    private boolean saved;
+    private boolean inArea,inscribing,fullMessage;
+    private byte arrival=Trail.WALK;
+    Expedition(Folio.Page page){this.page=page;}
     final ArrayList<BlockPos> steps=new ArrayList<>();
     private List<BlockPos> sent=List.of(),faded=List.of();
     private boolean fadedDirty;
@@ -92,7 +92,8 @@ final class Expedition {
     }
     private static boolean masonry(Level w,BlockPos q){
         var state=w.getBlockState(q);
-        if(state.is(BlockTags.STONE_BRICKS)||state.is(BlockTags.WALLS))return true;
+        if(state.is(BlockTags.STONE_BRICKS)||state.is(BlockTags.WALLS)||state.is(BlockTags.PLANKS)
+            ||state.is(BlockTags.DOORS)||state.is(BlockTags.STAIRS)||state.is(BlockTags.FENCES))return true;
         String id=BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
         return id.equals("bricks")||id.endsWith("_bricks")||id.endsWith("_tiles")
             ||id.startsWith("polished_")||id.endsWith("cut_copper");
@@ -120,7 +121,13 @@ final class Expedition {
         if(courtyard){lastStructure=at;return true;}
         // A pause in an open square must not split the trip. The radius follows
         // confirmed shelter or masonry only, never the player's own trail.
-        return automatic&&lastStructure!=null&&lastStructure.distSqr(at)<=20*20;
+        if(automatic&&lastStructure!=null&&lastStructure.distSqr(at)<=28*28)return true;
+        if(!automatic&&(opening||lastScanAt==null&&previous==null)){
+            for(var plan:page.plans.values())if(!plan.impression&&plan.cells.containsKey(band(at))){
+                lastStructure=at;return true;
+            }
+        }
+        return false;
     }
     boolean active(){return automatic||manual;}
     // Keep the surface map up to date in open courtyards, never above a hidden room.
@@ -129,14 +136,8 @@ final class Expedition {
         return !inside(p);
     }
     void manual(ServerPlayer p,boolean on){
-        // A one-click inspection must not silently evict an older drawing. Returning
-        // to an existing draft is safe because it frees a slot before detaching.
-        if(on&&map!=null&&!saved&&!map.cells.isEmpty()&&drafts.size()>=DRAFTS&&detaches(p.blockPosition()))
-            Transfers.check(drafts.stream().anyMatch(s->near(s,p.blockPosition())),
-                "Открой «Все планы» и сохрани первый черновик");
         manual=on;update=true;
         if(!active())stopReturn();
-        if(on&&map==null)start();
     }
     void detect(ServerPlayer p,boolean opening){
         if(!opening&&p.tickCount-lastCheck<5&&(lastScanAt==null||lastScanAt.distSqr(p.blockPosition())<=32*32||!active()))return;
@@ -146,7 +147,7 @@ final class Expedition {
             daylight=0;
             if(++covered>=2||first||opening&&!automatic){
                 if(!automatic){automatic=true;update=true;}
-                if(map==null)start();
+
             }
         }else{
             covered=0;daylight+=5;
@@ -156,49 +157,43 @@ final class Expedition {
             }
         }
     }
-    private static void message(ServerPlayer p,String text){
-        p.displayClientMessage(net.minecraft.network.chat.Component.literal(text),true);
-    }
-    boolean hasDrafts(){return !drafts.isEmpty()||!saved&&map!=null&&!map.cells.isEmpty();}
-    Survey previousPlan(){return drafts.peekFirst();}
-    UUID written(){return written;}
-    void saved(boolean old,UUID plan){
-        if(old)drafts.removeFirst();else{saved=true;written=plan;}
-        update=true;
-    }
-    private static boolean near(Survey s,BlockPos at){
-        for(int[] d:CIRCLE)if(s.cells.containsKey(band(at.offset(d[0],0,d[1]))))return true;
-        return false;
-    }
-    private boolean detaches(BlockPos at){
-        if(lastScanAt==null)return false;
-        double d=lastScanAt.distSqr(at);
-        return d>32*32||previous==null&&d>12*12&&!near(map,at);
-    }
-    private void detach(ServerPlayer p){
-        Survey resume=null;
-        for(var it=drafts.descendingIterator();it.hasNext();){
-            var v=it.next();
-            if(near(v,p.blockPosition())){resume=v;it.remove();break;}
+    /** Bind to the real page before painting. There is no pending file to save
+     * at logout, on death, when the book is dropped or on dimension change. */
+    private Survey nearby(BlockPos at){
+        for(var d:CIRCLE){
+            var p=band(at.offset(d[0],0,d[1]));
+            for(var v:page.plans.reversed().values()){
+                if(v.impression)continue;
+                if(v.cells.size()>=CAP-256&&!v.cells.containsKey(band(at)))continue;
+                var cell=v.cells.get(p);
+                if(cell!=null&&(cell&DROP)==0)return v;
+            }
         }
-        if(!saved&&!map.cells.isEmpty()){
-            if(drafts.size()>=DRAFTS)drafts.removeFirst();
-            drafts.addLast(map);
+        return null;
+    }
+    private void start(ServerPlayer p,boolean continuation){
+        var at=p.blockPosition();
+        var next=continuation?null:nearby(at);
+        if(next==null){
+            if(page.plans.size()>=Folio.PLANS){
+                if(!fullMessage)warn(p,"Все страницы заняты · возьми ещё одну книгу");
+                fullMessage=true;map=null;reset=true;return;
+            }
+            next=new Survey(UUID.randomUUID(),"План "+(page.plans.size()+1));
         }
-        start();
-        if(resume!=null)map=resume;
-        if(drafts.size()==DRAFTS)warn(p,"Три черновика · открой «Все планы»");
+        if(next==map&&!continuation)return;
+        fullMessage=false;map=next;
+        dirty.clear();sentLinks=0;lastScanAt=null;lastScan=-100;
+        scanPart=0;update=reset=true;
     }
-    /** Called only after a successful durable save. No reset if a page or capacity check failed. */
-    void finish(ServerPlayer p){
-        start();
-        if(active())tick(p,true);
-        else map=null;
+    void deleted(UUID id){
+        if(map!=null&&map.id.equals(id)){map=null;dirty.clear();reset=update=true;inArea=false;}
+        fullMessage=false;
     }
-    private void start(){
-        faded=List.of();fadedDirty=false;
-        written=null;saved=false;map=new Survey(UUID.randomUUID(),"Новая вылазка");dirty.clear();steps.clear();back=false;
-        crossed.clear();previous=null;lastScanAt=null;lastScan=-100;air=0;origin=Origin.START;clear=false;caution="";update=true;reset=true;scanPart=0;
+    private void remember(ServerPlayer p,BlockPos at){
+        byte flag=arrival;
+        if(flag==Trail.WALK&&p.onClimbable())flag=Trail.CLIMB;
+        page.journal.add(at,flag);arrival=Trail.WALK;
     }
     private void warn(ServerPlayer p,String text){
         caution=text;warnUntil=p.tickCount+60;update=true;
@@ -207,10 +202,17 @@ final class Expedition {
         // A prolonged swim is one break. Even a single new foothold supersedes the
         // previous endpoint, otherwise a second short leap points at a stale gap.
         crossed.clear();
+        if(arrival!=Trail.BREAK)arrival=switch(why){
+            case MOVED -> Trail.BREAK;
+            case WATER -> Trail.WATER;
+            case JUMP -> Trail.LEAP;
+            case FALL -> Trail.DROP;
+            default -> Trail.UNKNOWN;
+        };
         if(steps.isEmpty())return;
         faded=List.copyOf(steps);fadedDirty=true;
         steps.clear();back=false;origin=why;air=0;clear=false;
-        warn(p,why.reason+" · след прерван");
+        update=true;
     }
     private boolean seen(ServerPlayer p,Vec3 eye,BlockPos q){
         var target=Vec3.atCenterOf(q);
@@ -287,7 +289,8 @@ final class Expedition {
     }
     private void put(BlockPos cell,int v){
         if(map.cells.size()>=CAP&&!map.cells.containsKey(cell))return;
-        if(!Objects.equals(map.cells.put(cell,v),v)){dirty.add(cell);saved=false;}
+        if(map.cells.isEmpty())page.plans.put(map.id,map);
+        if(!Objects.equals(map.cells.put(cell,v),v))dirty.add(cell);
     }
     /** Blocks at the foot and head must be open. A ray must reach the visible side of every cell. */
     private void sample(ServerPlayer p,boolean full){
@@ -318,10 +321,28 @@ final class Expedition {
                 else continue;
                 foot=candidate;
             }
+            int detail=0;
+            boolean dry=(flag&(WATER|DROP|LAVA))==0;
+            if(dry){
+                var face=solid(w,foot)?foot:foot.below();
+                var block=w.getBlockState(face);
+                if(block.getBlock() instanceof StairBlock){
+                    var direction=block.getValue(StairBlock.FACING);
+                    for(int j=0;j<4;j++)if(DX[j]==direction.getStepX()&&DZ[j]==direction.getStepZ())detail=(j+1)<<4;
+                }else if(w.getBlockState(foot).is(BlockTags.CLIMBABLE))detail=LADDER<<4;
+                else if(block.is(BlockTags.PLANKS)||block.is(BlockTags.WOODEN_SLABS))detail=TIMBER<<4;
+                else if(w.canSeeSky(foot))detail=COURT<<4;
+                else if(masonry(w,face))detail=PAVING<<4;
+            }
             int ink=flag;
             for(int j=0;j<4;j++){
                 var near=foot.offset(DX[j],0,DZ[j]);
                 if(!loaded(w,near))continue;
+                var candidateDoor=w.getBlockState(near);
+                if(candidateDoor.is(BlockTags.DOORS)||candidateDoor.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock){
+                    var face=w.clip(new ClipContext(eye,Vec3.atCenterOf(near),ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+                    if(face.getType()==HitResult.Type.MISS||face.getBlockPos().equals(near))detail|=1<<j;
+                }
                 if(!solid(w,near)&&!solid(w,near.above())){
                     if(flag==0&&(floorAt(w,near.below())||floorAt(w,near.above())))ink|=STEP;
                     continue;
@@ -334,21 +355,25 @@ final class Expedition {
                 if(!pass)ink|=1<<j;
                 else if(flag==0)ink|=STEP;
             }
+            if(flag!=DROP&&flag!=LAVA&&flag!=WATER&&!solid(w,foot))page.streets.ground(w,foot);
             put(band(foot),ink);
+            if(map.feature(band(foot),detail))dirty.add(band(foot));
+            if((ink&(WATER|LAVA|DROP))==0&&map.measured(foot))dirty.add(band(foot));
         }
         scanPart^=1;lastScanAt=at;lastScan=p.tickCount;
     }
     /** Walking is a direct observation, even if a jump lands between the staggered ray passes. */
     private void record(BlockPos foot){
+        if(!inscribing||map==null)return;
         var c=band(foot);
         int was=map.cells.getOrDefault(c,0);
         if(!map.cells.containsKey(c)||(was&(WATER|LAVA|DROP))!=0)put(c,was&15);
+        if(map.measured(foot))dirty.add(c);
     }
     /** A burst of accepted moves can cross several treads between PlayerTick events.
      * Only observe the feet here. The sweep, cave transitions and sending stay on tick. */
     boolean follows(ServerPlayer p){
-        if(previous==null||!active()||map==null||(!manual&&daylight>=10)
-            ||previous.equals(p.position())||lastScanAt==null||lastScanAt.distSqr(p.blockPosition())>32*32)return false;
+        if(previous==null||previous.equals(p.position())||previous.distanceToSqr(p.position())>16)return false;
         if(movementTick!=p.tickCount){movementTick=p.tickCount;movements=0;}
         return ++movements<=24;
     }
@@ -426,7 +451,7 @@ final class Expedition {
     private void append(ServerPlayer p,BlockPos at,boolean retraced){
         var old=steps.getLast();
         if(old.equals(at))return;
-        record(at);
+        remember(p,at);record(at);
         int previousIndex=steps.lastIndexOf(at);
         if(previousIndex>=0)steps.subList(previousIndex+1,steps.size()).clear();
         else{
@@ -443,22 +468,22 @@ final class Expedition {
         }
         var a=band(old);
         var b=band(at);
-        if(!retraced&&a.getY()!=b.getY()&&map.cells.containsKey(a)&&map.cells.containsKey(b)&&map.links.size()<LINKS){
+        if(inscribing&&map!=null&&!retraced&&a.getY()!=b.getY()&&map.cells.containsKey(a)&&map.cells.containsKey(b)&&map.links.size()<LINKS){
             var link=a.getY()<b.getY()?new Link(a,b):new Link(b,a);
             if(link.valid()&&!alreadyDrawn(p.level(),old,at,link)&&map.links.add(link)){
-                dirty.add(b);saved=false;
+                dirty.add(b);
             }
         }
         if(back&&steps.size()<2){
             stopReturn();
             warn(p,origin.gap()?"Дальше проверь путь сам":"Начало следа");
-            message(p,caution);
+
         }
         update=true;
     }
     private void land(ServerPlayer p,BlockPos at){
         if(steps.isEmpty()){
-            steps.add(at);record(at);update=true;return;
+            steps.add(at);remember(p,at);record(at);update=true;return;
         }
         var old=steps.getLast();
         if(at.equals(old))return;
@@ -469,15 +494,17 @@ final class Expedition {
         }
         if(supportedJump(p,at))return;
         cut(p,old.getY()-at.getY()>1?Origin.FALL:Origin.JUMP);
-        steps.add(at);record(at);
+        steps.add(at);remember(p,at);record(at);
     }
     private void foot(ServerPlayer p,Vec3 pos,BlockPos at){
         at=grounded(p,at);
         boolean moved=previous!=null&&previous.distanceToSqr(pos)>4.84;
-        if(moved||previous==null&&!steps.isEmpty()&&!at.equals(steps.getLast()))cut(p,Origin.MOVED);
+        if(moved||previous==null&&page.journal.last()!=null&&!at.equals(page.journal.last()))cut(p,Origin.MOVED);
         previous=pos;
         if(p.isSwimming()||p.isInWater()||p.isInLava()||p.getAbilities().flying||p.isPassenger()){
             cut(p,p.isInWater()?Origin.WATER:Origin.SUPPORT);
+            remember(p,at);
+            arrival=p.isInWater()?Trail.WATER:Trail.UNKNOWN;
         }else if(!p.onClimbable()&&(!p.onGround()||overLip(p.level(),at))){
             observeJump(p,at);
         }else{
@@ -489,19 +516,20 @@ final class Expedition {
     void tick(ServerPlayer p,boolean opening){
         detect(p,opening);
         if(!caution.isEmpty()&&p.tickCount>=warnUntil){caution="";update=true;}
-        if(!active()||map==null||(!manual&&daylight>=10)){previous=null;return;}
         var pos=p.position();var at=p.blockPosition();
-        // Re-enter near surveyed ground to continue it. Do not join an unrelated manual
-        // inspection to the next cave simply because they are less than 32 blocks apart.
-        if(detaches(at)){
-            // Do not sample daylight during the exit debounce or join disconnected expeditions.
-            if(!manual&&daylight>0){
-                automatic=false;daylight=25;previous=null;update=true;stopReturn();
-                return;
-            }
-            detach(p);
+        boolean surveying=active()&&(manual||daylight<10);
+        if(surveying&&(!inArea||map==null&&!fullMessage||lastScanAt!=null&&lastScanAt.distSqr(at)>32*32)){
+            var before=map;
+            start(p,false);
+            if(map!=null&&map!=before&&page.journal.last()!=null&&page.journal.last().distSqr(at)<16
+                &&(before!=null||map.cells.isEmpty()||!map.cells.containsKey(band(page.journal.last()))))
+                page.journal.entrance();
         }
+        if(surveying&&map!=null&&map.cells.size()>=CAP-200&&!map.cells.containsKey(band(at)))start(p,true);
+        inArea=surveying;
+        inscribing=surveying&&map!=null;
         foot(p,pos,at);
+        if(!inscribing)return;
         // A newly reached band needs visible surroundings in the same frame as the
         // footprint. Do not spend a normal scan interval displaying just the landing.
         boolean landed=p.onClimbable()||p.isInWater()||p.onGround()&&!overLip(p.level(),at);
@@ -509,6 +537,9 @@ final class Expedition {
         if((landed||opening&&steps.isEmpty())&&
             (opening||newBand||p.tickCount-lastScan>=18||!at.equals(lastScanAt)&&p.tickCount-lastScan>=4))
             sample(p,opening||lastScanAt==null);
+        if(map.entrance==null&&landed&&map.cells.containsKey(band(at))){
+            map.entrance=band(at);dirty.add(map.entrance);
+        }
         if(back&&steps.size()>1){
             var next=steps.get(steps.size()-2);
             boolean valid=loaded(p.level(),next)&&at.distSqr(next)<=4&&seen(p,p.getEyePosition(),next)
@@ -534,12 +565,9 @@ final class Expedition {
         var t=new CompoundTag();t.putBoolean("auto",automatic);t.putBoolean("manual",manual);
         t.putBoolean("back",back);t.putBoolean("clear",clear);t.putBoolean("cut",origin.gap());
         if(origin!=Origin.START)t.putString("origin",origin.name());
-        if(saved&&written!=null)t.putUUID("saved",written);
-        t.putString("warn",map!=null&&map.cells.size()>=CAP?"План заполнен · сохрани его":caution);
+        if(map!=null&&!map.cells.isEmpty())t.putUUID("saved",map.id);
+        t.putString("warn",map!=null&&map.cells.size()>=CAP?"Продолжение на следующей странице":caution);
         t.putBoolean("reset",reset||full);
-        if(!drafts.isEmpty()){
-            t.putInt("drafts",drafts.size());t.putInt("oldCells",drafts.peekFirst().cells.size());
-        }
         boolean initial=reset||full;
         if(map!=null&&(initial||!dirty.isEmpty())){
             t.put("map",initial?map.tag():map.patch(dirty,sentLinks));

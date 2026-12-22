@@ -22,7 +22,7 @@ final class Transfers {
     static String label(Page p){
         if(!p.land.isEmpty())return "Карта района";
         if(!p.routes.isEmpty())return p.routes.values().iterator().next().sealed()?"Путь под печатью":"Дорожный лист";
-        if(!p.plans.isEmpty())return "План подземелья";
+        if(!p.plans.isEmpty())return "План местности";
         return p.pins.size()==1?"Путевая отметка":"Полевые записи";
     }
     static Folio print(Page p,ResourceLocation dim,CompoundTag request){
@@ -32,6 +32,7 @@ final class Transfers {
         var notes=Observation.read(request,p);
         if(b!=null){
             out.bounds=b;
+            p.streets.copyTo(out.streets,b);
             for(int z=b.z();z<b.z()+b.h();z++)for(int x=b.x();x<b.x()+b.w();x++){
                 long k=ChunkPos.asLong(x,z);var cell=p.land.get(k);
                 if(cell!=null)out.land.put(k,cell);
@@ -61,17 +62,52 @@ final class Transfers {
         if(request.contains("route")){
             var original=p.routes.get(id(request,"route"));
             check(original!=null&&!original.sealed(),"Чужую печать нельзя перепечатать");
-            var draftRoute=request.contains("routeEdit")?Route.read(request.getCompound("routeEdit"),false):original;
-            require(!draftRoute.sealed()&&draftRoute.id().equals(original.id()));
-            if(b!=null)for(var s:draftRoute.points())check(b.contains(s.x(),s.z()),"Путь выходит за рамку");
             boolean seal=request.getBoolean("seal");
-            check(!seal||draftRoute.total()>=2,"Для печати нужны две разные цели");
-            var r=new Route(UUID.randomUUID(),draftRoute.title(),draftRoute.points(),seal?0:-1,draftRoute.total());
+            Route r;
+            if(original.exact()){
+                require(!request.contains("routeEdit"));
+                var edit=request.getCompound("courseEdit");
+                var draftPath=request.contains("courseEdit")?original.redact(original.id(),edit,true):original;
+                var path=request.getBoolean("plain")?draftPath.course().withoutNotes():draftPath.course();
+                if(b!=null)for(var s:path.steps)check(b.contains(s.pos().getX(),s.pos().getZ()),"Путь выходит за рамку");
+                if(request.getBoolean("passages")){
+                    check(!seal,"Коридор выдаст будущие повороты под печатью");
+                    check(edit.getInt("dx")==0&&edit.getInt("dz")==0,"У перенесённого пути нет своего плана");
+                    corridor(p,out,path,b);
+                }
+                r=Route.recorded(UUID.randomUUID(),draftPath.title(),request.getBoolean("plain")?"":draftPath.description(),path,seal?0:-1);
+            }else{
+                require(!request.contains("courseEdit"));
+                var draftRoute=request.contains("routeEdit")?Route.read(request.getCompound("routeEdit"),false):original;
+                require(!draftRoute.exact()&&!draftRoute.sealed()&&draftRoute.id().equals(original.id()));
+                if(b!=null)for(var s:draftRoute.points())check(b.contains(s.x(),s.z()),"Путь выходит за рамку");
+                check(!seal||draftRoute.total()>=2,"Для печати нужны две разные цели");
+                r=new Route(UUID.randomUUID(),draftRoute.title(),draftRoute.points(),seal?0:-1,draftRoute.total());
+            }
             out.routes.put(r.id(),r);
         }
-        check(!out.empty(),"В этом месте пока нет разведки");
+        Redactions.apply(out,request);
+        check(!out.empty(),"На листе не осталось разведданных");
         check(out.fits(),"Слишком много записей на листе");
         copy.name=label(out);return copy;
+    }
+    /** Optional two-block strip around exactly the exported part of the walk.
+     * Resolve by measured band. Do not include notes, unrelated floors or entrance. */
+    private static void corridor(Page p,Page out,Trail trail,Bounds area){
+        var strip=new HashSet<net.minecraft.core.BlockPos>();
+        for(var step:trail.steps){
+            var q=Survey.band(step.pos());
+            for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)if(x*x+z*z<=5){
+                var v=q.offset(x,0,z);
+                if(area==null||area.contains(v.getX(),v.getZ()))strip.add(v);
+            }
+        }
+        int before=out.plans.size();
+        for(var source:p.plans.values()){
+            var fragment=source.passage(strip);
+            if(!fragment.cells.isEmpty())out.plans.put(fragment.id,fragment);
+        }
+        check(out.plans.size()>before,"На этом участке ещё нет плана");
     }
     static final class Report {
         int land,marks,plans,routes,known,conflicts,advanced;
@@ -95,7 +131,7 @@ final class Transfers {
             result=source.copy();
             result.name=dest.name;
             for(var page:result.pages.values()){
-                report.land+=page.land.size();report.marks+=page.pins.size();
+                report.land+=page.land.size()+page.streets.size();report.marks+=page.pins.size();
                 report.plans+=page.plans.size();report.routes+=page.routes.size();
             }
         }else{
@@ -122,6 +158,9 @@ final class Transfers {
                 dest.land.put(key,new Terrain(prior.tile(),combined));r.land++;
             }else r.known++;
         });
+        int beforeStreets=dest.streets.size();
+        add.streets.copyTo(dest.streets,null);
+        r.land+=dest.streets.size()-beforeStreets;
         var aliases=new HashMap<UUID,UUID>();
         for(var plan:add.plans.values()){
             var old=dest.plans.values().stream().filter(plan::same).findFirst().orElse(null);

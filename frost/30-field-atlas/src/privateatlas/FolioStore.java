@@ -39,7 +39,7 @@ final class FolioStore extends SavedData {
     private static FolioStore load(CompoundTag t,HolderLookup.Provider ignored){
         var store=new FolioStore();
         try{
-            Folio.require(t.contains("format",Tag.TAG_INT)&&t.getInt("format")==1);
+            Folio.require(t.contains("format",Tag.TAG_INT)&&(t.getInt("format")==1||t.getInt("format")==2));
             var list=Folio.list(t,"volumes",Tag.TAG_COMPOUND);
             Folio.require(list.size()<=LIMIT);
             for(int i=0;i<list.size();i++){
@@ -59,6 +59,6 @@ final class FolioStore extends SavedData {
         var list=new ListTag();
         volumes.forEach((id,volume)->{var row=volume.save();row.putUUID("key",id);list.add(row);});
         var log=new ListTag();imported.forEach(k->log.add(StringTag.valueOf(k)));
-        t.putInt("format",1);t.put("volumes",list);t.put("converted",log);return t;
+        t.putInt("format",2);t.put("volumes",list);t.put("converted",log);return t;
     }
 }
