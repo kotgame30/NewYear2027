@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+[[mods]]
+modId="fwnorth"
+version="0.1.0"
+displayName="FROST WAR | Blue Trace North"
+description="3D decor and mechanical poses for Blue Trace."
+[[dependencies.fwnorth]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.fwnorth]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,10 @@
+-52 146 -20 snow_block air
+218 118 -156 snow_block air
+221 123 -159 snow_block air
+221 124 -158 snow_block air
+221 124 -155 snow_block air
+7 83 -95 air barrier
+7 84 -95 air barrier
+44 99 -139 air steps_south
+45 99 -139 air steps_south
+46 99 -139 air steps_south

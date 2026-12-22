@@ -1,0 +1,70 @@
+{
+  "mob": "snow_hound",
+  "rig": "SnowHound V2 / Drift",
+  "fx": "SnowHound Custom Attack FX",
+  "status": "Standalone lab adapter. Not installed.",
+  "reference": "Theatre R3 Ragling (5 / 7.5 raw HP)",
+  "units": {
+    "damage": "raw HP before armor",
+    "serverTicksPerSecond": 20,
+    "sourceAnimationFramesPerSecond": 60
+  },
+  "attackChoice": {
+    "biteStartMaxBlocks": 1.65,
+    "dashStartMaxBlocks": 4.5,
+    "firstAttackDelayTicks": 6,
+    "noNewAttackWhileActive": true,
+    "mustSeeTargetToStart": true
+  },
+  "bite": {
+    "rawDamageHp": 5.0,
+    "startToContactTicks": 9,
+    "sourceContactFrame": 27,
+    "sourceClipFrames": 54,
+    "playbackRate": 1,
+    "nextStartFromStartTicks": {
+      "hit": 24,
+      "miss": 27
+    },
+    "contactFacing": "short forward cone; never through a wall",
+    "fx": {
+      "jawSnapClipFrames": [
+        21,
+        33
+      ],
+      "shardTrigger": "only server-confirmed hit, once"
+    },
+    "lockDirectionFromStartTicks": 5
+  },
+  "dash": {
+    "rawDamageHp": 7.5,
+    "startToContactTicks": 18,
+    "sourceContactFrame": 54,
+    "sourceClipFrames": 81,
+    "playbackRate": 1,
+    "nextStartFromStartTicks": {
+      "hit": 36,
+      "miss": 40
+    },
+    "lockDirectionFromStartTicks": 11,
+    "contactFacing": "swept front; no turning into a dodge after lock, stop at collision",
+    "fx": {
+      "rakeClipFrames": [
+        18,
+        32
+      ],
+      "ribbonClipFrames": [
+        33,
+        62
+      ],
+      "skidTrigger": "actual touchdown",
+      "noImpactOnMiss": true
+    }
+  },
+  "integration": {
+    "maxDamageEventsPerAttack": 1,
+    "motionDuringAttack": "preserve authored stride/lunge; do not halt at attack start",
+    "movementAuthority": "server",
+    "followUntil": "target death, unload, logout, or mob death; corners and room thresholds do not drop an existing target"
+  }
+}
