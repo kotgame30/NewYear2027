@@ -88,7 +88,7 @@
 |---|---|---|---|---|---|
 | [M01](specs/maps.md#m01) | Сравнить картографические моды с обеими книгами | P1 | — | READY | — |
 | [M02](specs/maps.md#m02) | Миграция прежних карт и правила восстановления | P1 | M01 | DESIGN | — |
-| [M15](specs/maps.md#m15) | Полевой атлас 0.9.0 · автоматическая разведка, архитектура и продажа прохождений | P1 | — | IN PROGRESS | Олег · 23 декабря · frost/30-field-atlas, docs/specs/maps.md, BACKLOG, STATUS, CHANGELOG · frost/field-atlas-080-final · [№48](https://github.com/kotgame30/NewYear2027/pull/48) |
+| [M15](specs/maps.md#m15) | Полевой атлас 0.9.0 · автоматическая разведка, архитектура и продажа прохождений | P1 | — | REVIEW | Олег · 23 декабря · frost/30-field-atlas, docs/specs/maps.md, BACKLOG, STATUS, CHANGELOG · frost/field-atlas-080-final · [№48](https://github.com/kotgame30/NewYear2027/pull/48) |
 | [M03](specs/maps.md#m03) | Полное покрытие выбранного мира | P1 | M02, W06 | BLOCKED | — |
 | [M04](specs/maps.md#m04) | Независимые копии и продажа сведений | P1 | M03, E04 | BLOCKED | — |
 | [M05](specs/maps.md#m05) | Право на книгу при смерти и краже | P1 | M03, D03 | DESIGN | — |
