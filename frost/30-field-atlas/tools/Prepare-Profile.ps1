@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $root = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Choose a new directory. Existing folders are never reused.' }
 $inputs = @(
-    @($AtlasJar,'Frost-Private-Antique-Atlas-0.8.1.jar','FFC9481F0E0CA701B14C15D14C6F9054D2921E0C28970A1F30D05508F3C0E506'),
+    @($AtlasJar,'Frost-Private-Antique-Atlas-0.8.2.jar','4006D508BACC40909A854932041C2F3FFC3E23919AD57A5CC37D9B3C816A6504'),
     @($AntiqueAtlas,'AntiqueAtlas-official-6849155.jar','B5B406B7B48FBDD68E66160A24145FC399F21E39F9F391120BB172E8180E45FC'),
     @($UnionLib,'UnionLib-official-6813511.jar','C17D45E053844B1A5F6FA847F2658C0476A0770D476D3FFD3808ED877F8B6A96')
 )

@@ -33,7 +33,7 @@ final class Chart {
     void fit(double ax,double az,double bx,double bz){
         center((ax+bx)/2,(az+bz)/2);
         // Include the needle and the ink at both ends of a vertical gallery.
-        int margins=cave?Math.clamp(h/3,42,76):24;
+        int margins=cave?Math.clamp(h/4,36,68):24;
         double n=Math.min((w-34)/Math.max(1,bx-ax),(h-margins)/Math.max(1,bz-az));
         var vals=cave?CAVE:LAND;scale=vals[0];
         for(double v:vals)if(v<=n)scale=v;
@@ -42,10 +42,17 @@ final class Chart {
         level=floor;
         if(map==null)return;
         int a=Integer.MAX_VALUE,b=Integer.MAX_VALUE,c=Integer.MIN_VALUE,d=Integer.MIN_VALUE;
-        for(var p:map.cells.keySet())if(p.getY()==floor){
+        for(var p:map.view().drawing.cells.keySet())if(p.getY()==floor){
             a=Math.min(a,p.getX());b=Math.min(b,p.getZ());c=Math.max(c,p.getX()+1);d=Math.max(d,p.getZ()+1);
         }
-        if(a<c&&b<d)fit(a-.5,b-.5,c+.5,d+.5);
+        if(a<c&&b<d){
+            fit(a-.5,b-.5,c+.5,d+.5);
+            // A single continuous drawing has no floor selector occupying the top edge.
+            if(map.view().floors.size()==1){
+                double room=Math.min((w-42.0)/(c-a+1),(h-32.0)/(d-b+1));
+                for(double v:CAVE)if(v<=room)scale=v;
+            }
+        }
     }
     /** Leave the four paper corners readable beside the compass and the vertical tools.
      * On narrow pages a square sheet may fit below the tools at full scale. */

@@ -38,7 +38,9 @@ final class Crossings {
             super(first.x,first.y);target=number;
             dots.add(first);up=first.to.getY()>first.from.getY();
         }
-        boolean grouped(){return dots.size()>1;}
+        boolean grouped(){
+            return dots.size()>1&&dots.stream().anyMatch(d->d.from.distSqr(dots.getFirst().from)>16);
+        }
         int radius(){return half;}
         void title(boolean space){
             if(grouped()){label(target+" +");return;}
@@ -97,27 +99,31 @@ final class Crossings {
         if(r>8){sign.label("");position(c,s,sign);}
         else sign.half=0;
     }
-    private Badge endpoint(Chart c,BlockPos foot,String title){
-        if(Survey.floor(foot.getY())!=c.level)return null;
+    private Badge endpoint(Chart c,PlanView view,BlockPos foot,String title){
+        if(view.footLevel(foot)!=c.level)return null;
         int x=c.sx(foot.getX()+.5),y=c.sy(foot.getZ()+.5);
         if(!c.contains(x,y))return null;
         var mark=new Badge(x,y);mark.label(c.w>=220?title:"");return mark;
     }
-    void layout(Chart c,Survey plan,List<Integer> floors,FolioClient live){
+    void layout(Chart c,Survey source,List<Integer> floors,FolioClient live){
         signs.clear();placed.clear();start=gap=null;
-        if(plan==null)return;
+        if(source==null)return;
+        var view=source.view();
+        var plan=view.drawing;
         var flow=new HashMap<Survey.Link,Integer>();
         if(live!=null){
             // Only the first foot in the WHOLE chain is an origin. Floor changes are
             // attributed to actual surveyed links, never to matching projected positions.
-            if(live.steps.size()>=2)start=endpoint(c,live.steps.getFirst(),live.cut?"Новый след":
+            if(live.steps.size()>=2)start=endpoint(c,view,live.steps.getFirst(),live.cut?"Предел возврата":
                 live.origin==Expedition.Origin.LIMIT?"Отрезок":"Начало");
-            if(!live.faded.isEmpty())gap=endpoint(c,live.faded.getLast(),"Разрыв");
+            if(!live.faded.isEmpty())gap=endpoint(c,view,live.faded.getLast(),"");
             for(int i=1;i<live.steps.size()&&!plan.links.isEmpty();i++){
                 var a=live.steps.get(i-1);var b=live.steps.get(i);
-                int from=Survey.floor(a.getY()),to=Survey.floor(b.getY());
+                int from=view.footLevel(a),to=view.footLevel(b);
                 if(from==to||from!=c.level&&to!=c.level)continue;
-                var edge=from<to?new Survey.Link(Survey.band(a),Survey.band(b)):new Survey.Link(Survey.band(b),Survey.band(a));
+                var low=view.project(Survey.band(from<to?a:b));
+                var high=view.project(Survey.band(from<to?b:a));
+                var edge=new Survey.Link(low,high);
                 flow.merge(edge,to==c.level?Sign.ARRIVE:Sign.DEPART,(x,y)->x|y);
             }
         }
@@ -131,7 +137,7 @@ final class Crossings {
             for(var sign:signs){
                 var first=sign.dots.getFirst();
                 if(first.to.getY()!=dot.to.getY())continue;
-                if(first.from.equals(p)||Math.hypot(u-first.x,v-first.y)<13){group=sign;break;}
+                if(first.from.distSqr(p)<=16||Math.hypot(u-first.x,v-first.y)<13){group=sign;break;}
             }
             if(group==null){
                 group=new Sign(dot,floors.indexOf(dot.to.getY())+1);

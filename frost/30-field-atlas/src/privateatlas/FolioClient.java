@@ -30,9 +30,15 @@ public final class FolioClient {
     final PlanBookmarks bookmarks=new PlanBookmarks();
     BlockPos lastReadAt;
     final List<BlockPos> steps=new ArrayList<>(),faded=new ArrayList<>();
+    // Side trips left behind by the return stack are ink, never directions.
+    final LinkedHashSet<BlockPos> explored=new LinkedHashSet<>();
+    private void rememberSteps(List<BlockPos> removed){
+        for(var p:removed)explored.addLast(p);
+        while(explored.size()>1536)explored.removeFirst();
+    }
     String name,caution="";
     Expedition.Origin origin=Expedition.Origin.START;
-    boolean archive,automatic,manual,back,clear,cut,prior;
+    boolean archive,automatic,manual,back,clear,cut,prior,preferSurface;
     long seq,view,preview;
     int slot=-1,missing,step,direction,remaining,version,drafts,oldCells;
     UUID guide=NONE,savedPlan=NONE;
@@ -106,7 +112,7 @@ public final class FolioClient {
             ||p.getAbilities().flying||p.onClimbable())return here;
         var last=steps.getLast();
         int dy=pos.getY()-last.getY();
-        if(dy==0||Math.abs(dy)>1||last.distSqr(pos)>17)return here;
+        if(dy==0||Math.abs(dy)>2||last.distSqr(pos)>36)return here;
         int level=Survey.floor(last.getY());
         if(level==here.getY()||p.onGround()&&live.cells.containsKey(here)
             ||!live.cells.containsKey(Survey.band(last)))return here;
@@ -219,6 +225,7 @@ public final class FolioClient {
                 v.clear=t.getBoolean("clear");v.cut=t.getBoolean("cut");v.caution=t.getString("warn");
                 v.origin=Expedition.Origin.read(t.getString("origin"),v.cut);
                 v.savedPlan=id(t,"saved");
+                if(!v.automatic&&!v.manual)v.preferSurface=false;
                 if(t.getBoolean("reset")){v.live=null;v.faded.clear();}
                 if(t.contains("faded")){
                     var faded=t.getLongArray("faded");
@@ -235,12 +242,18 @@ public final class FolioClient {
                     if(drop<0||drop>v.steps.size()||keep<0||keep>v.steps.size()-drop||keep+tail.length>768){
                         forget();return;
                     }
-                    if(drop>0)v.steps.subList(0,drop).clear();
+                    if(drop>0){
+                        v.rememberSteps(v.steps.subList(0,drop));
+                        v.steps.subList(0,drop).clear();
+                    }
+                    if(keep>0&&keep<v.steps.size())v.rememberSteps(v.steps.subList(keep,v.steps.size()));
                     v.steps.subList(keep,v.steps.size()).clear();
                     for(long pos:tail)v.steps.add(BlockPos.of(pos));
                 }
                 boolean replaced=previous!=null&&(v.live==null||!previous.id.equals(v.live.id));
-                if(replaced)v.bookmarks.forget(previous.id);
+                if(replaced){
+                    v.bookmarks.forget(previous.id);v.explored.clear();v.preferSurface=false;
+                }
                 if(m.screen instanceof FolioScreen ui&&ui.client==v&&v.valid())ui.surveyUpdated(replaced);
                 v.version++;return;
             }

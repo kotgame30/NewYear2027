@@ -29,7 +29,7 @@ final class TrailProfile {
     void render(FolioScreen ui){
         var trail=ui.client.steps;var past=ui.client.faded;
         boolean old=past.size()>=2,fresh=trail.size()>=2;
-        if(!old&&!fresh)return;
+        if(!old&&!fresh||ui.plan()==null)return;
         int split=!old?0:!fresh?w:Math.clamp((int)((long)w*past.size()/(trail.size()+past.size())),w/3,2*w/3);
         Track left=old?new Track(past,x,split,true):null;
         Track right=fresh?new Track(trail,x+split,w-split,false):null;
@@ -39,7 +39,7 @@ final class TrailProfile {
         if(hover&&old&&fresh&&Math.abs(ui.mx-x-split)<5)active=null;
         int pick=active==null?-1:hover?active.at(ui.mx):selected==null?-1:active.path.indexOf(selected);
         BlockPos here=pick<0?null:active.path.get(pick);
-        if(here!=null&&Survey.floor(here.getY())==c.level){
+        if(here!=null&&ui.plan().view().footLevel(here)==c.level){
             int ax=c.sx(here.getX()+.5),ay=c.sy(here.getZ()+.5);
             if(c.contains(ax,ay)){
                 g.enableScissor(c.x,c.y,c.x+c.w,c.y+c.h);
@@ -56,8 +56,8 @@ final class TrailProfile {
         String key=old?(fresh?"Сейчас · "+steps(trail.size()-1):"Путь не проверен"):steps(trail.size()-1)+"  ·  перепад "+(max-min);
         if(here!=null){
             caption=active.prior?"До разрыва · шаг "+(pick+1):pick==active.last()?"Конец следа":steps(active.last()-pick)+" назад";
-            int floorIndex=ui.plan()==null?-1:ui.plan().floors().indexOf(Survey.floor(here.getY()));
-            key=floorIndex<0?"Нет замера":"Ярус "+(floorIndex+1);
+            int rise=here.getY()-Minecraft.getInstance().player.getBlockY();
+            key=rise==0?"На твоей высоте":(rise>0?"Выше на ":"Ниже на ")+Math.abs(rise)+" бл.";
         }
         if(here==null&&old&&f.width(key)+f.width(caption)+20>=w)caption="До разрыва";
         text(g,f,caption,x+7,y+5,WHITE);
@@ -77,7 +77,7 @@ final class TrailProfile {
             int u=t.x+7+i;
             var p=t.path.get(t.at(u));
             int rise=(p.getY()-min)*(h-25)/span,point=bottom-rise;
-            boolean highlight=Survey.floor(p.getY())==ui.cave.level;
+            boolean highlight=ui.plan().view().footLevel(p)==ui.cave.level;
             int fill=t.prior?(highlight?0xff566165:0xff35464d):(highlight?0xff487c71:0xff365663);
             int edge=t.prior?(highlight?0xffd5cdba:0xff9aabae):(highlight?GOLD:0xff92bfcb);
             g.fill(u,point,u+1,bottom+3,fill);
@@ -107,7 +107,7 @@ final class TrailProfile {
         if(ui.plan()==null||!ui.plan().cells.containsKey(Survey.band(p))){
             ui.tell("Здесь нет замера пола",true);return;
         }
-        older=t.prior;selected=p;ui.follow=false;ui.here=null;ui.cave.level=Survey.floor(p.getY());
+        older=t.prior;selected=p;ui.follow=false;ui.here=null;ui.cave.level=ui.plan().view().footLevel(p);
         ui.cave.center(p.getX()+.5,p.getZ()+.5);
         ui.cave.scale=Math.max(ui.cave.scale,8);
     }

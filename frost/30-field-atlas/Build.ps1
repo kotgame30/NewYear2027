@@ -26,5 +26,5 @@ $argsFile=Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if($LASTEXITCODE){throw 'Compilation failed'}
 # Stable archive timestamps allow a byte comparison with the tested build on the same JDK.
-& "$jdk/jar.exe" --create --date=2026-12-22T00:00:00Z --file "$out/Frost-Private-Antique-Atlas-0.8.1.jar" -C $classes . -C "$root/resources" .
+& "$jdk/jar.exe" --create --date=2026-12-22T00:00:00Z --file "$out/Frost-Private-Antique-Atlas-0.8.2.jar" -C $classes . -C "$root/resources" .
 if($LASTEXITCODE){throw 'Packaging failed'}

@@ -14,6 +14,17 @@ final class Survey {
     final Map<BlockPos,Integer> cells=new LinkedHashMap<>();
     final Map<BlockPos,Ink> notes=new LinkedHashMap<>();
     final Set<Link> links=new LinkedHashSet<>();
+    private PlanView view;
+    private PlanFootprint footprint;
+    PlanFootprint footprint(){
+        if(footprint==null)footprint=new PlanFootprint(this);
+        return footprint;
+    }
+    // Client pages change only when a new measurement packet arrives.
+    PlanView view(){
+        if(view==null)view=new PlanView(this);
+        return view;
+    }
     record Link(BlockPos from,BlockPos to){
         BlockPos other(BlockPos a){return a.equals(from)?to:a.equals(to)?from:null;}
         boolean valid(){
@@ -66,6 +77,7 @@ final class Survey {
         return plan;
     }
     void apply(CompoundTag t){
+        view=null;footprint=null;
         var points=t.getLongArray("p");var edges=t.getByteArray("e");
         require(edges.length==points.length&&points.length<=CAP);
         for(int i=0;i<points.length;i++){

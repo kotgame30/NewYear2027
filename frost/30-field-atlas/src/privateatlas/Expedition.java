@@ -56,6 +56,8 @@ final class Expedition {
     private final Set<BlockPos> dirty=new LinkedHashSet<>();
     private int air,covered,daylight,lastCheck=-100,lastScan=-100,scanPart;
     private Vec3 previous;
+    // Only columns actually crossed during this jump can become return steps.
+    private final ArrayList<BlockPos> crossed=new ArrayList<>();
     private int movementTick=-1,movements,lastAirTick=-1;
     private BlockPos lastScanAt,lastStructure,lastLook;
     private int lookTick;
@@ -131,7 +133,7 @@ final class Expedition {
         // to an existing draft is safe because it frees a slot before detaching.
         if(on&&map!=null&&!saved&&!map.cells.isEmpty()&&drafts.size()>=DRAFTS&&detaches(p.blockPosition()))
             Transfers.check(drafts.stream().anyMatch(s->near(s,p.blockPosition())),
-                "Сначала открой «Планы» и сохрани первый черновик");
+                "Открой «Все планы» и сохрани первый черновик");
         manual=on;update=true;
         if(!active())stopReturn();
         if(on&&map==null)start();
@@ -185,7 +187,7 @@ final class Expedition {
         }
         start();
         if(resume!=null)map=resume;
-        if(drafts.size()==DRAFTS)warn(p,"Три черновика · сохрани первый в «Планах»");
+        if(drafts.size()==DRAFTS)warn(p,"Три черновика · открой «Все планы»");
     }
     /** Called only after a successful durable save. No reset if a page or capacity check failed. */
     void finish(ServerPlayer p){
@@ -196,7 +198,7 @@ final class Expedition {
     private void start(){
         faded=List.of();fadedDirty=false;
         written=null;saved=false;map=new Survey(UUID.randomUUID(),"Новая вылазка");dirty.clear();steps.clear();back=false;
-        previous=null;lastScanAt=null;lastScan=-100;air=0;origin=Origin.START;clear=false;caution="";update=true;reset=true;scanPart=0;
+        crossed.clear();previous=null;lastScanAt=null;lastScan=-100;air=0;origin=Origin.START;clear=false;caution="";update=true;reset=true;scanPart=0;
     }
     private void warn(ServerPlayer p,String text){
         caution=text;warnUntil=p.tickCount+60;update=true;
@@ -204,6 +206,7 @@ final class Expedition {
     private void cut(ServerPlayer p,Origin why){
         // A prolonged swim is one break. Even a single new foothold supersedes the
         // previous endpoint, otherwise a second short leap points at a stale gap.
+        crossed.clear();
         if(steps.isEmpty())return;
         faded=List.copyOf(steps);fadedDirty=true;
         steps.clear();back=false;origin=why;air=0;clear=false;
@@ -366,63 +369,121 @@ final class Expedition {
         if(p.level().getBlockState(support).is(BlockTags.STAIRS)||!floorAt(p.level(),at))return contact;
         return at;
     }
+    /** Ground can still be reported for one movement packet after the centre
+     * has passed the lip of a full block. AABB support may arrive a packet later.
+     * Do not push a hovering footprint onto the stack. Observe that column as
+     * part of the jump so the lower tread must pass the usual support checks. */
+    private static boolean overLip(Level w,BlockPos at){
+        return !loaded(w,at)||(!solid(w,at)&&!solid(w,at.below()));
+    }
+    private static boolean sameColumn(BlockPos a,BlockPos b){
+        return a.getX()==b.getX()&&a.getZ()==b.getZ();
+    }
+    private static boolean adjacent(BlockPos a,BlockPos b){
+        return Math.abs(a.getX()-b.getX())<=1&&Math.abs(a.getZ()-b.getZ())<=1
+            &&Math.abs(a.getY()-b.getY())<=1;
+    }
+    private void observeJump(ServerPlayer p,BlockPos at){
+        if(steps.isEmpty())return;
+        if(lastAirTick!=p.tickCount){
+            lastAirTick=p.tickCount;
+            if(++air>20){cut(p,Origin.FALL);return;}
+        }
+        var last=crossed.isEmpty()?steps.getLast():crossed.getLast();
+        if(sameColumn(last,at))return;
+        if(crossed.size()>=10){cut(p,Origin.FALL);return;}
+        crossed.add(at);
+    }
+    /** Walk back across a running jump only when every crossed column has
+     * visible, dry support with normal step height. Validate before committing
+     * any part of the jump. No path search or interpolation across missing data. */
+    private boolean supportedJump(ServerPlayer p,BlockPos landing){
+        var w=p.level();
+        var last=steps.getLast();
+        if(!floorAt(w,last)||!floorAt(w,landing))return false;
+        var path=new ArrayList<BlockPos>();
+        for(var above:crossed){
+            if(sameColumn(above,last))continue;
+            BlockPos support=null;
+            for(int down=0;down<=3;down++){
+                var trial=above.below(down);
+                if(!loaded(w,trial))return false;
+                if(floorAt(w,trial)){
+                    if(adjacent(last,trial)&&seen(p,p.getEyePosition(),trial))support=trial;
+                    break;
+                }
+                if(solid(w,trial)||!w.getFluidState(trial).isEmpty())break;
+            }
+            if(support==null)return false;
+            path.add(support);
+            last=support;
+        }
+        if(!adjacent(last,landing))return false;
+        for(var point:path)append(p,point,false);
+        append(p,landing,false);
+        return true;
+    }
+    private void append(ServerPlayer p,BlockPos at,boolean retraced){
+        var old=steps.getLast();
+        if(old.equals(at))return;
+        record(at);
+        int previousIndex=steps.lastIndexOf(at);
+        if(previousIndex>=0)steps.subList(previousIndex+1,steps.size()).clear();
+        else{
+            steps.add(at);
+            if(back){stopReturn();warn(p,"Сошёл со следа · возврат остановлен");}
+            if(steps.size()>TRAIL){
+                steps.remove(0);
+                if(origin!=Origin.LIMIT){
+                    origin=Origin.LIMIT;
+                    faded=List.of();fadedDirty=true;
+                    warn(p,"Показан последний отрезок");
+                }
+            }
+        }
+        var a=band(old);
+        var b=band(at);
+        if(!retraced&&a.getY()!=b.getY()&&map.cells.containsKey(a)&&map.cells.containsKey(b)&&map.links.size()<LINKS){
+            var link=a.getY()<b.getY()?new Link(a,b):new Link(b,a);
+            if(link.valid()&&!alreadyDrawn(p.level(),old,at,link)&&map.links.add(link)){
+                dirty.add(b);saved=false;
+            }
+        }
+        if(back&&steps.size()<2){
+            stopReturn();
+            warn(p,origin.gap()?"Дальше проверь путь сам":"Начало следа");
+            message(p,caution);
+        }
+        update=true;
+    }
+    private void land(ServerPlayer p,BlockPos at){
+        if(steps.isEmpty()){
+            steps.add(at);record(at);update=true;return;
+        }
+        var old=steps.getLast();
+        if(at.equals(old))return;
+        if(air<=3&&adjacent(old,at)&&crossed.size()<=1){append(p,at,false);return;}
+        if(retracedStairs(p,old,at,steps.lastIndexOf(at),air)){
+            append(p,at,true);
+            return;
+        }
+        if(supportedJump(p,at))return;
+        cut(p,old.getY()-at.getY()>1?Origin.FALL:Origin.JUMP);
+        steps.add(at);record(at);
+    }
     private void foot(ServerPlayer p,Vec3 pos,BlockPos at){
         at=grounded(p,at);
-        boolean jump=previous!=null&&previous.distanceToSqr(pos)>4.84;
-        if(jump||previous==null&&!steps.isEmpty()&&!at.equals(steps.getLast()))cut(p,Origin.MOVED);
+        boolean moved=previous!=null&&previous.distanceToSqr(pos)>4.84;
+        if(moved||previous==null&&!steps.isEmpty()&&!at.equals(steps.getLast()))cut(p,Origin.MOVED);
         previous=pos;
         if(p.isSwimming()||p.isInWater()||p.isInLava()||p.getAbilities().flying||p.isPassenger()){
             cut(p,p.isInWater()?Origin.WATER:Origin.SUPPORT);
-        }else if(!p.onGround()&&!p.onClimbable()){
-            if(lastAirTick!=p.tickCount){
-                lastAirTick=p.tickCount;
-                if(++air>12&&!steps.isEmpty())cut(p,Origin.FALL);
-            }
+        }else if(!p.onClimbable()&&(!p.onGround()||overLip(p.level(),at))){
+            observeJump(p,at);
         }else{
-            int floating=air;air=0;
-            if(steps.isEmpty()){steps.add(at);record(at);update=true;}
-            else if(!at.equals(steps.getLast())){
-                var old=steps.getLast();record(at);
-                int dx=Math.abs(at.getX()-old.getX()),dz=Math.abs(at.getZ()-old.getZ()),dy=Math.abs(at.getY()-old.getY());
-                // Hopping onto the immediately adjacent, level solid tile does not leave
-                // a missing step. Recheck both footholds. A gap or a diagonal leap still cuts.
-                boolean hop=floating>3&&dy==0;
-                boolean adjacent=hop&&dx+dz==1&&floorAt(p.level(),old)&&floorAt(p.level(),at)&&seen(p,p.getEyePosition(),old);
-                int previousIndex=steps.lastIndexOf(at);
-                boolean risky=dy>1||dx>1||dz>1||floating>12||hop&&!adjacent;
-                boolean retraced=risky&&retracedStairs(p,old,at,previousIndex,floating);
-                if(adjacent)warn(p,"После прыжка проверь обратный путь");
-                if(risky&&!retraced){
-                    cut(p,old.getY()-at.getY()>1?Origin.FALL:Origin.JUMP);
-                    steps.add(at);
-                }else{
-                    if(previousIndex>=0)steps.subList(previousIndex+1,steps.size()).clear();
-                    else{
-                        steps.add(at);
-                        if(back){back=clear=false;warn(p,"Сошёл со следа · возврат остановлен");}
-                        if(steps.size()>TRAIL){
-                            steps.remove(0);
-                            if(origin!=Origin.LIMIT){
-                                origin=Origin.LIMIT;faded=List.of();fadedDirty=true;
-                                warn(p,"Показан последний отрезок");
-                            }
-                        }
-                    }
-                    var a=band(old);var b=band(at);
-                    if(!retraced&&a.getY()!=b.getY()&&map.cells.containsKey(a)&&map.links.size()<LINKS
-                        &&(map.cells.size()<CAP||map.cells.containsKey(b))){
-                        if(!map.cells.containsKey(b))put(b,STEP);
-                        var link=a.getY()<b.getY()?new Link(a,b):new Link(b,a);
-                        if(link.valid()&&!alreadyDrawn(p.level(),old,at,link)&&map.links.add(link)){dirty.add(b);saved=false;}
-                    }
-                }
-                if(back&&steps.size()<2){
-                    back=clear=false;
-                    warn(p,origin.gap()?"Дальше разрыв · проверь путь сам":"Начало следа");
-                    message(p,caution);
-                }
-                update=true;
-            }
+            land(p,at);
+            crossed.clear();
+            air=0;
         }
     }
     void tick(ServerPlayer p,boolean opening){
@@ -443,7 +504,7 @@ final class Expedition {
         foot(p,pos,at);
         // A newly reached band needs visible surroundings in the same frame as the
         // footprint. Do not spend a normal scan interval displaying just the landing.
-        boolean landed=p.onGround()||p.onClimbable()||p.isInWater();
+        boolean landed=p.onClimbable()||p.isInWater()||p.onGround()&&!overLip(p.level(),at);
         boolean newBand=lastScanAt==null||floor(at.getY())!=floor(lastScanAt.getY());
         if((landed||opening&&steps.isEmpty())&&
             (opening||newBand||p.tickCount-lastScan>=18||!at.equals(lastScanAt)&&p.tickCount-lastScan>=4))
@@ -457,7 +518,7 @@ final class Expedition {
     }
     /** Motion while a different book is active was not observed. Reacquire from the next footprint. */
     void interrupt(){
-        previous=null;air=0;
+        previous=null;air=0;crossed.clear();
         stopReturn();
     }
     void stopReturn(){

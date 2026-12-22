@@ -375,7 +375,7 @@ final class BookNotes {
         if(ui.page().plans.isEmpty())ui.paragraph("Сохранённые планы появятся здесь.",MUTED);
         int i=0;
         for(var plan:ui.page().plans.values()){
-            ui.row("plan"+i++,plan.title,8,0,"Ярусов · "+plan.floors().size(),()->plan(plan.id));
+            ui.row("plan"+i++,plan.title,8,0,"Ярусов · "+plan.view().floors.size(),()->plan(plan.id));
         }
     }
     void planPane(){
@@ -386,7 +386,7 @@ final class BookNotes {
                 var t=ref(s.id);t.putString("title",ui.fields.get("title").getValue().strip());ui.request("titlePlan",t);
             },"copyPlan","На лист",()->ui.desk.plan(s));
         }else ui.paragraph(s.title,INK);
-        ui.line("Ярусов · "+s.floors().size()+"   Записей · "+s.notes.size(),MUTED);
+        ui.line("Ярусов · "+s.view().floors.size()+"   Записей · "+s.notes.size(),MUTED);
         if(!ui.readOnly()&&client.live!=null&&s.overlap(client.live)>0){
             ui.row("extend","Дополнить план",13,0,"Добавить новые наблюдения",()->ui.request("savePlan",ref(s.id)));
         }
@@ -394,7 +394,7 @@ final class BookNotes {
         for(var e:s.notes.entrySet()){
             var v=e.getValue();var c=e.getKey();
             String title=!v.seen().isBlank()?v.seen():!v.guess().isBlank()?v.guess():v.answer();
-            ui.row("note"+c.asLong(),title,9,0,title,()->{ui.cave.level=c.getY();cell(c);});
+            ui.row("note"+c.asLong(),title,9,0,title,()->{ui.cave.level=s.view().level(c.getY());cell(c);});
         }
         ui.row("plans","Все планы",8,0,"",()->ui.pane(Pane.PLANS));
         if(!ui.readOnly())ui.row("delete","Удалить план",15,0,"С подтверждением",()->erase("plan",s.id));

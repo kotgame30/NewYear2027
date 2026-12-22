@@ -15,7 +15,8 @@ final class Blueprint {
     private static final int[] DX={0,1,0,-1},DZ={-1,0,1,0};
     // Draw the floor as one textured mesh. UVs are attached to the measured block, not
     // the screen, and a sample never reaches across the boundary of known ground.
-    private static void wash(GuiGraphics g,Chart c,Survey plan,int left,int top,int right,int bottom){
+    private static void wash(GuiGraphics g,Chart c,PlanView view,int left,int top,int right,int bottom){
+        var plan=view.drawing;
         var art=BookArt.planTexture();
         g.flush();
         var pose=g.pose().last().pose();
@@ -30,8 +31,9 @@ final class Blueprint {
             float u=(224+(tile%8)*16)/512f,v=(128+tile/8*16)/512f;
             float u1=u+1/32f,v1=v+1/32f;
             // A soft edge on the inside of a measured wall. Open rims stay unshaded.
-            int nw=(ink&9)!=0?211:255,sw=(ink&12)!=0?229:255;
-            int ne=(ink&3)!=0?222:255,se=(ink&6)!=0?241:255;
+            int light=view.shade(p);
+            int nw=(ink&9)!=0?light*83/100:light,sw=(ink&12)!=0?light*90/100:light;
+            int ne=(ink&3)!=0?light*87/100:light,se=(ink&6)!=0?light*95/100:light;
             q.addVertex(pose,a,b,0).setUv(u,v).setColor(nw,nw,nw,255);
             q.addVertex(pose,a,d,0).setUv(u,v1).setColor(sw,sw,sw,255);
             q.addVertex(pose,r,d,0).setUv(u1,v1).setColor(se,se,se,255);
@@ -42,7 +44,7 @@ final class Blueprint {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         BufferUploader.drawWithShader(mesh);
     }
-    static void draw(GuiGraphics g,Chart c,Survey plan,FolioClient client,boolean live,BlockPos highlight){
+    static void draw(GuiGraphics g,Chart c,Survey source,FolioClient client,boolean live,BlockPos highlight){
         double inc=c.scale>=7?4:c.scale>=3?8:16;
         int left=c.blockX(c.x)-1,top=c.blockZ(c.y)-1,right=c.blockX(c.x+c.w)+1,bottom=c.blockZ(c.y+c.h)+1;
         for(double x=Math.floor(left/inc)*inc;x<right;x+=inc){
@@ -51,26 +53,37 @@ final class Blueprint {
         for(double z=Math.floor(top/inc)*inc;z<bottom;z+=inc){
             int a=c.sy(z);g.fill(c.x,a,c.x+c.w,a+1,0x126badb4);
         }
-        if(plan==null)return;
+        if(source==null)return;
+        var view=source.view();
+        var plan=view.drawing;
+        if(highlight!=null)highlight=view.project(highlight);
         int n=Math.max(1,(int)c.scale),r=n/2;
-        if(live)adjacent(g,c,plan,client.steps);
-        if(n>=5)wash(g,c,plan,left,top,right,bottom);
+        if(live&&view.floors.size()>1)adjacent(g,c,view,client.steps);
+        if(n>=5)wash(g,c,view,left,top,right,bottom);
         if(n<13)for(var e:plan.cells.entrySet()){
             var p=e.getKey();
             if(p.getY()!=c.level||p.getX()<left||p.getX()>right||p.getZ()<top||p.getZ()>bottom)continue;
             int a=c.sx(p.getX()),b=c.sy(p.getZ()),ink=e.getValue();
             if(n>=5&&(ink&240)==0)continue;
             int col=(ink&WATER)!=0?0xff278dae:(ink&LAVA)!=0?0xffcb603f:(ink&DROP)!=0?(n<8?0xffa45b40:ROCK):
-                (ink&STEP)!=0?0xff557d79:0xff4c7879;
+                (ink&STEP)!=0?0xff71938a:0xff4c7879;
+            if(n<5&&(ink&(WATER|DROP|LAVA))==0){
+                int shade=view.shade(p);
+                col=0xff000000|(76*shade/255<<16)|(132*shade/255<<8)|(129*shade/255);
+            }
             // Project shared cell edges instead of flooring the zoom. At small scales an
             // occupied cell always receives at least one pixel and no false corridor appears.
             g.fill(a,b,Math.max(a+1,c.sx(p.getX()+1)),Math.max(b+1,c.sy(p.getZ()+1)),col);
+            if(n>=2&&n<8&&(ink&STEP)!=0){
+                int end=Math.max(a+1,c.sx(p.getX()+1)-1);
+                g.fill(a,b+r,end,b+r+1,0xffabd1b5);
+            }
             if(n>=8&&(ink&(WATER|LAVA|DROP|STEP))!=0){
                 if((ink&DROP)!=0){
                     line(g,a+2,b+n-2,a+n-2,b+2,1.3f,0xffe98b67);
                     line(g,a+2,b+2,a+n-2,b+n-2,1.3f,0xffe98b67);
                 }else if((ink&STEP)!=0){
-                    if(n>=11)for(int i=1;i<=3;i++)g.fill(a+r-i-1,b+n*i/4,a+r+i+2,b+n*i/4+1,0xff91b2a7);
+                    for(int i=1;i<=2;i++)g.fill(a+1,b+n*i/3,a+n-1,b+n*i/3+1,0xffb0c8ae);
                 }else{
                     int color=(ink&LAVA)!=0?GOLD:0xff8ce6eb;
                     for(int y=b+3;y<b+n-1;y+=5){g.fill(a+1,y,a+r,y+1,color);g.fill(a+r,y-1,a+n-1,y,color);}
@@ -105,9 +118,16 @@ final class Blueprint {
             }
         }
         if(live){
+            for(var p:client.explored)if(view.footLevel(p)==c.level){
+                int u=c.sx(p.getX()+.5),v=c.sy(p.getZ()+.5);
+                if(!c.contains(u,v))continue;
+                int radius=n>=9?2:n>=4?1:0;
+                if(radius>0)circle(g,u,v,radius+1,0xb4254f59);
+                g.fill(u-radius,v-radius,u+radius+1,v+radius+1,0xffabf1d4);
+            }
             // Isolated chalk strokes on old ground must never bridge a break in the route.
             for(int i=0;i<client.faded.size();i++){
-                var p=client.faded.get(i);if(floor(p.getY())!=c.level)continue;
+                var p=client.faded.get(i);if(view.footLevel(p)!=c.level)continue;
                 int u=c.sx(p.getX()+.5),v=c.sy(p.getZ()+.5);if(!c.contains(u,v))continue;
                 if(n>=4||i%2==0){
                     int radius=n>=8?2:1;
@@ -117,7 +137,7 @@ final class Blueprint {
             }
             BlockPos old=null;
             for(var pt:client.steps){
-                if(floor(pt.getY())!=c.level){old=null;continue;}
+                if(view.footLevel(pt)!=c.level){old=null;continue;}
                 int px=c.sx(pt.getX()+.5),py=c.sy(pt.getZ()+.5);
                 if(px>=c.x-n&&px<c.x+c.w+n&&py>=c.y-n&&py<c.y+c.h+n){
                     if(old!=null){
@@ -140,14 +160,14 @@ final class Blueprint {
     }
     /** Only a contiguous trail touching a real link may cast faint dots on the adjacent page.
      * Draw before the floor wash so overlapping passages never merge into this floor. */
-    private static void adjacent(GuiGraphics g,Chart c,Survey plan,List<BlockPos> steps){
-        if(plan.links.isEmpty())return;
+    private static void adjacent(GuiGraphics g,Chart c,PlanView view,List<BlockPos> steps){
+        if(view.drawing.links.isEmpty())return;
         for(int i=0;i<steps.size();){
-            int start=i,band=floor(steps.get(i++).getY());
-            while(i<steps.size()&&floor(steps.get(i).getY())==band)i++;
-            if(Math.abs(band-c.level)!=1)continue;
-            boolean entered=start>0&&connected(plan,c.level,steps.get(start-1),steps.get(start));
-            boolean exited=i<steps.size()&&connected(plan,c.level,steps.get(i),steps.get(i-1));
+            int start=i,band=view.footLevel(steps.get(i++));
+            while(i<steps.size()&&view.footLevel(steps.get(i))==band)i++;
+            if(band==c.level)continue;
+            boolean entered=start>0&&connected(view,c.level,steps.get(start-1),steps.get(start));
+            boolean exited=i<steps.size()&&connected(view,c.level,steps.get(i),steps.get(i-1));
             if(!entered&&!exited)continue;
             int color=band>c.level?0xffaac5c4:0xff80a4ad;
             for(int j=start;j<i;j++){
@@ -163,11 +183,11 @@ final class Blueprint {
             }
         }
     }
-    private static boolean connected(Survey plan,int current,BlockPos a,BlockPos b){
-        var from=band(a);var to=band(b);
-        return from.getY()==current&&plan.links.contains(from.getY()<to.getY()?new Link(from,to):new Link(to,from));
+    private static boolean connected(PlanView view,int current,BlockPos a,BlockPos b){
+        var from=view.project(band(a));var to=view.project(band(b));
+        return from.getY()==current&&view.drawing.links.contains(from.getY()<to.getY()?new Link(from,to):new Link(to,from));
     }
-    static void legend(GuiGraphics g,int x,int y){
+    static void legend(GuiGraphics g,int x,int y,boolean stacked){
         var font=net.minecraft.client.Minecraft.getInstance().font;
         BookArt.plate(g,x,y,263,17,0xf21e3944);
         for(int i=0;i<2;i++){
@@ -176,9 +196,15 @@ final class Blueprint {
         }
         text(g,font,"Вода",x+19,y+5,WHITE);
         icon(g,15,x+50,y+4,0xffff996f);text(g,font,"Обрыв",x+62,y+5,WHITE);
-        icon(g,16,x+99,y+4,0xff95dfaf);text(g,font,"Ярус",x+111,y+5,WHITE);
+        if(stacked){
+            icon(g,16,x+99,y+4,0xff95dfaf);text(g,font,"Вверх",x+111,y+5,WHITE);
+        }else{
+            for(int i=0;i<3;i++)g.fill(x+98+i*3,y+11-i*3,x+102+i*3,y+13-i*3,0xffabd1b5);
+            text(g,font,"Вверх",x+109,y+5,WHITE);
+        }
         icon(g,FLAG,x+144,y+4,PATH);text(g,font,"Начало",x+156,y+5,WHITE);
-        icon(g,BREAK,x+202,y+4,0xffff996f);text(g,font,"Разрыв",x+215,y+5,WHITE);
+        g.fill(x+204,y+8,x+216,y+10,PATH);
+        text(g,font,"Путь",x+220,y+5,WHITE);
     }
     static void bearing(GuiGraphics g,Chart c,FolioClient client){
         var p=net.minecraft.client.Minecraft.getInstance().player;
@@ -187,7 +213,7 @@ final class Blueprint {
         int x=c.sx(p.getX()),y=c.sy(p.getZ());
         if(!c.contains(x,y))return;
         int color=client.clear?PATH:0xffff8266;
-        if(floor(next.getY())!=c.level){
+        if(client.live.view().footLevel(next)!=c.level){
             circle(g,x,y-21,8,DARK);
             icon(g,next.getY()>p.getY()?16:17,x-4,y-25,color);
             return;

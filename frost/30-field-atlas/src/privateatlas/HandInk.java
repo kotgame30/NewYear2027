@@ -31,7 +31,7 @@ public final class HandInk {
     }
     public static boolean cave(){
         var v=FolioClient.current;
-        return v!=null&&!v.sheet&&!v.archive&&(v.automatic||v.manual)&&v.live!=null;
+        return v!=null&&!v.sheet&&!v.archive&&!v.preferSurface&&(v.automatic||v.manual)&&v.live!=null;
     }
     public static void draw(MultiBufferSource batch,PoseStack stack,int light){
         var v=FolioClient.current;
@@ -55,6 +55,10 @@ public final class HandInk {
     }
     private void stroke(float x,float y,float a,float b,int w,int color){
         float dx=a-x,dy=b-y;
+        if(dx==0||dy==0){
+            rect(Math.min(x,a)-w,Math.min(y,b)-w,Math.max(x,a)+w,Math.max(y,b)+w,color);
+            return;
+        }
         int n=(int)Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/Math.max(1,w/2));
         for(int i=0;i<=n;i++){
             float r=n==0?0:(float)i/n,u=x+dx*r,v=y+dy*r;
@@ -88,11 +92,30 @@ public final class HandInk {
     }
     private void surface(FolioClient v,LocalPlayer p){
         float scale=1.9f*AntiqueAtlas.CONFIG.tileSize/16f;
+        if(!v.sheet&&!v.archive&&v.preferSurface&&v.live!=null){
+            // Same projection as the pins. Keep the survey in sight after turning the page.
+            for(int pad=1;pad>=0;pad--){
+                z=pad==1?.001f:-.002f;
+                for(var row:v.live.footprint().strips()){
+                    float b=Y+(float)(row.z()-p.getZ())*scale;
+                    if(b>BOTTOM+1||b+scale<TOP-1)continue;
+                    float a=X+(float)(row.left()-p.getX())*scale;
+                    float c=X+(float)(row.right()-p.getX())*scale;
+                    rect(a-pad,b-pad,c+pad,b+scale+pad,pad==1?CREAM:0xff437d79);
+                }
+            }
+            z=-.005f;
+            for(var step:v.steps){
+                float a=X+(float)(step.getX()+.5-p.getX())*scale;
+                float b=Y+(float)(step.getZ()+.5-p.getZ())*scale;
+                rect(a-1,b-1,a+1,b+1,0xffffd777);
+            }
+        }
         for(var pin:v.page.content.pins.values()){
             if(!pin.star()||pin.id().equals(v.guide))continue;
             float a=X+(float)(pin.x()+.5-p.getX())*scale,b=Y+(float)(pin.z()+.5-p.getZ())*scale;
             if(a>LEFT+8&&b>TOP+8&&a<RIGHT-8&&b<BOTTOM-8&&Math.hypot(a-X,b-Y)>23){
-                z=0;mark(a,b,7,CREAM);mark(a,b,5,DARK);mark(a,b,3,GOLD);
+                z=-.006f;mark(a,b,7,CREAM);mark(a,b,5,DARK);mark(a,b,3,GOLD);
             }
         }
         var target=v.goal();if(target==null)return;
@@ -114,40 +137,65 @@ public final class HandInk {
             mark(a,b,13,CREAM);mark(a,b,10,RED);mark(a,b,5,GOLD);mark(a,b,2,RED);
         }
     }
-    private static final float GRID=14;
+    private static final float GRID=8;
     private float x(LocalPlayer p,BlockPos a){return X+(float)(a.getX()+.5-p.getX())*GRID;}
     private float y(LocalPlayer p,BlockPos a){return Y+(float)(a.getZ()+.5-p.getZ())*GRID;}
     private void plan(FolioClient v,LocalPlayer player){
-        var here=v.liveBand(player);int level=here.getY();
+        var view=v.live.view();
+        int level=view.level(v.liveBand(player).getY());
         z=.012f;rect(LEFT,TOP,RIGHT,BOTTOM,DARK);
-        for(int dx=-16;dx<=16;dx++)for(int dz=-11;dz<=11;dz++){
-            var point=here.offset(dx,0,dz);
+        for(var e:view.drawing.cells.entrySet()){
+            var point=e.getKey();
+            if(point.getY()!=level)continue;
             float a=x(player,point)-GRID/2,b=y(player,point)-GRID/2;
-            z=.007f;
-            if((point.getX()&7)==0)rect(a,b,a+1,b+GRID,0xff264453);
-            if((point.getZ()&7)==0)rect(a,b,a+GRID,b+1,0xff264453);
-            var flags=v.live.cells.get(point);if(flags==null)continue;
+            if(a>=RIGHT||a+GRID<=LEFT||b>=BOTTOM||b+GRID<=TOP)continue;
+            int flags=e.getValue();
             int tile=BookArt.stoneIndex(point.getX(),point.getZ(),flags);
             z=.002f;
             image(a,b,GRID,GRID,224+(tile%8)*16,128+tile/8*16,16,16);
+            int shade=view.shade(point);
+            if(shade<255){
+                z=0;
+                rect(a,b,a+GRID,b+GRID,((255-shade)<<24)|0x071e35);
+            }
             z=-.004f;
             if((flags&1)!=0)rect(a,b,a+GRID,b+2,CREAM);
             if((flags&2)!=0)rect(a+GRID-2,b,a+GRID,b+GRID,CREAM);
             if((flags&4)!=0)rect(a,b+GRID-2,a+GRID,b+GRID,CREAM);
             if((flags&8)!=0)rect(a,b,a+2,b+GRID,CREAM);
-            if((flags&DROP)!=0)for(int j=2;j<=9;j+=2){
-                rect(a+j,b+j,a+j+3,b+j+3,0xffff9862);
-                rect(a+11-j,b+j,a+14-j,b+j+3,0xffff9862);
+            if((flags&STEP)!=0)rect(a+1,b+3,a+7,b+5,0xffa5c5ae);
+            if((flags&DROP)!=0)for(int j=1;j<=5;j+=2){
+                rect(a+j,b+j,a+j+2,b+j+2,0xffff9862);
+                rect(a+6-j,b+j,a+8-j,b+j+2,0xffff9862);
             }
+        }
+        z=-.005f;
+        for(var point:v.explored)if(view.footLevel(point)==level){
+            float a=x(player,point),b=y(player,point);
+            rect(a-1.5f,b-1.5f,a+1.5f,b+1.5f,0xffabf1d4);
+        }
+        z=-.006f;
+        for(var point:v.faded)if(view.footLevel(point)==level){
+            float a=x(player,point),b=y(player,point);
+            rect(a-1.5f,b-1.5f,a+1.5f,b+1.5f,0xffadc0bf);
         }
         z=-.009f;BlockPos prev=null;
         for(var step:v.steps){
-            if(floor(step.getY())!=level){prev=null;continue;}
-            if(prev!=null&&step.distManhattan(player.blockPosition())<=32)
-                stroke(x(player,prev),y(player,prev),x(player,step),y(player,step),2,v.back?GOLD:0xffffde95);
+            if(view.footLevel(step)!=level){prev=null;continue;}
+            if(prev!=null&&Math.abs(x(player,step)-X)<230&&Math.abs(y(player,step)-Y)<160){
+                float ax=x(player,prev),ay=y(player,prev),bx=x(player,step),by=y(player,step);
+                z=-.008f;stroke(ax,ay,bx,by,3,DARK);
+                z=-.011f;stroke(ax,ay,bx,by,2,v.back?GOLD:0xffffda7b);
+            }
             prev=step;
         }
-        for(var link:v.live.links){
+        if(v.steps.size()>2&&view.footLevel(v.steps.getFirst())==level){
+            float a=x(player,v.steps.getFirst()),b=y(player,v.steps.getFirst());
+            if(a>=LEFT+6&&a<RIGHT-6&&b>=TOP+6&&b<BOTTOM-6){
+                mark(a,b,6,DARK);mark(a,b,4,GOLD);
+            }
+        }
+        for(var link:view.drawing.links){
             boolean rise=link.from().getY()==level;
             var at=rise?link.from():link.to();
             if(at.getY()!=level)continue;
@@ -159,7 +207,7 @@ public final class HandInk {
         if(next!=null){
             float dx=x(player,next)-X,dy=y(player,next)-Y;
             float n=(float)Math.hypot(dx,dy);
-            if(n<1||floor(next.getY())!=level){dx=0;dy=next.getY()>player.getBlockY()?-1:1;n=1;}
+            if(n<1||view.footLevel(next)!=level){dx=0;dy=next.getY()>player.getBlockY()?-1:1;n=1;}
             z=-.023f;
             arrow(X+dx*28/n,Y+dy*28/n,dx/n,dy/n,11,DARK);
             arrow(X+dx*28/n,Y+dy*28/n,dx/n,dy/n,8,v.clear?GOLD:0xffff8860);
