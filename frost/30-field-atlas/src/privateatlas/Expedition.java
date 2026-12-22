@@ -3,6 +3,7 @@ package privateatlas;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -20,13 +21,29 @@ final class Expedition {
     private static final int TRAIL=768;
     private static final int[] DX={0,1,0,-1},DZ={-1,0,1,0},LEVELS={0,1,-1};
     private static final int[][] SAMPLE={{0,0},{4,0},{-4,0},{0,4},{0,-4},{3,3},{-3,-3}};
+    private static final int[][] VIEWS={{12,0},{0,12},{-12,0},{0,-12},{8,8},{-8,8},{8,-8},{-8,-8}};
     private static final int[][] CIRCLE;
     static{
         var v=new ArrayList<int[]>();
         for(int z=-8;z<=8;z++)for(int x=-8;x<=8;x++)if(x*x+z*z<=64)v.add(new int[]{x,z});
         v.sort(Comparator.comparingInt(d->d[0]*d[0]+d[1]*d[1]));CIRCLE=v.toArray(int[][]::new);
     }
-    boolean automatic,manual,back,broken,clear;
+    boolean automatic,manual,back,clear;
+    // The start of the remaining path is distinct from a short-lived navigation notice.
+    // This lives only in the active outing, never in the saved plan or on a printed page.
+    enum Origin {
+        START(""), LIMIT("Старые шаги не помещаются"), JUMP("Прыжок"), FALL("Падение"),
+        WATER("Вода"), SUPPORT("Потеря опоры"), MOVED("Перемещение"), GAP("Разрыв");
+        final String reason;
+        Origin(String reason){this.reason=reason;}
+        boolean gap(){return this!=START&&this!=LIMIT;}
+        static Origin read(String value,boolean cut){
+            for(var origin:values())if(origin.name().equals(value))return origin;
+            return cut?GAP:START;
+        }
+    }
+    private Origin origin=Origin.START;
+    private int warnUntil;
     static final int DRAFTS=3;
     Survey map;
     private final Deque<Survey> drafts=new ArrayDeque<>();
@@ -40,7 +57,9 @@ final class Expedition {
     private int air,covered,daylight,lastCheck=-100,lastScan=-100,scanPart;
     private Vec3 previous;
     private int movementTick=-1,movements,lastAirTick=-1;
-    private BlockPos lastScanAt;
+    private BlockPos lastScanAt,lastStructure,lastLook;
+    private int lookTick;
+    private boolean courtyard;
     private boolean update,reset;
     private String caution="";
     private static boolean loaded(Level w,BlockPos a){return w.getChunkSource().hasChunk(a.getX()>>4,a.getZ()>>4);}
@@ -69,17 +88,58 @@ final class Expedition {
         }
         return n>=4&&stoneCeiling(level,at);
     }
+    private static boolean masonry(Level w,BlockPos q){
+        var state=w.getBlockState(q);
+        if(state.is(BlockTags.STONE_BRICKS)||state.is(BlockTags.WALLS))return true;
+        String id=BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return id.equals("bricks")||id.endsWith("_bricks")||id.endsWith("_tiles")
+            ||id.startsWith("polished_")||id.endsWith("cut_copper");
+    }
+    // Use the first visible face only. No structure lookup, named regions or chunk loads.
+    private static boolean builtSpace(ServerPlayer p,BlockPos at){
+        var w=p.serverLevel();
+        if(!w.dimensionType().hasSkyLight()||!loaded(w,at))return false;
+        var eye=p.getEyePosition();
+        int needed=masonry(w,at.below())?2:3;
+        for(var d:VIEWS){
+            if(!loaded(w,at.offset(d[0],0,d[1]))||!loaded(w,at.offset(d[0],0,0))||!loaded(w,at.offset(0,0,d[1])))continue;
+            var hit=w.clip(new ClipContext(eye,eye.add(d[0],-.65,d[1]),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+            if(hit.getType()==HitResult.Type.BLOCK&&hit.getDirection().getAxis().isHorizontal()
+                &&masonry(w,hit.getBlockPos())&&--needed==0)return true;
+        }
+        return false;
+    }
+    private boolean local(ServerPlayer p,boolean opening){
+        var at=p.blockPosition();
+        if(inside(p)){lastStructure=at;return true;}
+        if(opening||lastLook==null||p.tickCount-lookTick>=40||!lastLook.equals(at)){
+            courtyard=builtSpace(p,at);lastLook=at;lookTick=p.tickCount;
+        }
+        if(courtyard){lastStructure=at;return true;}
+        // A pause in an open square must not split the trip. The radius follows
+        // confirmed shelter or masonry only, never the player's own trail.
+        return automatic&&lastStructure!=null&&lastStructure.distSqr(at)<=20*20;
+    }
     boolean active(){return automatic||manual;}
-    // During the entrance debounce never survey the hidden surface above the player's head.
-    boolean surface(ServerPlayer p){return !active()&&covered==0&&!inside(p);}
+    // Keep the surface map up to date in open courtyards, never above a hidden room.
+    boolean surface(ServerPlayer p){
+        if(active()||covered!=0)return p.serverLevel().canSeeSky(p.blockPosition());
+        return !inside(p);
+    }
     void manual(ServerPlayer p,boolean on){
+        // A one-click inspection must not silently evict an older drawing. Returning
+        // to an existing draft is safe because it frees a slot before detaching.
+        if(on&&map!=null&&!saved&&!map.cells.isEmpty()&&drafts.size()>=DRAFTS&&detaches(p.blockPosition()))
+            Transfers.check(drafts.stream().anyMatch(s->near(s,p.blockPosition())),
+                "Сначала открой «Планы» и сохрани первый черновик");
         manual=on;update=true;
+        if(!active())stopReturn();
         if(on&&map==null)start();
     }
     void detect(ServerPlayer p,boolean opening){
-        if(!opening&&p.tickCount-lastCheck<5)return;
+        if(!opening&&p.tickCount-lastCheck<5&&(lastScanAt==null||lastScanAt.distSqr(p.blockPosition())<=32*32||!active()))return;
         boolean first=lastCheck<0;lastCheck=p.tickCount;
-        boolean in=inside(p);
+        boolean in=local(p,opening);
         if(in){
             daylight=0;
             if(++covered>=2||first||opening&&!automatic){
@@ -89,9 +149,8 @@ final class Expedition {
         }else{
             covered=0;daylight+=5;
             if(daylight>=25&&automatic){
-                automatic=false;update=true;back=false;
-                if(!manual&&map!=null&&!map.cells.isEmpty()&&!saved)
-                    message(p,"Черновик шахты · сохрани в Атлас до выхода из игры");
+                automatic=false;update=true;
+                if(!manual)stopReturn();
             }
         }
     }
@@ -109,6 +168,11 @@ final class Expedition {
         for(int[] d:CIRCLE)if(s.cells.containsKey(band(at.offset(d[0],0,d[1]))))return true;
         return false;
     }
+    private boolean detaches(BlockPos at){
+        if(lastScanAt==null)return false;
+        double d=lastScanAt.distSqr(at);
+        return d>32*32||previous==null&&d>12*12&&!near(map,at);
+    }
     private void detach(ServerPlayer p){
         Survey resume=null;
         for(var it=drafts.descendingIterator();it.hasNext();){
@@ -121,10 +185,7 @@ final class Expedition {
         }
         start();
         if(resume!=null)map=resume;
-        cut(resume!=null?"Вернулся к черновику · след начат здесь":"След прерван · новая вылазка");
-        if(drafts.size()==DRAFTS)message(p,"Три черновика · сохрани первый до следующей вылазки");
-        else if(resume!=null)message(p,"Черновик этой шахты снова открыт");
-        else if(!drafts.isEmpty())message(p,"Прошлый черновик доступен во вкладке «Шахта»");
+        if(drafts.size()==DRAFTS)warn(p,"Три черновика · сохрани первый в «Планах»");
     }
     /** Called only after a successful durable save. No reset if a page or capacity check failed. */
     void finish(ServerPlayer p){
@@ -135,14 +196,18 @@ final class Expedition {
     private void start(){
         faded=List.of();fadedDirty=false;
         written=null;saved=false;map=new Survey(UUID.randomUUID(),"Новая вылазка");dirty.clear();steps.clear();back=false;
-        previous=null;lastScanAt=null;lastScan=-100;air=0;broken=clear=false;caution="";update=true;reset=true;scanPart=0;
+        previous=null;lastScanAt=null;lastScan=-100;air=0;origin=Origin.START;clear=false;caution="";update=true;reset=true;scanPart=0;
     }
-    private void cut(String why){
-        if(!steps.isEmpty()||!why.equals(caution))update=true;
-        // Preserve one previous stretch for orientation. Neither reverse guidance nor link
-        // detection ever reads it. It is not a plan annotation and cannot leave this outing.
-        if(steps.size()>=4){faded=List.copyOf(steps);fadedDirty=true;}
-        steps.clear();back=false;broken=true;air=0;caution=why;clear=false;
+    private void warn(ServerPlayer p,String text){
+        caution=text;warnUntil=p.tickCount+60;update=true;
+    }
+    private void cut(ServerPlayer p,Origin why){
+        // A prolonged swim is one break. Even a single new foothold supersedes the
+        // previous endpoint, otherwise a second short leap points at a stale gap.
+        if(steps.isEmpty())return;
+        faded=List.copyOf(steps);fadedDirty=true;
+        steps.clear();back=false;origin=why;air=0;clear=false;
+        warn(p,why.reason+" · след прерван");
     }
     private boolean seen(ServerPlayer p,Vec3 eye,BlockPos q){
         var target=Vec3.atCenterOf(q);
@@ -304,14 +369,14 @@ final class Expedition {
     private void foot(ServerPlayer p,Vec3 pos,BlockPos at){
         at=grounded(p,at);
         boolean jump=previous!=null&&previous.distanceToSqr(pos)>4.84;
-        if(jump||previous==null&&!steps.isEmpty()&&!at.equals(steps.getLast()))cut("След прерван · перемещение");
+        if(jump||previous==null&&!steps.isEmpty()&&!at.equals(steps.getLast()))cut(p,Origin.MOVED);
         previous=pos;
         if(p.isSwimming()||p.isInWater()||p.isInLava()||p.getAbilities().flying||p.isPassenger()){
-            cut(p.isInWater()?"След прерван · вода":"След прерван · нет опоры");
+            cut(p,p.isInWater()?Origin.WATER:Origin.SUPPORT);
         }else if(!p.onGround()&&!p.onClimbable()){
             if(lastAirTick!=p.tickCount){
                 lastAirTick=p.tickCount;
-                if(++air>12&&!steps.isEmpty())cut("Падение · путь назад неизвестен");
+                if(++air>12&&!steps.isEmpty())cut(p,Origin.FALL);
             }
         }else{
             int floating=air;air=0;
@@ -326,16 +391,22 @@ final class Expedition {
                 int previousIndex=steps.lastIndexOf(at);
                 boolean risky=dy>1||dx>1||dz>1||floating>12||hop&&!adjacent;
                 boolean retraced=risky&&retracedStairs(p,old,at,previousIndex,floating);
-                if(adjacent)caution="После прыжка проверь обратный путь";
+                if(adjacent)warn(p,"После прыжка проверь обратный путь");
                 if(risky&&!retraced){
-                    cut(old.getY()-at.getY()>1?"Обрыв · след начат заново":"Прыжок · проверь обратный путь");
+                    cut(p,old.getY()-at.getY()>1?Origin.FALL:Origin.JUMP);
                     steps.add(at);
                 }else{
                     if(previousIndex>=0)steps.subList(previousIndex+1,steps.size()).clear();
                     else{
                         steps.add(at);
-                        if(back){back=clear=false;caution="Сошёл со следа";broken=true;}
-                        if(steps.size()>TRAIL){steps.remove(0);caution="Показан последний отрезок";broken=true;}
+                        if(back){back=clear=false;warn(p,"Сошёл со следа · возврат остановлен");}
+                        if(steps.size()>TRAIL){
+                            steps.remove(0);
+                            if(origin!=Origin.LIMIT){
+                                origin=Origin.LIMIT;faded=List.of();fadedDirty=true;
+                                warn(p,"Показан последний отрезок");
+                            }
+                        }
                     }
                     var a=band(old);var b=band(at);
                     if(!retraced&&a.getY()!=b.getY()&&map.cells.containsKey(a)&&map.links.size()<LINKS
@@ -345,24 +416,26 @@ final class Expedition {
                         if(link.valid()&&!alreadyDrawn(p.level(),old,at,link)&&map.links.add(link)){dirty.add(b);saved=false;}
                     }
                 }
-                if(back&&steps.size()<2){back=clear=false;caution="Начало следа";p.displayClientMessage(net.minecraft.network.chat.Component.literal(caution),true);}
+                if(back&&steps.size()<2){
+                    back=clear=false;
+                    warn(p,origin.gap()?"Дальше разрыв · проверь путь сам":"Начало следа");
+                    message(p,caution);
+                }
                 update=true;
             }
         }
     }
     void tick(ServerPlayer p,boolean opening){
         detect(p,opening);
+        if(!caution.isEmpty()&&p.tickCount>=warnUntil){caution="";update=true;}
         if(!active()||map==null||(!manual&&daylight>=10)){previous=null;return;}
         var pos=p.position();var at=p.blockPosition();
         // Re-enter near surveyed ground to continue it. Do not join an unrelated manual
         // inspection to the next cave simply because they are less than 32 blocks apart.
-        boolean resumedElsewhere=previous==null&&lastScanAt!=null&&lastScanAt.distSqr(at)>12*12
-            &&!near(map,at);
-        if(lastScanAt!=null&&(resumedElsewhere||lastScanAt.distSqr(at)>32*32)){
+        if(detaches(at)){
             // Do not sample daylight during the exit debounce or join disconnected expeditions.
-            if(!manual&&!inside(p)){
-                automatic=false;daylight=25;previous=null;update=true;back=false;
-                if(!saved)message(p,"Черновик шахты остался во вкладке «Шахта»");
+            if(!manual&&daylight>0){
+                automatic=false;daylight=25;previous=null;update=true;stopReturn();
                 return;
             }
             detach(p);
@@ -375,7 +448,6 @@ final class Expedition {
         if((landed||opening&&steps.isEmpty())&&
             (opening||newBand||p.tickCount-lastScan>=18||!at.equals(lastScanAt)&&p.tickCount-lastScan>=4))
             sample(p,opening||lastScanAt==null);
-        if(steps.size()>=6&&broken&&caution.startsWith("След прерван"))caution="След начинается после разрыва";
         if(back&&steps.size()>1){
             var next=steps.get(steps.size()-2);
             boolean valid=loaded(p.level(),next)&&at.distSqr(next)<=4&&seen(p,p.getEyePosition(),next)
@@ -394,12 +466,14 @@ final class Expedition {
     void toggle(){
         Transfers.check(steps.size()>=2,"Нужны хотя бы два шага");
         back=!back;update=true;clear=false;
-        if(back&&caution.equals("Сошёл со следа"))caution=broken?"След начинается после разрыва":"";
+        if(back)caution="";
     }
     boolean changed(){return update||!dirty.isEmpty();}
     CompoundTag send(boolean full){
         var t=new CompoundTag();t.putBoolean("auto",automatic);t.putBoolean("manual",manual);
-        t.putBoolean("back",back);t.putBoolean("clear",clear);t.putBoolean("cut",broken);
+        t.putBoolean("back",back);t.putBoolean("clear",clear);t.putBoolean("cut",origin.gap());
+        if(origin!=Origin.START)t.putString("origin",origin.name());
+        if(saved&&written!=null)t.putUUID("saved",written);
         t.putString("warn",map!=null&&map.cells.size()>=CAP?"План заполнен · сохрани его":caution);
         t.putBoolean("reset",reset||full);
         if(!drafts.isEmpty()){

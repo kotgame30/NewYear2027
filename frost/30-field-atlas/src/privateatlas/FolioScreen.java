@@ -58,7 +58,9 @@ final class FolioScreen extends Screen {
     Pane prior=Pane.MAP;
     boolean inPanel,cameraSaved;
     double restoreX,restoreZ,restoreScale;
-    private static final String[] TABS={"Карта","Шахта","Журнал","Пути","Копии"};
+    private static final String[] TABS={"Карта","Планы","Журнал","Пути","Копии"};
+    static final String LOCAL_HINT="Двор, дом или пещера. Нанести видимые стены и проходы рядом с собой. «Карта» вернёт к поверхности.";
+    private int localRequest;
     private static final int[] SYMBOL={7,8,9,10,11};
     FolioScreen(FolioClient v){
         super(Component.literal(v.name));client=v;notes=new BookNotes(this);desk=new PrintDesk(this);
@@ -68,11 +70,28 @@ final class FolioScreen extends Screen {
     Page page(){return layer().content;}
     boolean readOnly(){return proof||client.sheet;}
     boolean isLive(){return !readOnly()&&planId.equals(NONE);}
+    boolean recording(){return !client.archive&&(client.automatic||client.manual);}
+    boolean hasDraft(){return client.live!=null&&!client.live.cells.isEmpty();}
+    boolean savedDraft(){return !readOnly()&&page().plans.containsKey(client.savedPlan);}
+    String draftTitle(){return recording()?"Текущая вылазка":savedDraft()?"Последний след":"Открыть черновик";}
     private BlockPos readerBand(){
         var player=minecraft.player;
-        return isLive()?client.liveBand(player):Survey.band(player.blockPosition());
+        return isLive()&&recording()?client.liveBand(player):Survey.band(player.blockPosition());
     }
-    Survey plan(){return isLive()?client.live:page().plans.get(planId);}
+    Survey plan(){return isLive()?(localRequest==0?client.live:null):page().plans.get(planId);}
+    private Survey sortedPlan;
+    private int sortedSize;
+    private List<Integer> sortedFloors=List.of();
+    private List<Integer> floors(){
+        // Live patches append cells or change their ink. A replacement has a new
+        // Survey object. Avoid sorting the same 8,192 cells for every legend and sign.
+        var s=plan();
+        if(s==null)return List.of();
+        if(s!=sortedPlan||s.cells.size()!=sortedSize){
+            sortedPlan=s;sortedSize=s.cells.size();sortedFloors=s.floors();
+        }
+        return sortedFloors;
+    }
     boolean narrow(){return w<485;}
     @Override public boolean isPauseScreen(){return false;}
     @Override public void renderBackground(GuiGraphics g,int a,int b,float f){}
@@ -99,6 +118,13 @@ final class FolioScreen extends Screen {
             land.scale=n<=100?k>=1?2.75:2.25:n<250?1.875:1.5;
             if(client.sheet)land.fitPaper(page());
             needsFit=below;
+            if(below&&isLive()&&hasDraft()&&player.blockPosition().equals(client.lastReadAt)){
+                var view=client.bookmarks.view(client.live,null);
+                // Reopen a recent view while standing still. A new location needs its own floor.
+                if(view!=null&&view.level()==readerBand().getY()){
+                    view.apply(cave);needsFit=false;
+                }
+            }
         }
         else{
             layout();
@@ -110,7 +136,10 @@ final class FolioScreen extends Screen {
     void layout(){
         pw=pane==Pane.MAP?0:Math.min(Math.max(168,(int)(w*.365)),Math.min(246,w-110));
         px=x+w-pw;py=top+2;
-        land.frame(x+4,top,w-pw-8,body);cave.frame(x+4,top,w-pw-8,body);
+        // Keep the bottom ribbons off the surveyed ground, even when the map is panned.
+        int ribbon=pane==Pane.MAP&&tool==Tool.READ&&!readOnly()&&(!below||isLive())?27:0;
+        land.frame(x+4,top,w-pw-8,body-(below?0:ribbon));
+        cave.frame(x+4,top,w-pw-8,body-(below?ribbon:0));
         if(tool==Tool.TRACE&&below)trace.layout(cave,body);
         inner=pw-22;
     }
@@ -126,6 +155,7 @@ final class FolioScreen extends Screen {
         land.center(restoreX,restoreZ);land.scale=restoreScale;cameraSaved=false;
     }
     void pane(Pane next){
+        if(localRequest!=0){localRequest=0;manual(false);}
         if(preparing||reviewing){
             preparing=reviewing=waiting=false;client.send("cancel");client.proof=null;client.preview=0;
         }
@@ -141,22 +171,57 @@ final class FolioScreen extends Screen {
         pane(Pane.MAP);pinId=routeId=NONE;
     }
     void mapTab(){
+        bookmark();
         below=false;planId=NONE;manual=true;map();
         if(client.manual)manual(false);
     }
     void caveTab(){
-        if(below){
-            if(isLive()&&client.live!=null&&page().plans.isEmpty()&&!client.prior&&pane!=Pane.MAP){map();return;}
-            pane(Pane.PLANS);return;
-        }
         if(readOnly()){
-            if(!page().plans.isEmpty())notes.plan(page().plans.keySet().iterator().next());
+            if(below&&!page().plans.isEmpty())pane(Pane.PLANS);
+            else if(!page().plans.isEmpty())notes.plan(page().plans.keySet().iterator().next());
             else tell("На этом листе нет планов",true);
             return;
         }
-        if(!client.automatic&&!client.manual&&(client.live!=null||client.prior||!page().plans.isEmpty()||client.archive)){pane(Pane.PLANS);return;}
-        below=true;manual=true;needsFit=true;follow=true;planId=NONE;map();
-        if(!client.automatic&&client.live==null&&!client.archive)manual(true);
+        if(pane==Pane.PLANS){map();return;}
+        if(!below&&!client.archive&&!hasDraft()&&!client.prior&&page().plans.isEmpty()){localPlan();return;}
+        bookmark();pane(Pane.PLANS);
+    }
+    private void bookmark(){
+        if(!below||readOnly()||needsFit||tool!=Tool.READ||pane!=Pane.MAP&&pane!=Pane.PLAN)return;
+        client.bookmarks.remember(plan(),cave);
+    }
+    /** Starts a real survey at the player's feet. Never show a remote draft while
+     * the server is deciding whether this is still the same expedition. */
+    void localPlan(){
+        if(readOnly()||client.archive||localRequest!=0)return;
+        bookmark();below=manual=follow=true;planId=NONE;here=null;map();
+        localRequest=age+100;needsFit=true;manual(true);
+    }
+    void surveyUpdated(boolean replaced){
+        if(!below||!isLive())return;
+        if(localRequest!=0){
+            if(!client.manual)return;
+            localRequest=0;
+            var p=minecraft.player;
+            cave.level=readerBand().getY();cave.center(p.getX(),p.getZ());
+            cave.scale=Math.clamp(Math.floor((cave.h-42)/17.0),5,16);
+            needsFit=false;
+        }else if(replaced){
+            needsFit=follow=true;here=null;trace.reset();
+        }
+    }
+    void openDraft(){
+        if(readOnly()||!hasDraft())return;
+        below=manual=true;planId=NONE;here=null;map();follow=false;
+        restorePlan();
+    }
+    void restorePlan(){
+        var s=plan();needsFit=true;
+        if(s==null||readOnly())return;
+        var view=client.bookmarks.view(s,null);
+        if(view!=null&&floors().contains(view.level())){
+            view.apply(cave);needsFit=false;
+        }
     }
     void manual(boolean enable){var t=new CompoundTag();t.putBoolean("on",enable);client.send("manual",t);}
     void auto(){
@@ -170,7 +235,7 @@ final class FolioScreen extends Screen {
         var p=minecraft.player;var c=chart();follow=true;
         if(below){
             int level=readerBand().getY();
-            if(!isLive()&&plan()!=null&&!plan().cells.containsKey(readerBand())){
+            if((!isLive()||!recording())&&plan()!=null&&!plan().cells.containsKey(readerBand())){
                 tell("Ты за пределами этого плана",false);return;
             }
             c.level=level;
@@ -179,8 +244,24 @@ final class FolioScreen extends Screen {
     }
     void level(int dir){
         var s=plan();if(s==null)return;
-        var floors=s.floors();int i=floors.indexOf(cave.level)+dir;
-        if(i>=0&&i<floors.size()){cave.fitSurvey(s,floors.get(i));follow=false;here=null;}
+        var floors=floors();int i=floors.indexOf(cave.level)+dir;
+        if(i>=0&&i<floors.size()){
+            bookmark();
+            int level=floors.get(i);
+            var last=readOnly()?null:client.bookmarks.view(s,level);
+            if(last==null)cave.fitSurvey(s,level);else last.apply(cave);
+            follow=false;here=null;needsFit=false;
+        }
+    }
+    void focusFoot(boolean old){
+        if(!below||!isLive()||plan()==null)return;
+        var trail=old?client.faded:client.steps;
+        if(trail.isEmpty())return;
+        var at=Survey.band(old?trail.getLast():trail.getFirst());
+        if(!plan().cells.containsKey(at)){tell("На этом ярусе нет замера пола",true);return;}
+        bookmark();follow=needsFit=false;here=null;
+        cave.level=at.getY();cave.center(at.getX()+.5,at.getZ()+.5);
+        cave.scale=Math.max(8,cave.scale);
     }
     void tell(String message,boolean bad){notice=message;noticeEnd=age+(bad?95:58);error=bad;}
     void request(String op,CompoundTag t){
@@ -196,7 +277,10 @@ final class FolioScreen extends Screen {
         if(op.equals("ready")||op.equals("summary")||op.equals("error"))preparing=reviewing=false;
         waiting=false;
         switch(op){
-            case "error" -> {burnHeld=burning=false;burnStart=-1;tell(t.getString("text"),true);}
+            case "error" -> {
+                if(localRequest!=0)mapTab();
+                burnHeld=burning=false;burnStart=-1;tell(t.getString("text"),true);
+            }
             case "ok" -> tell(t.getString("text"),false);
             case "pinned" -> {notes.pin(id(t,"id"),false);tell("Метка сохранена",false);}
             case "routed" -> {notes.route(id(t,"id"));tell("Путь записан",false);}
@@ -222,7 +306,8 @@ final class FolioScreen extends Screen {
     @Override public void tick(){
         if(!client.valid()){minecraft.setScreen(null);return;}
         age++;tickBurn();
-        if(tool==Tool.TRACE&&(!below||!isLive()||client.steps.size()<2&&client.faded.isEmpty()||!manual&&!client.automatic)){
+        if(localRequest!=0&&age>localRequest){mapTab();tell("Нет ответа на запрос плана. Попробуй ещё раз",true);}
+        if(tool==Tool.TRACE&&(!below||!isLive()||client.steps.size()<2&&client.faded.size()<2||!manual&&!client.automatic)){
             trace.reset();tool=Tool.READ;layout();needsFit=below;
         }
         if(waiting&&age>timeout){if(preparing||reviewing){preparing=reviewing=false;client.send("cancel");client.proof=null;client.preview=0;}waiting=false;tell("Нет ответа. Открой книгу ещё раз",true);}
@@ -230,11 +315,11 @@ final class FolioScreen extends Screen {
             below=client.automatic;planId=NONE;needsFit=below;follow=true;self();
         }
         if(needsFit&&below&&plan()!=null&&!plan().cells.isEmpty()){
-            var floors=plan().floors();int current=readerBand().getY();
+            var floors=floors();int current=readerBand().getY();
             cave.fitSurvey(plan(),floors.contains(current)?current:floors.getFirst());
             needsFit=false;
         }
-        if(below&&isLive()&&follow&&pane==Pane.MAP&&plan()!=null&&!needsFit&&dragged<0){
+        if(below&&isLive()&&recording()&&follow&&pane==Pane.MAP&&plan()!=null&&!needsFit&&dragged<0){
             var p=minecraft.player;
             int level=readerBand().getY();
             if(cave.level!=level&&plan().cells.containsKey(readerBand()))cave.level=level;
@@ -242,8 +327,13 @@ final class FolioScreen extends Screen {
             int rim=Math.clamp(cave.h/6,20,36);
             if(u<cave.x+19||u>cave.x+cave.w-19||v<cave.y+rim||v>cave.y+cave.h-rim)cave.center(p.getX(),p.getZ());
         }
+        bookmark();
     }
-    @Override public void removed(){land.terrain.close();releaseFire();client.close();}
+    @Override public void removed(){
+        bookmark();
+        if(below&&isLive()&&minecraft.player!=null)client.lastReadAt=minecraft.player.blockPosition();
+        land.terrain.close();releaseFire();client.close();
+    }
     @Override public void onClose(){
         if(notes.choosing()){notes.closeChoice();return;}
         if(tool!=Tool.READ){
@@ -269,7 +359,7 @@ final class FolioScreen extends Screen {
             case WRITE -> {if(notes.forging)desk.returnDraft();else map();}
             case OBSERVATIONS -> pane(Pane.CUT);
             case CUT -> pane(Pane.COPIES);
-            case PLAN -> {below=false;planId=NONE;map();}
+            case PLAN -> {bookmark();below=false;planId=NONE;map();}
             default -> map();
         }
     }
@@ -494,7 +584,7 @@ final class FolioScreen extends Screen {
             String name=TABS[i];int size=simple?Math.min(57,(w-60)/5):widths[i];
             boolean active=switch(i){
                 case 0 -> !below&&pane==Pane.MAP;
-                case 1 -> below&&(pane==Pane.MAP||pane==Pane.PLAN||pane==Pane.PLANS||pane==Pane.NOTE||pane==Pane.PROOF);
+                case 1 -> pane==Pane.PLANS||below&&(pane==Pane.MAP||pane==Pane.PLAN||pane==Pane.NOTE||pane==Pane.PROOF);
                 case 2 -> pane==Pane.JOURNAL||pane==Pane.GROUP||pane==Pane.PIN||pane==Pane.WRITE;
                 case 3 -> pane==Pane.ROUTES||pane==Pane.PATH||pane==Pane.ROUTE;
                 default -> pane==Pane.COPIES||pane==Pane.CUT||pane==Pane.OBSERVATIONS||pane==Pane.DEST||pane==Pane.REVIEW;
@@ -511,7 +601,7 @@ final class FolioScreen extends Screen {
                 case 3 -> ()->pane(Pane.ROUTES);
                 default -> desk::open;
             };
-            hit("tab"+idx,a,b,size,21,idx==1?"Шахта и планы · J":idx==2?"Метки и заметки · I":idx==3?"Маршруты · K":idx==4?"Лист или архив · L":"Поверхность",action);
+            hit("tab"+idx,a,b,size,21,idx==1?"Планы местности и подземелий · J":idx==2?"Метки и заметки · I":idx==3?"Маршруты · K":idx==4?"Лист или архив · L":"Поверхность",action);
             a+=size+2;
         }
         int end=x+w-3;
@@ -666,6 +756,30 @@ final class FolioScreen extends Screen {
         int n=font.width(t)+12;
         BookArt.plate(g,mid-n/2,ty,n,15,col);center(g,font,t,mid,ty+4,WHITE);
     }
+    private void planRibbons(int left,int y){
+        int x=left;
+        if(!client.archive){
+            int width=font.width("План здесь")+34;
+            button("manualCave","План здесь",8,x,y,width,17,1,LOCAL_HINT,this::localPlan);
+            x+=width+5;
+        }
+        var recent=client.bookmarks.recent(client.live,page().plans);
+        if(recent!=null){
+            boolean live=recent==client.live;
+            String label=live?(recording()?"К вылазке":savedDraft()?"К следу":"К черновику"):"К плану";
+            String hint=live?(recording()?"Вернуться к текущей вылазке":"Открыть последний след без новых замеров"):
+                "Открыть сохранённый план «"+recent.title+"»";
+            int width=font.width(label)+28;
+            button("recentPlan",label,22,x,y,width,17,0,hint,live?this::openDraft:()->notes.plan(recent.id));
+            x+=width+7;
+            String caption=live?(recording()?"Идёт разведка":savedDraft()?"План в журнале":"Сохрани до выхода из игры"):recent.title;
+            int room=land.x+land.w-x-10;
+            if(room>0&&font.width(caption)<=room)text(g,font,caption,x,y+5,live?TEAL:MUTED);
+        }else if(!client.archive){
+            String caption="Видимые стены и проходы рядом с тобой";
+            if(x+font.width(caption)<land.x+land.w-10)text(g,font,caption,x+3,y+5,TEAL);
+        }else button("archiveBook","Разведка на паузе",6,x,y,138,17,0,"Открыть настройки книги",()->pane(Pane.BOOK));
+    }
     void tools(){
         var c=chart();int a=c.x+7,b=c.y+7;
         int right=c.x+c.w-23;
@@ -677,6 +791,7 @@ final class FolioScreen extends Screen {
         button("minus","",14,right,b+19,17,17,0,"Отдалить",()->c.zoom(-1,c.x+c.w/2,c.y+c.h/2));
         button("home","",12,right,b+39,17,17,1,readOnly()?"Весь лист":"К себе",this::self);
         if(!below&&!readOnly()&&pane==Pane.MAP&&(tool==Tool.READ||tool==Tool.PROFILE)){
+            if(tool==Tool.READ)planRibbons(a,c.y+body-23);
             button("mark","",18,right,b+61,17,17,0,"Поставить метку здесь или ПКМ на карте",
                 ()->notes.newPin(minecraft.player.getBlockX(),minecraft.player.getBlockZ()));
             boolean on=tool==Tool.PROFILE;
@@ -687,9 +802,9 @@ final class FolioScreen extends Screen {
         if(below){
             var s=plan();int current=readerBand().getY();
             if(s==null||s.cells.isEmpty()){
-                chip(client.archive?"Включи разведку в книге":"Пройди под землю или открой планы",c.x+c.w/2,c.y+c.h/2-9,BLUE);
+                chip(localRequest!=0?"Осматриваюсь…":client.archive?"Включи разведку в книге":"Встань на твёрдый пол",c.x+c.w/2,c.y+c.h/2-9,BLUE);
             }else{
-                var fs=s.floors();int i=fs.indexOf(c.level);
+                var fs=floors();int i=fs.indexOf(c.level);
                 if(c.w>=140){
                     int fx=c.x+c.w/2-53-(c.w<165?10:0);
                     button("floorDown","",17,fx,b,16,16,0,"Ниже",i>0?()->level(-1):null);
@@ -704,37 +819,54 @@ final class FolioScreen extends Screen {
                     button("floorUp","",16,a+span-16,b,16,16,0,"Выше",i+1<fs.size()?()->level(1):null);
                 }
                 String status="";
-                if(!proof){
+                if(!proof&&!client.away){
                     if(c.level!=current){
                         int actual=fs.indexOf(current);
                         status=actual<0?(c.level>current?"Ты ниже":"Ты выше"):"Ты на "+(actual+1)+"-м";
-                    }else if(!readOnly()&&!s.cells.containsKey(readerBand())&&!isLive())
+                    }else if(!client.sheet&&!s.cells.containsKey(readerBand())&&(!isLive()||!recording()))
                         status="Ты вне плана";
                 }
                 if(!status.isEmpty()){
                     int mid=c.x+c.w/2-(c.w<170?10:0),side=mid+60+(font.width(status)+12)/2;
-                    if(c.w>=230&&side+(font.width(status)+12)/2<right-3)chip(status,side,b,RED);
-                    else chip(status,mid,b+21,RED);
+                    boolean beside=c.w>=230&&side+(font.width(status)+12)/2<right-3;
+                    int cx=beside?side:mid,cy=beside?b:b+21;
+                    chip(status,cx,cy,RED);
+                    if(!readOnly()&&c.level!=current&&s.cells.containsKey(readerBand())){
+                        int w=font.width(status)+12;
+                        hit("myFloor",cx-w/2,cy,w,15,"Показать мой ярус",this::self);
+                    }
                 }
             }
             if(pane==Pane.MAP&&isLive()){
                 int v=c.y+body-23;
-                if((client.steps.size()>=2||!client.faded.isEmpty())&&s!=null){
+                if((client.steps.size()>=2||client.faded.size()>=2)&&s!=null){
                     boolean on=tool==Tool.TRACE;
                     button("traceProfile","",24,right,b+61,17,17,on?1:0,on?"Закрыть профиль следа":"Высота вдоль следа · выбери шаг и открой его ярус",()->{
                         trace.reset();tool=on?Tool.READ:Tool.TRACE;noticeEnd=0;layout();
                         if(!on)cave.fitSurvey(s,cave.level);
                     });
                 }
-                boolean ok=s!=null&&!s.cells.isEmpty();
+                if(s!=null&&client.steps.size()>=2&&c.h>=111)
+                    button("origin","",FLAG,right,b+80,17,17,0,"Показать начало золотого следа",()->focusFoot(false));
+                boolean ok=s!=null&&!s.cells.isEmpty()&&localRequest==0;
                 button("savePlan","Сохранить",9,a,v,83,17,1,ok?"Записать или дополнить план":"Нужен видимый пол",ok?()->request("savePlan"):null);
-                boolean active=client.automatic||client.manual;
-                boolean back=active&&client.steps.size()>=2;
-                button("trail",client.back?"Стоп":"По следу",10,a+87,v,75,17,client.back?2:0,back?(client.back?"Остановить возврат по следу":"К началу следа"):active?"Пройди несколько блоков":"Доступно во время вылазки",back?()->client.send("back"):null);
-                button("plans","Планы",6,a+166,v,62,17,0,"Сохранённые планы",()->pane(Pane.PLANS));
-                if(c.w>442){
-                    Blueprint.legend(g,a+234,v);
-                    if(over(a+234,v,193,17))
+                int span=Math.min(font.width("Назад по следу")+26,c.w-168);
+                if(!recording()&&!client.archive&&localRequest==0){
+                    button("manualCave","План здесь",8,a+87,v,span,17,0,LOCAL_HINT,this::localPlan);
+                }else{
+                    boolean back=ok&&recording()&&client.steps.size()>=2;
+                    String help=client.archive?"Включи разведку в книге":client.back?"Остановить возврат":!back?"Пройди несколько шагов по твёрдой земле":
+                        "Идти назад до флажка. Атлас проверяет только ближайший шаг.";
+                    button("trail",client.back?"Стоп":"Назад по следу",10,a+87,v,span,17,client.back?2:0,help,back?()->{
+                        if(!client.back)self();
+                        client.send("back");
+                    }:null);
+                }
+                int list=a+91+span;
+                button("plans","Планы",6,list,v,62,17,0,"Черновики и сохранённые планы",()->pane(Pane.PLANS));
+                if(list+337<c.x+c.w){
+                    Blueprint.legend(g,list+67,v);
+                    if(over(list+67,v,263,17))
                         tip="Сплошная линия · стена. Штрихи · край обзора. Бледные точки · соседний ярус. Серые следы · до разрыва.";
                 }
             }
@@ -746,12 +878,33 @@ final class FolioScreen extends Screen {
     void chipInner(String s,int a,int b,int w,int bg){
         BookArt.plate(g,a-w/2,b,w,16,bg);center(g,font,fit(font,s,w-6),a,b+4,WHITE);
     }
+    private String trailHint(){
+        if(localRequest!=0)return "Осматриваюсь…";
+        if(!recording())return savedDraft()?"План в журнале · след временный":"Черновик · сохрани до выхода из игры";
+        if(client.back){
+            if(!client.clear)return "Проверь проход · путь мог измениться";
+            return client.cut?"Возврат до флажка · дальше разрыв":"Назад по следу · ближайший шаг открыт";
+        }
+        if(!client.caution.isBlank())return client.caution;
+        if(client.steps.isEmpty())return "Встань на твёрдую опору, чтобы оставить след";
+        if(client.cut){
+            if(client.steps.size()==1)return "Ты у флажка · дальше разрыв";
+            return narrow()?"Возврат до флажка":"Назад только до флажка · серые точки показывают путь до разрыва";
+        }
+        if(client.origin==Expedition.Origin.LIMIT)return "Флажок · начало последнего отрезка";
+        if(client.steps.size()==1)return "Иди вперёд · за тобой останется золотой след";
+        if(floors().size()>1){
+            int floor=floors().indexOf(Survey.floor(client.steps.getFirst().getY()))+1;
+            if(floor>0)return "Начало на ярусе "+floor+(narrow()?"":" · нажми стрелку, чтобы сменить ярус");
+        }
+        return "Золотая линия · твой путь от флажка";
+    }
     private void footer(){
         int v=y+h-19;
         g.fill(x+5,v,x+w-5,v+1,RULE);
         int start=x+9,end=x+w-8;
         if(!readOnly()){
-            String msg=manual?"Автовыбор":below?"Авто · шахта":"По месту";
+            String msg=manual?"Автовыбор":below?"Авто · план":"По месту";
             int size=font.width(msg)+17;
             button("auto",msg,-1,end-size,v+2,size,15,manual?1:0,manual?"Снова выбирать страницу по месту":"Вернуться к себе. Под землёй атлас сам откроет план",this::auto);end-=size+5;
         }
@@ -783,8 +936,7 @@ final class FolioScreen extends Screen {
         else if(proof)s="Получатель увидит только это";
         else if(client.sheet&&target!=null)s=notes.range(target.x(),target.z())+" · "+target.title();
         else if(client.sheet)s=client.away?"Открой в исходном измерении":"Картографический лист";
-        else if(below&&isLive()&&client.back)s=client.clear?"Назад по следу · ближайший шаг открыт":"Проверь проход · путь мог измениться";
-        else if(below&&isLive())s=!client.manual&&!client.automatic?"Черновик · сохрани до выхода из игры":!client.caution.isBlank()?client.caution:"Временный план · пунктиром отмечен край обзора";
+        else if(below&&isLive()&&pane==Pane.MAP)s=trailHint();
         else if(pane==Pane.NOTE)s="Enter · записать    Esc · отменить";
         else if(below)s="Нажми на участок для заметки";
         else if(pane==Pane.ROUTE&&page().routes.containsKey(routeId)){
@@ -821,8 +973,8 @@ final class FolioScreen extends Screen {
                 g.enableScissor(c.x,c.y,c.x+c.w,c.y+c.h);
             }
             Blueprint.draw(g,c,plan(),client,isLive(),here);
-            crossings.layout(c,plan());
-            var next=crossings.hit(mx,my);
+            crossings.layout(c,plan(),floors(),isLive()?client:null);
+            var next=crossings.hit(mx,my,isLive());
             crossings.draw(g,next);
             if(plan()!=null&&c.contains(mx,my)&&(tool==Tool.READ||tool==Tool.TRACE)){
                 if(next!=null)tip=next.hint();
@@ -837,6 +989,7 @@ final class FolioScreen extends Screen {
                     else if((bits&Survey.STEP)!=0)tip="Уступ · неровный пол";
                 }
             }
+            if(isLive())crossings.endpoints(this);
             if(!proof&&!client.away&&readerBand().getY()==c.level){
                 if(isLive()&&client.next()!=null)Blueprint.bearing(g,c,client);
                 if(!client.sheet&&plan()!=null&&plan().cells.containsKey(readerBand()))
@@ -867,7 +1020,7 @@ final class FolioScreen extends Screen {
             int ht=rows.size()*11+6;
             // Keep the footer and live survey actions readable while the cursor rests on a ribbon.
             int limit=Math.min(top+body,y+h-19)-3;
-            if(below&&pane==Pane.MAP&&isLive())limit-=23;
+            if(pane==Pane.MAP&&!readOnly()&&(below&&isLive()||!below&&tool==Tool.READ))limit-=26;
             int ty=my+15;
             if(ty+ht>limit)ty=Math.max(3,Math.min(my-ht-11,limit-ht));
             cut(g,left+1,ty+1,len+10,ht,0x81321f12);

@@ -109,17 +109,17 @@ final class Blueprint {
             for(int i=0;i<client.faded.size();i++){
                 var p=client.faded.get(i);if(floor(p.getY())!=c.level)continue;
                 int u=c.sx(p.getX()+.5),v=c.sy(p.getZ()+.5);if(!c.contains(u,v))continue;
-                if(i==client.faded.size()-1){circle(g,u,v,5,DARK);icon(g,15,u-4,v-4,0xffd0bbb2);}
-                else if(n>=4||i%2==0){
-                    g.fill(u-1,v-1,u+2,v+2,0xbe293f49);
-                    g.fill(u-1,v-1,u+1,v+1,0xffb6beb7);
+                if(n>=4||i%2==0){
+                    int radius=n>=8?2:1;
+                    circle(g,u,v,radius,0xce233d44);
+                    g.fill(u-1,v-1,u+1,v+1,0xffc7ccc7);
                 }
             }
             BlockPos old=null;
             for(var pt:client.steps){
                 if(floor(pt.getY())!=c.level){old=null;continue;}
                 int px=c.sx(pt.getX()+.5),py=c.sy(pt.getZ()+.5);
-                if(c.contains(px,py)){
+                if(px>=c.x-n&&px<c.x+c.w+n&&py>=c.y-n&&py<c.y+c.h+n){
                     if(old!=null){
                         int ax=c.sx(old.getX()+.5),ay=c.sy(old.getZ()+.5);
                         if(px!=ax||py!=ay){
@@ -127,8 +127,7 @@ final class Blueprint {
                             line(g,ax,ay,px,py,n<5?1.27f:2,PATH);
                         }
                     }
-                    if(old==null){circle(g,px,py,4,DARK);circle(g,px,py,3,PATH);circle(g,px,py,1,DARK);}
-                    else if(n>=5)circle(g,px,py,1,PATH);
+                    if(n>=5)circle(g,px,py,1,PATH);
                 }
                 old=pt;
             }
@@ -170,7 +169,7 @@ final class Blueprint {
     }
     static void legend(GuiGraphics g,int x,int y){
         var font=net.minecraft.client.Minecraft.getInstance().font;
-        BookArt.plate(g,x,y,193,17,0xf21e3944);
+        BookArt.plate(g,x,y,263,17,0xf21e3944);
         for(int i=0;i<2;i++){
             int u=x+6,v=y+6+i*4;
             g.fill(u,v,u+5,v+1,0xff85deeb);g.fill(u+5,v-1,u+10,v,0xff85deeb);
@@ -178,7 +177,8 @@ final class Blueprint {
         text(g,font,"Вода",x+19,y+5,WHITE);
         icon(g,15,x+50,y+4,0xffff996f);text(g,font,"Обрыв",x+62,y+5,WHITE);
         icon(g,16,x+99,y+4,0xff95dfaf);text(g,font,"Ярус",x+111,y+5,WHITE);
-        g.fill(x+143,y+8,x+154,y+10,PATH);text(g,font,"След",x+158,y+5,WHITE);
+        icon(g,FLAG,x+144,y+4,PATH);text(g,font,"Начало",x+156,y+5,WHITE);
+        icon(g,BREAK,x+202,y+4,0xffff996f);text(g,font,"Разрыв",x+215,y+5,WHITE);
     }
     static void bearing(GuiGraphics g,Chart c,FolioClient client){
         var p=net.minecraft.client.Minecraft.getInstance().player;

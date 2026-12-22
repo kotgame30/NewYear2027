@@ -67,6 +67,7 @@ final class BookNotes {
     void plan(UUID key){
         var s=ui.page().plans.get(key);if(s==null)return;
         ui.planId=key;ui.below=ui.manual=ui.needsFit=true;ui.here=null;ui.pane(Pane.PLAN);
+        ui.restorePlan();
     }
     void cell(BlockPos at){
         ui.here=at;var note=ui.plan().notes.getOrDefault(at,Ink.EMPTY);ink(note);
@@ -309,6 +310,8 @@ final class BookNotes {
         refresh();var found=results;
         ui.option("important","Только важные",onlyStars,"Показывать только важные",()->{onlyStars=!onlyStars;ui.scroll=0;});
         ui.beginList();
+        if(!ui.readOnly()&&ui.hasDraft()&&search.isBlank())
+            ui.row("resume",ui.draftTitle(),8,0,"Вернуться на последний ярус",ui::openDraft);
         if(!ui.page().plans.isEmpty()){
             ui.row("plans","Планы · "+ui.page().plans.size(),8,0,"",()->ui.pane(Pane.PLANS));
             for(var s:planResults)
@@ -346,10 +349,11 @@ final class BookNotes {
     }
     void plans(){
         ui.panel("Планы",8);
-        if(!ui.readOnly()&&client.live!=null){
-            ui.row("resume",client.automatic||client.manual?"Живой обзор":"Открыть черновик",12,1,"",()->{
-                ui.below=ui.manual=ui.needsFit=true;ui.planId=NONE;ui.map();
-            });
+        if(!ui.readOnly()&&!ui.recording()&&!client.archive)
+            ui.row("manualCave","План здесь",8,1,FolioScreen.LOCAL_HINT,ui::localPlan);
+        if(!ui.readOnly()&&ui.hasDraft()){
+            ui.row("resume",ui.draftTitle(),12,ui.recording()?1:0,
+                ui.recording()?"Вернуться к следу":"Посмотреть без новых замеров",ui::openDraft);
             ui.row("finishTrip","Сохранить и завершить",9,0,"Сохранить план и начать новый след",()->{
                 var t=new CompoundTag();t.putBoolean("finish",true);ui.request("savePlan",t);
             });
@@ -364,14 +368,9 @@ final class BookNotes {
                 var t=new CompoundTag();t.putBoolean("prior",true);ui.request("savePlan",t);
             });
         }
-        if(!ui.readOnly()&&(client.prior||client.live!=null)){
+        if(!ui.readOnly()&&(client.prior||ui.hasDraft()&&!ui.savedDraft())){
             if(client.drafts>=Expedition.DRAFTS)ui.paragraph("Ещё одна новая пещера вытеснит первый черновик.",RED);
             ui.paragraph("Сохрани черновики до выхода из игры, смены мира или передачи книги.",MUTED);
-        }
-        if(!ui.readOnly()&&!client.automatic&&!client.manual&&!client.archive){
-            ui.row("manualCave","Осмотреть здесь",8,0,"Показать видимый пол",()->{
-                ui.below=ui.manual=ui.needsFit=true;ui.planId=NONE;ui.map();ui.manual(true);
-            });
         }
         if(ui.page().plans.isEmpty())ui.paragraph("Сохранённые планы появятся здесь.",MUTED);
         int i=0;

@@ -3,7 +3,7 @@ loaderVersion="[4,5)"
 license="GPL-3.0-or-later"
 [[mods]]
 modId="frost_private_atlas"
-version="0.8.0"
+version="0.8.1"
 displayName="Frost Private Antique Atlas"
 description="Physical expedition journals, surveyed maps and transferable sheets for Antique Atlas 8.0.1."
 [[mixins]]

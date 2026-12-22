@@ -27,12 +27,15 @@ public final class FolioClient {
     final boolean sheet,away;
     final long session;
     final Layer page=new Layer();
+    final PlanBookmarks bookmarks=new PlanBookmarks();
+    BlockPos lastReadAt;
     final List<BlockPos> steps=new ArrayList<>(),faded=new ArrayList<>();
     String name,caution="";
+    Expedition.Origin origin=Expedition.Origin.START;
     boolean archive,automatic,manual,back,clear,cut,prior;
     long seq,view,preview;
     int slot=-1,missing,step,direction,remaining,version,drafts,oldCells;
-    UUID guide=NONE;
+    UUID guide=NONE,savedPlan=NONE;
     Survey live;
     Layer proof;
     String proofTitle="";
@@ -201,7 +204,7 @@ public final class FolioClient {
                     case "pin" -> page.pins.remove(key);
                     case "route" -> page.routes.remove(key);
                     case "plan" -> {
-                        page.plans.remove(key);
+                        page.plans.remove(key);v.bookmarks.forget(key);
                         page.pins.replaceAll((k,pin)->pin.plan().equals(key)?pin.identity(k,NONE):pin);
                     }
                 }
@@ -210,9 +213,12 @@ public final class FolioClient {
             case "land" -> {v.page.apply(t);v.remaining=t.getInt("left");return;}
             case "focus" -> {v.guide=id(t,"id");v.step=t.getInt("step");v.direction=t.getInt("dir");}
             case "live" -> {
+                var previous=v.live;
                 v.drafts=t.getInt("drafts");v.prior=v.drafts>0;v.oldCells=t.getInt("oldCells");
                 v.automatic=t.getBoolean("auto");v.manual=t.getBoolean("manual");v.back=t.getBoolean("back");
                 v.clear=t.getBoolean("clear");v.cut=t.getBoolean("cut");v.caution=t.getString("warn");
+                v.origin=Expedition.Origin.read(t.getString("origin"),v.cut);
+                v.savedPlan=id(t,"saved");
                 if(t.getBoolean("reset")){v.live=null;v.faded.clear();}
                 if(t.contains("faded")){
                     var faded=t.getLongArray("faded");
@@ -233,6 +239,9 @@ public final class FolioClient {
                     v.steps.subList(keep,v.steps.size()).clear();
                     for(long pos:tail)v.steps.add(BlockPos.of(pos));
                 }
+                boolean replaced=previous!=null&&(v.live==null||!previous.id.equals(v.live.id));
+                if(replaced)v.bookmarks.forget(previous.id);
+                if(m.screen instanceof FolioScreen ui&&ui.client==v&&v.valid())ui.surveyUpdated(replaced);
                 v.version++;return;
             }
             case "proof" -> {

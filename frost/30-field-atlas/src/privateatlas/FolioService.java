@@ -504,7 +504,7 @@ public final class FolioService {
             }
             check(prior==null||prior.overlap(map)>0,"Нет общих участков с этим планом");
             check(prior!=null||page.plans.size()<PLANS,"В книге уже "+PLANS+" планов");
-            var plan=prior==null?new Survey(UUID.randomUUID(),"Подземелье "+(page.plans.size()+1)):prior.copy(prior.id);
+            var plan=prior==null?new Survey(UUID.randomUUID(),"План "+(page.plans.size()+1)):prior.copy(prior.id);
             if(!requested.isEmpty()){require(name(requested));plan.title=requested;}
             plan.cells.putAll(map.cells);plan.links.addAll(map.links);
             // Older drafts have a single save action. If they would overflow an
@@ -512,7 +512,7 @@ public final class FolioService {
             if(old&&!plan.fits()&&prior!=null&&!t.contains("id")){
                 check(page.plans.size()<PLANS,"Сначала освободи место для нового плана");
                 prior=null;plan=map.copy(UUID.randomUUID());
-                plan.title=requested.isEmpty()?"Подземелье "+(page.plans.size()+1):requested;
+                plan.title=requested.isEmpty()?"План "+(page.plans.size()+1):requested;
             }
             check(plan.fits(),"Слишком большой план. Сохрани отдельно");
             page.plans.put(plan.id,plan);trip.saved(old,plan.id);touch();send("plan",plan.tag());

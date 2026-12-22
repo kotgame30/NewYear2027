@@ -51,7 +51,8 @@ final class TrailProfile {
         int min=Integer.MAX_VALUE,max=Integer.MIN_VALUE;
         if(old)for(var p:past){min=Math.min(min,p.getY());max=Math.max(max,p.getY());}
         if(fresh)for(var p:trail){min=Math.min(min,p.getY());max=Math.max(max,p.getY());}
-        String caption=old?"До разрыва · "+steps(past.size()-1):ui.client.cut?"После разрыва":"Начало следа";
+        String caption=old?"До разрыва · "+steps(past.size()-1):ui.client.cut?"После разрыва":
+            ui.client.origin==Expedition.Origin.LIMIT?"Последний отрезок":"Начало следа";
         String key=old?(fresh?"Сейчас · "+steps(trail.size()-1):"Путь не проверен"):steps(trail.size()-1)+"  ·  перепад "+(max-min);
         if(here!=null){
             caption=active.prior?"До разрыва · шаг "+(pick+1):pick==active.last()?"Конец следа":steps(active.last()-pick)+" назад";
@@ -67,10 +68,7 @@ final class TrailProfile {
         if(fresh)draw(ui,right,min,span,active==right?pick:-1);
         if(old&&fresh){
             int a=x+split,b=y+(h+12)/2;
-            for(int i=-3;i<=3;i++){
-                g.fill(a+i,b+i,a+i+1,b+i+1,0xfffa926f);
-                g.fill(a+i,b-i,a+i+1,b-i+1,0xfffa926f);
-            }
+            icon(g,BREAK,a-4,b-4,0xfffa926f);
         }
     }
     private void draw(FolioScreen ui,Track t,int min,int span,int pick){
