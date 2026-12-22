@@ -34,11 +34,11 @@ manifest={}
 for kind,pin in [('Guest.mrpack','507683A900075ABEFF50D180F04F2A6A3BBB09E3FE0EDB813BB398FD172E43AB'),('Server-Setup.zip','8687C7C5014E940CF980EDF075123054867E4B763C00065093077AFC91E86B80')]:
     source=src/('FrostWar-0.9.10-Magpie-'+kind)
     assert sha(source)==pin
-    target=dest/('FrostWar-0.9.11-rc1-Fjord-'+kind)
+    target=dest/('FrostWar-0.9.11-Fjord-'+kind)
     with zipfile.ZipFile(source) as a,zipfile.ZipFile(target,'w',8) as b:
         if kind.startswith('Guest'):
             idx=json.loads(a.read('modrinth.index.json'))
-            idx.update(versionId='0.9.11-rc1',name='FROST WAR - Fjord + Theatre')
+            idx.update(versionId='0.9.11',name='FROST WAR - Fjord + Theatre')
             edits={'modrinth.index.json':json.dumps(idx,indent=2).encode(),'overrides/north.csv':data['north.csv']}
             edits.update({'overrides/mods/'+k:v for k,v in jars.items()})
         else:
@@ -48,10 +48,31 @@ for kind,pin in [('Guest.mrpack','507683A900075ABEFF50D180F04F2A6A3BBB09E3FE0EDB
             edits['Start-DeepWinter.cmd']=a.read('Start-DeepWinter.cmd').replace(b'ps1" %*',b'ps1" -Magpie %*')
             keys=[line.split()[1] for line in a.read('SHA256SUMS.txt').decode().splitlines()]
             edits['SHA256SUMS.txt']=''.join(digest(jars[k] if k in jars else a.read(k))+'  '+k+'\n' for k in dict.fromkeys(keys+list(jars))).encode()
-            edits['README.md']=b'Fjord + Snow Theatre local preview. New folder only. Java 21. Start-DeepWinter.cmd -Port 59330. Use matching Guest. Wait for BLUE TRACE route ready.\n'
+            edits['README.md']=b'Frost War 0.9.11 - Fjord + Snow Theatre. New folder only. Java 21. Start-DeepWinter.cmd -Port 59330. Use matching Guest. Wait for BLUE TRACE route ready.\n'
         for k in a.namelist():
             if k not in edits:b.writestr(k,a.read(k),compress_type=0 if k.endswith('.zip') else 8)
         for k,v in edits.items():b.writestr(k,v)
     with zipfile.ZipFile(target) as check:assert not check.testzip()
     manifest[target.name]=sha(target)
-(dest/'manifest.json').write_text(json.dumps(manifest,indent=2))
+base=src/'FrostWar-0.9.10-manifest.json'
+if sha(base)!='460CD20E4948050CB402BD2A953952ED57DA5A665580DBDD3B83653B179ABBBF':
+    raise ValueError('Unexpected base manifest')
+release=json.loads(base.read_bytes())
+release.update(version='0.9.11',base='v0.9.10',artifacts=[
+    dict(file=k,bytes=(dest/k).stat().st_size,sha256=v) for k,v in manifest.items()])
+guest,server=manifest
+with zipfile.ZipFile(dest/guest) as g,zipfile.ZipFile(dest/server) as s:
+    if digest(s.read('Frost1211.zip'))!=release['world']['archiveSha256']:
+        raise ValueError('Original world has changed')
+    if g.read('overrides/north.csv')!=s.read('north.csv'):
+        raise ValueError('Decor placement mismatch')
+    release['firstPartyMods']=[]
+    for line in s.read('SHA256SUMS.txt').decode().splitlines():
+        expected,name=line.split()
+        if digest(g.read('overrides/mods/'+name))!=expected or digest(s.read(name))!=expected:
+            raise ValueError('Mod mismatch: '+name)
+        release['firstPartyMods'].append(dict(file=name,sha256=expected))
+path=dest/'FrostWar-0.9.11-manifest.json'
+path.write_text(json.dumps(release,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
+manifest[path.name]=sha(path)
+(dest/'SHA256SUMS.txt').write_text(''.join(f'{v}  {k}\n' for k,v in manifest.items()),encoding='ascii',newline='\n')
