@@ -102,16 +102,16 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Высокое ядро, размер и офлайн-защита. Один владелец · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B02](specs/bases.md#b02) | Укреплённые материалы | P1 | P01 | BLOCKED | — |
 | [B03](specs/bases.md#b03) | Инструменты и пути проникновения | P1 | B02, P08 | BLOCKED | — |
-| [B04](specs/bases.md#b04) | Сейф и условия вскрытия | P1 | B01, D01, D03 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B04](specs/bases.md#b04) | Сейф и условия вскрытия | P1 | B01, D01, D03 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Сейф 2×2, створки и отдельный выбор добычи · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Временные пропуска по прибору. Электронные устройства впереди · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B06](specs/bases.md#b06) | Датчики, тревога и ложные срабатывания | P1 | B05 | BLOCKED | — |
 | [B07](specs/bases.md#b07) | Защитные устройства и турели | P2 | B06, P01 | DESIGN | — |
 | [B08](specs/bases.md#b08) | Специализированный обход защиты | P1 | B03, B06, P05 | BLOCKED | — |
-| [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | IN PROGRESS | Олег · 23.12.26 · только добровольный демонтаж и переезд · frost/32-bases, STATUS, CHANGELOG · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Предел потерь при рейде. Контрабанда и трофеи открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · добровольный переезд. Захват и переселение открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
 
 ## Мир и подземелья
