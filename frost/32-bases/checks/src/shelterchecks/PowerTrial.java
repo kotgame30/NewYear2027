@@ -1,0 +1,526 @@
+package shelterchecks;
+
+import frostbases.*;
+import java.util.*;
+import java.util.function.Consumer;
+import java.nio.file.*;
+import net.minecraft.core.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import static frostbases.PowerMenu.Reading.*;
+
+/** Runs only under Scenario's unpublished integrated-server and disposable-save guards.
+ * Coordinates refer solely to the synthetic power shop fixture. Not included in FrostBases.jar. */
+final class PowerTrial {
+    static volatile String shot;
+    static volatile boolean press;
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah").contains(mode); }
+    private final ServerLevel w;
+    private final ServerPlayer p;
+    private final Path save;
+    private final Consumer<Boolean> pause;
+    private final Deque<Runnable> steps = new ArrayDeque<>();
+    private int delay, phase;
+    private static final String[] SERIES = {"standard","despicable","phineas"};
+    private static final String[] DEVICES = {"generator","battery","cable","distributor","meter","lamp"};
+    private static final BlockPos ENGINE = new BlockPos(67,61,69), STORE = new BlockPos(70,61,69),
+        CUT = new BlockPos(71,61,69), BOARD = new BlockPos(74,61,69), METER = new BlockPos(73,62,68),
+        LIGHT = new BlockPos(68,64,68), OTHER = new BlockPos(72,64,68), SIDE = new BlockPos(76,63,68);
+
+    PowerTrial(String mode, ServerPlayer player, Path save, Consumer<Boolean> pause) {
+        this.p=player;
+        this.w=player.serverLevel();
+        this.save=save;
+        this.pause=pause;
+        check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
+        check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
+        if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("powah")) external();
+        else photos(mode);
+    }
+    private static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
+    private static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
+    private void run(Runnable task) { steps.add(task); }
+    boolean tick() {
+        if (shot!=null || press || delay-- > 0) return false;
+        if (steps.isEmpty()) return true;
+        System.out.println("FROSTBASES TASK "+(++phase));
+        delay=4;
+        steps.remove().run();
+        return false;
+    }
+    private void hand(ItemStack item) {
+        p.getInventory().setItem(p.getInventory().selected,item);
+        p.inventoryMenu.broadcastChanges();
+    }
+    private ItemStack kit(String recipe) {
+        return w.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("frostbases",recipe)).orElseThrow()
+            .value().getResultItem(w.registryAccess()).copy();
+    }
+    private void view(double x,double y,double z,double tx,double ty,double tz) {
+        if (p.containerMenu!=p.inventoryMenu) p.closeContainer();
+        double dx=tx-x,dz=tz-z,dy=ty-y-p.getEyeHeight();
+        p.teleportTo(w,x,y,z,(float)Math.toDegrees(Math.atan2(-dx,dz)),
+            (float)-Math.toDegrees(Math.atan2(dy,Math.hypot(dx,dz))));
+    }
+    private void facing(BlockPos pos) {
+        view(pos.getX()+.5,61,pos.getZ()-2.35,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5);
+    }
+    private void use(BlockPos pos) {
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0,0,-.5),Direction.NORTH,pos,false);
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private PowerMenu open(BlockPos pos) {
+        facing(pos);
+        if (p.getInventory().getItem(7).is(Items.IRON_PICKAXE) && p.isCreative()) {
+            p.getInventory().selected=7;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(7));
+        } else hand(ItemStack.EMPTY);
+        use(pos);
+        check(p.containerMenu instanceof PowerMenu, "cannot access " + pos + " from " + p.position());
+        return (PowerMenu)p.containerMenu;
+    }
+    private PowerNode node(BlockPos pos) {
+        if (!(w.getBlockEntity(pos) instanceof PowerNode n)) throw new AssertionError("missing machine " + pos);
+        return n;
+    }
+    private boolean lit(BlockPos pos) { return w.getBlockState(pos).getValue(BlockStateProperties.LIT); }
+    private void flip(BlockPos pos,int button) {
+        var m=open(pos);
+        check(m.stillValid(p) && m.clickMenuButton(p,button),"switch "+button+" "+pos);
+        p.closeContainer();
+    }
+    private void photo(String name,double x,double y,double z,double tx,double ty,double tz) {
+        run(()->{view(x,y,z,tx,ty,tz); shot=name;});
+    }
+    private void faceplate(String name,BlockPos pos) {
+        run(()->{
+            var m=open(pos);
+            System.out.printf("FROSTBASES PANEL %s %s local=%d supply=%d load=%d reserve=%d%n",
+                name,m.state(),m.read(FLOW),m.read(MADE),m.read(USED),m.read(LEFT));
+            shot="ui-"+name;
+        });
+    }
+    private void photos(String mode) {
+        run(()->{
+            check(p.isCreative(),"workshop mode");
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            pass("primary "+node(ENGINE).status()+" "+node(ENGINE).localRate()+" FE/t | battery "+
+                node(STORE).charge()+" delta "+node(STORE).localRate()+" | lamps "+lit(LIGHT)+lit(OTHER)+lit(SIDE));
+        });
+        photo("room",72.95,61.51,61.23,71.82,62.41,69.4);
+        photo("bench",69.37,61,63.58,70.98,62.43,69.39);
+        if (!mode.equals("focus")) {
+            for (int j=0;j<3;j++) {
+                int x=82-j*12;
+                String name=SERIES[j];
+                photo(name,x+2.17,61.96,79.7,x+1.01,62.17,86.48);
+                photo(name+"-motor",x-.69,61,84.67,x-2,61.52,86.52);
+                photo(name+"-rear",x-3.33,61.21,88.65,x-1.88,61.57,86.53);
+                photo(name+"-cell",x+.98,61.24,84.03,x+.51,62,86.47);
+                photo(name+"-switches",x+4.04,61.32,83.37,x+3.26,62.21,86.26);
+                faceplate(name,new BlockPos(x-2,61,86));
+            }
+        }
+        faceplate("engine",ENGINE);
+        faceplate("battery",STORE);
+        faceplate("branches",BOARD);
+        faceplate("meter",METER);
+        faceplate("light",SIDE);
+        run(()->{p.closeContainer(); view(71,61,62,71,62,69); p.setGameMode(GameType.SURVIVAL);});
+        run(()->shot="inventory");
+        run(()->{
+            p.getInventory().selected=8;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8));
+            p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
+            shot="guide";
+        });
+        run(()->{
+            p.setGameMode(GameType.CREATIVE);
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            w.setDayTime(17200);
+            delay=28;
+        });
+        photo("night",72.95,61.51,61.23,71.82,62.41,69.4);
+        run(()->flip(ENGINE,0));
+        faceplate("reserve",METER);
+        run(()->flip(BOARD,2));
+        run(()->sleeve(true));
+        faceplate("bridge",BOARD);
+        run(()->sleeve(false));
+        run(()->flip(BOARD,2));
+        run(()->{p.closeContainer(); facing(CUT); check(p.gameMode.destroyBlock(CUT),"cut for photo");});
+        photo("cut",72.95,61.51,61.23,71.82,62.41,69.4);
+        faceplate("unpowered",METER);
+        run(()->p.closeContainer());
+    }
+    private void place(BlockPos at, String path) {
+        facing(at);
+        hand(kit(path));
+        var hit = new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
+        var r = p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(r.consumesAction() && w.getBlockEntity(at) instanceof PowerNode,"place "+path+" at "+at);
+    }
+
+    private void fitLight(BlockPos support, Direction side, String series) {
+        facing(support.relative(side));
+        hand(kit("lamp_"+series));
+        var hit=new BlockHitResult(Vec3.atCenterOf(support).add(Vec3.atLowerCornerOf(side.getNormal()).scale(.5)),side,support,false);
+        var r=p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(r.consumesAction() && node(support.relative(side)).front()==side,"lamp on "+side);
+    }
+    private int stored, fuel, amount;
+    private long clock;
+    private net.neoforged.neoforge.energy.IEnergyStorage retained;
+    private PowerMenu stale;
+    private void record() {
+        stored=node(STORE).charge();
+        fuel=node(ENGINE).charge();
+        clock=w.getGameTime();
+    }
+    private void sleeve(boolean restore) {
+        BlockPos collar=BOARD.west().above();
+        view(73.5,61,70.82,73.5,62.5,69.5);
+        hand(new ItemStack(Items.SHEARS));
+        var hit=new BlockHitResult(Vec3.atCenterOf(collar).add(restore?.162:.36,0,restore?.1875:.125),
+            Direction.SOUTH,collar,false);
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private void checkLight(boolean first,boolean second,boolean side) {
+        check(lit(LIGHT)==first && lit(OTHER)==second && lit(SIDE)==side,"real lamps "+
+            lit(LIGHT)+"/"+lit(OTHER)+"/"+lit(SIDE)+" vs "+first+"/"+second+"/"+side);
+    }
+    private void exercise(boolean restart) {
+        if (restart) { restored(); return; }
+        run(()->{
+            check(p.isCreative(),"creative workroom");
+            for (int i=0;i<3;i++) for (int j=0;j<6;j++) {
+                String recipe=DEVICES[j]+"_"+SERIES[i];
+                var expected=kit(recipe);
+                var actual=p.getInventory().getItem(9+i*9+j);
+                check(ItemStack.isSameItemSameComponents(expected,actual),"kit matches "+recipe);
+                check(expected.getCount()==(j==2?12:j==5?2:1),"craft yield "+recipe);
+            }
+            checkLight(true,true,true);
+            check(node(ENGINE).localRate()==54 && node(STORE).localRate()==48,"54 = 48 + 6");
+            facing(ENGINE);
+            p.getInventory().selected=0;
+            use(ENGINE);
+            check(p.containerMenu instanceof PowerMenu && w.isEmptyBlock(ENGINE.north()),"holding generator still opens the front");
+            p.closeContainer();
+            record();
+            pass("18 recipes and workroom inventory, three lit blocks, running engine");
+        });
+        run(()->{
+            long t=w.getGameTime()-clock;
+            check(stored+48*t==node(STORE).charge() && fuel-54*t==node(ENGINE).charge(),"per tick credit conservation");
+            var m=open(METER);
+            check(m.read(MADE)==54 && m.read(USED)==6 && m.read(BALANCE)==48 &&
+                m.read(LEFT)==node(STORE).charge() && m.read(BATTERIES)==1,"actual meter values");
+            check(!m.clickMenuButton(p,0),"no source controls on passive meter");
+            flip(ENGINE.west(),0);
+            record();
+        });
+        run(()->{
+            checkLight(true,true,true);
+            check(node(STORE).charge()==stored-6*(w.getGameTime()-clock) &&
+                node(ENGINE).charge()==fuel && node(STORE).status()==PowerNode.State.BACKUP,"reserve drift");
+            var m=open(BOARD);
+            check(m.read(WEST)==2 && m.read(TOP)==4 && m.read(EAST)==0,"three contact currents");
+            check(!m.clickMenuButton(p,5) && m.clickMenuButton(p,2),"only three contacts");
+            stale=m;
+            p.closeContainer();
+            pass("engine stopped from right half, all lamps on reserve, live branch ammeters");
+        });
+        run(()->{
+            checkLight(false,false,true);
+            check(node(STORE).localRate()==-2 && node(LIGHT).status()==PowerNode.State.ISOLATED,"one isolated branch");
+            check(!stale.clickMenuButton(p,2),"closed menu cannot change board");
+            sleeve(true);
+        });
+        run(()->{
+            checkLight(true,true,true);
+            check((open(BOARD).read(BYPASS)&2)!=0,"warn about parallel side feed");
+            sleeve(false);
+        });
+        run(()->{
+            checkLight(false,false,true);
+            check(open(BOARD).read(BYPASS)==0,"insulated joint no longer bypasses breaker");
+            flip(BOARD,2);
+            pass("a bypass lights the open branch, shears remove it without breaking the line");
+        });
+        run(()->{
+            checkLight(true,true,true);
+            facing(CUT);
+            check(p.gameMode.destroyBlock(CUT),"cut the outgoing cable");
+            record();
+        });
+        run(()->{
+            checkLight(false,false,false);
+            check(node(METER).status()==PowerNode.State.NO_SOURCE,"sleeve elsewhere is not a tripped switch");
+            check(node(STORE).charge()==stored && node(ENGINE).charge()==fuel,"no teleport from nearby battery");
+            place(CUT,"cable_despicable");
+            pass("branch isolation, cut cable and idle charge preserved");
+        });
+        run(()->{
+            checkLight(true,true,true);
+            check(node(STORE).localRate()==-6,"reconnect mixed line");
+            flip(STORE.above(),0);
+            flip(ENGINE,0);
+            facing(ENGINE.east());
+            check(p.gameMode.destroyBlock(ENGINE.east()),"disconnect engine");
+            record();
+        });
+        run(()->{
+            checkLight(false,false,false);
+            check(node(ENGINE).charge()==fuel && node(STORE).charge()==stored,"no idle cost, isolated reserve");
+            place(ENGINE.east(),"cable_phineas");
+            pass("restart on recovered cable, isolation keeps charge, no demand burns no fuel");
+        });
+        run(()->{
+            checkLight(true,true,true);
+            check(node(ENGINE).localRate()==6 && node(STORE).localRate()==0,"isolated battery still passes line power");
+            flip(STORE,0);
+            pause.accept(true); record();
+        });
+        run(()->{
+            check(node(ENGINE).charge()==fuel && node(STORE).charge()==stored,"campaign pause");
+            var cached=w.getCapability(Capabilities.EnergyStorage.BLOCK,STORE,Direction.DOWN);
+            check(cached!=null && cached.extractEnergy(17,false)==0 && cached.receiveEnergy(17,false)==0,"no FE while paused");
+            pause.accept(false);
+            pass("campaign pause holds FE balances and ports");
+        });
+        pad();
+    }
+    private void fillEngine(BlockPos pos, ItemStack stack, boolean client) {
+        var menu=open(pos);
+        check(!menu.getSlot(0).mayPlace(new ItemStack(Items.DIAMOND)), "reject invalid fuel");
+        check(menu.getSlot(0).mayPlace(stack) && menu.getSlot(0).getItem().isEmpty(),"empty fuel chute");
+        p.getInventory().setItem(8,stack);
+        menu.clicked(36,0,ClickType.QUICK_MOVE,p);
+        check(p.getInventory().getItem(8).isEmpty() && menu.getSlot(0).getItem().getCount()==2,"real shift transfer");
+        if (client) {
+            press=true;
+            delay=12;
+        } else {
+            check(menu.clickMenuButton(p,0),"start on server");
+            p.closeContainer();
+        }
+    }
+
+    private static final BlockPos A=new BlockPos(46,61,64), B=A.south(5);
+    /** Optional integration check. Use only a physical Powah starter cell on a fresh copy.
+     * Seed it once, then let its own block tick, unchanged, push into a real cable. */
+    private int externalTotal() {
+        return retained.getEnergyStored()+node(A.east()).charge()+node(A.east(2)).charge();
+    }
+    private void external() {
+        run(()->{
+            var key=ResourceLocation.fromNamespaceAndPath("powah","energy_cell_starter");
+            var cell=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(key).orElseThrow();
+            facing(A);
+            check(w.isEmptyBlock(A) && w.setBlockAndUpdate(A,cell.defaultBlockState()),"Powah starter cell");
+            place(A.east(),"cable_despicable");
+            place(A.east(2),"battery_standard");
+            fitLight(A.east(2),Direction.EAST,"phineas");
+        });
+        run(()->{
+            retained=w.getCapability(Capabilities.EnergyStorage.BLOCK,A,null);
+            check(retained!=null && retained.canReceive() && retained.canExtract() && externalTotal()==0,"empty starter cell");
+            check(!lit(A.east(3)),"no power initially");
+            amount=retained.receiveEnergy(4000,false);
+            check(amount>=100 && externalTotal()==amount,"seed only the external source");
+            clock=w.getGameTime();
+        });
+        run(()->{
+            check(node(A.east(2)).charge()>0 && lit(A.east(3)),"external cell powered mixed equipment");
+            check(retained.getEnergyStored()<amount,"real autonomous export by Powah");
+            check(externalTotal()==amount-2*(w.getGameTime()-clock),"no energy created or lost across the mod boundary");
+            pass("Powah auto export. Seed "+amount+", left "+retained.getEnergyStored()+", inlet "+
+                 node(A.east()).charge()+", battery "+node(A.east(2)).charge()+", spent "+(amount-externalTotal()));
+            check(w.removeBlock(A,false),"disconnect external source");
+            amount=node(A.east()).charge()+node(A.east(2)).charge();
+            clock=w.getGameTime();
+        });
+        run(()->{
+            check(lit(A.east(3)) && node(A.east()).charge()+node(A.east(2)).charge()==amount-2*(w.getGameTime()-clock),
+                "disconnected cell no longer contributes");
+            pass("cable and reserve balanced after removing external source");
+            var cell=net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
+                ResourceLocation.fromNamespaceAndPath("powah","energy_cell_starter")).orElseThrow();
+            facing(B);
+            check(w.setBlockAndUpdate(B,cell.defaultBlockState()),"direct connection");
+            place(B.east(),"battery_despicable");
+            fitLight(B.east(),Direction.EAST,"standard");
+        });
+        run(()->{
+            retained=w.getCapability(Capabilities.EnergyStorage.BLOCK,B,null);
+            amount=retained.receiveEnergy(1000,false);
+            clock=w.getGameTime();
+        });
+        run(()->{
+            check(lit(B.east(2)) && node(B.east()).localRate()==46,"direct input charges and supplies 2 FE/t");
+            check(retained.getEnergyStored()+node(B.east()).charge()==amount-2*(w.getGameTime()-clock),
+                "direct connection conserves FE");
+            pass("cell directly on battery, +46 FE/t while powering lamp continuously");
+        });
+    }
+
+    private void pad() {
+        run(()->{
+            p.setGameMode(GameType.SURVIVAL);
+            for (var start : List.of(A,B)) {
+                place(start,start.equals(A) ? "generator_phineas":"generator_despicable");
+                place(start.east(),"cable_standard");
+                place(start.east(2),start.equals(A) ? "battery_standard":"battery_phineas");
+                fitLight(start.east(2),Direction.EAST,"despicable");
+            }
+            var back=A.east();
+            facing(back.north());
+            p.setYRot(90);
+            hand(kit("meter_phineas"));
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(back).add(0,0,-.5),Direction.NORTH,back,false));
+            check(node(back.north()).front()==Direction.NORTH,"wall meter aligns with cable face from an angle");
+        });
+        run(()->{
+            check(!lit(A.east(3)) && !lit(B.east(3)),"initial empty supplies");
+            check(w.getCapability(Capabilities.EnergyStorage.BLOCK,A,Direction.NORTH)==null,"no front socket");
+            check(w.getCapability(Capabilities.EnergyStorage.BLOCK,A.west(),Direction.WEST)==null,"no proxy socket");
+            retained=w.getCapability(Capabilities.EnergyStorage.BLOCK,B.east(2),Direction.DOWN);
+            check(retained!=null && retained.canReceive() && retained.canExtract(),"real FE storage");
+            int initial=retained.getEnergyStored();
+            check(retained.receiveEnergy(-2,false)==0 && retained.extractEnergy(-2,false)==0,"negative amounts rejected");
+            check(retained.receiveEnergy(100,true)==48 && retained.getEnergyStored()==initial,"simulation is free");
+            check(retained.receiveEnergy(33,false)==33 && retained.receiveEnergy(100,false)==15 &&
+                retained.receiveEnergy(1,false)==0 && retained.extractEnergy(1,false)==0,"one directional per-tick budget");
+            fillEngine(A,new ItemStack(Items.CHARCOAL,2),true);
+        });
+        run(()->{
+            p.closeContainer();
+            check(lit(A.east(3)) && node(A).localRate()==50,"real client start, 48 FE/t plus one lamp");
+            check(node(A).charge()>0 && node(A).charge()<144000,"charcoal credit");
+            check(!press,"client pressed");
+            check(retained.getEnergyStored()<48,"external injection supplies isolated lamp");
+            flip(B.east(2),0);
+            check(retained.extractEnergy(1,false)==0,"cached FE sees manual isolation immediately");
+            fillEngine(B,new ItemStack(Items.COAL_BLOCK,2),false);
+        });
+        run(()->{
+            check(!lit(B.east(3)) || node(B).localRate()==2,"pass-through while accumulator isolated");
+            check(node(B).charge()>1200000 && node(B).charge()<1296000,"coal block gives nine charges");
+            flip(B.east(2),0);
+            for (int j=1;j<=4;j++) place(A.east().south(j),j%2==0?"cable_despicable":"cable_phineas");
+            for (int j=1;j<=2;j++) place(A.east(2).south(j),"cable_standard");
+            pass("survival placement, chute, real client start packet, sided FE, charcoal and coal block");
+        });
+        run(()->{
+            check(lit(A.east(3)) && lit(B.east(3)),"both loads");
+            check(node(A).localRate()+node(B).localRate()==100,"two generators account for 100 FE/t in a loop");
+            check(node(A.east(2)).localRate()==48 && node(B.east(2)).localRate()==48,"two batteries");
+            flip(B,0);
+        });
+        run(()->{
+            check(node(A).localRate()==64 && node(B).localRate()==0 && lit(B.east(3)),"merged supply limit");
+            check(node(A.east(2)).localRate()+node(B.east(2)).localRate()==60,"64 = 4 + 60");
+            var outlet=w.getCapability(Capabilities.EnergyStorage.BLOCK,A,Direction.SOUTH);
+            check(outlet!=null && !outlet.canReceive() && outlet.extractEnergy(10,false)==0,"shared generator limit");
+            flip(A,0);
+        });
+        run(()->{
+            int total=node(A.east(2)).charge()+node(B.east(2)).charge();
+            amount=total; clock=w.getGameTime();
+        });
+        run(()->{
+            check(amount-node(A.east(2)).charge()-node(B.east(2)).charge()==4*(w.getGameTime()-clock),
+                "only actual loads debit reserves, no battery ping-pong");
+            int out=retained.extractEnergy(500,true);
+            check(out==30 && retained.extractEnergy(500,false)==out && retained.extractEnergy(1,false)==0,
+                "discharge budget includes the internal load");
+            pass("two generators and two batteries, loop and merged lines, no double spending");
+            flip(B.east(2),0);
+            amount=node(B.east(2)).charge();
+            check(amount>0,"stored charge before moving");
+        });
+        run(()->{
+            var at=B.east(2);
+            facing(at);
+            hand(new ItemStack(Items.IRON_PICKAXE));
+            check(p.gameMode.destroyBlock(at.above()) && w.isEmptyBlock(at) && w.isEmptyBlock(at.above()),"upper removal");
+            check(retained.getEnergyStored()==0 && retained.extractEnergy(1,false)==0 &&
+                retained.receiveEnergy(1,false)==0,"stale capability revoked");
+            var drops=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(at).inflate(2));
+            check(drops.size()==1 && drops.getFirst().getItem().getCount()==1,"one kit, no duplicate machine");
+            hand(drops.getFirst().getItem().copy());
+            drops.getFirst().discard();
+            var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            check(node(at).charge()==amount && p.getMainHandItem().isEmpty(),"moved battery keeps FE once");
+            pass("survival break from top, exactly one charged kit and no stale energy port");
+            facing(A.east().south(3));
+            check(p.gameMode.destroyBlock(A.east().south(3)),"split networks");
+            flip(B.east(2),0);
+        });
+        run(()->{
+            check(lit(A.east(3)) && !lit(B.east(3)),"split components isolated");
+            var inlet=w.getCapability(Capabilities.EnergyStorage.BLOCK,B.east(),Direction.UP);
+            check(inlet!=null && inlet.canReceive() && !inlet.canExtract(),"one-way external inlet");
+            check(inlet.receiveEnergy(51,false)==51 && inlet.receiveEnergy(90,false)==77 &&
+                inlet.receiveEnergy(1,false)==0,"external line inlet cap");
+            amount=node(B.east()).charge();
+        });
+        run(()->{
+            check(lit(B.east(3)) && node(B.east()).charge()<amount,"real FE via cable to device");
+            p.setGameMode(GameType.CREATIVE);
+            flip(ENGINE,0);
+            flip(STORE,0);
+            flip(BOARD,1);
+        });
+        run(()->{
+            checkLight(false,false,false);
+            record();
+            var m=open(ENGINE);
+            int coal=m.getSlot(0).getItem().getCount();
+            check(coal>0 && m.read(ENABLED)==0,"stopped fuel retained");
+            p.closeContainer();
+            try {
+                Files.writeString(save.resolve("power-expected.txt"), stored+" "+fuel+" "+coal, StandardOpenOption.CREATE_NEW);
+            } catch (java.io.IOException e) { throw new AssertionError(e); }
+            pass("split and external cable input, snapshot "+stored+" FE + "+fuel+" fuel FE, "+coal+" unspent coal");
+        });
+    }
+    private void restored() {
+        run(()->{
+            try {
+                String[] expected=Files.readString(save.resolve("power-expected.txt")).split(" ");
+                check(node(STORE).charge()==Integer.parseInt(expected[0]) &&
+                    node(ENGINE).charge()==Integer.parseInt(expected[1]),"exact FE after client and server restart");
+                var m=open(ENGINE);
+                check(m.read(ENABLED)==0 && m.getSlot(0).getItem().is(Items.COAL) &&
+                    m.getSlot(0).getItem().getCount()==Integer.parseInt(expected[2]),"hopper and ignition restored");
+                check(open(BOARD).read(CONTACTS)==6,"breaker positions saved");
+                check(open(STORE).read(ENABLED)==0,"isolated reserve saved");
+                checkLight(false,false,false);
+                flip(STORE,0);
+            } catch (java.io.IOException e) { throw new AssertionError(e); }
+        });
+        run(()->{
+            checkLight(true,true,false);
+            check(node(STORE).localRate()==-4,"restored reserve powers only connected branches");
+            flip(BOARD,1);
+            flip(ENGINE.west(),0);
+        });
+        run(()->{
+            checkLight(true,true,true);
+            check(node(ENGINE).localRate()==54 && node(STORE).localRate()==48,"resume charging after restart");
+            pass("exact charge, remaining fuel, inventory, switches, ownership, reserve and resumed production");
+        });
+    }
+}

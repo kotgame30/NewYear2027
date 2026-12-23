@@ -19,6 +19,59 @@ public final class ProofClient {
     private static boolean joined;
     private static String capture;
     private static int captureTicks;
+    private static int steady;
+    private static String requested;
+    private static boolean capturing;
+    private static net.minecraft.client.resources.sounds.SoundInstance shopLoop;
+    @SubscribeEvent public static void sound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        if (!Boolean.getBoolean("frostbases.clientCheck") || !"photos".equals(System.getProperty("frostbases.check"))) return;
+        var cue=event.getSound();
+        if (cue==null || !cue.getLocation().getNamespace().equals("frostbases")) return;
+        var path=cue.getLocation().getPath();
+        if (cue.isLooping() && Math.abs(cue.getX()-67.5)<.2 && Math.abs(cue.getZ()-69.5)<.2) shopLoop=cue;
+        System.out.println("FROSTBASES AUDIO "+path+" loop="+cue.isLooping());
+    }
+    private static void workshop(Minecraft mc) {
+        if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if (PowerTrial.press && mc.screen instanceof AbstractContainerScreen<?> gui &&
+                gui.getMenu() instanceof frostbases.PowerMenu m && m.type==frostbases.PowerType.GENERATOR) {
+            int x=gui.getGuiLeft()+198,y=gui.getGuiTop()+69;
+            if (!gui.mouseClicked(x,y,0)) throw new AssertionError("ignition click missed");
+            gui.mouseReleased(x,y,0);
+            PowerTrial.press=false;
+            System.out.println("FROSTBASES CLIENT IGNITION");
+        }
+        String id = PowerTrial.shot;
+        if (id == null) { steady = 0; requested = null; return; }
+        if (!id.equals(requested)) { requested = id; steady = 0; }
+        boolean menu = id.startsWith("ui-");
+        boolean kit = id.equals("inventory") || id.equals("guide");
+        if (id.equals("guide") && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen)) return;
+        if (id.equals("guide") && steady==0) {
+            var book = mc.player.getInventory().getItem(8);
+            var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            if (content==null) throw new AssertionError("guide missing");
+            var texts=content.getPages(false);
+            if (texts.size()!=8) throw new AssertionError("unexpected page count");
+            System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
+            if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
+        }
+        if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
+              !(gui.getMenu() instanceof frostbases.PowerMenu))) return;
+        if (!menu && !kit && mc.screen != null) return;
+        mc.options.hideGui = !menu && !kit;
+        if (++steady < (id.equals("room") ? 34 : 19)) return;
+        if ("night".equals(id) || "ui-reserve".equals(id))
+            System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
+        capturing = true;
+        Screenshot.grab(new File("."), id + ".png", mc.getMainRenderTarget(), msg -> mc.execute(() -> {
+            System.out.println("FROSTBASES SCREEN " + id);
+            if (kit) mc.setScreen(null);
+            capturing = false;
+            PowerTrial.shot = null;
+        }));
+    }
     private static boolean lab() {
         var mc = Minecraft.getInstance();
         return Boolean.getBoolean("frostbases.clientCheck") && mc.player != null && mc.level != null &&
@@ -60,6 +113,7 @@ public final class ProofClient {
         var mc = Minecraft.getInstance();
         if (Scenario.soloMode(System.getProperty("frostbases.check", ""))) {
             if (Scenario.soloDone) { mc.stop(); return; }
+            if (PowerTrial.mode(System.getProperty("frostbases.check", ""))) { workshop(mc); return; }
             if (Scenario.takePhoto && mc.level != null && mc.player != null && mc.screen == null) {
                 time++;
                 mc.options.hideGui = time < 30;
