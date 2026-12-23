@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="All Rights Reserved"
+[[mixins]]
+config="frostbases-checks.mixins.json"
+[[mods]]
+modId="frostbases_checks"
+version="0.2.0"
+displayName="FrostBases isolated scenario (test only)"
+[[dependencies.frostbases_checks]]
+modId="frostbases"
+type="required"
+versionRange="[0.2.0]"
+ordering="AFTER"
+side="BOTH"

@@ -1,6 +1,8 @@
 package frostbases;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.util.*;
@@ -27,6 +29,7 @@ final class BaseStore {
     private final Map<Long, List<UUID>> chunks = new HashMap<>();
     private boolean writing, failed;
     long now;
+    private long lastPersisted = -1;
 
     BaseStore(MinecraftServer server) throws IOException {
         this.server = server;
@@ -88,7 +91,7 @@ final class BaseStore {
     }
 
     void flush() {
-        if (locked() || bases.isEmpty()) return;
+        if (locked() || bases.isEmpty() || lastPersisted == now) return;
         try { persist(null, null); }
         catch (IOException e) { throw fail(e); }
     }
@@ -131,6 +134,7 @@ final class BaseStore {
             persistPlayer(p, local);
             persist(next, null);
             install(next);
+            p.inventoryMenu.broadcastChanges();
             return op;
         } catch (Exception e) { throw fail(e); }
         finally { writing = false; }
@@ -161,6 +165,7 @@ final class BaseStore {
         root.put("bases", list);
         if (intent != null) root.put("intent", intent);
         write(file, root);
+        lastPersisted = now;
     }
     private IllegalStateException fail(Exception e) {
         failed = true;
@@ -174,8 +179,14 @@ final class BaseStore {
         Files.createDirectories(file.getParent());
         Path tmp = Files.createTempFile(file.getParent(), ".frostbases-", ".tmp");
         try {
-            NbtIo.writeCompressed(data, tmp);
-            try (var channel = FileChannel.open(tmp, StandardOpenOption.WRITE)) { channel.force(true); }
+            // Compress in memory first. One write-through block avoids repeatedly flushing the
+            // entire Windows volume for tiny NBT fragments while preserving write ordering.
+            var compressed = new ByteArrayOutputStream();
+            NbtIo.writeCompressed(data, compressed);
+            ByteBuffer bytes = ByteBuffer.wrap(compressed.toByteArray());
+            try (var channel = FileChannel.open(tmp, StandardOpenOption.WRITE, StandardOpenOption.SYNC)) {
+                while (bytes.hasRemaining()) channel.write(bytes);
+            }
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } finally { Files.deleteIfExists(tmp); }
     }

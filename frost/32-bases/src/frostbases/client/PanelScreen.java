@@ -2,7 +2,6 @@ package frostbases.client;
 
 import frostbases.FrostBases;
 import frostbases.Panel;
-import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -13,7 +12,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@EventBusSubscriber(modid=FrostBases.ID, value=Dist.CLIENT, bus=EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid=FrostBases.ID, value=Dist.CLIENT)
 public final class PanelScreen extends AbstractContainerScreen<Panel> {
     private static final int INK = 0xff12191a, STEEL = 0xff343d3e, RIM = 0xff75817f;
     private static final int BONE = 0xffebe4ca, MUTED = 0xffbac5b9, AMBER = 0xfff0aa45, HOT = 0xffff9276;

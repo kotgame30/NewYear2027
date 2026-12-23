@@ -87,6 +87,8 @@ final class VaultActions {
             hint(p, "Вклад сохранён");
             if (withdraw) open(p, n, next);
         } : null);
+        if (!withdraw && RaidPolicy.allows(s, p, n, b, BREACH) && tool(held))
+            page.option("Вскрыть силой", () -> offer(p, n, b));
         page.open();
     }
 
@@ -179,7 +181,7 @@ final class VaultActions {
     private boolean valid(Attempt a) {
         return attempts.get(a.node.id()) == a && a.hand == a.player.getInventory().selected &&
             ItemStack.matches(a.pick, a.player.getMainHandItem()) &&
-            a.start.distanceToSqr(a.player.position()) <= 1 && (!a.open || s.store.now < a.expires) &&
+            a.start.distanceToSqr(a.player.position()) <= Rules.MOVEMENT.get() * Rules.MOVEMENT.get() && (!a.open || s.store.now < a.expires) &&
             RaidPolicy.allows(s, a.player, a.node, a.version, BREACH);
     }
     void tick() {

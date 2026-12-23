@@ -70,7 +70,7 @@ final class ShelterService {
             vaults.clear();
         } else {
             if (!server.getPlayerList().getPlayers().isEmpty()) store.now++;
-            if (store.now % 200 == 0 && store.now != 0 && !server.getPlayerList().getPlayers().isEmpty()) store.flush();
+            if (store.now % 600 == 0 && store.now != 0 && !server.getPlayerList().getPlayers().isEmpty()) store.flush();
             vaults.tick();
         }
         closeStale();

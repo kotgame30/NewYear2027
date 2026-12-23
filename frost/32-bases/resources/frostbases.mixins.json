@@ -3,9 +3,10 @@
   "minVersion": "0.8",
   "package": "frostbases.mixin",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "frostbases.mixin.OptionalTargets",
   "mixins": [
     "WorldMixin", "MenuMixin", "FluidMixin", "FireMixin", "HopperMixin", "DispenserMixin",
-    "CapabilityMixin", "CreateChecksMixin", "CreateBreakMixin", "CreateDisassemblyMixin"
+    "CapabilityMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

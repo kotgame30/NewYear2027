@@ -1,0 +1,408 @@
+package shelterchecks;
+
+import frostbases.Panel;
+import frostbases.RaidPolicy;
+import frostbases.api.ShelterEvents;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.core.*;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.world.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.entity.*;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.*;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.items.IItemHandler;
+import static frostbases.RaidPolicy.Action.*;
+
+@Mod("frostbases_checks")
+public final class Scenario {
+    private static final BlockPos CORE = new BlockPos(96, 10, 96), SAFE = CORE.east(2);
+    private static final BlockPos CHEST = CORE.west(2), WALL = CORE.south(2), EDGE = CORE.east(4).below(5);
+    private static Path snapshotRoot, actorFile;
+    private final String mode = System.getProperty("frostbases.check", "");
+    private MinecraftServer server;
+    private ServerLevel w;
+    private ServerPlayer owner, guest;
+    private int phase, delay, ticks;
+    private boolean done, pause;
+    private Panel old;
+    private IItemHandler pipe;
+    private long energy;
+
+    public Scenario(IEventBus bus) {
+        if (Set.of("pair", "restart", "before", "after", "create").contains(mode)) {
+            NeoForge.EVENT_BUS.addListener(this::tick);
+            NeoForge.EVENT_BUS.addListener(this::pause);
+        }
+    }
+    private void pause(ShelterEvents.Session e) { if (pause && e.server == server) e.setCanceled(true); }
+    private static void check(boolean condition, String label) {
+        if (!condition) throw new AssertionError(label);
+    }
+    private static void pass(String what) { System.out.println("FROSTBASES OK " + what); }
+    private void next(int wait) { phase++; delay = wait; System.out.println("FROSTBASES STEP " + phase); }
+    private void finish() {
+        done = true;
+        System.out.println("FROSTBASES PASS " + mode);
+    }
+
+    public static void snapshot(String phase) {
+        if (actorFile == null) return;
+        try {
+            Path dst = snapshotRoot.resolve("images").resolve(phase);
+            Files.createDirectories(dst.resolve("data"));
+            Files.createDirectories(dst.resolve("playerdata"));
+            Files.copy(snapshotRoot.resolve("data/frostbases.nbt"), dst.resolve("data/frostbases.nbt"));
+            Files.copy(actorFile, dst.resolve("playerdata").resolve(actorFile.getFileName()));
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+    private CompoundTag ledger() throws Exception {
+        return NbtIo.readCompressed(snapshotRoot.resolve("data/frostbases.nbt"), NbtAccounter.unlimitedHeap());
+    }
+    private CompoundTag vault() throws Exception {
+        return ledger().getList("bases", Tag.TAG_COMPOUND).getCompound(0).getCompound("vault");
+    }
+    private int countInVault() throws Exception {
+        int total = 0;
+        for (Tag t : vault().getList("slots", Tag.TAG_COMPOUND)) {
+            var item = ItemStack.parseOptional(w.registryAccess(), (CompoundTag)t);
+            if (item.is(Items.DIAMOND)) total += item.getCount();
+        }
+        return total;
+    }
+    private void tick(ServerTickEvent.Post event) {
+        if (done) return;
+        try {
+            if (server == null) {
+                server = event.getServer();
+                snapshotRoot = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+                check(server.isDedicatedServer() && "127.0.0.1".equals(server.getLocalIp())
+                    && "ShelterQA".equals(snapshotRoot.getFileName().toString()) && Files.exists(Path.of("ALLOW-FROSTBASES-QA")),
+                    "Only an explicitly marked local lab may run this test");
+                w = server.overworld();
+                w.getGameRules().getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, server);
+                if (mode.equals("before") || mode.equals("after")) { recover(); return; }
+                if (mode.equals("create")) { create(); return; }
+            }
+            check(++ticks < 3600, "timeout at phase " + phase);
+            if (delay-- > 0) return;
+            if (phase == 0) {
+                owner = server.getPlayerList().getPlayerByName("LuckyLocal1");
+                guest = server.getPlayerList().getPlayerByName("LuckyLocal3");
+                if (owner == null || guest == null) return;
+                check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
+                w.getChunkAt(CORE);
+                if (mode.equals("pair")) {
+                    check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
+                    for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,12)))
+                        w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
+                    owner.getInventory().clearContent(); guest.getInventory().clearContent();
+                }
+                position(owner, CORE);
+                position(guest, SAFE);
+                next(60); return;
+            }
+            if (mode.equals("restart")) restart();
+            else pair();
+        } catch (Throwable e) {
+            done = true;
+            System.out.println("FROSTBASES FAIL " + mode + " phase=" + phase);
+            e.printStackTrace();
+        }
+    }
+    private void position(ServerPlayer p, BlockPos at) {
+        p.teleportTo(w, at.getX() + 0.5, at.getY(), at.getZ() - 2.4, 0, 23);
+        p.lookAt(Anchor.EYES, Vec3.atCenterOf(at));
+    }
+    private ItemStack recipe(String path) {
+        return w.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("frostbases", path)).orElseThrow()
+            .value().getResultItem(w.registryAccess()).copy();
+    }
+    private void hand(ServerPlayer p, ItemStack stack) {
+        p.getInventory().setItem(p.getInventory().selected, stack);
+        p.inventoryMenu.broadcastChanges();
+    }
+    private void place(ServerPlayer actor, BlockPos pos, String path) {
+        hand(actor, recipe(path));
+        BlockPos foot = pos.below();
+        var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
+        var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        check(r.consumesAction() && w.getBlockEntity(pos) != null && actor.getMainHandItem().isEmpty(), "survival placement " + path);
+    }
+    private void use(ServerPlayer p, BlockPos pos) {
+        p.lookAt(Anchor.EYES, Vec3.atCenterOf(pos));
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -.5), Direction.NORTH, pos, false);
+        p.gameMode.useItemOn(p, w, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+    private static Panel panel(ServerPlayer p) {
+        if (!(p.containerMenu instanceof Panel m)) throw new AssertionError("Expected panel, got " + p.containerMenu);
+        return m;
+    }
+    private static void click(ServerPlayer p, int i) {
+        Panel m = panel(p);
+        check(m.clickMenuButton(p, m.code(i)), "button " + i + " on " + m.view().title() + " / " + m.view().lines());
+    }
+    private static void click(ServerPlayer p, String prefix) {
+        var m = panel(p);
+        for (int i = 0; i < m.view().lines().size(); i++)
+            if (m.view().lines().get(i).text().startsWith(prefix)) { click(p, i); return; }
+        throw new AssertionError("Missing button " + prefix + " / " + m.view().title());
+    }
+    private void grant(int right) {
+        owner.closeContainer();
+        use(owner, CORE);
+        click(owner, "Выдать"); click(owner, "LuckyLocal3"); click(owner, right); click(owner, 0);
+        click(owner, "Выдать");
+    }
+    private void revoke() {
+        owner.closeContainer(); use(owner, CORE);
+        click(owner, "Действующие"); click(owner, "LuckyLocal3"); owner.closeContainer();
+    }
+    private int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
+    private void begin() {
+        use(guest, SAFE); click(guest, "Начать");
+    }
+    private void pair() throws Exception {
+        switch (phase) {
+            case 1 -> {
+                for (String skin : List.of("standard","phineas","despicable"))
+                    for (String type : List.of("core","vault")) check(!recipe(type + "_" + skin).isEmpty(), "recipe");
+                place(owner, CORE, "core_standard");
+                use(owner, CORE);
+                check(panel(owner).view().title().equals("Новое убежище"), "preview only");
+                next(1);
+            }
+            case 2 -> {
+                if (!RaidPolicy.permits(owner, CORE, READ_CONTROLLER)) return; // actual remote client pressed confirm
+                check(!RaidPolicy.frozen(w, WALL), "no online claim");
+                check(!RaidPolicy.permits(guest, CORE, CONFIGURE), "not an owner");
+                pass("client registration, six recipes, owner");
+                place(owner, SAFE, "vault_phineas");
+                use(owner, SAFE); click(owner, "Закрепить"); owner.closeContainer();
+                check(!RaidPolicy.canMove(w, SAFE, SAFE.east()), "anchored vault");
+                check(!PistonBaseBlock.isPushable(w.getBlockState(SAFE), w, SAFE, Direction.EAST, true, Direction.EAST), "piston");
+                check(w.getCapability(Capabilities.ItemHandler.BLOCK, SAFE, null) == null, "no unsided pipe");
+                for (Direction d : Direction.values())
+                    check(w.getCapability(Capabilities.ItemHandler.BLOCK, SAFE, d) == null, "no sided pipe");
+                check(RaidPolicy.permits(owner, SAFE, DEPOSIT), "deposit without FE");
+                for (Item disallowed : List.of(Items.SHULKER_BOX, Items.FILLED_MAP, Items.WRITABLE_BOOK)) {
+                    hand(owner, new ItemStack(disallowed)); use(owner, SAFE);
+                    check(!panel(owner).view().lines().get(9).enabled(), "hidden inventories and documents");
+                    owner.closeContainer();
+                }
+                hand(owner, new ItemStack(Items.DIAMOND, 11)); use(owner, SAFE);
+                var first = panel(owner);
+                click(owner, "Вложить");
+                check(!first.clickMenuButton(owner, first.code(9)) && diamonds(owner)==0 && countInVault()==11, "single deposit");
+                owner.closeContainer();
+                hand(owner, new ItemStack(Items.EMERALD, 4)); use(owner, SAFE); click(owner, "Вложить");
+                check(countInVault()==11, "second stack");
+                next(20);
+            }
+            case 3 -> {
+                owner.closeContainer();
+                var energyPort = w.getCapability(Capabilities.EnergyStorage.BLOCK, CORE, Direction.NORTH);
+                check(energyPort != null && energyPort.receiveEnergy(100, true) == 32 && energyPort.getEnergyStored()==0, "FE simulation");
+                energy = energyPort.receiveEnergy(100, false);
+                check(energy == 32 && energyPort.receiveEnergy(1, false)==0 && !energyPort.canExtract(), "FE rate");
+                use(owner, CORE);
+                check(!panel(owner).view().lines().isEmpty(), "control");
+                pass("FE 0 -> 32, inventory gates, replay, contents");
+                next(17);
+            }
+            case 4 -> {
+                grant(0);
+                check(RaidPolicy.permits(guest, CORE, READ_CONTROLLER) && !RaidPolicy.permits(guest, SAFE, WITHDRAW), "separate scope");
+                revoke();
+                grant(1);
+                hand(guest, new ItemStack(Items.GOLD_INGOT, 5)); use(guest, SAFE);
+                check(panel(guest).view().cells()==0 && panel(guest).view().lines().size()==1, "blind deposit");
+                old = panel(guest);
+                revoke();
+                check(!old.stillValid(guest) && !old.clickMenuButton(guest, old.code(0)), "instant revoke");
+                guest.closeContainer();
+                grant(1); use(guest, SAFE);
+                click(guest, "Вложить");
+                check(guest.getMainHandItem().isEmpty(), "actual guest deposit");
+                revoke();
+                grant(2);
+                use(guest, SAFE); old = panel(guest);
+                check(old.view().cells()==9, "authorized withdrawal view");
+                fastForward(1201);
+                check(!old.stillValid(guest) && !old.clickMenuButton(guest, old.code(0)) && countInVault()==11, "expiry");
+                guest.closeContainer();
+                pass("guest scopes, revoke, real deposit, expiry, stale click");
+                w.setBlockAndUpdate(WALL, Blocks.GLASS.defaultBlockState());
+                w.setBlockAndUpdate(CHEST, Blocks.CHEST.defaultBlockState());
+                w.setBlockAndUpdate(EDGE, Blocks.CHEST.defaultBlockState());
+                ((ChestBlockEntity)w.getBlockEntity(CHEST)).setItem(0, new ItemStack(Items.COAL, 7));
+                ((ChestBlockEntity)w.getBlockEntity(EDGE)).setItem(0, new ItemStack(Items.COAL, 2));
+                pipe = w.getCapability(Capabilities.ItemHandler.BLOCK, CHEST, Direction.UP);
+                check(pipe != null && pipe.extractItem(0, 1, true).getCount()==1, "normal pipe online");
+                owner.teleportTo(w, 128.5, 10, 96.5, 0, 0);
+                check(guest.gameMode.destroyBlock(WALL) && w.isEmptyBlock(WALL), "owner away, no online claim");
+                position(owner, CORE);
+                hand(guest, new ItemStack(Items.IRON_PICKAXE));
+                begin();
+                pause = true;
+                next(3);
+            }
+            case 5 -> {
+                check(RaidPolicy.frozen(w, WALL) && pipe.extractItem(0,1,false).isEmpty(), "pause and retained pipe");
+                check(w.getCapability(Capabilities.EnergyStorage.BLOCK, CORE, null).receiveEnergy(5,false)==0, "FE pause");
+                check(!w.setBlockAndUpdate(WALL, Blocks.DIRT.defaultBlockState()), "pause write");
+                pause = false; next(3);
+            }
+            case 6 -> {
+                check(!RaidPolicy.frozen(w,WALL), "resume");
+                begin();
+                hand(guest, new ItemStack(Items.STICK));
+                next(5);
+            }
+            case 7 -> {
+                check(countInVault()==11, "interrupted raid");
+                hand(guest, new ItemStack(Items.IRON_PICKAXE)); begin();
+                pass("pause, ordinary online wall, tool loss");
+                next(1);
+            }
+            case 8 -> {
+                if (!(guest.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID) return;
+                check(m.view().cells() <= 3 && m.view().lines().get(0).icon().getCount()==1, "bounded offer");
+                next(32);
+            }
+            case 9 -> {
+                for (int i=0; i<36; i++) if (i != guest.getInventory().selected)
+                    guest.getInventory().setItem(i, new ItemStack(Items.DIRT,64));
+                click(guest, 0);
+                check(countInVault()==11 && diamonds(guest)==0, "full inventory keeps budget");
+                for (int i=0; i<36; i++) if (i != guest.getInventory().selected)
+                    guest.getInventory().setItem(i, ItemStack.EMPTY);
+                use(guest, SAFE);
+                old = panel(guest);
+                actorFile = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(guest.getStringUUID()+".dat");
+                click(guest, 0);
+                actorFile = null;
+                check(!old.clickMenuButton(guest, old.code(0)) && diamonds(guest)==1 && countInVault()==10, "first pick / replay");
+                click(guest, 0);
+                check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest,SAFE,BREACH), "shared cap");
+                pass("limited raid, no spill, 11 = 9 + 2, receipt checkpoints");
+                grant(1);
+                check(!guest.gameMode.destroyBlock(CORE), "controller physically anchored");
+                check(!RaidPolicy.permits(owner,CORE,CONFIGURE) && RaidPolicy.permits(owner,SAFE,WITHDRAW), "damaged controller");
+                check(!w.destroyBlock(SAFE,true) && countInVault()==9,"physical safe");
+                hand(guest, ItemStack.EMPTY);
+                position(guest, CHEST); use(guest, CHEST);
+                check(guest.containerMenu instanceof ChestMenu, "ordinary chest in online base");
+                w.setBlockAndUpdate(WALL, Blocks.STONE.defaultBlockState());
+                server.saveEverything(true,true,true);
+                owner.connection.disconnect(Component.literal("End local QA session"));
+                next(12);
+            }
+            case 10 -> {
+                check(server.getPlayerList().getPlayer(owner.getUUID())==null, "genuine logout");
+                check(RaidPolicy.frozen(w,WALL) && !RaidPolicy.frozen(w,CORE.east(6)), "bounded offline");
+                check(guest.containerMenu==guest.inventoryMenu, "already-open chest closed");
+                check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "guest cannot keep base online");
+                check(!guest.gameMode.destroyBlock(WALL) && !w.destroyBlock(WALL,true), "offline break");
+                check(!w.setBlockAndUpdate(WALL.above(), Blocks.WATER.defaultBlockState()) &&
+                    !w.setBlockAndUpdate(WALL.above(), Blocks.FIRE.defaultBlockState()), "offline fluid and fire");
+                check(!w.setBlockAndUpdate(WALL.above(),Blocks.DIRT.defaultBlockState()), "offline placement");
+                check(!RaidPolicy.canMove(w, WALL, CORE.east(7)) && !RaidPolicy.canMove(w, CORE.east(7),WALL), "two directions");
+                check(pipe.extractItem(0,7,false).isEmpty() && !pipe.insertItem(1,new ItemStack(Items.APPLE),false).isEmpty(),
+                    "cached item handler");
+                check(w.getCapability(Capabilities.ItemHandler.BLOCK, CHEST, null)==null, "new handler");
+                check(((ChestBlockEntity)w.getBlockEntity(EDGE)).getItem(0).getCount()==2, "intact before hopper");
+                check(w.setBlockAndUpdate(EDGE.below(), Blocks.HOPPER.defaultBlockState()), "can place outside");
+                check(!HopperBlockEntity.suckInItems(w, (HopperBlockEntity)w.getBlockEntity(EDGE.below())), "hopper from outside");
+                check(((ChestBlockEntity)w.getBlockEntity(EDGE)).getItem(0).getCount()==2,"edge property");
+                w.explode(null, WALL.getX()+.5, WALL.getY()+.5, WALL.getZ()+1.5, 2f, Level.ExplosionInteraction.TNT);
+                check(w.getBlockState(WALL).is(Blocks.STONE) && countInVault()==9, "offline explosion");
+                check(((ChestBlockEntity)w.getBlockEntity(CHEST)).getItem(0).getCount()==7, "ordinary loot preserved");
+                pass("offline despite damage, stale chest, retained pipe, hopper, walls, explosion, water, fire");
+                server.saveEverything(true,true,true);
+                finish();
+            }
+        }
+    }
+    private void fastForward(long delta) throws Exception {
+        var current = Class.forName("frostbases.ShelterService").getDeclaredField("current");
+        current.setAccessible(true);
+        var service = current.get(null);
+        var store = service.getClass().getDeclaredField("store");
+        store.setAccessible(true);
+        var ledger = store.get(service);
+        var now = ledger.getClass().getDeclaredField("now");
+        now.setAccessible(true);
+        now.setLong(ledger, now.getLong(ledger)+delta);
+    }
+    private void restart() throws Exception {
+        check(!RaidPolicy.frozen(w,WALL), "returned owner");
+        check(!RaidPolicy.permits(owner, CORE, CONFIGURE) && RaidPolicy.permits(owner, SAFE, WITHDRAW),
+            "disabled core, retained owner after reload");
+        check(RaidPolicy.permits(guest, SAFE, DEPOSIT) && !RaidPolicy.permits(guest,SAFE,WITHDRAW),
+            "valid pass saved, old grant still expired");
+        check(w.getCapability(Capabilities.EnergyStorage.BLOCK, CORE, null).getEnergyStored()==32, "FE retained");
+        check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest, SAFE, BREACH), "persisted budget + inventory");
+        hand(owner, new ItemStack(Items.IRON_INGOT,2));
+        use(owner,CORE); click(owner, "Ремонт");
+        check(RaidPolicy.permits(owner,CORE,CONFIGURE) && owner.getMainHandItem().isEmpty(), "repair paid");
+        revoke();
+        check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "revoked after return");
+        use(owner, SAFE); click(owner, 0);
+        check(diamonds(owner)==9 && diamonds(guest)==2 && countInVault()==0, "owner reclaim exact amount");
+        pass("restart, owner returned, disabled state, FE, guest, repair, shared budget, 9+2");
+        finish();
+    }
+    private void recover() throws Exception {
+        check(!ledger().contains("intent"), "intent resolved");
+        Path file;
+        try (var files=Files.list(server.getWorldPath(LevelResource.PLAYER_DATA_DIR))) {
+            file=files.filter(x -> x.toString().endsWith(".dat")).findFirst().orElseThrow();
+        }
+        var player=NbtIo.readCompressed(file,NbtAccounter.unlimitedHeap());
+        int total=0;
+        for (Tag item : player.getList("Inventory",Tag.TAG_COMPOUND)) {
+            ItemStack stack=ItemStack.parseOptional(w.registryAccess(),(CompoundTag)item);
+            if (stack.is(Items.DIAMOND)) total+=stack.getCount();
+        }
+        check(countInVault()+total==11 && total==(mode.equals("before")?0:1), "atomic recovery");
+        check(vault().getInt("remaining")==total, "budget on either side of first receipt");
+        pass("recovery " + mode + " 11 = " + countInVault() + " + " + total);
+        finish();
+    }
+    private void create() throws Exception {
+        w.getChunkAt(CORE);
+        var api = Class.forName("com.simibubi.create.api.contraption.BlockMovementChecks");
+        var move = api.getMethod("isMovementAllowed",net.minecraft.world.level.block.state.BlockState.class,Level.class,BlockPos.class);
+        for (BlockPos p : List.of(CORE, SAFE, WALL, CHEST)) {
+            check(!w.isEmptyBlock(p), "requires pair world copy");
+            check(Boolean.FALSE.equals(move.invoke(null,w.getBlockState(p),w,p)), "Create pickup");
+        }
+        BlockPos free = CORE.east(7);
+        w.setBlockAndUpdate(free, Blocks.STONE.defaultBlockState());
+        check(Boolean.TRUE.equals(move.invoke(null,w.getBlockState(free),w,free)), "Create still works outside");
+        var helper=Class.forName("com.simibubi.create.foundation.utility.BlockHelper");
+        var destroy=helper.getMethod("destroyBlock",Level.class,BlockPos.class,float.class,java.util.function.Consumer.class);
+        List<ItemStack> drops=new ArrayList<>();
+        for (BlockPos p : List.of(SAFE, WALL, CHEST))
+            destroy.invoke(null, w, p, 1f, (java.util.function.Consumer<ItemStack>)drops::add);
+        check(drops.isEmpty() && w.getBlockState(WALL).is(Blocks.STONE) && countInVault()==9, "Create mechanical drops");
+        pass("Create 6.0.10 movement + tool decisions inside/outside");
+        finish();
+    }
+}
