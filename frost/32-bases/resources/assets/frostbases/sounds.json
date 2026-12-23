@@ -1,0 +1,137 @@
+{
+  "device.standard.access_granted": {
+    "subtitle": "subtitles.frostbases.access_granted",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event"
+      }
+    ]
+  },
+  "device.standard.access_denied": {
+    "subtitle": "subtitles.frostbases.access_denied",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "device.standard.sensor_trip": {
+    "subtitle": "subtitles.frostbases.sensor_trip",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.click_on",
+        "type": "event"
+      }
+    ]
+  },
+  "device.standard.alarm": {
+    "subtitle": "subtitles.frostbases.alarm",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "device.standard.power_lost": {
+    "subtitle": "subtitles.frostbases.power_lost",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event"
+      }
+    ]
+  },
+  "device.despicable.access_granted": {
+    "subtitle": "subtitles.frostbases.access_granted",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event"
+      }
+    ]
+  },
+  "device.despicable.access_denied": {
+    "subtitle": "subtitles.frostbases.access_denied",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "device.despicable.sensor_trip": {
+    "subtitle": "subtitles.frostbases.sensor_trip",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.click_on",
+        "type": "event"
+      }
+    ]
+  },
+  "device.despicable.alarm": {
+    "subtitle": "subtitles.frostbases.alarm",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "device.despicable.power_lost": {
+    "subtitle": "subtitles.frostbases.power_lost",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event"
+      }
+    ]
+  },
+  "device.phineas.access_granted": {
+    "subtitle": "subtitles.frostbases.access_granted",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_door.open",
+        "type": "event"
+      }
+    ]
+  },
+  "device.phineas.access_denied": {
+    "subtitle": "subtitles.frostbases.access_denied",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bass",
+        "type": "event"
+      }
+    ]
+  },
+  "device.phineas.sensor_trip": {
+    "subtitle": "subtitles.frostbases.sensor_trip",
+    "sounds": [
+      {
+        "name": "minecraft:block.tripwire.click_on",
+        "type": "event"
+      }
+    ]
+  },
+  "device.phineas.alarm": {
+    "subtitle": "subtitles.frostbases.alarm",
+    "sounds": [
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event"
+      }
+    ]
+  },
+  "device.phineas.power_lost": {
+    "subtitle": "subtitles.frostbases.power_lost",
+    "sounds": [
+      {
+        "name": "minecraft:block.lever.click",
+        "type": "event"
+      }
+    ]
+  }
+}
