@@ -48,17 +48,16 @@ public final class InatorButton {
         };
     }
     public static Direction facing(BlockEntity be) { return be instanceof Node n?n.facing():((PowerNode)be).front(); }
+    public static boolean pointsAt(BlockEntity be,Vec3 eye,BlockHitResult hit) {
+        var fit=fitting(be);
+        if (fit==null || hit.getDirection()!=facing(be)) return false;
+        // Front face of the unpressed cap, including the scale of this particular shell.
+        var point=ControlFace.project(be.getBlockPos(),facing(be),eye,hit.getLocation(),fit.z()-1.89*fit.size());
+        return Math.abs(point.x()-fit.x())<=2.18*fit.size() && Math.abs(point.y()-fit.y())<=2.18*fit.size();
+    }
     static boolean press(BlockEntity be,ServerPlayer p,BlockHitResult hit) {
         if (p.isShiftKeyDown() || !p.getMainHandItem().isEmpty() || !p.containerMenu.getCarried().isEmpty()) return false;
-        var fit=fitting(be);
-        if (fit==null) return false;
-        Direction front=facing(be);
-        if (hit.getDirection()!=front) return false;
-        var delta=hit.getLocation().subtract(Vec3.atCenterOf(be.getBlockPos()));
-        boolean vertical=front.getAxis().isVertical();
-        double x=8-16*(vertical ? delta.x : delta.dot(Vec3.atLowerCornerOf(front.getClockWise().getNormal())));
-        double y=8+16*(vertical ? delta.z*front.getStepY() : delta.y);
-        if (Math.abs(x-fit.x())>2.18*fit.size() || Math.abs(y-fit.y())>2.18*fit.size()) return false;
+        if (!pointsAt(be,p.getEyePosition(),hit)) return false;
         if (be instanceof PowerNode n && !n.permitted(p)) return false;
         if (be instanceof Node n) {
             var service=ShelterService.forLevel(be.getLevel());

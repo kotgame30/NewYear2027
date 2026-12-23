@@ -81,6 +81,7 @@ public final class FrostBases {
         NODES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(Survey::register);
+        modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());

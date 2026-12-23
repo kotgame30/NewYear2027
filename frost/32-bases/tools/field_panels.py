@@ -139,17 +139,89 @@ def station(series,kind):
     return m
 
 
+def engine_controls(m):
+    """Model pivots match ControlFace. The bottom rail on a laboratory engine
+    is structural. Its one large pink-handled knife switch lives on the right."""
+    b=m.part("body").box
+    lab=m.series=="phineas"
+    banana=m.series=="despicable"
+    if lab:
+        # I/O jewels above the guarded knife. Both stay legible in either position.
+        off,on,y=28.21,24.73,14.01
+        b(23.34,12.92,1.52,29.52,15.23,4.35,"steel",north="tread")
+        # A spring-loaded piston at the left of the three glass coils.
+        m.part("act")
+        b(8.23,3.54,.38,10.05,4.26,1.11,"cyan",north="gem")
+        m.part("body")
+    else:
+        off,on,y=10.82,21.18,2.01
+        b(9.16,.22,.79,22.84,3.51,3.23,"blue" if banana else "steel",north="tread")
+        b(12.1,.24,.68,19.9,5.56,2.22,"rubber",north="@39")
+        for x in (9.18,22.16):
+            b(x,.29,.47,x+.63,3.34,2.44,"copper")
+        # Pivot just above the lower rail, arm sweeps across the assembly seam.
+        m.part("starter")
+        b(15.34,1.87,.31,16.66,4.86,.88,"pale",north="rib")
+        m.disc(16,1.87,1.05,.17,.97,"pin","copper",7)
+        b(14.24,3.92,.14,17.76,5.54,.69,"pad",north="tread")
+        b(14.38,4.01,.04,17.62,5.45,.31,"yellow" if banana else "hot",north="@40")
+        for x in (14.13,17.46):
+            b(x,3.87,.065,x+.41,5.59,.66,"pale" if not banana else "blue")
+        if banana:
+            for x in (15.06,15.74,16.42):
+                b(x,5.16,.09,x+.49,5.88,.52,"knob")
+        m.part("body")
+    for x,k,part in ((off,36,"mark_off"),(on,37,"mark_on")):
+        z=.81 if lab else .28
+        m.disc(x,y,1.19,z+.12,z+1.01,"pad","pale",7)
+        m.plaque(x-.9,y-.89,z,1.8,1.78,"@"+str(k+5),"steel",.14)
+        m.part(part).plaque(x-.9,y-.89,z-.051,1.8,1.78,"@"+str(k),"steel",.069,13)
+        m.part("body")
+
+
+def fuel_chute(m):
+    """Front flap, coal well and a purely visual briquette. Only server acceptance
+    fires the loading animation. No ItemEntity or extra slot is created."""
+    x,y,z={"standard":(7.05,5.32,.82),"despicable":(23.16,5.16,1.23),
+           "phineas":(17.79,9.81,2.54)}[m.series]
+    b=m.part("body").box
+    # Active opening, angled side cheeks and a brass hinge below it.
+    b(x-2.67,y-.19,z-.057,x+2.67,y+4.64,z+1.69,"steel",north="grille")
+    b(x-2.18,y+.42,z-.16,x+2.18,y+4.18,z+.08,"shadow",north="@43")
+    for u in (x-2.78,x+2.12):
+        b(u,y-.27,z-.42,u+.66,y+4.69,z+.65,"blue" if m.series=="despicable" else "steel")
+        b(u-.05,y-.12,z-.62,u+.71,y+.62,z+.14,"copper",north="pin")
+    m.part("flap")
+    b(x-2.07,y+.05,z-.44,x+2.07,y+4.36,z-.21,"steel",north="@38")
+    b(x-1.42,y+3.99,z-.67,x+1.42,y+4.47,z-.17,"pale" if m.series=="standard" else "edge")
+    m.part("briquette")
+    b(x-1.43,y+.79,z-.56,x+1.44,y+2.87,z+1.11,"pad",north="mesh")
+    b(x-1.12,y+2.26,z-.49,x+.61,y+3.52,z+1.29,"rubber",north="pad")
+    b(x-.71,y+2.76,z-.53,x-.12,y+3.26,z+.21,"steel")
+    m.part("body")
+
+
+def rocker(m):
+    """Clearly visible keyed master switch for storage / solar / wind feet."""
+    x=16 if m.kind=="bank" else 8
+    b=m.part("body").box
+    b(x-2.66,.08,.51,x+2.66,2.49,2.21,"steel",north="tread")
+    b(x-2.31,.27,.39,x+2.31,2.29,.89,"rubber",north="mesh")
+    m.part("rocker")
+    b(x-.76,.37,.09,x+.76,2.19,.47,"edge",north="rib")
+    m.part("mark_on").plaque(x-1.82,.57,.21,1.51,1.48,"@37","steel",.22,13)
+    m.part("mark_off").plaque(x+.31,.57,.21,1.51,1.48,"@36","steel",.22,12)
+    m.part("body")
+
+
 def trim(m):
     # Rotate the set of workshop placards. No pasted photo covering a whole case.
     k,s=m.kind,m.series
     b=m.part("body").box
     if k in ("generator","turbo"):
         b(30.18,3.65,3.66,31.79,12.53,12.44,"steel",west="@0" if k=="generator" else "@6")
-        b(10.98,.49,.59,21.02,2.85,3.46,"pad",north="tread")
-        for x in (11.41,19.04):
-            b(x,.74,.51,x+1.56,2.57,2.68,"edge",north="pin")
-        m.part("starter")
-        b(13.45,1.57,.09,18.55,2.56,1.09,"hot",north="hazard")
+        engine_controls(m)
+        fuel_chute(m)
     elif k=="battery":
         b(12.31,14.77,4.02,15.27,23.91,13.03,"steel",west="@2")
     elif k=="bank":
@@ -172,6 +244,8 @@ def trim(m):
         if s=="standard":m.plaque(2.56,9.83,2.39,4.11,4.21,"@3")
         elif s=="despicable":b(10.73,10.62,8.62,15.23,15.23,13.67,"blue",west="@3")
         else:b(10.85,10.86,8.74,15.18,15.29,13.73,"steel",north="@3")
+    if k in ("wind","solar","cell","battery","bank"):
+        rocker(m)
     m.part("body")
 
 def inator():

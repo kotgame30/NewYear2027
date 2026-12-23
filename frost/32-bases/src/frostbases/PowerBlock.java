@@ -91,7 +91,7 @@ class PowerBlock extends Block implements EntityBlock {
         }
         if (type.engine() && !p.isShiftKeyDown() && PowerNode.fuel(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
-                PhysicalPanel.fuel(node,sp,stack);
+                PhysicalPanel.feedOrSwitch(node,sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (type.door() && !p.isShiftKeyDown() && WallCover.accepts(type==PowerType.SECRET,stack)) {
@@ -130,7 +130,8 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
         var be=level.getBlockEntity(pos);
-        return LineProbe.event(be,id,value) || InatorButton.event(be,id) || super.triggerEvent(state,level,pos,id,value);
+        return be instanceof PowerNode n && n.intakeEvent(id) || LineProbe.event(be,id,value) ||
+            InatorButton.event(be,id) || super.triggerEvent(state,level,pos,id,value);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
         if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) PhysicalPanel.use(n,p,hit);

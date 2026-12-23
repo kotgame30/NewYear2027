@@ -45,7 +45,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 finishes.put(series, files);
                 var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
                 if (type.engine() || type == LAMP) keys.add("fire");
-                if (type.engine()) keys.addAll(List.of("rotor","starter"));
+                if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette"));
+                if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
@@ -69,7 +70,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     /** Mechanical settling depends on elapsed client ticks, not the frame rate or extra packets. */
     private static final class Motion {
         double last = -1;
-        float speed, rotation, handle, gauge, setting;
+        float speed, rotation, handle, gauge, setting, flap;
         final float[] branch = new float[3];
         void step(PowerNode n, double t) {
             double elapsed = last < 0 || last > t ? 20 : Math.min(t-last, 20);
@@ -78,6 +79,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             float run = n.moving() ? 1f : 0f;
             speed += (run-speed)*smooth;
             handle += ((n.armed() ? 1 : 0)-handle)*smooth;
+            if (n.type().engine()) flap += ((WorkshopAim.feeding(n)?1f:0f)-flap)*smooth;
             setting += (n.tap()-setting)*smooth;
             gauge += (n.segments()/10f-gauge)*smooth;
             rotation = (float)((rotation + elapsed * speed * (n.type()==WIND ? .2+.48*gauge : n.type()==TURBO ? 1.24 : 1) * switch (n.series()) {
@@ -118,11 +120,35 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             pose.mulPose(Axis.ZP.rotationDegrees(degrees));
             pose.translate(-u, -y/16, 0);
         }
-        void engine(Motion m, double t) {
+        void feed(Motion m,double time) {
+            double age=n.feedAge(time);
+            float receipt=age<0 || age>=17?0:(float)Math.min(1,Math.min(age/4,(17-age)/6));
+            float swing=Math.max(receipt,m.flap);
+            double hingeY=switch(n.series()){case STANDARD->5.32;case DESPICABLE->5.16;case PHINEAS->9.81;};
+            double hingeZ=switch(n.series()){case STANDARD->.82;case DESPICABLE->1.23;case PHINEAS->2.54;};
             pose.pushPose();
-            pose.translate(0,(m.handle-1)*.056,0);
+            pose.translate(0,hingeY/16,(hingeZ-.39)/16);
+            pose.mulPose(Axis.XP.rotationDegrees(-64*swing));
+            pose.translate(0,-hingeY/16,(.39-hingeZ)/16);
+            model("flap");
+            pose.popPose();
+            if (age>=3 && age<12) {
+                double d=(age-3)/9;
+                pose.pushPose();
+                pose.translate(0,(2.25-2.8*d*d)/16,(-3.13+3.99*d)/16);
+                model("briquette");
+                pose.popPose();
+            }
+        }
+        void engine(Motion m, double t) {
+            feed(m,t);
+            pose.pushPose();
+            boolean lab=n.series()==PHINEAS;
+            pivot(lab?ControlFace.LAB_X:ControlFace.ENGINE_X,lab?ControlFace.LAB_Y:ControlFace.ENGINE_Y,
+                ControlFace.angle(n.series(),m.handle));
             model("starter");
             pose.popPose();
+            model(n.armed()?"mark_on":"mark_off",LightTexture.FULL_BRIGHT);
             pose.pushPose();
             switch (n.series()) {
                 case STANDARD -> pivot(25,8.58,m.rotation);
@@ -141,7 +167,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     pose.scale(1-swell, 1+swell*.68f, 1+swell*.84f);
                     pose.translate(-.72, -.53, -.5);
                 }
-                case PHINEAS -> pivot(25,8,(1-m.handle)*58f + (float)stroke*1.3f);
+                case PHINEAS -> pose.translate(0,.026*stroke,0);
             }
             model("act");
             pose.popPose();
@@ -149,6 +175,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 int block = n.series()==PHINEAS ? (int)(12+3*Math.sin(t*.67)) : 15;
                 model("fire", LightTexture.pack(block, 12));
             }
+        }
+        void rocker(Motion m) {
+            pose.pushPose();
+            pose.translate((.5-m.handle)*.107,0,0);
+            model("rocker");
+            pose.popPose();
+            model(n.armed()?"mark_on":"mark_off",LightTexture.FULL_BRIGHT);
         }
         void instrument(Motion m, double t) {
             boolean battery = n.type() == BATTERY;
@@ -275,6 +308,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             var motion = animations.computeIfAbsent(n, ignored -> new Motion());
             double time = n.getLevel().getGameTime() + (double)partial;
             motion.step(n, time);
+            if (n.type().storage() || n.type()==SOLAR || n.type()==WIND) r.rocker(motion);
             switch (n.type()) {
                 case GENERATOR, TURBO -> r.engine(motion, time);
                 case CELL, BANK, WIND, SOLAR, CRANK -> r.auxiliary(motion,time);

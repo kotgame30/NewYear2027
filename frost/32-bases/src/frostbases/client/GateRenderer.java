@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import frostbases.*;
 import java.util.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.*;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
@@ -18,7 +19,7 @@ final class GateRenderer {
     private static final class Stroke {
         double clock;
         float value;
-        boolean open;
+        long cycle=Long.MIN_VALUE;
     }
     private static void register(ModelEvent.RegisterAdditional event,String part) {
         var path=ResourceLocation.fromNamespaceAndPath(FrostBases.ID,"block/entrance/"+part);
@@ -52,29 +53,18 @@ final class GateRenderer {
             game.getBlockRenderer().getModelRenderer().renderModel(pose.last(),
                 buffer.getBuffer(Sheets.cutoutBlockSheet()),node.getBlockState(),model,1,1,1,light,overlay);
         }
-        private static float smooth(double f) {
-            double u=Math.clamp(f,0,1);
-            return (float)(u*u*(3-2*u));
-        }
         void leaf(String key,int light,float stroke,boolean left) {
             pose.pushPose();
+            var t=GateTravel.transform(node.type(),false,!left,stroke);
             if (node.type()==HATCH) {
-                // Inward hinge on the post. Neither the handle nor the picture is scaled.
-                pose.translate(.88,0,.51);
-                pose.mulPose(Axis.YP.rotationDegrees(88*smooth(stroke)));
-                pose.translate(-.88,0,-.51);
-            } else {
-                // Disengage the seals, then slide outside the surrounding solid wall.
-                var release=smooth(stroke/.32);
-                var travel=smooth((stroke-.19)/.81);
-                pose.translate((left?1:-1)*.899*travel,0,-.808*release);
-            }
+                pose.translate(GateTravel.AXLE_X,0,GateTravel.AXLE_Z);
+                pose.mulPose(Axis.YP.rotationDegrees(t.angle()));
+                pose.translate(-GateTravel.AXLE_X,0,-GateTravel.AXLE_Z);
+            } else pose.translate(t.slide(),0,t.lift());
             model(key,light);
             pose.popPose();
         }
         void hidden(int light,float stroke,int skin) {
-            var sweeper=smooth((stroke-.18)/.82);
-            var unbolt=smooth(stroke/.29);
             var cover=node.cover();
             var lower=skin==WallCover.CUSTOM?cover.lower():WallCover.stock(skin);
             var upper=skin==WallCover.CUSTOM?cover.upper():lower;
@@ -83,7 +73,8 @@ final class GateRenderer {
             // pocket. Their thickness is constant; each remains visible at full travel.
             for (int side=0;side<2;side++) {
                 pose.pushPose();
-                pose.translate((node.mirrored()?-.86:.86)*sweeper,0,side==0?-.159*unbolt:.875+.159*unbolt);
+                var t=GateTravel.transform(SECRET,node.mirrored(),side!=0,stroke);
+                pose.translate(t.slide(),0,(side==0?0:.875)+t.lift());
                 pose.pushPose();
                 pose.scale(1,1,.125f);
                 for (int row=0;row<2;row++) {
@@ -104,6 +95,23 @@ final class GateRenderer {
                 pose.popPose();
             }
         }
+    }
+    // Only rendered, open gates are candidates. No chunk search, ghost entities
+    // or invisible helper blocks. Use the actual frame last seen on screen.
+    static GateTravel.Hit pick(Minecraft mc,Vec3 eye,Vec3 ray,double reach) {
+        if (STROKES.isEmpty() || mc.level==null) return null;
+        Vec3 end=eye.add(ray.scale(reach+.01));
+        GateTravel.Hit best=null;
+        for (var entry:STROKES.entrySet()) {
+            var n=entry.getKey();
+            var m=entry.getValue();
+            if (n==null || n.isRemoved() || n.getLevel()!=mc.level || n.closing() ||
+                    !GateBlock.open(n.getBlockState()) || n.openingTick()!=m.cycle ||
+                    mc.level.getGameTime()-m.clock>3 || n.getBlockPos().distToCenterSqr(eye)>(reach+3.3)*(reach+3.3)) continue;
+            var hit=GateTravel.trace(n,m.value,eye,end);
+            if (hit!=null && (best==null || best.distance()>hit.distance())) best=hit;
+        }
+        return best;
     }
     static void draw(PowerNode n,float frame,PoseStack pose,MultiBufferSource buffer,int light,int overlay) {
         var t=n.type();
@@ -130,10 +138,10 @@ final class GateRenderer {
         if (open) {
             double time=n.getLevel().getGameTime()+(double)frame;
             var m=STROKES.computeIfAbsent(n,k->new Stroke());
-            if (!m.open) {
-                m.open=true;
+            if (m.cycle!=n.openingTick() || time-m.clock>3 || time<m.clock-1) {
+                m.cycle=n.openingTick();
                 m.clock=time;
-                m.value=n.closing()?1:0;
+                m.value=n.closing()?1:(float)Math.clamp((time-m.cycle)/GateBlock.duration(t),0,1);
             }
             double elapsed=Math.clamp(time-m.clock,0,20);
             m.clock=time;

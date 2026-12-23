@@ -423,6 +423,46 @@ def power_arrow(p,outbound):
 
 
 def sticker(p,k,s):
+    if k in (36,37,41,42):
+        enabled=k in (37,42)
+        col=(0xb6ff82 if enabled else 0xffaa78) if k<41 else 0x9a9682
+        p.plate(0,0,64,64,0x182427)
+        p.disk(32,32,31,0x30403e if k>=41 else (0x14834e if enabled else 0xb93c23))
+        if enabled:
+            p.rect(26,11,12,42,col,2)
+            p.rect(27,13,3,36,WHITE if k==37 else 0xbbb69d)
+        else:
+            p.disk(32,32,21,col)
+            p.disk(32,32,11,0xa53226 if k==36 else 0x383630)
+        return
+    if k==38:
+        p.plate(0,0,64,64,(0x405053,0x1b3d66,0x3e2e5b)[s],3)
+        p.rect(5,7,54,49,INK,4)
+        poly(p,0xf5ab33,(11,44),(15,26),(24,32),(34,11),(42,28),(51,24),(49,47),(31,54))
+        poly(p,CREAM,(22,43),(30,28),(34,38),(43,32),(39,48),(28,50))
+        poly(p,INK,(9,48),(22,38),(30,44),(39,41),(53,49),(53,54),(9,54))
+        return
+    if k==39:
+        p.plate(0,0,64,64,INK)
+        for i in range(-4,5):
+            a=i*.225
+            u,v=round(31+29*sin(a)),round(47-41*cos(a))
+            p.rect(u-1,v-1,4,8,(0xc06247 if i<0 else 0xe9cc8d if i==0 else 0x69c78c))
+        p.disk(32,43,12,0x514637)
+        return
+    if k==40:
+        base=(0xd9502f,0xf5b922,0x39ccbc)[s]
+        p.plate(0,0,64,64,base,6)
+        for i in range(6,63,12):p.rect(i,7,4,50,shift(base,-31))
+        p.rect(5,6,54,6,shift(base,36))
+        p.rect(5,53,54,6,shift(base,-39))
+        return
+    if k==43:
+        p.plate(0,0,64,64,0x140f13)
+        for i in range(8,63,13):
+            p.rect(i,8,6,48,0x473431)
+            p.rect(i+1,36,4,16,0xbb5727)
+        return
     if k in (29,30,31):
         goggles(p,k)
         return
@@ -473,7 +513,7 @@ def sticker(p,k,s):
 def sheet(series):
     p=Sprite(512,512,INK)
     style=list(FINISHES).index(series)
-    for k in range(36):
+    for k in range(44):
         cell=Sprite(64,64,INK)
         sticker(cell,k,style)
         p.paste(cell,k%8*64,k//8*64)

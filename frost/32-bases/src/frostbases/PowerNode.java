@@ -76,6 +76,7 @@ public final class PowerNode extends BlockEntity {
     public boolean outbound() { return (visual & 1<<20) != 0; }
     boolean exporting() { return type == INLET && panel.export; }
     public int tap() { return (visual >> 18) & 3; }
+    public long openingTick() { return type.door()?access.openedTick:0; }
     public boolean mirrored() { return access!=null && access.mirrored; }
     public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
@@ -184,7 +185,20 @@ public final class PowerNode extends BlockEntity {
     void releaseFuel() {
         if (type.engine()) bank.dropFuel();
     }
-    static boolean fuel(ItemStack stack) {
+
+    // The intake is a visual receipt for one server-approved feed. Never transmit
+    // slot data, and never spawn an item entity or predict an inventory debit.
+    private static final int FEED=149;
+    private long fedAt=Long.MIN_VALUE;
+    void fed() { level.blockEvent(worldPosition,getBlockState().getBlock(),FEED,0); }
+    boolean intakeEvent(int event) {
+        if (event!=FEED || !type.engine()) return false;
+        if (level.isClientSide) fedAt=level.getGameTime();
+        return true;
+    }
+    public double feedAge(double time) { return time-fedAt; }
+
+    public static boolean fuel(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL) || stack.is(Items.COAL_BLOCK)) &&
             ItemStack.isSameItemSameComponents(stack, stack.getItem().getDefaultInstance());
     }
@@ -406,6 +420,7 @@ public final class PowerNode extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
+        if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
         if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
         return tag;
     }
@@ -416,6 +431,7 @@ public final class PowerNode extends BlockEntity {
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
+        if (type.door()) access.openedTick=data.getLong("openedTick");
         if (type==SECRET) {
             access.mirrored=data.getBoolean("mirror");
             var next=WallCover.read(data);

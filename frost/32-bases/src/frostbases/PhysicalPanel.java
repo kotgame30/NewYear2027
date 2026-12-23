@@ -1,7 +1,6 @@
 package frostbases;
 
 import java.util.WeakHashMap;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -50,7 +49,7 @@ final class PhysicalPanel {
     }
     static void use(PowerNode n, ServerPlayer p, BlockHitResult hit) {
         if (InatorButton.press(n,p,hit)) return;
-        if (p.isShiftKeyDown() && n.type() != CALL || !p.getMainHandItem().isEmpty() && n.type() != CALL) {
+        if (n.type()!=CALL && (p.isShiftKeyDown() || !p.getMainHandItem().isEmpty())) {
             n.open(p);
             return;
         }
@@ -60,22 +59,12 @@ final class PhysicalPanel {
             return;
         }
         if (n.type() == CRANK) { n.bank.stroke(p); return; }
-        var front = n.front();
-        Vec3 delta = hit.getLocation().subtract(Vec3.atCenterOf(n.getBlockPos()));
-        double y = 8 + 16 * delta.y;
-        boolean face = hit.getDirection() == front;
-        int button = switch (n.type()) {
-            case LAMP, CALL -> 0;
-            // Only a breaker needs horizontal coordinates. Floor and ceiling lamps have no yaw.
-            case DISTRIBUTOR -> face ? breaker(n.series(),
-                8 - 16 * delta.dot(Vec3.atLowerCornerOf(front.getClockWise().getNormal())),y) : -1;
-            case METER -> face && y < 5.8 ? 5 : -1;
-            case INLET -> face ? (y < 6 ? 0 : 5) : -1;
-            case GENERATOR, TURBO -> face && y < 6 ? 0 : -1;
-            case BATTERY, CELL, BANK, SOLAR, WIND -> face && y < 4 ? 0 : -1;
-            default -> -1;
-        };
+        var target = ControlFace.pick(n,p.getEyePosition(),hit);
+        int button = n.type()==LAMP || n.type()==CALL ? 0 : target==null ? -1 : target.button();
         if (button < 0) { n.open(p); return; }
+        operate(n,p,button);
+    }
+    private static void operate(PowerNode n,ServerPlayer p,int button) {
         if (repeating(n,p,button)) return;
         if (n.type() == CALL) { n.panel.ring(); return; }
         if (!n.toggle(button)) return;
@@ -90,25 +79,17 @@ final class PhysicalPanel {
         Press last = held.put(p,new Press(n,id,time+6));
         return last!=null && last.node()==n && last.switchId()==id && last.expires()>=time;
     }
-    // Same three contact numbers for all finishes, picked on their actual knob centres.
-    private static int breaker(EquipmentSeries series, double x, double y) {
-        if (series == EquipmentSeries.PHINEAS) {
-            if (Math.abs(x-8) < 3.3) return y > 10 ? 2 : -1;
-            if (y < 4 || y > 11) return -1;
-            return x < 8 ? 1 : 3;
-        }
-        if (series == EquipmentSeries.STANDARD ? y < 2.4 || y > 9.3 : y < 4.7) return -1;
-        return x < 6 ? 1 : x < 10 ? 2 : 3;
-    }
-    static void fuel(PowerNode n, ServerPlayer p, ItemStack stack) {
+    static void feedOrSwitch(PowerNode n, ServerPlayer p, ItemStack stack, BlockHitResult hit) {
         if (!n.type().engine() || !PowerNode.fuel(stack) || !p.containerMenu.getCarried().isEmpty() || !n.permitted(p)) {
             hint(p,"denied"); return;
         }
+        if (ControlFace.pick(n,p.getEyePosition(),hit)!=null) { operate(n,p,0); return; }
         if (repeating(n,p,8)) return;
         var hopper = n.bank.hopper();
         var remaining = hopper.addItem(stack.copyWithCount(1));
         if (!remaining.isEmpty()) { hint(p,"blocked"); return; }
         stack.consume(1,p);
+        n.fed();
         n.sound(EquipmentSeries.Signal.FUEL);
         hint(p, n.enabled() ? "fed" : "loaded",hopper.getItem(0).getCount());
     }

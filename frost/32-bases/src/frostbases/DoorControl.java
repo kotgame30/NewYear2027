@@ -133,6 +133,7 @@ final class DoorControl {
             range=node.front().getAxis()==Direction.Axis.Z?range.deflate(0,0,.26):range.deflate(.26,0,0);
         return !level().getEntitiesOfClass(LivingEntity.class,range,e->e.isAlive() && !e.isSpectator()).isEmpty();
     }
+    long openedTick;
     boolean mirrored;
     // At opening time prefer the side with a complete wall to cover and clear runners.
     // Count just four sweep cells per track, never ticket or displace a neighbour.
@@ -164,6 +165,7 @@ final class DoorControl {
             if (now()<sliding) return false;
         }
         sliding=0;
+        openedTick=open ? level().getGameTime() : 0;
         mirrored=open && node.type()==PowerType.SECRET &&
             parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
         var target=state.setValue(OPEN,open);
