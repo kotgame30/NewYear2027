@@ -111,7 +111,7 @@
 | [B07](specs/bases.md#b07) | Защитные устройства и турели | P2 | B06, P01 | DESIGN | — |
 | [B08](specs/bases.md#b08) | Специализированный обход защиты | P1 | B03, B06, P05 | BLOCKED | — |
 | [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | DESIGN | — |
+| [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | IN PROGRESS | Олег · 23.12.26 · только добровольный демонтаж и переезд · frost/32-bases, STATUS, CHANGELOG · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
 
 ## Мир и подземелья
