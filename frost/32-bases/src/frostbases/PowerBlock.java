@@ -78,6 +78,7 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (type.access() && (p.isShiftKeyDown() || !(stack.getItem() instanceof BlockItem))) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.access.interact(sp, hand);

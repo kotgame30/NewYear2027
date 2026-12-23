@@ -22,7 +22,7 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
     }
 
     static Base create(UUID owner, UUID core, BlockPos pos, int radius, boolean tall) {
-        return new Base(UUID.randomUUID(), owner, core, pos, radius, Rules.HEIGHT.get(),
+        return new Base(UUID.randomUUID(), owner, core, pos, radius, Rules.heightFor(radius),
                         false, null, List.of(), 0, false, false, tall);
     }
 
@@ -69,7 +69,7 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
         return new Base(id, owner, core, origin, radius, height, disabled, vault, grants, revision + 1, detached, off, tall);
     }
     Base resized(int r) {
-        return new Base(id, owner, core, origin, r, height, disabled, vault, grants, revision + 1, detached, switchedOff, tall);
+        return new Base(id, owner, core, origin, r, Rules.heightFor(r), disabled, vault, grants, revision + 1, detached, switchedOff, tall);
     }
     boolean permit(UUID who, UUID device, Access access, long now) {
         return owner.equals(who) || grants.stream().anyMatch(g -> g.subject.equals(who) &&

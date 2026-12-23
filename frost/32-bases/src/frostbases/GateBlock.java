@@ -124,6 +124,7 @@ final class GateLeaf extends Block {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack item,BlockState s,Level w,BlockPos pos,Player p,
             InteractionHand hand,BlockHitResult hit) {
+        if (item.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (p instanceof ServerPlayer sp && GateBlock.root(w,pos) instanceof PowerNode n) n.access.interact(sp,hand);
         return ItemInteractionResult.sidedSuccess(w.isClientSide);
     }

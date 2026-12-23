@@ -61,6 +61,7 @@ final class PowerFoot extends Block {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (PowerBlock.attachment(stack) && hit.getDirection() != s.getValue(Equipment.FACING))
             return PowerBlock.guide(resolve(w,s,pos) instanceof PowerNode n ? n.type() : PowerType.BATTERY, p, w);
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

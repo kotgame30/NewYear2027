@@ -47,6 +47,8 @@ public final class FrostBases {
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
+    static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
+    static final DeferredHolder<Item, FieldTools> WEDGE = ITEMS.register("wedge", () -> new FieldTools(false));
     static final DeferredHolder<Item, FieldItem> PASS = ITEMS.register("pass", () -> new FieldItem("pass"));
     static final DeferredHolder<Item, FieldItem> TUNER = ITEMS.register("tuner", () -> new FieldItem("tuner"));
     public static final DeferredHolder<MenuType<?>, MenuType<AccessMenu>> ACCESS =
@@ -96,6 +98,8 @@ public final class FrostBases {
         if (!event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("functional_blocks"))) return;
         event.accept(PASS.get());
         event.accept(TUNER.get());
+        event.accept(DRILL.get());
+        event.accept(WEDGE.get());
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));

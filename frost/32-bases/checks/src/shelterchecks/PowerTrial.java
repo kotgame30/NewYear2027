@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,6 +43,12 @@ final class PowerTrial {
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (mode.equals("doors")) doors();
+        else if (mode.equals("tools")) {
+            run(()->p.setGameMode(GameType.SURVIVAL));
+            guestRelay(new BlockPos(96,61,116));
+            playRelay();
+            fieldTools();
+        }
         else if (mode.equals("frontier")) field();
         else if (mode.equals("powah")) external();
         else photos(mode);
@@ -187,6 +193,80 @@ final class PowerTrial {
         run(()->{
             check(p.containerMenu instanceof AccessMenu m && m.page()==AccessMenu.Page.RELAY,"game started");
             shot="ui-relay";
+        });
+    }
+
+    private void playRelay() {
+        run(()->{
+            var m=(AccessMenu)p.containerMenu;
+            var turns=new TrackCheck().play(m);
+            steps.addFirst(()->{
+                check(GateBlock.open(w.getBlockState(new BlockPos(96,61,116))) && p.containerMenu==p.inventoryMenu,
+                    "timed relay opening");
+                pass("visible path solved in "+turns.size()+" player actions, training module consumed");
+                check(p.getMainHandItem().isEmpty(),"real module cost");
+            });
+            for (int i=turns.size()-1;i>=0;i--) {
+                int control=AccessMenu.TURN+turns.get(i);
+                steps.addFirst(()->{
+                    check(m.clickMenuButton(p,control),"clockwise turn");
+                    delay=1;
+                });
+            }
+        });
+    }
+    static volatile boolean useHeld;
+    private static int energy(ItemStack stack) {
+        var tag=stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return tag==null?0:tag.copyTag().getInt("charge");
+    }
+    private int reserveBefore,energyBefore;
+    private void fieldTools() {
+        BlockPos wall=new BlockPos(67,61,124),cell=new BlockPos(67,61,120);
+        run(()->{
+            p.setGameMode(GameType.SURVIVAL);
+            facing(wall);
+            hand(kit("wedge"));
+            delay=12;
+        });
+        run(()->{
+            var old=w.getBlockState(wall);
+            use(wall);
+            check(p.getMainHandItem().isEmpty() && w.getBlockState(wall).is(old.getBlock()) &&
+                w.getBlockState(wall)!=old,"one splitter, one fracture");
+            check(w.getBlockState(wall.east()).is(old.getBlock()),"neighbor survived");
+            pass("concentrated damage to one section");
+            facing(cell); hand(kit("drill")); delay=10;
+        });
+        run(()->{
+            reserveBefore=node(cell).charge();
+            useHeld=true; use(cell);
+            check(p.isUsingItem(),"charging begins"); delay=50;
+        });
+        run(()->{
+            useHeld=false; p.releaseUsingItem();
+            int amount=energy(p.getMainHandItem());
+            pass("battery transfer "+amount+" FE | spent "+(reserveBefore-node(cell).charge()));
+            check(amount>=800 && reserveBefore-node(cell).charge()==amount,"drill energy conservation");
+            energyBefore=amount;
+            facing(wall); delay=15;
+        });
+        run(()->{
+            useHeld=true; use(wall); check(p.isUsingItem(),"drill started"); delay=25;
+        });
+        run(()->{
+            useHeld=false; p.releaseUsingItem();
+            check(!w.isEmptyBlock(wall) && energy(p.getMainHandItem())<energyBefore,"spent FE on interrupted drilling");
+            pass("interrupted drilling leaves target intact");
+            facing(cell); delay=8;
+        });
+        run(()->{ useHeld=true; use(cell); delay=80; });
+        run(()->{ useHeld=false; p.releaseUsingItem(); facing(wall); delay=10; });
+        run(()->{ useHeld=true; use(wall); delay=166; });
+        run(()->{
+            useHeld=false; p.releaseUsingItem();
+            check(w.isEmptyBlock(wall) && !w.isEmptyBlock(wall.east()),"bore only one damaged armour block");
+            pass("limited bore with a real charged survival tool");
         });
     }
 

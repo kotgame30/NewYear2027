@@ -426,5 +426,21 @@
   "block.frostbases.remote.despicable": "Кнопка «Ой!»",
   "block.frostbases.remote.phineas": "Раскрыватор",
   "power.frostbases.use.remote": "Только свои электрические двери на этой линии.",
-  "power.frostbases.port.remote": "Разъём сзади. ПКМ — выбор двери."
+  "power.frostbases.port.remote": "Разъём сзади. ПКМ — выбор двери.",
+  "item.frostbases.drill": "Электробур «Крот»",
+  "item.frostbases.wedge": "Распорный клин",
+  "door.frostbases.drill_use": "Удерживайте ПКМ на укреплении. Бур слышно.",
+  "door.frostbases.drill_fill": "Зарядка · удерживайте ПКМ на своём аккумуляторе.",
+  "door.frostbases.wedge_use": "ПКМ · ослабить одну секцию. До двух трещин.",
+  "door.frostbases.no_target": "Бур и клин работают только по укреплениям и дверям.",
+  "door.frostbases.no_work": "Проверьте доступ, расстояние и лимит повреждений.",
+  "door.frostbases.weak": "Секция уже ослаблена. Используйте инструмент.",
+  "door.frostbases.split_ok": "Секция ослаблена. Ремонт · Shift + ПКМ с железом.",
+  "door.frostbases.repaired": "Обшивка восстановлена.",
+  "door.frostbases.charging": "Зарядка · %s из %s FE",
+  "door.frostbases.full": "Бур заряжен.",
+  "door.frostbases.dry": "Аккумулятор не отдаёт энергию.",
+  "door.frostbases.cut": "Бурение · %s%%   Осталось %s FE",
+  "door.frostbases.cut_ok": "Секция пройдена.",
+  "door.frostbases.interrupted": "Работа прервана."
 }

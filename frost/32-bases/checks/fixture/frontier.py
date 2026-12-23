@@ -61,6 +61,7 @@ def practice():
     put(96,62,116,'frostbases:gate_leaf[facing=north,section=2,kind=lock,open=false]')
     device(96,60,116,'cable')
     device(97,60,116,'cell',charge=62000)
+    device(67,61,120,'battery',charge=250000)
     fill(47,60,119,100,60,126,'polished_deepslate')
     for u,k in enumerate(('timber','masonry','concrete','steel','composite')):
         x=52+u*5

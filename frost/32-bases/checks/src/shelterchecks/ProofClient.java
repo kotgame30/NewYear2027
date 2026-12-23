@@ -33,6 +33,7 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("tools".equals(System.getProperty("frostbases.check"))) mc.options.keyUse.setDown(PowerTrial.useHeld);
         if (PowerTrial.press && mc.screen instanceof AbstractContainerScreen<?> gui &&
                 gui.getMenu() instanceof frostbases.PowerMenu m && m.type==frostbases.PowerType.GENERATOR) {
             int x=gui.getGuiLeft()+198,y=gui.getGuiTop()+69;

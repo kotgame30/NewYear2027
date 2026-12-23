@@ -17,7 +17,7 @@ final class Console {
 
     Console(ShelterService s) { this.s = s; }
 
-    private record Preview(UUID node, int radius, long expires) {}
+    private record Preview(UUID node, int radius, int height, long expires) {}
     private final Map<UUID, Preview> previews = new HashMap<>();
     private final Map<UUID, Preview> selected = new HashMap<>();
     void forget(ServerPlayer p) { previews.remove(p.getUUID()); selected.remove(p.getUUID()); }
@@ -33,13 +33,13 @@ final class Console {
     }
     private boolean showing(ServerPlayer p, Base b) {
         Preview current = previews.get(p.getUUID());
-        return current != null && current.node.equals(b.core()) && current.radius == b.radius() && current.expires > s.store.now;
+        return current != null && current.node.equals(b.core()) && current.radius == b.radius() && current.height == b.height() && current.expires > s.store.now;
     }
     private void outline(ServerPlayer p, Base b) {
         boolean hide = showing(p, b);
         int ticks = hide ? 0 : Rules.PREVIEW.get() * 20;
         if (hide) previews.remove(p.getUUID());
-        else previews.put(p.getUUID(), new Preview(b.core(), b.radius(), s.store.now + ticks));
+        else previews.put(p.getUUID(), new Preview(b.core(), b.radius(), b.height(), s.store.now + ticks));
         PacketDistributor.sendToPlayer(p, new Survey(b.origin(), b.radius(), b.height(), ticks));
         hint(p, hide ? "Разметка убрана" : size(b) + "  ·  только вам на " + Rules.PREVIEW.get() + " с");
     }
@@ -48,7 +48,7 @@ final class Console {
     }
 
     void setup(ServerPlayer p, Node n, int r) {
-        selected.put(p.getUUID(), new Preview(n.id(), r, 0));
+        selected.put(p.getUUID(), new Preview(n.id(), r, Rules.heightFor(r), 0));
         var b = Base.create(p.getUUID(), n.id(), n.getBlockPos(), r, n.tall());
         boolean available = s.available(b);
         var page = new Panel.Page(p, n, () -> s.live(p, n, null) && p.getUUID().equals(n.installer()),
@@ -150,10 +150,10 @@ final class Console {
     private void resize(ServerPlayer p, Node n, Base b, int r) {
         boolean free = s.canResize(b, r) && !s.vaults.busy(b);
         String note = !free ? "Область занята, идёт рейд или сейф не помещается целиком." :
-            r < b.radius() ? "За новыми границами защита после выхода перестанет действовать!" :
+            r < b.radius() || Rules.heightFor(r) < b.height() ? "За новыми границами защита после выхода перестанет действовать!" :
             "Внутрь попадут и обычные постройки. Сейф и пропуска сохранятся.";
         var page = service(p, n, b, "Изменить границы", size(b) + " сейчас", note);
-        page.style = Panel.Style.SETUP; page.radius = r; page.height = b.height();
+        page.style = Panel.Style.SETUP; page.radius = r; page.height = Rules.heightFor(r);
         page.option(SIZE, size(Base.create(p.getUUID(), n.id(), n.getBlockPos(), r, n.tall())), null);
         if (free) {
             surveyOption(page, p, b.resized(r));

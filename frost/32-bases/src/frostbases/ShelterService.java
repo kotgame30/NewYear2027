@@ -108,6 +108,7 @@ final class ShelterService {
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (current != this || !(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         disconnected.add(p.getUUID());
+        FieldTools.stop(p);
         vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
         console.forget(p);
@@ -118,6 +119,7 @@ final class ShelterService {
     @SubscribeEvent public void hurt(LivingDamageEvent.Post event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p && event.getNewDamage() > 0) {
             vaults.interrupt(p.getUUID(), false);
+            FieldTools.stop(p);
             if (p.containerMenu instanceof AccessMenu door) door.interrupt();
         }
     }
@@ -292,7 +294,8 @@ final class ShelterService {
     boolean canResize(Base b, int radius) {
         if (radius != Rules.SMALL.get() && radius != Rules.LARGE.get()) return false;
         if (b.vault() != null && b.vault().positions().stream().anyMatch(pos ->
-                Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius)) return false;
+                Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius ||
+                Math.abs(pos.getY() - b.origin().getY()) > Rules.heightFor(radius))) return false;
         Base next = b.resized(radius);
         return store.clearForResize(next) && campaign.fits(world(), next);
     }

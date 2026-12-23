@@ -426,5 +426,21 @@
   "block.frostbases.remote.despicable": "Oops button",
   "block.frostbases.remote.phineas": "Release-inator",
   "power.frostbases.use.remote": "Only your electronic doors on this circuit.",
-  "power.frostbases.port.remote": "Socket on the back. Use to select a door."
+  "power.frostbases.port.remote": "Socket on the back. Use to select a door.",
+  "item.frostbases.drill": "Mole electric drill",
+  "item.frostbases.wedge": "Armour splitter",
+  "door.frostbases.drill_use": "Hold Use on a fortification. The drill is loud.",
+  "door.frostbases.drill_fill": "Recharge by holding Use on your own battery.",
+  "door.frostbases.wedge_use": "Use to weaken a single section, up to two fractures.",
+  "door.frostbases.no_target": "Specialist tools only affect fortifications and doors.",
+  "door.frostbases.no_work": "Check access, range and damage allowance.",
+  "door.frostbases.weak": "Already weakened. Use a tool to finish.",
+  "door.frostbases.split_ok": "Weakened. Repair with iron ingot while sneaking.",
+  "door.frostbases.repaired": "Armour repaired.",
+  "door.frostbases.charging": "Charging · %s of %s FE",
+  "door.frostbases.full": "Drill fully charged.",
+  "door.frostbases.dry": "Battery cannot discharge.",
+  "door.frostbases.cut": "Drilling · %s%%   %s FE left",
+  "door.frostbases.cut_ok": "Section cleared.",
+  "door.frostbases.interrupted": "Work interrupted."
 }

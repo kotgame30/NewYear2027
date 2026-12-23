@@ -5,9 +5,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /** Server-side prototype values. A registered volume, vault size and active raid cap are snapshots. */
 final class Rules {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    static final ModConfigSpec.IntValue SMALL = number("hutRadius", 5, 2, 24, "Horizontal half-width of a hut in blocks.");
-    static final ModConfigSpec.IntValue LARGE = number("bunkerRadius", 10, 2, 24, "Horizontal half-width of a bunker.");
-    static final ModConfigSpec.IntValue HEIGHT = number("verticalRadius", 5, 2, 16, "Blocks above and below the core.");
+    static final ModConfigSpec.IntValue SMALL = number("hutRadius", 16, 2, 24, "Horizontal half-width of a hut in blocks.");
+    static final ModConfigSpec.IntValue LARGE = number("bunkerRadius", 24, 2, 24, "Horizontal half-width of a bunker.");
+    static final ModConfigSpec.IntValue HEIGHT = number("verticalRadius", 12, 2, 16, "Blocks above and below a standard core.");
+    static final ModConfigSpec.IntValue TALL_HEIGHT = number("bunkerVerticalRadius", 16, 2, 16, "Blocks above and below an expanded core.");
+    static int heightFor(int r) {
+        return r==LARGE.get() && !LARGE.get().equals(SMALL.get()) ? TALL_HEIGHT.get() : HEIGHT.get();
+    }
     static final ModConfigSpec.IntValue SPAWN = number("spawnBuffer", 24, 0, 256, "Extra buffer around shared world spawn.");
     static final ModConfigSpec.IntValue PREVIEW = number("surveySeconds", 45, 5, 120, "Private in-world boundary overlay lifetime.");
     static final ModConfigSpec.IntValue REACH = number("reach", 5, 2, 7, "Upper bound for local actions in blocks.");
@@ -56,6 +60,13 @@ final class Rules {
     static final ModConfigSpec.IntValue LOCKOUT = number("codeCooldown", 45, 5, 600, "Lock keypad after three mistakes for this many seconds.");
     static final ModConfigSpec.IntValue PUZZLE = number("relaySeconds", 40, 10, 180, "Time to route a signal.");
     static final ModConfigSpec.IntValue RETRY = number("relayCooldown", 60, 10, 3600, "Shared retry delay after using a tuner.");
+    static { B.pop(); B.push("breaching"); }
+    static final ModConfigSpec.IntValue DRILL_CAP = number("drillCapacity", 6000, 100, 1000000, "Hand drill capacitor in FE.");
+    static final ModConfigSpec.IntValue DRILL_RATE = number("drillCost", 8, 1, 200, "FE/t during use.");
+    static final ModConfigSpec.IntValue DRILL_TIME = number("drillDuration", 100, 25, 500, "Percent of the material drilling time.");
+    static final ModConfigSpec.IntValue SECTIONS = number("specialistImpacts", 8, 1, 128, "Shared specialist impacts per registered shelter per window.");
+    static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
+    static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
     static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 
