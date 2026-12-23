@@ -19,7 +19,7 @@ final class PowerKit extends BlockItem {
     final PowerType type;
 
     PowerKit(PowerBlock block) {
-        super(block, new Item.Properties().stacksTo(block.type.paired() ? 1 : 64));
+        super(block, new Item.Properties().stacksTo(block.type.paired() || block.type.buffer() && block.type != PowerType.CABLE ? 1 : 64));
         type = block.type;
     }
 
@@ -27,11 +27,11 @@ final class PowerKit extends BlockItem {
         ItemStack kit = new ItemStack(this);
         kit.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(Equipment.SERIES, series));
         kit.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(series.ordinal()+1));
-        if ((type.paired() || type == PowerType.CABLE) && stored > 0) CustomData.update(DataComponents.CUSTOM_DATA, kit, t -> t.putInt("remaining_fe", stored));
+        if (type.buffer() && stored > 0) CustomData.update(DataComponents.CUSTOM_DATA, kit, t -> t.putInt("remaining_fe", stored));
         return kit;
     }
     static int carried(ItemStack stack, PowerType type) {
-        if (!type.paired() && type != PowerType.CABLE) return 0;
+        if (!type.buffer()) return 0;
         var data = stack.get(DataComponents.CUSTOM_DATA);
         return data == null ? 0 : Math.max(0, data.copyTag().getInt("remaining_fe"));
     }
@@ -76,17 +76,25 @@ final class PowerKit extends BlockItem {
             return false;
         }
         if (!type.paired()) return super.placeBlock(ctx, state);
-        var other = PowerFoot.other(state, root);
-        var part = PowerFoot.part(state);
-        if (!free(ctx, other) || !w.getBlockState(other).canBeReplaced() ||
-                !w.isUnobstructed(part, other, CollisionContext.of(ctx.getPlayer()))) {
-            if (ctx.getPlayer() instanceof ServerPlayer p)
-                ShelterService.hint(p, type == PowerType.GENERATOR ? "Оставьте свободный блок справа от двигателя." : "Освободите место сверху для батареи.");
-            return false;
+        for (int i = 1; i < type.cells(); i++) {
+            var other = PowerFoot.other(state, root, i);
+            var part = PowerFoot.part(state, i);
+            if (!free(ctx, other) || !w.getBlockState(other).canBeReplaced() ||
+                    !w.isUnobstructed(part, other, CollisionContext.of(ctx.getPlayer()))) {
+                if (ctx.getPlayer() instanceof ServerPlayer p)
+                    p.displayClientMessage(Component.translatable("power.frostbases.space." + type.id()), true);
+                return false;
+            }
         }
         if (!super.placeBlock(ctx, state)) return false;
-        if (w.getBlockState(other).canBeReplaced() && w.setBlock(other, part, Block.UPDATE_CLIENTS)) return true;
-        w.removeBlock(root, false);
-        return false;
+        for (int i = 1; i < type.cells(); i++) {
+            var other = PowerFoot.other(state, root, i);
+            if (!w.getBlockState(other).canBeReplaced() ||
+                    !w.setBlock(other, PowerFoot.part(state, i), Block.UPDATE_CLIENTS)) {
+                w.removeBlock(root, false);
+                return false;
+            }
+        }
+        return true;
     }
 }

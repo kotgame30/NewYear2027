@@ -38,10 +38,11 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 var files = new HashMap<String, ModelResourceLocation>();
                 finishes.put(series, files);
                 var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
-                if (type == GENERATOR || type == LAMP) keys.add("fire");
-                if (type == GENERATOR) keys.add("rotor");
+                if (type.engine() || type == LAMP) keys.add("fire");
+                if (type.engine()) keys.add("rotor");
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
-                if (type == BATTERY || type == METER) for (int i = 1; i <= 10; i++) keys.add("bars"+i);
+                if (type == WIND) keys.add("tower");
+                if (type.storage() || type == METER || type == CRANK) for (int i = 1; i <= 10; i++) keys.add("bars"+i);
                 if (type == DISTRIBUTOR) for (int i = 0; i < 3; i++) {
                     keys.add("lever"+i);
                     keys.add("pilot"+i);
@@ -69,7 +70,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             speed += (run-speed)*smooth;
             handle += ((n.armed() ? 1 : 0)-handle)*smooth;
             gauge += (n.segments()/10f-gauge)*smooth;
-            rotation = (float)((rotation + elapsed * speed * switch (n.series()) {
+            rotation = (float)((rotation + elapsed * speed * (n.type()==WIND ? .2+.48*gauge : n.type()==TURBO ? 1.24 : 1) * switch (n.series()) {
                 case STANDARD -> 18;
                 case DESPICABLE -> -26;
                 case PHINEAS -> 13;
@@ -82,9 +83,10 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     @Override public AABB getRenderBoundingBox(PowerNode n) {
         var box = new AABB(n.getBlockPos());
         if (n.type() == BATTERY) return box.expandTowards(0,1,0);
-        if (n.type() != GENERATOR) return box;
+        if (n.type() == WIND) return box.expandTowards(0,3.2,0).inflate(1.05,0,1.05);
+        if (!n.type().wide()) return box;
         Direction side = n.front().getCounterClockWise();
-        return box.expandTowards(side.getStepX(), 0, side.getStepZ());
+        return box.expandTowards(side.getStepX(), n.type()==BANK ? 1 : 0, side.getStepZ());
     }
 
     private record Draw(PowerNode n, Map<String, ModelResourceLocation> parts, PoseStack pose,
@@ -97,7 +99,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 buffer.getBuffer(Sheets.cutoutBlockSheet()), n.getBlockState(), model, 1f, 1f, 1f, packed, overlay);
         }
         void pivot(double x, double y, float degrees) {
-            double u = (n.type() == GENERATOR ? 2 : 1) - x/16d;
+            double u = (n.type().wide() ? 2 : 1) - x/16d;
             pose.translate(u, y/16, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(degrees));
             pose.translate(-u, -y/16, 0);
@@ -150,6 +152,36 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             model("act");
             pose.popPose();
         }
+        void auxiliary(Motion m, double t) {
+            pose.pushPose();
+            if ((n.type().storage() || n.type()==CRANK) && n.segments()>0 && n.armed())
+                model("bars"+n.segments(), LightTexture.FULL_BRIGHT);
+            switch (n.type()) {
+                case WIND -> {
+                    pose.translate(0,2,0);
+                    model("tower");
+                    pose.translate(.5,0,.5);
+                    pose.mulPose(Axis.YP.rotationDegrees(m.rotation));
+                    pose.scale(2.2f,1,2.2f);
+                    pose.translate(-.5,0,-.5);
+                }
+                case CRANK -> pivot(8,7.3,m.rotation);
+                case SOLAR -> {
+                    pose.translate(.5,.75,.5);
+                    float tilt = (n.series()==PHINEAS ? 1 : -1)*(1-m.gauge)*11;
+                    pose.mulPose(Axis.XP.rotationDegrees(tilt));
+                    pose.translate(-.5,-.75,-.5);
+                }
+                case CELL, BANK -> {
+                    if (n.series()==PHINEAS) pivot(n.type()==CELL ? 8 : 16,n.type()==CELL ? 8.5 : 22,-72+144*m.gauge);
+                    else if (n.series()==DESPICABLE) pose.translate(0,-.066*(1-m.handle)+Math.sin(t*.23)*m.speed*.009,0);
+                    else pose.translate(0,(m.handle-1)*.059,0);
+                }
+                default -> {}
+            }
+            model("act");
+            pose.popPose();
+        }
         void breakers(Motion m) {
             if (n.series() == PHINEAS) {
                 pose.pushPose();
@@ -182,7 +214,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         pose.translate(.5, .5, .5);
         if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(n.front() == Direction.UP ? 90 : -90));
         else pose.mulPose(Axis.YP.rotationDegrees(180f - n.front().toYRot()));
-        pose.translate(n.type() == GENERATOR ? -1.5 : -.5, -.5, -.5);
+        pose.translate(n.type().wide() ? -1.5 : -.5, -.5, -.5);
         Draw r = new Draw(n, PARTS.get(n.type()).get(n.series()), pose, buf, light, overlay);
         String sign = switch (n.face()) {
             case DARK -> n.disconnected() ? "sign_dark" : "sign_off";
@@ -197,7 +229,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             double time = n.getLevel().getGameTime() + (double)partial;
             motion.step(n, time);
             switch (n.type()) {
-                case GENERATOR -> r.engine(motion, time);
+                case GENERATOR, TURBO -> r.engine(motion, time);
+                case CELL, BANK, WIND, SOLAR, CRANK -> r.auxiliary(motion,time);
                 case BATTERY, METER -> r.instrument(motion, time);
                 case DISTRIBUTOR -> r.breakers(motion);
                 default -> {}

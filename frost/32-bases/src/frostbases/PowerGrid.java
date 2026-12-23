@@ -94,9 +94,10 @@ final class PowerGrid {
                 level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null;
             for (var n : group.getValue()) {
                 boolean ok = ticking && !n.isRemoved() && allowed(service, n.getBlockPos());
-                if (ok && n.type().paired()) {
-                    var second = PowerFoot.other(n.getBlockState(), n.getBlockPos());
-                    ok = level.shouldTickBlocksAt(ChunkPos.asLong(second)) && allowed(service, second) && n.complete(level);
+                for (int i = 1; ok && i < n.type().cells(); i++) {
+                    var second = PowerFoot.other(n.getBlockState(), n.getBlockPos(), i);
+                    ok = level.shouldTickBlocksAt(ChunkPos.asLong(second)) && allowed(service, second) &&
+                        level.hasChunkAt(second) && level.getBlockState(second) == PowerFoot.part(n.getBlockState(), i);
                 }
                 if (n.active != ok) {
                     changed = true;
@@ -136,7 +137,7 @@ final class PowerGrid {
         }
         var cap = socket.cache.getCapability();
         if (cap == null) return false;
-        return n.type() == CABLE ? cap.canExtract() : n.type() == GENERATOR ? cap.canReceive() :
+        return n.type() == CABLE ? cap.canExtract() : n.type().source() ? cap.canReceive() :
             cap.canReceive() || cap.canExtract();
     }
 

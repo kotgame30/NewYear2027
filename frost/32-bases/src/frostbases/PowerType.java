@@ -3,17 +3,57 @@ package frostbases;
 import java.util.Locale;
 import net.minecraft.core.Direction;
 
-/** One family per function. All six share their prices, ports and logic across finishes. */
+/** One family per function. All devices share their prices, ports and logic across finishes. */
 public enum PowerType {
-    GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP;
+    GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
+    TURBO, SOLAR, WIND, CRANK, CELL, BANK;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
-    boolean paired() { return this == GENERATOR || this == BATTERY; }
-    boolean switchable() { return this == GENERATOR || this == BATTERY || this == LAMP; }
+    public boolean engine() { return this == GENERATOR || this == TURBO; }
+    public boolean ambient() { return this == SOLAR || this == WIND; }
+    public boolean source() { return engine() || ambient() || this == CRANK; }
+    public boolean storage() { return this == CELL || this == BATTERY || this == BANK; }
+    boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE; }
+    public boolean wide() { return engine() || this == BANK; }
+    int cells() { return this == BANK || this == WIND ? 4 : engine() || this == BATTERY ? 2 : 1; }
+    boolean paired() { return cells() > 1; }
+    boolean switchable() { return source() || storage() || this == LAMP; }
+    int volume() {
+        return switch (this) {
+            case CELL -> Rules.CELL_CAP.get();
+            case BATTERY -> Rules.STORAGE.get();
+            case BANK -> Rules.BANK_CAP.get();
+            case CRANK -> Rules.HAND_CAP.get();
+            case CABLE -> Rules.LINE.get();
+            default -> 0;
+        };
+    }
+    int input() {
+        return switch (this) {
+            case CELL -> Rules.CELL_IN.get();
+            case BATTERY -> Rules.CHARGE.get();
+            case BANK -> Rules.BANK_IN.get();
+            case CABLE -> Rules.LINE.get();
+            default -> 0;
+        };
+    }
+    int output() {
+        return switch (this) {
+            case CELL -> Rules.CELL_OUT.get();
+            case BATTERY -> Rules.DISCHARGE.get();
+            case BANK -> Rules.BANK_OUT.get();
+            case CRANK -> Rules.HAND_OUT.get();
+            case GENERATOR -> Rules.GENERATION.get();
+            case TURBO -> Rules.TURBO.get();
+            case SOLAR -> Rules.SOLAR.get();
+            case WIND -> Rules.WIND.get();
+            default -> Rules.LINE.get();
+        };
+    }
     boolean socket(Direction front, Direction side) {
         return switch (this) {
-            case GENERATOR -> side == front.getOpposite() || side == front.getClockWise();
-            case BATTERY -> side != front && side != Direction.UP;
+            case GENERATOR, TURBO, BANK -> side == Direction.DOWN && this == BANK || side == front.getOpposite() || side == front.getClockWise();
+            case BATTERY, CELL, WIND, SOLAR, CRANK -> side != front && side != Direction.UP;
             case CABLE -> true;
             case DISTRIBUTOR -> side != front && side != Direction.DOWN;
             case METER, LAMP -> side == front.getOpposite();

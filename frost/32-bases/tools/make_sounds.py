@@ -13,11 +13,15 @@ RATE = 24000
 RU = ("Доступ разрешён", "Замок отверг ключ", "Датчик сработал", "Вскрывают сейф", "Ядро повреждено",
       "Крепления защёлкнулись", "Сейф открывается", "Сейф закрывается", "Сейф вскрыт", "Питание включено", "Питание отключено",
       "Запускается двигатель", "Гудит генератор", "Затихает двигатель", "Щёлкает рубильник",
-      "Засыпано топливо", "Включился резерв", "Прибор предупреждает", "Гаснет светильник")
+      "Засыпано топливо", "Включился резерв", "Прибор предупреждает", "Гаснет светильник",
+      "Вращается рукоятка", "Раскручивается ветряк", "Срабатывает замок", "Движется гермозатвор",
+      "Совпадение контактов", "Работает бур", "Трескается броня")
 EN = ("Access granted", "Lock rejects key", "Sensor trips", "Vault under attack", "Controller damaged",
       "Mounts engage", "Vault opens", "Vault closes", "Vault breached", "Power enabled", "Power disabled",
       "Engine starts", "Generator hums", "Engine spins down", "Breaker clicks",
-      "Fuel rattles", "Battery takes over", "Equipment warns", "Work light loses power")
+      "Fuel rattles", "Battery takes over", "Equipment warns", "Work light loses power",
+      "Crank turns", "Wind rotor spins up", "Door latch clicks", "Pressure gate moves",
+      "Contacts align", "Borer drills", "Armour splits")
 
 
 def hardware(series, cue):
@@ -43,7 +47,38 @@ def hardware(series, cue):
         note(t, .35, 118, 47, .65, 7, .26)
         note(t+.013, .18, 590, 232, .34, 6, .65)
         note(t, .54, 315, 315, .1, 6)
-    if cue.startswith("engine_"):
+    mode = (1, 1.38, .82)[series]
+    if cue == "crank":
+        for i in range(7):
+            click(.01+.065*i, (1.55-.09*i)/mode)
+        note(.04,.44,81*mode,270*mode,.21,1,.4,9)
+    elif cue == "rotor":
+        for i in range(4):
+            note(.01+.28*i,.27,80*mode,144*mode,.2,2,.81,4)
+        note(.042,1.12,56,169*mode,.11,1,.41,9)
+    elif cue == "latch":
+        click(.008,1.35/mode)
+        note(.04,.23,91,46,.37,4,.35)
+        click(.15,1.65/mode)
+    elif cue == "seal":
+        note(.03,.47,315*mode,128*mode,.29,2.4,.91)
+        note(.04,.57,94*mode,51,.38,1.5,.16,4)
+        thud(.46)
+        click(.56,1.57/mode)
+    elif cue == "link":
+        for i in range(2):
+            note(.015+.074*i,.17,(418+160*i)*mode,(458+160*i)*mode,.19,2,.06,2)
+    elif cue == "drill":
+        for i in range(9):
+            note(.011+.045*i,.075,265*mode,45,.4,2,.76)
+        note(.01,.42,199*mode,313*mode,.3,.46,.39,63)
+        note(.01,.43,71,55,.24,.68,.32,11)
+    elif cue == "split":
+        thud(.005)
+        for i in range(11):
+            click(.04+i*.034,rng.uniform(.85,2.12)/mode)
+        note(.02,.42,156,62,.41,2,.83)
+    elif cue.startswith("engine_"):
         # A bass diesel, a rubber pump on loose mounts, or a charged, stepped oscillator.
         fundamental = (82, 102, 91)[series]
         if cue == "engine_start":

@@ -18,14 +18,14 @@ final class PowerCircuit {
     private UUID owner;
     private boolean mixed, isolated, hasSource, armed, fuelMissing, generatorReady, energized, draining;
     boolean oversize;
-    int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount;
+    int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount, discharge;
     private int turn;
 
     void add(PowerNode n) {
         cells.add(n);
         if (n.type() == LAMP) lamps.add(n);
-        if (n.type() == BATTERY) batteries.add(n);
-        if (n.type() == GENERATOR) generators++;
+        if (n.type().storage()) batteries.add(n);
+        if (n.type().source()) generators++;
         if (n.type() != CABLE) see(n.owner());
         isolated |= n.isolated();
     }
@@ -48,7 +48,7 @@ final class PowerCircuit {
     }
 
     private void prepare(long now) {
-        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = 0;
+        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = discharge = 0;
         hasSource = armed = fuelMissing = generatorReady = energized = draining = false;
         flow.begin();
         int cap = Rules.LINE.get();
@@ -60,15 +60,15 @@ final class PowerCircuit {
             if (bank != null) {
                 bank.begin(now);
                 give = bank.offer();
-                if (n.type() == GENERATOR) {
+                if (n.type().source()) {
                     hasSource = true;
                     armed |= n.enabled();
-                    fuelMissing |= n.enabled() && !bank.hasFuel();
-                    generatorReady |= n.enabled() && (bank.hasFuel() || bank.output() > 0);
+                    fuelMissing |= n.type().engine() && n.enabled() && !bank.hasFuel();
+                    generatorReady |= n.enabled() && (give > 0 || bank.output() > 0);
                     // Extraction already completed by an external device on a physical socket.
                     produced += bank.output();
                     consumed += bank.output();
-                } else if (n.type() == BATTERY) {
+                } else if (n.type().storage()) {
                     hasSource = true;
                     armed |= n.enabled();
                     produced += bank.input();
@@ -80,7 +80,7 @@ final class PowerCircuit {
                 }
             }
             n.point.reset(n.type() == CABLE || n.type() == DISTRIBUTOR ? cap : Integer.MAX_VALUE,
-                give, n.type() == BATTERY);
+                give, n.type().storage());
             flow.add(n.point);
         }
         energized = flow.supply() || produced > 0 || consumed > 0;
@@ -127,13 +127,14 @@ final class PowerCircuit {
             if (n.bank == null) continue;
             int sent = n.point.taken;
             n.bank.debit(sent);
-            if (n.type() == BATTERY) {
+            if (n.type().storage()) {
                 n.bank.credit(n.allocated);
                 balance += n.allocated - sent;
                 draining |= n.bank.output() > n.bank.input();
                 if (n.enabled()) {
                     stored += n.bank.stored();
-                    capacity += Rules.STORAGE.get();
+                    capacity += n.type().volume();
+                    discharge += n.type().output();
                     reserveCount++;
                 }
             } else produced += sent;
@@ -163,27 +164,41 @@ final class PowerCircuit {
         int steps = scale(stored, capacity);
         int local = n.point.through;
         switch (n.type()) {
-            case GENERATOR -> {
+            case GENERATOR, TURBO -> {
                 local = n.bank.output();
                 run = local > 0;
-                steps = scale(local, Rules.GENERATION.get());
+                steps = scale(local, n.type().output());
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (run) { state = RUNNING; face = LIVE; }
                 else if (!n.bank.hasFuel()) { state = NO_FUEL; face = LOW; }
                 else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
                 else { state = IDLE; face = LIVE; }
             }
-            case BATTERY -> {
+            case SOLAR, WIND, CRANK -> {
+                local = n.bank.output();
+                boolean hand = n.type() == CRANK;
+                int left = hand ? n.bank.stored() : n.bank.potential();
+                steps = scale(left, hand ? n.type().volume() : n.type().output());
+                run = n.enabled() && (local > 0 || !hand && left > 0);
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (left == 0 && local == 0) {
+                    state = hand ? TURN_HANDLE : n.bank.obstruction();
+                    face = state == NIGHT ? DARK : LOW;
+                } else if (n.physical() == 0 && local == 0) { state = UNPLUGGED; face = DARK; }
+                else if (!hand && n.bank.obstruction() == SHELTERED) { state = SHELTERED; face = LOW; }
+                else { state = local > 0 ? RUNNING : IDLE; face = LIVE; }
+            }
+            case CELL, BATTERY, BANK -> {
                 local = n.bank.input() - n.bank.output();
                 run = local != 0;
                 int left = n.bank.stored();
-                steps = scale(left, Rules.STORAGE.get());
+                steps = scale(left, n.type().volume());
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (local > 0) { state = CHARGING; face = LIVE; }
-                else if (local < 0) { state = left * 10L <= Rules.STORAGE.get() ? PowerNode.State.LOW : BACKUP; }
+                else if (local < 0) { state = left * 10L <= n.type().volume() ? PowerNode.State.LOW : BACKUP; }
                 else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
                 else if (left == 0) { state = EMPTY; face = LOW; }
-                else state = left == Rules.STORAGE.get() ? FULL : READY;
+                else state = left == n.type().volume() ? FULL : READY;
             }
             case LAMP -> {
                 run = n.allocated > 0;

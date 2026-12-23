@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,7 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("frontier")) field();
         else if (mode.equals("powah")) external();
         else photos(mode);
     }
@@ -108,6 +109,52 @@ final class PowerTrial {
             shot="ui-"+name;
         });
     }
+    private void field() {
+        BlockPos wind=new BlockPos(68,61,100), solar=wind.east(2), hand=wind.east(4), cell=wind.east(6),
+            bank=wind.east(8), engine=wind.east(10);
+        run(()->{
+            check(p.isCreative(),"field lab");
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            view(73,62.4,94,73,62,100);
+            delay=40;
+        });
+        for (int i=0;i<3;i++) {
+            double x=50+i*18;
+            photo("dynamos-"+SERIES[i],x+2.55,63.14,91.87,x+5.88,62.56,100.51);
+        }
+        run(()->{
+            for (var pos: List.of(wind,solar,hand,cell,bank,engine))
+                pass(node(pos).type()+" "+node(pos).status()+" "+node(pos).localRate()+" FE/t, "+node(pos).charge());
+            check(node(solar).localRate()>0 && node(wind).localRate()>0,"sky and open mast produce");
+            check(node(bank).localRate()==96 && node(cell).localRate()==12,"different charging rates");
+            check(node(engine).localRate()>64 && node(engine).localRate()<110,"ambient supply ahead of fuel");
+            var dynamo=open(hand);
+            check(dynamo.clickMenuButton(p,4) && !dynamo.clickMenuButton(p,4),"manual governor");
+            check(node(hand).charge()==96,"manual power");
+            p.closeContainer();
+        });
+        faceplate("dynamo",hand);
+        faceplate("mast",wind);
+        run(()->{
+            w.setDayTime(18000);
+            w.setBlockAndUpdate(wind.above(3).west(),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            delay=26;
+        });
+        run(()->{
+            check(node(solar).status()==PowerNode.State.NIGHT,"night");
+            check(node(wind).status()==PowerNode.State.JAMMED,"jammed rotor");
+            check(node(engine).localRate()==110,"fuel takes over");
+            w.removeBlock(wind.above(3).west(),false);
+            w.setBlockAndUpdate(solar.above(2),net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            w.setDayTime(6000); delay=28;
+        });
+        run(()->{
+            check(node(solar).status()==PowerNode.State.COVERED,"roof cuts solar");
+            check(node(wind).localRate()>0,"mast restarts");
+            pass("day, night, cover, obstruction, manual charge, green priority, fuel and parallel banks");
+        });
+    }
+
     private void photos(String mode) {
         run(()->{
             check(p.isCreative(),"workshop mode");

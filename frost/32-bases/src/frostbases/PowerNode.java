@@ -25,7 +25,8 @@ public final class PowerNode extends BlockEntity {
     public enum Face { DARK, LIVE, LOW }
     public enum State {
         OFF, UNPLUGGED, ISOLATED, NO_SOURCE, NO_FUEL, IDLE, RUNNING, CHARGING, FULL, BACKUP,
-        READY, EMPTY, LOW, INSUFFICIENT, OVERSIZE, CLOSED, RECEIVING, NO_LOAD, SOURCE_OFF
+        READY, EMPTY, LOW, INSUFFICIENT, OVERSIZE, CLOSED, RECEIVING, NO_LOAD, SOURCE_OFF,
+        COVERED, NIGHT, JAMMED, SHELTERED, TURN_HANDLE
     }
 
     private UUID owner;
@@ -52,9 +53,10 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
-        enabled = type != GENERATOR;
+        enabled = !type.engine();
         if (type == DISTRIBUTOR) point.meter();
-        bank = type.paired() || type == CABLE ? new PowerBank(this) : null;
+        point.renewable = type.ambient() || type == CABLE;
+        bank = type.buffer() || type.ambient() ? new PowerBank(this) : null;
     }
     public PowerType type() { return type; }
     public EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
@@ -150,7 +152,7 @@ public final class PowerNode extends BlockEntity {
     @Override public void setRemoved() { leave(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { leave(); super.onChunkUnloaded(); }
     void neighbor(BlockPos from) {
-        if (grid != null && (type == CABLE || type.paired() || type == DISTRIBUTOR))
+        if (grid != null && (bank != null || type == DISTRIBUTOR))
             grid.neighbor(this, from);
     }
     void install(ServerPlayer p, int left) {
@@ -164,7 +166,7 @@ public final class PowerNode extends BlockEntity {
         return FrostBases.kit(type).stack(series(), transfer && bank != null ? bank.stored() : 0);
     }
     void releaseFuel() {
-        if (type == GENERATOR) bank.dropFuel();
+        if (type.engine()) bank.dropFuel();
     }
     static boolean fuel(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL) || stack.is(Items.COAL_BLOCK)) &&
@@ -183,15 +185,19 @@ public final class PowerNode extends BlockEntity {
 
     boolean editableFootprint() {
         if (!(level instanceof ServerLevel w) || RaidPolicy.held(w, worldPosition)) return false;
-        if (!type.paired()) return true;
-        var other = PowerFoot.other(getBlockState(), worldPosition);
-        return w.hasChunkAt(other) && !RaidPolicy.held(w, other);
+        for (int i = 1; i < type.cells(); i++) {
+            var other = PowerFoot.other(getBlockState(), worldPosition, i);
+            if (!w.hasChunkAt(other) || RaidPolicy.held(w, other)) return false;
+        }
+        return true;
     }
     boolean complete(ServerLevel w) {
         if (isRemoved() || !w.hasChunkAt(worldPosition) || w.getBlockEntity(worldPosition) != this) return false;
-        if (!type.paired()) return true;
-        BlockPos second = PowerFoot.other(getBlockState(), worldPosition);
-        return w.hasChunkAt(second) && w.getBlockState(second) == PowerFoot.part(getBlockState());
+        for (int i = 1; i < type.cells(); i++) {
+            BlockPos other = PowerFoot.other(getBlockState(), worldPosition, i);
+            if (!w.hasChunkAt(other) || w.getBlockState(other) != PowerFoot.part(getBlockState(), i)) return false;
+        }
+        return true;
     }
 
     boolean livePort() {
@@ -199,7 +205,8 @@ public final class PowerNode extends BlockEntity {
         var s = ShelterService.forLevel(w);
         if (s == null || s.paused() || w.getServer().getPlayerList().getPlayers().isEmpty() ||
                 !w.shouldTickBlocksAt(ChunkPos.asLong(worldPosition)) || circuit != null && circuit.oversize) return false;
-        if (type.paired() && !w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition)))) return false;
+        for (int i = 1; i < type.cells(); i++)
+            if (!w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition, i)))) return false;
         return complete(w) && editableFootprint();
     }
     IEnergyStorage port(Direction side) { return side != null && socket(side) ? bank : null; }
@@ -210,14 +217,23 @@ public final class PowerNode extends BlockEntity {
         if (type == METER) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.BLOCK && (hit.getBlockPos().equals(worldPosition) ||
-            type.paired() && hit.getBlockPos().equals(PowerFoot.other(getBlockState(), worldPosition)));
+        if (hit.getType() != HitResult.Type.BLOCK) return false;
+        if (hit.getBlockPos().equals(worldPosition)) return true;
+        for (int i = 1; i < type.cells(); i++)
+            if (hit.getBlockPos().equals(PowerFoot.other(getBlockState(), worldPosition, i))) return true;
+        return false;
+    }
+    boolean inReach(ServerPlayer p) {
+        if (p.level() != level || !complete(p.serverLevel())) return false;
+        if (withinReach(p, worldPosition)) return true;
+        for (int i = 1; i < type.cells(); i++)
+            if (withinReach(p, PowerFoot.other(getBlockState(), worldPosition, i))) return true;
+        return false;
     }
     boolean permitted(ServerPlayer p) {
         var service = ShelterService.forLevel(level);
         return service != null && service.player(p) && p.getUUID().equals(owner) &&
-            complete(p.serverLevel()) && editableFootprint() &&
-            (withinReach(p, worldPosition) || type.paired() && withinReach(p, PowerFoot.other(getBlockState(), worldPosition)));
+            editableFootprint() && inReach(p);
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
@@ -245,7 +261,7 @@ public final class PowerNode extends BlockEntity {
         else return false;
         if (grid != null && type == DISTRIBUTOR) grid.dirty();
         persist();
-        if (type == DISTRIBUTOR || type == GENERATOR) sound(CONTACT);
+        if (type == DISTRIBUTOR || type.engine()) sound(CONTACT);
         else sound(enabled ? ON : OFF);
         return true;
     }
@@ -257,11 +273,12 @@ public final class PowerNode extends BlockEntity {
     private void sounds(State next, boolean run, long now) {
         if (!sounded) {
             sounded = true;
-            if (!(type == GENERATOR && run)) return;
+            if (!(type.engine() && run)) return;
         }
         if (lastCue != Long.MIN_VALUE && now - lastCue < 12) return;
-        if (type == GENERATOR && working != run) sound(run ? ENGINE_START : ENGINE_STOP);
-        else if (next != state && next == State.BACKUP && type == BATTERY) sound(RESERVE);
+        if (type.engine() && working != run) sound(run ? ENGINE_START : ENGINE_STOP);
+        else if (type == WIND && !working && run) sound(ROTOR);
+        else if (next != state && next == State.BACKUP && type.storage()) sound(RESERVE);
         else if (next != state && (next == State.LOW || next == State.NO_FUEL || next == State.INSUFFICIENT)) sound(LOW);
         else if (working && !run && type == LAMP && enabled) sound(LOAD_LOST);
         else if (!working && run && type == LAMP) sound(CONTACT);
@@ -355,7 +372,7 @@ public final class PowerNode extends BlockEntity {
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
-        if (type == GENERATOR) motorListener.accept(this);
+        if (type.engine()) motorListener.accept(this);
     }
     @Override public void onDataPacket(net.minecraft.network.Connection c, ClientboundBlockEntityDataPacket data,
             HolderLookup.Provider lookup) { handleUpdateTag(data.getTag(), lookup); }

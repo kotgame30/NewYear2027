@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 from power_paint import FINISHES, atlas
 from power_machines import machinery
+from frontier_power import AUX, auxiliary
 from power_fittings import equipment, cable
 
 ROOT=Path(__file__).resolve().parents[1]/"resources"
@@ -11,7 +12,7 @@ ART=ROOT/"assets/frostbases"
 DATA=ROOT/"data/frostbases"
 SERIES=tuple(FINISHES)
 WOOL=("green_wool","yellow_wool","purple_wool")
-KINDS=("generator","battery","cable","distributor","meter","lamp")
+KINDS=("generator","battery","cable","distributor","meter","lamp")+AUX
 DIRECTIONS=dict(north={},east={"y":90},south={"y":180},west={"y":270},up={"x":270},down={"x":90})
 RECIPES={
     "generator":(["ICI","FWF","IRI"],1),
@@ -19,9 +20,17 @@ RECIPES={
     "cable":(["   ","CWC"," R "],12),
     "distributor":(["LLL","CWC","IRI"],1),
     "meter":([" G ","CWC"," R "],1),
-    "lamp":([" G ","GWG"," C "],2)
+    "lamp":([" G ","GWG"," C "],2),
+    "turbo":(["IBI","DWD","IRI"],1),
+    "solar":(["GGG","QWQ","CRC"],1),
+    "wind":(["AIA","CWC","IRI"],1),
+    "crank":([" L ","CWC"," S "],1),
+    "cell":([" C ","RWR"," C "],1),
+    "bank":(["IHI","DWD","IHI"],1)
 }
-MATERIALS=dict(I="iron_ingot",C="copper_ingot",R="redstone",F="furnace",G="glass",L="lever")
+MATERIALS=dict(I="iron_ingot",C="copper_ingot",R="redstone",F="furnace",G="glass",L="lever",
+               S="stone",A="white_banner",Q="daylight_detector",B="blast_furnace",
+               H="copper_block",D="diamond")
 
 
 def write(path, data):
@@ -60,17 +69,23 @@ def closed(m):
     for part,boxes in m.parts.items():
         if part.startswith("sign") and part!="sign_live": continue
         if part.startswith("bars") and part!="bars8": continue
+        if m.kind=="wind":
+            boxes=deepcopy(boxes)
+            for box in boxes:
+                for v in [box["from"], box["to"]] + ([box["rotation"]["origin"]] if "rotation" in box else []):
+                    v[1]=round(v[1]*.73 + (23.36 if part in ("tower","act") else 0) - 15.36,4)
         whole+=boxes
+    if m.kind=="wind": return whole
     return move(whole,(16-m.w)/2,(16-m.h)/2,-5 if m.kind=="meter" else 0)
 
 
 def display(kind):
-    wide=kind in ("generator","battery")
+    wide=kind in ("generator","battery","turbo","bank","wind")
     def transform(r,pos,s):
         return dict(rotation=r,translation=pos,scale=[s]*3)
     return {
         "gui":transform([22,209 if kind!="cable" else 232,0],[0,0,0],
-                        dict(generator=.416,battery=.436,cable=1.07,meter=.832).get(kind,.76)),
+                        dict(generator=.416,battery=.436,turbo=.409,bank=.348,wind=.307,cable=1.07,meter=.832).get(kind,.76)),
         "ground":transform([0,0,0],[0,3,0],.18 if wide else .33),
         "fixed":transform([0,180,0],[0,0,0],.39 if wide else .77),
         "firstperson_righthand":transform([4,139,0],[.1,2.4,0],.22 if wide else .39),
@@ -86,7 +101,7 @@ def models(m):
     textures={"skin":"frostbases:block/power/"+m.series,"particle":"frostbases:block/power/chip_"+m.series}
     for group,parts in m.parts.items():
         # Stationary detail lives in the chunk mesh. Only small moving parts go through the renderer.
-        if group=="body" and m.kind=="generator": parts=move(parts,-16)
+        if group=="body" and m.w==32: parts=move(parts,-16)
         write(home/(name+"_"+group+".json"),dict(ambientocclusion=False,textures=textures,elements=parts))
     write(home/(name+"_kit.json"),dict(ambientocclusion=False,textures=textures,display=display(m.kind),elements=closed(m)))
 
@@ -142,6 +157,7 @@ def main():
         chip.png(ART/"textures/block/power"/("chip_"+series+".png"))
         for kind in KINDS:
             if kind in ("generator","battery"): m=machinery(series,kind)
+            elif kind in AUX: m=auxiliary(series,kind)
             elif kind=="cable": m=cable(series)
             else: m=equipment(series,kind)
             models(m)
@@ -150,7 +166,7 @@ def main():
         recipe(kind)
     write(ART/"models/block/power/foot.json",dict(textures=dict(particle="frostbases:block/power/chip_standard")))
     write(ART/"blockstates/power_foot.json",dict(variants={"":dict(model="frostbases:block/power/foot")}))
-    print("Baked 18 kits, three atlases and equal-price recipes")
+    print(f"Baked {len(KINDS)*len(SERIES)} kits, three atlases and equal-price recipes")
 
 
 if __name__=="__main__":

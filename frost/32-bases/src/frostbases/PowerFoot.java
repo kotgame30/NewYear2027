@@ -11,33 +11,48 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.material.*;
 import net.minecraft.world.phys.*;
 
-/** Right end of an engine or upper half of a battery. No inventory or electrical endpoint. */
+/** Remote cells are geometry only. Existing engine and battery saves retain tall/facing. */
 final class PowerFoot extends Block {
+    private static final net.minecraft.world.level.block.state.properties.IntegerProperty EXT =
+        net.minecraft.world.level.block.state.properties.IntegerProperty.create("extension", 0, 3);
+
     PowerFoot() {
         super(Properties.of().strength(3, 1200).sound(SoundType.METAL).noOcclusion()
             .noLootTable().pushReaction(PushReaction.BLOCK));
-        registerDefaultState(defaultBlockState().setValue(Equipment.FACING, Direction.NORTH).setValue(Equipment.TALL, false));
+        registerDefaultState(defaultBlockState().setValue(Equipment.FACING, Direction.NORTH)
+            .setValue(Equipment.TALL, false).setValue(EXT, 0));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        b.add(Equipment.FACING, Equipment.TALL);
+        b.add(Equipment.FACING, Equipment.TALL, EXT);
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
-    static BlockState part(BlockState s) {
-        return FrostBases.POWER_FOOT.get().defaultBlockState().setValue(Equipment.FACING, s.getValue(Equipment.FACING))
-            .setValue(Equipment.TALL, ((PowerBlock)s.getBlock()).type == PowerType.BATTERY);
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, BlockGetter view,
+            BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext ctx) {
+        return state.getValue(EXT) >= 2 ? box(4,0,4,12,16,12) : net.minecraft.world.phys.shapes.Shapes.block();
     }
-    static BlockPos other(BlockState s, BlockPos root) {
-        return ((PowerBlock)s.getBlock()).type == PowerType.BATTERY ? root.above() :
-            root.relative(s.getValue(Equipment.FACING).getCounterClockWise());
+    static BlockState part(BlockState s, int index) {
+        PowerType type = ((PowerBlock)s.getBlock()).type;
+        int ext = type == PowerType.WIND && index > 1 ? index : type == PowerType.BANK && index == 3 ? 1 : 0;
+        return FrostBases.POWER_FOOT.get().defaultBlockState().setValue(Equipment.FACING, s.getValue(Equipment.FACING))
+            .setValue(Equipment.TALL, !type.wide() || index > 1).setValue(EXT, ext);
+    }
+    static BlockPos other(BlockState s, BlockPos root, int index) {
+        if (!((PowerBlock)s.getBlock()).type.wide()) return root.above(index);
+        var base = index == 1 ? root : root.above();
+        return index == 2 ? base : base.relative(s.getValue(Equipment.FACING).getCounterClockWise());
     }
     static BlockPos anchor(BlockState s, BlockPos p) {
-        return s.getValue(Equipment.TALL) ? p.below() : p.relative(s.getValue(Equipment.FACING).getClockWise());
+        int ext = s.getValue(EXT);
+        if (ext >= 2) return p.below(ext);
+        if (s.getValue(Equipment.TALL)) p = p.below();
+        return ext == 1 || !s.getValue(Equipment.TALL) ? p.relative(s.getValue(Equipment.FACING).getClockWise()) : p;
     }
-    private static PowerNode resolve(Level w, BlockState s, BlockPos pos) {
+    static PowerNode resolve(Level w, BlockState s, BlockPos pos) {
         BlockPos root = anchor(s, pos);
-        if (!w.hasChunkAt(root) || !(w.getBlockEntity(root) instanceof PowerNode n)
-                || !n.type().paired() || part(n.getBlockState()) != s) return null;
-        return n;
+        if (!w.hasChunkAt(root) || !(w.getBlockEntity(root) instanceof PowerNode n)) return null;
+        for (int i = 1; i < n.type().cells(); i++)
+            if (part(n.getBlockState(), i) == s && other(n.getBlockState(), root, i).equals(pos)) return n;
+        return null;
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
         if (who instanceof ServerPlayer p && resolve(w, s, pos) instanceof PowerNode n) n.open(p);
@@ -46,7 +61,7 @@ final class PowerFoot extends Block {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
         if (PowerBlock.attachment(stack) && hit.getDirection() != s.getValue(Equipment.FACING))
-            return PowerBlock.guide(s.getValue(Equipment.TALL) ? PowerType.BATTERY : PowerType.GENERATOR, p, w);
+            return PowerBlock.guide(resolve(w,s,pos) instanceof PowerNode n ? n.type() : PowerType.BATTERY, p, w);
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
     @Override public ItemStack getCloneItemStack(BlockState s, HitResult hit, LevelReader view, BlockPos pos, Player player) {

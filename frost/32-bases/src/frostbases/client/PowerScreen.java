@@ -34,8 +34,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private PowerScreen(PowerMenu menu, Inventory inv, Component title) {
         super(menu,inv,title);
         imageWidth=264;
-        imageHeight=menu.type==GENERATOR ? 220 : 176;
-        panel=art(menu.series.getSerializedName()+(menu.type==GENERATOR ? "_engine" : "_station"));
+        imageHeight=menu.type.engine() ? 220 : 176;
+        panel=art(menu.series.getSerializedName()+(menu.type.engine() ? "_engine" : "_station"));
         accent=switch(menu.series) {case STANDARD->0xffffcc79; case DESPICABLE->0xffffd247; case PHINEAS->0xff77e4d8;};
         select=switch(menu.series) {case STANDARD->0xff516448; case DESPICABLE->0xff345d93; case PHINEAS->0xff733e82;};
         casing=switch(menu.series) {case STANDARD->0xff41494b; case DESPICABLE->0xff303c54; case PHINEAS->0xff443656;};
@@ -57,10 +57,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     }
     private String estimate() {
         if (!shared()) return t("private_tip");
-        if (menu.type==BATTERY && !armed()) return t("battery_detached");
+        if (menu.type.storage() && !armed()) return t("battery_detached");
         if (v(TOTAL)==0) return t("none");
         if (v(DEMAND)==0) return t("no_demand");
-        if ((long)v(BATTERIES)*v(DISCHARGE)<v(DEMAND)) return t("lamp_limit");
+        if (v(DISCHARGE)<v(DEMAND)) return t("lamp_limit");
         if (v(LEFT)==0) return t("state.empty");
         int mins=v(LEFT)/v(DEMAND)/1200;
         String time=mins>=60 ? t("hours",mins/60,mins%60) : mins>0 ? t("minutes",mins) : t("moments");
@@ -71,7 +71,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         return switch(menu.state()) {
             case OFF, CLOSED, SOURCE_OFF -> 3;
             case UNPLUGGED, ISOLATED, NO_SOURCE -> 1;
-            case NO_FUEL, EMPTY, LOW, INSUFFICIENT, OVERSIZE -> 2;
+            case JAMMED, SHELTERED, TURN_HANDLE, COVERED, NIGHT, NO_FUEL, EMPTY, LOW, INSUFFICIENT, OVERSIZE -> 2;
             default -> 0;
         };
     }
@@ -116,8 +116,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     @Override protected void init() {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
-        if (menu.type==GENERATOR) addRenderableWidget(new Switch(0,164,58,77,26));
-        if (menu.type==BATTERY || menu.type==LAMP) addRenderableWidget(new Switch(0,155,134,79,22));
+        if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
+        if (menu.type==CRANK) addRenderableWidget(new Switch(4,27,134,119,22));
+        if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP) addRenderableWidget(new Switch(0,155,134,79,22));
         if (menu.type==DISTRIBUTOR)
             for (int i=0;i<3;i++) addRenderableWidget(new Switch(i+1,21+76*i,60,70,43));
     }
@@ -125,7 +126,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         super.render(g,mx,my,partial);
         renderTooltip(g,mx,my);
-        if (menu.type==GENERATOR && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
+        if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
         if (menu.type==METER && isHovering(20,103,219,16,mx,my))
             g.renderTooltip(font,Component.literal(t("lamp_time")),mx,my);
@@ -137,9 +138,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         label(g,title.getString(),52,12,158,PAPER);
         label(g,t("head."+menu.type.id()),52,22,157,accent);
         switch (menu.type) {
-            case GENERATOR -> generator(g);
-            case BATTERY -> battery(g);
+            case GENERATOR, TURBO -> generator(g);
+            case CELL, BATTERY, BANK -> battery(g);
             case DISTRIBUTOR -> distributor(g);
+            case SOLAR, WIND, CRANK -> auxiliary(g);
             case METER -> meter(g);
             case LAMP -> lamp(g);
             default -> {}
@@ -173,9 +175,21 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         bar(g,22,75,220,v(LEVEL),v(MAX),armed()? ON : MUTED);
         label(g,t("battery_rates",v(RATE_IN),v(RATE_OUT)),23,92,218,MUTED);
         String note=!armed()?t("battery_keep"):menu.state()==PowerNode.State.UNPLUGGED ?
-            t("battery_ports"):signal()==2 ? hint() : t("battery_move");
+            t("port."+menu.type.id()):signal()==2 ? hint() : t("battery_move");
         label(g,note,23,108,218,PAPER);
         middle(g,estimate(),89,141,121,accent);
+    }
+    private void auxiliary(GuiGraphics g) {
+        boolean hand=menu.type==CRANK;
+        status(g,20,147);
+        middle(g,t("rate",signed(v(FLOW))),204,44,78,accent);
+        int level=hand?v(LEVEL):v(POTENTIAL);
+        label(g,t(hand?"total":"potential",num(level),num(v(MAX))),23,62,171,PAPER);
+        middle(g,percent(level,v(MAX)),220,62,46,accent);
+        bar(g,22,75,220,level,v(MAX),armed()? ON : MUTED);
+        label(g,t("port."+menu.type.id()),23,92,218,MUTED);
+        label(g,signal()==2 || !armed() ? hint() : t("tip."+menu.type.id()),23,108,218,PAPER);
+        if (!hand) middle(g,estimate(),89,141,121,accent);
     }
     private void distributor(GuiGraphics g) {
         status(g,20,147);
@@ -229,10 +243,11 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     }
     private String caption(int id) {
         if (id<0) return t("close");
+        if (id==4) return t("wind_up",v(STROKE));
         if (id>0) return t(NAMES[id-1])+" · "+t(closed(id-1)?"yes":"no");
         return switch (menu.type) {
-            case GENERATOR -> t(armed()?"stop":"start");
-            case BATTERY -> t(armed()?"battery_switch":"battery_auto");
+            case GENERATOR, TURBO -> t(armed()?"stop":"start");
+            case CELL, BATTERY, BANK -> t(armed()?"battery_switch":"battery_auto");
             default -> t(armed()?"off":"on");
         };
     }
@@ -266,6 +281,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             }
             String label=caption(index);
             if (!label.equals(getMessage().getString())) setMessage(Component.literal(label));
+            if (index==4) {
+                middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
+                return;
+            }
             if (index==0) {
                 int center=y+h/2;
                 g.fill(x+6,center-5,x+15,center+5,INK);

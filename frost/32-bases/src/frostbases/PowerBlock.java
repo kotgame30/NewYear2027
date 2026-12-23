@@ -58,6 +58,8 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
+        if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
+        if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
         if (type != PowerType.METER) return Shapes.block();
         return switch (state.getValue(Equipment.FACING)) {
             case SOUTH -> box(0,0,0,16,16,6);
@@ -108,9 +110,9 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this)) {
             if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
-            if (type.paired()) {
-                var other = PowerFoot.other(s, pos);
-                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s)) w.removeBlock(other, false);
+            for (int i = 1; i < type.cells(); i++) {
+                var other = PowerFoot.other(s, pos, i);
+                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) w.removeBlock(other, false);
             }
         }
         super.onRemove(s, w, pos, next, moving);
