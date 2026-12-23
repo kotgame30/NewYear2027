@@ -501,5 +501,13 @@
   "power.frostbases.action.support": "Support both leaves. A cable can support a powered lock.",
   "power.frostbases.action.red_key": "Little red button. What could possibly go wrong?",
   "power.frostbases.action.inspect": "Sneak-use  ·  inspect device",
-  "power.frostbases.action.manage": "Sneak-use  ·  lock and permissions"
+  "power.frostbases.action.manage": "Sneak-use  ·  lock and permissions",
+  "door.frostbases.knock.0": "Knock off",
+  "door.frostbases.knock_tip": "Tap upper ↑ and lower ↓ outside, in order.",
+  "door.frostbases.knock.1": "Knock  ↑ ↓ ↑",
+  "door.frostbases.knock.2": "Knock  ↓ ↑ ↓",
+  "door.frostbases.knock.3": "Knock  ↑ ↑ ↓",
+  "door.frostbases.knock.4": "Knock  ↓ ↓ ↑",
+  "door.frostbases.knock.5": "Knock  ↑ ↓ ↓ ↑",
+  "door.frostbases.knock.6": "Knock  ↓ ↑ ↑ ↓"
 }

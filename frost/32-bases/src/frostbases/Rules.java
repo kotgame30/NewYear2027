@@ -34,6 +34,7 @@ final class Rules {
     static final ModConfigSpec.IntValue STORAGE = number("batteryCapacity", 432000, 1, 2000000, "FE per battery. Reducing this limits previously stored charge.");
     static final ModConfigSpec.IntValue CHARGE = number("batteryIn", 48, 1, 8192, "Maximum FE accepted per tick across all sockets.");
     static final ModConfigSpec.IntValue DISCHARGE = number("batteryOut", 32, 1, 8192, "Maximum FE delivered per tick across all sockets.");
+    static final ModConfigSpec.IntValue KNOCK_TIME = number("knockTicks", 44, 10, 200, "Maximum gap between two deliberate taps of the optional secret door latch.");
     static final ModConfigSpec.IntValue RELAY_LOW = number("relayStart", 25, 0, 49, "Release the clutch at this reserve percentage or below.");
     static final ModConfigSpec.IntValue RELAY_HIGH = number("relayStop", 75, 51, 100, "Stop the drive at this reserve percentage or above.");
     static final ModConfigSpec.IntValue LINE = number("lineRate", 128, 1, 32768, "FE per tick through each cable segment or switchboard.");

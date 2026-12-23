@@ -86,6 +86,8 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
                 button(ISSUE,23,122,113,21); button(REKEY,139,122,118,21);
                 if (menu.type.electric()) {
                     button(SET,23,146,79,21); button(CLEAR,105,146,73,21); button(FACADE,181,146,76,21);
+                } else if (menu.type==PowerType.SECRET) {
+                    button(FACADE,23,146,132,21); button(KNOCK,158,146,99,21);
                 } else button(FACADE,23,146,234,21);
             }
             case KEYPAD, PROGRAM, REPEAT -> {
@@ -124,6 +126,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
             case NAME -> t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)); case ISSUE -> t("issue"); case REKEY -> t("rekey");
             case SET -> t(v(PROGRAMMED)==0?"code_new":"code_edit"); case CLEAR -> t("clear");
             case BACK -> t("back"); case ERASE -> "←"; case APPLY -> "OK";
+            case KNOCK -> t("knock."+v(RHYTHM));
             case FACADE -> v(OPEN)>0?t("close_first"):menu.type==PowerType.SECRET?
                 t("facade",t("skin."+v(STYLE))):t("finish."+v(STYLE))+" ›";
             case START -> v(RETRY_IN)>0?t("wait",v(RETRY_IN)):t("start");
@@ -134,7 +137,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     private boolean available(int id) {
         if (id==PREV || id==NEXT) return menu.names.size()>1;
         if (id>=SHORT && id<=REVOKE) return !menu.names.isEmpty() && (id!=REVOKE || v(REMAIN)!=0);
-        if (id==FACADE) return v(OPEN)==0;
+        if (id==FACADE || id==KNOCK) return v(OPEN)==0;
         if (id==START) return v(RETRY_IN)==0;
         if (id==RELEASE) return v(TARGET)>0;
         if (id==SET || id==CLEAR) return ready() && (id!=CLEAR || v(PROGRAMMED)>0);
@@ -163,7 +166,8 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
                 label(g,t("personal"),24,59,232,accent);
                 label(g,menu.names.isEmpty()?t("nearby"):selected()+"  ·  "+duration(),47,77,185,PAPER);
                 rule(g,117);
-                foot=t("single"); detail=t(menu.type==PowerType.SECRET?"cover_hint":"finish_hint");
+                foot=t(menu.type==PowerType.SECRET && v(RHYTHM)>0?"knock_tip":"single");
+                detail=t(menu.type==PowerType.SECRET?"cover_hint":"finish_hint");
             }
             case KEYPAD,PROGRAM,REPEAT -> {
                 boolean keypad=menu.page()==KEYPAD;

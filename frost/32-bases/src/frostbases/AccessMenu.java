@@ -17,10 +17,10 @@ import static frostbases.AccessMenu.Dial.*;
 public final class AccessMenu extends AbstractContainerMenu {
     public enum Page { MANAGE, KEYPAD, PROGRAM, REPEAT, REMOTE, RELAY }
     public enum Dial { PAGE, LIT, LABEL, PROGRAMMED, SELECTED, REMAIN, NOTE, DIGITS, RETRY_IN, BLOCKED,
-        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, STAMP, TRACK }
+        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, STAMP, RHYTHM, TRACK }
     public static final int PREV=10, NEXT=11, SHORT=12, LONG=13, ALWAYS=14, REVOKE=15,
         NAME=16, ISSUE=17, REKEY=18, SET=19, CLEAR=20, BACK=21, ERASE=22, APPLY=23,
-        FACADE=24, START=25, RELEASE=26, TURN=32;
+        FACADE=24, START=25, RELEASE=26, KNOCK=27, TURN=32;
     private static final String LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ";
     static final int STAMPS=LETTERS.length()*LETTERS.length()*10;
     public static String mark(int stamp) {
@@ -98,6 +98,7 @@ public final class AccessMenu extends AbstractContainerMenu {
             write(SHORT_TIME,Rules.SHORT.get()); write(LONG_TIME,Rules.LONG.get());
             write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
             write(OPEN,control.isOpen()?1:0);
+            if (control.knock!=null) write(RHYTHM,control.knock.index());
             if (!guests.isEmpty()) {
                 var current=control.guest(guests.get(index).id());
                 write(REMAIN,current==null?0:current.until()==Long.MAX_VALUE?-1:seconds(current.until()-refresh));
@@ -147,6 +148,7 @@ public final class AccessMenu extends AbstractContainerMenu {
         } else if (id==NAME) control.name();
         else if (id==ISSUE) info(control.issue(p)?4:5);
         else if (id==REKEY) { control.rotate(); info(6); }
+        else if (id==KNOCK && type==PowerType.SECRET && !control.isOpen()) control.changeKnock();
         else if (id==FACADE && type.door() && !control.isOpen()) control.facade();
         else if (id==SET && type.electric() && control.live()) page(PROGRAM);
         else if (id==CLEAR && type.electric() && control.live()) { control.changeCode(-1); info(7); }

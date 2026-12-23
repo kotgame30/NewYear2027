@@ -501,5 +501,13 @@
   "power.frostbases.action.support": "Под каждой створкой нужна опора. Под электрозамком подойдёт кабель.",
   "power.frostbases.action.red_key": "Маленькая красная кнопка. Что может пойти не так?",
   "power.frostbases.action.inspect": "Shift + ПКМ  ·  осмотреть прибор",
-  "power.frostbases.action.manage": "Shift + ПКМ  ·  замок и права"
+  "power.frostbases.action.manage": "Shift + ПКМ  ·  замок и права",
+  "door.frostbases.knock.0": "Стук выкл.",
+  "door.frostbases.knock_tip": "Снаружи стучите сверху ↑ или снизу ↓ по порядку.",
+  "door.frostbases.knock.1": "Стук  ↑ ↓ ↑",
+  "door.frostbases.knock.2": "Стук  ↓ ↑ ↓",
+  "door.frostbases.knock.3": "Стук  ↑ ↑ ↓",
+  "door.frostbases.knock.4": "Стук  ↓ ↓ ↑",
+  "door.frostbases.knock.5": "Стук  ↑ ↓ ↓ ↑",
+  "door.frostbases.knock.6": "Стук  ↓ ↑ ↑ ↓"
 }

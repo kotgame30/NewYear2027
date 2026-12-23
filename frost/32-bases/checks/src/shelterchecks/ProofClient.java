@@ -33,7 +33,7 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
-        if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")))
+        if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")) || "mechanics".equals(System.getProperty("frostbases.check")))
             mc.options.keyUse.setDown(PowerTrial.useHeld);
         if (PowerTrial.press && mc.screen instanceof AbstractContainerScreen<?> gui &&
                 gui.getMenu() instanceof frostbases.PowerMenu m && m.type==frostbases.PowerType.GENERATOR) {
@@ -54,7 +54,7 @@ public final class ProofClient {
             var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if (content==null) throw new AssertionError("guide missing");
             var texts=content.getPages(false);
-            if (texts.size()!=8) throw new AssertionError("unexpected page count");
+            if (texts.size()!=14) throw new AssertionError("unexpected page count");
             System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
             if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
         }
@@ -63,7 +63,7 @@ public final class ProofClient {
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
-        if (++steady < (id.equals("room") ? 34 : 19)) return;
+        if (++steady < (id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
         capturing = true;

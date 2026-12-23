@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,10 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("styles")) styles();
+        else if (mode.equals("secret")) secret();
+        else if (mode.equals("mechanics")) mechanics();
+        else if (mode.equals("drive")) drive();
         else if (mode.equals("industrial")) industrial();
         else if (mode.equals("range")) showBases();
         else if (mode.equals("coexist")) coexist();
@@ -96,7 +100,8 @@ final class PowerTrial {
             p.getInventory().selected=7;
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(7));
         } else hand(ItemStack.EMPTY);
-        use(pos);
+        p.setShiftKeyDown(true);
+        try {use(pos);} finally {p.setShiftKeyDown(false);}
         check(p.containerMenu instanceof PowerMenu, "cannot access " + pos + " from " + p.position());
         return (PowerMenu)p.containerMenu;
     }
@@ -337,6 +342,298 @@ final class PowerTrial {
         });
     }
 
+    private void touch(BlockPos pos,Direction face,double x,double y,double z) {
+        var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(x,y,z),face,pos,false);
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private void styles() {
+        var same=new BlockPos(116,61,79);
+        var button=new BlockPos(126,62,92);
+        run(()->{select(0); p.setGameMode(GameType.CREATIVE);});
+        moveTo(126.47,61.24,90.34,126.53,62.59,92.34);
+        photo("inator",126.81,61.04,90.28,126.47,62.55,92.33);
+        run(()->{
+            touch(button,Direction.NORTH,.21,.74,.0625);
+            check(node(button).charge()==0 && !node(button).moving(),"prop does not engage dynamo");
+            delay=22;
+        });
+        run(()->{shot="flag";});
+        run(()->{
+            check(node(button).charge()==0 && !w.hasNeighborSignal(button) && p.containerMenu==p.inventoryMenu,
+                "no actual destructive effect, power or menu");
+            pass("pressed the small red button on the dynamo");
+        });
+        photo("buttons",132.5,61,88.19,132.5,62.67,92.96);
+        moveTo(126,62.3,96,126,62.4,79);
+        for (int i=0;i<6;i++) {
+            double x=116.5+i*4;
+            photo("look-"+i,x-.67,61.03,82.79,x,62.18,79.48);
+        }
+        run(()->{
+            for (int i=0;i<6;i++) {
+                var point=same.east(i*4);
+                check(node(point).series()==EquipmentSeries.DESPICABLE && node(point).localRate()==1 &&
+                    GateBlock.skin(w.getBlockState(point))==i && GateBlock.skin(w.getBlockState(point.above()))==i,
+                    "same lock, casing "+i);
+            }
+            view(116.5,61,82.1,116.5,62,79.6);
+            hand(new ItemStack(Items.BRUSH));
+            touch(same.above(),Direction.SOUTH,.5,.5,.6875);
+            check(GateBlock.skin(w.getBlockState(same))==1 && GateBlock.skin(w.getBlockState(same.above()))==1,"brush upper");
+            hand(ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            try {touch(same,Direction.SOUTH,.5,.59,.6875);} finally {p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof AccessMenu,"owner controls");
+            shot="ui-finish";
+        });
+        key(AccessMenu.FACADE);
+        run(()->{
+            p.closeContainer();
+            touch(same,Direction.SOUTH,.5,.53,.6875);
+            check(GateBlock.open(w.getBlockState(same)) && GateBlock.skin(w.getBlockState(same))==2,"swapped finish opens");
+            view(115.91,61.21,83.37,115.9,62.18,79.73);
+            shot="slide";
+        });
+        run(()->pass("all six finishes at identical load, brush upper section, owner menu and lateral travel"));
+        moveTo(74.5,61,109.8,75,62.1,113);
+        var large = new BlockPos(75,61,113);
+        run(()->{
+            hand(new ItemStack(Items.BRUSH));use(large.west().above());
+            for (var b:List.of(large,large.west(),large.above(),large.west().above()))
+                check(GateBlock.skin(w.getBlockState(b))==1,"4 cells restyled");
+            hand(ItemStack.EMPTY);use(large);
+            check(GateBlock.open(w.getBlockState(large)),"double door");
+            view(75,61.29,108.28,75,62,113.5);shot="double-slide";
+        });
+        secret();
+    }
+    private void secret() {
+        var wall=new BlockPos(153,61,87);
+        var slot=new BlockPos(148,61,79);
+        var shelf=net.minecraft.world.level.block.Blocks.BOOKSHELF;
+        var boards=net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS;
+        run(()->select(0));
+        moveTo(153.5,61.4,80.74,153.5,62.7,87.5);
+        photo("library",153.5,61.4,80.74,153.5,62.7,87.5);
+        photo("shelf-closed",153.5,61.1,83.34,153.5,62.26,87.07);
+        run(()->{
+            hand(ItemStack.EMPTY);
+            check(node(wall).cover().lower().is(boards) && node(wall).cover().upper().is(shelf),"two saved materials");
+            view(153.5,61,84.19,153.5,62.14,87.15);
+            p.setShiftKeyDown(true);
+            try {use(wall);} finally {p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof AccessMenu,"secret owner menu");
+        });
+        key(AccessMenu.KNOCK);
+        run(()->{shot="ui-secret";});
+        run(()->{
+            p.closeContainer();
+            var out=node(wall).getUpdateTag(w.registryAccess());
+            check(out.getAllKeys().equals(Set.of("lower","upper","dials")),"only public appearance "+out.getAllKeys());
+            use(wall);
+            check(!GateBlock.open(w.getBlockState(wall)),"wrong knock");
+            delay=8;
+        });
+        run(()->{use(wall.above());delay=8;});
+        run(()->{use(wall);delay=8;});
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(wall)),"short knock");
+            use(wall.above());
+            check(GateBlock.open(w.getBlockState(wall)) && GateBlock.open(w.getBlockState(wall.above())),"authorized pattern");
+            view(153.5,61.1,83.34,153.5,62.26,87.07);shot="snap-shelf";
+        });
+        photo("shelf-open",153.5,61.1,83.34,153.5,62.26,87.07);
+        run(()->{
+            view(153.51,61,87.5,153.92,62.1,87.55);
+            use(wall);
+            check(GateBlock.open(w.getBlockState(wall)) && w.noCollision(p),"threshold obstruction");
+            view(153.5,61,89.7,153.5,62.15,87.61);delay=28;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(wall)),"closes after player clears threshold");
+            touch(wall,Direction.SOUTH,.5,.5,1);
+            check(GateBlock.open(w.getBlockState(wall)),"inside does not need knock");
+            pass("wrong / short / authorized knock, occupant protection, unblocked exit and private data");
+        });
+        run(()->{
+            view(148.5,61,81.29,148.5,61,79.5);
+            hand(kit("secret_standard"));
+            touch(slot.below(),Direction.UP,.5,1,.5);
+            check(GateBlock.skin(w.getBlockState(slot))==WallCover.CUSTOM &&
+                node(slot).cover().lower().is(net.minecraft.world.level.block.Blocks.BRICKS) &&
+                node(slot).cover().upper().is(net.minecraft.world.level.block.Blocks.POLISHED_ANDESITE),"placement copies both courses");
+            hand(ItemStack.EMPTY);
+            view(148.5,61,82.15,148.5,62.17,79.68);shot="stone-auto";
+        });
+        run(()->{
+            hand(new ItemStack(Items.CHEST));
+            touch(slot,Direction.SOUTH,.5,.5,1);
+            check(!node(slot).cover().lower().is(net.minecraft.world.level.block.Blocks.CHEST),"container rejected");
+            delay=7;
+        });
+        run(()->{
+            hand(new ItemStack(Items.DARK_OAK_PLANKS,7));
+            touch(slot,Direction.SOUTH,.5,.5,1);
+            check(node(slot).cover().lower().is(boards) && node(slot).cover().upper().is(boards) && p.getMainHandItem().getCount()==7,"both reskinned");
+            delay=7;
+        });
+        run(()->{
+            hand(new ItemStack(Items.BOOKSHELF));
+            touch(slot.above(),Direction.SOUTH,.5,.5,1);
+            check(node(slot).cover().lower().is(boards) && node(slot).cover().upper().is(shelf),"upper swatch only");
+            hand(ItemStack.EMPTY);
+            shot="stone-mixed";
+            pass("placement samples two wall courses, rejects block entities, replaces both and then top only");
+        });
+        run(()->{
+            hand(kit("secret_standard"));
+            touch(slot.east(2).above(2),Direction.SOUTH,.5,.5,1);
+            check(w.getBlockState(slot.east(2).above(2).south()).isAir(),"floating kit refused");
+            select(8);delay=4;
+        });
+        run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
+    }
+    private void mechanics() {
+        var crank = new BlockPos(118,62,92);
+        var lamp = crank.east().above();
+        var red = new BlockPos(134,62,92);
+        int[] last={0};
+        run(()->{siteRecipes(); select(0);});
+        moveTo(121.35,61,87.6,121.5,62.5,92.4);
+        photo("yard",121.35,61,86.25,122.4,62.54,92.4);
+        for (int i=0;i<3;i++) {
+            double x=118.5+i*4;
+            photo("crank-"+SERIES[i],x+1.18,61.55,90.23,x+.27,62.56,92.48);
+        }
+        run(()->{
+            view(118.5,61,89.8,118.5,62.45,92.5);
+            check(!lit(lamp) && node(crank).charge()==0,"isolated cold stand");
+            p.setGameMode(GameType.SURVIVAL);
+            select(0);
+            delay=12;
+        });
+        run(()->{useHeld=true;delay=56;});
+        run(()->{
+            pass("hand key charge "+node(crank).charge()+" lamp "+lit(lamp)+" moving "+node(crank).moving());
+            check(p.containerMenu==p.inventoryMenu && node(crank).charge()>0 && node(crank).moving() && lit(lamp),"direct hand input produces light");
+            shot="field-handle";
+        });
+        run(()->{useHeld=false;delay=12;});
+        run(()->{
+            check(!node(crank).moving(),"stopped after release");
+            last[0]=node(crank).charge();
+            delay=7;
+        });
+        run(()->{
+            check(node(crank).charge()<last[0],"residual FE drain only");
+            var menu=open(crank);
+            check(!menu.clickMenuButton(p,4),"old menu action removed");
+            shot="ui-crank";
+            pass("held use and release on a real survival client, no menu exploit");
+        });
+        run(()->{p.closeContainer();p.setGameMode(GameType.CREATIVE);select(0);});
+        moveTo(132.5,61,88.19,132.5,62.67,92.96);
+        photo("buttons",132.5,61,88.19,132.5,62.67,92.96);
+        photo("red",134.94,61.19,91.16,134.5,62.56,92.81);
+        run(()->{use(red);delay=2;});
+        run(()->{
+            check(node(red).moving() && node(red).segments()>=3,"red countdown");
+            shot="red-lit";
+        });
+        run(()->{delay=57;});
+        run(()->{
+            check(!node(red).moving() && w.getBestNeighborSignal(red)==0 && p.getHealth()==p.getMaxHealth() &&
+                !w.getBlockState(red.south()).isAir(),"prop countdown does no damage and emits no signal");
+            pass("local button returned to rest");
+        });
+        drive();
+    }
+    private void drive() {
+        var inlet=new BlockPos(43,63,118);
+        var reserve=new BlockPos(46,64,118);
+        var pilot=new BlockPos(45,64,117);
+        var meter=new BlockPos(40,64,118);
+        var clutch=meter.below();
+        run(()->select(0));
+        moveTo(47.52,65.07,109.8,40.86,63.31,118.24);
+        photo("wheel",47.52,65.07,109.8,40.86,63.31,118.24);
+        photo("pickup",44.96,62.94,116.19,42.96,63.47,118.42);
+        run(()->{
+            pass("drive "+node(inlet).localRate()+" FE/t, reserve "+node(reserve).localRate()+", "+
+                node(reserve).charge()+" FE, lamp "+lit(pilot));
+            check(node(inlet).localRate()>2 && node(reserve).localRate()>0 && lit(pilot),"real wheel/brush/inlet");
+            var port=Capabilities.EnergyStorage.BLOCK;
+            var in=w.getCapability(port,inlet,Direction.WEST);
+            check(in!=null && !in.canExtract() && in.canReceive(),"one-way port");
+            for (var side:Direction.values()) if (side!=Direction.WEST)
+                check(w.getCapability(port,inlet,side)==null,"no external loop "+side);
+            int before=node(inlet).charge();
+            in.receiveEnergy(9999,true);
+            check(node(inlet).charge()==before,"simulation conserved");
+            view(44.78,62.11,117.85,43.94,63.57,118.44);
+            hand(ItemStack.EMPTY);
+            touch(inlet,Direction.EAST,1,.6,.5);
+            delay=12;
+        });
+        run(()->{
+            check(node(inlet).tap()==0 && node(inlet).localRate()<=16,"physical regulator "+node(inlet).tap()+" "+node(inlet).localRate());
+            p.setShiftKeyDown(true);
+            try {touch(inlet,Direction.EAST,1,.6,.5);} finally {p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof PowerMenu m && m.read(RATE_IN)==16,"metered inlet panel");
+            shot="ui-inlet";
+        });
+        run(()->{
+            p.closeContainer();
+            touch(inlet,Direction.EAST,1,.19,.5);
+            delay=20;
+        });
+        run(()->{
+            check(!node(inlet).armed() && node(reserve).localRate()==-2 && lit(pilot),"manual knife opens line and reserve takes over");
+            touch(inlet,Direction.EAST,1,.19,.5);
+            delay=15;
+        });
+        run(()->{
+            check(node(inlet).armed() && node(inlet).localRate()>2,"restart");
+            // Cross hysteresis thresholds with real FE storage in the disposable fixture.
+            var tag=node(reserve).saveWithoutMetadata(w.registryAccess());
+            tag.putInt("fe",330000);
+            node(reserve).loadCustomOnly(tag,w.registryAccess());
+            view(40.49,63.08,115.53,40.51,64.42,118.83);
+            touch(meter,Direction.NORTH,.54,.18,.625);
+            delay=50;
+        });
+        run(()->{
+            pass("auto="+node(meter).automatic()+" stop="+node(meter).latched()+" clutch="+w.getBlockState(clutch)+" reserve "+node(reserve).localRate());
+            check(node(meter).automatic() && node(meter).latched() && w.getBlockState(clutch).getValue(BlockStateProperties.POWERED),"reserve high drives clutch");
+            check(lit(pilot),"reserve fallback");
+            shot="clutch";
+        });
+        run(()->{
+            touch(meter,Direction.NORTH,.5,.75,.625);
+            check(p.containerMenu instanceof PowerMenu,"panel by upper dial");
+            shot="ui-relay";
+        });
+        run(()->{
+            p.closeContainer();
+            var tag=node(reserve).saveWithoutMetadata(w.registryAccess());
+            tag.putInt("fe",210000);
+            node(reserve).loadCustomOnly(tag,w.registryAccess());
+            delay=10;
+        });
+        run(()->{
+            check(node(meter).latched(),"clutch deadband");
+            var tag=node(reserve).saveWithoutMetadata(w.registryAccess());
+            tag.putInt("fe",96000);
+            node(reserve).loadCustomOnly(tag,w.registryAccess());
+            delay=73;
+        });
+        run(()->{
+            check(!node(meter).latched() && !w.getBlockState(clutch).getValue(BlockStateProperties.POWERED) &&
+                node(reserve).localRate()>0 && lit(pilot),"restart under low threshold");
+            pass("Create water wheel > clutch > New Age brushes > inlet > load, relay stops and restarts the real shaft");
+        });
+    }
+
     private void siteRecipes() {
         var entries=w.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
         int pieces=0, alternatives=0;
@@ -354,7 +651,7 @@ final class PowerTrial {
                 }
             }
         }
-        check(pieces==85 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
+        check(pieces==91 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
         pass("all "+pieces+" recipes loaded, "+alternatives+" accessible component slots");
     }
     private void showBases() {
@@ -394,7 +691,7 @@ final class PowerTrial {
         moveTo(45.74,65.5,108.21,40.5,63.3,118.9);
         photo("new-age",45.74,65.5,108.21,40.5,63.3,118.9);
         run(()->{
-            var b=node(new BlockPos(44,63,118));
+            var b=node(new BlockPos(46,64,118));
             pass("fixture battery "+b.charge()+" net "+b.localRate());
             for (int x=35;x<=42;x++) {
                 var te=w.getBlockEntity(new BlockPos(x,63,118));
@@ -420,7 +717,7 @@ final class PowerTrial {
         BlockPos first = new BlockPos(26,62,154), secret = new BlockPos(78,61,155),
             sun = new BlockPos(79,74,164), wind = new BlockPos(92,75,169),
             reserve = new BlockPos(77,61,168), lever = new BlockPos(40,63,116),
-            store = new BlockPos(44,63,118), signal = new BlockPos(43,64,118),
+            store = new BlockPos(46,64,118), signal = new BlockPos(45,64,117),
             airlock = new BlockPos(141,61,151), lock = new BlockPos(141,61,162),
             shutter = new BlockPos(141,61,166), remote = new BlockPos(147,62,156),
             bus = new BlockPos(138,61,157), bank = new BlockPos(134,61,157),
@@ -693,9 +990,11 @@ final class PowerTrial {
             check(node(bank).localRate()==96 && node(cell).localRate()==12,"different charging rates");
             check(node(engine).localRate()>64 && node(engine).localRate()<110,"ambient supply ahead of fuel");
             var dynamo=open(hand);
-            check(dynamo.clickMenuButton(p,4) && !dynamo.clickMenuButton(p,4),"manual governor");
-            check(node(hand).charge()==96,"manual power");
+            check(!dynamo.clickMenuButton(p,4),"retired crank button");
             p.closeContainer();
+            hand(ItemStack.EMPTY);
+            use(hand); use(hand);
+            check(node(hand).charge()==12,"one accepted interval on physical contact");
         });
         faceplate("dynamo",hand);
         faceplate("mast",wind);

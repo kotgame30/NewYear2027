@@ -416,6 +416,103 @@ def bunker():
     for x in (145,147): standing_lantern(x,61,173)
 
 
+def joinery():
+    # The display wall faces back toward the crank stands. The original, intentionally
+    # bright Minion door and five quieter casings all use the same lock and the same FE.
+    fill(111,60,74,143,60,78,'spruce_planks')
+    fill(112,61,79,142,64,79,'deepslate_bricks')
+    fill(112,64,79,142,64,79,'dark_oak_log[axis=x]')
+    fill(112,65,78,142,65,80,'dark_oak_slab[type=bottom]')
+    for u,x in enumerate((116,120,124,128,132,136)):
+        face='south'
+        fill(x-2,61,79,x-2,64,79,'stripped_spruce_log')
+        put(x-2,63,80,'soul_wall_torch[facing=south]')
+        fill(x-1,61,79,x+1,63,79,('spruce_planks','dark_oak_planks','polished_deepslate',
+            'dark_prismarine','waxed_oxidized_cut_copper','smooth_quartz')[u])
+        device(x,61,79,'lock',B,face=face,skin=u)
+        # A cell's top is insulated. A short L-shaped lead rises into the sill instead.
+        cable(x,60,79,B)
+        side(x,60,78,B,45000)
+        note(x,63,80,["ОДИН ЗАМОК",('Серия','Кедр','Графит','Латунь','Патина','Эмаль')[u],'ПКМ кистью'],'south')
+        put(x,65,79,'lantern')
+    fill(138,61,79,138,64,79,'stripped_spruce_log')
+    # A two-course library wall. One moving panel in the centre has no exterior trim.
+    fill(142,60,76,164,60,99,'polished_tuff')
+    fill(143,60,77,163,60,98,'dark_oak_planks')
+    fill(145,61,87,161,65,87,'dark_oak_planks')
+    fill(145,61,87,145,65,97,'stripped_dark_oak_log')
+    fill(161,61,87,161,65,97,'stripped_dark_oak_log')
+    fill(145,61,97,161,65,97,'dark_oak_planks')
+    fill(146,61,88,160,65,96,'air')
+    fill(144,66,86,162,66,98,'dark_oak_planks')
+    fill(144,67,86,162,67,98,'snow')
+    for x in (146,150,156,160):
+        fill(x,61,87,x,65,87,'polished_blackstone_bricks')
+        fill(x,61,88,x,64,88,'spruce_log')
+        put(x,65,86,'dark_oak_fence')
+        put(x,64,86,'lantern[hanging=true]')
+        put(x,65,90,'lantern[hanging=true]')
+    for x in (147,152,157):
+        fill(x,61,87,x+2,61,87,'dark_oak_planks')
+        fill(x,62,87,x+2,63,87,'bookshelf')
+    fill(151,61,87,155,61,87,'dark_oak_planks')
+    fill(151,62,87,155,63,87,'bookshelf')
+    fill(146,64,87,160,64,87,'dark_oak_log[axis=x]')
+    put(153,65,86,'dark_oak_fence')
+    put(153,64,86,'lantern[hanging=true]')
+    device(153,61,87,'secret',I,skin=5,extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf"}')
+    fill(152,61,88,154,61,96,'red_carpet')
+    fill(146,61,96,160,63,96,'bookshelf')
+    for x in (148,158):
+        fill(x,61,93,x,61,95,'spruce_planks')
+        put(x,62,94,'lantern')
+        put(x,61,91,'spruce_stairs[facing=north]')
+    fill(152,61,96,154,63,96,'polished_deepslate')
+    put(153,62,96,'shroomlight')
+    put(153,61,94,'lectern[facing=north]')
+    fill(147,61,81,159,61,82,'red_carpet')
+    # A genuine installation recess, including a lower and upper material sample on both sides.
+    fill(146,61,79,150,61,79,'bricks')
+    fill(146,62,79,150,62,79,'polished_andesite')
+    fill(146,63,79,150,63,79,'oak_planks')
+    fill(148,61,79,148,62,79,'air')
+    note(148,63,80,["ВСТАВЬ ПРОХОД","В проём","Сравни ряды"],'south')
+    put(157,61,80,'barrel[facing=south]{Items:[{Slot:0b,id:"frostbases:secret",count:1},{Slot:1b,id:"minecraft:brush",count:1},{Slot:2b,id:"minecraft:bricks",count:16},{Slot:3b,id:"minecraft:bookshelf",count:16}]}')
+    note(157,61,81,['МАСКИРОВКА','В бочке блоки','и кисть'],'south')
+
+
+def mechanics():
+    # Standalone machines: a lamp on the right, with the dynamo as the ONLY possible source.
+    fill(111,60,78,143,60,97,'polished_tuff')
+    fill(112,60,79,142,60,96,'spruce_planks')
+    for x in range(112,144,6):
+        for z in (79,96):
+            fill(x,61,z,x,64,z,'stripped_spruce_log')
+            put(x,65,z,'lantern')
+    for i,style in enumerate(series):
+        x=118+4*i
+        fill(x-1,61,92,x+1,61,93,'deepslate_bricks')
+        fill(x-1,61,92,x+1,61,92,'waxed_cut_copper')
+        device(x,62,92,'crank',style)
+        cable(x+1,62,92,style)
+        device(x+1,63,92,'lamp',style,face='up')
+        note(x,61,91,["ДИНАМО","Удерживай","ПКМ пустой","рукой"],'north')
+    fill(129,61,93,136,64,93,'dark_oak_planks')
+    for x in (129,136): fill(x,61,93,x,65,93,'polished_tuff')
+    fill(129,65,93,136,65,93,'waxed_cut_copper')
+    for i,style in enumerate(series):
+        x=130+i*2
+        device(x,62,92,'call',style)
+        put(x+1,62,93,'chiseled_tuff')
+        put(x,64,93,'waxed_copper_bulb[lit=true]')
+        note(x,63,92,[('ТРЕВОГА','НЕ ТРОГАЙ','ТРЕВОГИНАТОР')[i],('Репетиция','Ни за что!','Дубль № 2')[i]],'north')
+    fill(113,61,85,113,61,88,'deepslate_bricks')
+    for x in range(116,137):
+        put(x,60,87,'waxed_cut_copper')
+    for x in (115,128,138):lamp_post(x,93)
+    road(125,98,129,117)
+
+
 def dynamos():
     # Build only on the dedicated integration copy with the two optional mods installed.
     fill(34,60,112,46,60,123,'deepslate_bricks')
@@ -441,9 +538,27 @@ def dynamos():
         for dz in range(-2,3):
             if max(abs(dy),abs(dz))==2 and abs(dy)+abs(dz)<4:
                 put(41,63+dy,118+dz,'create_new_age:layered_magnet')
-    device(44,63,118,'battery')
-    cable(43,63,118)
-    device(43,64,118,'lamp',face='up')
+    # Only the back of the stationary inlet touches the New Age brush assembly.
+    # Bottom bus to the lamp and reserve. The return loop feeds a meter directly over the clutch.
+    device(43,63,118,'inlet',face='east')
+    for x in (43,44,45): cable(x,62,118)
+    for y in (63,64): cable(45,y,118)
+    for z in (119,120,121): cable(45,64,z)
+    for x in (40,41,42,43,44): cable(x,64,121)
+    for z in (119,120): cable(40,64,z)
+    device(40,64,118,'meter')
+    put(45,61,118,'polished_tuff')
+    fill(46,61,118,46,63,118,'polished_tuff')
+    device(46,64,118,'battery')
+    device(45,64,117,'lamp',face='north')
+    for x in (40,45):
+        fill(x,61,121,x,63,121,'stripped_spruce_log')
+        put(x,63,121,'waxed_cut_copper')
+    fill(42,61,115,46,61,116,'polished_tuff')
+    fill(42,61,114,46,61,114,'polished_tuff_stairs[facing=south]')
+    put(42,62,118,'polished_tuff')
+    note(42,62,117,['ВВОД FE','Лимит на шкале','Низ — отсечка'],'north')
+    note(46,63,117,['РЕЗЕРВ','Проверь заряд','при остановке'],'north')
     put(42,63,118,'create_new_age:carbon_brushes[facing=east]')
     put(41,63,118,'create_new_age:generator_coil[axis=x]')
     put(40,63,118,'create:clutch[axis=x,powered=false]')
@@ -475,6 +590,8 @@ def landscape(industrial=False):
     cabin()
     hidden()
     bunker()
+    mechanics()
+    joinery()
     if industrial: dynamos()
 
 
@@ -495,7 +612,27 @@ def fieldpack(industrial=False):
          link("05  Пробить стену","tp @s 66 61 119 0 3"),
          link("06  Мастерская","tp @s 71.75 61 62.65 2 0"),
          link("07  Привод Create","tp @s 42.5 61 113.5 18 -6") if industrial else link("07  Энергетика","tp @s 71 61 95 0 0"),
-         "\nПервые шаги  →"],
+         link("08  Пора крутить","tp @s 121.5 61 88 0 2"),
+         "\nЕщё места  →"],
+        ["",title("ДВОР МЕХАНИКА"),
+         link("Рукоять","tp @s 118.5 61 89 0 4"),
+         link("Три кнопки","tp @s 132.4 61 88 0 0"),
+         link("Шесть отделок","tp @s 125.5 61 84 180 4"),
+         link("Тайный зал","tp @s 153.5 61 82.4 0 5"),
+         "\nЗажмите ПКМ пустой рукой на динамо. Лампа оживёт.\n\nShift + ПКМ для осмотра."],
+        ["",title("ТАЙНЫЙ ЗАЛ"),
+         "ПКМ по книжной полке в центре. Нажмите на ручку у края прохода для закрытия.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
+        ["",title("СВОЙ РИТМ"),
+         "Shift и ПКМ по проходу. Выберите стук. Снаружи нажмите по верху ↑ и низу ↓ в нужном порядке.\n\nЭто работает для своих и гостей с доступом. Изнутри хватит одного нажатия."],
+        ["",title("ИНАТОРЫ"),
+         link("К рукояти","tp @s 126.5 61 89.7 0 0"),
+         "Нажмите маленькую красную кнопку на корпусе.\n\nИли покрутите рукоять.\n\n",
+         link("Стенды трёх серий","tp @s 73 61 95 0 0"),
+         link("Ворота и пульт","tp @s 73 61 108 0 0")],
+        ["",title("МАШИННЫЙ ЗАЛ"),
+         "Уголь в топку по ПКМ. Внизу рычаг запуска.\n\nНа щите нажимайте рубильники по одному.\n\nНа вводе FE нажмите на шкалу для выбора тока. Снизу выключатель."],
+        ["",title("АВТОМАТ МУФТЫ"),
+         "Подключите измеритель к сети рядом с муфтой. Нажмите под шкалой.\n\nПри 75% он выдаст красный сигнал. При 25% отпустит вал.\n\nРычаг стопора работает отдельно."],
         ["",title("01   ЗИМОВЬЕ"),
          "Уберите книгу. ПКМ по засову. Внутри найдите ядро и сейф.\n\nВыберите ОДНУ базу. ПКМ по ядру для регистрации, затем по сейфу.\n\nЭнергия для замка здесь не нужна."],
         ["",title("02   РУИНЫ"),
@@ -517,13 +654,13 @@ def fieldpack(industrial=False):
     ]
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
     book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
-    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 26.5 61 143.5 0 -7',
-            'spawnpoint @s 26 61 143 0']
+    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 121.5 61 88 0 2',
+            'spawnpoint @s 121 61 88 0']
     for slot,item in enumerate((None,'frostbases:tuner','frostbases:drill[minecraft:custom_data={charge:6000,capacity:6000}]',
             'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
         if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
     for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe','frostbases:pass',
-            'frostbases:tuner','frostbases:tuner','frostbases:tuner','frostbases:tuner','frostbases:tuner')):
+            'frostbases:tuner','minecraft:brush','minecraft:bricks 32','frostbases:inlet','frostbases:call')):
         result.append(f'item replace entity @s inventory.{slot} with '+item)
     for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter',
                            'hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')):
@@ -531,5 +668,5 @@ def fieldpack(industrial=False):
         item=f'frostbases:{kind}[minecraft:block_state={{series:"{style}"}},minecraft:custom_model_data={series.index(style)+1}]'
         result.append(f'item replace entity @s inventory.{9+i} with '+item+(' 64' if kind=='cable' else ''))
     result+=['tellraw @s {"text":"Полигон убежищ  ·  Слот 9 — книга с переходами. Слот 1 — свободная рука.","color":"gold"}',
-             'tellraw @s {"text":"ПКМ — открыть дверь. Shift и ПКМ — настроить замок.","color":"aqua"}']
+             'tellraw @s {"text":"Удерживай ПКМ на динамо. За спиной — отделки дверей, слева — учебные кнопки.","color":"aqua"}']
     return result

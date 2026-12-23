@@ -140,13 +140,13 @@ final class GateLeaf extends Block {
         if (item.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (p instanceof ServerPlayer sp && GateBlock.root(w,pos) instanceof PowerNode n) {
             if (!p.isShiftKeyDown() && WallCover.accepts(n.type()==PowerType.SECRET,item)) n.access.paint(sp,item,pos);
-            else n.access.interact(sp,hand);
+            else n.access.interact(sp,hand,true);
         }
         return ItemInteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level w,BlockPos pos,Player p,BlockHitResult hit) {
         if (p instanceof ServerPlayer sp && GateBlock.root(w,pos) instanceof PowerNode n)
-            n.access.interact(sp,InteractionHand.MAIN_HAND);
+            n.access.interact(sp,InteractionHand.MAIN_HAND,true);
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override public ItemStack getCloneItemStack(BlockState s, HitResult hit, LevelReader view, BlockPos pos, Player player) {

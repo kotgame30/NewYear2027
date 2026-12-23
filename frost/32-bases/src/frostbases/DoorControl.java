@@ -38,9 +38,11 @@ final class DoorControl {
     private int revision;
     WallCover swatches = WallCover.FALLBACK;
     private long nextSample;
+    final Knock knock;
+    void changeKnock() { knock.cycle(); changed(); node.sound(CONTACT); }
     static final int LIMIT=12;
 
-    DoorControl(PowerNode node) { this.node=node; }
+    DoorControl(PowerNode node) { this.node=node; knock=node.type()==PowerType.SECRET?new Knock():null; }
     ServerLevel level() { return (ServerLevel)node.getLevel(); }
     // A neighbor change elsewhere may schedule the grid for a rebuild. Keep the screen until
     // we know this particular line lost FE, but defer actual releases on an unsettled circuit.
@@ -228,6 +230,7 @@ final class DoorControl {
         changeFinish(next,WallCover.FALLBACK);
     }
     void paint(ServerPlayer p,ItemStack held,BlockPos hit) {
+        if (knock!=null && !owner(p)) return;
         if (!node.type().door() || !p.containerMenu.getCarried().isEmpty() || !node.permitted(p)) {
             PhysicalPanel.hint(p,"denied"); return;
         }
@@ -308,7 +311,8 @@ final class DoorControl {
         return node.circuit.entrances.stream().filter(n->n.type().electric() && Objects.equals(n.owner(),node.owner()))
             .map(n->n.access).toList();
     }
-    void interact(ServerPlayer p,InteractionHand hand) {
+    void interact(ServerPlayer p,InteractionHand hand) { interact(p,hand,false); }
+    void interact(ServerPlayer p,InteractionHand hand,boolean upper) {
         if (!p.containerMenu.getCarried().isEmpty() || !present(p)) return;
         if (node.type()==PowerType.REMOTE) {
             if (!owner(p)) { denied(); hint(p,"denied"); return; }
@@ -323,10 +327,12 @@ final class DoorControl {
         }
         boolean invited=owner(p) || guest(p.getUUID())!=null || pass(p.getMainHandItem()) || pass(p.getOffhandItem());
         if (invited && live()) {
+            if (knock!=null && !isOpen() && !inside(p) && !knock.accept(p,upper)) return;
             set(!isOpen(),false);
             return;
         }
         if (exit(p)) return;
+        if (knock!=null && !invited) return;
         if (!live()) { hint(p,"no_power"); return; }
         if (!owner(p) && node.type().electric() && !isOpen()) {
             AccessMenu.show(this,p,AccessMenu.Page.KEYPAD);
@@ -342,6 +348,7 @@ final class DoorControl {
         t.putInt("ink",stamp);
         t.putInt("label",label);
         if (node.type()==PowerType.SECRET && GateBlock.skin(node.getBlockState())==WallCover.CUSTOM) swatches.write(t);
+        if (knock!=null && knock.index()!=0) t.putInt("knock",knock.index());
         t.putInt("code",code);
         t.putInt("errors",errors);
         t.putLong("blocked",blockedUntil);
@@ -358,7 +365,10 @@ final class DoorControl {
     void load(CompoundTag root) {
         if (!root.contains("door")) return;
         var t=root.getCompound("door");
-        if (node.type()==PowerType.SECRET) swatches=WallCover.read(t);
+        if (node.type()==PowerType.SECRET) {
+            swatches=WallCover.read(t);
+            knock.choose(t.getInt("knock"));
+        }
         if (t.hasUUID("batch")) series=t.getUUID("batch");
         if (t.contains("ink")) stamp=Math.clamp(t.getInt("ink"),1,AccessMenu.STAMPS);
         label=Math.clamp(t.getInt("label"),0,7);

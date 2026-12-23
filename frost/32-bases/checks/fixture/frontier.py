@@ -9,7 +9,7 @@ def device(x,y,z,kind,style='standard',face='north',charge=0,extra='',skin=0):
     if charge: info.append('fe:'+str(charge))
     if extra: info.append(extra)
     facepart='' if kind=='cable' else ',facing='+face
-    if kind=='secret': facepart+=f',facade={skin}'
+    if kind in ('secret','lock','hatch','shutter'): facepart+=f',facade={skin}'
     put(x,y,z,f'frostbases:{kind}[series={style}'+facepart+']{'+','.join(info)+'}')
     dx,dz=dict(north=(-1,0),south=(1,0),west=(0,1),east=(0,-1),up=(1,0),down=(-1,0))[face]
     def part(right,height,ext=0):
