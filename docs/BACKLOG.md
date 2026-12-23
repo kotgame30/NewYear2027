@@ -114,7 +114,7 @@
 | [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · добровольный переезд. Захват и переселение открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
 | [B12](../frost/32-bases/ENERGY.md) | Топливная энергетика, физические линии FE, резерв и управление | P1 | B01 · 0.3.0 | REVIEW | Олег · [0.4.0](../frost/32-bases/CHECKS.md) · Генератор, батареи, линии, щит, пульт и свет трёх серий · [frost/bases-energy №51](https://github.com/kotgame30/NewYear2027/pull/51) после №50 |
-| [B13](../frost/32-bases/FRONTIER.md) | Источники и резерв, границы, строительство, шлюзы и проникновение | P1 | B12 · B01 · B02 · B03 · B05 | REVIEW | Олег · [0.5.0](../frost/32-bases/FRONTIER.md) · Три убежища, пять источников, три резерва. [Стенд и два клиента](../frost/32-bases/CHECKS.md). B11 впереди · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
+| [B13](../frost/32-bases/FRONTIER.md) | Источники и резерв, границы, строительство, шлюзы и проникновение | P1 | B12 · B01 · B02 · B03 · B05 | IN PROGRESS | Олег · 23.12.26 · frost/bases-frontier · 0.6.0 по итогам игровой проверки, физическое управление, крепление New Age, проходы и модели · frost/32-bases, очередь, реестр, STATUS, CHANGELOG · [0.5.0](../frost/32-bases/FRONTIER.md) · Три убежища, пять источников, три резерва. [Стенд и два клиента](../frost/32-bases/CHECKS.md). B11 впереди · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
 
 ## Мир и подземелья
 
