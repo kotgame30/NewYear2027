@@ -20,8 +20,8 @@ import static frostbases.PowerMenu.Reading.*;
  * Coordinates refer solely to the synthetic power shop fixture. Not included in FrostBases.jar. */
 final class PowerTrial {
     static volatile String shot;
-    static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel").contains(mode); }
+    static volatile boolean press, pointer, tap;
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,23 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (Set.of("handles","panels","leaves").contains(mode)) {
+            pointer=true;
+            run(()->{select(0); p.setGameMode(GameType.SURVIVAL); hand(ItemStack.EMPTY); delay=15;});
+            if (!mode.equals("leaves")) panels();
+            if (!mode.equals("panels")) leaves();
+            run(()->{pointer=false;});
+            if (mode.equals("handles")) {
+                run(()->p.setGameMode(GameType.CREATIVE));
+                drive();
+                outage();
+                run(()->select(8));
+                run(()->{
+                    p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
+                    shot="guide";
+                });
+            }
+        }
         else if (mode.equals("travel")) { drive(); secret(); }
         else if (mode.equals("tour")) {
             machinery();
@@ -77,7 +94,7 @@ final class PowerTrial {
     private static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
     private void run(Runnable task) { steps.add(task); }
     boolean tick() {
-        if (shot!=null || press || delay-- > 0) return false;
+        if (shot!=null || press || tap || delay-- > 0) return false;
         if (steps.isEmpty()) return true;
         System.out.println("FROSTBASES TASK "+(++phase));
         delay=4;
@@ -493,6 +510,152 @@ final class PowerTrial {
         });
         secret();
     }
+    // Exercise Minecraft's actual crosshair, use binding, packet and server checks.
+    // In particular, none of the parked targets below is in the origin cell.
+    private void click(int after) {
+        run(()->{tap=true; delay=after;});
+    }
+    private void look(double x,double y,double z,double tx,double ty,double tz) {
+        run(()->{view(x,y,z,tx,ty,tz); delay=8;});
+    }
+    private void panels() {
+        var motor=new BlockPos(110,62,89);
+        var lamp=motor.south().above();
+        look(114,61,89,110.95,62.43,89);
+        photo("start-here",114.3,61,89,110.97,62.53,89);
+        // A low click well away from the handle used to switch the entire machine.
+        photo("field-case",112.7,61,89.32,111,62.14,89.69);
+        click(10);
+        run(()->{
+            check(!node(motor).armed() && p.containerMenu instanceof PowerMenu,"bottom casing opens service");
+            shot="ui-cold";
+        });
+        run(()->{p.closeContainer(); hand(new ItemStack(Items.COAL,3));});
+        photo("field-chute",112.71,61,89.36,110.98,62.42,89.54);
+        click(12);
+        run(()->{
+            check(!node(motor).armed() && p.getMainHandItem().getCount()==2,"one lump, no accidental start");
+            pass("body opens; fuel in with no start");
+        });
+        photo("field-start",112.61,61,89.31,110.988,62.234,89.135);
+        run(()->{useHeld=true; tap=true; delay=17;});
+        run(()->{
+            useHeld=false;
+            check(node(motor).armed() && lit(lamp) && p.containerMenu==p.inventoryMenu &&
+                p.getMainHandItem().getCount()==2,"precise lever with fuel and held key");
+            hand(ItemStack.EMPTY);
+            pass("lamp on; held click, no second action");
+        });
+        photo("field-stop",112.89,61,88.18,110.988,62.234,88.865);
+        click(12);
+        run(()->{
+            check(!node(motor).armed() && p.containerMenu==p.inventoryMenu,"second half, oblique stop");
+            pass("second half lever off");
+        });
+        for (int z:new int[]{94,84}) {
+            var other=new BlockPos(110,62,z);
+            run(()->hand(new ItemStack(Items.COAL,2)));
+            look(112.6,61,z+.25,110.97,62.47,z+.55);
+            click(8);
+            run(()->{
+                check(p.getMainHandItem().getCount()==1 && !node(other).armed(),"fuel "+z);
+                hand(ItemStack.EMPTY);
+            });
+            boolean lab=z==84;
+            photo(lab?"field-lab":"field-crew",112.89,61,z+.16,lab?110.951:110.988,
+                lab?62.634:62.234,lab?z-.777:z+.135);
+            click(12);
+            run(()->{
+                check(node(other).armed() && lit(other.south().above()),"switch on "+z);
+                pass("lamp and handle "+node(other).series());
+            });
+            photo(lab?"lab-firing":"crew-firing",113.11,61,z-.52,110.91,62.54,z+.16);
+            if (lab) run(()->hand(new ItemStack(Items.IRON_PICKAXE)));
+            look(112.56,61,z-.67,lab?110.951:110.988,lab?62.752:62.234,lab?z-.563:z-.135);
+            click(10);
+            run(()->{
+                check(!node(other).armed() && p.containerMenu==p.inventoryMenu,"switch off "+z);
+                if (lab) check(p.getMainHandItem().is(Items.IRON_PICKAXE) && !p.getMainHandItem().isDamaged(),"tool kept");
+            });
+        }
+    }
+    private void leaves() {
+        var book=new BlockPos(153,61,87);
+        var door=new BlockPos(116,61,79);
+        var gate=new BlockPos(75,61,113);
+        run(()->{hand(ItemStack.EMPTY);view(153.5,61,83.8,153.5,62.19,87.05);delay=31;});
+        photo("field-library",153.5,61,83.95,153.5,62.19,87.05);
+        run(()->{useHeld=true; tap=true;delay=20;});
+        run(()->useHeld=false);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(book)),"shelf open");
+            check(!node(book).mirrored(),"expected parking side");
+        });
+        photo("field-shelf",153.68,61,83.93,154.38,62.13,86.84);
+        click(24);
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(book)),"close via shelf in front of ordinary bookshelf");
+            pass("parked shelf, outside");
+        });
+        look(153.5,61,90.34,153.5,62.19,87.99);
+        click(20);
+        run(()->check(GateBlock.open(w.getBlockState(book)),"open from library"));
+        photo("field-inside",153.82,61,90.85,154.32,61.78,88.159);
+        click(23);
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(book)),"close back veneer");
+            pass("parked shelf, inside");
+        });
+        look(116.5,61,82.23,116.5,62.11,79.48);
+        run(()->{useHeld=true; tap=true;delay=18;});
+        run(()->{useHeld=false;check(GateBlock.open(w.getBlockState(door)),"holding use should not re-close");});
+        photo("field-lock",116.41,61,82.88,115.55,62.19,80.34);
+        click(18);
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(door)),"lock close by moved panel");
+            pass("south-facing single and held use");
+        });
+        var hinge=new BlockPos(50,61,113);
+        look(50.42,61,110.85,50.48,62.12,113.4);
+        click(14);
+        run(()->check(GateBlock.open(w.getBlockState(hinge)),"hinged hatch open"));
+        photo("field-hinge",49.39,61,115.56,50.86,62.13,113.98);
+        click(17);
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(hinge)),"close rotating leaf from behind");
+            pass("hinged door from inside");
+        });
+        for (int side : new int[]{1,-1}) {
+            look(75,61,109.8,75.44,62.1,113);
+            click(20);
+            run(()->check(GateBlock.open(w.getBlockState(gate)),"gate open "+side));
+            photo(side==1?"field-left":"field-right",75+.39*side,61,109.67,75+1.36*side,61.97,112.69);
+            click(23);
+            run(()->{
+                check(!GateBlock.open(w.getBlockState(gate)),"gate leaf "+side);
+                pass("double gate side "+side);
+            });
+        }
+        // Interior of a shutter. The wall hides both parked leaves. One pull
+        // is against empty space, then a second one tests a blocked threshold.
+        for (int side : new int[]{1,-1}) {
+            look(75,61,109.8,75.44,62.1,113);
+            click(19);
+            run(()->check(GateBlock.open(w.getBlockState(gate)),"gate ready for inside release"));
+            if (side==1) photo("field-loop",75.21,61,116.16,75.778,62.10,113.89);
+            else look(75,61.03,113.5,74.222,62.10,113.89);
+            click(23);
+            if (side<0) run(()->{
+                check(GateBlock.open(w.getBlockState(gate)) && w.noCollision(p),"threshold waits");
+                view(75,61,116.16,74.222,62.1,113.89);delay=27;
+            });
+            run(()->{
+                check(!GateBlock.open(w.getBlockState(gate)),"close by inner ring "+side);
+                pass(side>0?"inside return ring":"occupied threshold and release");
+            });
+        }
+    }
+
     private void outage() {
         var motor=new BlockPos(133,62,106);
         var board=motor.east(2);
@@ -510,7 +673,7 @@ final class PowerTrial {
             touch(motor,Direction.NORTH,.54,.42,0);
             check(p.getMainHandItem().getCount()==2,"one lump");
             hand(ItemStack.EMPTY);
-            touch(motor,Direction.NORTH,.68,.21,0);
+            touch(motor,Direction.NORTH,.136,.23,0);
             delay=12;
         });
         run(()->{
@@ -835,24 +998,24 @@ final class PowerTrial {
             check(node(inlet).charge()==before,"simulation conserved");
             view(44.78,62.11,117.85,43.94,63.57,118.44);
             hand(ItemStack.EMPTY);
-            touch(inlet,Direction.EAST,1,.6,.5);
+            touch(inlet,Direction.EAST,1,.25,.655);
             delay=12;
         });
         run(()->{
             check(node(inlet).tap()==0 && node(inlet).localRate()<=16,"physical regulator "+node(inlet).tap()+" "+node(inlet).localRate());
             p.setShiftKeyDown(true);
-            try {touch(inlet,Direction.EAST,1,.6,.5);} finally {p.setShiftKeyDown(false);}
+            try {touch(inlet,Direction.EAST,1,.25,.655);} finally {p.setShiftKeyDown(false);}
             check(p.containerMenu instanceof PowerMenu m && m.read(RATE_IN)==16,"metered inlet panel");
             shot="ui-inlet";
         });
         run(()->{
             p.closeContainer();
-            touch(inlet,Direction.EAST,1,.19,.5);
+            touch(inlet,Direction.EAST,1,.278,.345);
             delay=20;
         });
         run(()->{
             check(!node(inlet).armed() && node(reserve).localRate()==-2 && lit(pilot),"manual knife opens line and reserve takes over");
-            touch(inlet,Direction.EAST,1,.19,.5);
+            touch(inlet,Direction.EAST,1,.18,.345);
             delay=15;
         });
         run(()->{

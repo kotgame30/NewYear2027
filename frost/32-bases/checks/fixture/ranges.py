@@ -474,7 +474,7 @@ def joinery():
     # A second entrance. The sword on a vanilla glow frame turns, revealing the inventor's
     # private workshop. No command block, polling circuit, special item or public key.
     device(158,61,87,'secret',N,skin=5,extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;645872811,1772400643,-1771484988,844610170],angle:5,picture:"minecraft:golden_sword"}')
-    commands.append('summon minecraft:glow_item_frame 156.5 62.5 86.96875 {TileX:156,TileY:62,TileZ:86,Facing:2b,Item:{id:"minecraft:golden_sword",count:1},ItemRotation:4b,UUID:[I;645872811,1772400643,-1771484988,844610170]}')
+    commands.append('summon minecraft:glow_item_frame 156.5 62.5 86.96875 {Pos:[156.5d,62.5d,86.96875d],TileX:156,TileY:62,TileZ:86,Facing:2b,Item:{id:"minecraft:golden_sword",count:1},ItemRotation:4b,UUID:[I;645872811,1772400643,-1771484988,844610170]}')
     fill(156,61,88,156,65,96,'dark_oak_planks')
     fill(157,61,88,160,65,96,'air')
     fill(157,60,88,160,60,96,'polished_blackstone')
@@ -539,11 +539,45 @@ def mechanics():
         put(x+1,62,93,'chiseled_tuff')
         put(x,64,93,'waxed_copper_bulb[lit=true]')
         note(x,63,92,[('ТРЕВОГА','НЕ ТРОГАЙ','ТРЕВОГИНАТОР')[i],('Репетиция','Ни за что!','Дубль № 2')[i]],'north')
-    fill(113,61,85,113,61,88,'deepslate_bricks')
     for x in range(116,137):
         put(x,60,87,'waxed_cut_copper')
     for x in (115,128,138):lamp_post(x,93)
     road(125,98,129,117)
+
+
+def starter_bay():
+    # Three identical cold starts. Each lamp draws ONLY from its own engine.
+    # The east-facing layout also exercises the side orientation of both engine halves.
+    fill(107,60,81,114,60,97,"polished_tuff")
+    fill(108,60,82,113,60,96,"spruce_planks")
+    fill(109,61,81,109,65,97,"deepslate_bricks")
+    fill(108,66,81,112,66,97,"dark_oak_planks")
+    fill(108,67,81,112,67,97,"snow")
+    fill(112,65,81,112,65,97,"stripped_dark_oak_log[axis=z]")
+    for z in (81,86,91,96):
+        fill(109,61,z,109,65,z,"stripped_spruce_log")
+        fill(109,65,z,112,65,z,"spruce_log[axis=x]")
+        put(111,64,z,"lantern[hanging=true]")
+    for z in (81,96):
+        fill(112,61,z,112,64,z,"spruce_log")
+    for z,style,trim in ((89,N,"waxed_cut_copper"),(94,B,"blue_terracotta"),(84,I,"dark_prismarine")):
+        fill(110,61,z-2,110,61,z+1,trim)
+        fill(109,64,z-2,109,64,z+1,trim)
+        put(109,63,z-2,"chiseled_tuff_bricks")
+        fill(109,63,z-1,109,63,z,"stripped_dark_oak_log[axis=z]")
+        for k in (z,z-1): put(110,64,k,"dark_oak_stairs[half=top,facing=west]")
+        for k in (z-2,z+1): put(110,64,k,"chiseled_copper")
+        put(109,63,z+1,"polished_tuff")
+        put(109,62,z,"ochre_froglight")
+        put(110,62,z,f'frostbases:generator[series={style},facing=east]'+'{owner:[I;'+workshop.identity+'],enabled:0b}')
+        put(110,62,z-1,'frostbases:power_foot[facing=east,assembled=false,extension=0]')
+        cable(110,62,z+1,style)
+        device(110,63,z+1,'lamp',style,face='up')
+        put(110,62,z-2,'barrel[facing=east]{Items:[{Slot:0b,id:"minecraft:coal",count:16}]}')
+        note(111,61,z,['1   ТОПКА','Уголь в руке','ПКМ по печи'],'east')
+        note(111,61,z-1,['2   ПУСК','Нажми рычаг','Проверь свет'],'east')
+        note(111,61,z-2,['ОСМОТР','Пустой рукой','по корпусу'],'east')
+        for k in range(z-2,z+2): put(113,60,k,trim)
 
 
 def recovery_bay():
@@ -595,7 +629,7 @@ def recovery_bay():
     put(147,62,109,"melon")
     put(147,63,111,"pumpkin")
     note(144,63,105,['ДЕПО','Две лампы','Затем ворота'],'north')
-    note(133,61,105,['1    ЗАПУСК','Уголь в топку','ПКМ внизу'],'north')
+    note(133,61,105,['1    ЗАПУСК','Уголь в топку','Нажми рычаг'],'north')
     note(135,61,105,['2    ЩИТ','Три рычага','Проверь свет'],'north')
     note(138,61,105,['3    ПРОВОД','ПКМ медью','Найди обрыв'],'north')
     note(140,61,105,['4    РЕМОНТ','Ножницы','по муфте'],'north')
@@ -724,6 +758,7 @@ def landscape(industrial=False):
     hidden()
     bunker()
     mechanics()
+    starter_bay()
     joinery()
     recovery_bay()
     if industrial:
@@ -740,7 +775,7 @@ def fieldpack(industrial=False):
         return {"text":label+"\n","color":"dark_blue","underlined":True,
                 "clickEvent":{"action":"run_command","value":"/"+action}}
     pages=[
-        ["",title("ПОЛИГОН"),"Нажмите на место\n\n",
+        ["",title("ПОЛИГОН"),"Выберите место\n\n",
          link("01  Зимовье","tp @s 26.5 61 143.5 0 -7"),
          link("02  Старый шлюз","tp @s 78.5 61 146.5 0 -4"),
          link("03  Бункер","tp @s 141 61 140 0 -6"),
@@ -751,17 +786,18 @@ def fieldpack(industrial=False):
          link("08  Пора крутить","tp @s 121.5 61 88 0 2"),
          "\nЕщё места  →"],
         ["",title("ДВОР МЕХАНИКА"),
+         link("Пусковой стенд","tp @s 114 61 89 90 2"),
          link("Ремонт депо","tp @s 134 61 101.5 0 1"),
          link("Рукоять","tp @s 118.5 61 89 0 4"),
          link("Три кнопки","tp @s 132.4 61 88 0 0"),
          link("Шесть отделок","tp @s 125.5 61 84 180 4"),
          link("Тайный зал","tp @s 153.5 61 82.4 0 5"),
-         "\nДинамо — держите ПКМ без предмета.\nShift + ПКМ — осмотр."],
+         "\nДинамо — держите ПКМ.\nШлюз — потяните за кольцо изнутри."],
         ["",title("ВЫЗОВ В ДЕПО"),
          link("К воротам","tp @s 134 61 101.5 0 1"),
          "Пустая топка. Два разрыва. Зажгите обе лампы. Всё есть в бочке.\n\nПКМ медью по линии. Красные искры — обрыв, голубые — ток."],
         ["",title("ТАЙНЫЙ ЗАЛ"),
-         "ПКМ по книжной полке в центре. Нажмите на ручку у края прохода для закрытия.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
+         "ПКМ по книжной полке в центре. Закройте по самой сдвинутой полке.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
         ["",title("ТАЙНИК"),
          link("К золотому мечу","tp @s 157.33 61 84.28 0 0"),
          "Поверните меч к левым полкам. Зайдите внутрь.\n\nСвоя связь — пером по закрытому ходу и сразу пером по предмету в рамке. Снять связь можно в замке."],
@@ -773,7 +809,7 @@ def fieldpack(industrial=False):
          link("Стенды трёх серий","tp @s 73 61 95 0 0"),
          link("Ворота и пульт","tp @s 73 61 108 0 0")],
         ["",title("МАШИННЫЙ ЗАЛ"),
-         "Уголь в топку по ПКМ. Внизу рычаг запуска.\n\nНа щите нажимайте рубильники по одному.\n\nНа вводе FE нажмите на шкалу для выбора тока. Снизу выключатель."],
+         "ПКМ углём по топке. Пуск и стоп — рычагом. Осмотр — по корпусу.\n\nНа щите три ветки. Ввод FE слева меняет ток, справа включает линию."],
         ["",title("АВТОМАТ МУФТЫ"),
          "Подключите измеритель к сети рядом с муфтой. Нажмите под шкалой.\n\nПри 75% он выдаст красный сигнал. При 25% отпустит вал.\n\nРычаг стопора работает отдельно."],
         ["",title("01   ЗИМОВЬЕ"),
@@ -801,8 +837,8 @@ def fieldpack(industrial=False):
              "ПКМ слитком по столу под прессом. Снимите пластину.\n\nКлючом или медным слитком по преобразователю можно развернуть поток FE."])
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
     book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
-    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 121.5 61 88 0 2',
-            'spawnpoint @s 121 61 88 0']
+    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 114 61 89 90 2',
+            'spawnpoint @s 114 61 89 90']
     for slot,item in enumerate((None,'frostbases:tuner','frostbases:drill[minecraft:custom_data={charge:6000,capacity:6000}]',
             'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
         if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
@@ -814,6 +850,5 @@ def fieldpack(industrial=False):
         style=series[(i//3)%3]
         item=f'frostbases:{kind}[minecraft:block_state={{series:"{style}"}},minecraft:custom_model_data={series.index(style)+1}]'
         result.append(f'item replace entity @s inventory.{9+i} with '+item+(' 64' if kind=='cable' else ''))
-    result+=['tellraw @s {"text":"Полигон убежищ  ·  Слот 9 — книга с переходами. Слот 1 — свободная рука.","color":"gold"}',
-             'tellraw @s {"text":"Удерживай ПКМ на динамо. За спиной — отделки дверей, слева — учебные кнопки.","color":"aqua"}']
+    result+=['tellraw @s {"text":"1  Рука     6  Уголь     9  Путеводитель","color":"gold"}']
     return result

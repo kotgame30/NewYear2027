@@ -341,6 +341,10 @@ public final class Scenario {
         hand(owner,ItemStack.EMPTY);
         pass("same physical frame: stranger denied, short-term guest admitted, no public switch");
     }
+    private void parkTest(ServerPlayer who) {
+        hand(who,new ItemStack(Items.CLOCK));
+        who.teleportTo(w,FIRST.getX()+1.39,FIRST.getY(),FIRST.getZ()-2.58,0,9);
+    }
     private boolean localRaid() {
         delay=4;
         switch (raidStage++) {
@@ -364,9 +368,30 @@ public final class Scenario {
                 owner.setGameMode(GameType.SURVIVAL);
                 position(guest,SECOND);
                 position(owner,FIRST);
-                delay=1;
+                // Before granting any credentials, cover a real wall with a
+                // moving leaf. Each loopback client will use the same crosshair.
+                w.setBlockAndUpdate(FIRST.east().above(),Blocks.BOOKSHELF.defaultBlockState());
+                raidStage=-2;
+                delay=16;
+            }
+            case -2 -> {
+                latch(owner,FIRST,ItemStack.EMPTY);
+                check(GateBlock.open(w.getBlockState(FIRST)),"initial opening for guest");
+                parkTest(guest);
+                delay=34;
+            }
+            case -1 -> {
+                check(GateBlock.open(w.getBlockState(FIRST)) && !((frostbases.PowerNode)w.getBlockEntity(FIRST)).closing(),"stranger cannot recall panel");
+                hand(guest,ItemStack.EMPTY); position(guest,SECOND);
+                parkTest(owner);
+                raidStage=1;
+                delay=37;
             }
             case 1 -> {
+                check(!GateBlock.open(w.getBlockState(FIRST)) && w.getBlockState(FIRST.east().above()).is(Blocks.BOOKSHELF),
+                    "authorized close before timeout, wall intact");
+                hand(owner,ItemStack.EMPTY);
+                pass("same parked panel, stranger denied and owner closed before timeout");
                 frameAccess();
                 latch(owner,FIRST,recipe("pass"));
                 access(owner,AccessMenu.SHORT);
