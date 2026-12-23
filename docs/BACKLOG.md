@@ -113,7 +113,7 @@
 | [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Предел потерь при рейде. Контрабанда и трофеи открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · добровольный переезд. Захват и переселение открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
-| [B12](../frost/32-bases/ENERGY.md) | Топливная энергетика, физические линии FE, резерв и управление | P1 | B01 · 0.3.0 | IN PROGRESS | Олег · 23.12.26 · frost/bases-energy · frost/32-bases, очередь, реестр, STATUS, CHANGELOG |
+| [B12](../frost/32-bases/ENERGY.md) | Топливная энергетика, физические линии FE, резерв и управление | P1 | B01 · 0.3.0 | REVIEW | Олег · [0.4.0](../frost/32-bases/CHECKS.md) · Генератор, батареи, линии, щит, пульт и свет трёх серий · [frost/bases-energy №51](https://github.com/kotgame30/NewYear2027/pull/51) после №50 |
 
 ## Мир и подземелья
 
