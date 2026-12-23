@@ -281,13 +281,37 @@ final class PowerTrial {
             delay=43;
         });
     }
+    private void siteRecipes() {
+        var entries=w.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
+        int pieces=0, alternatives=0;
+        for (var entry:entries) {
+            if (!entry.id().getNamespace().equals("frostbases")) continue;
+            pieces++;
+            check(!entry.value().getResultItem(w.registryAccess()).isEmpty(),"empty recipe "+entry.id());
+            for (var cell:entry.value().getIngredients()) if (!cell.isEmpty()) {
+                if (cell.test(new ItemStack(Items.DAYLIGHT_DETECTOR))) {
+                    check(cell.test(new ItemStack(Items.AMETHYST_SHARD)),"crystal alternative");
+                    alternatives++;
+                } else if (cell.test(new ItemStack(Items.COMPARATOR))) {
+                    check(cell.test(new ItemStack(Items.REPEATER)),"overworld lock component");
+                    alternatives++;
+                }
+            }
+        }
+        check(pieces==85 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
+        pass("all "+pieces+" recipes loaded, "+alternatives+" accessible component slots");
+    }
     private void showBases() {
         run(()->{
+            siteRecipes();
             check(p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"newcomer kit");
             p.getInventory().selected=0;
         });
         moveTo(19.64,64.07,132.05,26.46,65.6,154.74);
         photo("cabin",19.64,64.07,132.05,26.46,65.6,154.74);
+        run(()->{w.setDayTime(12500); delay=15;});
+        photo("cabin-dusk",34.68,62.2,134.25,26.35,65.23,154.84);
+        run(()->{w.setDayTime(3200); delay=15;});
         photo("cabin-in",26.3,62.52,155.32,26.43,63.26,162.6);
         moveTo(78.3,62.7,140.38,78.4,64.2,155);
         photo("ruins",78.3,62.7,140.38,78.4,64.2,155);
@@ -300,13 +324,17 @@ final class PowerTrial {
         });
         photo("passage",78.5,61,150.26,78.5,62.12,156.1);
         photo("shelter-in",78.48,61.65,159.35,78.5,62.45,168.3);
-        photo("summit",76.2,80.8,153.9,83.2,74.6,165.15);
+        photo("summit",84.53,79.7,151.61,84.86,75.16,165.28);
+        photo("wind",98.86,77.06,161.66,91.08,76.45,169.8);
         moveTo(134.68,65.48,119.7,140.6,65.39,153.7);
         photo("bunker",134.68,65.48,119.7,140.6,65.39,153.7);
+        run(()->{w.setDayTime(12750); delay=18;});
+        photo("bunker-dusk",144.4,63.06,124.87,140.62,65.47,151.44);
+        run(()->{w.setDayTime(3200); delay=15;});
         photo("gate",141,61.54,140.02,141,63,151.2);
         photo("bunker-in",140.67,61.64,152.41,140.45,62.5,159.8);
         photo("bunker-feed",136.5,61.41,152.51,135.88,62.04,157.15);
-        photo("bunker-safe",140.97,61,167.12,141.6,61.8,169.55);
+        photo("bunker-safe",140.67,61,166.89,141.33,62,169.55);
         moveTo(45.74,65.5,108.21,40.5,63.3,118.9);
         photo("new-age",45.74,65.5,108.21,40.5,63.3,118.9);
         run(()->{
@@ -323,6 +351,11 @@ final class PowerTrial {
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8));
             p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
             shot="guide";
+        });
+        run(()->delay=20);
+        run(()->{
+            check(p.position().distanceToSqr(new Vec3(26.5,61,143.5))<2,"field book travel link");
+            pass("clickable site index returned to the lodge");
         });
     }
 

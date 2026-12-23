@@ -13,9 +13,14 @@
     "G": {
       "item": "minecraft:glass"
     },
-    "Q": {
-      "item": "minecraft:daylight_detector"
-    },
+    "Q": [
+      {
+        "item": "minecraft:amethyst_shard"
+      },
+      {
+        "item": "minecraft:daylight_detector"
+      }
+    ],
     "R": {
       "item": "minecraft:redstone"
     },

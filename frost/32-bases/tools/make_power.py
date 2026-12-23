@@ -127,13 +127,20 @@ def states(kind):
     write(ART/"models/item"/(kind+".json"),dict(parent=overrides[0]["model"],overrides=overrides))
 
 
+def craft_material(value):
+    """The short campaign may close the Nether. Existing loot still fits the same slot."""
+    alternatives = {"daylight_detector":"amethyst_shard","comparator":"repeater"}
+    standard = {"item":value if ":" in value else "minecraft:"+value}
+    return [{"item":"minecraft:"+alternatives[value]},standard] if value in alternatives else standard
+
+
 def recipe(kind):
     names=[]
     pattern,count=RECIPES[kind]
     pattern=[row for row in pattern if row.strip()]
     for idx,series in enumerate(SERIES):
         materials=dict(**MATERIALS,W=WOOL[idx])
-        key={symbol:dict(item="minecraft:"+materials[symbol]) for symbol in sorted(set("".join(pattern)) - {" "})}
+        key={symbol:craft_material(materials[symbol]) for symbol in sorted(set("".join(pattern)) - {" "})}
         components={"minecraft:block_state":{"series":series},"minecraft:custom_model_data":idx+1}
         item=dict(id="frostbases:"+kind,count=count,components=components)
         stem=kind+"_"+series

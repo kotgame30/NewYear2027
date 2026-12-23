@@ -9,7 +9,7 @@ config="frostbases.mixins.json"
 modId="frostbases"
 version="0.5.0"
 displayName="FrostBases"
-description="Physical shelters, secure storage, fuel generators, power lines and FE reserves."
+description="Physical shelters, FE power and reserves, fortifications, door permits and limited raids."
 
 [[dependencies.frostbases]]
 modId="neoforge"

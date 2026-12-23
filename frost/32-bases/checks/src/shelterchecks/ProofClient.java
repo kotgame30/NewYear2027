@@ -68,7 +68,10 @@ public final class ProofClient {
         capturing = true;
         Screenshot.grab(new File("."), id + ".png", mc.getMainRenderTarget(), msg -> mc.execute(() -> {
             System.out.println("FROSTBASES SCREEN " + id);
-            if (kit) mc.setScreen(null);
+            if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
+                    mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
+                if (!guide.mouseClicked(guide.width/2.0-38,72,0)) throw new AssertionError("guide click");
+            } else if (kit) mc.setScreen(null);
             capturing = false;
             PowerTrial.shot = null;
         }));

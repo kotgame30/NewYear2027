@@ -19,9 +19,14 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "Q": {
-      "item": "minecraft:comparator"
-    }
+    "Q": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:comparator"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:tuner",

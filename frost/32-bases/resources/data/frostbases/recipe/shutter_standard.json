@@ -10,9 +10,14 @@
     "I": {
       "item": "minecraft:iron_block"
     },
-    "C": {
-      "item": "minecraft:comparator"
-    },
+    "C": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:comparator"
+      }
+    ],
     "B": {
       "item": "minecraft:obsidian"
     },

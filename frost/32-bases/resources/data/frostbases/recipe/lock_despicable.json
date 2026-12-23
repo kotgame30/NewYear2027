@@ -13,9 +13,14 @@
     "B": {
       "item": "minecraft:iron_bars"
     },
-    "C": {
-      "item": "minecraft:comparator"
-    },
+    "C": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:comparator"
+      }
+    ],
     "R": {
       "item": "minecraft:redstone"
     },

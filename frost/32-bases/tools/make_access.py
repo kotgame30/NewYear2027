@@ -2,7 +2,7 @@
 from pixels import Sprite, shift, grain
 from power_forms import Form
 from power_paint import FINISHES
-from make_power import ART, DATA, ROOT, SERIES, DIRECTIONS, WOOL, move, display, write
+from make_power import ART, DATA, ROOT, SERIES, DIRECTIONS, WOOL, move, display, write, craft_material
 from make_fort import recipe as simple
 import json
 
@@ -216,7 +216,7 @@ def door(k):
         materials=dict(**ingredients,W=WOOL[index])
         result=dict(id="frostbases:"+k,count=1,components={"minecraft:block_state":{"series":s},"minecraft:custom_model_data":index+1})
         write(DATA/"recipe"/f"{k}_{s}.json",dict(type="minecraft:crafting_shaped",category="redstone",pattern=pattern,
-            key={l:dict(item="minecraft:"+v) for l,v in materials.items()},result=result))
+            key={l:craft_material(v) for l,v in materials.items()},result=result))
     write(DATA/"advancement/recipes"/(k+".json"),dict(parent="minecraft:recipes/root",criteria={"material":{
           "trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":"minecraft:iron_ingot"}]}}},
           rewards=dict(recipes=["frostbases:"+k+"_"+s for s in SERIES])))

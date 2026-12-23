@@ -1,7 +1,7 @@
 """Fortification meshes, wear levels, loot & vanilla-resource recipe book. Run with Python 3."""
 import json
 from pixels import Sprite, grain, shift
-from make_power import ART, DATA, ROOT, DIRECTIONS, write
+from make_power import ART, DATA, ROOT, DIRECTIONS, write, craft_material
 
 MATERIALS = {
     # id, display name, technical purpose, output, pattern, ingredients
@@ -155,10 +155,11 @@ def output(kind, shape):
 
 
 def recipe(id,pattern,keys,count):
-    ingredients={k:dict(item=v if ":" in v else "minecraft:"+v) for k,v in keys.items()}
+    ingredients={k:craft_material(v) for k,v in keys.items()}
     write(DATA/"recipe"/(id+".json"),dict(type="minecraft:crafting_shaped",category="building",
           pattern=pattern,key=ingredients,result=dict(id="frostbases:"+id,count=count)))
-    item=next(iter(ingredients.values()))["item"]
+    first=next(iter(ingredients.values()))
+    item=(first[0] if isinstance(first,list) else first)["item"]
     trigger=dict(trigger="minecraft:inventory_changed",conditions=dict(items=[dict(items=item)]))
     write(DATA/"advancement/recipes"/(id+".json"),dict(parent="minecraft:recipes/root",criteria={"material":trigger},
           rewards=dict(recipes=["frostbases:"+id])))
