@@ -1,9 +1,10 @@
 """Isolated field lab. No chunk exports, offline player ids or access secrets from real worlds."""
-from workshop import commands, put, fill, note, series, identity, room, gallery, kit as starter
+import workshop
+from workshop import commands, put, fill, note, series, room, gallery, kit as starter
 
 
 def device(x,y,z,kind,style='standard',face='north',charge=0,extra='',skin=0):
-    info=['owner:[I;'+identity+']']
+    info=['owner:[I;'+workshop.identity+']']
     if kind in ('generator','turbo'): info+=['enabled:1b','fuel:{id:"minecraft:coal",count:6}']
     if charge: info.append('fe:'+str(charge))
     if extra: info.append(extra)

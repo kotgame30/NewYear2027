@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -47,6 +47,7 @@ final class PowerTrial {
         else if (mode.equals("coexist")) coexist();
         else if (mode.equals("explore") || mode.equals("comeback")) explore(mode.equals("comeback"));
         else if (mode.equals("doors")) doors();
+        else if (mode.equals("siege")) siege();
         else if (mode.equals("tools")) {
             run(()->p.setGameMode(GameType.SURVIVAL));
             guestRelay(new BlockPos(96,61,116));
@@ -141,7 +142,7 @@ final class PowerTrial {
             double x=50+i*18;
             photo("locks-"+SERIES[i],x+4.41,62.24,102.07,x+5.88,62.32,113.51);
         }
-        photo("fortifications",60.62,62,106.34,64.1,62.27,124.4);
+        photo("fortifications",64,67,108,64,62.27,124.4);
         photo("plates",87.2,62,114.55,87.6,62.26,124.4);
         run(()->{
             for (var pos:List.of(hatch,lock,heavy,hidden,panel)) pass(node(pos).type()+" "+node(pos).status()+" "+node(pos).localRate());
@@ -281,6 +282,61 @@ final class PowerTrial {
             delay=43;
         });
     }
+    // The final bore must be started by the Minecraft client's normal held use key.
+    // No direct call to useItemOn or injected progress during that step.
+    private void select(int slot) {
+        p.getInventory().selected=slot;
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(slot));
+    }
+    private void siege() {
+        var wall=new BlockPos(69,62,124);
+        run(()->select(0));
+        moveTo(64,68,108,64,62.3,124.4);
+        photo("materials",64,68,108,64,62.3,124.4);
+        photo("early-wall",58.5,62.4,114.4,58.74,62.4,124.5);
+        photo("late-wall",71.3,62.5,115.75,71.5,62.35,124.5);
+        run(()->{
+            view(69.54,61,120.75,69.5,62.5,124.5);
+            p.setGameMode(GameType.SURVIVAL);
+            select(3);
+            delay=12;
+        });
+        run(()->{
+            var intact=w.getBlockState(wall);
+            check(p.getMainHandItem().getCount()==8,"wedge kit");
+            use(wall);
+            check(w.getBlockState(wall)!=intact && p.getMainHandItem().getCount()==7,"one wedge");
+            shot="field-split";
+        });
+        run(()->{
+            select(4);
+            var damaged=w.getBlockState(wall);
+            p.setShiftKeyDown(true);
+            try { use(wall); } finally { p.setShiftKeyDown(false); }
+            check(w.getBlockState(wall)!=damaged && p.getMainHandItem().getCount()==17,"iron repairs a face");
+            pass("a survival player repaired a damaged plate for one ingot");
+            select(2);
+            delay=20;
+        });
+        run(()->{
+            check(energy(p.getMainHandItem())==6000,"full starting drill");
+            useHeld=true;
+            delay=75;
+        });
+        run(()->{
+            check(p.isUsingItem() && energy(p.getMainHandItem())<6000,"held client key started tool");
+            shot="field-drill";
+        });
+        run(()->delay=150);
+        run(()->{
+            useHeld=false;
+            pass("physical use input remaining "+energy(p.getMainHandItem())+" FE");
+            check(w.isEmptyBlock(wall) && !w.isEmptyBlock(wall.east()) &&
+                energy(p.getMainHandItem())==6000-215*8,"actual steel duration and FE cost");
+            shot="field-hole";
+        });
+    }
+
     private void siteRecipes() {
         var entries=w.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
         int pieces=0, alternatives=0;

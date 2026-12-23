@@ -33,7 +33,8 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
-        if ("tools".equals(System.getProperty("frostbases.check"))) mc.options.keyUse.setDown(PowerTrial.useHeld);
+        if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")))
+            mc.options.keyUse.setDown(PowerTrial.useHeld);
         if (PowerTrial.press && mc.screen instanceof AbstractContainerScreen<?> gui &&
                 gui.getMenu() instanceof frostbases.PowerMenu m && m.type==frostbases.PowerType.GENERATOR) {
             int x=gui.getGuiLeft()+198,y=gui.getGuiTop()+69;
@@ -61,7 +62,7 @@ public final class ProofClient {
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
-        mc.options.hideGui = !menu && !kit;
+        mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
         if (++steady < (id.equals("room") ? 34 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));

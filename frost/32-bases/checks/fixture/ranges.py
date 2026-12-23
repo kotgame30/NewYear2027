@@ -1,6 +1,7 @@
 """Hand-built winter range. Locally generated test world only, no campaign chunks."""
 import json
-from workshop import commands, note, identity, series, standing_lantern
+import workshop
+from workshop import commands, note, series, standing_lantern
 from frontier import device
 
 N,B,I=series
@@ -18,7 +19,7 @@ def fill(x,y,z,X,Y,Z,block):
 
 def shelter(x,y,z,style,vault=False):
     kind='vault' if vault else 'core'
-    put(x,y,z,f'frostbases:{kind}[series={style},facing=north,assembled=true]'+'{installer:[I;'+identity+']}')
+    put(x,y,z,f'frostbases:{kind}[series={style},facing=north,assembled=true]'+'{installer:[I;'+workshop.identity+']}')
     put(x,y+1,z,'frostbases:frame[facing=north,piece='+('upper' if vault else 'head')+']')
     if vault:
         put(x-1,y,z,'frostbases:frame[facing=north,piece=side]')
