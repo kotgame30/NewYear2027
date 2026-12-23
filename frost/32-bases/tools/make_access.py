@@ -245,7 +245,38 @@ def card(name):
             p.plate(8,7+i*5,9,4,0x273940)
             p.plate(18,7+i*5,6,4,0xffcf61 if i!=1 else 0xc04938)
     p.png(ART/"textures/item"/(name+".png"))
-    write(ART/"models/item"/(name+".json"),dict(parent="minecraft:item/generated",textures=dict(layer0="frostbases:item/"+name)))
+    item=dict(parent="minecraft:item/generated",textures=dict(layer0="frostbases:item/"+name))
+    if name=="pass":
+        item["overrides"]=[]
+        for i,s in enumerate(SERIES):
+            q=Sprite(32,32)
+            q.plate(2,5,28,21,0x24303a,2)
+            q.plate(3,6,26,19,(0xe8cda2,0xfcc434,0x8651b2)[i],2)
+            q.rect(4,9,24,3,(0x364737,0x204585,0x2a233e)[i])
+            q.plate(6,15,7,6,0xc68039)
+            q.rect(9,15,1,6,0x6a462c)
+            q.rect(6,17,7,1,0x6a462c)
+            if i==0:
+                q.plate(16,12,10,10,0x4f6342,2)
+                q.line(17,19,21,14,0xffe6aa)
+                q.line(21,14,24,19,0xffe6aa)
+                q.rect(17,19,8,1,0xffe6aa)
+            elif i==1:
+                for x in (18,25):
+                    q.disk(x,14,4,0x435268)
+                    q.disk(x,14,3,0xfff0cf)
+                    q.disk(x-1,14,1,0x56352a)
+                q.rect(15,21,12,3,0x305393)
+            else:
+                q.disk(21,15,6,0x422a68)
+                q.disk(21,15,4,0x2bcfc4)
+                q.disk(21,15,2,0xc9f9e3)
+                q.rect(18,21,7,2,0x2d0c4c)
+            id="pass_"+s
+            q.png(ART/"textures/item"/(id+".png"))
+            write(ART/"models/item"/(id+".json"),dict(parent="minecraft:item/generated",textures=dict(layer0="frostbases:item/"+id)))
+            item["overrides"].append(dict(predicate=dict(custom_model_data=i+1),model="frostbases:item/"+id))
+    write(ART/"models/item"/(name+".json"),item)
 
 
 def main():
@@ -258,6 +289,9 @@ def main():
     cells=[dict(when=dict(kind="secret",open="false",facade=str(i)),apply=dict(model=PREFIX+"wall_"+str(i))) for i in range(5)]
     cells.append(dict(apply=dict(model="frostbases:block/power/foot")))
     write(ART/"blockstates/gate_leaf.json",dict(multipart=cells))
+    # Atlas 0.9 and other vanilla-aware observers must not classify the concealed leaf as a door.
+    write(ROOT/"data/minecraft/tags/block/doors.json",dict(replace=False,
+          values=["frostbases:"+k for k in ("hatch","lock","shutter")]))
     for stem in ("create/tags/block/non_movable","minecraft/tags/block/mineable/pickaxe"):
         path=ROOT/f"data/{stem}.json"
         data=json.loads(path.read_text("utf8"))

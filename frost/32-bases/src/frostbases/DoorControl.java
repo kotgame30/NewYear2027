@@ -10,6 +10,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +26,8 @@ final class DoorControl {
     record Guest(UUID id,String name,long until) {}
     final PowerNode node;
     private UUID series=UUID.randomUUID();
+    // Public ink for matching a card to a lock. Never compared to authorize entry.
+    int stamp=java.util.concurrent.ThreadLocalRandom.current().nextInt(1,AccessMenu.STAMPS+1);
     private final Map<UUID,Guest> guests=new LinkedHashMap<>();
     private boolean lit;
     private int code=-1, errors;
@@ -195,13 +198,22 @@ final class DoorControl {
     boolean issue(ServerPlayer p) {
         var item=p.getMainHandItem().is(FrostBases.PASS.get())?p.getMainHandItem():p.getOffhandItem();
         if (!item.is(FrostBases.PASS.get()) || item.getCount()!=1 || item.has(DataComponents.CUSTOM_DATA)) return false;
-        CustomData.update(DataComponents.CUSTOM_DATA,item,t->t.putUUID("ticket",series));
+        CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
+            t.putUUID("ticket",series);
+            t.putInt("ink",stamp);
+        });
+        item.set(DataComponents.CUSTOM_MODEL_DATA,new CustomModelData(node.series().ordinal()+1));
+        node.setChanged();
         p.getInventory().setChanged();
         p.inventoryMenu.broadcastChanges();
         node.sound(LINK);
         return true;
     }
-    void rotate() { series=UUID.randomUUID(); changed(); node.sound(CONTACT); }
+    void rotate() {
+        series=UUID.randomUUID();
+        stamp=1+(stamp-1+java.util.concurrent.ThreadLocalRandom.current().nextInt(1,AccessMenu.STAMPS))%AccessMenu.STAMPS;
+        changed(); node.sound(CONTACT);
+    }
     void name() { label=(label+1)%8; changed(); node.sound(CONTACT); }
     void facade() {
         if (node.type()!=PowerType.SECRET || isOpen()) return;
@@ -282,6 +294,7 @@ final class DoorControl {
         if (node.type()==PowerType.REMOTE) return;
         var t=new CompoundTag();
         t.putUUID("batch",series);
+        t.putInt("ink",stamp);
         t.putInt("label",label);
         t.putInt("code",code);
         t.putInt("errors",errors);
@@ -300,6 +313,7 @@ final class DoorControl {
         if (!root.contains("door")) return;
         var t=root.getCompound("door");
         if (t.hasUUID("batch")) series=t.getUUID("batch");
+        if (t.contains("ink")) stamp=Math.clamp(t.getInt("ink"),1,AccessMenu.STAMPS);
         label=Math.clamp(t.getInt("label"),0,7);
         code=t.contains("code")?Math.clamp(t.getInt("code"),-1,9999):-1;
         errors=Math.clamp(t.getInt("errors"),0,2);

@@ -17,10 +17,18 @@ import static frostbases.AccessMenu.Dial.*;
 public final class AccessMenu extends AbstractContainerMenu {
     public enum Page { MANAGE, KEYPAD, PROGRAM, REPEAT, REMOTE, RELAY }
     public enum Dial { PAGE, LIT, LABEL, PROGRAMMED, SELECTED, REMAIN, NOTE, DIGITS, RETRY_IN, BLOCKED,
-        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, TRACK }
+        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, STAMP, TRACK }
     public static final int PREV=10, NEXT=11, SHORT=12, LONG=13, ALWAYS=14, REVOKE=15,
         NAME=16, ISSUE=17, REKEY=18, SET=19, CLEAR=20, BACK=21, ERASE=22, APPLY=23,
         FACADE=24, START=25, RELEASE=26, TURN=32;
+    private static final String LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ";
+    static final int STAMPS=LETTERS.length()*LETTERS.length()*10;
+    public static String mark(int stamp) {
+        if (stamp<1 || stamp>STAMPS) return "";
+        int n=(stamp-1)/10;
+        return ""+LETTERS.charAt(n/LETTERS.length())+LETTERS.charAt(n%LETTERS.length())+"-"+(stamp-1)%10;
+    }
+
     final DoorControl control;
     private final Player viewer;
     public final PowerType type;
@@ -86,7 +94,7 @@ public final class AccessMenu extends AbstractContainerMenu {
         write(RETRY_IN,seconds(control.retry()));
         write(PROGRAMMED,control.acceptsCode()?1:0);
         if (page==MANAGE) {
-            write(LABEL,control.label);
+            write(LABEL,control.label); write(STAMP,control.stamp);
             write(SHORT_TIME,Rules.SHORT.get()); write(LONG_TIME,Rules.LONG.get());
             if (type==PowerType.SECRET) write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
             if (!guests.isEmpty()) {
@@ -97,7 +105,7 @@ public final class AccessMenu extends AbstractContainerMenu {
         if (page==REMOTE && !remotes.isEmpty()) {
             var target=remotes.get(index);
             write(TARGET,control.remote(target)?1:0);
-            write(LABEL,target.label);
+            write(LABEL,target.label); write(STAMP,target.stamp);
             write(OPEN,target.isOpen()?1:0);
         }
         if (puzzle!=null) {

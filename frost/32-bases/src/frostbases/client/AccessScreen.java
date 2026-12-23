@@ -121,7 +121,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
             case PREV -> "◀"; case NEXT -> "▶";
             case SHORT -> t("minutes",v(SHORT_TIME)); case LONG -> t("minutes",v(LONG_TIME));
             case ALWAYS -> t("always"); case REVOKE -> t("revoke");
-            case NAME -> t("label."+v(LABEL)); case ISSUE -> t("issue"); case REKEY -> t("rekey");
+            case NAME -> t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)); case ISSUE -> t("issue"); case REKEY -> t("rekey");
             case SET -> t(v(PROGRAMMED)==0?"code_new":"code_edit"); case CLEAR -> t("clear");
             case BACK -> t("back"); case ERASE -> "←"; case APPLY -> "OK";
             case FACADE -> t("facade",t("skin."+v(STYLE)));
@@ -197,7 +197,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
                 if (menu.names.isEmpty()) label(g,t("no_gates"),30,93,220,PAPER);
                 else {
                     label(g,(v(SELECTED)+1)+" / "+menu.names.size(),30,64,220,PALE);
-                    label(g,t("label."+v(LABEL)),51,85,178,PAPER);
+                    label(g,t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)),51,85,178,PAPER);
                     label(g,t(v(TARGET)==0?"lost":v(OPEN)>0?"opened":"closed"),51,100,178,v(TARGET)==0?RED:GREEN);
                 }
                 foot=t("circuit"); detail=t("private");

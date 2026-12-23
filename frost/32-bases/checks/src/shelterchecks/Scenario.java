@@ -339,6 +339,8 @@ public final class Scenario {
             case 2 -> {
                 access(owner,AccessMenu.ISSUE);
                 ItemStack card=owner.getMainHandItem().copy();
+                String ink=AccessMenu.mark(((AccessMenu)owner.containerMenu).read(AccessMenu.Dial.STAMP));
+                check(ink.length()==4 && card.getHoverName().getString().contains(ink),"printed pass matches owner's panel");
                 owner.closeContainer(); hand(owner,ItemStack.EMPTY);
                 owner.getInventory().setItem(14,card);
                 latch(guest,FIRST,ItemStack.EMPTY);
@@ -349,9 +351,18 @@ public final class Scenario {
                 guest.closeContainer(); position(guest,SAFE);
                 check(!RaidPolicy.permits(guest,SAFE,WITHDRAW),"no safe rights");
                 pass("temporary local grant, adjacent door held, no safe privilege");
-                delay=1210;
+                pause=true; delay=62;
             }
             case 3 -> {
+                pause=false; delay=1160;
+            }
+            case 4 -> {
+                latch(guest,FIRST,ItemStack.EMPTY);
+                check(GateBlock.open(w.getBlockState(FIRST)),"paused ticks are not active session time");
+                pass("door permit held through campaign pause and expires in active ticks only");
+                delay=124;
+            }
+            case 5 -> {
                 latch(guest,FIRST,ItemStack.EMPTY);
                 check(!GateBlock.open(w.getBlockState(FIRST)) && guest.containerMenu instanceof AccessMenu,
                     "short permission expired on real game clock");
@@ -362,7 +373,7 @@ public final class Scenario {
                 check(!GateBlock.open(w.getBlockState(SECOND)),"card is device-specific");
                 guest.closeContainer(); delay=121;
             }
-            case 4 -> {
+            case 6 -> {
                 latch(owner,FIRST,recipe("pass"));
                 access(owner,AccessMenu.REKEY);
                 owner.closeContainer();
@@ -371,7 +382,7 @@ public final class Scenario {
                 guest.closeContainer(); position(guest,PLATE); hand(guest,recipe("wedge"));
                 pass("real expiry, card exchange, wrong door and revocation");
             }
-            case 5 -> {
+            case 7 -> {
                 var old=w.getBlockState(PLATE);
                 use(guest,PLATE);
                 check(guest.getMainHandItem().isEmpty() && w.getBlockState(PLATE)!=old,"online single impact");
@@ -458,6 +469,10 @@ public final class Scenario {
                     check(guest.containerMenu==guest.inventoryMenu,"another player cannot read fuel or operate switches");
                 }
                 pass("two clients, private panel, battery and controller charged, light beyond the footprint");
+                if (frontier) {
+                    latch(owner,FIRST,ItemStack.EMPTY);
+                    check(GateBlock.open(w.getBlockState(FIRST)),"open door before disconnect");
+                }
                 position(owner,CORE);
                 owner.connection.disconnect(Component.literal("End local QA session"));
                 next(12);
@@ -469,6 +484,8 @@ public final class Scenario {
                           !RaidPolicy.frozen(w,CORE.below(17)), "exact 3D boundary after logout");
                     check(guest.containerMenu==guest.inventoryMenu && staleRelay!=null &&
                         !staleRelay.clickMenuButton(guest,AccessMenu.TURN), "stale relay rejected");
+                    check(!GateBlock.open(w.getBlockState(FIRST)) && !GateBlock.open(w.getBlockState(FIRST.above())),
+                        "logout shuts both parts of an open gate");
                     check(!GateBlock.open(w.getBlockState(SECOND)) && !w.destroyBlock(SECOND.above(),true),
                         "locked upper leaf retained");
                     position(guest,PLATE); var before=w.getBlockState(PLATE);

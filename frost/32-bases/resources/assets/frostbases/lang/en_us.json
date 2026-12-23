@@ -298,7 +298,7 @@
   "block.frostbases.cladding": "Camouflage cladding",
   "fort.frostbases.cladding": "Spruce face with a reinforced backing.",
   "door.frostbases.pass_hint": "Hold this card and select Issue at your own door.",
-  "door.frostbases.issued_hint": "Bound to one door. The owner can revoke it.",
+  "door.frostbases.issued_hint": "Match the imprint on the lock. Opens just one door.",
   "door.frostbases.tuner_hint": "Main hand. Single attempt on an electronic lock.",
   "door.frostbases.label.0": "Entrance",
   "door.frostbases.label.1": "Workshop",
@@ -442,5 +442,6 @@
   "door.frostbases.dry": "Battery cannot discharge.",
   "door.frostbases.cut": "Drilling · %s%%   %s FE left",
   "door.frostbases.cut_ok": "Section cleared.",
-  "door.frostbases.interrupted": "Work interrupted."
+  "door.frostbases.interrupted": "Work interrupted.",
+  "door.frostbases.printed": "Pass %s"
 }

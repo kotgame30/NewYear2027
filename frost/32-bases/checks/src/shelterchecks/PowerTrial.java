@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","explore","comeback").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -44,6 +44,7 @@ final class PowerTrial {
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (mode.equals("industrial")) industrial();
         else if (mode.equals("range")) showBases();
+        else if (mode.equals("coexist")) coexist();
         else if (mode.equals("explore") || mode.equals("comeback")) explore(mode.equals("comeback"));
         else if (mode.equals("doors")) doors();
         else if (mode.equals("tools")) {
@@ -453,6 +454,81 @@ final class PowerTrial {
             check(RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"vault permissions after loss");
             pass("bunker registration, vault, physical card, switchboard and three separate emergency exits");
         });
+    }
+
+    /** Linked only in the isolated integrated check. Neither production nor the map depend on the other. */
+    private void coexist() {
+        var lock=new BlockPos(71,61,113);
+        var bank=new BlockPos(76,61,100);
+        moveTo(72.5,61,107.8,72.5,62,113);
+        run(()->{
+            try {
+                var atlas=Class.forName("privateatlas.Streets");
+                var ink=atlas.getDeclaredMethod("ink",Level.class,BlockPos.class,boolean.class);
+                ink.setAccessible(true);
+                var api=Class.forName("com.simibubi.create.api.contraption.BlockMovementChecks");
+                var move=api.getMethod("isMovementAllowed",net.minecraft.world.level.block.state.BlockState.class,Level.class,BlockPos.class);
+                for (int x : new int[]{68,71,75,78}) {
+                    var q=new BlockPos(x,61,113);
+                    check(((Integer)ink.invoke(null,w,q,true)==6)==(x!=78),"expected gate ink "+q);
+                    check(Boolean.FALSE.equals(move.invoke(null,w.getBlockState(q),w,q)),"immovable door "+q);
+                }
+                for (var q : List.of(new BlockPos(78,61,155),new BlockPos(78,62,155),new BlockPos(78,62,113)))
+                    check((Integer)ink.invoke(null,w,q,true)!=6,"hidden passage classified as gate");
+                for (var q : List.of(bank,bank.west().above(),new BlockPos(68,64,100),new BlockPos(67,61,124),lock.above()))
+                    check(Boolean.FALSE.equals(move.invoke(null,w.getBlockState(q),w,q)),"anchored rig "+q);
+                var free=new BlockPos(70,60,110);
+                check(Boolean.TRUE.equals(move.invoke(null,w.getBlockState(free),w,free)),"ordinary masonry still mobile");
+                pass("Atlas 0.9.0 recognizes visible entrances only, Create rejects mounted gates, walls and power equipment");
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            check(frostbases.client.Baffles.between(w,new Vec3(88.5,62.2,122.4),new Vec3(88.5,62.2,126.6)) &&
+                !frostbases.client.Baffles.between(w,new Vec3(87.5,62.2,122.4),new Vec3(87.5,62.2,126.6)) &&
+                !frostbases.client.Baffles.between(w,new Vec3(88.5,62.2,101),new Vec3(88.5,62.2,139)),
+                "sound ray through baffle, gap and beyond range");
+            pass("acoustic face, gap and distance cap");
+            facing(lock); hand(kit("pass")); use(lock);
+            check(p.containerMenu instanceof AccessMenu,"owner controls");
+        });
+        key(AccessMenu.ISSUE);
+        run(()->{
+            var m=(AccessMenu)p.containerMenu;
+            String badge=AccessMenu.mark(m.read(AccessMenu.Dial.STAMP));
+            check(!badge.isEmpty() && p.getMainHandItem().getHoverName().getString().contains(badge),"issued card label");
+            shot="ui-pass";
+        });
+        run(()->{
+            p.closeContainer(); view(80.5,61,109.5,80.5,62,112.85);
+            hand(ItemStack.EMPTY); use(new BlockPos(80,62,112));
+            check(p.containerMenu instanceof AccessMenu m && m.names.size()==2,"wired selector");
+            shot="ui-selector";
+        });
+        run(()->{
+            p.closeContainer(); facing(bank); hand(ItemStack.EMPTY);
+            flip(bank,0);
+            p.setGameMode(GameType.SURVIVAL);
+            delay=12;
+        });
+        run(()->{
+            int saved=node(bank).charge();
+            var old=w.getCapability(Capabilities.EnergyStorage.BLOCK,bank,Direction.EAST);
+            check(saved>0 && old!=null,"storage installed");
+            facing(bank.west()); hand(new ItemStack(Items.IRON_PICKAXE));
+            check(p.gameMode.destroyBlock(bank.west().above()),"break industrial bank corner");
+            for (var pos:List.of(bank,bank.west(),bank.above(),bank.west().above()))
+                check(w.isEmptyBlock(pos),"orphaned panel "+pos);
+            var drops=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(bank).inflate(2),
+                e->e.getItem().is(kit("bank_despicable").getItem()));
+            check(drops.size()==1 && drops.getFirst().getItem().getCount()==1,"one industrial kit");
+            hand(drops.getFirst().getItem().copy()); drops.getFirst().discard();
+            facing(bank);
+            var hit=new BlockHitResult(Vec3.atCenterOf(bank.below()).add(0,.5,0),Direction.UP,bank.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            check(node(bank).charge()==saved && p.getMainHandItem().isEmpty() && old.getEnergyStored()==0 &&
+                old.extractEnergy(1,false)==0 && old.receiveEnergy(1,false)==0,"bank restoration and stale handles");
+            pass("industrial corner removal, one kit, exact "+saved+" FE retained and no duplicate port");
+        });
+        guestRelay(new BlockPos(96,61,116));
+        playRelay();
     }
 
     private void industrial() {
