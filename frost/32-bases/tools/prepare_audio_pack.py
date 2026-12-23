@@ -7,7 +7,8 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 SERIES = ("despicable", "phineas")
-CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost")
+CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost",
+        "install", "open", "close", "breached", "on", "off")
 
 
 def main():
