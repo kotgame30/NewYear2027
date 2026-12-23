@@ -102,15 +102,15 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | REVIEW | Олег · 23.12.26 · [прототип 0.2.0](../frost/32-bases/HANDOFF-SOL-HIGH.md) · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B02](specs/bases.md#b02) | Укреплённые материалы | P1 | P01 | BLOCKED | — |
 | [B03](specs/bases.md#b03) | Инструменты и пути проникновения | P1 | B02, P08 | BLOCKED | — |
-| [B04](specs/bases.md#b04) | Сейф и условия вскрытия | P1 | B01, D01, D03 | REVIEW | Олег · 23.12.26 · [прототип 0.2.0](../frost/32-bases/HANDOFF-SOL-HIGH.md) · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | REVIEW | Олег · 23.12.26 · [прототип 0.2.0](../frost/32-bases/HANDOFF-SOL-HIGH.md) · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B04](specs/bases.md#b04) | Сейф и условия вскрытия | P1 | B01, D01, D03 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B06](specs/bases.md#b06) | Датчики, тревога и ложные срабатывания | P1 | B05 | BLOCKED | — |
 | [B07](specs/bases.md#b07) | Защитные устройства и турели | P2 | B06, P01 | DESIGN | — |
 | [B08](specs/bases.md#b08) | Специализированный обход защиты | P1 | B03, B06, P05 | BLOCKED | — |
-| [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | REVIEW | Олег · 23.12.26 · [прототип 0.2.0](../frost/32-bases/HANDOFF-SOL-HIGH.md) · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B09](specs/bases.md#b09) | Правила добычи на базе и контрабанда | P1 | B04, D04, D05, E02 | IN PROGRESS | Олег · 23.12.26 · демонтаж в креативе, приборы и панели · frost/32-bases, STATUS, CHANGELOG, реестр · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | DESIGN | — |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
 
