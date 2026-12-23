@@ -762,6 +762,39 @@ final class PowerTrial {
             pass("held use and release on a real survival client, no menu exploit");
         });
         run(()->{p.closeContainer();p.setGameMode(GameType.CREATIVE);select(0);});
+        // Only a switchboard has a horizontal left/right axis. Lamps can face either pole.
+        var ceiling=new BlockPos(117,63,89);
+        run(()->{
+            view(119.5,61,90.13,119.5,63.4,92.5);
+            check(node(lamp).front()==Direction.UP && node(lamp).armed(),"upright fixture");
+            hand(ItemStack.EMPTY);
+            touch(lamp,Direction.NORTH,.5,.5,.0625);
+            w.setBlockAndUpdate(ceiling.above(),net.minecraft.world.level.block.Blocks.CUT_COPPER.defaultBlockState());
+            delay=12;
+        });
+        run(()->{
+            check(!node(lamp).armed(),"floor light toggled from the side");
+            touch(lamp,Direction.NORTH,.5,.5,.0625);
+            view(117.5,61,88.29,117.5,63.63,89.5);
+            hand(kit("lamp_phineas"));
+            touch(ceiling.above(),Direction.DOWN,.5,0,.5);
+            hand(ItemStack.EMPTY);
+            delay=12;
+        });
+        run(()->{
+            check(node(lamp).armed() && node(ceiling).front()==Direction.DOWN && node(ceiling).armed(),"ceiling placement");
+            touch(ceiling,Direction.DOWN,.765,.125,.255);
+            delay=9;
+        });
+        run(()->{
+            check(node(ceiling).armed() && p.containerMenu==p.inventoryMenu,"prop distinct from vertical switch");
+            touch(ceiling,Direction.DOWN,.5,.125,.5);
+            delay=12;
+        });
+        run(()->{
+            check(!node(ceiling).armed() && p.containerMenu==p.inventoryMenu,"ceiling light toggled");
+            pass("floor and ceiling switches including the separate ceiling prop");
+        });
         moveTo(132.5,61,88.19,132.5,62.67,92.96);
         photo("buttons",132.5,61,88.19,132.5,62.67,92.96);
         photo("red",134.94,61.19,91.16,134.5,62.56,92.81);

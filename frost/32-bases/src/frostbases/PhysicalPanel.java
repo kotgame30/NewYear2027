@@ -62,12 +62,13 @@ final class PhysicalPanel {
         if (n.type() == CRANK) { n.bank.stroke(p); return; }
         var front = n.front();
         Vec3 delta = hit.getLocation().subtract(Vec3.atCenterOf(n.getBlockPos()));
-        double x = 8 - 16 * delta.dot(Vec3.atLowerCornerOf(front.getClockWise().getNormal()));
         double y = 8 + 16 * delta.y;
         boolean face = hit.getDirection() == front;
         int button = switch (n.type()) {
             case LAMP, CALL -> 0;
-            case DISTRIBUTOR -> face ? breaker(n.series(),x,y) : -1;
+            // Only a breaker needs horizontal coordinates. Floor and ceiling lamps have no yaw.
+            case DISTRIBUTOR -> face ? breaker(n.series(),
+                8 - 16 * delta.dot(Vec3.atLowerCornerOf(front.getClockWise().getNormal())),y) : -1;
             case METER -> face && y < 5.8 ? 5 : -1;
             case INLET -> face ? (y < 6 ? 0 : 5) : -1;
             case GENERATOR, TURBO -> face && y < 6 ? 0 : -1;
