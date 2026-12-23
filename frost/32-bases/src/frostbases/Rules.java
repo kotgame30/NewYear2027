@@ -48,6 +48,14 @@ final class Rules {
     static final ModConfigSpec.IntValue BANK_CAP = number("bankCapacity", 1440000, 1, 2000000, "Industrial storage capacity in FE.");
     static final ModConfigSpec.IntValue BANK_IN = number("bankIn", 96, 1, 8192, "Industrial charge in FE/t.");
     static final ModConfigSpec.IntValue BANK_OUT = number("bankOut", 80, 1, 8192, "Industrial output in FE/t.");
+    static { B.pop(); B.push("access"); }
+    static final ModConfigSpec.IntValue LOCK = number("lockCost", 1, 1, 512, "FE/t for an electric door.");
+    static final ModConfigSpec.IntValue SHUTTER = number("shutterCost", 3, 1, 512, "FE/t for a pressure shutter.");
+    static final ModConfigSpec.IntValue REMOTE = number("remoteCost", 1, 1, 512, "FE/t for a wired switch.");
+    static final ModConfigSpec.IntValue HOLD = number("doorSeconds", 5, 2, 45, "Hold the opening before closing automatically.");
+    static final ModConfigSpec.IntValue LOCKOUT = number("codeCooldown", 45, 5, 600, "Lock keypad after three mistakes for this many seconds.");
+    static final ModConfigSpec.IntValue PUZZLE = number("relaySeconds", 40, 10, 180, "Time to route a signal.");
+    static final ModConfigSpec.IntValue RETRY = number("relayCooldown", 60, 10, 3600, "Shared retry delay after using a tuner.");
     static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 

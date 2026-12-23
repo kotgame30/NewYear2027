@@ -32,6 +32,7 @@ final class PowerFoot extends Block {
     }
     static BlockState part(BlockState s, int index) {
         PowerType type = ((PowerBlock)s.getBlock()).type;
+        if (type.door()) return GateLeaf.part(s,index);
         int ext = type == PowerType.WIND && index > 1 ? index : type == PowerType.BANK && index == 3 ? 1 : 0;
         return FrostBases.POWER_FOOT.get().defaultBlockState().setValue(Equipment.FACING, s.getValue(Equipment.FACING))
             .setValue(Equipment.TALL, !type.wide() || index > 1).setValue(EXT, ext);

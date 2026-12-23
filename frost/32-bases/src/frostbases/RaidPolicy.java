@@ -21,7 +21,7 @@ public final class RaidPolicy {
     static boolean machine(Level world, BlockPos pos) {
         if (!world.hasChunkAt(pos)) return false;
         var block = world.getBlockState(pos).getBlock();
-        return block instanceof PowerBlock || block instanceof PowerFoot;
+        return block instanceof PowerBlock || block instanceof PowerFoot || block instanceof GateLeaf || block instanceof Fort.Armour;
     }
     /** True only where an ordinary interaction would be frozen. Does not consult FE or core health. */
     public static boolean frozen(Level world, BlockPos pos) {
@@ -43,7 +43,7 @@ public final class RaidPolicy {
         if (!w.getServer().isSameThread() || !w.hasChunkAt(pos) || held(w, pos)) return true;
         var state = w.getBlockState(pos);
         if (state.getBlock() instanceof Equipment || state.getBlock() instanceof Assembly ||
-            state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot) return true;
+            state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot || state.getBlock() instanceof GateLeaf) return true;
         return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE &&
             held(w, pos.relative(ChestBlock.getConnectedDirection(state)));
     }

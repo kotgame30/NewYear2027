@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,7 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("doors")) doors();
         else if (mode.equals("frontier")) field();
         else if (mode.equals("powah")) external();
         else photos(mode);
@@ -109,6 +110,86 @@ final class PowerTrial {
             shot="ui-"+name;
         });
     }
+    private void key(int id) {
+        run(()->{
+            check(p.containerMenu instanceof AccessMenu m && m.clickMenuButton(p,id),"control "+id);
+        });
+    }
+    private void digits(int... code) {
+        for (int d : code) key(d);
+        key(AccessMenu.APPLY);
+    }
+    private void doors() {
+        BlockPos hatch=new BlockPos(68,61,113),lock=hatch.east(3),heavy=hatch.east(7),hidden=hatch.east(10),
+            panel=hatch.east(12).above().north(), other=new BlockPos(96,61,116);
+        run(()->{
+            check(p.isCreative(),"lab");
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            view(72,62,107,73,62,113); delay=37;
+        });
+        for (int i=0;i<3;i++) {
+            double x=50+i*18;
+            photo("locks-"+SERIES[i],x+4.41,62.24,102.07,x+5.88,62.32,113.51);
+        }
+        photo("fortifications",60.62,62,106.34,64.1,62.27,124.4);
+        photo("plates",87.2,62,114.55,87.6,62.26,124.4);
+        run(()->{
+            for (var pos:List.of(hatch,lock,heavy,hidden,panel)) pass(node(pos).type()+" "+node(pos).status()+" "+node(pos).localRate());
+            check(node(lock).localRate()==1 && node(heavy).localRate()==3,"door power");
+            facing(lock); hand(kit("pass")); use(lock.above());
+            check(p.containerMenu instanceof AccessMenu,"manage upper leaf");
+            shot="ui-permits";
+        });
+        key(AccessMenu.ISSUE);
+        key(AccessMenu.SET);
+        digits(1,2,3,4);
+        digits(1,2,3,4);
+        run(()->{
+            check(p.getMainHandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"physical pass issued");
+            check(((AccessMenu)p.containerMenu).read(AccessMenu.Dial.PROGRAMMED)==1,"code confirmed");
+            p.closeContainer(); hand(ItemStack.EMPTY); facing(panel); use(panel);
+            check(p.containerMenu instanceof AccessMenu m && m.names.size()==2,"console lists only two connected locks");
+            shot="ui-remote";
+        });
+        key(AccessMenu.NEXT);
+        key(AccessMenu.RELEASE);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(heavy)) && GateBlock.open(w.getBlockState(heavy.west().above())),"remote multi-cell opening");
+            view(75,61,108,75,62.2,113.5); shot="shutter-open";
+        });
+        run(()->{
+            w.removeBlock(lock.below(),false); delay=28;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(heavy)) && node(heavy).localRate()==0,"disconnected door closed");
+            facing(lock); use(lock);
+            check(!GateBlock.open(w.getBlockState(lock)),"owner outside cannot enter on power loss");
+            view(71.5,61,114.37,71.5,62,113.4); use(lock);
+            check(p.getZ()<113 && !GateBlock.open(w.getBlockState(lock)),"inside-only emergency exit");
+            facing(hatch); use(hatch.above()); check(GateBlock.open(w.getBlockState(hatch)),"manual latch");
+            facing(hidden); use(hidden); check(GateBlock.open(w.getBlockState(hidden)),"secret leaf");
+            pass("pass, PIN, two wired doors, shared opening, loss of FE, internal handle, manual and concealed doors");
+        });
+        guestRelay(other);
+    }
+    private void guestRelay(BlockPos other) {
+        run(()->{
+            view(96.5,61,114.49,96.5,62,116);
+            delay=20;
+        });
+        run(()->{
+            pass("training lock "+node(other).status()+" "+node(other).localRate()+" FE/t");
+            hand(kit("tuner")); use(other);
+            check(p.containerMenu instanceof AccessMenu m && m.page()==AccessMenu.Page.KEYPAD,"public keypad");
+            shot="ui-keypad";
+        });
+        key(AccessMenu.START);
+        run(()->{
+            check(p.containerMenu instanceof AccessMenu m && m.page()==AccessMenu.Page.RELAY,"game started");
+            shot="ui-relay";
+        });
+    }
+
     private void field() {
         BlockPos wind=new BlockPos(68,61,100), solar=wind.east(2), hand=wind.east(4), cell=wind.east(6),
             bank=wind.east(8), engine=wind.east(10);

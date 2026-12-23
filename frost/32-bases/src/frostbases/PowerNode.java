@@ -32,6 +32,7 @@ public final class PowerNode extends BlockEntity {
     private UUID owner;
     private final PowerType type;
     final PowerBank bank;
+    final DoorControl access;
     private boolean enabled;
     private int switches = 7;
     private int sleeves;
@@ -53,6 +54,7 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
+        access = type.access() ? new DoorControl(this) : null;
         enabled = !type.engine();
         if (type == DISTRIBUTOR) point.meter();
         point.renewable = type.ambient() || type == CABLE;
@@ -67,6 +69,7 @@ public final class PowerNode extends BlockEntity {
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
     public int segments() { return (visual >> 2) & 15; }
     public int contacts() { return (visual >> 6) & 7; }
+    public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
     public boolean armed() { return (visual & 1024) != 0; }
     public boolean disconnected() { return (visual & 2048) != 0; }
@@ -214,9 +217,15 @@ public final class PowerNode extends BlockEntity {
     private boolean withinReach(ServerPlayer p, BlockPos pos) {
         double max = Math.min(Rules.REACH.get(), p.blockInteractionRange() + .5);
         var aim = Vec3.atCenterOf(pos);
-        if (type == METER) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
+        if (type.door() && access.isOpen()) {
+            var jamb=front().getClockWise();
+            var offset=pos.subtract(worldPosition);
+            if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
+            aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
+        }
+        if (type == METER || type == REMOTE) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
-        var hit = level.clip(new ClipContext(p.getEyePosition(), aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
         if (hit.getBlockPos().equals(worldPosition)) return true;
         for (int i = 1; i < type.cells(); i++)
@@ -237,6 +246,7 @@ public final class PowerNode extends BlockEntity {
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
+        if (access != null) { access.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); return; }
         if (type == CABLE) {
             if (!(level instanceof ServerLevel w) || !complete(w) || !withinReach(p, worldPosition)) return;
             var info=Component.translatable("power.frostbases.line_info", Integer.bitCount(physical),
@@ -289,6 +299,7 @@ public final class PowerNode extends BlockEntity {
     /** A loaded but protected machine is electrically absent. Keep inventory, switches and
      * contacts untouched. One cosmetic update turns off the lamp or the cable indicator. */
     void suspend() {
+        if (access != null) access.power(false,true);
         if (sleeping) return;
         sleeping = true;
         lastWire = -1;
@@ -338,7 +349,7 @@ public final class PowerNode extends BlockEntity {
         int previous = visual;
         visual = face.ordinal() | (Math.clamp(steps, 0, 10) << 2) | (switches << 6) | (run ? 512 : 0) |
             (enabled ? 1024 : 0) | (next == State.UNPLUGGED || next == State.ISOLATED || next == State.NO_SOURCE ? 2048 : 0) |
-            (branchMask() << 12);
+            (branchMask() << 12) | (access!=null && access.closing()?32768:0);
         if (current != update) level.setBlock(worldPosition, update, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         else if (type != CABLE && previous != visual) level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
     }
@@ -351,6 +362,7 @@ public final class PowerNode extends BlockEntity {
         data.putBoolean("enabled", enabled);
         if (type == DISTRIBUTOR) data.putInt("contacts", switches);
         if (bank != null) bank.save(data, lookup);
+        if (access != null) access.save(data);
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
@@ -359,6 +371,7 @@ public final class PowerNode extends BlockEntity {
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");
         if (data.contains("contacts") && type == DISTRIBUTOR) switches = data.getInt("contacts") & 7;
         if (bank != null) bank.load(data, lookup);
+        if (access != null) access.load(data);
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();

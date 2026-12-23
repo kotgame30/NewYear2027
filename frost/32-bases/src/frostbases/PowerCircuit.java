@@ -11,6 +11,7 @@ import static frostbases.PowerType.*;
 final class PowerCircuit {
     record Tap(PowerNode node, Node core, int side) {}
     private final List<PowerNode> cells = new ArrayList<>();
+    final List<PowerNode> entrances = new ArrayList<>();
     private final List<PowerNode> lamps = new ArrayList<>();
     private final List<PowerNode> batteries = new ArrayList<>();
     private final List<Tap> controllers = new ArrayList<>();
@@ -24,6 +25,7 @@ final class PowerCircuit {
     void add(PowerNode n) {
         cells.add(n);
         if (n.type() == LAMP) lamps.add(n);
+        if (n.access != null) entrances.add(n);
         if (n.type().storage()) batteries.add(n);
         if (n.type().source()) generators++;
         if (n.type() != CABLE) see(n.owner());
@@ -44,6 +46,7 @@ final class PowerCircuit {
         if (oversize) return;
         flow = new PowerFlow(cells.size());
         // Stable load order under a brownout. No flashing between competing lamps every game tick.
+        entrances.sort(Comparator.comparing((PowerNode n)->n.type()==REMOTE).thenComparing(PowerNode::getBlockPos));
         lamps.sort(Comparator.comparing(PowerNode::getBlockPos));
     }
 
@@ -88,10 +91,21 @@ final class PowerCircuit {
 
     void step(long now) {
         if (oversize) {
+            for (var n : entrances) n.access.power(false, true);
             for (int i = 0; i < cells.size(); i++) cells.get(i).show(OVERSIZE, LOW, 0, false, 0, now);
             return;
         }
         prepare(now);
+        // Keep the passage controller alive before spending energy on lighting or reserve.
+        for (int i=0; i<entrances.size(); i++) {
+            var n=entrances.get(i);
+            int need=n.type().upkeep();
+            if (need == 0) continue;
+            n.allocated=flow.deliver(n.point, need, true, true);
+            demand+=need;
+            consumed+=n.allocated;
+            shortfall+=need-n.allocated;
+        }
         int cost = Rules.LIGHT.get();
         for (int i = 0; i < lamps.size(); i++) {
             var n = lamps.get(i);
@@ -199,6 +213,15 @@ final class PowerCircuit {
                 else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
                 else if (left == 0) { state = EMPTY; face = LOW; }
                 else state = left == n.type().volume() ? FULL : READY;
+            }
+            case LOCK, HATCH, SECRET, SHUTTER, REMOTE -> {
+                boolean mechanical=n.type().upkeep()==0;
+                run=mechanical || n.allocated>0;
+                n.access.power(run,false);
+                local=n.allocated;
+                state=run ? READY : noPower(n);
+                steps=0;
+                face=run ? LIVE : DARK;
             }
             case LAMP -> {
                 run = n.allocated > 0;

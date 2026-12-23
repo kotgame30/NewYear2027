@@ -47,6 +47,7 @@ final class PowerGrid {
         dirty();
     }
     void dirty() { changed = true; }
+    boolean current() { return !changed; }
     void neighbor(PowerNode n, BlockPos from) {
         if (n.getBlockPos().distManhattan(from) != 1 || nodes.containsKey(from)) return;
         // A lever or a redstone clock elsewhere is unrelated. Capability invalidation handles
@@ -128,7 +129,7 @@ final class PowerGrid {
         if (n.bank == null) return false;
         var state = level.getBlockState(at);
         if (state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot ||
-                state.getBlock() instanceof Assembly) return false;
+                state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly) return false;
         var ports = neighbors.computeIfAbsent(n, m -> new EnumMap<>(Direction.class));
         Socket socket = ports.get(side);
         if (socket == null || socket.block != state.getBlock()) {
@@ -181,7 +182,7 @@ final class PowerGrid {
                     }
                 } else if (level.hasChunkAt(at)) {
                     var state = level.getBlockState(at);
-                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER &&
+                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER && !n.type().access() &&
                             level.getBlockEntity(at) instanceof Node core) {
                         mask |= flag;
                         if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core, side.ordinal()));

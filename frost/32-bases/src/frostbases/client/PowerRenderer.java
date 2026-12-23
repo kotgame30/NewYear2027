@@ -30,8 +30,9 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         PowerNode.onMotorDisplay(EngineSound::watch);
     }
     @SubscribeEvent public static void parts(ModelEvent.RegisterAdditional event) {
+        GateRenderer.parts(event);
         for (PowerType type : PowerType.values()) {
-            if (type == CABLE) continue;
+            if (type == CABLE || type.access()) continue;
             var finishes = new EnumMap<EquipmentSeries, Map<String, ModelResourceLocation>>(EquipmentSeries.class);
             PARTS.put(type, finishes);
             for (var series : EquipmentSeries.values()) {
@@ -82,6 +83,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     @Override public int getViewDistance() { return 56; }
     @Override public AABB getRenderBoundingBox(PowerNode n) {
         var box = new AABB(n.getBlockPos());
+        if (n.type().door()) box=box.expandTowards(0,1,0);
         if (n.type() == BATTERY) return box.expandTowards(0,1,0);
         if (n.type() == WIND) return box.expandTowards(0,3.2,0).inflate(1.05,0,1.05);
         if (!n.type().wide()) return box;
@@ -210,6 +212,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
 
     @Override public void render(PowerNode n, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
         if (n.getLevel() == null || n.isRemoved()) return;
+        if (n.type().access()) { GateRenderer.draw(n,partial,pose,buf,light,overlay); return; }
         pose.pushPose();
         pose.translate(.5, .5, .5);
         if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(n.front() == Direction.UP ? 90 : -90));

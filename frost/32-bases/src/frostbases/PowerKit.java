@@ -66,11 +66,20 @@ final class PowerKit extends BlockItem {
         if (player == null || w.isOutsideBuildHeight(p) || !w.hasChunkAt(p) || !w.getWorldBorder().isWithinBounds(p) ||
             !w.mayInteract(player, p) || !w.getFluidState(p).isEmpty()) return false;
         var s = ShelterService.forLevel(w);
-        return w.isClientSide || s != null && player instanceof ServerPlayer sp && s.mayWire(sp, p);
+        if (w.isClientSide) return true;
+        if (s == null || !(player instanceof ServerPlayer sp) || !s.mayWire(sp,p)) return false;
+        if (!type.access()) return true;
+        Base here = s.store.at(p);
+        return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
     }
     @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
         var w = ctx.getLevel();
         var root = ctx.getClickedPos();
+        if (type.access() && !free(ctx,root)) {
+            if (ctx.getPlayer() instanceof ServerPlayer p)
+                ShelterService.hint(p, "Для монтажа нужен свободный участок или своё убежище.");
+            return false;
+        }
         if (!free(ctx, root)) {
             if (ctx.getPlayer() instanceof ServerPlayer p) ShelterService.hint(p, "Здесь нельзя ставить оборудование. Выберите сухое место за пределами общей площадки.");
             return false;

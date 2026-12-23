@@ -64,6 +64,9 @@ public final class Protection {
         Level w = e.getLevel();
         if (!(e.getEntity() instanceof ServerPlayer p) || ShelterService.forLevel(w) == null) return;
         BlockPos pos = e.getPos();
+        if (frozen(w,pos) && DoorControl.exitFrozen(p,pos)) {
+            e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS); return;
+        }
         // Check the adjacent placement target as well, including buckets and cross-boundary beds.
         if (frozen(w, pos) || closedDouble(w, pos) ||
             (e.getFace() != null && !e.getItemStack().isEmpty() && frozen(w, pos.relative(e.getFace())))) {
@@ -139,6 +142,7 @@ public final class Protection {
         if (!w.hasChunkAt(pos)) return true;
         BlockState old = w.getBlockState(pos);
         if (old == next) return false;
+        if (DoorControl.sealing(w,pos,old,next)) return false;
         if (b.anchor(pos)) {
             if (old.getBlock() instanceof Assembly) return true;
             if (old.getBlock() instanceof Equipment)

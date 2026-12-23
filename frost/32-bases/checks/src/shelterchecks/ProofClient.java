@@ -58,7 +58,7 @@ public final class ProofClient {
         }
         if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
-              !(gui.getMenu() instanceof frostbases.PowerMenu))) return;
+              !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
         mc.options.hideGui = !menu && !kit;
         if (++steady < (id.equals("room") ? 34 : 19)) return;

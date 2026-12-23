@@ -33,6 +33,12 @@
     "frostbases:composite_slab",
     "frostbases:composite_stairs",
     "frostbases:armour_glass",
-    "frostbases:blast_panel"
+    "frostbases:blast_panel",
+    "frostbases:hatch",
+    "frostbases:lock",
+    "frostbases:shutter",
+    "frostbases:secret",
+    "frostbases:remote",
+    "frostbases:gate_leaf"
   ]
 }

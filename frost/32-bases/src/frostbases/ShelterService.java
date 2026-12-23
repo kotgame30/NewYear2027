@@ -95,6 +95,7 @@ final class ShelterService {
     private void closeStale() {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.containerMenu instanceof Panel m && !m.stillValid(p) ||
+                    p.containerMenu instanceof AccessMenu door && !door.stillValid(p) ||
                     p.containerMenu instanceof PowerMenu meter && !meter.stillValid(p) || Protection.stale(p)) p.closeContainer();
         }
     }
@@ -115,8 +116,10 @@ final class ShelterService {
         store.flush();
     }
     @SubscribeEvent public void hurt(LivingDamageEvent.Post event) {
-        if (current == this && event.getEntity() instanceof ServerPlayer p && event.getNewDamage() > 0)
+        if (current == this && event.getEntity() instanceof ServerPlayer p && event.getNewDamage() > 0) {
             vaults.interrupt(p.getUUID(), false);
+            if (p.containerMenu instanceof AccessMenu door) door.interrupt();
+        }
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p) vaults.interrupt(p.getUUID(), true);

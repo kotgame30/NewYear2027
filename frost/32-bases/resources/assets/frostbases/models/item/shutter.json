@@ -1,0 +1,23 @@
+{
+  "parent": "frostbases:block/entrance/standard_shutter_kit",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frostbases:block/entrance/standard_shutter_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frostbases:block/entrance/despicable_shutter_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frostbases:block/entrance/phineas_shutter_kit"
+    }
+  ]
+}

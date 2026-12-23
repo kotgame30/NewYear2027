@@ -6,16 +6,28 @@ import net.minecraft.core.Direction;
 /** One family per function. All devices share their prices, ports and logic across finishes. */
 public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
-    TURBO, SOLAR, WIND, CRANK, CELL, BANK;
+    TURBO, SOLAR, WIND, CRANK, CELL, BANK,
+    HATCH, LOCK, SHUTTER, SECRET, REMOTE;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public boolean engine() { return this == GENERATOR || this == TURBO; }
     public boolean ambient() { return this == SOLAR || this == WIND; }
     public boolean source() { return engine() || ambient() || this == CRANK; }
     public boolean storage() { return this == CELL || this == BATTERY || this == BANK; }
+    public boolean door() { return this == HATCH || this == LOCK || this == SHUTTER || this == SECRET; }
+    public boolean electric() { return this == LOCK || this == SHUTTER; }
+    public boolean access() { return door() || this == REMOTE; }
+    int upkeep() {
+        return switch (this) {
+            case LOCK -> Rules.LOCK.get();
+            case SHUTTER -> Rules.SHUTTER.get();
+            case REMOTE -> Rules.REMOTE.get();
+            default -> 0;
+        };
+    }
     boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE; }
-    public boolean wide() { return engine() || this == BANK; }
-    int cells() { return this == BANK || this == WIND ? 4 : engine() || this == BATTERY ? 2 : 1; }
+    public boolean wide() { return engine() || this == BANK || this == SHUTTER; }
+    int cells() { return this == BANK || this == WIND || this == SHUTTER ? 4 : engine() || this == BATTERY || door() ? 2 : 1; }
     boolean paired() { return cells() > 1; }
     boolean switchable() { return source() || storage() || this == LAMP; }
     int volume() {
@@ -56,7 +68,9 @@ public enum PowerType {
             case BATTERY, CELL, WIND, SOLAR, CRANK -> side != front && side != Direction.UP;
             case CABLE -> true;
             case DISTRIBUTOR -> side != front && side != Direction.DOWN;
-            case METER, LAMP -> side == front.getOpposite();
+            case LOCK, SHUTTER -> side == Direction.DOWN;
+            case HATCH, SECRET -> false;
+            case METER, LAMP, REMOTE -> side == front.getOpposite();
         };
     }
 

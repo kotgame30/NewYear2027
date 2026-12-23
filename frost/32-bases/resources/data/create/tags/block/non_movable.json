@@ -40,6 +40,12 @@
     "frostbases:armour_glass",
     "frostbases:blast_panel",
     "frostbases:baffle",
-    "frostbases:cladding"
+    "frostbases:cladding",
+    "frostbases:hatch",
+    "frostbases:lock",
+    "frostbases:shutter",
+    "frostbases:secret",
+    "frostbases:remote",
+    "frostbases:gate_leaf"
   ]
 }

@@ -26,12 +26,13 @@ class PowerBlock extends Block implements EntityBlock {
     static PowerBlock create(PowerType type) {
         return switch (type) {
             case CABLE -> new Wire();
+            case HATCH, LOCK, SHUTTER, SECRET -> new GateBlock(type);
             case LAMP -> new Lamp();
             default -> new PowerBlock(type);
         };
     }
 
-    private PowerBlock(PowerType type) {
+    PowerBlock(PowerType type) {
         super(properties(type));
         this.type = type;
         var state = defaultBlockState().setValue(Equipment.SERIES, EquipmentSeries.STANDARD);
@@ -41,6 +42,7 @@ class PowerBlock extends Block implements EntityBlock {
     private static Properties properties(PowerType type) {
         var p = Properties.of().strength(type == PowerType.CABLE ? .6f : 3f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
+        if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);
         return type == PowerType.LAMP ? p.lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 15 : 0) : p;
     }
     DirectionProperty facingKey() { return Equipment.FACING; }
@@ -52,7 +54,7 @@ class PowerBlock extends Block implements EntityBlock {
         if (type == PowerType.CABLE) return state;
         // A wall panel follows its supporting surface even when placed at an angle.
         var face = ctx.getClickedFace();
-        var facing = type == PowerType.LAMP || type == PowerType.METER && face.getAxis().isHorizontal()
+        var facing = type == PowerType.LAMP || (type == PowerType.METER || type == PowerType.REMOTE) && face.getAxis().isHorizontal()
             ? face : ctx.getHorizontalDirection().getOpposite();
         return state.setValue(facingKey(), facing);
     }
@@ -60,7 +62,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
         if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
         if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
-        if (type != PowerType.METER) return Shapes.block();
+        if (type != PowerType.METER && type != PowerType.REMOTE) return Shapes.block();
         return switch (state.getValue(Equipment.FACING)) {
             case SOUTH -> box(0,0,0,16,16,6);
             case WEST -> box(10,0,0,16,16,16);
@@ -76,6 +78,11 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
+        if (type.access() && (p.isShiftKeyDown() || !(stack.getItem() instanceof BlockItem))) {
+            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                node.access.interact(sp, hand);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (type == PowerType.CABLE && stack.is(Items.SHEARS)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode n) n.adjust(sp, hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);

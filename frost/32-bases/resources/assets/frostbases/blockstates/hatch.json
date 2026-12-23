@@ -1,0 +1,391 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_cracks"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_hatch_cracks",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_cracks"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_hatch_cracks",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_cracks"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_hatch_cracks",
+        "y": 270
+      }
+    }
+  ]
+}
