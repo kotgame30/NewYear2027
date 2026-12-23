@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,7 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("industrial")) industrial();
         else if (mode.equals("doors")) doors();
         else if (mode.equals("tools")) {
             run(()->p.setGameMode(GameType.SURVIVAL));
@@ -267,6 +268,59 @@ final class PowerTrial {
             useHeld=false; p.releaseUsingItem();
             check(w.isEmptyBlock(wall) && !w.isEmptyBlock(wall.east()),"bore only one damaged armour block");
             pass("limited bore with a real charged survival tool");
+        });
+    }
+
+    private void industrial() {
+        var hub=new BlockPos(41,63,118);
+        var brush=hub.east();
+        var wire=hub.east(2);
+        var store=wire.east();
+        var lamp=wire.above();
+        run(()->{
+            view(42,62,111,42,63,118);
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            delay=40;
+        });
+        run(()->{
+            var blocks=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+            var axis=BlockStateProperties.AXIS;
+            var facing=BlockStateProperties.FACING;
+            var magnet=blocks.get(ResourceLocation.parse("create_new_age:layered_magnet"));
+            for (int dy=-2;dy<=2;dy++) for (int dz=-2;dz<=2;dz++)
+                if (Math.max(Math.abs(dy),Math.abs(dz))==2 && Math.abs(dy)+Math.abs(dz)<4)
+                    w.setBlockAndUpdate(hub.offset(0,dy,dz),magnet.defaultBlockState());
+            for (int x=2;x<=3;x++) {
+                w.setBlockAndUpdate(hub.offset(x,-2,0),net.minecraft.world.level.block.Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                w.setBlockAndUpdate(hub.offset(x,-1,0),net.minecraft.world.level.block.Blocks.POLISHED_TUFF.defaultBlockState());
+            }
+            place(store,"battery_standard");
+            place(wire,"cable_standard");
+            fitLight(wire,Direction.UP,"standard");
+            w.setBlockAndUpdate(brush,blocks.get(ResourceLocation.parse("create_new_age:carbon_brushes"))
+                .defaultBlockState().setValue(facing,Direction.EAST));
+            w.setBlockAndUpdate(hub,blocks.get(ResourceLocation.parse("create_new_age:generator_coil"))
+                .defaultBlockState().setValue(axis,Direction.Axis.X));
+            w.setBlockAndUpdate(hub.west(),blocks.get(ResourceLocation.parse("create:creative_motor"))
+                .defaultBlockState().setValue(facing,Direction.EAST));
+            view(47.56,63.8,112.3,42.57,63.4,118.5);
+            delay=106;
+        });
+        photo("create-new-age",47.9,63.2,112.91,42.57,63.4,118.5);
+        run(()->{
+            for (var point:List.of(hub.west(),hub,brush,wire,store,lamp)) {
+                var be=w.getBlockEntity(point);
+                if (be!=null) pass("integration "+w.getBlockState(point));
+            }
+            check(w.getCapability(Capabilities.EnergyStorage.BLOCK,brush,Direction.EAST)!=null,"brush external capability");
+            check(lit(lamp) && node(store).charge()>0 && node(store).localRate()>0,"motor via coil and brushes powers FE network");
+            pass("storage "+node(store).charge()+" FE, input "+node(store).localRate()+" FE/t");
+            w.removeBlock(hub.west(),false);
+            delay=85;
+        });
+        run(()->{
+            check(node(store).localRate()==-2 && lit(lamp),"fallback after shaft disconnected");
+            pass("New Age real generation without coupling, then automatic reserve");
         });
     }
 
