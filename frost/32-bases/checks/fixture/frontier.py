@@ -2,12 +2,13 @@
 from workshop import commands, put, fill, note, series, identity, room, gallery, kit as starter
 
 
-def device(x,y,z,kind,style='standard',face='north',charge=0,extra=''):
+def device(x,y,z,kind,style='standard',face='north',charge=0,extra='',skin=0):
     info=['owner:[I;'+identity+']']
     if kind in ('generator','turbo'): info+=['enabled:1b','fuel:{id:"minecraft:coal",count:6}']
     if charge: info.append('fe:'+str(charge))
     if extra: info.append(extra)
     facepart='' if kind=='cable' else ',facing='+face
+    if kind=='secret': facepart+=f',facade={skin}'
     put(x,y,z,f'frostbases:{kind}[series={style}'+facepart+']{'+','.join(info)+'}')
     dx,dz=dict(north=(-1,0),south=(1,0),west=(0,1),east=(0,-1),up=(1,0),down=(-1,0))[face]
     def part(right,height,ext=0):
@@ -18,7 +19,7 @@ def device(x,y,z,kind,style='standard',face='north',charge=0,extra=''):
     if kind=='bank': part(1,1,1)
     if kind in ('hatch','lock','shutter','secret'):
         def section(right,height,idx):
-            put(x+right*dx,y+height,z+right*dz,f'frostbases:gate_leaf[facing={face},section={idx},kind={kind},open=false]')
+            put(x+right*dx,y+height,z+right*dz,f'frostbases:gate_leaf[facing={face},section={idx},kind={kind},open=false,facade={skin}]')
         section(0,1,2)
         if kind=='shutter':
             section(1,0,1)
@@ -76,11 +77,14 @@ def practice():
                 put(80+u*4+i,61+y,124,'frostbases:'+k+('' if not u else '[facing=north]'))
 
 
-def build():
+def build(complete=False,industrial=False):
     room()
     gallery()
     fields()
     practice()
+    if complete:
+        from ranges import landscape
+        landscape(industrial)
 
 
 def kit():

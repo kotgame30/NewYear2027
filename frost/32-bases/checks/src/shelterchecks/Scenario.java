@@ -277,7 +277,7 @@ public final class Scenario {
         Panel m = panel(p);
         check(m.clickMenuButton(p, m.code(i)), "button " + i + " on " + m.view().title() + " / " + m.view().lines());
     }
-    private static void click(ServerPlayer p, String prefix) {
+    static void click(ServerPlayer p, String prefix) {
         var m = panel(p);
         for (int i = 0; i < m.view().lines().size(); i++)
             if (m.view().lines().get(i).text().startsWith(prefix)) { click(p, i); return; }
@@ -528,7 +528,7 @@ public final class Scenario {
                 check(countInVault()==7 && RaidPolicy.permits(owner,SAFE,WITHDRAW),"ownership preserved");
                 if (frontier) {
                     var entrance=w.getBlockEntity(SECOND).saveWithoutMetadata(w.registryAccess()).getCompound("door");
-                    check(entrance.getLong("relay")>w.getGameTime() && countInVault()==7,"cooldown retained on reload");
+                    check(entrance.getLong("relay")>ledger().getLong("clock") && countInVault()==7,"cooldown retained on reload");
                     pass("retained door retry deadline and vault cap are independent");
                 }
                 pass("owner rejoined, charge resumed, old handle invalid, vault ownership and contents preserved");

@@ -46,6 +46,23 @@ public final class PowerFlowCheck {
         check(!f.supply());
     }
 
+    private static void priority() {
+        Point light = new Point(), engine = new Point(), link = new Point(), wind = new Point(), cell = new Point();
+        engine.join(light); light.join(link); link.join(wind); light.join(cell);
+        PowerFlow f = new PowerFlow(5);
+        wind.renewable = true;
+        f.begin();
+        engine.reset(12, 12, false); light.reset(32, 0, false); link.reset(4, 0, false);
+        wind.reset(12, 12, false); cell.reset(12, 9, true);
+        f.add(engine); f.add(wind); f.add(cell);
+        // A partly blocked "free" path does not starve the nearer engine or an exact load.
+        check(f.deliver(light, 26, true, true) == 0);
+        check(engine.taken == 0 && wind.taken == 0 && cell.taken == 0 && link.through == 0);
+        check(f.deliver(light, 3, true, true) == 3 && engine.taken == 0 && wind.taken == 3);
+        check(f.deliver(light, 14, true, true) == 14);
+        check(wind.taken == 4 && engine.taken == 12 && cell.taken == 1);
+    }
+
     private static void fuzz() {
         Random random = new Random(20771231L);
         for (int k = 0; k < 5000; k++) {
@@ -68,6 +85,7 @@ public final class PowerFlowCheck {
                     supply[i] = random.nextInt(4) == 0 ? random.nextInt(45) : 0;
                     reserve[i] = random.nextBoolean();
                     cells[i].reset(capacity[i], supply[i], reserve[i]);
+                    cells[i].renewable = !reserve[i] && (i % 3 == 0);
                     f.add(cells[i]);
                 }
                 for (int j = 0; j < n; j++) {
@@ -94,7 +112,8 @@ public final class PowerFlowCheck {
     public static void main(String[] args) {
         ring();
         reserve();
+        priority();
         fuzz();
-        System.out.println("PASS: ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
+        System.out.println("PASS: renewable priority, ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
     }
 }

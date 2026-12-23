@@ -1,0 +1,534 @@
+"""Hand-built winter range. Locally generated test world only, no campaign chunks."""
+import json
+from workshop import commands, note, identity, series, standing_lantern
+from frontier import device
+
+N,B,I=series
+
+
+def put(x,y,z,block):
+    if ':' not in block.split('[')[0]: block='minecraft:'+block
+    commands.append(f'setblock {x} {y} {z} '+block)
+
+
+def fill(x,y,z,X,Y,Z,block):
+    if ':' not in block.split('[')[0]: block='minecraft:'+block
+    commands.append(f'fill {x} {y} {z} {X} {Y} {Z} '+block)
+
+
+def shelter(x,y,z,style,vault=False):
+    kind='vault' if vault else 'core'
+    put(x,y,z,f'frostbases:{kind}[series={style},facing=north,assembled=true]'+'{installer:[I;'+identity+']}')
+    put(x,y+1,z,'frostbases:frame[facing=north,piece='+('upper' if vault else 'head')+']')
+    if vault:
+        put(x-1,y,z,'frostbases:frame[facing=north,piece=side]')
+        put(x-1,y+1,z,'frostbases:frame[facing=north,piece=corner]')
+
+
+def cable(x,y,z,s=N):
+    device(x,y,z,'cable',s)
+
+
+def side(x,y,z,s=N,charge=0):
+    device(x,y,z,'cell',s,charge=charge)
+
+
+def road(x,z,X,Z):
+    fill(x,60,z,X,60,Z,'gravel')
+    if Z-z>X-x: fill(x+1,60,z,X-1,60,Z,'coarse_dirt')
+    else: fill(x,60,z+1,X,60,Z-1,'coarse_dirt')
+
+
+def lamp_post(x,z):
+    put(x,61,z,'polished_tuff')
+    fill(x,62,z,x,63,z,'spruce_fence')
+    put(x,64,z,'lantern')
+
+
+def pine(x,z,h):
+    # Sparse underside, alternating boughs and a pointed crown, away from the footpaths.
+    import random
+    r=random.Random(x*4093+z)
+    for j in range(3,h+2):
+        rad=min(3,max(0,(h+2-j)//3)+(j%2))
+        if j==h+1: rad=0
+        y=61+j
+        for dx in range(-rad,rad+1):
+            reach=rad-max(0,abs(dx)-1)
+            if rad==1 and dx: reach=0
+            fill(x+dx,y,z-reach,x+dx,y,z+reach,'spruce_leaves[persistent=true]')
+            if rad>=2 and r.randrange(3)==0:
+                put(x+dx,y+1,z+reach,'snow[layers=2]')
+    fill(x,61,z,x,60+h,z,'spruce_log')
+    put(x,63+h,z,'snow[layers=3]')
+
+
+def cabin():
+    # A raised timber lodge. Bench, southern generator and an isolated reserve at the back.
+    road(24,136,28,150)
+    for x,z,h in [(11,150,9),(16,159,12),(12,166,10),(19,171,8),(23,175,12),(33,173,10),
+            (39,168,12),(36,158,9),(45,153,13),(39,147,8),(10,143,12),(14,145,7)]:
+        pine(x,z,h)
+    fill(20,60,154,32,61,164,'frostbases:masonry')
+    fill(20,61,154,32,66,164,'frostbases:timber')
+    fill(21,62,155,31,66,163,'air')
+    fill(21,61,155,31,61,163,'spruce_planks')
+    fill(19,61,151,33,61,153,'spruce_planks')
+    fill(19,60,151,33,60,153,'stone_bricks')
+    fill(24,61,150,28,61,150,'frostbases:masonry_stairs[facing=south]')
+    for x in (20,24,28,32):
+        for z in (151,154,164):
+            fill(x,61,z,x,66,z,'stripped_spruce_log')
+            put(x,61,z,'polished_tuff')
+            put(x,62,z,'polished_deepslate')
+        for z in (157,161):
+            if x in (20,32): fill(x,63,z,x,64,z+1,'frostbases:armour_glass')
+    for x in (21,29):
+        fill(x,63,154,x+2,64,154,'frostbases:armour_glass')
+        fill(x,62,153,x+2,62,153,'spruce_trapdoor[half=top]')
+        fill(x,62,151,x+2,62,151,'spruce_fence')
+    fill(19,66,151,33,66,151,'dark_oak_log[axis=x]')
+    fill(20,66,154,32,66,154,'dark_oak_log[axis=x]')
+    for x in (23,29): put(x,65,151,'lantern[hanging=true]')
+    device(26,62,154,'hatch',N)
+    note(26,64,153,['01','ЗИМОВЬЕ','ручной засов'],'north')
+    for i in range(7):
+        y=67+i
+        if i<6: fill(20+i,y,151,32-i,y,164,'spruce_planks')
+        for x,f in ((19+i,'east'),(33-i,'west')):
+            fill(x,y,150,x,y,165,f'dark_oak_stairs[facing={f}]')
+            fill(x,y,150,x,y,150,f'spruce_stairs[facing={f}]')
+            if i<6: fill(x,y+1,151,x,y+1,164,'snow[layers=2]')
+    fill(26,73,150,26,73,165,'stripped_dark_oak_log[axis=z]')
+    fill(26,74,151,26,74,164,'snow[layers=3]')
+    for y in range(67,73):
+        put(26,y,151,'dark_oak_log')
+    fill(22,67,151,30,67,151,'dark_oak_log[axis=x]')
+    for x in (24,27):
+        fill(x,68,151,x+1,69,151,'orange_stained_glass')
+        fill(x,68,152,x+1,69,152,'shroomlight')
+    fill(30,62,161,30,72,161,'cobblestone')
+    put(30,73,161,'campfire[lit=true]')
+    put(30,62,160,'smoker[facing=north]')
+    put(30,63,160,'blast_furnace[facing=north]')
+    for x in (20,32):
+        for z in (151,154,164): put(x,65,z-1,'spruce_stairs[half=top,facing=south]')
+    for x,z in [(16,149),(18,149),(19,150),(35,151),(36,151),(37,151)]:
+        put(x,61,z,'spruce_log[axis=z]')
+    for x,z in [(22,148),(30,148),(33,145),(18,153),(34,164)]: lamp_post(x,z)
+    for z in (156,160):
+        fill(21,66,z,31,66,z,'dark_oak_log[axis=x]')
+        put(26,65,z,'lantern[hanging=true]')
+    fill(25,62,155,27,62,160,'red_carpet')
+    fill(26,62,155,26,62,160,'brown_carpet')
+    put(21,62,155,'crafting_table')
+    put(22,62,155,'barrel[facing=south]')
+    put(21,62,156,'cartography_table')
+    put(21,62,159,'spruce_stairs[facing=west]')
+    put(22,62,159,'spruce_fence'); put(22,63,159,'spruce_pressure_plate')
+    put(31,62,159,'barrel[facing=west]')
+    shelter(29,62,162,N)
+    shelter(23,62,162,N,True)
+    device(27,62,162,'generator',N)
+    side(25,62,162,N,12000)
+    device(24,62,162,'crank',N)
+    for x in range(24,30): cable(x,62,163)
+    cable(25,63,163)
+    device(25,63,162,'lamp',N)
+    fill(21,65,162,31,65,163,'spruce_slab[type=top]')
+    put(31,62,155,'chest[facing=west]')
+    put(31,62,156,'barrel[facing=west]')
+
+
+def hidden():
+    """A low exposure pass in the ruins of a frozen mill. The roof plant has no surface lead."""
+    from math import sqrt,sin
+    for x,z,h in [(51,146,11),(54,157,8),(57,171,13),(65,179,9),(89,182,12),(98,168,10),
+                    (96,151,9),(92,145,11),(89,144,8),(58,150,9),(64,147,7),(103,151,9),
+                    (78,185,10),(103,176,12),(60,179,9)]:
+        pine(x,z,h)
+    # Slice a snow-capped bluff. Leave room inside for an insulated, fully walkable vault.
+    for j in range(12):
+        y=61+j
+        for dz in range(-14+j//2,16-j//2):
+            k=(dz-.5)/(15.4-j*.51)
+            if abs(k)>=1: continue
+            r=int((18-j*.61)*sqrt(1-k*k)+1.2*sin(1.7*dz-.3*j))
+            if r<1: continue
+            offset=int(1.2*sin(dz*.73)+j*.16)
+            out=78+offset
+            fill(out-r,y,164+dz,out+r,y,164+dz,'stone' if j<9 else 'andesite')
+            if j<11: fill(out-r,y+1,164+dz,out+r,y+1,164+dz,'snow_block')
+    fill(70,73,158,88,73,171,'snow_block')
+    # Split the summit and grow spruce spires on both banks of the couloir.
+    for x,z,h in ((70,162,9),(88,158,6),(72,170,7),(83,171,8),(72,159,6)):
+        for dy in range(2,h+2):
+            r=min(2,(h+2-dy)//2+dy%2)
+            fill(x-r,74+dy,z-r,x+r,74+dy,z+r,'spruce_leaves[persistent=true]')
+        fill(x,73,z,x,73+h,z,'spruce_log')
+        put(x,75+h,z,'snow_block')
+    # Ice, loose rock, buttresses, ruins. Off-axis doorway, no sign on the leaf.
+    for j in range(11):
+        r=min(5,2+j,12-j)
+        fill(68-r,60,141+j,68+r,60,141+j,'packed_ice')
+        if r>2: fill(69-r,60,141+j,67+r,60,141+j,'ice')
+    for x,z,h in ((60,144,2),(64,141,1),(73,142,1),(82,149,2),(87,147,2),(93,148,3),(101,162,1),(62,154,3)):
+        fill(x,61,z,x+1,60+h,z+1,'andesite')
+        put(x,61+h,z,'snow_block')
+    fill(71,61,148,84,66,154,'air')
+    fill(72,60,155,83,65,155,'stone_bricks')
+    for x in (72,76,81,83):
+        fill(x,61,154,x,65,154,'stone_bricks')
+        fill(x,61,153,x,62,153,'mossy_stone_bricks')
+        put(x,63,153,'stone_brick_stairs[facing=south]')
+        put(x,66,154,'snow_block')
+    for x,y in ((73,62),(74,64),(75,61),(77,63),(79,64),(80,62),(82,63),(82,61)):
+        put(x,y,155,('cracked_' if x%2 else 'mossy_')+'stone_bricks')
+    for x in (74,79,82):
+        put(x,64,154,'chiseled_stone_bricks')
+        put(x,63,154,'stone_brick_stairs[half=top,facing=south]')
+    fill(72,65,154,83,65,154,'stone_brick_slab[type=top]')
+    fill(72,66,154,83,66,154,'snow[layers=3]')
+    for x in (72,83):
+        put(x,63,153,'soul_lantern')
+    for x in (74,81):
+        put(x,61,151,'cobblestone_wall')
+        put(x,62,151,'snow[layers=1]')
+    fill(71,60,158,85,66,171,'frostbases:masonry')
+    fill(72,61,159,84,65,170,'air')
+    fill(72,60,159,84,60,170,'polished_deepslate')
+    fill(74,60,160,82,60,168,'dark_oak_planks')
+    fill(77,61,156,79,63,158,'deepslate_bricks')
+    fill(78,61,156,78,62,158,'air')
+    device(78,61,155,'secret',I,skin=1)
+    put(78,63,157,'ochre_froglight')
+    for x in (72,84):
+        for z in (159,163,167,170):
+            fill(x,61,z,x,65,z,'stripped_dark_oak_log')
+            put(x,63,z,'oxidized_chiseled_copper')
+        for z in (161,165,169):
+            put(x,64,z,'soul_lantern[hanging=true]')
+        fill(x,65,159,x,65,170,'dark_oak_log[axis=z]')
+    for z in (160,164,168):
+        fill(72,65,z,84,65,z,'dark_oak_log[axis=x]')
+        for x in (75,81):
+            put(x,64,z,'lantern[hanging=true]')
+    for z in (160,161,162,164,165,166):
+        fill(72,61,z,72,63,z,'bookshelf')
+    put(73,61,161,'enchanting_table')
+    put(73,61,162,'barrel[facing=east]')
+    put(73,62,162,'potted_fern')
+    for x in (83,84):
+        put(x,61,160,'cartography_table')
+        put(x,61,161,'smithing_table')
+        put(x,61,162,'crafting_table')
+    for x in (72,84):
+        fill(x,61,168,x,63,169,'frostbases:baffle[facing='+('east' if x==72 else 'west')+']')
+    for z in range(159,168):
+        for x,c in ((77,'purple'),(78,'cyan'),(79,'purple')): put(x,61,z,c+'_carpet')
+    # Integrated Inator plant. No fuel engines, even behind the cladding.
+    shelter(82,61,168,I)
+    shelter(75,61,168,I,True)
+    device(77,61,168,'battery',I,charge=55000)
+    device(79,61,168,'crank',I)
+    for x in range(77,82): cable(x,61,169,I)
+    for y in range(62,73): cable(80,y,169,I)
+    cable(78,62,169,I)
+    device(78,62,168,'meter',I)
+    device(80,62,168,'lamp',I)
+    cable(81,62,169,I)
+    device(81,62,168,'lamp',I)
+    for z in range(165,169): cable(80,72,z,I)
+    for x in range(77,83): cable(x,72,164,I)
+    for x in (77,79,81): cable(x,73,164,I)
+    for x in (77,79,81): device(x,74,164,'solar',I)
+    # The isolated wind rotor sits away from the hidden entrance.
+    for y in range(61,74):
+        if y!=70: put(92,y,169,'polished_tuff')
+    for y in range(70,75): cable(92,y,169,I)
+    for x in (91,93):
+        fill(x,62,169,x,72,169,'polished_tuff')
+        put(x,73,169,'polished_tuff_slab')
+        fill(x,63,168,x,71,168,'stripped_spruce_log')
+    for x in range(81,92): cable(x,70,169,I)
+    device(92,75,169,'wind',I)
+    for x in (90,94):
+        put(x,72,169,'polished_tuff')
+        put(x,73,169,'lantern')
+
+
+def bunker():
+    """Armoured perimeter, switchable airlock and an independent manual escape."""
+    road(138,135,143,150)
+    for x,z,h in ((115,144,10),(119,154,9),(114,166,12),(121,177,6),(123,161,9),
+                  (154,140,11),(162,148,13),(156,164,9),(153,178,11),(135,179,12),
+                  (146,180,8),(125,174,11),(166,159,11),(160,169,12)):
+        pine(x,z,h)
+    # Foundation, an unbroken structural shell and two different inner security zones.
+    fill(129,59,150,152,60,172,'frostbases:concrete')
+    fill(130,61,151,151,66,171,'frostbases:concrete')
+    fill(131,61,152,150,65,170,'air')
+    fill(131,60,152,150,60,170,'polished_tuff')
+    fill(130,61,151,151,62,151,'frostbases:steel')
+    fill(131,61,162,150,65,162,'frostbases:composite')
+    fill(137,61,162,137,65,170,'frostbases:steel')
+    fill(144,61,162,144,65,170,'frostbases:steel')
+    fill(138,61,166,143,65,166,'frostbases:steel')
+    fill(138,61,171,143,65,171,'frostbases:composite')
+    fill(137,66,162,144,66,171,'frostbases:steel')
+    for x in (132,146):
+        fill(x,62,151,x+3,63,151,'frostbases:armour_glass')
+        fill(x,61,150,x+3,61,150,'frostbases:steel_stairs[facing=south]')
+        fill(x,64,150,x+3,64,150,'frostbases:steel_stairs[facing=south,half=top]')
+    for x in (130,136,144,150):
+        fill(x,61,149,x+1,65,150,'frostbases:steel')
+        fill(x,61,148,x+1,62,148,'frostbases:concrete')
+        fill(x,63,148,x+1,63,148,'frostbases:concrete_stairs[facing=south]')
+        fill(x,64,148,x+1,64,148,'yellow_concrete')
+        fill(x,65,148,x+1,65,148,'polished_deepslate_slab')
+        fill(x,66,149,x+1,66,151,'frostbases:steel_slab')
+        for z in (149,150):
+            put(x,65,z,'deepslate_tiles')
+    fill(128,65,150,153,65,150,'deepslate_tiles')
+    fill(128,66,150,153,66,150,'polished_deepslate_slab')
+    fill(138,64,148,143,65,151,'frostbases:composite')
+    fill(139,64,148,142,64,148,'yellow_concrete')
+    fill(140,64,148,141,64,148,'black_concrete')
+    fill(140,63,150,141,63,150,'ochre_froglight')
+    for x in (138,143):
+        fill(x,61,150,x,63,150,'frostbases:steel')
+        fill(x,62,149,x,63,149,'copper_bulb[lit=true]')
+        put(x,64,147,'lantern[hanging=true]')
+    for x in (139,142):
+        fill(x,61,151,x,63,151,'yellow_concrete')
+        put(x,62,151,'black_concrete')
+    note(141,65,147,['03','РУБЕЖ','тамбур • сейф'],'north')
+    # Concrete blast fins, inspection trench and entrance apron.
+    for x in (122,126,130,134,146,150,154,158):
+        fill(x,61,143,x+2,61,143,'frostbases:concrete')
+        fill(x,62,143,x+2,62,143,'frostbases:blast_panel[facing=north]')
+        put(x+1,61,142,'frostbases:steel_stairs[facing=south]')
+        put(x+1,62,142,'lantern')
+    for x in (139,142):
+        fill(x,60,143,x,60,161,'yellow_concrete')
+        for z in range(143,161,3): put(x,60,z,'black_concrete')
+    fill(140,60,142,141,60,170,'polished_deepslate')
+    for z in range(154,171,4):
+        for x,east in ((129,False),(152,True)):
+            fill(x,61,z,x,65,z+1,'frostbases:steel')
+            fill(x,64,z,x,64,z+1,'yellow_concrete')
+            put(x,66,z,'polished_deepslate_slab')
+            fill(x+(-1 if not east else 1),61,z,x+(-1 if not east else 1),62,z+1,'frostbases:concrete')
+    for x in (130,151):
+        for z in (152,160,169):
+            fill(x,62,z,x,63,z+1,'frostbases:armour_glass')
+    # Roof structure. An observation slit, cooling banks, a mast and a service stair.
+    fill(134,67,154,147,70,162,'deepslate_bricks')
+    fill(135,67,155,146,69,161,'air')
+    fill(135,68,154,146,69,154,'frostbases:armour_glass')
+    for x in (134,138,143,147):
+        fill(x,67,153,x,69,154,'frostbases:steel')
+        put(x,69,153,'yellow_concrete')
+    fill(133,70,153,148,70,163,'polished_deepslate_slab[type=top]')
+    fill(134,71,155,147,71,162,'snow[layers=2]')
+    fill(136,67,158,145,67,158,'dark_oak_slab[type=top]')
+    for x in (136,141,145):
+        put(x,69,157,'lantern[hanging=true]')
+        put(x,69,161,'lantern[hanging=true]')
+        put(x,68,157,'cartography_table')
+    for y in range(61,69):
+        put(147,y,160,'frostbases:steel')
+        put(146,y,160,'ladder[facing=west]')
+    for x in (132,149):
+        for z in (155,159,163):
+            fill(x-1,67,z,x+1,67,z+1,'iron_block')
+            fill(x-1,68,z,x+1,68,z+1,'iron_trapdoor')
+        fill(x,67,166,x,72,166,'polished_deepslate')
+        fill(x,71,166,x,71,166,'yellow_concrete')
+        put(x,73,166,'campfire[lit=true]')
+    for y in range(67,79):
+        put(146,y,168,'iron_bars' if y>70 else 'polished_deepslate_wall')
+    for y in (72,75):
+        fill(144,y,168,148,y,168,'iron_bars')
+        put(144,y+1,168,'end_rod')
+        put(148,y+1,168,'end_rod')
+    put(146,79,168,'redstone_torch')
+    for x in (133,148):
+        for z in (154,159,164,169):
+            fill(x-1,65,z,x+1,65,z,'ochre_froglight')
+            fill(x-1,64,z,x+1,64,z,'iron_trapdoor[half=top]')
+    for z in (153,156,160,164,168):
+        fill(140,65,z,141,65,z,'ochre_froglight')
+    for z in (154,159):
+        fill(131,65,z,150,65,z,'polished_deepslate')
+    # Three wired leaves on one separable branch. All deliberate test breakers are reachable.
+    device(141,61,151,'shutter',B,extra='door:{label:0}')
+    device(141,61,162,'lock',B,extra='door:{label:3}')
+    device(141,61,166,'shutter',N,extra='door:{label:2}')
+    device(146,61,171,'hatch',N,'south',extra='door:{label:4}')
+    for z in range(151,167): cable(141,59,z,B)
+    for z in (151,162,166): cable(141,60,z,B)
+    device(134,61,157,'bank',B,charge=384000)
+    device(136,61,157,'turbo',B)
+    device(138,61,157,'distributor',B)
+    for x in range(134,139): cable(x,61,158,B)
+    for x in range(139,141): cable(x,59,157,B)
+    cable(139,60,157,B)
+    cable(139,61,157,B)
+    cable(138,62,157,B)
+    device(138,62,156,'meter',B)
+    cable(136,62,158,B)
+    device(136,62,157,'lamp',B)
+    for x in range(142,148): cable(x,59,157,B)
+    cable(147,60,157,B)
+    for y in (61,62): cable(147,y,157,B)
+    device(147,62,156,'remote',B)
+    device(147,61,156,'lamp',B)
+    for x in (146,148):
+        fill(x,61,157,x,64,157,'frostbases:steel')
+        put(x,62,156,'yellow_concrete')
+    put(147,63,157,'frostbases:composite')
+    note(147,63,156,['ПОСТ 03','три двери','один контур'],'north')
+    fill(132,61,161,135,61,161,'barrel[facing=north]')
+    fill(132,62,161,135,63,161,'frostbases:baffle[facing=north]')
+    for x in (132,148):
+        put(x,61,153,'crafting_table')
+        put(x+1,61,153,'blast_furnace[facing=south]')
+        put(x+2,61,153,'anvil')
+    for x,z in ((145,161),(149,161),(150,161),(132,155)):
+        put(x,61,z,'barrel[facing=north]')
+    for x in (133,148):
+        fill(x,61,162,x+1,63,162,'frostbases:armour_glass')
+        fill(x,61,164,x+1,62,168,'bookshelf')
+    # A legitimate fallback route, narrower and slower to find than the main hall.
+    device(135,61,162,'hatch',B)
+    device(146,61,162,'hatch',B)
+    put(137,61,164,'air'); put(137,62,164,'air')
+    device(137,61,164,'hatch',N,'west')
+    shelter(139,61,165,B)
+    shelter(142,61,169,B,True)
+    fill(138,61,169,139,62,169,'frostbases:composite')
+    for x in (138,143):
+        put(x,64,168,'soul_lantern[hanging=true]')
+    # An emergency manual door leads outdoors, without linking exterior wiring to the vault.
+    fill(145,60,172,147,60,174,'stone_bricks')
+    for x in (145,147): standing_lantern(x,61,173)
+
+
+def dynamos():
+    # Build only on the dedicated integration copy with the two optional mods installed.
+    fill(34,60,112,46,60,123,'deepslate_bricks')
+    fill(36,60,114,45,60,121,'polished_tuff')
+    for z in (112,122):
+        for x in (35,45): lamp_post(x,z)
+    for x in (39,40,42,43,44):
+        fill(x,61,118,x,62,118,'deepslate_bricks')
+        put(x,62,118,'polished_tuff')
+    # A running stream provides actual mechanical work. Cut the clutch with the lever.
+    fill(34,61,115,39,61,121,'stone_bricks')
+    for x in (34,39): fill(x,62,115,x,62,121,'deepslate_bricks')
+    for z in (115,121): fill(34,62,z,39,62,z,'polished_tuff')
+    fill(35,62,116,38,62,116,'water')
+    fill(35,63,118,38,63,118,'create:water_wheel[facing=east]')
+    put(39,63,118,'create:shaft[axis=x]')
+    put(40,63,117,'polished_andesite')
+    put(40,62,117,'polished_andesite')
+    put(40,61,117,'polished_andesite')
+    put(40,63,116,'lever[face=wall,facing=north]')
+    note(40,62,116,['МУФТА','Нажми рычаг','Проверь свет'],'north')
+    for dy in range(-2,3):
+        for dz in range(-2,3):
+            if max(abs(dy),abs(dz))==2 and abs(dy)+abs(dz)<4:
+                put(41,63+dy,118+dz,'create_new_age:layered_magnet')
+    device(44,63,118,'battery')
+    cable(43,63,118)
+    device(43,64,118,'lamp',face='up')
+    put(42,63,118,'create_new_age:carbon_brushes[facing=east]')
+    put(41,63,118,'create_new_age:generator_coil[axis=x]')
+    put(40,63,118,'create:clutch[axis=x,powered=false]')
+
+
+def landscape(industrial=False):
+    road(26,133,141,137)
+    road(74,126,78,143)
+    road(38,123,40,134)
+    for x in (33,48,59,85,96,109,124,134):
+        lamp_post(x,132)
+        lamp_post(x,138)
+    for x,z,h in ((8,137,9),(15,129,12),(23,122,8),(30,118,9),(45,126,8),(60,130,6),(91,129,7),
+                  (101,128,10),(109,120,13),(108,138,8),(116,130,13),(121,123,12),(149,130,10),
+                  (155,134,11),(25,184,9),(50,164,12),(67,188,12),(102,185,10)):
+        pine(x,z,h)
+    # A little mock strongroom behind the separate guest lock. Its prize is just test stock.
+    fill(94,61,116,98,63,120,'frostbases:concrete')
+    fill(95,61,117,97,62,119,'air')
+    fill(95,60,117,97,60,119,'polished_deepslate')
+    put(96,61,116,'frostbases:lock[series=phineas,facing=north]{owner:[I;0,0,0,932],door:{code:1704}}')
+    put(96,62,116,'frostbases:gate_leaf[facing=north,section=2,kind=lock,open=false]')
+    put(96,63,118,'ochre_froglight')
+    for x in (94,98):
+        fill(x,61,116,x,63,116,'frostbases:steel')
+        put(x,64,116,'lantern')
+    note(96,63,115,['ЧУЖОЙ ЗАМОК','модуль или код'],'north')
+    put(96,61,119,'barrel[facing=north]{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:3},{Slot:1b,id:"frostbases:tuner",count:1}]}')
+    cabin()
+    hidden()
+    bunker()
+    if industrial: dynamos()
+
+
+
+def fieldpack(industrial=False):
+    """These travel links and pre-filled batteries exist only in this prepared save."""
+    from workshop import instructions
+    def title(s): return {"text":s+"\n\n","bold":True,"color":"dark_red"}
+    def link(label,action):
+        return {"text":label+"\n","color":"dark_blue","underlined":True,
+                "clickEvent":{"action":"run_command","value":"/"+action}}
+    pages=[
+        ["",title("ПОЛИГОН"),"Нажмите на место\n\n",
+         link("01  Зимовье","tp @s 26.5 61 143.5 0 -7"),
+         link("02  Старый шлюз","tp @s 78.5 61 146.5 0 -4"),
+         link("03  Бункер","tp @s 141 61 140 0 -6"),
+         link("04  Чужой замок","tp @s 96.5 61 114.49 0 8"),
+         link("05  Пробить стену","tp @s 66 61 119 0 3"),
+         link("06  Мастерская","tp @s 71.75 61 62.65 2 0"),
+         link("07  Привод Create","tp @s 42.5 61 113.5 18 -6") if industrial else link("07  Энергетика","tp @s 71 61 95 0 0"),
+         "\nПервые шаги  →"],
+        ["",title("01   ЗИМОВЬЕ"),
+         "Уберите книгу. ПКМ по засову. Внутри найдите ядро и сейф.\n\nВыберите ОДНУ базу. ПКМ по ядру для регистрации, затем по сейфу.\n\nЭнергия для замка здесь не нужна."],
+        ["",title("02   РУИНЫ"),
+         "Ход в кладке.\nПКМ между опор.\n\nЗдесь нет топки. Сравните заряд днём и ночью.\n\n",
+         link("К панелям","tp @s 80.5 74 161.5 0 18"),
+         link("Ночь","time set midnight"),link("День","time set 3200")],
+        ["",title("03   РУБЕЖ"),
+         "Пульт слева от входа. Справа щит. Отключите на щите левую ветку ворот.\n\nДля выхода встаньте вплотную изнутри и нажмите ПКМ. Включите линию снова."],
+        ["",title("04   СИГНАЛ"),
+         "Возьмите модуль из второго слота. ПКМ по чужому замку. Вставьте модуль. Поворачивайте секции для прохода сигнала.\n\nПодсказка для кода на последней странице."],
+        ["",title("05   РАЗЛОМ"),
+         "Удерживайте ПКМ буром на стене. Отведите взгляд, чтобы прервать.\n\nПКМ клином оставит трещину. Shift и ПКМ железным слитком для ремонта.\n\nЗаряд бур берёт у батареи по ПКМ."],
+        ["",title("СВОИ ЗАМКИ"),
+         "Shift и ПКМ пустой рукой по двери для настроек. Возьмите чистый пропуск и выпустите его там же.\n\nКарта откроет одну дверь. При потере отзовите серию. Сейф остаётся закрыт."],
+        ["",title("ПРАКТИКА"),
+         "Код учебной двери\n1704\n\nВ инвентаре есть руководство по сети. Рецепты видны в EMI.\n\n",
+         link("Выживание","gamemode survival @s"), link("Строительство","gamemode creative @s"),
+         link("К турбинам","tp @s 71 61 95 0 0"),link("К дверям","tp @s 72 61 107 0 0")]
+    ]
+    content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
+    book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
+    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 26.5 61 143.5 0 -7',
+            'spawnpoint @s 26 61 143 0']
+    for slot,item in enumerate((None,'frostbases:tuner','frostbases:drill[minecraft:custom_data={charge:6000,capacity:6000}]',
+            'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
+        if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
+    for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe','frostbases:pass',
+            'frostbases:tuner','frostbases:tuner','frostbases:tuner','frostbases:tuner','frostbases:tuner')):
+        result.append(f'item replace entity @s inventory.{slot} with '+item)
+    for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter',
+                           'hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')):
+        style=series[(i//3)%3]
+        item=f'frostbases:{kind}[minecraft:block_state={{series:"{style}"}},minecraft:custom_model_data={series.index(style)+1}]'
+        result.append(f'item replace entity @s inventory.{9+i} with '+item+(' 64' if kind=='cable' else ''))
+    result+=['tellraw @s {"text":"Полигон убежищ  ·  Слот 9 — книга с переходами. Слот 1 — свободная рука.","color":"gold"}',
+             'tellraw @s {"text":"ПКМ — открыть дверь. Shift и ПКМ — настроить замок.","color":"aqua"}']
+    return result

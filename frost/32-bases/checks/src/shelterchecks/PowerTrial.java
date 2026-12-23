@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","explore","comeback").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,6 +43,8 @@ final class PowerTrial {
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (mode.equals("industrial")) industrial();
+        else if (mode.equals("range")) showBases();
+        else if (mode.equals("explore") || mode.equals("comeback")) explore(mode.equals("comeback"));
         else if (mode.equals("doors")) doors();
         else if (mode.equals("tools")) {
             run(()->p.setGameMode(GameType.SURVIVAL));
@@ -200,7 +202,7 @@ final class PowerTrial {
     private void playRelay() {
         run(()->{
             var m=(AccessMenu)p.containerMenu;
-            var turns=new TrackCheck().play(m);
+            var turns=new TrackCheck().play(m::track,m.read(AccessMenu.Dial.TURNS));
             steps.addFirst(()->{
                 check(GateBlock.open(w.getBlockState(new BlockPos(96,61,116))) && p.containerMenu==p.inventoryMenu,
                     "timed relay opening");
@@ -268,6 +270,188 @@ final class PowerTrial {
             useHeld=false; p.releaseUsingItem();
             check(w.isEmptyBlock(wall) && !w.isEmptyBlock(wall.east()),"bore only one damaged armour block");
             pass("limited bore with a real charged survival tool");
+        });
+    }
+
+    private void moveTo(double x,double y,double z,double tx,double ty,double tz) {
+        run(()->{
+            view(x,y,z,tx,ty,tz);
+            p.getAbilities().flying=true; p.onUpdateAbilities();
+            delay=43;
+        });
+    }
+    private void showBases() {
+        run(()->{
+            check(p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"newcomer kit");
+            p.getInventory().selected=0;
+        });
+        moveTo(19.64,64.07,132.05,26.46,65.6,154.74);
+        photo("cabin",19.64,64.07,132.05,26.46,65.6,154.74);
+        photo("cabin-in",26.3,62.52,155.32,26.43,63.26,162.6);
+        moveTo(78.3,62.7,140.38,78.4,64.2,155);
+        photo("ruins",78.3,62.7,140.38,78.4,64.2,155);
+        run(()->{
+            BlockPos wall=new BlockPos(78,61,155);
+            view(78.5,61,152.58,78.5,61.97,155);
+            hand(ItemStack.EMPTY); use(wall);
+            check(GateBlock.open(w.getBlockState(wall)),"concealed entrance");
+            delay=12;
+        });
+        photo("passage",78.5,61,150.26,78.5,62.12,156.1);
+        photo("shelter-in",78.48,61.65,159.35,78.5,62.45,168.3);
+        photo("summit",76.2,80.8,153.9,83.2,74.6,165.15);
+        moveTo(134.68,65.48,119.7,140.6,65.39,153.7);
+        photo("bunker",134.68,65.48,119.7,140.6,65.39,153.7);
+        photo("gate",141,61.54,140.02,141,63,151.2);
+        photo("bunker-in",140.67,61.64,152.41,140.45,62.5,159.8);
+        photo("bunker-feed",136.5,61.41,152.51,135.88,62.04,157.15);
+        photo("bunker-safe",140.97,61,167.12,141.6,61.8,169.55);
+        moveTo(45.74,65.5,108.21,40.5,63.3,118.9);
+        photo("new-age",45.74,65.5,108.21,40.5,63.3,118.9);
+        run(()->{
+            var b=node(new BlockPos(44,63,118));
+            pass("fixture battery "+b.charge()+" net "+b.localRate());
+            for (int x=35;x<=42;x++) {
+                var te=w.getBlockEntity(new BlockPos(x,63,118));
+                if (te!=null) {
+                    var tag=te.saveWithoutMetadata(w.registryAccess());
+                    pass("shaft x"+x+" "+te.getBlockState()+" speed "+tag.getFloat("Speed")+" flow "+tag.getInt("FlowScore")+" stress "+tag.getCompound("Network").getFloat("Stress"));
+                }
+            }
+            p.getInventory().selected=8;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8));
+            p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
+            shot="guide";
+        });
+    }
+
+    // Three prebuilt shelters on a clean copy. All interactions go through the ordinary items and menus.
+    private void explore(boolean afterRestart) {
+        BlockPos first = new BlockPos(26,62,154), secret = new BlockPos(78,61,155),
+            sun = new BlockPos(79,74,164), wind = new BlockPos(92,75,169),
+            reserve = new BlockPos(77,61,168), lever = new BlockPos(40,63,116),
+            store = new BlockPos(44,63,118), signal = new BlockPos(43,64,118),
+            airlock = new BlockPos(141,61,151), lock = new BlockPos(141,61,162),
+            shutter = new BlockPos(141,61,166), remote = new BlockPos(147,62,156),
+            bus = new BlockPos(138,61,157), bank = new BlockPos(134,61,157),
+            core = new BlockPos(139,61,165), safe = new BlockPos(142,61,169);
+        if (afterRestart) {
+            moveTo(141.51,61,159.55,141.51,62,162.5);
+            run(()->{
+                view(139.5,61,163.36,139.5,62.1,165.5);
+                check(RaidPolicy.permits(p,core,RaidPolicy.Action.CONFIGURE),"actual core after restarting");
+                view(142.5,61,167.52,142.5,62,169.5);
+                check(RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"actual vault after restarting");
+                facing(lock);
+                check(node(bus).contacts()==6 && node(airlock).localRate()==0 && node(shutter).localRate()==0 &&
+                    !GateBlock.open(w.getBlockState(shutter)),"isolation persisted");
+                hand(kit("pass")); use(lock);
+                check(p.containerMenu instanceof AccessMenu m && m.read(AccessMenu.Dial.PROGRAMMED)==1,
+                    "code retained on an unpowered lock");
+                p.closeContainer(); flip(bus,1);
+                delay=20;
+            });
+            run(()->{
+                check(node(airlock).localRate()==3 && node(lock).localRate()==1 && node(shutter).localRate()==3,
+                    "all three locks restart");
+                view(142.5,61,167.52,142.5,62,169.5);
+                check(RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"safe rights unaffected");
+                pass("independent circuits, access program, shelter ownership, vault and isolation survived restart");
+            });
+            return;
+        }
+        run(()->{
+            check(p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"field guide");
+            hand(ItemStack.EMPTY);
+            view(26.5,62,151.8,26.5,63,154.5);
+            use(first.above());
+            check(GateBlock.open(w.getBlockState(first)) && node(first).localRate()==0,"no electricity for lodge");
+            view(29.5,62,159.7,29.5,63,162.5);
+            use(new BlockPos(29,62,162));
+            check(p.containerMenu instanceof Panel m && m.view().style()==Panel.Style.SETUP,"unclaimed northern core");
+            p.closeContainer();
+            pass("a first-time player can walk into the cabin and choose the unclaimed controller");
+        });
+        moveTo(78.5,61,152.6,78.5,62,155.5);
+        run(()->{
+            use(secret);
+            check(GateBlock.open(w.getBlockState(secret)) && GateBlock.skin(w.getBlockState(secret))==1,"masonry opens");
+            pass("ridge "+node(wind).status()+" "+node(wind).localRate()+" + PV "+node(sun).status()+" "+node(sun).localRate());
+            check(node(sun).localRate()>0 && node(wind).localRate()>0 && node(reserve).localRate()>0,"silent generation");
+            w.setDayTime(18000); delay=28;
+        });
+        run(()->{
+            check(node(sun).status()==PowerNode.State.NIGHT && node(wind).localRate()>0 &&
+                lit(new BlockPos(80,62,168)),"lights stay on at night");
+            w.setDayTime(3200);
+            pass("concealed passage, open rotor and roof panels, wind after nightfall");
+        });
+        moveTo(40.53,61,114.3,40.5,63.5,116.5);
+        run(()->{
+            check(lit(signal) && node(store).localRate()>0,"moving Create assembly");
+            use(lever); delay=70;
+        });
+        run(()->{
+            check(node(store).localRate()==-2 && lit(signal),"the clutch cuts the shaft, battery takes over");
+            use(lever); delay=65;
+        });
+        run(()->{
+            check(node(store).localRate()>0 && lit(signal),"waterwheel reconnect");
+            pass("real water flow, shaft, manual clutch, New Age and lamp fallback");
+        });
+        moveTo(141.5,61,148.5,141.5,62,151.5);
+        run(()->{
+            for (var point:List.of(airlock,lock,shutter,remote,bank)) pass(node(point).type()+" "+node(point).status()+" "+node(point).localRate());
+            check(node(airlock).localRate()==3 && node(lock).localRate()==1 && node(shutter).localRate()==3 &&
+                node(remote).localRate()==1, "three active locks and wired selector");
+            use(airlock.west().above());
+            check(GateBlock.open(w.getBlockState(airlock)),"both halves on a single action");
+            for (var foot:List.of(airlock,airlock.west())) {
+                check(!w.getBlockState(foot).getCollisionShape(w,foot).isEmpty() &&
+                    w.noCollision(p,new AABB(foot.getX()+.2,61.05,151.2,foot.getX()+.8,62.9,151.8)), "walkable powered sill");
+            }
+            view(147.5,61,153.66,147.5,62.48,156.6); use(remote);
+            check(p.containerMenu instanceof AccessMenu m && m.names.size()==3,"all three gates on switch");
+            shot="ui-bunker";
+        });
+        run(()->{
+            p.closeContainer(); facing(lock);
+            hand(kit("pass")); use(lock);
+        });
+        key(AccessMenu.ISSUE);
+        key(AccessMenu.SET); digits(7,4,0,8); digits(7,4,0,8);
+        run(()->{
+            check(p.getMainHandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"permit produced");
+            p.closeContainer();
+            p.getInventory().setItem(20,p.getMainHandItem().copy());
+            hand(ItemStack.EMPTY);
+            use(lock);
+            check(GateBlock.open(w.getBlockState(lock)),"local lock after changing code");
+            view(139.5,61,163.36,139.5,62.1,165.5); use(core);
+            Scenario.click(p,"Закрепить область"); p.closeContainer();
+            check(RaidPolicy.permits(p,core,RaidPolicy.Action.CONFIGURE),"registered real bunker");
+            view(141.5,61,164.31,141.5,62,166.5); use(shutter);
+            check(GateBlock.open(w.getBlockState(shutter)),"vault room entrance");
+            view(142.5,61,167.52,142.5,62,169.5); use(safe);
+            Scenario.click(p,"Закрепить");p.closeContainer();
+            check(RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"vault in bunker");
+            flip(bus,1); delay=34;
+        });
+        run(()->{
+            check(node(bus).contacts()==6 && node(bank).localRate()>0 && node(airlock).localRate()==0 &&
+                node(lock).localRate()==0 && node(shutter).localRate()==0 && node(remote).localRate()==0,"independent cutoff");
+            hand(ItemStack.EMPTY);
+            for (var door:List.of(shutter,lock,airlock)) {
+                check(!GateBlock.open(w.getBlockState(door)),"automatic closing");
+                facing(door); use(door);
+                check(!GateBlock.open(w.getBlockState(door)),"outside locked");
+                view(141.5,61,door.getZ()+1.48,141.5,62,door.getZ()+.5); use(door);
+                check(p.getZ()<door.getZ() && !GateBlock.open(w.getBlockState(door)),"one-way emergency exit "+door);
+            }
+            check(!RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"no remote vault access from outside");
+            view(142.5,61,167.52,142.5,62,169.5);
+            check(RaidPolicy.permits(p,safe,RaidPolicy.Action.WITHDRAW),"vault permissions after loss");
+            pass("bunker registration, vault, physical card, switchboard and three separate emergency exits");
         });
     }
 
