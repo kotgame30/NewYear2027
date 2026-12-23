@@ -24,6 +24,16 @@ final class Rules {
     static final ModConfigSpec.IntValue REPAIR = number("repairIngots", 2, 1, 32, "Iron ingots in hand to repair the controller.");
     static final ModConfigSpec.IntValue CAPACITY = number("controllerCapacity", 1600, 1, 1000000, "Core input buffer in FE.");
     static final ModConfigSpec.IntValue RATE = number("inputPerTick", 32, 1, 100000, "Total FE input per tick across all faces.");
+    static { B.push("power"); }
+    static final ModConfigSpec.IntValue GENERATION = number("generatorRate", 64, 1, 8192, "Maximum FE per tick, shared between all generator outlets.");
+    static final ModConfigSpec.IntValue COAL = number("coalEnergy", 144000, 100, 10000000, "FE per coal or charcoal. A coal block supplies nine charges.");
+    static final ModConfigSpec.IntValue STORAGE = number("batteryCapacity", 432000, 1, 2000000, "FE per battery. Reducing this limits previously stored charge.");
+    static final ModConfigSpec.IntValue CHARGE = number("batteryIn", 48, 1, 8192, "Maximum FE accepted per tick across all sockets.");
+    static final ModConfigSpec.IntValue DISCHARGE = number("batteryOut", 32, 1, 8192, "Maximum FE delivered per tick across all sockets.");
+    static final ModConfigSpec.IntValue LINE = number("lineRate", 128, 1, 32768, "FE per tick through each cable segment or switchboard.");
+    static final ModConfigSpec.IntValue LIGHT = number("lampCost", 2, 1, 8192, "FE per tick for one lit work lamp.");
+    static final ModConfigSpec.IntValue GRID = number("gridSize", 512, 16, 1024, "Maximum loaded devices including cable cells per continuous circuit. Split oversized lines.");
+    static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 
     private static ModConfigSpec.IntValue number(String name, int value, int min, int max, String desc) {

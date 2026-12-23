@@ -1,0 +1,208 @@
+package frostbases.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import frostbases.*;
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import static frostbases.EquipmentSeries.*;
+import static frostbases.PowerType.*;
+
+/** The chunk mesh holds the static case. Only the moving mechanisms and readouts are drawn here. */
+@EventBusSubscriber(modid = FrostBases.ID, value = Dist.CLIENT)
+public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
+    private static final Map<PowerType, Map<EquipmentSeries, Map<String, ModelResourceLocation>>> PARTS =
+        new EnumMap<>(PowerType.class);
+    private final Map<PowerNode, Motion> animations = new WeakHashMap<>();
+
+    @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(FrostBases.MACHINE.get(), ctx -> new PowerRenderer());
+        PowerNode.onMotorDisplay(EngineSound::watch);
+    }
+    @SubscribeEvent public static void parts(ModelEvent.RegisterAdditional event) {
+        for (PowerType type : PowerType.values()) {
+            if (type == CABLE) continue;
+            var finishes = new EnumMap<EquipmentSeries, Map<String, ModelResourceLocation>>(EquipmentSeries.class);
+            PARTS.put(type, finishes);
+            for (var series : EquipmentSeries.values()) {
+                var files = new HashMap<String, ModelResourceLocation>();
+                finishes.put(series, files);
+                var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
+                if (type == GENERATOR || type == LAMP) keys.add("fire");
+                if (type == GENERATOR) keys.add("rotor");
+                if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
+                if (type == BATTERY || type == METER) for (int i = 1; i <= 10; i++) keys.add("bars"+i);
+                if (type == DISTRIBUTOR) for (int i = 0; i < 3; i++) {
+                    keys.add("lever"+i);
+                    keys.add("pilot"+i);
+                }
+                for (String part : keys) {
+                    var path = "block/power/" + series.getSerializedName() + "_" + type.id() + "_" + part;
+                    var loc = ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(FrostBases.ID, path));
+                    files.put(part, loc);
+                    event.register(loc);
+                }
+            }
+        }
+    }
+
+    /** Mechanical settling depends on elapsed client ticks, not the frame rate or extra packets. */
+    private static final class Motion {
+        double last = -1;
+        float speed, rotation, handle, gauge;
+        final float[] branch = new float[3];
+        void step(PowerNode n, double t) {
+            double elapsed = last < 0 || last > t ? 20 : Math.min(t-last, 20);
+            last = t;
+            float smooth = 1 - (float)Math.exp(-elapsed * .37);
+            float run = n.moving() ? 1f : 0f;
+            speed += (run-speed)*smooth;
+            handle += ((n.armed() ? 1 : 0)-handle)*smooth;
+            gauge += (n.segments()/10f-gauge)*smooth;
+            rotation = (float)((rotation + elapsed * speed * switch (n.series()) {
+                case STANDARD -> 18;
+                case DESPICABLE -> -26;
+                case PHINEAS -> 13;
+            }) % 360);
+            for (int i = 0; i < 3; i++)
+                branch[i] += (((n.contacts() & (1 << i)) != 0 ? 1 : 0)-branch[i])*smooth;
+        }
+    }
+    @Override public int getViewDistance() { return 56; }
+    @Override public AABB getRenderBoundingBox(PowerNode n) {
+        var box = new AABB(n.getBlockPos());
+        if (n.type() == BATTERY) return box.expandTowards(0,1,0);
+        if (n.type() != GENERATOR) return box;
+        Direction side = n.front().getCounterClockWise();
+        return box.expandTowards(side.getStepX(), 0, side.getStepZ());
+    }
+
+    private record Draw(PowerNode n, Map<String, ModelResourceLocation> parts, PoseStack pose,
+                        MultiBufferSource buffer, int light, int overlay) {
+        void model(String key) { model(key, light); }
+        void model(String key, int packed) {
+            var game = Minecraft.getInstance();
+            var model = game.getModelManager().getModel(parts.get(key));
+            game.getBlockRenderer().getModelRenderer().renderModel(pose.last(),
+                buffer.getBuffer(Sheets.cutoutBlockSheet()), n.getBlockState(), model, 1f, 1f, 1f, packed, overlay);
+        }
+        void pivot(double x, double y, float degrees) {
+            double u = (n.type() == GENERATOR ? 2 : 1) - x/16d;
+            pose.translate(u, y/16, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(degrees));
+            pose.translate(-u, -y/16, 0);
+        }
+        void engine(Motion m, double t) {
+            pose.pushPose();
+            switch (n.series()) {
+                case STANDARD -> pivot(25,8.58,m.rotation);
+                case DESPICABLE -> pivot(10.47,8.45,m.rotation);
+                case PHINEAS -> pivot(11.62,6.35,m.rotation);
+            }
+            model("rotor");
+            pose.popPose();
+            pose.pushPose();
+            double stroke = Math.sin(m.rotation*Math.PI/90) * m.speed;
+            switch (n.series()) {
+                case STANDARD -> pose.translate(0,.039*stroke,0);
+                case DESPICABLE -> {
+                    pose.translate(.72, .53, .5);
+                    float swell = (float)((Math.sin(t*.41)+1)*.047*m.speed);
+                    pose.scale(1-swell, 1+swell*.68f, 1+swell*.84f);
+                    pose.translate(-.72, -.53, -.5);
+                }
+                case PHINEAS -> pivot(25,8,(1-m.handle)*58f + (float)stroke*1.3f);
+            }
+            model("act");
+            pose.popPose();
+            if (n.moving()) {
+                int block = n.series()==PHINEAS ? (int)(12+3*Math.sin(t*.67)) : 15;
+                model("fire", LightTexture.pack(block, 12));
+            }
+        }
+        void instrument(Motion m, double t) {
+            boolean battery = n.type() == BATTERY;
+            if (n.segments() > 0 && n.face() != PowerNode.Face.DARK)
+                model("bars"+n.segments(), LightTexture.FULL_BRIGHT);
+            pose.pushPose();
+            switch (n.series()) {
+                case STANDARD -> pose.translate(0, (m.handle-1)*(battery ? .04 : .06), 0);
+                case DESPICABLE -> {
+                    float lift = n.face() == PowerNode.Face.DARK ? -.08f : n.face() == PowerNode.Face.LOW ? -.038f : 0;
+                    pose.translate(0,lift+Math.sin(.12*t)*.006*m.speed,0);
+                }
+                case PHINEAS -> {
+                    float wiggle = n.face()==PowerNode.Face.LOW ? (float)Math.sin(t*.84)*5 : 0;
+                    float angle = -76f + 152f*m.gauge + wiggle;
+                    if (battery) pivot(8,7.64,angle); else pivot(5.83,10.36,angle);
+                }
+            }
+            model("act");
+            pose.popPose();
+        }
+        void breakers(Motion m) {
+            if (n.series() == PHINEAS) {
+                pose.pushPose();
+                pivot(8,7.44,(m.branch[2] - m.branch[0])*55f + (1-m.branch[1])*22f);
+                model("act");
+                pose.popPose();
+            }
+            for (int i = 0; i < 3; i++) {
+                pose.pushPose();
+                float d = 1-m.branch[i];
+                switch (n.series()) {
+                    case STANDARD -> pose.translate(0,-d*.074,0);
+                    case DESPICABLE -> {
+                        pose.translate(0,-d*.138,0);
+                        pivot(3.41+i*4.59,12.41,(i-1)*7f*m.branch[i]);
+                    }
+                    case PHINEAS -> pose.translate(0,d*.112,0);
+                }
+                model("lever"+i);
+                pose.popPose();
+                if (n.face() != PowerNode.Face.DARK && (n.contacts() & n.connectedBranches() & 1<<i) != 0)
+                    model("pilot"+i, LightTexture.FULL_BRIGHT);
+            }
+        }
+    }
+
+    @Override public void render(PowerNode n, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
+        if (n.getLevel() == null || n.isRemoved()) return;
+        pose.pushPose();
+        pose.translate(.5, .5, .5);
+        if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(n.front() == Direction.UP ? 90 : -90));
+        else pose.mulPose(Axis.YP.rotationDegrees(180f - n.front().toYRot()));
+        pose.translate(n.type() == GENERATOR ? -1.5 : -.5, -.5, -.5);
+        Draw r = new Draw(n, PARTS.get(n.type()).get(n.series()), pose, buf, light, overlay);
+        String sign = switch (n.face()) {
+            case DARK -> n.disconnected() ? "sign_dark" : "sign_off";
+            case LIVE -> "sign_live";
+            case LOW -> "sign_low";
+        };
+        r.model(sign, n.face() == PowerNode.Face.DARK ? light : LightTexture.FULL_BRIGHT);
+        if (n.type() == LAMP) {
+            if (n.moving()) r.model("fire", LightTexture.FULL_BRIGHT);
+        } else {
+            var motion = animations.computeIfAbsent(n, ignored -> new Motion());
+            double time = n.getLevel().getGameTime() + (double)partial;
+            motion.step(n, time);
+            switch (n.type()) {
+                case GENERATOR -> r.engine(motion, time);
+                case BATTERY, METER -> r.instrument(motion, time);
+                case DISTRIBUTOR -> r.breakers(motion);
+                default -> {}
+            }
+        }
+        pose.popPose();
+    }
+}

@@ -11,9 +11,13 @@ from prepare_audio_pack import CUES
 ASSETS = Path(__file__).resolve().parents[1] / "resources/assets/frostbases"
 RATE = 24000
 RU = ("Доступ разрешён", "Замок отверг ключ", "Датчик сработал", "Вскрывают сейф", "Ядро повреждено",
-      "Крепления защёлкнулись", "Сейф открывается", "Сейф закрывается", "Сейф вскрыт", "Ядро включено", "Ядро отключено")
+      "Крепления защёлкнулись", "Сейф открывается", "Сейф закрывается", "Сейф вскрыт", "Питание включено", "Питание отключено",
+      "Запускается двигатель", "Гудит генератор", "Затихает двигатель", "Щёлкает рубильник",
+      "Засыпано топливо", "Включился резерв", "Прибор предупреждает", "Гаснет светильник")
 EN = ("Access granted", "Lock rejects key", "Sensor trips", "Vault under attack", "Controller damaged",
-      "Mounts engage", "Vault opens", "Vault closes", "Vault breached", "Controller online", "Controller offline")
+      "Mounts engage", "Vault opens", "Vault closes", "Vault breached", "Power enabled", "Power disabled",
+      "Engine starts", "Generator hums", "Engine spins down", "Breaker clicks",
+      "Fuel rattles", "Battery takes over", "Equipment warns", "Work light loses power")
 
 
 def hardware(series, cue):
@@ -39,7 +43,64 @@ def hardware(series, cue):
         note(t, .35, 118, 47, .65, 7, .26)
         note(t+.013, .18, 590, 232, .34, 6, .65)
         note(t, .54, 315, 315, .1, 6)
-    if cue in ("open","close"):
+    if cue.startswith("engine_"):
+        # A bass diesel, a rubber pump on loose mounts, or a charged, stepped oscillator.
+        fundamental = (82, 102, 91)[series]
+        if cue == "engine_start":
+            click(.008, 1.33)
+            for i in range(3):
+                note(.04 + i*.12,.16,99,36,.48,5,.31)
+            note(.22,.74,31,fundamental,.32,1.4,.15,9)
+            note(.23,.76,60,2*fundamental,.12,1.5,.4)
+            if series == 1:
+                note(.18,.26,239,676,.19,2,.08,43)
+                note(.39,.24,420,187,.23,2,.14,37)
+            elif series == 2:
+                for i, f in enumerate((242,363,484,726)):
+                    note(.26+.085*i,.32,f,f*1.04,.105,3,.04,10)
+        elif cue == "engine_work":
+            # Soft cadence, not a repeatedly triggered startup cue. One shared range.
+            for i in range(14):
+                note(.025+i*.129,.15,fundamental+12,fundamental*.79,.135,3.8,.22)
+                if i % 2 == 0:
+                    note(.046+i*.129,.12,360+series*150,145,.085,6,.63)
+            note(.005,1.94,fundamental,fundamental,.155,.65,.14,1.4)
+            note(.01,1.92,fundamental*2.013,fundamental*2,.087,.76,.16,2)
+            if series == 1:
+                for i in (0,1):
+                    note(.24+.87*i,.35,158,379,.082,2,.5,9)
+                    note(.41+.87*i,.32,349,109,.075,2,.61,9)
+            if series == 2:
+                for i in range(5):
+                    note(i*.325,.32,417+i%3*70,381,.055,2,.07,21)
+        else:
+            note(.003,.83,fundamental*1.11,21,.35,1.65,.21,3)
+            note(.008,.71,367+series*182,53,.155,2,.28,9)
+            for i in range(3):
+                click(.1+.13*i+.028*i*i,1.25+i*.29)
+            thud(.6)
+    elif cue in ("contact","fuel","reserve","low","load_lost"):
+        if cue == "fuel":
+            for k in range(10):
+                click(.017+k*.026,rng.uniform(.75,1.7))
+            note(.02,.4,219,66,.22,2.1,.64)
+        elif cue == "contact":
+            click(.008,.95+series*.12)
+            click(.065,1.49)
+            note(.045,.15,183,91,.31,4,.28)
+        else:
+            rising = cue == "reserve"
+            click(.004,1.23)
+            if series == 0:
+                note(.02,.36,455 if rising else 272,464 if rising else 191,.205,4,.1)
+            elif series == 1:
+                note(.04,.31,250 if rising else 572,752 if rising else 104,.24,2.67,.04,35)
+                note(.04,.3,125 if rising else 286,376 if rising else 52,.15,3,.05,12)
+            else:
+                for i in range(3):
+                    hz = (263,397,528)[i if rising else 2-i]
+                    note(.025+.074*i,.255,hz,hz*.92,.17,3,.06,8)
+    elif cue in ("open","close"):
         opening = cue=="open"
         click(0, 1.35)
         for k in range(4):
@@ -68,7 +129,9 @@ def hardware(series, cue):
     # Timing and attenuation remain comparable. No samples or speech synthesis.
     t = .12 if cue in ("open","close") else .005
     good = cue in ("open","on","install","access_granted","sensor_trip")
-    if series==1:
+    if cue in CUES[11:]:
+        pass
+    elif series==1:
         note(t+.012,.17,318,939 if good else 172,.32,3,0,73)
         note(t+.113,.21,510,1220 if good else 111,.27,3,0,96)
     elif series==2:

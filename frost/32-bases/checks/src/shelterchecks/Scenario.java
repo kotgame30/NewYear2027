@@ -45,7 +45,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (soloMode(mode) || Set.of("pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (soloMode(mode) || Set.of("powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -85,10 +85,11 @@ public final class Scenario {
         }
         return total;
     }
+    private PowerTrial trial;
     static volatile boolean soloDone;
     static volatile boolean takePhoto;
     static boolean soloMode(String mode) {
-        return Set.of("solo", "soloReturn", "showroom").contains(mode);
+        return Set.of("solo", "soloReturn", "showroom").contains(mode) || PowerTrial.mode(mode);
     }
     private void solo(ServerTickEvent.Post event) throws Exception {
         if (server == null) {
@@ -101,13 +102,17 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < 1200 && !server.isPublished(), "private lab timeout");
+        check(++ticks < (PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
         owner = players.getFirst();
         if (owner.tickCount < 60) return;
-        if (mode.equals("showroom")) {
+        if (PowerTrial.mode(mode)) {
+            if (trial == null) trial = new PowerTrial(mode, owner, snapshotRoot, flag -> pause = flag);
+            if (!trial.tick()) return;
+            pass("power workshop " + mode);
+        } else if (mode.equals("showroom")) {
             if (phase == 0) {
                 check(owner.isCreative(), "creative start");
                 for (int slot=0; slot<6; slot++) {
@@ -215,7 +220,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -227,6 +232,7 @@ public final class Scenario {
                 next(115); return;
             }
             if (mode.equals("design")) design();
+            else if (mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
             else pair();
         } catch (Throwable e) {
@@ -288,6 +294,123 @@ public final class Scenario {
     private void begin() {
         use(guest, SAFE); click(guest, "Начать");
     }
+    private net.neoforged.neoforge.energy.IEnergyStorage energyPort;
+    private int fuelAtLogout, reserveAtLogout;
+    private void powerPair() throws Exception {
+        BlockPos motor = CORE.west(4), cell = CORE.west(), wire = CORE.west(2);
+        BlockPos tail = wire.south(6), light = tail.south(), inside = wire.south(2).above();
+        var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
+        switch (phase) {
+            case 1 -> {
+                place(owner, CORE, "core_standard"); use(owner, CORE);
+                check(panel(owner).view().title().equals("Новое убежище"), "registration menu");
+                next(1);
+            }
+            case 2 -> {
+                if (!RaidPolicy.permits(owner,CORE,READ_CONTROLLER)) return;
+                position(owner,SAFE);
+                place(owner,SAFE,"vault_despicable");
+                use(owner,SAFE); click(owner,"Закрепить"); owner.closeContainer();
+                hand(owner,new ItemStack(Items.DIAMOND,7)); use(owner,SAFE); click(owner,"Вложить");
+                owner.closeContainer();
+                check(countInVault()==7,"vault escrow");
+                owner.setGameMode(GameType.CREATIVE);
+                position(owner,motor); place(owner,motor,"generator_standard");
+                position(owner,cell); place(owner,cell,"battery_phineas");
+                for (int i=0;i<7;i++) {
+                    var point=wire.south(i);
+                    position(owner,point);
+                    place(owner,point,i%2==0 ? "cable_despicable":"cable_phineas");
+                }
+                position(owner,wire.west()); place(owner,wire.west(),"cable_standard");
+                position(owner,light);
+                hand(owner,recipe("lamp_standard"));
+                owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(tail).add(0,0,.5),Direction.SOUTH,tail,false));
+                position(owner,inside);
+                hand(owner,recipe("lamp_phineas"));
+                owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(inside.below()).add(0,.5,0),Direction.UP,inside.below(),false));
+                owner.setGameMode(GameType.SURVIVAL);
+                position(owner,motor); hand(owner,ItemStack.EMPTY); use(owner,motor);
+                var menu=(frostbases.PowerMenu)owner.containerMenu;
+                owner.getInventory().setItem(8,new ItemStack(Items.COAL,2));
+                menu.clicked(36,0,ClickType.QUICK_MOVE,owner);
+                check(menu.clickMenuButton(owner,0),"ignition");
+                owner.closeContainer();
+                next(29);
+            }
+            case 3 -> {
+                check(!RaidPolicy.frozen(w,cell) && !RaidPolicy.held(w,wire),"no online claim");
+                check(w.getBlockState(inside).getValue(lit) && ((frostbases.PowerNode)w.getBlockEntity(motor)).moving(),"indoor light and engine");
+                check(w.getBlockState(light).getValue(lit),"lamp beyond the shelter wall is powered");
+                var input=w.getCapability(Capabilities.EnergyStorage.BLOCK,CORE,Direction.WEST);
+                check(input!=null && input.getEnergyStored()>0 && !input.canExtract(),"controller really charged by line");
+                check(w.getCapability(Capabilities.EnergyStorage.BLOCK,SAFE,Direction.WEST)==null,"no vault FE endpoint");
+                check(!RaidPolicy.canMove(w,cell,cell.east()) && !RaidPolicy.canMove(w,motor,motor.above()),"anchored machines");
+                energyPort=w.getCapability(Capabilities.EnergyStorage.BLOCK,cell,Direction.DOWN);
+                check(energyPort!=null && energyPort.getEnergyStored()>0,"cache live reserve");
+                position(guest,motor); hand(guest,ItemStack.EMPTY); use(guest,motor);
+                check(guest.containerMenu==guest.inventoryMenu,"another player cannot read fuel or operate switches");
+                pass("two clients, private panel, battery and controller charged, light beyond the 11-block footprint");
+                position(owner,CORE);
+                owner.connection.disconnect(Component.literal("End local QA session"));
+                next(12);
+            }
+            case 4 -> {
+                if (server.getPlayerList().getPlayer(owner.getUUID())!=null) return;
+                check(RaidPolicy.frozen(w,motor) && RaidPolicy.frozen(w,cell) && !RaidPolicy.frozen(w,light),"frozen boundary");
+                check(!w.getBlockState(light).getValue(lit),"external line loses access to protected source");
+                check(!w.getBlockState(inside).getValue(lit) && !((frostbases.PowerNode)w.getBlockEntity(motor)).moving(),
+                    "protected motor and lamp stop too");
+                check(!w.setBlock(inside,w.getBlockState(inside).setValue(lit,true),3) && !w.destroyBlock(inside,true),
+                    "no arbitrary change even to lamp state");
+                pass("indoor lamp and engine dark, attempted forced relight and removal denied");
+                check(!energyPort.canReceive() && !energyPort.canExtract() &&
+                    energyPort.extractEnergy(100,false)==0 && energyPort.receiveEnergy(100,false)==0,"retained FE locked");
+                check(!w.destroyBlock(motor,true) && !w.destroyBlock(wire,true) && !w.destroyBlock(SAFE,true),
+                    "offline inventory and equipment held");
+                reserveAtLogout=((frostbases.PowerNode)w.getBlockEntity(cell)).charge();
+                fuelAtLogout=((frostbases.PowerNode)w.getBlockEntity(motor)).charge();
+                next(15);
+            }
+            case 5 -> {
+                check(reserveAtLogout==((frostbases.PowerNode)w.getBlockEntity(cell)).charge() &&
+                    fuelAtLogout==((frostbases.PowerNode)w.getBlockEntity(motor)).charge(),"no offline FE drain");
+                check(countInVault()==7 && !RaidPolicy.permits(guest,SAFE,WITHDRAW),"no vault exposure");
+                pass("disconnect blocks cached FE, no offline drain or dismantling, 7 diamonds intact");
+                guest.teleportTo(w,512.5,w.getMinBuildHeight()+4,512.5,0,0);
+                next(80);
+            }
+            case 6 -> {
+                if (w.hasChunkAt(CORE) || w.hasChunkAt(cell)) return;
+                check(energyPort.extractEnergy(1,false)==0,"invalidated after unload");
+                pass("real chunk unload, network held no chunk ticket");
+                position(guest,cell);
+                next(40);
+            }
+            case 7 -> {
+                check(w.hasChunkAt(cell) && RaidPolicy.frozen(w,cell),"reloaded offline area");
+                check(reserveAtLogout==((frostbases.PowerNode)w.getBlockEntity(cell)).charge() &&
+                      fuelAtLogout==((frostbases.PowerNode)w.getBlockEntity(motor)).charge(),"exact charge after unload");
+                System.out.println("FROSTBASES EXPECT REJOIN");
+                next(20);
+            }
+            case 8 -> {
+                owner=server.getPlayerList().getPlayerByName("LuckyLocal1");
+                if (owner==null || owner.tickCount<25) return;
+                check(!RaidPolicy.frozen(w,cell) && w.getBlockState(light).getValue(lit) && w.getBlockState(inside).getValue(lit) &&
+                    ((frostbases.PowerNode)w.getBlockEntity(motor)).moving(),"automatic power restoration");
+                check(energyPort.extractEnergy(1,false)==0 && energyPort.receiveEnergy(1,false)==0,"old unloaded capability stays invalid");
+                position(owner,SAFE);
+                check(countInVault()==7 && RaidPolicy.permits(owner,SAFE,WITHDRAW),"ownership preserved");
+                pass("owner rejoined, charge resumed, old handle invalid, vault ownership and contents preserved");
+                finish();
+            }
+            default -> throw new AssertionError("unexpected step");
+        }
+    }
+
     private void pair() throws Exception {
         switch (phase) {
             case 1 -> {

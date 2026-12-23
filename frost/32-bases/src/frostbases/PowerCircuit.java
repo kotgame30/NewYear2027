@@ -1,0 +1,219 @@
+package frostbases;
+
+import java.util.*;
+import static frostbases.PowerNode.Face.DARK;
+import static frostbases.PowerNode.Face.LIVE;
+import static frostbases.PowerNode.Face.LOW;
+import static frostbases.PowerNode.State.*;
+import static frostbases.PowerType.*;
+
+/** A connected component. Reused until topology, switch contacts, loaded cells or protection change. */
+final class PowerCircuit {
+    record Tap(PowerNode node, Node core, int side) {}
+    private final List<PowerNode> cells = new ArrayList<>();
+    private final List<PowerNode> lamps = new ArrayList<>();
+    private final List<PowerNode> batteries = new ArrayList<>();
+    private final List<Tap> controllers = new ArrayList<>();
+    private PowerFlow flow;
+    private UUID owner;
+    private boolean mixed, isolated, hasSource, armed, fuelMissing, generatorReady, energized, draining;
+    boolean oversize;
+    int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount;
+    private int turn;
+
+    void add(PowerNode n) {
+        cells.add(n);
+        if (n.type() == LAMP) lamps.add(n);
+        if (n.type() == BATTERY) batteries.add(n);
+        if (n.type() == GENERATOR) generators++;
+        if (n.type() != CABLE) see(n.owner());
+        isolated |= n.isolated();
+    }
+    void tap(Tap tap) {
+        controllers.add(tap);
+        see(tap.core().installer());
+    }
+    private void see(UUID who) {
+        if (who == null || owner != null && !owner.equals(who)) mixed = true;
+        else owner = who;
+    }
+    boolean readable(PowerNode n) { return !mixed && !oversize && owner != null && owner.equals(n.owner()); }
+
+    void finish(int max) {
+        oversize = cells.size() > max;
+        if (oversize) return;
+        flow = new PowerFlow(cells.size());
+        // Stable load order under a brownout. No flashing between competing lamps every game tick.
+        lamps.sort(Comparator.comparing(PowerNode::getBlockPos));
+    }
+
+    private void prepare(long now) {
+        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = 0;
+        hasSource = armed = fuelMissing = generatorReady = energized = draining = false;
+        flow.begin();
+        int cap = Rules.LINE.get();
+        for (int i = 0; i < cells.size(); i++) {
+            PowerNode n = cells.get(i);
+            n.allocated = 0;
+            PowerBank bank = n.bank;
+            int give = 0;
+            if (bank != null) {
+                bank.begin(now);
+                give = bank.offer();
+                if (n.type() == GENERATOR) {
+                    hasSource = true;
+                    armed |= n.enabled();
+                    fuelMissing |= n.enabled() && !bank.hasFuel();
+                    generatorReady |= n.enabled() && (bank.hasFuel() || bank.output() > 0);
+                    // Extraction already completed by an external device on a physical socket.
+                    produced += bank.output();
+                    consumed += bank.output();
+                } else if (n.type() == BATTERY) {
+                    hasSource = true;
+                    armed |= n.enabled();
+                    produced += bank.input();
+                    consumed += bank.output();
+                    balance += bank.input() - bank.output();
+                    draining |= bank.output() > 0;
+                } else if (give > 0) {
+                    hasSource = armed = generatorReady = true;
+                }
+            }
+            n.point.reset(n.type() == CABLE || n.type() == DISTRIBUTOR ? cap : Integer.MAX_VALUE,
+                give, n.type() == BATTERY);
+            flow.add(n.point);
+        }
+        energized = flow.supply() || produced > 0 || consumed > 0;
+    }
+
+    void step(long now) {
+        if (oversize) {
+            for (int i = 0; i < cells.size(); i++) cells.get(i).show(OVERSIZE, LOW, 0, false, 0, now);
+            return;
+        }
+        prepare(now);
+        int cost = Rules.LIGHT.get();
+        for (int i = 0; i < lamps.size(); i++) {
+            var n = lamps.get(i);
+            if (!n.enabled()) continue;
+            loads++;
+            demand += cost;
+            n.allocated = flow.deliver(n.point, cost, true, true);
+            if (n.allocated > 0) lit++;
+            else shortfall += cost;
+            consumed += n.allocated;
+        }
+        // Only a trusted, receive-only FrostBases core participates in this two-phase internal
+        // transfer. Arbitrary external capabilities never execute inside the allocation pass.
+        for (int i = 0; i < controllers.size() && flow.supply(); i++) {
+            var tap = controllers.get(i);
+            var port = tap.core().input();
+            int request = port.receiveEnergy(Rules.RATE.get(), true);
+            int sent = flow.deliver(tap.node().point, request, true, false);
+            if (sent != 0) {
+                if (port.receiveEnergy(sent, false) != sent) throw new IllegalStateException("Controller credit changed within a tick");
+                tap.node().point.tap(tap.side(), sent);
+                consumed += sent;
+            }
+        }
+        int count = batteries.size();
+        if (count != 0) turn = (turn + 1) % count;
+        for (int i = 0; i < count && flow.primary() > 0; i++) {
+            var n = batteries.get((turn+i) % count);
+            if (n.point.taken == 0) n.allocated = flow.deliver(n.point, n.bank.room(), false, false);
+        }
+        for (int i = 0; i < cells.size(); i++) {
+            PowerNode n = cells.get(i);
+            if (n.bank == null) continue;
+            int sent = n.point.taken;
+            n.bank.debit(sent);
+            if (n.type() == BATTERY) {
+                n.bank.credit(n.allocated);
+                balance += n.allocated - sent;
+                draining |= n.bank.output() > n.bank.input();
+                if (n.enabled()) {
+                    stored += n.bank.stored();
+                    capacity += Rules.STORAGE.get();
+                    reserveCount++;
+                }
+            } else produced += sent;
+        }
+        available = flow.primary();
+        for (int i = 0; i < cells.size(); i++) indicate(cells.get(i), now);
+    }
+
+    static int scale(int value, int max) {
+        if (max < 1 || value < 1) return 0;
+        return (int)Math.min(10, Math.ceil(value * 10d / max));
+    }
+
+    private PowerNode.State noPower(PowerNode n) {
+        if (n.physical() == 0) return UNPLUGGED;
+        if (!hasSource) return isolated ? ISOLATED : NO_SOURCE;
+        if (!armed) return SOURCE_OFF;
+        if (fuelMissing && !energized) return NO_FUEL;
+        if (!energized && !batteries.isEmpty() && stored == 0) return EMPTY;
+        return INSUFFICIENT;
+    }
+    private void indicate(PowerNode n, long now) {
+        boolean run = false;
+        boolean scarce = shortfall > 0 || !generatorReady && draining && capacity > 0 && stored * 10L <= capacity;
+        PowerNode.Face face = !energized ? DARK : scarce ? LOW : LIVE;
+        PowerNode.State state = energized ? scarce ? PowerNode.State.LOW : draining ? BACKUP : READY : noPower(n);
+        int steps = scale(stored, capacity);
+        int local = n.point.through;
+        switch (n.type()) {
+            case GENERATOR -> {
+                local = n.bank.output();
+                run = local > 0;
+                steps = scale(local, Rules.GENERATION.get());
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (run) { state = RUNNING; face = LIVE; }
+                else if (!n.bank.hasFuel()) { state = NO_FUEL; face = LOW; }
+                else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
+                else { state = IDLE; face = LIVE; }
+            }
+            case BATTERY -> {
+                local = n.bank.input() - n.bank.output();
+                run = local != 0;
+                int left = n.bank.stored();
+                steps = scale(left, Rules.STORAGE.get());
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (local > 0) { state = CHARGING; face = LIVE; }
+                else if (local < 0) { state = left * 10L <= Rules.STORAGE.get() ? PowerNode.State.LOW : BACKUP; }
+                else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
+                else if (left == 0) { state = EMPTY; face = LOW; }
+                else state = left == Rules.STORAGE.get() ? FULL : READY;
+            }
+            case LAMP -> {
+                run = n.allocated > 0;
+                local = n.allocated;
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (run) { state = RUNNING; face = LIVE; }
+                else {
+                    state = noPower(n);
+                    face = state == INSUFFICIENT || state == EMPTY || state == NO_FUEL ? LOW : DARK;
+                }
+                steps = run ? 10 : 0;
+            }
+            case DISTRIBUTOR -> {
+                if (n.switches() == 0) { state = CLOSED; face = DARK; }
+                else if (energized && local > 0 && !scarce) state = RUNNING;
+                steps = scale(local, Rules.LINE.get());
+                run = local > 0;
+            }
+            case METER -> {
+                if (energized && !scarce && !draining) state = consumed + balance == 0 ? NO_LOAD : RUNNING;
+                run = energized;
+                local = readable(n) ? consumed : 0;
+                if (!readable(n)) steps = 0;
+            }
+            case CABLE -> {
+                if (energized && !scarce) state = READY;
+                if (!energized && (state == NO_FUEL || state == SOURCE_OFF || state == EMPTY)) state = NO_SOURCE;
+                steps = 0;
+            }
+        }
+        n.show(state, face, steps, run, local, now);
+    }
+}

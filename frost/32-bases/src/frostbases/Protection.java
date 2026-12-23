@@ -148,6 +148,9 @@ public final class Protection {
                     old.getValue(Equipment.FACING) != next.getValue(Equipment.FACING);
             return !s.online(b) || !(next.getBlock() instanceof Equipment || next.getBlock() instanceof Assembly);
         }
+        // Only the very same machine may turn its own light off during suspension.
+        if (old.getBlock() instanceof PowerBlock && old.is(next.getBlock()) &&
+                w.getBlockEntity(pos) instanceof PowerNode node && node.dimming(next)) return false;
         return !old.is(next.getBlock()) ||
             !(old.getBlock() instanceof CropBlock || old.getBlock() instanceof LeavesBlock);
     }

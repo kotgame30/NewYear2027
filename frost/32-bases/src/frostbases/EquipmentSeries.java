@@ -9,7 +9,9 @@ public enum EquipmentSeries implements StringRepresentable {
     public enum Signal {
         ACCESS_GRANTED("access_granted"), ACCESS_DENIED("access_denied"), SENSOR_TRIP("sensor_trip"),
         ALARM("alarm"), POWER_LOST("power_lost"), INSTALL("install"), OPEN("open"), CLOSE("close"),
-        BREACHED("breached"), ON("on"), OFF("off");
+        BREACHED("breached"), ON("on"), OFF("off"),
+        ENGINE_START("engine_start"), ENGINE_WORK("engine_work"), ENGINE_STOP("engine_stop"),
+        CONTACT("contact"), FUEL("fuel"), RESERVE("reserve"), LOW("low"), LOAD_LOST("load_lost");
 
         private final String path;
         Signal(String path) { this.path = path; }
