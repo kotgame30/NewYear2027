@@ -54,7 +54,7 @@ public final class ProofClient {
             var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if (content==null) throw new AssertionError("guide missing");
             var texts=content.getPages(false);
-            if (texts.size()!=15 && texts.size()!=14) throw new AssertionError("unexpected page count");
+            if (texts.size()!=16 && texts.size()!=15) throw new AssertionError("unexpected page count");
             System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
             if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
         }

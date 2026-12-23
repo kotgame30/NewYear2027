@@ -39,7 +39,20 @@ final class DoorControl {
     WallCover swatches = WallCover.FALLBACK;
     private long nextSample;
     final Knock knock;
-    void changeKnock() { knock.cycle(); changed(); node.sound(CONTACT); }
+    FrameLatch.Setting pull;
+    UUID identity() { return series; }
+    void setPull(FrameLatch.Setting key) {
+        node.grid.pulls.remove(this);
+        pull=key;
+        knock.choose(0);
+        node.grid.pulls.index(this);
+        changed();
+        node.sound(CONTACT);
+    }
+    void changeKnock() {
+        if (pull!=null) { setPull(null); return; }
+        knock.cycle(); changed(); node.sound(CONTACT);
+    }
     static final int LIMIT=12;
 
     DoorControl(PowerNode node) { this.node=node; knock=node.type()==PowerType.SECRET?new Knock():null; }
@@ -151,7 +164,7 @@ final class DoorControl {
         var s=ShelterService.forLevel(node.getLevel());
         return s!=null && s.player(p) && node.editableFootprint() && node.inReach(p);
     }
-    private boolean inside(ServerPlayer p) {
+    boolean inside(ServerPlayer p) {
         var delta=p.position().subtract(Vec3.atCenterOf(node.getBlockPos()));
         return delta.dot(Vec3.atLowerCornerOf(node.front().getNormal()))<-.3;
     }
@@ -311,6 +324,9 @@ final class DoorControl {
         return node.circuit.entrances.stream().filter(n->n.type().electric() && Objects.equals(n.owner(),node.owner()))
             .map(n->n.access).toList();
     }
+    boolean invited(ServerPlayer p) {
+        return owner(p) || guest(p.getUUID())!=null || pass(p.getMainHandItem()) || pass(p.getOffhandItem());
+    }
     void interact(ServerPlayer p,InteractionHand hand) { interact(p,hand,false); }
     void interact(ServerPlayer p,InteractionHand hand,boolean upper) {
         if (!p.containerMenu.getCarried().isEmpty() || !present(p)) return;
@@ -325,9 +341,17 @@ final class DoorControl {
             AccessMenu.show(this,p,AccessMenu.Page.MANAGE);
             return;
         }
-        boolean invited=owner(p) || guest(p.getUUID())!=null || pass(p.getMainHandItem()) || pass(p.getOffhandItem());
+        if (knock!=null && hand==InteractionHand.MAIN_HAND && owner(p) && p.getMainHandItem().is(Items.FEATHER)) {
+            if (isOpen()) PhysicalPanel.hint(p,"shut");
+            else if (node.grid!=null) node.grid.pulls.arm(this,p);
+            return;
+        }
+        boolean invited=invited(p);
         if (invited && live()) {
-            if (knock!=null && !isOpen() && !inside(p) && !knock.accept(p,upper)) return;
+            if (knock!=null && !isOpen() && !inside(p)) {
+                if (pull!=null) { if (owner(p)) PhysicalPanel.hint(p,"frame_external"); return; }
+                if (!knock.accept(p,upper)) return;
+            }
             set(!isOpen(),false);
             return;
         }
@@ -348,7 +372,8 @@ final class DoorControl {
         t.putInt("ink",stamp);
         t.putInt("label",label);
         if (node.type()==PowerType.SECRET && GateBlock.skin(node.getBlockState())==WallCover.CUSTOM) swatches.write(t);
-        if (knock!=null && knock.index()!=0) t.putInt("knock",knock.index());
+        if (pull!=null) pull.write(t);
+        else if (knock!=null && knock.index()!=0) t.putInt("knock",knock.index());
         t.putInt("code",code);
         t.putInt("errors",errors);
         t.putLong("blocked",blockedUntil);
@@ -367,7 +392,10 @@ final class DoorControl {
         var t=root.getCompound("door");
         if (node.type()==PowerType.SECRET) {
             swatches=WallCover.read(t);
-            knock.choose(t.getInt("knock"));
+            if (node.grid!=null) node.grid.pulls.remove(this);
+            pull=FrameLatch.Setting.read(t);
+            if (node.grid!=null) node.grid.pulls.index(this);
+            knock.choose(pull==null?t.getInt("knock"):0);
         }
         if (t.hasUUID("batch")) series=t.getUUID("batch");
         if (t.contains("ink")) stamp=Math.clamp(t.getInt("ink"),1,AccessMenu.STAMPS);

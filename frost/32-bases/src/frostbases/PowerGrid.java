@@ -16,6 +16,22 @@ final class PowerGrid {
     static final Direction[] SIDES = Direction.values();
     private static final Map<ServerLevel, PowerGrid> LEVELS = new IdentityHashMap<>();
     private final ServerLevel level;
+    final FrameLatch pulls=new FrameLatch();
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void turning(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) ||
+            event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND ||
+            !(event.getTarget() instanceof net.minecraft.world.entity.decoration.ItemFrame frame)) return;
+        var grid=LEVELS.get(p.serverLevel());
+        if (grid!=null) grid.pulls.before(p,frame);
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void turned(net.neoforged.neoforge.event.VanillaGameEvent event) {
+        if (event.getVanillaEvent()!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE ||
+            !(event.getCause() instanceof net.minecraft.server.level.ServerPlayer p) || event.getLevel()!=p.serverLevel()) return;
+        var grid=LEVELS.get(p.serverLevel());
+        if (grid!=null) grid.pulls.changed(p,event);
+    }
     private final List<PowerNode> outlets = new ArrayList<>();
     private final Map<BlockPos, PowerNode> nodes = new LinkedHashMap<>();
     private final Map<Long, Set<PowerNode>> chunks = new LinkedHashMap<>();
@@ -32,6 +48,7 @@ final class PowerGrid {
         var previous = grid.nodes.put(n.getBlockPos(), n);
         if (previous != null && previous != n) grid.detach(previous);
         n.grid = grid;
+        grid.pulls.index(n.access);
         grid.chunks.computeIfAbsent(ChunkPos.asLong(n.getBlockPos()), k -> new LinkedHashSet<>()).add(n);
         grid.dirty();
     }
@@ -39,6 +56,7 @@ final class PowerGrid {
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
         neighbors.remove(n);
+        pulls.remove(n.access);
         long key = ChunkPos.asLong(n.getBlockPos());
         var group = chunks.get(key);
         if (group != null) {

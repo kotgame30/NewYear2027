@@ -515,5 +515,12 @@
   "power.frostbases.tap_out": "Отдача до %s FE/т",
   "power.frostbases.rear_load": "Приёмник",
   "power.frostbases.action.outbound": "Сеть  →  внешняя машина",
-  "power.frostbases.action.inbound": "Внешний источник  →  сеть"
+  "power.frostbases.action.inbound": "Внешний источник  →  сеть",
+  "power.frostbases.action.turn_frame": "Поверните пером предмет в соседней рамке в течение 20 секунд.",
+  "power.frostbases.action.frame_set": "Положение запомнено. Изнутри хватит одного нажатия.",
+  "power.frostbases.action.frame_external": "Вход через рамку. Shift + ПКМ по проходу для отвязки.",
+  "power.frostbases.action.frame_range": "Оба объекта должны быть рядом и в одной зоне. Выберите свободную рамку.",
+  "door.frostbases.knock.7": "Снять рамку",
+  "door.frostbases.feather_tip": "Перо по тайнику, затем по рамке с предметом.",
+  "door.frostbases.frame_tip": "Поверните предмет. Кнопка снимет связь с рамкой."
 }

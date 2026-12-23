@@ -515,5 +515,12 @@
   "power.frostbases.tap_out": "Sends up to %s FE/t",
   "power.frostbases.rear_load": "Receiver",
   "power.frostbases.action.outbound": "Grid  →  external machine",
-  "power.frostbases.action.inbound": "External source  →  grid"
+  "power.frostbases.action.inbound": "External source  →  grid",
+  "power.frostbases.action.turn_frame": "Turn a nearby framed item with the feather within 20 seconds.",
+  "power.frostbases.action.frame_set": "Angle set. One click is enough from inside.",
+  "power.frostbases.action.frame_external": "Turn the framed item. Sneak and use the door to unbind.",
+  "power.frostbases.action.frame_range": "Stand in reach of both in one zone. Choose an unlinked frame.",
+  "door.frostbases.knock.7": "Unlink frame",
+  "door.frostbases.feather_tip": "Use a feather on the passage, then on a filled frame.",
+  "door.frostbases.frame_tip": "Turn the item. The button disconnects its frame."
 }

@@ -98,7 +98,7 @@ public final class AccessMenu extends AbstractContainerMenu {
             write(SHORT_TIME,Rules.SHORT.get()); write(LONG_TIME,Rules.LONG.get());
             write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
             write(OPEN,control.isOpen()?1:0);
-            if (control.knock!=null) write(RHYTHM,control.knock.index());
+            if (control.knock!=null) write(RHYTHM,control.pull!=null?7:control.knock.index());
             if (!guests.isEmpty()) {
                 var current=control.guest(guests.get(index).id());
                 write(REMAIN,current==null?0:current.until()==Long.MAX_VALUE?-1:seconds(current.until()-refresh));

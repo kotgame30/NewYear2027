@@ -161,8 +161,34 @@ def recipe(kind):
           rewards=dict(recipes=names)))
 
 
+def passive_shoes():
+    """Slip rings on existing wires. The shoe is wholly within the cable cell."""
+    from power_forms import Form
+    write(DATA/"tags/block/rotor_contacts.json",dict(replace=False,values=[
+        dict(id="create_new_age:carbon_brushes",required=False)]))
+    colors=dict(skin="frostbases:block/power/standard",particle="frostbases:block/power/chip_standard")
+    for direction in DIRECTIONS:
+        m=Form("standard","cable")
+        # Axisymmetric: the same metal casting on every electrical series.
+        def fit(a,d,t,key,**kwargs):
+            i={"north":2,"south":2,"west":0,"east":0,"up":1,"down":1}[direction]
+            lo,hi=[a]*3,[16-a]*3
+            lo[i],hi[i]=(d,t) if direction in ("north","down","west") else (16-t,16-d)
+            m.box(*lo,*hi,key,**kwargs)
+        fit(3.41,.006,.56,"steel")
+        fit(3.96,.47,1.52,"copper")
+        fit(3.28,1.32,1.78,"rubber")
+        fit(4.22,1.66,2.77,"edge")
+        fit(3.87,2.31,2.92,"pale")
+        fit(4.54,2.89,3.54,"copper")
+        fit(4.98,3.44,3.76,"steel")
+        write(ART/"models/block/power"/("contact_"+direction+".json"),
+              dict(ambientocclusion=False,textures=colors,elements=m.parts["body"]))
+
+
 def main():
     inator()
+    passive_shoes()
     for series in SERIES:
         surface=atlas(series)
         sheet(series).png(ART/"textures/block/power"/("print_"+series+".png"))

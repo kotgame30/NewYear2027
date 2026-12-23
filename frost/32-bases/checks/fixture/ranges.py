@@ -471,13 +471,46 @@ def joinery():
     put(153,62,96,'shroomlight')
     put(153,61,94,'lectern[facing=north]')
     fill(147,61,81,159,61,82,'red_carpet')
+    # A second entrance. The sword on a vanilla glow frame turns, revealing the inventor's
+    # private workshop. No command block, polling circuit, special item or public key.
+    device(158,61,87,'secret',N,skin=5,extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;645872811,1772400643,-1771484988,844610170],angle:5,picture:"minecraft:golden_sword"}')
+    commands.append('summon minecraft:glow_item_frame 156.5 62.5 86.96875 {TileX:156,TileY:62,TileZ:86,Facing:2b,Item:{id:"minecraft:golden_sword",count:1},ItemRotation:4b,UUID:[I;645872811,1772400643,-1771484988,844610170]}')
+    fill(156,61,88,156,65,96,'dark_oak_planks')
+    fill(157,61,88,160,65,96,'air')
+    fill(157,60,88,160,60,96,'polished_blackstone')
+    fill(157,65,88,160,65,96,'dark_prismarine')
+    for z in (89,94):
+        for x in (157,160):
+            fill(x,61,z,x,64,z,'waxed_oxidized_cut_copper')
+            put(x,63,z,'waxed_copper_bulb[lit=true]')
+        fill(157,64,z,160,64,z,'waxed_cut_copper')
+    fill(157,61,90,157,61,93,'dark_oak_planks')
+    fill(160,61,90,160,61,93,'dark_oak_planks')
+    put(157,62,90,'brewing_stand')
+    put(157,62,91,'flower_pot')
+    put(157,62,92,'purple_candle[candles=3,lit=true]')
+    put(160,62,92,'potted_warped_fungus')
+    put(160,62,91,'amethyst_cluster')
+    fill(158,61,88,158,61,93,'purple_carpet')
+    fill(157,61,95,160,64,96,'deepslate_tiles')
+    fill(158,61,94,159,61,94,'waxed_cut_copper')
+    device(158,62,94,'crank',I)
+    put(159,61,94,'waxed_exposed_cut_copper')
+    cable(159,62,94,I)
+    device(159,63,94,'lamp',I,face='up')
+    for x in (157,160):
+        put(x,62,95,'chiseled_copper')
+        put(x,63,95,'pearlescent_froglight')
+    note(158,61,93,["ЛАБОРАТОРИЯ","Покрути","Круторукинатор"],'north')
+    note(159,61,93,["ИНСТРУКЦИЯ","Не трогай","красную!"],'north')
+    put(160,61,90,'barrel[facing=west]{Items:[{Slot:0b,id:"minecraft:feather",count:3},{Slot:1b,id:"minecraft:glow_item_frame",count:3},{Slot:2b,id:"minecraft:golden_sword",count:1}]}')
     # A genuine installation recess, including a lower and upper material sample on both sides.
     fill(146,61,79,150,61,79,'bricks')
     fill(146,62,79,150,62,79,'polished_andesite')
     fill(146,63,79,150,63,79,'oak_planks')
     fill(148,61,79,148,62,79,'air')
     note(148,63,80,["ВСТАВЬ ПРОХОД","В проём","Сравни ряды"],'south')
-    put(157,61,80,'barrel[facing=south]{Items:[{Slot:0b,id:"frostbases:secret",count:1},{Slot:1b,id:"minecraft:brush",count:1},{Slot:2b,id:"minecraft:bricks",count:16},{Slot:3b,id:"minecraft:bookshelf",count:16}]}')
+    put(157,61,80,'barrel[facing=south]{Items:[{Slot:0b,id:"frostbases:secret",count:1},{Slot:1b,id:"minecraft:brush",count:1},{Slot:2b,id:"minecraft:bricks",count:16},{Slot:3b,id:"minecraft:bookshelf",count:16},{Slot:4b,id:"minecraft:feather",count:8},{Slot:5b,id:"minecraft:item_frame",count:4},{Slot:6b,id:"minecraft:arrow",count:4}]}')
     note(157,61,81,['МАСКИРОВКА','В бочке блоки','и кисть'],'south')
 
 
@@ -666,6 +699,9 @@ def fieldpack(industrial=False):
          "\nЗажмите ПКМ на динамо пустой рукой.\n\nShift + ПКМ для осмотра."],
         ["",title("ТАЙНЫЙ ЗАЛ"),
          "ПКМ по книжной полке в центре. Нажмите на ручку у края прохода для закрытия.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
+        ["",title("ТАЙНИК"),
+         link("К золотому мечу","tp @s 157.33 61 84.28 0 0"),
+         "Поверните меч к левым полкам. Зайдите внутрь.\n\nСвоя связь — пером по закрытому ходу и сразу пером по предмету в рамке. Снять связь можно в замке."],
         ["",title("СВОЙ РИТМ"),
          "Shift и ПКМ по проходу. Выберите стук. Снаружи нажмите по верху ↑ и низу ↓ в нужном порядке.\n\nЭто работает для своих и гостей с доступом. Изнутри хватит одного нажатия."],
         ["",title("ИНАТОРЫ"),

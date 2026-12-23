@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -45,6 +45,7 @@ final class PowerTrial {
         else if (mode.equals("machinery")) machinery();
         else if (mode.equals("styles")) styles();
         else if (mode.equals("secret")) secret();
+        else if (mode.equals("frame")) frame();
         else if (mode.equals("mechanics")) mechanics();
         else if (mode.equals("drive")) drive();
         else if (mode.equals("industrial")) industrial();
@@ -481,6 +482,62 @@ final class PowerTrial {
             view(75,61.29,108.28,75,62,113.5);shot="double-slide";
         });
         secret();
+    }
+    private void frame() {
+        var gate=new BlockPos(158,61,87);
+        run(()->{select(0); p.setGameMode(GameType.CREATIVE);});
+        moveTo(157.4,61,84.19,157.41,62.35,87.28);
+        photo("picture",157.4,61,84.19,157.41,62.35,87.28);
+        run(()->{
+            var output=w.getBlockEntity(gate).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+            var f=frameAt();
+            check(f.getRotation()==4 && f.getItem().is(Items.GOLDEN_SWORD) && output.hasUUID("pull") &&
+              output.getUUID("pull").equals(f.getUUID()),"matching physical frame");
+            check(!node(gate).getUpdateTag(w.registryAccess()).toString().contains("pull"),"private pull");
+            hand(ItemStack.EMPTY);
+            use(gate);
+            check(!GateBlock.open(w.getBlockState(gate)),"direct entry blocked outside");
+            rotate();
+            check(f.getRotation()==5,"vanilla sword rotated");
+            check(GateBlock.open(w.getBlockState(gate)),"physical sword opens door");
+            shot="vault-pull";
+        });
+        photo("study",158.47,61.1,88.18,158.84,62.52,94.03);
+        photo("study-close",158.62,61.1,90.13,158.85,62.58,94.21);
+        run(()->{
+            view(157.4,61,84.19,157.41,62.35,87.28);
+            if (GateBlock.open(w.getBlockState(gate))) use(gate);
+            delay=22;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(gate)),"entrance re-latched");
+            rotate();
+            check(frameAt().getRotation()==6 && !GateBlock.open(w.getBlockState(gate)),"other angles idle");
+            hand(new ItemStack(Items.FEATHER));
+            use(gate);
+            rotate();
+            var data=w.getBlockEntity(gate).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+            check(data.getInt("angle")==7 && !GateBlock.open(w.getBlockState(gate)),"learned new angle");
+            hand(ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            try {use(gate);} finally {p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof AccessMenu,"owner override");
+            shot="ui-picture";
+        });
+        key(AccessMenu.KNOCK);
+        run(()->{
+            p.closeContainer();
+            check(!w.getBlockEntity(gate).saveWithoutMetadata(w.registryAccess()).getCompound("door").hasUUID("pull"),"unlinked");
+            use(gate);
+            check(GateBlock.open(w.getBlockState(gate)),"owner can still open without frame");
+            pass("vanilla item frame, actual turn, wrong direction, learning, private key and unbinding");
+        });
+    }
+    private net.minecraft.world.entity.decoration.ItemFrame frameAt() {
+        return w.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,new AABB(156,62,86,157,63,87)).getFirst();
+    }
+    private void rotate() {
+        p.interactOn(frameAt(),InteractionHand.MAIN_HAND);
     }
     private void secret() {
         var wall=new BlockPos(153,61,87);

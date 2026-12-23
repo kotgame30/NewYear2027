@@ -166,7 +166,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
                 label(g,t("personal"),24,59,232,accent);
                 label(g,menu.names.isEmpty()?t("nearby"):selected()+"  ·  "+duration(),47,77,185,PAPER);
                 rule(g,117);
-                foot=t(menu.type==PowerType.SECRET && v(RHYTHM)>0?"knock_tip":"single");
+                foot=t(menu.type!=PowerType.SECRET?"single":v(RHYTHM)==7?"frame_tip":v(RHYTHM)>0?"knock_tip":"feather_tip");
                 detail=t(menu.type==PowerType.SECRET?"cover_hint":"finish_hint");
             }
             case KEYPAD,PROGRAM,REPEAT -> {
