@@ -2,11 +2,14 @@ modLoader="javafml"
 loaderVersion="[4,5)"
 license="All Rights Reserved"
 
+[[mixins]]
+config="frostbases.mixins.json"
+
 [[mods]]
 modId="frostbases"
-version="0.1.0"
+version="0.2.0"
 displayName="FrostBases Foundation"
-description="Technical prototype of receiver-side Forge Energy and equipment sound events."
+description="Physical shelters, temporary access, offline protection and limited vault raids."
 
 [[dependencies.frostbases]]
 modId="neoforge"

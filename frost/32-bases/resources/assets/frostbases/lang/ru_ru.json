@@ -3,5 +3,13 @@
   "subtitles.frostbases.access_denied": "Доступ отклонён",
   "subtitles.frostbases.sensor_trip": "Датчик сработал",
   "subtitles.frostbases.alarm": "Тревога",
-  "subtitles.frostbases.power_lost": "Питание отключилось"
+  "subtitles.frostbases.power_lost": "Питание отключилось",
+  "block.frostbases.core": "Ядро убежища",
+  "block.frostbases.core.standard": "Ядро убежища · Северная экспедиция",
+  "block.frostbases.core.despicable": "Ядро убежища · КБ «Банан»",
+  "block.frostbases.core.phineas": "Ядро убежища · Инаторы",
+  "block.frostbases.vault": "Защищённый сейф",
+  "block.frostbases.vault.standard": "Защищённый сейф · Северная экспедиция",
+  "block.frostbases.vault.despicable": "Защищённый сейф · КБ «Банан»",
+  "block.frostbases.vault.phineas": "Защищённый сейф · Инаторы"
 }

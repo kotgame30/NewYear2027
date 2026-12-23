@@ -3,13 +3,17 @@ param(
     [Parameter(Mandatory)][string]$JdkDirectory,
     [Parameter(Mandatory)][string]$NeoLibraries,
     [Parameter(Mandatory)][string]$OutputDirectory,
+    [Parameter(Mandatory)][string]$ClientLibraries,
     [switch]$IncludeSmoke
 )
 $ErrorActionPreference = 'Stop'
 $jdk = (Resolve-Path -LiteralPath (Join-Path $JdkDirectory 'bin')).Path
 $libraries = (Resolve-Path -LiteralPath $NeoLibraries).Path
 $neo = Join-Path $libraries 'net/neoforged/neoforge/21.1.268'
+$client = (Resolve-Path -LiteralPath $ClientLibraries).Path
 $classpath = @(
+    (Join-Path $client 'net/neoforged/neoforge/21.1.268/neoforge-21.1.268-client.jar'),
+    (Join-Path $client 'net/minecraft/client/1.21.1-20240808.144430/client-1.21.1-20240808.144430-srg.jar'),
     (Join-Path $neo 'neoforge-21.1.268-server.jar'),
     (Join-Path $neo 'neoforge-21.1.268-universal.jar'),
     (Join-Path $libraries 'net/minecraft/server/1.21.1-20240808.144430/server-1.21.1-20240808.144430-srg.jar')
@@ -37,7 +41,7 @@ $argsFile = Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
-$jar = Join-Path $out 'FrostBases-0.1.0.jar'
+$jar = Join-Path $out 'FrostBases-0.2.0.jar'
 & "$jdk/jar.exe" --create --date=2026-12-23T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 Get-FileHash -LiteralPath $jar

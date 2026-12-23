@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/vault_shell",
+  "textures": {
+    "coat": "frostbases:block/despicable",
+    "lamp": "frostbases:block/amber"
+  }
+}

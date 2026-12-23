@@ -8,6 +8,6 @@ displayName="FrostBases isolated smoke fixture"
 [[dependencies.frostbases_smoke]]
 modId="frostbases"
 type="required"
-versionRange="[0.1.0]"
+versionRange="[0.1.0,0.3.0)"
 ordering="AFTER"
 side="SERVER"

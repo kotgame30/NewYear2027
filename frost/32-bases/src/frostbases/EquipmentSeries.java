@@ -1,32 +1,20 @@
 package frostbases;
 
-/** Presentation only. Device stats, permissions and recipes belong to the functional device type. */
-public enum EquipmentSeries {
-    STANDARD("standard"),
-    DESPICABLE("despicable"),
-    PHINEAS("phineas");
+import net.minecraft.util.StringRepresentable;
+
+/** Presentation only. IDs are also shared by the local sound overlay. */
+public enum EquipmentSeries implements StringRepresentable {
+    STANDARD("standard"), DESPICABLE("despicable"), PHINEAS("phineas");
 
     public enum Signal {
-        ACCESS_GRANTED("access_granted"),
-        ACCESS_DENIED("access_denied"),
-        SENSOR_TRIP("sensor_trip"),
-        ALARM("alarm"),
-        POWER_LOST("power_lost");
+        ACCESS_GRANTED("access_granted"), ACCESS_DENIED("access_denied"), SENSOR_TRIP("sensor_trip"),
+        ALARM("alarm"), POWER_LOST("power_lost");
 
         private final String path;
-
-        Signal(String path) {
-            this.path = path;
-        }
+        Signal(String path) { this.path = path; }
     }
-
     private final String id;
-
-    EquipmentSeries(String id) {
-        this.id = id;
-    }
-
-    public String soundPath(Signal signal) {
-        return "device." + id + "." + signal.path;
-    }
+    EquipmentSeries(String id) { this.id = id; }
+    @Override public String getSerializedName() { return id; }
+    public String soundPath(Signal signal) { return "device." + id + "." + signal.path; }
 }

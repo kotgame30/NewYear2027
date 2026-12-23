@@ -3,5 +3,13 @@
   "subtitles.frostbases.access_denied": "Access denied",
   "subtitles.frostbases.sensor_trip": "Sensor tripped",
   "subtitles.frostbases.alarm": "Alarm",
-  "subtitles.frostbases.power_lost": "Power lost"
+  "subtitles.frostbases.power_lost": "Power lost",
+  "block.frostbases.core": "Shelter core",
+  "block.frostbases.core.standard": "Shelter core · Northern Expedition",
+  "block.frostbases.core.despicable": "Shelter core · Banana Works",
+  "block.frostbases.core.phineas": "Shelter core · Inators",
+  "block.frostbases.vault": "Anchored vault",
+  "block.frostbases.vault.standard": "Anchored vault · Northern Expedition",
+  "block.frostbases.vault.despicable": "Anchored vault · Banana Works",
+  "block.frostbases.vault.phineas": "Anchored vault · Inators"
 }

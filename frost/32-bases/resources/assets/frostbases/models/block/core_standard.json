@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/core_shell",
+  "textures": {
+    "coat": "frostbases:block/standard",
+    "lamp": "frostbases:block/amber"
+  }
+}
