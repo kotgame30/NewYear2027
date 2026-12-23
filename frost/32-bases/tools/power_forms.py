@@ -7,7 +7,7 @@ SIDES = ("north", "south", "east", "west", "up", "down")
 
 
 def uv(key, region=(0,0,1,1)):
-    i = TILES.index(key)
+    i = int(key[1:]) if key.startswith('@') else TILES.index(key)
     x,y = 2*(i%8),2*(i//8)
     a,b,c,d = region
     return [round(n,5) for n in (x+.025+1.95*a,y+.025+1.95*b,x+.025+1.95*c,y+.025+1.95*d)]
@@ -44,14 +44,15 @@ class Form:
                 aspect = dict(north=(dx,dy),south=(dx,dy),east=(dz,dy),west=(dz,dy),
                               up=(dx,dz),down=(dx,dz))[side]
                 w,h=aspect
-                if TILES.index(tile)<16:
+                if not tile.startswith('@') and TILES.index(tile)<16:
                     # Crop a central strip for narrow metal, rather than stretching every screw.
                     if w>h*1.65: v=max(.13,h/w); u=1
                     elif h>w*1.65: u=max(.13,w/h); v=1
                     else: u=v=1
                     tex=uv(tile,((1-u)/2,(1-v)/2,(1+u)/2,(1+v)/2))
                 else: tex=uv(tile)
-            actual[side]=dict(texture="#skin",uv=tex)
+            art = tile[0] if isinstance(tile,tuple) else tile
+            actual[side]=dict(texture="#print" if art.startswith('@') else "#skin",uv=tex)
         element={"from":coord((self.w-X,y,z)),"to":coord((self.w-x,Y,Z)),"faces":actual}
         if bright:
             element.update(shade=False,neoforge_data=dict(block_light=bright,ambient_occlusion=False))
@@ -76,7 +77,7 @@ class Form:
     def chamfer(self,x,y,z,X,Y,Z,key,c=1,face=None):
         for a,b,indent in ((y,y+c,c),(y+c,Y-c,0),(Y-c,Y,c)):
             tex=face or key
-            if TILES.index(tex)>=16:
+            if tex.startswith('@') or TILES.index(tex)>=16:
                 tex=(tex,(indent/(X-x),1-(b-y)/(Y-y),1-indent/(X-x),1-(a-y)/(Y-y)))
             self.box(x+indent,a,z,X-indent,b,Z,key,north=tex,
                      down=key if a==y or not indent else None,up=key if b==Y or not indent else None)

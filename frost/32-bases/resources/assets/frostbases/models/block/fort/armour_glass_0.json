@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "frostbases:block/fort/armour_glass_0"
+  },
+  "render_type": "minecraft:cutout"
+}

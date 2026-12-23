@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " K ",
+    "CWC",
+    " N "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "K": {
+      "item": "minecraft:stone_button"
+    },
+    "N": {
+      "item": "minecraft:note_block"
+    },
+    "W": {
+      "item": "minecraft:green_wool"
+    }
+  },
+  "result": {
+    "id": "frostbases:call",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  }
+}

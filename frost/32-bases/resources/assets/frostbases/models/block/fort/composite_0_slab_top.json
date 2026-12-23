@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "bottom": "frostbases:block/fort/composite_0",
+    "top": "frostbases:block/fort/composite_0",
+    "side": "frostbases:block/fort/composite_0"
+  }
+}

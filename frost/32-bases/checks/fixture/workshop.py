@@ -235,9 +235,9 @@ def gallery():
 
 def instructions():
     pages=[
-        ' МАШИННЫЙ ЦЕХ\n\nПеред вами сеть из трёх серий.\n\nОткройте двигатель по ПКМ. Нажмите «Стоп». Лампы останутся гореть от батареи.\n\nНа пульте виден запас времени.',
+        ' МАШИННЫЙ ЦЕХ\n\nПеред вами сеть из трёх серий.\n\nОстановите двигатель рычагом. Лампы останутся гореть от батареи.\n\nНа пульте виден запас времени.',
         ' ПЕРВАЯ ЛИНИЯ\n\nПоставьте генератор. Оставьте справа свободный блок.\n\nК левой стенке прицепите кабель. На его конец поставьте фонарь. Гнездо окажется на кабеле.',
-        ' ЗАПУСК\n\nПКМ по генератору. Перенесите уголь в топку и нажмите «Пуск».\n\nПодойдут и угольный блок, и древесный уголь. Без нагрузки топливо сохранится.',
+        ' ЗАПУСК\n\nПКМ углём по топке. Нажмите на рычаг. Осмотр — пустой рукой по корпусу.\n\nПодойдут и угольный блок, и древесный уголь. Без нагрузки топливо сохранится.',
         ' РЕЗЕРВ\n\nОставьте над батареей место для второй секции. Гнёзда внизу, по бокам и сзади у основания.\n\n«Отключить» бережёт заряд. Ток через шину всё ещё проходит.',
         ' РАЗВИЛКА\n\nЩит смотрит на вас. Общий вход сзади. Рубильники ведут влево, вверх и вправо.\n\nВетка выключена, а лампа горит? Ищите второй путь тока.',
         ' ИЗОЛЯЦИЯ\n\nПКМ ножницами по перемычке разъединит соседние кабели.\n\nДля соединения нажмите ещё раз на край полосатой муфты со стороны разрыва.',
@@ -265,13 +265,22 @@ def kit():
     return commands
 
 
-def generate(directory, player):
+def generate(directory, player, layout='workshop'):
     global identity
     identity=','.join(map(str,struct.unpack('>iiii',uuid.UUID(player).bytes)))
     directory.mkdir(parents=True,exist_ok=False)
     commands.clear()
-    room()
-    gallery()
+    if layout=='workshop':
+        room()
+        gallery()
+        welcome=kit()
+    else:
+        import frontier
+        import ranges
+        industrial=layout=='create'
+        frontier.build(complete=True,industrial=industrial)
+        welcome=ranges.fieldpack(industrial)
+
     def emit(path, body):
         file=directory/path
         file.parent.mkdir(parents=True,exist_ok=True)
@@ -284,7 +293,7 @@ def generate(directory, player):
     emit('first-kit/data/minecraft/tags/function/tick.json',{'values':['playground:tick']})
     emit('first-kit/data/playground/function/tick.mcfunction',
          'execute as @a[tag=!frostbases_playground] at @s run function playground:welcome')
-    emit('first-kit/data/playground/function/welcome.mcfunction','\n'.join(kit()))
+    emit('first-kit/data/playground/function/welcome.mcfunction','\n'.join(welcome))
     print('Workshop fixture',len(commands),'commands')
 
 
@@ -293,5 +302,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('new_output_directory',type=Path)
     parser.add_argument('test_player_uuid')
+    parser.add_argument('--layout',choices=('workshop','range','create'),default='workshop',
+                        help='Legacy workshop, three shelters, or the same with a Create / New Age rig')
     options=parser.parse_args()
-    generate(options.new_output_directory,options.test_player_uuid)
+    # Both layout modules import the workshop command buffer. Always use that same instance.
+    from workshop import generate as generate_packs
+    generate_packs(options.new_output_directory,options.test_player_uuid,options.layout)

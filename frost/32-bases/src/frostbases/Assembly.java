@@ -123,7 +123,7 @@ final class Assembly extends Block {
     @Override protected InteractionResult useWithoutItem(BlockState state, Level w, BlockPos pos, Player who, BlockHitResult hit) {
         Node n = resolve(w, pos);
         var s = ShelterService.forLevel(w);
-        if (n != null && who instanceof ServerPlayer p && s != null) s.interact(p, n);
+        if (n != null && who instanceof ServerPlayer p && s != null && !InatorButton.press(n,p,hit)) s.interact(p, n);
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override public ItemStack getCloneItemStack(BlockState state, HitResult hit, LevelReader level, BlockPos pos, Player player) {

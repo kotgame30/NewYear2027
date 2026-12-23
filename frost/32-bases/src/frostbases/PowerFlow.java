@@ -13,6 +13,7 @@ final class PowerFlow {
         private Point parent;
         private int seen, pending, debit, stage, remaining;
         private boolean secondary;
+        boolean renewable;
         private int[] contact;
         private Point[] adjacent;
         private int[] tentative;
@@ -52,16 +53,17 @@ final class PowerFlow {
     }
 
     private final Point[] queue, touched;
-    private int search, operation, changed, main, reserve;
+    private int search, operation, changed, main, reserve, clean;
 
     PowerFlow(int size) {
         queue = new Point[size];
         touched = new Point[size];
     }
-    void begin() { operation = search = main = reserve = 0; }
+    void begin() { operation = search = main = reserve = clean = 0; }
     void add(Point p) {
         if (p.secondary) reserve += p.available;
         else main += p.available;
+        if (p.renewable) clean += p.available;
     }
     boolean supply() { return main > 0 || reserve > 0; }
     int primary() { return main; }
@@ -71,29 +73,15 @@ final class PowerFlow {
     private int path(Point start, int want, boolean battery) {
         if (start.remaining <= 0) return 0;
         int first = 0, end = 1;
+        Point nearest = null;
         queue[0] = start;
         start.parent = null;
         start.seen = ++search;
         while (first < end) {
             Point p = queue[first++];
             if (p.secondary == battery && p.available > 0) {
-                int n = Math.min(p.available, want);
-                for (Point t = p; t != null; t = t.parent) n = Math.min(n, t.remaining);
-                for (Point t = p; t != null; t = t.parent) {
-                    if (t.stage != operation) {
-                        t.stage = operation;
-                        touched[changed++] = t;
-                    }
-                    if (t.parent != null) {
-                        t.record(t.parent, n);
-                        t.parent.record(t, -n);
-                    }
-                    t.pending += n;
-                    t.remaining -= n;
-                }
-                p.debit += n;
-                p.available -= n;
-                return n;
+                if (battery || clean == 0 || p.renewable) return reservePath(p, want);
+                if (nearest == null) nearest = p;
             }
             for (int i = 0; i < p.links.size(); i++) {
                 Point next = p.links.get(i);
@@ -103,7 +91,27 @@ final class PowerFlow {
                 queue[end++] = next;
             }
         }
-        return 0;
+        return nearest == null ? 0 : reservePath(nearest, want);
+    }
+
+    private int reservePath(Point p, int want) {
+        int n = Math.min(p.available, want);
+        for (Point t = p; t != null; t = t.parent) n = Math.min(n, t.remaining);
+        for (Point t = p; t != null; t = t.parent) {
+            if (t.stage != operation) {
+                t.stage = operation;
+                touched[changed++] = t;
+            }
+            if (t.parent != null) {
+                t.record(t.parent, n);
+                t.parent.record(t, -n);
+            }
+            t.pending += n;
+            t.remaining -= n;
+        }
+        p.debit += n;
+        p.available -= n;
+        return n;
     }
 
     /** Real loads may pool sources. Charging never draws from another battery.
@@ -130,6 +138,7 @@ final class PowerFlow {
             Point t = touched[i];
             if (commit) {
                 t.taken += t.debit;
+                if (t.renewable) clean -= t.debit;
                 t.through += t.pending;
             } else {
                 t.available += t.debit;

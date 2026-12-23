@@ -1,6 +1,8 @@
 package shelterchecks;
 
 import frostbases.Panel;
+import frostbases.AccessMenu;
+import frostbases.GateBlock;
 import frostbases.RaidPolicy;
 import frostbases.api.ShelterEvents;
 import java.nio.file.*;
@@ -35,6 +37,7 @@ public final class Scenario {
     private static final BlockPos CHEST = CORE.west(2), WALL = CORE.south(2), EDGE = CORE.east(4).below(5);
     private static Path snapshotRoot, actorFile;
     private final String mode = System.getProperty("frostbases.check", "");
+    private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
     private ServerLevel w;
     private ServerPlayer owner, guest;
@@ -45,7 +48,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (soloMode(mode) || Set.of("powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (soloMode(mode) || Set.of("frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -102,7 +105,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("tour") ? 4400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
@@ -212,7 +215,7 @@ public final class Scenario {
                 if (mode.equals("before") || mode.equals("after")) { recover(); return; }
                 if (mode.equals("create")) { create(); return; }
             }
-            check(++ticks < 3600, "timeout at phase " + phase);
+            check(++ticks < (frontier?5700:3600), "timeout at phase " + phase);
             if (delay-- > 0) return;
             if (phase == 0) {
                 owner = server.getPlayerList().getPlayerByName("LuckyLocal1");
@@ -220,9 +223,9 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
-                    for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,12)))
+                    for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
                     owner.getInventory().clearContent(); guest.getInventory().clearContent();
                     if (mode.equals("design")) stage();
@@ -232,7 +235,7 @@ public final class Scenario {
                 next(115); return;
             }
             if (mode.equals("design")) design();
-            else if (mode.equals("powerPair")) powerPair();
+            else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
             else pair();
         } catch (Throwable e) {
@@ -259,7 +262,7 @@ public final class Scenario {
         BlockPos foot = pos.below();
         var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
         var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-        check(r.consumesAction() && w.getBlockEntity(pos) != null && (actor.isCreative() || actor.getMainHandItem().isEmpty()), "placement " + path);
+        check(r.consumesAction() && w.getBlockEntity(pos) != null && (actor.isCreative() || actor.getMainHandItem().isEmpty()), "placement " + path+" result="+r+" "+pos+" "+w.getBlockState(pos));
     }
     private void use(ServerPlayer p, BlockPos pos) {
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(pos));
@@ -274,7 +277,7 @@ public final class Scenario {
         Panel m = panel(p);
         check(m.clickMenuButton(p, m.code(i)), "button " + i + " on " + m.view().title() + " / " + m.view().lines());
     }
-    private static void click(ServerPlayer p, String prefix) {
+    static void click(ServerPlayer p, String prefix) {
         var m = panel(p);
         for (int i = 0; i < m.view().lines().size(); i++)
             if (m.view().lines().get(i).text().startsWith(prefix)) { click(p, i); return; }
@@ -296,9 +299,171 @@ public final class Scenario {
     }
     private net.neoforged.neoforge.energy.IEnergyStorage energyPort;
     private int fuelAtLogout, reserveAtLogout;
+    private static final BlockPos FIRST=CORE.east(6).south(4), SECOND=FIRST.east(2), PLATE=SECOND.east(2);
+    private int raidStage;
+    private AccessMenu staleRelay;
+    private void access(ServerPlayer p,int id) {
+        check(p.containerMenu instanceof AccessMenu m && m.clickMenuButton(p,id),"access control "+id+" menu "+p.containerMenu);
+    }
+    private void latch(ServerPlayer p,BlockPos at,ItemStack held) {
+        p.closeContainer(); position(p,at); hand(p,held); use(p,at);
+    }
+    private static final BlockPos ARCHIVE=CORE.east(3).south(8);
+    private net.minecraft.world.entity.decoration.ItemFrame sword;
+    private void hangSwitch() {
+        position(owner,ARCHIVE);
+        w.setBlockAndUpdate(ARCHIVE.east(),Blocks.BOOKSHELF.defaultBlockState());
+        w.setBlockAndUpdate(ARCHIVE.east().above(),Blocks.BOOKSHELF.defaultBlockState());
+        place(owner,ARCHIVE,"secret_phineas");
+        sword=new net.minecraft.world.entity.decoration.ItemFrame(w,ARCHIVE.east().above().north(),Direction.NORTH);
+        sword.setItem(new ItemStack(Items.GOLDEN_SWORD));
+        check(w.addFreshEntity(sword) && sword.survives(),"vanilla wall fixture");
+    }
+    private void tryFrame(ServerPlayer player,boolean open) {
+        position(player,ARCHIVE);
+        hand(player,ItemStack.EMPTY);
+        sword.setRotation(0);
+        player.interactOn(sword,InteractionHand.MAIN_HAND);
+        check((!open || sword.getRotation()==1) && GateBlock.open(w.getBlockState(ARCHIVE))==open,
+            "frame does not replace door credentials, expected "+open);
+    }
+    private void frameAccess() {
+        latch(owner,ARCHIVE,new ItemStack(Items.FEATHER));
+        owner.interactOn(sword,InteractionHand.MAIN_HAND);
+        check(w.getBlockEntity(ARCHIVE).saveWithoutMetadata(w.registryAccess()).getCompound("door").hasUUID("pull"),
+            "owner linked vanilla picture");
+        tryFrame(guest,false);
+        check(sword.getRotation()==1,"ordinary rotation allowed online without door access");
+        latch(owner,ARCHIVE,recipe("pass"));
+        access(owner,AccessMenu.SHORT);
+        owner.closeContainer();
+        tryFrame(guest,true);
+        hand(owner,ItemStack.EMPTY);
+        pass("same physical frame: stranger denied, short-term guest admitted, no public switch");
+    }
+    private void parkTest(ServerPlayer who) {
+        hand(who,new ItemStack(Items.CLOCK));
+        who.teleportTo(w,FIRST.getX()+1.39,FIRST.getY(),FIRST.getZ()-2.58,0,9);
+    }
+    private boolean localRaid() {
+        delay=4;
+        switch (raidStage++) {
+            case 0 -> {
+                owner.setGameMode(GameType.CREATIVE);
+                for (var foot:List.of(FIRST,SECOND,FIRST.east(),FIRST.east().south()))
+                    w.setBlockAndUpdate(foot.below(2),Blocks.STONE_BRICKS.defaultBlockState());
+                for (BlockPos at : List.of(FIRST,SECOND)) {
+                    position(owner,at); place(owner,at,"lock_standard");
+                    w.removeBlock(at.below(),false); position(owner,at.below()); place(owner,at.below(),"cable_standard");
+                }
+                var battery=FIRST.east().below();
+                w.removeBlock(battery,false); position(owner,battery); place(owner,battery,"cell_despicable");
+                var supply=battery.south();
+                w.removeBlock(supply,false); position(owner,supply); place(owner,supply,"cable_standard");
+                var sun=supply.above();
+                position(owner,sun); place(owner,sun,"solar_standard");
+                w.setBlockAndUpdate(PLATE,((BlockItem)recipe("steel").getItem()).getBlock().defaultBlockState());
+                w.setBlockAndUpdate(PLATE.above(),((BlockItem)recipe("steel").getItem()).getBlock().defaultBlockState());
+                hangSwitch();
+                owner.setGameMode(GameType.SURVIVAL);
+                position(guest,SECOND);
+                position(owner,FIRST);
+                // Before granting any credentials, cover a real wall with a
+                // moving leaf. Each loopback client will use the same crosshair.
+                w.setBlockAndUpdate(FIRST.east().above(),Blocks.BOOKSHELF.defaultBlockState());
+                raidStage=-2;
+                delay=16;
+            }
+            case -2 -> {
+                latch(owner,FIRST,ItemStack.EMPTY);
+                check(GateBlock.open(w.getBlockState(FIRST)),"initial opening for guest");
+                parkTest(guest);
+                delay=34;
+            }
+            case -1 -> {
+                check(GateBlock.open(w.getBlockState(FIRST)) && !((frostbases.PowerNode)w.getBlockEntity(FIRST)).closing(),"stranger cannot recall panel");
+                hand(guest,ItemStack.EMPTY); position(guest,SECOND);
+                parkTest(owner);
+                raidStage=1;
+                delay=37;
+            }
+            case 1 -> {
+                check(!GateBlock.open(w.getBlockState(FIRST)) && w.getBlockState(FIRST.east().above()).is(Blocks.BOOKSHELF),
+                    "authorized close before timeout, wall intact");
+                hand(owner,ItemStack.EMPTY);
+                pass("same parked panel, stranger denied and owner closed before timeout");
+                frameAccess();
+                latch(owner,FIRST,recipe("pass"));
+                access(owner,AccessMenu.SHORT);
+            }
+            case 2 -> {
+                access(owner,AccessMenu.ISSUE);
+                ItemStack card=owner.getMainHandItem().copy();
+                String ink=AccessMenu.mark(((AccessMenu)owner.containerMenu).read(AccessMenu.Dial.STAMP));
+                check(ink.length()==4 && card.getHoverName().getString().contains(ink),"printed pass matches owner's panel");
+                owner.closeContainer(); hand(owner,ItemStack.EMPTY);
+                owner.getInventory().setItem(14,card);
+                latch(guest,FIRST,ItemStack.EMPTY);
+                check(GateBlock.open(w.getBlockState(FIRST)),"short permit opens first");
+                latch(guest,SECOND,ItemStack.EMPTY);
+                check(!GateBlock.open(w.getBlockState(SECOND)) && guest.containerMenu instanceof AccessMenu m &&
+                    m.page()==AccessMenu.Page.KEYPAD,"permit does not cross to neighbor");
+                guest.closeContainer(); position(guest,SAFE);
+                check(!RaidPolicy.permits(guest,SAFE,WITHDRAW),"no safe rights");
+                pass("temporary local grant, adjacent door held, no safe privilege");
+                pause=true; delay=62;
+            }
+            case 3 -> {
+                pause=false; delay=1160;
+            }
+            case 4 -> {
+                latch(guest,FIRST,ItemStack.EMPTY);
+                check(GateBlock.open(w.getBlockState(FIRST)),"paused ticks are not active session time");
+                pass("door permit held through campaign pause and expires in active ticks only");
+                delay=124;
+            }
+            case 5 -> {
+                latch(guest,FIRST,ItemStack.EMPTY);
+                check(!GateBlock.open(w.getBlockState(FIRST)) && guest.containerMenu instanceof AccessMenu,
+                    "short permission expired on real game clock");
+                var card=owner.getInventory().removeItemNoUpdate(14);
+                latch(guest,FIRST,card);
+                check(GateBlock.open(w.getBlockState(FIRST)),"physical pass transferred");
+                latch(guest,SECOND,card);
+                check(!GateBlock.open(w.getBlockState(SECOND)),"card is device-specific");
+                guest.closeContainer(); delay=121;
+            }
+            case 6 -> {
+                latch(owner,FIRST,recipe("pass"));
+                access(owner,AccessMenu.REKEY);
+                owner.closeContainer();
+                position(guest,FIRST); use(guest,FIRST);
+                check(!GateBlock.open(w.getBlockState(FIRST)) && guest.containerMenu instanceof AccessMenu,"revoked card");
+                guest.closeContainer();
+                tryFrame(guest,false);
+                pass("expired permission also closes the hidden entry");
+                position(guest,PLATE); hand(guest,recipe("wedge"));
+                pass("real expiry, card exchange, wrong door and revocation");
+            }
+            case 7 -> {
+                var old=w.getBlockState(PLATE);
+                use(guest,PLATE);
+                check(guest.getMainHandItem().isEmpty() && w.getBlockState(PLATE)!=old,"online single impact");
+                latch(guest,SECOND,recipe("tuner"));
+                access(guest,AccessMenu.START);
+                staleRelay=(AccessMenu)guest.containerMenu;
+                check(staleRelay.page()==AccessMenu.Page.RELAY,"guest active on device");
+                return false;
+            }
+            default -> throw new AssertionError("extra raid tick");
+        }
+        return true;
+    }
+
     private void powerPair() throws Exception {
         BlockPos motor = CORE.west(4), cell = CORE.west(), wire = CORE.west(2);
-        BlockPos tail = wire.south(6), light = tail.south(), inside = wire.south(2).above();
+        int length=frontier?25:6;
+        BlockPos tail = wire.south(length), light = tail.south(), inside = wire.south(2).above();
         var lit = net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT;
         switch (phase) {
             case 1 -> {
@@ -314,10 +479,21 @@ public final class Scenario {
                 hand(owner,new ItemStack(Items.DIAMOND,7)); use(owner,SAFE); click(owner,"Вложить");
                 owner.closeContainer();
                 check(countInVault()==7,"vault escrow");
+                if (frontier) {
+                    var first=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                    check(first.getInt("radius")==16 && first.getInt("height")==12,"standard 33 x 25 x 33");
+                    position(owner,CORE); hand(owner,ItemStack.EMPTY); use(owner,CORE);
+                    click(owner,"Управление"); click(owner,"Изменить границы"); click(owner,"Применить размер");
+                    owner.closeContainer();
+                    var next=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                    check(next.getInt("radius")==24 && next.getInt("height")==16 && countInVault()==7,
+                        "enlarged 49 x 33 x 49 with same safe");
+                    pass("standard and extended shelter volume, safe contents kept");
+                }
                 owner.setGameMode(GameType.CREATIVE);
                 position(owner,motor); place(owner,motor,"generator_standard");
                 position(owner,cell); place(owner,cell,"battery_phineas");
-                for (int i=0;i<7;i++) {
+                for (int i=0;i<=length;i++) {
                     var point=wire.south(i);
                     position(owner,point);
                     place(owner,point,i%2==0 ? "cable_despicable":"cable_phineas");
@@ -341,6 +517,7 @@ public final class Scenario {
                 next(29);
             }
             case 3 -> {
+                if (frontier && localRaid()) return;
                 check(!RaidPolicy.frozen(w,cell) && !RaidPolicy.held(w,wire),"no online claim");
                 check(w.getBlockState(inside).getValue(lit) && ((frostbases.PowerNode)w.getBlockEntity(motor)).moving(),"indoor light and engine");
                 check(w.getBlockState(light).getValue(lit),"lamp beyond the shelter wall is powered");
@@ -350,15 +527,44 @@ public final class Scenario {
                 check(!RaidPolicy.canMove(w,cell,cell.east()) && !RaidPolicy.canMove(w,motor,motor.above()),"anchored machines");
                 energyPort=w.getCapability(Capabilities.EnergyStorage.BLOCK,cell,Direction.DOWN);
                 check(energyPort!=null && energyPort.getEnergyStored()>0,"cache live reserve");
-                position(guest,motor); hand(guest,ItemStack.EMPTY); use(guest,motor);
-                check(guest.containerMenu==guest.inventoryMenu,"another player cannot read fuel or operate switches");
-                pass("two clients, private panel, battery and controller charged, light beyond the 11-block footprint");
+                if (!frontier) {
+                    position(guest,motor); hand(guest,ItemStack.EMPTY); use(guest,motor);
+                    check(guest.containerMenu==guest.inventoryMenu,"another player cannot read fuel or operate switches");
+                }
+                pass("two clients, private panel, battery and controller charged, light beyond the footprint");
+                if (frontier) {
+                    latch(owner,FIRST,ItemStack.EMPTY);
+                    check(GateBlock.open(w.getBlockState(FIRST)),"open door before disconnect");
+                }
                 position(owner,CORE);
                 owner.connection.disconnect(Component.literal("End local QA session"));
                 next(12);
             }
             case 4 -> {
                 if (server.getPlayerList().getPlayer(owner.getUUID())!=null) return;
+                if (frontier) {
+                    check(RaidPolicy.frozen(w,CORE.east(24).below(16)) && !RaidPolicy.frozen(w,CORE.east(25)) &&
+                          !RaidPolicy.frozen(w,CORE.below(17)), "exact 3D boundary after logout");
+                    check(guest.containerMenu==guest.inventoryMenu && staleRelay!=null &&
+                        !staleRelay.clickMenuButton(guest,AccessMenu.TURN), "stale relay rejected");
+                    check(!GateBlock.open(w.getBlockState(FIRST)) && !GateBlock.open(w.getBlockState(FIRST.above())),
+                        "logout shuts both parts of an open gate");
+                    check(!GateBlock.open(w.getBlockState(SECOND)) && !w.destroyBlock(SECOND.above(),true),
+                        "locked upper leaf retained");
+                    position(guest,ARCHIVE);
+                    hand(guest,ItemStack.EMPTY);
+                    guest.interactOn(sword,InteractionHand.MAIN_HAND);
+                    check(!GateBlock.open(w.getBlockState(ARCHIVE)) && RaidPolicy.frozen(w,ARCHIVE),"hidden entry frozen");
+                    position(guest,PLATE); var before=w.getBlockState(PLATE);
+                    hand(guest,recipe("wedge")); use(guest,PLATE);
+                    check(guest.getMainHandItem().getCount()==1 && before==w.getBlockState(PLATE),"offline wedge refused");
+                    var drill=recipe("drill");
+                    net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                        drill,t->t.putInt("charge",6000));
+                    hand(guest,drill); use(guest,PLATE);
+                    check(!guest.isUsingItem() && before==w.getBlockState(PLATE) && !w.destroyBlock(PLATE,true),"offline drilling refused");
+                    pass("logout closes ongoing relay, retained panel, upper leaf, offline drill, splitter and 3D edges");
+                }
                 check(RaidPolicy.frozen(w,motor) && RaidPolicy.frozen(w,cell) && !RaidPolicy.frozen(w,light),"frozen boundary");
                 check(!w.getBlockState(light).getValue(lit),"external line loses access to protected source");
                 check(!w.getBlockState(inside).getValue(lit) && !((frostbases.PowerNode)w.getBlockEntity(motor)).moving(),
@@ -404,6 +610,11 @@ public final class Scenario {
                 check(energyPort.extractEnergy(1,false)==0 && energyPort.receiveEnergy(1,false)==0,"old unloaded capability stays invalid");
                 position(owner,SAFE);
                 check(countInVault()==7 && RaidPolicy.permits(owner,SAFE,WITHDRAW),"ownership preserved");
+                if (frontier) {
+                    var entrance=w.getBlockEntity(SECOND).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+                    check(entrance.getLong("relay")>ledger().getLong("clock") && countInVault()==7,"cooldown retained on reload");
+                    pass("retained door retry deadline and vault cap are independent");
+                }
                 pass("owner rejoined, charge resumed, old handle invalid, vault ownership and contents preserved");
                 finish();
             }

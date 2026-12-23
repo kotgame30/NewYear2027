@@ -102,11 +102,11 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Высокое ядро, размер и офлайн-защита. Один владелец · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B02](specs/bases.md#b02) | Укреплённые материалы | P1 | P01 | BLOCKED | — |
-| [B03](specs/bases.md#b03) | Инструменты и пути проникновения | P1 | B02, P08 | BLOCKED | — |
+| [B01](specs/bases.md#b01) | Ядро, владение и совместное проживание | P1 | — | REVIEW | Олег · [0.5.0](../frost/32-bases/FRONTIER.md) · Два настраиваемых объёма с явным расширением. Один ответственный владелец, [основание №50](https://github.com/kotgame30/NewYear2027/pull/50) · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
+| [B02](specs/bases.md#b02) | Укреплённые материалы | P1 | P01 | REVIEW | Олег · [0.5.0](../frost/32-bases/FRONTIER.md) · 5 материалов × 4 формы, 4 специальных материала. Баланс P01 открыт · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
+| [B03](specs/bases.md#b03) | Инструменты и пути проникновения | P1 | B02, P08 | REVIEW | Олег · [0.5.0](../frost/32-bases/FRONTIER.md) · Бур FE, клин, ремонт, игровая цепь и общий предел. Бонусы P08 через необязательное событие · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
 | [B04](specs/bases.md#b04) | Сейф и условия вскрытия | P1 | B01, D01, D03 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Сейф 2×2, створки и отдельный выбор добычи · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
-| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · Временные пропуска по прибору. Электронные устройства впереди · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
+| [B05](specs/bases.md#b05) | Электронные замки и права доступа | P1 | B01, P01 | REVIEW | Олег · [0.5.0](../frost/32-bases/FRONTIER.md) · Права одной двери, код, карточка, отзыв и выход. [Сейф №50](https://github.com/kotgame30/NewYear2027/pull/50) отдельно · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
 | [B06](specs/bases.md#b06) | Датчики, тревога и ложные срабатывания | P1 | B05 | BLOCKED | — |
 | [B07](specs/bases.md#b07) | Защитные устройства и турели | P2 | B06, P01 | DESIGN | — |
 | [B08](specs/bases.md#b08) | Специализированный обход защиты | P1 | B03, B06, P05 | BLOCKED | — |
@@ -114,6 +114,7 @@
 | [B10](specs/bases.md#b10) | Перенос, захват, уничтожение и переселение | P3 | B01, B04 | REVIEW | Олег · [0.3.0](../frost/32-bases/CHECKS.md) · добровольный переезд. Захват и переселение открыты · [frost/bases-foundation №50](https://github.com/kotgame30/NewYear2027/pull/50) |
 | [B11](specs/bases.md#b11) | Проверка полного рейда и отступления | P1 | B03, B04, B05, B06, B08, B09, M07, K04 | BLOCKED | — |
 | [B12](../frost/32-bases/ENERGY.md) | Топливная энергетика, физические линии FE, резерв и управление | P1 | B01 · 0.3.0 | REVIEW | Олег · [0.4.0](../frost/32-bases/CHECKS.md) · Генератор, батареи, линии, щит, пульт и свет трёх серий · [frost/bases-energy №51](https://github.com/kotgame30/NewYear2027/pull/51) после №50 |
+| [B13](../frost/32-bases/FRONTIER.md) | Источники и резерв, границы, строительство, шлюзы и проникновение | P1 | B12 · B01 · B02 · B03 · B05 | REVIEW | Олег · 24.12.26 · [0.6.1](../frost/32-bases/MECHANICS.md) · Закрытие по створке и кольцу, рычаги и топки, динамо и щит, FE в обе стороны с Create, депо, отделки, стук и рамка. [Проверки](../frost/32-bases/CHECKS.md). B11 с участниками впереди · frost/bases-frontier [№52](https://github.com/kotgame30/NewYear2027/pull/52) после №51 |
 
 ## Мир и подземелья
 

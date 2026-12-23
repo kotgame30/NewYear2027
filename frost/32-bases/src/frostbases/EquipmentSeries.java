@@ -11,7 +11,8 @@ public enum EquipmentSeries implements StringRepresentable {
         ALARM("alarm"), POWER_LOST("power_lost"), INSTALL("install"), OPEN("open"), CLOSE("close"),
         BREACHED("breached"), ON("on"), OFF("off"),
         ENGINE_START("engine_start"), ENGINE_WORK("engine_work"), ENGINE_STOP("engine_stop"),
-        CONTACT("contact"), FUEL("fuel"), RESERVE("reserve"), LOW("low"), LOAD_LOST("load_lost");
+        CONTACT("contact"), FUEL("fuel"), RESERVE("reserve"), LOW("low"), LOAD_LOST("load_lost"),
+        CRANK("crank"), ROTOR("rotor"), LATCH("latch"), SEAL("seal"), LINK("link"), DRILL("drill"), SPLIT("split");
 
         private final String path;
         Signal(String path) { this.path = path; }

@@ -52,6 +52,10 @@ public final class SurveyRenderer {
         // are readable on level ground. The top/bottom rails and upright posts describe the volume.
         LevelRenderer.renderLineBox(pose, lines, new AABB(-r, -h, -r, r+1, h+1, r+1), 1f, .69f, .2f, alpha);
         LevelRenderer.renderLineBox(pose, lines, -r, .035, -r, r+1, .08, r+1, 1f, .72f, .19f, alpha);
+        // A thin rail at the observer's actual storey also works in a buried engine room.
+        int here = net.minecraft.util.Mth.floor(eye.y)-origin.getY()-1;
+        if (here!=0 && here>=-h && here<=h)
+            LevelRenderer.renderLineBox(pose, lines, -r,here+.06,-r,r+1,here+.1,r+1,.49f,.95f,.91f,alpha);
         for (int side : new int[]{-r, r+1}) {
             for (int v = -r; v <= r+1; v++) {
                 boolean corner = v == -r || v == r+1;

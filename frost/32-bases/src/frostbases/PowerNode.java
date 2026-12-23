@@ -25,12 +25,15 @@ public final class PowerNode extends BlockEntity {
     public enum Face { DARK, LIVE, LOW }
     public enum State {
         OFF, UNPLUGGED, ISOLATED, NO_SOURCE, NO_FUEL, IDLE, RUNNING, CHARGING, FULL, BACKUP,
-        READY, EMPTY, LOW, INSUFFICIENT, OVERSIZE, CLOSED, RECEIVING, NO_LOAD, SOURCE_OFF
+        READY, EMPTY, LOW, INSUFFICIENT, OVERSIZE, CLOSED, RECEIVING, NO_LOAD, SOURCE_OFF,
+        COVERED, NIGHT, JAMMED, SHELTERED, TURN_HANDLE
     }
 
     private UUID owner;
     private final PowerType type;
     final PowerBank bank;
+    final DoorControl access;
+    final PhysicalPanel panel;
     private boolean enabled;
     private int switches = 7;
     private int sleeves;
@@ -52,9 +55,12 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
-        enabled = type != GENERATOR;
+        access = type.access() ? new DoorControl(this) : null;
+        enabled = !type.engine();
+        panel = type == INLET || type == METER || type == CALL ? new PhysicalPanel(this) : null;
         if (type == DISTRIBUTOR) point.meter();
-        bank = type.paired() || type == CABLE ? new PowerBank(this) : null;
+        point.renewable = type.ambient() || type == CABLE || type == INLET;
+        bank = type.buffer() || type.ambient() ? new PowerBank(this) : null;
     }
     public PowerType type() { return type; }
     public EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
@@ -65,6 +71,14 @@ public final class PowerNode extends BlockEntity {
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
     public int segments() { return (visual >> 2) & 15; }
     public int contacts() { return (visual >> 6) & 7; }
+    public boolean automatic() { return (visual & 65536) != 0; }
+    public boolean latched() { return (visual & 131072) != 0; }
+    public boolean outbound() { return (visual & 1<<20) != 0; }
+    boolean exporting() { return type == INLET && panel.export; }
+    public int tap() { return (visual >> 18) & 3; }
+    public long openingTick() { return type.door()?access.openedTick:0; }
+    public boolean mirrored() { return access!=null && access.mirrored; }
+    public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
     public boolean armed() { return (visual & 1024) != 0; }
     public boolean disconnected() { return (visual & 2048) != 0; }
@@ -110,6 +124,10 @@ public final class PowerNode extends BlockEntity {
         double radius = Math.max(Math.abs(delta.x),Math.max(Math.abs(delta.y),Math.abs(delta.z)));
         if (radius < .20) {
             side = hit.getDirection();
+            // The missing arm is air. A click on a collar with a single sleeve is
+            // unambiguous. A click on an intact arm can still sleeve that arm.
+            if (Integer.bitCount(sleeves)==1)
+                side=Direction.from3DDataValue(Integer.numberOfTrailingZeros(sleeves));
             // The broad face of a collar can point at the gap above, below or beside it.
             double proximity = .11;
             for (Direction d : PowerGrid.SIDES) if (insulated(d) && d.getAxis()!=side.getAxis()) {
@@ -129,6 +147,7 @@ public final class PowerNode extends BlockEntity {
                 return;
             }
         }
+        if (PhysicalPanel.repeating(this,p,9)) return;
         sleeves ^= 1 << side.ordinal();
         if (grid != null) grid.dirty();
         persist();
@@ -150,7 +169,7 @@ public final class PowerNode extends BlockEntity {
     @Override public void setRemoved() { leave(); super.setRemoved(); }
     @Override public void onChunkUnloaded() { leave(); super.onChunkUnloaded(); }
     void neighbor(BlockPos from) {
-        if (grid != null && (type == CABLE || type.paired() || type == DISTRIBUTOR))
+        if (grid != null && (bank != null || type == DISTRIBUTOR))
             grid.neighbor(this, from);
     }
     void install(ServerPlayer p, int left) {
@@ -164,9 +183,22 @@ public final class PowerNode extends BlockEntity {
         return FrostBases.kit(type).stack(series(), transfer && bank != null ? bank.stored() : 0);
     }
     void releaseFuel() {
-        if (type == GENERATOR) bank.dropFuel();
+        if (type.engine()) bank.dropFuel();
     }
-    static boolean fuel(ItemStack stack) {
+
+    // The intake is a visual receipt for one server-approved feed. Never transmit
+    // slot data, and never spawn an item entity or predict an inventory debit.
+    private static final int FEED=149;
+    private long fedAt=Long.MIN_VALUE;
+    void fed() { level.blockEvent(worldPosition,getBlockState().getBlock(),FEED,0); }
+    boolean intakeEvent(int event) {
+        if (event!=FEED || !type.engine()) return false;
+        if (level.isClientSide) fedAt=level.getGameTime();
+        return true;
+    }
+    public double feedAge(double time) { return time-fedAt; }
+
+    public static boolean fuel(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(Items.COAL) || stack.is(Items.CHARCOAL) || stack.is(Items.COAL_BLOCK)) &&
             ItemStack.isSameItemSameComponents(stack, stack.getItem().getDefaultInstance());
     }
@@ -183,15 +215,19 @@ public final class PowerNode extends BlockEntity {
 
     boolean editableFootprint() {
         if (!(level instanceof ServerLevel w) || RaidPolicy.held(w, worldPosition)) return false;
-        if (!type.paired()) return true;
-        var other = PowerFoot.other(getBlockState(), worldPosition);
-        return w.hasChunkAt(other) && !RaidPolicy.held(w, other);
+        for (int i = 1; i < type.cells(); i++) {
+            var other = PowerFoot.other(getBlockState(), worldPosition, i);
+            if (!w.hasChunkAt(other) || RaidPolicy.held(w, other)) return false;
+        }
+        return true;
     }
     boolean complete(ServerLevel w) {
         if (isRemoved() || !w.hasChunkAt(worldPosition) || w.getBlockEntity(worldPosition) != this) return false;
-        if (!type.paired()) return true;
-        BlockPos second = PowerFoot.other(getBlockState(), worldPosition);
-        return w.hasChunkAt(second) && w.getBlockState(second) == PowerFoot.part(getBlockState());
+        for (int i = 1; i < type.cells(); i++) {
+            BlockPos other = PowerFoot.other(getBlockState(), worldPosition, i);
+            if (!w.hasChunkAt(other) || w.getBlockState(other) != PowerFoot.part(getBlockState(), i)) return false;
+        }
+        return true;
     }
 
     boolean livePort() {
@@ -199,28 +235,48 @@ public final class PowerNode extends BlockEntity {
         var s = ShelterService.forLevel(w);
         if (s == null || s.paused() || w.getServer().getPlayerList().getPlayers().isEmpty() ||
                 !w.shouldTickBlocksAt(ChunkPos.asLong(worldPosition)) || circuit != null && circuit.oversize) return false;
-        if (type.paired() && !w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition)))) return false;
+        for (int i = 1; i < type.cells(); i++)
+            if (!w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition, i)))) return false;
         return complete(w) && editableFootprint();
     }
-    IEnergyStorage port(Direction side) { return side != null && socket(side) ? bank : null; }
+    IEnergyStorage port(Direction side) {
+        if (type == INLET) return side == front().getOpposite() ? bank : null;
+        return side != null && socket(side) ? bank : null;
+    }
 
     private boolean withinReach(ServerPlayer p, BlockPos pos) {
         double max = Math.min(Rules.REACH.get(), p.blockInteractionRange() + .5);
         var aim = Vec3.atCenterOf(pos);
-        if (type == METER) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
+        if (type.door() && access.isOpen()) {
+            var jamb=front().getClockWise();
+            var offset=pos.subtract(worldPosition);
+            if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
+            aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
+        }
+        if (type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
-        var hit = level.clip(new ClipContext(p.getEyePosition(), aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.BLOCK && (hit.getBlockPos().equals(worldPosition) ||
-            type.paired() && hit.getBlockPos().equals(PowerFoot.other(getBlockState(), worldPosition)));
+        var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (hit.getType() != HitResult.Type.BLOCK) return false;
+        if (hit.getBlockPos().equals(worldPosition)) return true;
+        for (int i = 1; i < type.cells(); i++)
+            if (hit.getBlockPos().equals(PowerFoot.other(getBlockState(), worldPosition, i))) return true;
+        return false;
+    }
+    boolean inReach(ServerPlayer p) {
+        if (p.level() != level || !complete(p.serverLevel())) return false;
+        if (withinReach(p, worldPosition)) return true;
+        for (int i = 1; i < type.cells(); i++)
+            if (withinReach(p, PowerFoot.other(getBlockState(), worldPosition, i))) return true;
+        return false;
     }
     boolean permitted(ServerPlayer p) {
         var service = ShelterService.forLevel(level);
         return service != null && service.player(p) && p.getUUID().equals(owner) &&
-            complete(p.serverLevel()) && editableFootprint() &&
-            (withinReach(p, worldPosition) || type.paired() && withinReach(p, PowerFoot.other(getBlockState(), worldPosition)));
+            editableFootprint() && inReach(p);
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
+        if (access != null) { access.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); return; }
         if (type == CABLE) {
             if (!(level instanceof ServerLevel w) || !complete(w) || !withinReach(p, worldPosition)) return;
             var info=Component.translatable("power.frostbases.line_info", Integer.bitCount(physical),
@@ -240,12 +296,14 @@ public final class PowerNode extends BlockEntity {
         });
     }
     boolean toggle(int button) {
+        if (button == 6 && type == INLET) { panel.reverse(); return true; }
+        if (button == 5 && (type == INLET || type == METER)) { panel.adjust(); return true; }
         if (button == 0 && type.switchable()) enabled = !enabled;
         else if (button >= 1 && button <= 3 && type == DISTRIBUTOR) switches ^= 1 << (button - 1);
         else return false;
         if (grid != null && type == DISTRIBUTOR) grid.dirty();
         persist();
-        if (type == DISTRIBUTOR || type == GENERATOR) sound(CONTACT);
+        if (type == DISTRIBUTOR || type.engine()) sound(CONTACT);
         else sound(enabled ? ON : OFF);
         return true;
     }
@@ -257,11 +315,12 @@ public final class PowerNode extends BlockEntity {
     private void sounds(State next, boolean run, long now) {
         if (!sounded) {
             sounded = true;
-            if (!(type == GENERATOR && run)) return;
+            if (!(type.engine() && run)) return;
         }
         if (lastCue != Long.MIN_VALUE && now - lastCue < 12) return;
-        if (type == GENERATOR && working != run) sound(run ? ENGINE_START : ENGINE_STOP);
-        else if (next != state && next == State.BACKUP && type == BATTERY) sound(RESERVE);
+        if (type.engine() && working != run) sound(run ? ENGINE_START : ENGINE_STOP);
+        else if (type == WIND && !working && run) sound(ROTOR);
+        else if (next != state && next == State.BACKUP && type.storage()) sound(RESERVE);
         else if (next != state && (next == State.LOW || next == State.NO_FUEL || next == State.INSUFFICIENT)) sound(LOW);
         else if (working && !run && type == LAMP && enabled) sound(LOAD_LOST);
         else if (!working && run && type == LAMP) sound(CONTACT);
@@ -272,6 +331,8 @@ public final class PowerNode extends BlockEntity {
     /** A loaded but protected machine is electrically absent. Keep inventory, switches and
      * contacts untouched. One cosmetic update turns off the lamp or the cable indicator. */
     void suspend() {
+        if (access != null) access.power(false,true);
+        if (panel != null) panel.sleep();
         if (sleeping) return;
         sleeping = true;
         lastWire = -1;
@@ -285,7 +346,7 @@ public final class PowerNode extends BlockEntity {
             default -> current;
         };
         int old = visual;
-        visual &= ~(3 | 512);
+        visual &= ~(3 | 512 | 131072);
         if (current != dark) {
             dimming = dark;
             try { level.setBlock(worldPosition, dark, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
@@ -321,7 +382,8 @@ public final class PowerNode extends BlockEntity {
         int previous = visual;
         visual = face.ordinal() | (Math.clamp(steps, 0, 10) << 2) | (switches << 6) | (run ? 512 : 0) |
             (enabled ? 1024 : 0) | (next == State.UNPLUGGED || next == State.ISOLATED || next == State.NO_SOURCE ? 2048 : 0) |
-            (branchMask() << 12);
+            (branchMask() << 12) | (access!=null && access.closing()?32768:0) |
+            (panel == null ? 0 : panel.dials());
         if (current != update) level.setBlock(worldPosition, update, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         else if (type != CABLE && previous != visual) level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
     }
@@ -334,6 +396,8 @@ public final class PowerNode extends BlockEntity {
         data.putBoolean("enabled", enabled);
         if (type == DISTRIBUTOR) data.putInt("contacts", switches);
         if (bank != null) bank.save(data, lookup);
+        if (panel != null) panel.save(data);
+        if (access != null) access.save(data);
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
@@ -342,10 +406,22 @@ public final class PowerNode extends BlockEntity {
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");
         if (data.contains("contacts") && type == DISTRIBUTOR) switches = data.getInt("contacts") & 7;
         if (bank != null) bank.load(data, lookup);
+        if (panel != null) panel.load(data);
+        if (access != null) access.load(data);
+    }
+    private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
+    public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
+    public WallCover cover() { return type==SECRET ? access.swatches : WallCover.FALLBACK; }
+    @Override public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        return type==SECRET ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
+            net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
+        if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
+        if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
+        if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -355,7 +431,17 @@ public final class PowerNode extends BlockEntity {
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
-        if (type == GENERATOR) motorListener.accept(this);
+        if (type.door()) access.openedTick=data.getLong("openedTick");
+        if (type==SECRET) {
+            access.mirrored=data.getBoolean("mirror");
+            var next=WallCover.read(data);
+            if (!next.equals(access.swatches)) {
+                access.swatches=next;
+                requestModelDataUpdate();
+                wallListener.accept(this);
+            }
+        }
+        if (type.engine()) motorListener.accept(this);
     }
     @Override public void onDataPacket(net.minecraft.network.Connection c, ClientboundBlockEntityDataPacket data,
             HolderLookup.Provider lookup) { handleUpdateTag(data.getTag(), lookup); }

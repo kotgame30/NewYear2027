@@ -11,21 +11,25 @@ import static frostbases.PowerType.*;
 final class PowerCircuit {
     record Tap(PowerNode node, Node core, int side) {}
     private final List<PowerNode> cells = new ArrayList<>();
+    final List<PowerNode> entrances = new ArrayList<>();
     private final List<PowerNode> lamps = new ArrayList<>();
+    private final List<PowerNode> outlets = new ArrayList<>();
     private final List<PowerNode> batteries = new ArrayList<>();
     private final List<Tap> controllers = new ArrayList<>();
     private PowerFlow flow;
     private UUID owner;
     private boolean mixed, isolated, hasSource, armed, fuelMissing, generatorReady, energized, draining;
     boolean oversize;
-    int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount;
-    private int turn;
+    int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount, discharge;
+    private int turn, outletTurn;
 
     void add(PowerNode n) {
         cells.add(n);
         if (n.type() == LAMP) lamps.add(n);
-        if (n.type() == BATTERY) batteries.add(n);
-        if (n.type() == GENERATOR) generators++;
+        if (n.access != null) entrances.add(n);
+        if (n.type().storage()) batteries.add(n);
+        if (n.exporting()) outlets.add(n);
+        else if (n.type().source()) generators++;
         if (n.type() != CABLE) see(n.owner());
         isolated |= n.isolated();
     }
@@ -44,11 +48,12 @@ final class PowerCircuit {
         if (oversize) return;
         flow = new PowerFlow(cells.size());
         // Stable load order under a brownout. No flashing between competing lamps every game tick.
+        entrances.sort(Comparator.comparing((PowerNode n)->n.type()==REMOTE).thenComparing(PowerNode::getBlockPos));
         lamps.sort(Comparator.comparing(PowerNode::getBlockPos));
     }
 
     private void prepare(long now) {
-        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = 0;
+        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = discharge = 0;
         hasSource = armed = fuelMissing = generatorReady = energized = draining = false;
         flow.begin();
         int cap = Rules.LINE.get();
@@ -60,15 +65,15 @@ final class PowerCircuit {
             if (bank != null) {
                 bank.begin(now);
                 give = bank.offer();
-                if (n.type() == GENERATOR) {
+                if (n.type().source() && !n.exporting()) {
                     hasSource = true;
                     armed |= n.enabled();
-                    fuelMissing |= n.enabled() && !bank.hasFuel();
-                    generatorReady |= n.enabled() && (bank.hasFuel() || bank.output() > 0);
+                    fuelMissing |= n.type().engine() && n.enabled() && !bank.hasFuel();
+                    generatorReady |= n.enabled() && (give > 0 || bank.output() > 0);
                     // Extraction already completed by an external device on a physical socket.
                     produced += bank.output();
                     consumed += bank.output();
-                } else if (n.type() == BATTERY) {
+                } else if (n.type().storage()) {
                     hasSource = true;
                     armed |= n.enabled();
                     produced += bank.input();
@@ -80,7 +85,7 @@ final class PowerCircuit {
                 }
             }
             n.point.reset(n.type() == CABLE || n.type() == DISTRIBUTOR ? cap : Integer.MAX_VALUE,
-                give, n.type() == BATTERY);
+                give, n.type().storage());
             flow.add(n.point);
         }
         energized = flow.supply() || produced > 0 || consumed > 0;
@@ -88,10 +93,22 @@ final class PowerCircuit {
 
     void step(long now) {
         if (oversize) {
+            for (var n : entrances) n.access.power(false, true);
+            for (var n : cells) if (n.panel != null) n.panel.sleep();
             for (int i = 0; i < cells.size(); i++) cells.get(i).show(OVERSIZE, LOW, 0, false, 0, now);
             return;
         }
         prepare(now);
+        // Keep the passage controller alive before spending energy on lighting or reserve.
+        for (int i=0; i<entrances.size(); i++) {
+            var n=entrances.get(i);
+            int need=n.type().upkeep();
+            if (need == 0) continue;
+            n.allocated=flow.deliver(n.point, need, true, true);
+            demand+=need;
+            consumed+=n.allocated;
+            shortfall+=need-n.allocated;
+        }
         int cost = Rules.LIGHT.get();
         for (int i = 0; i < lamps.size(); i++) {
             var n = lamps.get(i);
@@ -116,6 +133,17 @@ final class PowerCircuit {
                 consumed += sent;
             }
         }
+        // Doors, lights and the base controller have priority over external machinery.
+        int machines=outlets.size();
+        if (machines>0) outletTurn=(outletTurn+1)%machines;
+        for (int i=0;i<machines;i++) {
+            var n=outlets.get((outletTurn+i)%machines);
+            // The motor is a flexible load. Its demand counts towards the meter, but
+            // unmet demand must never cut the supply to security devices or lights.
+            demand+=n.panel.request;
+            n.allocated=flow.deliver(n.point,n.panel.request,true,false);
+            consumed+=n.allocated;
+        }
         int count = batteries.size();
         if (count != 0) turn = (turn + 1) % count;
         for (int i = 0; i < count && flow.primary() > 0; i++) {
@@ -127,13 +155,15 @@ final class PowerCircuit {
             if (n.bank == null) continue;
             int sent = n.point.taken;
             n.bank.debit(sent);
-            if (n.type() == BATTERY) {
+            if (n.exporting()) n.bank.credit(n.allocated);
+            else if (n.type().storage()) {
                 n.bank.credit(n.allocated);
                 balance += n.allocated - sent;
                 draining |= n.bank.output() > n.bank.input();
                 if (n.enabled()) {
                     stored += n.bank.stored();
-                    capacity += Rules.STORAGE.get();
+                    capacity += n.type().volume();
+                    discharge += n.type().output();
                     reserveCount++;
                 }
             } else produced += sent;
@@ -163,27 +193,67 @@ final class PowerCircuit {
         int steps = scale(stored, capacity);
         int local = n.point.through;
         switch (n.type()) {
-            case GENERATOR -> {
+            case GENERATOR, TURBO -> {
                 local = n.bank.output();
                 run = local > 0;
-                steps = scale(local, Rules.GENERATION.get());
+                steps = scale(local, n.type().output());
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (run) { state = RUNNING; face = LIVE; }
                 else if (!n.bank.hasFuel()) { state = NO_FUEL; face = LOW; }
                 else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
                 else { state = IDLE; face = LIVE; }
             }
-            case BATTERY -> {
+            case SOLAR, WIND, CRANK -> {
+                local = n.bank.output();
+                boolean hand = n.type() == CRANK;
+                int left = hand ? n.bank.stored() : n.bank.potential();
+                steps = scale(left, hand ? n.type().volume() : n.type().output());
+                run = n.enabled() && (hand ? n.bank.turning(now) : local > 0 || left > 0);
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (left == 0 && local == 0) {
+                    state = hand ? TURN_HANDLE : n.bank.obstruction();
+                    face = state == NIGHT ? DARK : LOW;
+                } else if (n.physical() == 0 && local == 0) { state = UNPLUGGED; face = DARK; }
+                else if (!hand && n.bank.obstruction() == SHELTERED) { state = SHELTERED; face = LOW; }
+                else { state = local > 0 ? RUNNING : IDLE; face = LIVE; }
+            }
+            case INLET -> {
+                local = n.bank.output();
+                run = local > 0;
+                steps = n.panel.indicate(local, now);
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (run) { state = n.exporting() ? RUNNING : RECEIVING; face = LIVE; }
+                else if (n.exporting() && n.panel.request>0 && n.allocated==0) { state=noPower(n); face=LOW; }
+                else if (n.bank.stored() > 0) { state = NO_LOAD; face = LIVE; }
+                else if (!n.panel.plugged()) { state = UNPLUGGED; face = DARK; }
+                else { state = IDLE; face = DARK; }
+            }
+            case CALL -> {
+                steps = n.panel.countdown(now);
+                run = steps > 0;
+                face = steps == 1 ? LIVE : run ? LOW : DARK;
+                state = run ? RUNNING : READY;
+            }
+            case CELL, BATTERY, BANK -> {
                 local = n.bank.input() - n.bank.output();
                 run = local != 0;
                 int left = n.bank.stored();
-                steps = scale(left, Rules.STORAGE.get());
+                steps = scale(left, n.type().volume());
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (local > 0) { state = CHARGING; face = LIVE; }
-                else if (local < 0) { state = left * 10L <= Rules.STORAGE.get() ? PowerNode.State.LOW : BACKUP; }
+                else if (local < 0) { state = left * 10L <= n.type().volume() ? PowerNode.State.LOW : BACKUP; }
                 else if (n.physical() == 0) { state = UNPLUGGED; face = DARK; }
                 else if (left == 0) { state = EMPTY; face = LOW; }
-                else state = left == Rules.STORAGE.get() ? FULL : READY;
+                else state = left == n.type().volume() ? FULL : READY;
+            }
+            case LOCK, HATCH, SECRET, SHUTTER, REMOTE -> {
+                boolean mechanical=n.type().upkeep()==0;
+                run=mechanical || n.allocated>0;
+                n.access.power(run,false);
+                local=n.allocated;
+                state=run ? READY : noPower(n);
+                steps=0;
+                face=run ? LIVE : DARK;
             }
             case LAMP -> {
                 run = n.allocated > 0;
@@ -207,6 +277,7 @@ final class PowerCircuit {
                 run = energized;
                 local = readable(n) ? consumed : 0;
                 if (!readable(n)) steps = 0;
+                n.panel.regulate(readable(n) ? stored : 0, readable(n) ? capacity : 0);
             }
             case CABLE -> {
                 if (energized && !scarce) state = READY;

@@ -5,9 +5,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 /** Server-side prototype values. A registered volume, vault size and active raid cap are snapshots. */
 final class Rules {
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    static final ModConfigSpec.IntValue SMALL = number("hutRadius", 5, 2, 24, "Horizontal half-width of a hut in blocks.");
-    static final ModConfigSpec.IntValue LARGE = number("bunkerRadius", 10, 2, 24, "Horizontal half-width of a bunker.");
-    static final ModConfigSpec.IntValue HEIGHT = number("verticalRadius", 5, 2, 16, "Blocks above and below the core.");
+    static final ModConfigSpec.IntValue SMALL = number("hutRadius", 16, 2, 24, "Horizontal half-width of a hut in blocks.");
+    static final ModConfigSpec.IntValue LARGE = number("bunkerRadius", 24, 2, 24, "Horizontal half-width of a bunker.");
+    static final ModConfigSpec.IntValue HEIGHT = number("verticalRadius", 12, 2, 16, "Blocks above and below a standard core.");
+    static final ModConfigSpec.IntValue TALL_HEIGHT = number("bunkerVerticalRadius", 16, 2, 16, "Blocks above and below an expanded core.");
+    static int heightFor(int r) {
+        return r==LARGE.get() && !LARGE.get().equals(SMALL.get()) ? TALL_HEIGHT.get() : HEIGHT.get();
+    }
     static final ModConfigSpec.IntValue SPAWN = number("spawnBuffer", 24, 0, 256, "Extra buffer around shared world spawn.");
     static final ModConfigSpec.IntValue PREVIEW = number("surveySeconds", 45, 5, 120, "Private in-world boundary overlay lifetime.");
     static final ModConfigSpec.IntValue REACH = number("reach", 5, 2, 7, "Upper bound for local actions in blocks.");
@@ -30,9 +34,42 @@ final class Rules {
     static final ModConfigSpec.IntValue STORAGE = number("batteryCapacity", 432000, 1, 2000000, "FE per battery. Reducing this limits previously stored charge.");
     static final ModConfigSpec.IntValue CHARGE = number("batteryIn", 48, 1, 8192, "Maximum FE accepted per tick across all sockets.");
     static final ModConfigSpec.IntValue DISCHARGE = number("batteryOut", 32, 1, 8192, "Maximum FE delivered per tick across all sockets.");
+    static final ModConfigSpec.IntValue KNOCK_TIME = number("knockTicks", 44, 10, 200, "Maximum gap between two deliberate taps of the optional secret door latch.");
+    static final ModConfigSpec.IntValue RELAY_LOW = number("relayStart", 25, 0, 49, "Release the clutch at this reserve percentage or below.");
+    static final ModConfigSpec.IntValue RELAY_HIGH = number("relayStop", 75, 51, 100, "Stop the drive at this reserve percentage or above.");
     static final ModConfigSpec.IntValue LINE = number("lineRate", 128, 1, 32768, "FE per tick through each cable segment or switchboard.");
     static final ModConfigSpec.IntValue LIGHT = number("lampCost", 2, 1, 8192, "FE per tick for one lit work lamp.");
     static final ModConfigSpec.IntValue GRID = number("gridSize", 512, 16, 1024, "Maximum loaded devices including cable cells per continuous circuit. Split oversized lines.");
+    static final ModConfigSpec.IntValue TURBO = number("turboRate", 128, 1, 8192, "High pressure engine output, FE/t.");
+    static final ModConfigSpec.IntValue TURBO_YIELD = number("turboEfficiency", 80, 10, 100, "Percent of normal fuel energy recovered by a high pressure engine.");
+    static final ModConfigSpec.IntValue SOLAR = number("solarPeak", 12, 1, 8192, "Maximum FE/t in full daylight.");
+    static final ModConfigSpec.IntValue WIND = number("windPeak", 24, 1, 8192, "Peak FE/t at full exposure in a storm.");
+    static final ModConfigSpec.IntValue WIND_HEIGHT = number("windFullHeight", 128, 70, 320, "Rotor altitude with the best wind.");
+    static final ModConfigSpec.IntValue HAND_CAP = number("dynamoCapacity", 480, 1, 2000000, "Manual flywheel buffer in FE.");
+    static final ModConfigSpec.IntValue HAND_OUT = number("dynamoOut", 6, 1, 8192, "Emergency output in FE/t.");
+    static final ModConfigSpec.IntValue HAND = number("dynamoStroke", 96, 1, 8192, "Yield per full interval of hand cranking.");
+    static final ModConfigSpec.IntValue HAND_TIME = number("dynamoTicks", 30, 5, 600, "Time, in ticks of continuous use, to generate a stroke's worth of FE.");
+    static final ModConfigSpec.IntValue CELL_CAP = number("cellCapacity", 72000, 1, 2000000, "Compact cell capacity in FE.");
+    static final ModConfigSpec.IntValue CELL_IN = number("cellIn", 12, 1, 8192, "Compact cell charge in FE/t.");
+    static final ModConfigSpec.IntValue CELL_OUT = number("cellOut", 8, 1, 8192, "Compact cell output in FE/t.");
+    static final ModConfigSpec.IntValue BANK_CAP = number("bankCapacity", 1440000, 1, 2000000, "Industrial storage capacity in FE.");
+    static final ModConfigSpec.IntValue BANK_IN = number("bankIn", 96, 1, 8192, "Industrial charge in FE/t.");
+    static final ModConfigSpec.IntValue BANK_OUT = number("bankOut", 80, 1, 8192, "Industrial output in FE/t.");
+    static { B.pop(); B.push("access"); }
+    static final ModConfigSpec.IntValue LOCK = number("lockCost", 1, 1, 512, "FE/t for an electric door.");
+    static final ModConfigSpec.IntValue SHUTTER = number("shutterCost", 3, 1, 512, "FE/t for a pressure shutter.");
+    static final ModConfigSpec.IntValue REMOTE = number("remoteCost", 1, 1, 512, "FE/t for a wired switch.");
+    static final ModConfigSpec.IntValue HOLD = number("doorSeconds", 5, 2, 45, "Hold the opening before closing automatically.");
+    static final ModConfigSpec.IntValue LOCKOUT = number("codeCooldown", 45, 5, 600, "Lock keypad after three mistakes for this many seconds.");
+    static final ModConfigSpec.IntValue PUZZLE = number("relaySeconds", 40, 10, 180, "Time to route a signal.");
+    static final ModConfigSpec.IntValue RETRY = number("relayCooldown", 60, 10, 3600, "Shared retry delay after using a tuner.");
+    static { B.pop(); B.push("breaching"); }
+    static final ModConfigSpec.IntValue DRILL_CAP = number("drillCapacity", 6000, 100, 1000000, "Hand drill capacitor in FE.");
+    static final ModConfigSpec.IntValue DRILL_RATE = number("drillCost", 8, 1, 200, "FE/t during use.");
+    static final ModConfigSpec.IntValue DRILL_TIME = number("drillDuration", 100, 25, 500, "Percent of the material drilling time.");
+    static final ModConfigSpec.IntValue SECTIONS = number("specialistImpacts", 8, 1, 128, "Shared specialist impacts per registered shelter per window.");
+    static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
+    static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
     static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 

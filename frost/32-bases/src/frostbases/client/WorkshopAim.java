@@ -1,0 +1,211 @@
+package frostbases.client;
+
+import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Axis;
+import frostbases.*;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.*;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import static frostbases.PowerType.*;
+
+/** Pick the moving object the player can see. Show a short local use legend after
+ * a steady look. No per-frame network traffic, persistent HUD, markers or remote data. */
+@EventBusSubscriber(modid=FrostBases.ID,value=Dist.CLIENT)
+public final class WorkshopAim {
+    private record Focus(PowerNode node,String verb,ControlFace.Target control,Vec3 point,GateTravel.Hit leaf) {}
+    private static Focus focus;
+    private static double since;
+    private static Vec3 anchor;
+    private static boolean pressed;
+    private static final MultiBufferSource.BufferSource INK=MultiBufferSource.immediate(new ByteBufferBuilder(4096));
+    private static boolean available(Minecraft mc) {
+        return mc.level!=null && mc.player!=null && mc.getCameraEntity()==mc.player && mc.screen==null &&
+            mc.hitResult!=null && mc.player.isAlive() && !mc.player.isSpectator();
+    }
+    static boolean feeding(PowerNode n) {
+        return focus!=null && focus.node==n && "feed".equals(focus.verb);
+    }
+
+    private static Focus find(Minecraft mc) {
+        if (!available(mc)) return null;
+        var p=mc.player;
+        Vec3 eye=p.getEyePosition(mc.getTimer().getGameTimeDeltaPartialTick(true));
+        var hr=mc.hitResult;
+        Vec3 end=hr.getLocation(),ray=end.subtract(eye);
+        if (CloseLeaf.accepts(p) && ray.lengthSqr()>1.e-6) {
+            double reach=Math.min(p.blockInteractionRange(),ray.length());
+            var leaf=GateRenderer.pick(mc,eye,ray.normalize(),reach);
+            if (leaf!=null) return new Focus(leaf.node(),"shut",null,leaf.point(),leaf);
+        }
+        if (!(hr instanceof BlockHitResult hit) || hr.getType()!=HitResult.Type.BLOCK) return null;
+        var n=ControlFace.root(mc.level,hit.getBlockPos());
+        if (n==null) return null;
+        var type=n.type();
+        var hand=p.getMainHandItem();
+        if (p.isShiftKeyDown()) return null;
+        if (hand.isEmpty() && InatorButton.pointsAt(n,eye,hit)) {
+            var f=InatorButton.fitting(n);
+            return new Focus(n,"danger",new ControlFace.Target(-2,f.x(),f.y(),f.z()-1.89*f.size(),
+                f.size()*4.1,f.size()*4.1,0),end,null);
+        }
+        if (type.door()) {
+            if (GateBlock.open(n.getBlockState()))
+                return !n.closing() && CloseLeaf.accepts(p)?new Focus(n,"shut",null,end,null):null;
+            // Do not identify a hidden door, a knock, a visitor or a frame.
+            if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
+            return null;
+        }
+        if (type==CABLE || type.access()) return null;
+        boolean fuel=type.engine() && PowerNode.fuel(hand);
+        if (!ControlFace.acceptsHand(type,hand)) return null;
+        var t=ControlFace.pick(n,eye,hit);
+        String action;
+        if (t==null) {
+            if (type==CRANK) action="turn";
+            else if (type==CALL) action="call";
+            else if (type==LAMP) action=n.armed()?"off":"on";
+            else if (fuel) action="feed";
+            else if (type.engine() && n.armed() && n.face()==PowerNode.Face.LOW) action="empty";
+            else action=type.engine()?"furnace":"inspect";
+        } else if (type.engine()) action=n.armed()?"stop":"start";
+        else if (type==DISTRIBUTOR) action=switch(t.button()) {
+            case 1->"left";case 2->"top";default->"right";
+        };
+        else if (type==INLET && t.button()==5) action="limit";
+        else if (type==METER) action=n.automatic()?"manual":"auto";
+        else action=n.armed()?"off":"on";
+        return new Focus(n,action,t,end,null);
+    }
+
+    @SubscribeEvent public static void release(ClientTickEvent.Post e) {
+        var mc=Minecraft.getInstance();
+        if (!mc.options.keyUse.isDown() || mc.level==null) pressed=false;
+        if (focus!=null && (focus.node.isRemoved() || mc.level!=focus.node.getLevel() || mc.screen!=null)) focus=null;
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOW)
+    public static void press(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isUseItem() || event.getHand()!=InteractionHand.MAIN_HAND) return;
+        var mc=Minecraft.getInstance();
+        if (!available(mc)) return;
+        // A held use key repeats every four ticks. The newly exposed wall (or
+        // housing where the switch used to be) must not receive the second click.
+        if (pressed) { event.setSwingHand(false); event.setCanceled(true); return; }
+        Focus f=find(mc);
+        if (f==null) {
+            // A covered door must look exactly like the adjacent wall. Suppress
+            // repeats after a single click without adding an identifying hint.
+            if (mc.hitResult instanceof BlockHitResult h && h.getType()==HitResult.Type.BLOCK &&
+                    mc.player.getMainHandItem().isEmpty() && !mc.player.isShiftKeyDown()) {
+                var n=ControlFace.root(mc.level,h.getBlockPos());
+                if (n!=null && n.type()==SECRET) pressed=mc.options.keyUse.isDown();
+            }
+            return;
+        }
+        if (f.node.type()!=CRANK || f.verb.equals("danger")) pressed=mc.options.keyUse.isDown();
+        if (f.leaf==null) return; // Normal block inputs still take the vanilla path.
+        event.setCanceled(true);
+        if (f.node.closing()) { event.setSwingHand(false); return; }
+        event.setSwingHand(true);
+        PacketDistributor.sendToServer(CloseLeaf.from(f.leaf));
+    }
+    @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) {
+        if (focus!=null && (focus.leaf!=null || focus.control!=null) && focus.node.getLevel()==Minecraft.getInstance().level)
+            e.setCanceled(true);
+    }
+
+    @SubscribeEvent public static void draw(RenderLevelStageEvent e) {
+        if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+        var mc=Minecraft.getInstance();
+        var current=find(mc);
+        if (current==null) { focus=null; return; }
+        double tick=mc.level.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(true);
+        if (focus==null || current.node!=focus.node || !current.verb.equals(focus.verb) ||
+                tick<since || tick-since>=54 && anchor.distanceToSqr(current.point)>.22) {
+            since=tick;
+            anchor=current.point;
+        }
+        focus=current;
+        if (mc.options.hideGui || mc.isPaused() || mc.options.keyUse.isDown() || current.node.closing()) return;
+        Vec3 camera=e.getCamera().getPosition();
+        var pose=e.getPoseStack();
+        if (current.control!=null) corners(current.node,current.control,pose,camera,1);
+        else if (current.node.type().engine() && !current.node.armed()) {
+            double elapsed=current.node.feedAge(tick);
+            // After the briquette drops, the hand is still pointing at the mouth.
+            // Two brief glints on the actual grip lead the eye to the next action.
+            if (elapsed>=8 && elapsed<42 && current.node.front().getAxis().isHorizontal()) {
+                float pulse=(float)Math.abs(Math.sin((elapsed-8)*Math.PI/17));
+                corners(current.node,ControlFace.lever(current.node.series(),0),pose,camera,pulse);
+            }
+        }
+        double age=tick-since;
+        if (age>=5 && age<54) {
+            // Normal depth testing keeps the label on this side of the wall.
+            Vec3 delta=current.point.subtract(camera);
+            if (delta.lengthSqr()>.015) {
+                var key=mc.options.keyUse.isDefault()?Component.translatable("power.frostbases.aim.rmb"):
+                    mc.options.keyUse.getTranslatedKeyMessage();
+                var message=Component.translatable("power.frostbases.aim."+current.verb,key);
+                float scale=(float)Math.clamp(delta.length()*.00345,.002,.022);
+                var pos=delta.scale(.84);
+                int tint=current.verb.equals("danger")?0xffffa781:current.control!=null?0xffffd990:0xfff3e5bf;
+                pose.pushPose();
+                pose.translate(pos.x,pos.y,pos.z);
+                pose.mulPose(e.getCamera().rotation());
+                pose.scale(scale,-scale,scale);
+                // The built-in font plate is drawn after glyphs. In world space
+                // that can tint the lettering. Draw the backing first, further away.
+                float half=mc.font.width(message)*.5f;
+                var backing=INK.getBuffer(RenderType.textBackground());
+                strip(pose.last(),backing,-half-5,23,half+5,36,0xd7161515);
+                strip(pose.last(),backing,-half-5,25,-half-4,34,tint);
+                strip(pose.last(),backing,half+4,25,half+5,34,tint);
+                INK.endBatch();
+                mc.font.drawInBatch(message,-half,25,tint,false,pose.last().pose(),
+                    INK,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+                pose.popPose();
+            }
+        }
+        INK.endBatch();
+    }
+    private static void strip(PoseStack.Pose pose,VertexConsumer pen,float l,float t,float r,float b,int argb) {
+        pen.addVertex(pose,l,t,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
+        pen.addVertex(pose,l,b,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
+        pen.addVertex(pose,r,b,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
+        pen.addVertex(pose,r,t,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
+    }
+    private static void corners(PowerNode n,ControlFace.Target t,PoseStack pose,Vec3 eye,float pulse) {
+        Vec3 origin=Vec3.atCenterOf(n.getBlockPos()).subtract(eye);
+        if (n.front().getAxis().isHorizontal() &&
+                origin.x*n.front().getStepX()+origin.z*n.front().getStepZ()>0) return;
+        pose.pushPose();
+        pose.translate(origin.x,origin.y,origin.z);
+        if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(90*n.front().getStepY()));
+        else pose.mulPose(Axis.YP.rotationDegrees(180-n.front().toYRot()));
+        pose.translate((8-t.x())/16,(t.y()-8)/16,(t.z()-8-.41)/16);
+        pose.mulPose(Axis.ZP.rotationDegrees(t.rotation()));
+        VertexConsumer pen=INK.getBuffer(RenderType.lines());
+        float w=(float)(t.width()*.5+.27)/16,h=(float)(t.height()*.5+.27)/16;
+        int color=((int)(255*pulse)<<24)|(t.button()<0?0xff8961:0xffdf93);
+        for (int u=-1;u<=1;u+=2) for (int v=-1;v<=1;v+=2) {
+            line(pose.last(),pen,u*w,v*h,-u*.049f,0,color);
+            line(pose.last(),pen,u*w,v*h,0,-v*.042f,color);
+        }
+        pose.popPose();
+    }
+    private static void line(PoseStack.Pose pose,VertexConsumer pen,float x,float y,float a,float b,int color) {
+        float u=Math.signum(a),v=Math.signum(b);
+        pen.addVertex(pose,x,y,0).setColor(color).setNormal(pose,u,v,0);
+        pen.addVertex(pose,x+a,y+b,0).setColor(color).setNormal(pose,u,v,0);
+    }
+}

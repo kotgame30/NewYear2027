@@ -14,7 +14,7 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
     }
     private final int[] data = new int[Reading.values().length * 2];
     private final PowerNode node;
@@ -33,7 +33,7 @@ public final class PowerMenu extends AbstractContainerMenu {
         this.series = series;
         this.node = node;
         viewer = inv.player;
-        if (type == GENERATOR) {
+        if (type.engine()) {
             Container fuel = node == null ? new SimpleContainer(1) : node.bank.hopper();
             addSlot(new Slot(fuel, 0, 23, 60) {
                 @Override public boolean mayPlace(ItemStack stack) { return PowerNode.fuel(stack); }
@@ -77,18 +77,22 @@ public final class PowerMenu extends AbstractContainerMenu {
             write(EAST, node.point.reading(node.front().getCounterClockWise().ordinal()));
         }
         write(LEVEL, node.charge());
-        write(MAX, type == GENERATOR ? node.bank.portion() : Rules.STORAGE.get());
+        write(MAX, type.engine() ? node.bank.portion() : type.ambient() ? type.output() : type.volume());
         write(FLOW, node.localRate());
-        write(RATE_IN, Rules.CHARGE.get());
-        write(RATE_OUT, switch (type) {
-            case GENERATOR -> Rules.GENERATION.get();
-            case BATTERY -> Rules.DISCHARGE.get();
-            default -> Rules.LINE.get();
-        });
+        write(EXPORT, node.exporting()?1:0);
+        write(RATE_IN, type == INLET ? node.panel.limit() : type.input());
+        write(RATE_OUT, type.output());
+        write(POTENTIAL, type.ambient() ? node.bank.potential() : 0);
+        if (type == METER) {
+            write(AUTOMATIC, node.panel.auto ? 1 : 0);
+            write(CUT, node.panel.cut ? 1 : 0);
+            write(LOW_MARK, Rules.RELAY_LOW.get());
+            write(HIGH_MARK, Rules.RELAY_HIGH.get());
+        }
         write(COST, Rules.LIGHT.get());
-        write(DISCHARGE, Rules.DISCHARGE.get());
         var c = node.circuit;
         boolean shared = c != null && c.readable(node);
+        write(DISCHARGE, shared ? c.discharge : 0);
         write(PRIVATE, shared ? 0 : 1);
         write(MADE, shared ? c.produced : 0);
         write(USED, shared ? c.consumed : 0);
@@ -112,20 +116,21 @@ public final class PowerMenu extends AbstractContainerMenu {
     @Override public boolean clickMenuButton(Player p, int id) {
         if (node == null || p.containerMenu != this || !getCarried().isEmpty() || !stillValid(p)) return false;
         long time = node.getLevel().getGameTime();
-        if (time == pressed || !node.toggle(id)) return false;
+        if (time == pressed) return false;
+        if (!node.toggle(id)) return false;
         pressed = time;
         refresh();
         broadcastChanges();
         return true;
     }
     @Override public void clicked(int id, int button, ClickType click, Player p) {
-        if (type != GENERATOR || !stillValid(p) || p.containerMenu != this) return;
+        if (!type.engine() || !stillValid(p) || p.containerMenu != this) return;
         int previous = getSlot(0).getItem().getCount();
         super.clicked(id, button, click, p);
         if (node != null && getSlot(0).getItem().getCount() > previous) node.sound(EquipmentSeries.Signal.FUEL);
     }
     @Override public ItemStack quickMoveStack(Player p, int i) {
-        if (type != GENERATOR || !stillValid(p) || p.containerMenu != this || i < 0 || i >= slots.size()) return ItemStack.EMPTY;
+        if (!type.engine() || !stillValid(p) || p.containerMenu != this || i < 0 || i >= slots.size()) return ItemStack.EMPTY;
         var slot = slots.get(i);
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var held = slot.getItem();

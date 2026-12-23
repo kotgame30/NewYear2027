@@ -72,10 +72,13 @@ final class Equipment extends Block implements EntityBlock {
             ShelterService.hint(p, core ? "ПКМ по ядру — выбрать границы убежища" : "ПКМ по сейфу — закрепить его в убежище");
         }
     }
+    @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
+        return InatorButton.event(level.getBlockEntity(pos),id) || super.triggerEvent(state,level,pos,id,value);
+    }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player who, BlockHitResult hit) {
         if (who instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof Node n) {
             ShelterService s = ShelterService.forLevel(level);
-            if (s != null) s.interact(p, n);
+            if (s != null && !InatorButton.press(n,p,hit)) s.interact(p, n);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -38,6 +38,7 @@ public final class FrostBases {
     private static final Map<PowerType, DeferredHolder<Block, PowerBlock>> MACHINES = new EnumMap<>(PowerType.class);
     private static final Map<PowerType, DeferredHolder<Item, PowerKit>> KITS = new EnumMap<>(PowerType.class);
     static {
+        Fort.register(BLOCKS, ITEMS);
         for (PowerType type : PowerType.values()) {
             var block = BLOCKS.register(type.id(), () -> PowerBlock.create(type));
             MACHINES.put(type, block);
@@ -45,6 +46,13 @@ public final class FrostBases {
         }
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
+    static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
+    static final DeferredHolder<Item, FieldTools> WEDGE = ITEMS.register("wedge", () -> new FieldTools(false));
+    static final DeferredHolder<Item, FieldItem> PASS = ITEMS.register("pass", () -> new FieldItem("pass"));
+    static final DeferredHolder<Item, FieldItem> TUNER = ITEMS.register("tuner", () -> new FieldItem("tuner"));
+    public static final DeferredHolder<MenuType<?>, MenuType<AccessMenu>> ACCESS =
+        MENUS.register("access", () -> IMenuTypeExtension.create(AccessMenu::new));
     static final DeferredHolder<Block, PowerFoot> POWER_FOOT = BLOCKS.register("power_foot", PowerFoot::new);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> MACHINE =
         NODES.register("machine", () -> {
@@ -73,6 +81,7 @@ public final class FrostBases {
         NODES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(Survey::register);
+        modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());
@@ -83,7 +92,15 @@ public final class FrostBases {
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     private void tab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("building_blocks"))) {
+            Fort.tab(event);
+            return;
+        }
         if (!event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("functional_blocks"))) return;
+        event.accept(PASS.get());
+        event.accept(TUNER.get());
+        event.accept(DRILL.get());
+        event.accept(WEDGE.get());
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));

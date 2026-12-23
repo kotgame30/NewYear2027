@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "frostbases:block/fort/masonry_0",
+    "side": "frostbases:block/fort/masonry_0",
+    "top": "frostbases:block/fort/masonry_0"
+  }
+}

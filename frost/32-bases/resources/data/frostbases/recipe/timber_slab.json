@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "frostbases:timber"
+    }
+  },
+  "result": {
+    "id": "frostbases:timber_slab",
+    "count": 6
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "frostbases:timber",
+    "frostbases:timber_panel",
+    "frostbases:timber_slab",
+    "frostbases:timber_stairs",
+    "frostbases:baffle",
+    "frostbases:cladding"
+  ]
+}

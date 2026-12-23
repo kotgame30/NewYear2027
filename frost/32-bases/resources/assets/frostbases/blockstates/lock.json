@@ -1,0 +1,669 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_cracks"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "1",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim1_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "2",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim2_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "3",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim3_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "4",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim4_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "facade": "5",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim5_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "1",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim1_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "2",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim2_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "3",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim3_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "4",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim4_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "facade": "5",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim5_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "1",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim1_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "2",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim2_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "3",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim3_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "4",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim4_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "facade": "5",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim5_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_cracks",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "1|2|3|4|5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/standard_lock_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "1",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim1_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "2",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim2_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "3",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim3_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "4",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim4_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "facade": "5",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/trim5_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_cracks"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/despicable_lock_cracks",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_closed"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_cracks"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_closed",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_cracks",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_closed",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_cracks",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "facade": "0",
+        "open": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_closed",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "open": "false",
+        "fracture": "1|2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/phineas_lock_cracks",
+        "y": 270
+      }
+    }
+  ]
+}

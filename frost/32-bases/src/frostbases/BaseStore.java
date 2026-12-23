@@ -32,6 +32,16 @@ final class BaseStore {
     private final Map<Long, List<UUID>> chunks = new HashMap<>();
     private boolean writing, failed;
     long now;
+    // Timed permits on a freestanding gate also use active session time, even without a claim.
+    private long deadline;
+    long until(long ticks) {
+        long end=now+ticks;
+        if (end>deadline) {
+            deadline=end;
+            lastPersisted=-1;
+        }
+        return end;
+    }
     private long lastPersisted = -1;
 
     BaseStore(MinecraftServer server) throws IOException {
@@ -42,6 +52,7 @@ final class BaseStore {
         if ((root.getInt("format") != 1 && root.getInt("format") != FORMAT) || !root.contains("bases", Tag.TAG_LIST))
             throw new IOException("Unsupported or damaged FrostBases ledger");
         now = root.getLong("clock");
+        deadline = root.getLong("timedUntil");
         for (Tag row : root.getList("bases", Tag.TAG_COMPOUND)) {
             Base b = Base.read((CompoundTag) row, server.registryAccess());
             if (b.released() || bases.containsKey(b.id()) || bases.values().stream().anyMatch(old -> old.overlaps(b) ||
@@ -129,7 +140,7 @@ final class BaseStore {
     }
 
     void flush() {
-        if (locked() || bases.isEmpty() || lastPersisted == now) return;
+        if (locked() || lastPersisted == now || bases.isEmpty() && (deadline<=0 || lastPersisted>=deadline)) return;
         try { persist(null, null); }
         catch (IOException e) { throw fail(e); }
     }
@@ -218,6 +229,7 @@ final class BaseStore {
     private void persist(Base replacement, CompoundTag intent, Base retired) throws IOException {
         var root = new CompoundTag();
         root.putInt("format", FORMAT); root.putLong("clock", now);
+        if (deadline>now) root.putLong("timedUntil",deadline);
         var list = new ListTag();
         for (Base b : bases.values())
             if (b != retired && (replacement == null || !b.id().equals(replacement.id()))) list.add(b.save(server.registryAccess()));

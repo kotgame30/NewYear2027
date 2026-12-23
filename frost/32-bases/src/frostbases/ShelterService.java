@@ -95,6 +95,7 @@ final class ShelterService {
     private void closeStale() {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (p.containerMenu instanceof Panel m && !m.stillValid(p) ||
+                    p.containerMenu instanceof AccessMenu door && !door.stillValid(p) ||
                     p.containerMenu instanceof PowerMenu meter && !meter.stillValid(p) || Protection.stale(p)) p.closeContainer();
         }
     }
@@ -107,6 +108,7 @@ final class ShelterService {
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (current != this || !(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         disconnected.add(p.getUUID());
+        FieldTools.stop(p);
         vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
         console.forget(p);
@@ -115,8 +117,11 @@ final class ShelterService {
         store.flush();
     }
     @SubscribeEvent public void hurt(LivingDamageEvent.Post event) {
-        if (current == this && event.getEntity() instanceof ServerPlayer p && event.getNewDamage() > 0)
+        if (current == this && event.getEntity() instanceof ServerPlayer p && event.getNewDamage() > 0) {
             vaults.interrupt(p.getUUID(), false);
+            FieldTools.stop(p);
+            if (p.containerMenu instanceof AccessMenu door) door.interrupt();
+        }
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p) vaults.interrupt(p.getUUID(), true);
@@ -131,7 +136,12 @@ final class ShelterService {
         b.chunks(key -> {
             var chunk = w.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
             if (chunk != null) for (var pos : List.copyOf(chunk.getBlockEntities().keySet()))
-                if (b.contains(pos)) w.invalidateCapabilities(pos);
+                if (b.contains(pos)) {
+                    // With the final player gone there may be no further grid tick before save.
+                    if (disconnected.contains(b.owner()) && w.getBlockEntity(pos) instanceof PowerNode node &&
+                            node.type().door()) node.suspend();
+                    w.invalidateCapabilities(pos);
+                }
         });
     }
     ServerLevel world() { return server.overworld(); }
@@ -289,7 +299,8 @@ final class ShelterService {
     boolean canResize(Base b, int radius) {
         if (radius != Rules.SMALL.get() && radius != Rules.LARGE.get()) return false;
         if (b.vault() != null && b.vault().positions().stream().anyMatch(pos ->
-                Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius)) return false;
+                Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius ||
+                Math.abs(pos.getY() - b.origin().getY()) > Rules.heightFor(radius))) return false;
         Base next = b.resized(radius);
         return store.clearForResize(next) && campaign.fits(world(), next);
     }
