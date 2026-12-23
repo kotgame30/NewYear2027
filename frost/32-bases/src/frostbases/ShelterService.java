@@ -94,7 +94,8 @@ final class ShelterService {
     }
     private void closeStale() {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            if (p.containerMenu instanceof Panel m && !m.stillValid(p) || Protection.stale(p)) p.closeContainer();
+            if (p.containerMenu instanceof Panel m && !m.stillValid(p) ||
+                    p.containerMenu instanceof PowerMenu meter && !meter.stillValid(p) || Protection.stale(p)) p.closeContainer();
         }
     }
     @SubscribeEvent public void join(PlayerEvent.PlayerLoggedInEvent event) {
@@ -176,6 +177,10 @@ final class ShelterService {
         if (state.is(FrostBases.CORE.get())) return b.tall() && !b.detached() && b.origin().equals(root) &&
             (pos.equals(root) || pos.equals(root.above()));
         return b.vault() != null && b.vault().pos().equals(root) && b.vault().facing() == state.getValue(Equipment.FACING);
+    }
+
+    boolean mayWire(ServerPlayer p, BlockPos pos) {
+        return player(p) && !campaign.reserved(world(), pos) && !RaidPolicy.held(world(), pos);
     }
 
     boolean mayPlace(ServerPlayer p, BlockPos pos, boolean core) {

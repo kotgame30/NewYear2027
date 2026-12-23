@@ -1,6 +1,6 @@
 package frostbases;
 
-import java.util.Set;
+import java.util.*;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
@@ -35,6 +35,26 @@ public final class FrostBases {
     public static final DeferredHolder<MenuType<?>, MenuType<Panel>> PANEL =
         MENUS.register("panel", () -> IMenuTypeExtension.create(Panel::new));
 
+    private static final Map<PowerType, DeferredHolder<Block, PowerBlock>> MACHINES = new EnumMap<>(PowerType.class);
+    private static final Map<PowerType, DeferredHolder<Item, PowerKit>> KITS = new EnumMap<>(PowerType.class);
+    static {
+        for (PowerType type : PowerType.values()) {
+            var block = BLOCKS.register(type.id(), () -> PowerBlock.create(type));
+            MACHINES.put(type, block);
+            KITS.put(type, ITEMS.register(type.id(), () -> new PowerKit(block.get())));
+        }
+    }
+    static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    static final DeferredHolder<Block, PowerFoot> POWER_FOOT = BLOCKS.register("power_foot", PowerFoot::new);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> MACHINE =
+        NODES.register("machine", () -> {
+            Set<Block> all = new HashSet<>();
+            MACHINES.values().forEach(b -> all.add(b.get()));
+            return new BlockEntityType<>(PowerNode::new, all, null);
+        });
+    public static final DeferredHolder<MenuType<?>, MenuType<PowerMenu>> INSTRUMENT =
+        MENUS.register("instrument", () -> IMenuTypeExtension.create(PowerMenu::new));
+
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
         DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID);
@@ -54,6 +74,7 @@ public final class FrostBases {
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());
         NeoForge.EVENT_BUS.register(new Protection());
+        NeoForge.EVENT_BUS.register(PowerGrid.class);
     }
 
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
@@ -63,12 +84,14 @@ public final class FrostBases {
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));
+            for (PowerType type : PowerType.values()) event.accept(kit(type).stack(series, 0));
         }
     }
 
     private void ports(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE.get(),
             (node, side) -> node.core() ? node.input() : null);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
         // No item capability: a vault is never an automation inventory.
     }
 }

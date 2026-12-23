@@ -16,7 +16,12 @@ public final class RaidPolicy {
 
     /** Check source AND destination each time. Anchored devices never ride a moving structure. */
     public static boolean canMove(Level world, BlockPos from, BlockPos to) {
-        return !held(world, from) && !held(world, to);
+        return !held(world, from) && !held(world, to) && !machine(world, from) && !machine(world, to);
+    }
+    static boolean machine(Level world, BlockPos pos) {
+        if (!world.hasChunkAt(pos)) return false;
+        var block = world.getBlockState(pos).getBlock();
+        return block instanceof PowerBlock || block instanceof PowerFoot;
     }
     /** True only where an ordinary interaction would be frozen. Does not consult FE or core health. */
     public static boolean frozen(Level world, BlockPos pos) {
@@ -37,7 +42,8 @@ public final class RaidPolicy {
         if (!(world instanceof ServerLevel w) || ShelterService.forLevel(world) == null) return false;
         if (!w.getServer().isSameThread() || !w.hasChunkAt(pos) || held(w, pos)) return true;
         var state = w.getBlockState(pos);
-        if (state.getBlock() instanceof Equipment || state.getBlock() instanceof Assembly) return true;
+        if (state.getBlock() instanceof Equipment || state.getBlock() instanceof Assembly ||
+            state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot) return true;
         return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE &&
             held(w, pos.relative(ChestBlock.getConnectedDirection(state)));
     }

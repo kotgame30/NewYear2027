@@ -1,0 +1,97 @@
+package frostbases;
+
+import java.util.Random;
+import frostbases.PowerFlow.Point;
+
+/** Standalone check, run against production PowerFlow.java on JDK 21. No Minecraft libraries. */
+public final class PowerFlowCheck {
+    private static void check(boolean ok) {
+        if (!ok) throw new AssertionError("FE routing invariant failed");
+    }
+
+    private static void ring() {
+        Point a = new Point(), b = new Point(), c = new Point(), d = new Point(), backup = new Point();
+        a.join(b); b.join(c); c.join(d); d.join(a); backup.join(d);
+        PowerFlow flow = new PowerFlow(5);
+        a.reset(30, 20, false);
+        b.reset(4, 0, false);
+        c.reset(30, 0, false);
+        d.reset(7, 0, false);
+        backup.reset(9, 9, true);
+        flow.begin();
+        flow.add(a); flow.add(backup);
+        check(flow.deliver(c, 12, true, true) == 0);
+        check(a.taken == 0 && b.through == 0 && d.through == 0 && c.through == 0);
+        check(flow.deliver(c, 11, true, true) == 11);
+        check(b.through == 4 && d.through == 7 && c.through == 11 && a.taken == 11 && backup.taken == 0);
+        check(flow.deliver(c, 1, true, false) == 0);
+        check(flow.deliver(backup, 8, false, false) == 0 && backup.taken == 0);
+    }
+
+    private static void reserve() {
+        Point s = new Point(), t = new Point(), b = new Point(), b2 = new Point();
+        s.join(t); t.join(b); t.join(b2);
+        PowerFlow f = new PowerFlow(4);
+        f.begin();
+        s.reset(11, 3, false); t.reset(32, 0, false); b.reset(20, 6, true); b2.reset(20, 11, true);
+        f.add(s); f.add(b); f.add(b2);
+        check(f.deliver(t, 12, true, true) == 12);
+        check(s.taken == 3 && b.taken == 6 && b2.taken == 3);
+        check(f.deliver(b, 5, false, false) == 0);
+        check(f.deliver(t, 9, true, true) == 0);
+        check(f.deliver(t, 9, true, false) == 8);
+        check(!f.supply());
+    }
+
+    private static void fuzz() {
+        Random random = new Random(20771231L);
+        for (int k = 0; k < 5000; k++) {
+            int n = 2 + random.nextInt(50);
+            Point[] cells = new Point[n];
+            int[] capacity = new int[n], supply = new int[n];
+            boolean[] reserve = new boolean[n];
+            PowerFlow f = new PowerFlow(n);
+            for (int i = 0; i < n; i++) {
+                cells[i] = new Point();
+                if (i > 0 && random.nextInt(8) != 0) cells[i].join(cells[random.nextInt(i)]);
+                if (i > 2 && random.nextBoolean()) cells[i].join(cells[random.nextInt(i)]);
+            }
+            int[] old = new int[n];
+            for (int tick = 0; tick < 3; tick++) {
+                f.begin();
+                int actual = 0;
+                for (int i = 0; i < n; i++) {
+                    capacity[i] = 1 + random.nextInt(60);
+                    supply[i] = random.nextInt(4) == 0 ? random.nextInt(45) : 0;
+                    reserve[i] = random.nextBoolean();
+                    cells[i].reset(capacity[i], supply[i], reserve[i]);
+                    f.add(cells[i]);
+                }
+                for (int j = 0; j < n; j++) {
+                    int wanted = 1 + random.nextInt(32);
+                    boolean drain = random.nextBoolean(), exact = random.nextBoolean();
+                    for (int i = 0; i < n; i++) old[i] = cells[i].taken;
+                    int got = f.deliver(cells[random.nextInt(n)], wanted, drain, exact);
+                    check(got >= 0 && got <= wanted && (!exact || got == 0 || got == wanted));
+                    actual += got;
+                    int sum = 0;
+                    for (int i = 0; i < n; i++) {
+                        Point p = cells[i];
+                        check(p.taken >= old[i] && p.taken <= supply[i] && p.taken + p.available == supply[i]);
+                        check(p.through <= capacity[i] && p.through >= p.taken);
+                        if (!drain && reserve[i]) check(p.taken == old[i]);
+                        sum += p.taken;
+                    }
+                    check(sum == actual);
+                }
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        ring();
+        reserve();
+        fuzz();
+        System.out.println("PASS: ring, split source, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
+    }
+}

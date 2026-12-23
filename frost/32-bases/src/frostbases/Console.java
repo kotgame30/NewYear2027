@@ -72,8 +72,7 @@ final class Console {
         var valid = (BooleanSupplier) () -> s.live(p, n, b) && !b.disabled() && !b.switchedOff() && b.vault() == null &&
             !n.core() && p.getUUID().equals(n.installer()) && b.owner().equals(p.getUUID());
         var page = new Panel.Page(p, n, valid, "Монтаж сейфа", "Физический замок",
-            p.isCreative() ? "В творческом режиме пустой сейф можно снять ударом." :
-                "После монтажа сейф нельзя унести. Замок работает без энергии.");
+            "Для переноса опустошите сейф и снимите крепления у ядра. Замок работает без питания.");
         page.style = Panel.Style.BIND;
         page.option(BOX, "Ячеек хранения   " + Rules.SLOTS.get(), null);
         page.option(KEY, "Доступ по пропускам", null);
@@ -92,8 +91,7 @@ final class Console {
     void home(ServerPlayer p, Node n, Base b) {
         if (b.disabled() && b.owner().equals(p.getUUID())) {
             var page = new Panel.Page(p, n, () -> s.live(p, n, b) && b.matches(n),
-                "Ядро повреждено", "Управление отключено", p.isCreative() ?
-                    "В креативе удар снимет даже повреждённое ядро. Сейф сохранится." :
+                "Ядро повреждено", "Управление отключено",
                     "Возьмите железо в основную руку. Владение и защита после выхода сохранены.");
             page.style = Panel.Style.FAULT;
             page.option(LOCK, "Ручной замок исправен", null);
@@ -112,7 +110,6 @@ final class Console {
         boolean owner = p.getUUID().equals(b.owner());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, READ_CONTROLLER),
             "Ядро убежища", size(b), !owner ? "Гостевой просмотр. Управление доступно владельцу." :
-                p.isCreative() ? "Креатив · ЛКМ по ядру снимет базу. Вещи останутся в сейфе." :
                 "Защита включится после выхода. Заряд нужен только устройствам.");
         page.style = Panel.Style.HOME;
         page.radius = b.radius(); page.height = b.height(); page.capacity = Rules.CAPACITY.get();

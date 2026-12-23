@@ -21,7 +21,7 @@ public final class CreateBridge {
             Map<?, ?> blocks = (Map<?, ?>) structure.getClass().getMethod("getBlocks").invoke(structure);
             for (Object key : blocks.keySet()) {
                 BlockPos dest = (BlockPos) apply.invoke(mapping, key);
-                if (RaidPolicy.held(entity.level(), dest)) return true;
+                if (RaidPolicy.held(entity.level(), dest) || RaidPolicy.machine(entity.level(), dest)) return true;
             }
             return false;
         } catch (ReflectiveOperationException e) {
