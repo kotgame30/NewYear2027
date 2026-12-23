@@ -57,17 +57,20 @@ final class Campaign {
         return false;
     }
 
-    boolean allowed(ServerLevel w, Base b) {
+    boolean fits(ServerLevel w, Base b) {
         BlockPos lo = b.min(), hi = b.max(), spawn = w.getSharedSpawnPos();
         int r = Math.max(Rules.SPAWN.get(), w.getServer().getSpawnProtectionRadius());
         if (lo.getY() < w.getMinBuildHeight() || hi.getY() >= w.getMaxBuildHeight()
              || !w.getWorldBorder().isWithinBounds(lo) || !w.getWorldBorder().isWithinBounds(hi)
              || (Math.abs(spawn.getX() - b.origin().getX()) <= b.radius() + r &&
                  Math.abs(spawn.getZ() - b.origin().getZ()) <= b.radius() + r)) return false;
-        // Only during confirmation. These versioned predicates are pure geometry, no chunk requests.
+        // Only on size selection and confirmation. These versioned predicates are pure geometry, no chunk requests.
         if (common != null || !landmarks.isEmpty())
             for (BlockPos p : BlockPos.betweenClosed(lo, hi))
                 if ((common != null && p.getY() == lo.getY() && test(common, w, p)) || inLandmark(p)) return false;
-        return !NeoForge.EVENT_BUS.post(new ShelterEvents.Registration(w, lo, hi)).isCanceled();
+        return true;
+    }
+    boolean allowed(ServerLevel w, Base b) {
+        return fits(w, b) && !NeoForge.EVENT_BUS.post(new ShelterEvents.Registration(w, b.min(), b.max())).isCanceled();
     }
 }

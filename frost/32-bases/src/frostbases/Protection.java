@@ -35,11 +35,17 @@ public final class Protection {
         if (frozen(w, pos) || closedDouble(w, pos)) { e.setCanceled(true); return; }
         ShelterService s = ShelterService.forLevel(w);
         if (s == null || !held(w, pos)) return;
-        e.setCanceled(true);
-        if (e.getPlayer() instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof Node n) {
+        if (e.getPlayer() instanceof ServerPlayer p && Assembly.resolve(w, pos) != null) {
+            Node n = Assembly.resolve(w, pos);
+            // The event may still be vetoed. Mutate the ledger only in the real removal callback.
+            if (p.isCreative()) {
+                if (!s.canDismantle(p, n, pos)) e.setCanceled(true);
+                return;
+            }
             if (n.core()) s.disable(p, n, s.store.at(pos));
             else ShelterService.hint(p, "Сейф закреплён. Для вскрытия нажмите ПКМ с киркой.");
         }
+        e.setCanceled(true);
     }
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void place(BlockEvent.EntityPlaceEvent e) {
@@ -134,10 +140,13 @@ public final class Protection {
         BlockState old = w.getBlockState(pos);
         if (old == next) return false;
         if (b.anchor(pos)) {
+            if (old.getBlock() instanceof Assembly) return true;
             if (old.getBlock() instanceof Equipment)
                 return !next.is(old.getBlock()) || !s.online(b) ||
-                    old.getValue(Equipment.SERIES) != next.getValue(Equipment.SERIES);
-            return !s.online(b) || !(next.getBlock() instanceof Equipment);
+                    old.getValue(Equipment.SERIES) != next.getValue(Equipment.SERIES) ||
+                    old.getValue(Equipment.TALL) != next.getValue(Equipment.TALL) ||
+                    old.getValue(Equipment.FACING) != next.getValue(Equipment.FACING);
+            return !s.online(b) || !(next.getBlock() instanceof Equipment || next.getBlock() instanceof Assembly);
         }
         return !old.is(next.getBlock()) ||
             !(old.getBlock() instanceof CropBlock || old.getBlock() instanceof LeavesBlock);

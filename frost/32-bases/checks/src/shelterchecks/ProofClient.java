@@ -17,6 +17,36 @@ public final class ProofClient {
     private static Panel last;
     private static int time;
     private static boolean joined;
+    private static String capture;
+    private static int captureTicks;
+    private static boolean lab() {
+        var mc = Minecraft.getInstance();
+        return Boolean.getBoolean("frostbases.clientCheck") && mc.player != null && mc.level != null &&
+            mc.getCurrentServer() != null && mc.getCurrentServer().ip.startsWith("127.0.0.1:");
+    }
+
+    @SubscribeEvent public static void scene(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) {
+        if (!lab() || !"design".equals(System.getProperty("frostbases.capture"))) return;
+        String input = e.getMessage().getString();
+        if (!input.matches("FB_FRAME [a-z0-9-]{1,42}")) return;
+        e.setCanceled(true);
+        var mc = Minecraft.getInstance();
+        capture = input.substring(9);
+        mc.options.hideGui = true;
+        if (capture.equals("pack")) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (capture.equals("hand")) mc.options.hideGui = false;
+        captureTicks = 0;
+    }
+    @SubscribeEvent public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (!lab() || capture == null || captureTicks < 12) return;
+        var mc = Minecraft.getInstance();
+        final String name = capture;
+        Screenshot.grab(new File("."), name + ".png", mc.getMainRenderTarget(),
+            msg -> System.out.println("FROSTBASES SCREEN " + name));
+        if (name.equals("pack")) mc.setScreen(null);
+        capture = null;
+    }
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         if (!Boolean.getBoolean("frostbases.clientCheck")) return;
         var mc = Minecraft.getInstance();
@@ -24,6 +54,10 @@ public final class ProofClient {
         if (mc.player == null || mc.level == null || mc.getCurrentServer() == null ||
             !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) return;
         joined = true;
+        if ("design".equals(System.getProperty("frostbases.capture"))) {
+            if (capture != null) captureTicks++;
+            return;
+        }
         if (!(mc.screen instanceof AbstractContainerScreen<?> gui) || !(gui.getMenu() instanceof Panel m)) {
             last = null; return;
         }

@@ -1,0 +1,6 @@
+{
+  "parent": "frostbases:block/device/despicable_case",
+  "textures": {
+    "lamp": "frostbases:block/amber"
+  }
+}

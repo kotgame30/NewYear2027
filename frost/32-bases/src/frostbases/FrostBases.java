@@ -27,9 +27,10 @@ public final class FrostBases {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
     static final DeferredHolder<Block, Equipment> CORE = BLOCKS.register("core", () -> new Equipment(true));
     static final DeferredHolder<Block, Equipment> VAULT = BLOCKS.register("vault", () -> new Equipment(false));
+    static final DeferredHolder<Block, Assembly> FRAME = BLOCKS.register("frame", Assembly::new);
     static final DeferredHolder<Item, Equipment.Kit> CORE_KIT = ITEMS.register("core", () -> new Equipment.Kit(CORE.get()));
     static final DeferredHolder<Item, Equipment.Kit> VAULT_KIT = ITEMS.register("vault", () -> new Equipment.Kit(VAULT.get()));
-    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Node>> NODE =
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Node>> NODE =
         NODES.register("node", () -> new BlockEntityType<>(Node::new, Set.of(CORE.get(), VAULT.get()), null));
     public static final DeferredHolder<MenuType<?>, MenuType<Panel>> PANEL =
         MENUS.register("panel", () -> IMenuTypeExtension.create(Panel::new));
@@ -48,6 +49,7 @@ public final class FrostBases {
         ITEMS.register(modBus);
         NODES.register(modBus);
         MENUS.register(modBus);
+        modBus.addListener(Survey::register);
         modBus.addListener(this::ports);
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());

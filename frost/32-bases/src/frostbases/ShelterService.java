@@ -74,6 +74,23 @@ final class ShelterService {
             vaults.tick();
         }
         closeStale();
+        vaults.animate();
+    }
+
+    Node.Display rest(Node node) {
+        Base b = store.at(node.getBlockPos());
+        if (b == null || !b.matches(node)) return Node.Display.NORMAL;
+        if (b.detached()) return Node.Display.SEALED;
+        if (node.core() && b.disabled()) return Node.Display.DAMAGED;
+        if (node.core() && b.switchedOff()) return Node.Display.OFF;
+        return Node.Display.NORMAL;
+    }
+    void reflectDevices(Base b) {
+        if (!b.detached()) reflect(b.origin());
+        if (b.vault() != null) reflect(b.vault().pos());
+    }
+    private void reflect(BlockPos pos) {
+        if (world().hasChunkAt(pos) && world().getBlockEntity(pos) instanceof Node n) n.indicate(rest(n));
     }
     private void closeStale() {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -91,6 +108,7 @@ final class ShelterService {
         disconnected.add(p.getUUID());
         vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
+        console.forget(p);
         Protection.forget(p);
         closeStale();
         store.flush();
@@ -131,19 +149,33 @@ final class ShelterService {
     boolean near(ServerPlayer p, Node n) {
         if (!player(p) || n.isRemoved() || n.getLevel() != world() || !world().hasChunkAt(n.getBlockPos())
               || world().getBlockEntity(n.getBlockPos()) != n) return false;
-        Vec3 center = Vec3.atCenterOf(n.getBlockPos());
+        if (!Assembly.complete(n)) return false;
         double reach = Math.min(Rules.REACH.get(), p.blockInteractionRange() + 0.5);
-        if (p.getEyePosition().distanceToSqr(center) > reach * reach) return false;
-        var hit = world().clip(new ClipContext(p.getEyePosition(), center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(n.getBlockPos());
+        for (var pos : Assembly.cells(n)) {
+            Vec3 center = Vec3.atCenterOf(pos);
+            if (p.getEyePosition().distanceToSqr(center) > reach * reach) continue;
+            var hit = world().clip(new ClipContext(p.getEyePosition(), center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+            if (hit.getType() == HitResult.Type.BLOCK && Assembly.resolve(world(), hit.getBlockPos()) == n) return true;
+        }
+        return false;
     }
     boolean live(ServerPlayer p, Node n, Base version) {
         return near(p, n) && store.at(n.getBlockPos()) == version && (version == null || online(version));
     }
     boolean acceptsPower(Node node) {
         Base b = store.at(node.getBlockPos());
-        return b != null && !b.disabled() && b.matches(node) && online(b) &&
+        return b != null && !b.disabled() && !b.switchedOff() && b.matches(node) && online(b) &&
             world().hasChunkAt(node.getBlockPos()) && world().getBlockEntity(node.getBlockPos()) == node;
+    }
+
+    boolean mayExtend(BlockPos root, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        Base b = store.at(root);
+        if (campaign.reserved(world(), pos) || store.at(pos) != b) return false;
+        if (b == null) return true;
+        if (!b.anchor(pos)) return true;
+        if (state.is(FrostBases.CORE.get())) return b.tall() && !b.detached() && b.origin().equals(root) &&
+            (pos.equals(root) || pos.equals(root.above()));
+        return b.vault() != null && b.vault().pos().equals(root) && b.vault().facing() == state.getValue(Equipment.FACING);
     }
 
     boolean mayPlace(ServerPlayer p, BlockPos pos, boolean core) {
@@ -151,10 +183,11 @@ final class ShelterService {
         Base b = store.at(pos);
         if (core) {
             if (store.owned(p.getUUID()) == null && b == null) return true;
-            if (b != null && b.owner().equals(p.getUUID()) && b.origin().equals(pos)) return true;
+            if (b != null && !b.detached() && b.owner().equals(p.getUUID()) && b.origin().equals(pos)) return true;
             return refuse(p, "Нужно свободное место и одно основное ядро");
         }
-        if (b == null || !b.owner().equals(p.getUUID()) || b.disabled() ||
+        if (b != null && b.vault() != null && b.vault().pos().equals(pos) && b.owner().equals(p.getUUID())) return true;
+        if (b == null || !b.owner().equals(p.getUUID()) || b.disabled() || b.switchedOff() ||
             (b.vault() != null && !b.vault().pos().equals(pos)))
             return refuse(p, "Установите сейф в границах своей базы с исправным ядром. Лимит — один сейф.");
         return true;
@@ -165,7 +198,7 @@ final class ShelterService {
         Base b = store.at(n.getBlockPos());
         if (b == null) {
             if (n.core() && p.getUUID().equals(n.installer()) && store.owned(p.getUUID()) == null)
-                console.setup(p, n, Rules.SMALL.get());
+                console.setup(p, n, console.selection(p, n));
             else hint(p, "Устройство не зарегистрировано");
             return;
         }
@@ -175,9 +208,9 @@ final class ShelterService {
                 hint(p, "Устройство не закреплено"); return;
             }
             // Recovery after a missing chunk write: only the owner at the exact former anchor.
-            if (n.core() && b.origin().equals(n.getBlockPos())) n.rebind(b.core());
+            if (n.core() && !b.detached() && b.origin().equals(n.getBlockPos())) n.rebind(b.core());
             else if (!n.core() && b.vault() != null && b.vault().pos().equals(n.getBlockPos())) n.rebind(b.vault().id());
-            else if (!n.core() && b.vault() == null && !b.disabled()) {
+            else if (!n.core() && b.vault() == null && !b.disabled() && !b.switchedOff()) {
                 console.bind(p, n, b); return;
             } else { hint(p, "Это место уже занято другим устройством"); return; }
         }
@@ -187,24 +220,111 @@ final class ShelterService {
         } else vaults.open(p, n, b);
     }
 
+    boolean available(Base b) { return store.free(b) && campaign.fits(world(), b); }
     void register(ServerPlayer p, Node n, int radius) {
         if (!live(p, n, null) || !n.core() || !p.getUUID().equals(n.installer()) ||
             (radius != Rules.SMALL.get() && radius != Rules.LARGE.get())) return;
-        Base b = Base.create(p.getUUID(), n.id(), n.getBlockPos(), radius);
+        Base b = Base.create(p.getUUID(), n.id(), n.getBlockPos(), radius, n.tall());
         if (!store.free(b) || !campaign.allowed(world(), b)) {
             hint(p, "Границы недоступны. Уменьшите область или выберите другое место."); return;
         }
-        store.put(b);
+        if (!live(p, n, null) || !store.free(b)) return;
+        b = store.register(b);
+        reflectDevices(b);
+        console.clearSurvey(p);
         invalidatePorts(b);
         signal(n, EquipmentSeries.Signal.ACCESS_GRANTED);
         post(p, n, b, REGISTERED);
-        hint(p, "Убежище зарегистрировано. Защита включится при выходе.");
+        hint(p, b.vault() == null ? "Убежище зарегистрировано. Защита включится при выходе."
+            : "Убежище зарегистрировано. Ваш сейф снова подключён.");
+    }
+
+    boolean canDismantle(ServerPlayer p, Node n, BlockPos hit) {
+        Base b = store.at(n.getBlockPos());
+        if (!p.isCreative() || !p.gameMode.isCreative() || b == null || !player(p) || !online(b)
+                || !b.matches(n) || !b.owner().equals(p.getUUID()) || world().getBlockEntity(n.getBlockPos()) != n
+                || Assembly.resolve(world(), hit) != n || !Assembly.complete(n) || !p.canInteractWithBlock(hit, 0)) return false;
+        if (vaults.busy(b)) return refuse(p, "Идёт вскрытие. Демонтаж заблокирован.");
+        if (!n.core() && b.vault().slots().stream().anyMatch(stack -> !stack.isEmpty()))
+            return refuse(p, "В сейфе есть вещи. Сначала заберите их по ПКМ.");
+        return true;
+    }
+    boolean dismantle(ServerPlayer p, Node n, BlockPos hit) {
+        if (!canDismantle(p, n, hit)) return false;
+        Base old = store.at(n.getBlockPos());
+        Base next = n.core() ? old.dismantled() : old.withoutVault();
+        // No ejected loot. A filled safe retains its identity and one locked position, even with a full backpack.
+        store.put(next);
+        if (n.core()) console.clearSurvey(p);
+        vaults.detach(old.id());
+        reflectDevices(old);
+        invalidatePorts(old);
+        closeStale();
+        post(p, n, old, n.core() ? CORE_REMOVED : VAULT_REMOVED);
+        hint(p, !n.core() ? "Сейф снят. Можно установить другой." :
+            next.released() ? "Ядро снято. Место свободно." : "Ядро снято. Вещи остались в вашем сейфе.");
+        return true;
+    }
+    boolean ownerAt(ServerPlayer p, Node n, Base b) {
+        return n.core() && b.matches(n) && b.owner().equals(p.getUUID()) && live(p, n, b);
+    }
+    boolean canResize(Base b, int radius) {
+        if (radius != Rules.SMALL.get() && radius != Rules.LARGE.get()) return false;
+        if (b.vault() != null && b.vault().positions().stream().anyMatch(pos ->
+                Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius)) return false;
+        Base next = b.resized(radius);
+        return store.clearForResize(next) && campaign.fits(world(), next);
+    }
+    void resize(ServerPlayer p, Node n, Base b, int radius) {
+        if (!ownerAt(p, n, b) || b.disabled() || b.switchedOff() || vaults.busy(b) || !canResize(b, radius)) {
+            hint(p, "Размер сейчас недоступен"); return;
+        }
+        Base next = b.resized(radius);
+        if (!campaign.allowed(world(), next) || !ownerAt(p, n, b) || !store.clearForResize(next)) return;
+        store.put(next);
+        invalidatePorts(b); invalidatePorts(next);
+        console.clearSurvey(p);
+        post(p, n, next, RESIZED);
+        console.home(p, n, next);
+    }
+    void switchPower(ServerPlayer p, Node n, Base b) {
+        if (!ownerAt(p, n, b) || b.disabled()) return;
+        Base next = b.switchPower(!b.switchedOff());
+        store.put(next);
+        n.indicate(rest(n));
+        world().invalidateCapabilities(n.getBlockPos());
+        signal(n, next.switchedOff() ? EquipmentSeries.Signal.OFF : EquipmentSeries.Signal.ON);
+        post(p, n, next, next.switchedOff() ? SWITCHED_OFF : SWITCHED_ON);
+        console.home(p, n, next);
+    }
+    boolean movable(Base b) {
+        return !vaults.busy(b) && (b.vault() == null || b.vault().slots().stream().allMatch(t -> t.isEmpty()) &&
+            b.vault().until() <= store.now);
+    }
+    void release(ServerPlayer p, Node n, Base b, boolean vaultOnly) {
+        if (!ownerAt(p, n, b) || b.disabled() || !b.switchedOff() || !movable(b) ||
+                vaultOnly && b.vault() == null) {
+            hint(p, "Сначала отключите ядро и освободите сейф. Дождитесь окончания рейда."); return;
+        }
+        Base next = vaultOnly ? b.withoutVault() : b.dismantled();
+        store.put(next);
+        reflectDevices(b);
+        if (!vaultOnly) console.clearSurvey(p);
+        invalidatePorts(b);
+        closeStale();
+        signal(n, EquipmentSeries.Signal.CLOSE);
+        post(p, n, b, vaultOnly ? VAULT_REMOVED : CORE_REMOVED);
+        hint(p, vaultOnly ? "Крепление снято. Заберите сейф киркой." : "Регистрация снята. Оборудование можно забрать киркой.");
     }
     void disable(ServerPlayer p, Node n, Base b) {
         if (!b.matches(n) || !n.core() || b.disabled() || !live(p, n, b)) return;
+        if (b.owner().equals(p.getUUID())) {
+            hint(p, "ПКМ по ядру → Управление → Переезд."); return;
+        }
         Base off = b.disabled(true);
         store.put(off);
         reflectFault(off);
+        n.indicate(rest(n));
         signal(n, EquipmentSeries.Signal.POWER_LOST);
         post(p, n, off, DISABLED);
         hint(p, "Контроллер повреждён. Владение и замок сейфа сохранены.");
@@ -219,6 +339,8 @@ final class ShelterService {
         UUID op = store.transfer(p, p.getInventory().selected, held.copy(),
             held.copyWithCount(held.getCount() - Rules.REPAIR.get()), repaired);
         reflectFault(repaired);
+        n.indicate(rest(n));
+        signal(n, EquipmentSeries.Signal.ON);
         committed(p, n, repaired, REPAIRED, op);
         hint(p, "Контроллер отремонтирован");
     }

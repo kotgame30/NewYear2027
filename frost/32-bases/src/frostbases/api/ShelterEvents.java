@@ -11,7 +11,7 @@ import net.neoforged.bus.api.ICancellableEvent;
 public final class ShelterEvents {
     private ShelterEvents() {}
     public enum Stage { REGISTERED, VAULT_INSTALLED, DISABLED, REPAIRED, BREACH_STARTED, BREACH_ABORTED, BREACHED,
-                        DEPOSITED, WITHDRAWN, RAID_TAKEN, ACCESS_CHANGED }
+                        DEPOSITED, WITHDRAWN, RAID_TAKEN, ACCESS_CHANGED, CORE_REMOVED, VAULT_REMOVED, SWITCHED_OFF, SWITCHED_ON, RESIZED }
     public static final class Action extends Event {
         public final UUID operation, shelter, actor, device;
         public final Stage stage;

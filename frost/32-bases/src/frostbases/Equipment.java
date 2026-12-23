@@ -23,6 +23,7 @@ final class Equipment extends Block implements EntityBlock {
     static final EnumProperty<EquipmentSeries> SERIES = EnumProperty.create("series", EquipmentSeries.class);
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     static final BooleanProperty FAULT = BooleanProperty.create("fault");
+    static final BooleanProperty TALL = BooleanProperty.create("assembled");
     final boolean core;
 
     Equipment(boolean core) {
@@ -30,14 +31,32 @@ final class Equipment extends Block implements EntityBlock {
             .noLootTable().noOcclusion().pushReaction(PushReaction.BLOCK));
         this.core = core;
         registerDefaultState(defaultBlockState().setValue(SERIES, EquipmentSeries.STANDARD)
-            .setValue(FACING, Direction.NORTH).setValue(FAULT, false));
+            .setValue(FACING, Direction.NORTH).setValue(FAULT, false).setValue(TALL, false));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SERIES, FACING, FAULT);
+        builder.add(SERIES, FACING, FAULT, TALL);
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite())
+        return defaultBlockState().setValue(TALL, true).setValue(FACING, ctx.getHorizontalDirection().getOpposite())
             .setValue(SERIES, Kit.series(ctx.getItemInHand()));
+    }
+    @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.ENTITYBLOCK_ANIMATED; }
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!next.is(this)) Assembly.removeParts(level, pos, state);
+        super.onRemove(state, level, pos, next, moving);
+    }
+    @Override public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player,
+            boolean harvest, net.minecraft.world.level.material.FluidState fluid) {
+        ShelterService s = ShelterService.forLevel(level);
+        if (s != null && RaidPolicy.held(level, pos)) {
+            if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof Node n)
+                    || !s.dismantle(p, n, pos)) return false;
+        }
+        return super.onDestroyedByPlayer(state, level, pos, player, harvest, fluid);
+    }
+    @Override public ItemStack getCloneItemStack(BlockState state, net.minecraft.world.phys.HitResult hit,
+            net.minecraft.world.level.LevelReader level, BlockPos pos, Player player) {
+        return (core ? FrostBases.CORE_KIT : FrostBases.VAULT_KIT).get().stack(state.getValue(SERIES));
     }
     @Override protected java.util.List<ItemStack> getDrops(BlockState state, net.minecraft.world.level.storage.loot.LootParams.Builder loot) {
         var be = loot.getOptionalParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.BLOCK_ENTITY);
@@ -49,6 +68,7 @@ final class Equipment extends Block implements EntityBlock {
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity who, ItemStack stack) {
         if (who instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof Node n) {
             n.place(p.getUUID());
+            ShelterService.signal(n, EquipmentSeries.Signal.INSTALL);
             ShelterService.hint(p, core ? "ПКМ по ядру — выбрать границы убежища" : "ПКМ по сейфу — закрепить его в убежище");
         }
     }
@@ -76,7 +96,33 @@ final class Equipment extends Block implements EntityBlock {
         @Override public Component getName(ItemStack stack) {
             return Component.translatable(getBlock().getDescriptionId() + "." + series(stack).getSerializedName());
         }
+        @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+                java.util.List<Component> tooltip, TooltipFlag flag) {
+            EquipmentSeries series = series(stack);
+            var brand = switch (series) {
+                case STANDARD -> net.minecraft.ChatFormatting.GOLD;
+                case DESPICABLE -> net.minecraft.ChatFormatting.YELLOW;
+                case PHINEAS -> net.minecraft.ChatFormatting.LIGHT_PURPLE;
+            };
+            tooltip.add(Component.translatable("item.frostbases.series."+series.getSerializedName()).withStyle(brand));
+            if (series == EquipmentSeries.PHINEAS)
+                tooltip.add(Component.translatable("item.frostbases.phineas.studio").withStyle(net.minecraft.ChatFormatting.AQUA));
+            tooltip.add(Component.translatable(((Equipment)getBlock()).core ?
+                "item.frostbases.footprint.core" : "item.frostbases.footprint.vault").withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
+        @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
+            if (!Assembly.fits(ctx, state)) {
+                if (ctx.getPlayer() instanceof ServerPlayer p) ShelterService.hint(p, ((Equipment)getBlock()).core ?
+                    "Ядру нужны два свободных блока в высоту." : "Освободите место справа и сверху. Весь сейф должен быть внутри базы.");
+                return false;
+            }
+            return super.placeBlock(ctx, state) && Assembly.setParts(ctx.getLevel(), ctx.getClickedPos(), state);
+        }
         @Override public InteractionResult place(BlockPlaceContext ctx) {
+            var stack = ctx.getItemInHand();
+            if (stack.has(DataComponents.BLOCK_ENTITY_DATA) ||
+                stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
+                    .properties().keySet().stream().anyMatch(k -> !k.equals("series"))) return InteractionResult.FAIL;
             if (!ctx.getLevel().isClientSide) {
                 ShelterService s = ShelterService.forLevel(ctx.getLevel());
                 if (s == null || !(ctx.getPlayer() instanceof ServerPlayer p)

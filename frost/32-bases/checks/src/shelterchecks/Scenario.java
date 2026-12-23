@@ -45,7 +45,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (Set.of("pair", "restart", "before", "after", "create").contains(mode)) {
+        if (Set.of("pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -107,17 +107,19 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("pair")) {
+                if (mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
                     owner.getInventory().clearContent(); guest.getInventory().clearContent();
+                    if (mode.equals("design")) stage();
                 }
                 position(owner, CORE);
                 position(guest, SAFE);
-                next(60); return;
+                next(115); return;
             }
-            if (mode.equals("restart")) restart();
+            if (mode.equals("design")) design();
+            else if (mode.equals("restart")) restart();
             else pair();
         } catch (Throwable e) {
             done = true;
@@ -142,7 +144,7 @@ public final class Scenario {
         BlockPos foot = pos.below();
         var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
         var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
-        check(r.consumesAction() && w.getBlockEntity(pos) != null && actor.getMainHandItem().isEmpty(), "survival placement " + path);
+        check(r.consumesAction() && w.getBlockEntity(pos) != null && (actor.isCreative() || actor.getMainHandItem().isEmpty()), "placement " + path);
     }
     private void use(ServerPlayer p, BlockPos pos) {
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(pos));
@@ -171,7 +173,7 @@ public final class Scenario {
     }
     private void revoke() {
         owner.closeContainer(); use(owner, CORE);
-        click(owner, "Действующие"); click(owner, "LuckyLocal3"); owner.closeContainer();
+        click(owner, "Пропуска"); click(owner, "LuckyLocal3"); owner.closeContainer();
     }
     private int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
     private void begin() {
@@ -195,6 +197,10 @@ public final class Scenario {
                 place(owner, SAFE, "vault_phineas");
                 use(owner, SAFE); click(owner, "Закрепить"); owner.closeContainer();
                 check(!RaidPolicy.canMove(w, SAFE, SAFE.east()), "anchored vault");
+                for (var cell : List.of(SAFE, SAFE.above(), SAFE.west(), SAFE.west().above())) {
+                    check(RaidPolicy.held(w, cell) && RaidPolicy.permits(owner, cell, WITHDRAW), "one vault " + cell);
+                    check(!w.destroyBlock(cell, true), "no mechanical drops at " + cell);
+                }
                 check(!PistonBaseBlock.isPushable(w.getBlockState(SAFE), w, SAFE, Direction.EAST, true, Direction.EAST), "piston");
                 check(w.getCapability(Capabilities.ItemHandler.BLOCK, SAFE, null) == null, "no unsided pipe");
                 for (Direction d : Direction.values())
@@ -212,7 +218,7 @@ public final class Scenario {
                 owner.closeContainer();
                 hand(owner, new ItemStack(Items.EMERALD, 4)); use(owner, SAFE); click(owner, "Вложить");
                 check(countInVault()==11, "second stack");
-                next(20);
+                next(44);
             }
             case 3 -> {
                 owner.closeContainer();
@@ -223,7 +229,7 @@ public final class Scenario {
                 use(owner, CORE);
                 check(!panel(owner).view().lines().isEmpty(), "control");
                 pass("FE 0 -> 32, inventory gates, replay, contents");
-                next(17);
+                next(36);
             }
             case 4 -> {
                 grant(0);
@@ -231,7 +237,8 @@ public final class Scenario {
                 revoke();
                 grant(1);
                 hand(guest, new ItemStack(Items.GOLD_INGOT, 5)); use(guest, SAFE);
-                check(panel(guest).view().cells()==0 && panel(guest).view().lines().size()==1, "blind deposit");
+                check(panel(guest).view().cells()==0 && panel(guest).view().pack()==1 &&
+                    panel(guest).view().lines().stream().allMatch(l -> l.icon().isEmpty()), "blind deposit");
                 old = panel(guest);
                 revoke();
                 check(!old.stillValid(guest) && !old.clickMenuButton(guest, old.code(0)), "instant revoke");
@@ -404,5 +411,231 @@ public final class Scenario {
         check(drops.isEmpty() && w.getBlockState(WALL).is(Blocks.STONE) && countInVault()==9, "Create mechanical drops");
         pass("Create 6.0.10 movement + tool decisions inside/outside");
         finish();
+    }
+    private static final BlockPos CABINET = CORE.west(2);
+    private static final String[] SERIES = {"standard","despicable","phineas"};
+    private int model;
+    private void stage() {
+        for (int i=-11; i<=11; i++) for (int k=-11; k<=11; k++) {
+            boolean edge = Math.abs(i)>6 || Math.abs(k)>5;
+            Block block = edge ? Blocks.SNOW_BLOCK : k == 1 || k == -1 ? Blocks.POLISHED_DEEPSLATE :
+                k == -3 && i%2==0 ? Blocks.WAXED_CUT_COPPER : Blocks.SMOOTH_STONE;
+            w.setBlockAndUpdate(CORE.offset(i,-1,k), block.defaultBlockState());
+        }
+        for (int x=-10; x<=10; x++) {
+            for (int h=0; h<4; h++) {
+                Block material = h==0 || h==3 ? Blocks.POLISHED_DEEPSLATE :
+                    x%4==0 ? Blocks.CHISELED_STONE_BRICKS : Blocks.STONE_BRICKS;
+                w.setBlockAndUpdate(CORE.offset(x,h,6),material.defaultBlockState());
+            }
+            w.setBlockAndUpdate(CORE.offset(x,4,6),Blocks.SNOW.defaultBlockState());
+            if (x%4==0) {
+                w.setBlockAndUpdate(CORE.offset(x,1,5),Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+                w.setBlockAndUpdate(CORE.offset(x,2,5),Blocks.LANTERN.defaultBlockState());
+            }
+        }
+        for (int x : new int[]{-6,3}) for (int z : new int[]{2,-3}) {
+            w.setBlockAndUpdate(CORE.offset(x,0,z),Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            w.setBlockAndUpdate(CORE.offset(x,1,z),Blocks.LANTERN.defaultBlockState());
+        }
+        for (var p : List.of(owner,guest)) {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.INVISIBILITY, 4800, 0, false, false, false));
+        }
+    }
+    private void view(ServerPlayer p, double x, double y, double z, double tx, double ty, double tz) {
+        p.teleportTo(w, CORE.getX()+x, CORE.getY()+y, CORE.getZ()+z, 0, 0);
+        p.lookAt(Anchor.EYES, new Vec3(CORE.getX()+tx, CORE.getY()+ty, CORE.getZ()+tz));
+    }
+    private void frame(ServerPlayer p, String id) {
+        p.sendSystemMessage(Component.literal("FB_FRAME "+id));
+    }
+    private void front() { view(guest, .72, 0, -3.24, -1, .92, .36); }
+    private void focusOwner() { view(owner, -.69, 0, -2.37, -.72, 1, .5); }
+    private void design() throws Exception {
+        String name = SERIES[model];
+        BlockPos safe = CABINET;
+        switch(phase) {
+            case 1 -> {
+                if (model==0) {
+                    int slot = 0;
+                    for (String skin: SERIES) for (String type : List.of("core", "vault"))
+                        owner.getInventory().setItem(slot++, recipe(type+"_"+skin));
+                    owner.inventoryMenu.broadcastChanges();
+                    frame(owner,"pack");
+                }
+                front(); next(27);
+            }
+            case 2 -> {
+                owner.getInventory().clearContent();
+                position(owner, CORE);
+                place(owner, CORE, "core_"+name);
+                use(owner, CORE.above());
+                check(panel(owner).view().style()==Panel.Style.SETUP, "upper interaction");
+                frame(owner,name+"-setup");
+                next(31);
+            }
+            case 3 -> {
+                if (model==0) {
+                    click(owner, "Показать");
+                    view(owner,-.2,0,-.55,-.7,.8,6.4);
+                    frame(owner,"boundary");
+                }
+                next(26);
+            }
+            case 4 -> {
+                if (model==0) { position(owner, CORE); use(owner, CORE); }
+                click(owner, "Закрепить");
+                position(owner, safe);
+                place(owner, safe, "vault_"+name);
+                use(owner, safe.west().above()); click(owner, "Закрепить"); owner.closeContainer();
+                focusOwner(); front(); hand(owner,ItemStack.EMPTY);
+                for (var at: List.of(safe,safe.above(),safe.west(),safe.west().above()))
+                    check(RaidPolicy.permits(owner,at,DEPOSIT), "same inventory "+at);
+                frame(guest,name+"-front");
+                next(30);
+            }
+            case 5 -> {
+                view(guest,-3.25,0,3.7,-1,.98,.54);
+                frame(guest,name+"-rear");
+                use(owner,CORE.above()); frame(owner,name+"-console");
+                next(31);
+            }
+            case 6 -> {
+                owner.closeContainer();
+                view(guest,-4.31,0,-2.08,-1,1,.4);
+                frame(guest,name+"-side");
+                next(28);
+            }
+            case 7 -> {
+                view(guest,-1.15,0,-2.93,-1,.98,.4);
+                use(owner,CORE.above()); click(owner,"Управление"); click(owner,"Отключить");
+                check(!RaidPolicy.permits(owner, CORE, CONFIGURE) && RaidPolicy.permits(owner, safe, WITHDRAW),
+                      "manual off keeps safe");
+                frame(guest,name+"-off"); frame(owner,name+"-service"); next(31);
+            }
+            case 8 -> {
+                click(owner, "Включить"); owner.closeContainer();
+                var inv=owner.getInventory();
+                inv.setItem(9, new ItemStack(Items.DIAMOND,13));
+                inv.setItem(10, new ItemStack(Items.DIAMOND,3));
+                inv.setItem(11, new ItemStack(Items.EMERALD,15));
+                inv.setItem(12, new ItemStack(Items.REDSTONE,26));
+                inv.setItem(13, new ItemStack(Items.GOLD_INGOT,6));
+                inv.setItem(14, new ItemStack(Items.LAPIS_LAZULI,10));
+                inv.setItem(15, new ItemStack(Items.SPYGLASS));
+                inv.setItem(16, new ItemStack(Items.BREAD,9));
+                inv.setItem(17, new ItemStack(Items.IRON_INGOT,24));
+                inv.setItem(1, new ItemStack(Items.IRON_PICKAXE));
+                owner.inventoryMenu.broadcastChanges();
+                use(owner,safe);
+                old=panel(owner);
+                click(owner,old.view().pack());
+                check(!old.clickMenuButton(owner,old.code(old.view().pack())), "no deposit replay");
+                var m=panel(owner);
+                check(m.clickMenuButton(owner,m.code(m.view().pack()+1,true)) && countInVault()==14 &&
+                    diamonds(owner)==2, "single item deposit and stack merge");
+                for (int idx: List.of(2,4,6)) click(owner,panel(owner).view().pack()+idx);
+                frame(owner,name+"-storage"); next(18);
+            }
+            case 9 -> {
+                frame(guest,name+"-open");
+                check(w.getBlockEntity(safe) instanceof frostbases.Node n && n.open(), "moving doors");
+                next(29);
+            }
+            case 10 -> {
+                var m=panel(owner);
+                check(m.clickMenuButton(owner,m.code(0,true)) && diamonds(owner)==3 && countInVault()==13, "single item withdrawal");
+                owner.closeContainer(); guest.setGameMode(GameType.CREATIVE);
+                check(!guest.gameMode.destroyBlock(CORE.above()) && !guest.gameMode.destroyBlock(safe.west()),
+                    "creative stranger");
+                guest.setGameMode(GameType.SURVIVAL);
+                check(!guest.gameMode.destroyBlock(CORE.above()) && !RaidPolicy.permits(owner,CORE,CONFIGURE)
+                    && RaidPolicy.permits(owner,safe,WITHDRAW), "survival damage");
+                frame(guest,name+"-damaged");
+                use(owner,CORE); frame(owner,name+"-repair"); next(28);
+            }
+            case 11 -> {
+                owner.closeContainer();
+                hand(owner,new ItemStack(Items.IRON_INGOT,2));
+                use(owner,CORE); click(owner,"Ремонт");
+                hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                use(guest,safe); click(guest,"Начать");
+                view(owner,-.76,0,-3.5,-.91,.92,.49);
+                frame(owner,name+"-alarm");
+                next(1);
+            }
+            case 12 -> {
+                if (!(guest.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID) return;
+                frame(guest,name+"-raid");
+                check(!m.clickMenuButton(guest,m.code(0,true)), "no forged alternate raid action");
+                next(20);
+            }
+            case 13 -> {
+                frame(owner,name+"-breached"); next(26);
+            }
+            case 14 -> {
+                position(guest, CORE.east(7)); guest.closeContainer();
+                hand(guest, ItemStack.EMPTY);
+                focusOwner();
+                next(6);
+            }
+            case 15 -> {
+                owner.setGameMode(GameType.CREATIVE);
+                if (model == 0) {
+                    // The example where the entire inventory is full. Teardown must not need an empty slot.
+                    for (int i=0; i<36; i++) if (owner.getInventory().getItem(i).isEmpty())
+                        owner.getInventory().setItem(i,new ItemStack(Items.DIRT,64));
+                }
+                check(!owner.gameMode.destroyBlock(safe.above()), "no filled safe destruction");
+                check(owner.gameMode.destroyBlock(model==0 ? CORE.above(): CORE), "creative owner removal");
+                check(w.isEmptyBlock(CORE) && w.isEmptyBlock(CORE.above()) && !RaidPolicy.held(w,CORE) &&
+                    RaidPolicy.held(w,safe.west().above()) && countInVault()==13 &&
+                    !RaidPolicy.permits(owner,safe,DEPOSIT) && RaidPolicy.permits(owner,safe,WITHDRAW),
+                    "region removed, exactly one physical recovery vault");
+                hand(owner,ItemStack.EMPTY);
+                position(owner,CORE.east());
+                place(owner,CORE.east(),"core_"+name); hand(owner,ItemStack.EMPTY);
+                use(owner,CORE.east()); click(owner,"Закрепить"); focusOwner();
+                check(RaidPolicy.permits(owner,safe,DEPOSIT) && countInVault()==13,"reattach no duplication");
+                for (int i=0; i<36; i++) if (owner.getInventory().getItem(i).is(Items.DIRT))
+                    owner.getInventory().setItem(i,ItemStack.EMPTY);
+                use(owner,safe.west().above());
+                for (int i=0; i<4; i++) click(owner,i);
+                owner.closeContainer();
+                check(diamonds(owner)==16 && countInVault()==0, "16 diamonds in total");
+                check(owner.gameMode.destroyBlock(safe.west().above()), "creative release empty safe");
+                for (var at: List.of(safe,safe.above(),safe.west(),safe.west().above()))
+                    check(w.isEmptyBlock(at) && !RaidPolicy.held(w,at), "no orphaned proxy "+at);
+                check(owner.gameMode.destroyBlock(CORE.east()) && !RaidPolicy.held(w,CORE.east()) &&
+                    w.isEmptyBlock(CORE.east().above()), "full removal");
+                check(ledger().getList("bases",Tag.TAG_COMPOUND).isEmpty(),"stale registry");
+                pass("creative teardown, closed parts, 16 diamonds conserved, reseat, release "+name);
+                owner.setGameMode(GameType.SURVIVAL); owner.getInventory().clearContent();
+                if (model<2 && !Boolean.getBoolean("frostbases.primaryOnly")) {
+                    model++; phase=0; next(4);
+                } else next(4);
+            }
+            case 16 -> {
+                position(owner, CORE);
+                place(owner, CORE, "core_standard"); use(owner,CORE); click(owner,"Закрепить");
+                use(owner, CORE); click(owner,"Управление"); click(owner,"Изменить");
+                click(owner,"Применить");
+                check(panel(owner).view().radius()==10,"resize"); owner.closeContainer();
+                use(owner,CORE); click(owner,"Управление"); click(owner,"Отключить");
+                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Отмена");
+                check(RaidPolicy.held(w,CORE),"cancel prevents teardown");
+                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Да, снять защиту");
+                check(!RaidPolicy.held(w,CORE) && ledger().getList("bases",Tag.TAG_COMPOUND).isEmpty(),"voluntary release");
+                hand(owner,new ItemStack(Items.IRON_PICKAXE));
+                check(owner.gameMode.destroyBlock(CORE.above()) && w.isEmptyBlock(CORE) && w.isEmptyBlock(CORE.above()),"pack from top");
+                var items=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new AABB(CORE).inflate(3));
+                check(items.stream().filter(it->it.getItem().is(recipe("core_standard").getItem()))
+                    .mapToInt(it->it.getItem().getCount()).sum()==1,"one kit only");
+                pass("survival resizing, explicit cancellation and one kit from proxy");
+                finish();
+            }
+        }
     }
 }

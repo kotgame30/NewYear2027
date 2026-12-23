@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/device/standard_case",
+  "textures": {
+    "lamp": "frostbases:block/red",
+    "reaction": "frostbases:block/standard_react"
+  }
+}

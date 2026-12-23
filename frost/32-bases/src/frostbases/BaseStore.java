@@ -9,6 +9,7 @@ import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +23,8 @@ import net.minecraft.world.level.storage.LevelResource;
  */
 final class BaseStore {
     private static final String RECEIPT = "frostbases:last_transfer";
-    private static final int FORMAT = 1;
+    // v1 readers would interpret a recovery-only vault as an entire claim. Refuse downgrade.
+    private static final int FORMAT = 2;
     private final MinecraftServer server;
     private final Path file;
     private final Map<UUID, Base> bases = new LinkedHashMap<>();
@@ -36,12 +38,14 @@ final class BaseStore {
         file = server.getWorldPath(LevelResource.ROOT).resolve("data/frostbases.nbt");
         if (Files.notExists(file)) return;
         CompoundTag root = read(file);
-        if (root.getInt("format") != FORMAT || !root.contains("bases", Tag.TAG_LIST))
+        if ((root.getInt("format") != 1 && root.getInt("format") != FORMAT) || !root.contains("bases", Tag.TAG_LIST))
             throw new IOException("Unsupported or damaged FrostBases ledger");
         now = root.getLong("clock");
         for (Tag row : root.getList("bases", Tag.TAG_COMPOUND)) {
             Base b = Base.read((CompoundTag) row, server.registryAccess());
-            if (bases.containsKey(b.id()) || !free(b)) throw new IOException("Duplicate shelter");
+            if (b.released() || bases.containsKey(b.id()) || bases.values().stream().anyMatch(old -> old.overlaps(b) ||
+                !b.detached() && !old.detached() && old.owner().equals(b.owner())))
+                throw new IOException("Duplicate or invalid shelter");
             install(b);
         }
         if (root.contains("intent")) recover(root.getCompound("intent"));
@@ -58,14 +62,47 @@ final class BaseStore {
         return null;
     }
     Base owned(UUID user) {
-        for (Base b : bases.values()) if (b.owner().equals(user)) return b;
+        for (Base b : bases.values()) if (!b.detached() && b.owner().equals(user)) return b;
         return null;
     }
     boolean free(Base candidate) {
-        return bases.values().stream().noneMatch(b -> b.owner().equals(candidate.owner()) || b.overlaps(candidate));
+        if (candidate.detached() || owned(candidate.owner()) != null) return false;
+        int returning = 0;
+        for (Base b : bases.values()) {
+            if (!b.overlaps(candidate)) continue;
+            if (!b.detached() || !candidate.owner().equals(b.owner()) || !b.vault().positions().stream().allMatch(candidate::contains) || ++returning > 1) return false;
+        }
+        return true;
+    }
+    boolean clearForResize(Base candidate) {
+        return !candidate.detached() && bases.values().stream()
+            .noneMatch(b -> !b.id().equals(candidate.id()) && b.overlaps(candidate));
+    }
+    /** Atomically re-adopt at most one physical safe. No old grants, same contents and raid budget. */
+    Base register(Base candidate) {
+        ensureNext(candidate);
+        Base old = bases.values().stream().filter(b -> b.overlaps(candidate)).findFirst().orElse(null);
+        Base registered = old == null ? candidate : candidate.reclaim(old.vault());
+        try {
+            persist(registered, null, old);
+            if (old != null) uninstall(old);
+            install(registered);
+            return registered;
+        } catch (IOException e) { throw fail(e); }
     }
     void forEach(Consumer<Base> visitor) { bases.values().forEach(visitor); }
+    private void uninstall(Base b) {
+        bases.remove(b.id());
+        b.chunks(chunk -> {
+            var ids = chunks.get(chunk);
+            ids.remove(b.id());
+            if (ids.isEmpty()) chunks.remove(chunk);
+        });
+    }
     private void install(Base b) {
+        Base prior = bases.get(b.id());
+        if (prior != null && (b.released() || prior.detached() != b.detached() || prior.radius() != b.radius())) uninstall(prior);
+        if (b.released()) return;
         if (bases.put(b.id(), b) == null)
             b.chunks(chunk -> chunks.computeIfAbsent(chunk, key -> new ArrayList<>()).add(b.id()));
     }
@@ -134,6 +171,10 @@ final class BaseStore {
             persistPlayer(p, local);
             persist(next, null);
             install(next);
+            // Container zero is ignored for ordinary backpack slots while a custom menu is on screen.
+            // Update this exact player inventory slot after durable commit, even during consecutive views.
+            p.connection.send(new ClientboundContainerSetSlotPacket(
+                ClientboundContainerSetSlotPacket.PLAYER_INVENTORY, 0, slot, replacement.copy()));
             p.inventoryMenu.broadcastChanges();
             return op;
         } catch (Exception e) { throw fail(e); }
@@ -155,13 +196,14 @@ final class BaseStore {
     }
 
     private Path playerFile(UUID id) { return server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(id + ".dat"); }
-    private void persist(Base replacement, CompoundTag intent) throws IOException {
+    private void persist(Base replacement, CompoundTag intent) throws IOException { persist(replacement, intent, null); }
+    private void persist(Base replacement, CompoundTag intent, Base retired) throws IOException {
         var root = new CompoundTag();
         root.putInt("format", FORMAT); root.putLong("clock", now);
         var list = new ListTag();
         for (Base b : bases.values())
-            if (replacement == null || !b.id().equals(replacement.id())) list.add(b.save(server.registryAccess()));
-        if (replacement != null) list.add(replacement.save(server.registryAccess()));
+            if (b != retired && (replacement == null || !b.id().equals(replacement.id()))) list.add(b.save(server.registryAccess()));
+        if (replacement != null && !replacement.released()) list.add(replacement.save(server.registryAccess()));
         root.put("bases", list);
         if (intent != null) root.put("intent", intent);
         write(file, root);

@@ -4,13 +4,14 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /** No update tag with UUID, permissions or loot. A moved/copied node cannot address a vault. */
-final class Node extends BlockEntity {
+public final class Node extends BlockEntity {
     private UUID id = UUID.randomUUID();
     private UUID installer;
     private DeviceEnergy buffer;
@@ -19,11 +20,60 @@ final class Node extends BlockEntity {
     private int saved;
     private final Port port = new Port();
 
+    // Only this coarse physical posture travels to nearby clients. No ACL, loot, owner or charge.
+    public enum Display { NORMAL, OFF, DAMAGED, ALARM, OPEN, BREACHED, SEALED }
+    private Display display = Display.NORMAL;
+    private long changedAt;
+    private float lidStart;
+    public Display display() { return display; }
+    public boolean open() { return display == Display.OPEN || display == Display.BREACHED; }
+    public float phase(float partial) {
+        if (level == null) return 0f;
+        float t = Math.clamp((level.getGameTime() - changedAt + partial) / 15f, 0f, 1f);
+        return lidStart + ((open() ? 1f : 0f) - lidStart) * t;
+    }
+    void indicate(Display next) {
+        if (next == display || !(level instanceof ServerLevel w) || isRemoved()) return;
+        display = next;
+        w.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+    }
+    @Override public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel w) {
+            var s = ShelterService.forLevel(w);
+            if (s != null) display = s.rest(this);
+        }
+    }
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
+        CompoundTag t = new CompoundTag();
+        t.putByte("display", (byte)display.ordinal());
+        return t;
+    }
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+    @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookup) {
+        int index = tag.getByte("display");
+        if (index < 0 || index >= Display.values().length || display.ordinal() == index) return;
+        lidStart = phase(0);
+        changedAt = level == null ? 0 : level.getGameTime();
+        display = Display.values()[index];
+    }
+    @Override public void onDataPacket(net.minecraft.network.Connection connection, ClientboundBlockEntityDataPacket data,
+                                       HolderLookup.Provider lookup) {
+        handleUpdateTag(data.getTag(), lookup);
+    }
+
     Node(BlockPos pos, BlockState state) { super(FrostBases.NODE.get(), pos, state); }
-    boolean core() { return getBlockState().is(FrostBases.CORE.get()); }
+    public boolean tall() { return getBlockState().getValue(Equipment.TALL); }
+    public net.minecraft.core.Direction facing() { return getBlockState().getValue(Equipment.FACING); }
+    net.minecraft.world.item.ItemStack kit() {
+        return (core() ? FrostBases.CORE_KIT : FrostBases.VAULT_KIT).get().stack(series());
+    }
+    public boolean core() { return getBlockState().is(FrostBases.CORE.get()); }
     UUID id() { return id; }
     UUID installer() { return installer; }
-    EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
+    public EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
     void place(UUID installer) {
         this.installer = installer;
         id = UUID.randomUUID();

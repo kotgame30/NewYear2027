@@ -1,9 +1,9 @@
 {
   "subtitles.frostbases.access_granted": "Access granted",
-  "subtitles.frostbases.access_denied": "Access denied",
-  "subtitles.frostbases.sensor_trip": "Sensor tripped",
-  "subtitles.frostbases.alarm": "Alarm",
-  "subtitles.frostbases.power_lost": "Power lost",
+  "subtitles.frostbases.access_denied": "Lock rejects key",
+  "subtitles.frostbases.sensor_trip": "Sensor trips",
+  "subtitles.frostbases.alarm": "Vault under attack",
+  "subtitles.frostbases.power_lost": "Controller damaged",
   "block.frostbases.core": "Shelter core",
   "block.frostbases.core.standard": "Shelter core · Northern Expedition",
   "block.frostbases.core.despicable": "Shelter core · Banana Works",
@@ -11,5 +11,18 @@
   "block.frostbases.vault": "Anchored vault",
   "block.frostbases.vault.standard": "Anchored vault · Northern Expedition",
   "block.frostbases.vault.despicable": "Anchored vault · Banana Works",
-  "block.frostbases.vault.phineas": "Anchored vault · Inators"
+  "block.frostbases.vault.phineas": "Anchored vault · Inators",
+  "subtitles.frostbases.install": "Mounts engage",
+  "subtitles.frostbases.open": "Vault opens",
+  "subtitles.frostbases.close": "Vault closes",
+  "subtitles.frostbases.breached": "Vault breached",
+  "subtitles.frostbases.on": "Controller online",
+  "subtitles.frostbases.off": "Controller offline",
+  "item.frostbases.series.standard": "Northern Expedition",
+  "item.frostbases.series.despicable": "Despicable Me · Minions · Banana Works",
+  "item.frostbases.series.phineas": "Doofenshmirtz Evil Incorporated",
+  "item.frostbases.phineas.studio": "Phineas and Ferb",
+  "item.frostbases.footprint.core": "1 × 2 · Leave space above. Right-click to set up.",
+  "item.frostbases.footprint.vault": "2 × 2 · Place bottom left. Right-click to secure.",
+  "block.frostbases.frame": "Equipment housing"
 }

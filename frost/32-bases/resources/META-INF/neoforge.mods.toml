@@ -7,7 +7,7 @@ config="frostbases.mixins.json"
 
 [[mods]]
 modId="frostbases"
-version="0.2.0"
+version="0.3.0"
 displayName="FrostBases Foundation"
 description="Physical shelters, temporary access, offline protection and limited vault raids."
 

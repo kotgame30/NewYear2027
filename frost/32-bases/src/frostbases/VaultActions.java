@@ -17,6 +17,7 @@ import static frostbases.api.ShelterEvents.Stage.*;
 /** Expiring sessions are deliberately not restored. Confirmed loot and the shared budget always are. */
 final class VaultActions {
     private final ShelterService s;
+    private final Set<Node> moving = new HashSet<>();
     private final Map<UUID, Attempt> attempts = new HashMap<>();
     VaultActions(ShelterService s) { this.s = s; }
 
@@ -36,6 +37,9 @@ final class VaultActions {
     }
 
     void open(ServerPlayer p, Node n, Base b) {
+        if (attempts.containsKey(n.id()) && attempts.get(n.id()).player != p) {
+            hint(p, "Замок занят. Прервите вскрытие, чтобы вернуть доступ."); return;
+        }
         boolean deposit = RaidPolicy.allows(s, p, n, b, DEPOSIT);
         boolean withdraw = RaidPolicy.allows(s, p, n, b, WITHDRAW);
         if (deposit || withdraw) {
@@ -49,56 +53,102 @@ final class VaultActions {
             return;
         }
         if (a != null || !RaidPolicy.allows(s, p, n, b, BREACH)) {
+            signal(n, EquipmentSeries.Signal.ACCESS_DENIED);
             hint(p, "Замок сейчас недоступен"); return;
         }
         offer(p, n, b);
     }
 
     private void inventory(ServerPlayer p, Node n, Base b, boolean deposit, boolean withdraw) {
-        ItemStack held = p.getMainHandItem().copy();
-        int selected = p.getInventory().selected;
         var slots = b.vault().slots();
-        int free = slots.indexOf(ItemStack.EMPTY);
-        boolean fits = deposit && free >= 0 && depositable(held);
-        String note = !deposit ? "Доступ только на изъятие." :
-            free < 0 ? "Свободных ячеек нет." : held.isEmpty() ? "Для вклада возьмите предмет в руку." :
-            !depositable(held) ? "Этот предмет нельзя хранить в сейфе." : "Вклад переносит всю стопку из руки.";
-        var page = new Panel.Page(p, () -> s.live(p, n, b) && b.matches(n) &&
+        String note = b.detached() ? "Ядро снято. Заберите вещи или установите рядом новое ядро." :
+            deposit && withdraw ? "ЛКМ — вся стопка      ПКМ — одна вещь" :
+            withdraw ? "Доступ на выдачу. ЛКМ — стопка, ПКМ — одна вещь." :
+            "Пропуск на вклад. Содержимое закрыто.";
+        var page = new Panel.Page(p, n, () -> !busy(b) && s.live(p, n, b) && b.matches(n) &&
             (!deposit || RaidPolicy.allows(s, p, n, b, DEPOSIT)) && (!withdraw || RaidPolicy.allows(s, p, n, b, WITHDRAW)),
-            "Защищённый сейф", withdraw ? "Выберите ячейку, чтобы забрать стопку" : "Пропуск на вклад без просмотра", note);
+            b.detached() ? "Личный резерв" : "Защищённый сейф",
+            deposit ? "Ваш инвентарь" : "Только выдача", note);
+        page.style = Panel.Style.GRID;
         if (withdraw) {
-            page.style = Panel.Style.GRID;
             page.cells = slots.size();
             for (int i = 0; i < slots.size(); i++) {
                 final int slot = i;
                 var stack = slots.get(i);
-                page.add("Забрать стопку", stack, stack.isEmpty() ? null : () -> take(p, n, b, slot, null));
+                page.add(Panel.Mark.BOX, "Забрать", stack,
+                    stack.isEmpty() ? null : () -> take(p, n, b, slot, null, false),
+                    stack.isEmpty() ? null : () -> take(p, n, b, slot, null, true));
             }
         }
-        if (deposit) page.add("Вложить из руки", held, fits ? () -> {
-            if (!RaidPolicy.allows(s, p, n, b, DEPOSIT) || selected != p.getInventory().selected ||
-                    !ItemStack.matches(p.getMainHandItem(), held) || !depositable(held) || !slots.get(free).isEmpty()) {
-                hint(p, "Предмет изменился. Откройте сейф снова."); return;
-            }
-            Base next = b.withVault(b.vault().updated(free, held, false, s.store.now));
-            UUID op = s.store.transfer(p, selected, held, ItemStack.EMPTY, next);
-            committed(p, n, next, DEPOSITED, op);
-            signal(n, EquipmentSeries.Signal.ACCESS_GRANTED);
-            hint(p, "Вклад сохранён");
-            if (withdraw) open(p, n, next);
-        } : null);
-        if (!withdraw && RaidPolicy.allows(s, p, n, b, BREACH) && tool(held))
-            page.option("Вскрыть силой", () -> offer(p, n, b));
+        if (deposit) {
+            // The shortcut and the pack use exactly the same server-side validation.
+            addDeposit(page, p, n, b, p.getInventory().selected, true, withdraw);
+            if (!withdraw && RaidPolicy.allows(s, p, n, b, BREACH) && tool(p.getMainHandItem()))
+                page.option(Panel.Mark.PICK, "Вскрыть силой", () -> offer(p, n, b));
+            page.pack = page.lines.size();
+            for (int i = 0; i < 36; i++) addDeposit(page, p, n, b, (i + 9) % 36, false, withdraw);
+        }
         page.open();
     }
 
-    private void take(ServerPlayer p, Node n, Base b, int index, Attempt a) {
+    private void addDeposit(Panel.Page page, ServerPlayer p, Node n, Base b, int source, boolean shortcut, boolean visible) {
+        var stack = p.getInventory().getItem(source).copy();
+        boolean allowed = depositable(stack);
+        // Blind deposits never provide a capacity probe for the contents. Only a real attempt can fail.
+        int room = !visible || !allowed ? stack.getCount() : capacity(b.vault(), stack);
+        String hint = stack.isEmpty() ? "Пусто" : !allowed ? "Этот предмет нельзя хранить" :
+            room == 0 ? "Нет места в сейфе" : room < stack.getCount() ? "ПКМ — вложить одну вещь" : "Вложить";
+        // Personal icons already exist on the client. Never echo arbitrary stack components into this packet.
+        page.add(Panel.Mark.ADD, shortcut ? "Вложить из руки" : hint, ItemStack.EMPTY,
+            allowed && room >= stack.getCount() ? () -> deposit(p, n, b, source, stack, shortcut, false) : null,
+            allowed && room > 0 ? () -> deposit(p, n, b, source, stack, shortcut, true) : null);
+    }
+    private int capacity(Base.Vault vault, ItemStack stack) {
+        int room = 0;
+        for (var slot : vault.slots()) {
+            if (slot.isEmpty()) room += stack.getMaxStackSize();
+            else if (ItemStack.isSameItemSameComponents(stack, slot)) room += slot.getMaxStackSize() - slot.getCount();
+        }
+        return room;
+    }
+    private void deposit(ServerPlayer p, Node n, Base b, int source, ItemStack expected, boolean shortcut, boolean single) {
+        if (!RaidPolicy.allows(s, p, n, b, DEPOSIT) || shortcut && source != p.getInventory().selected ||
+                !ItemStack.matches(p.getInventory().getItem(source), expected) || !depositable(expected)) {
+            hint(p, "Предмет изменился. Откройте сейф снова."); return;
+        }
+        int amount = single ? 1 : expected.getCount();
+        Base.Vault v = b.vault();
+        if (capacity(v, expected) < amount) {
+            hint(p, "Недостаточно места. Предмет остался у вас."); return;
+        }
+        // Merge only into matching stacks, then consume empty cells. Publish the entire operation once.
+        int left = amount;
+        for (boolean empty : new boolean[]{false, true}) {
+            for (int i = 0; i < v.slots().size() && left > 0; i++) {
+                ItemStack target = v.slots().get(i);
+                if (target.isEmpty() != empty || !empty && !ItemStack.isSameItemSameComponents(expected, target)) continue;
+                int moved = Math.min(left, expected.getMaxStackSize() - target.getCount());
+                if (moved <= 0) continue;
+                v = v.updated(i, expected.copyWithCount(target.getCount() + moved), false, s.store.now);
+                left -= moved;
+            }
+        }
+        if (left != 0) throw new IllegalStateException("Vault capacity changed during deposit");
+        Base next = b.withVault(v);
+        UUID op = s.store.transfer(p, source, expected, expected.copyWithCount(expected.getCount() - amount), next);
+        committed(p, n, next, DEPOSITED, op);
+        signal(n, EquipmentSeries.Signal.ACCESS_GRANTED);
+        if (RaidPolicy.allows(s, p, n, next, WITHDRAW)) open(p, n, next);
+        else hint(p, "Вклад сохранён");
+    }
+
+    private void take(ServerPlayer p, Node n, Base b, int index, Attempt a, boolean single) {
         boolean raid = a != null;
         if (!RaidPolicy.allows(s, p, n, b, raid ? BREACH : WITHDRAW) ||
             raid && (!a.open || !valid(a) || !a.offers.contains(index))) return;
         ItemStack source = b.vault().slots().get(index);
         if (source.isEmpty() || raid && !depositable(source)) return;
-        ItemStack take = source.copyWithCount(raid ? 1 : source.getCount());
+        ItemStack take = source.copyWithCount(raid || single ? 1 : source.getCount());
         int dest = destination(p, take);
         if (dest == -1) {
             hint(p, "Нужно место для всей выдачи. Ничего не списано.");
@@ -119,7 +169,8 @@ final class VaultActions {
                 attempts.remove(n.id());
                 hint(p, "Добыча получена. Замок закрылся.");
             } else loot(a, next);
-        } else open(p, n, next);
+        } else if (next.released()) hint(p, "Все вещи у вас. Пустой сейф можно снять.");
+        else open(p, n, next);
     }
 
     private static int destination(ServerPlayer p, ItemStack take) {
@@ -138,12 +189,13 @@ final class VaultActions {
     }
     private void offer(ServerPlayer p, Node n, Base b) {
         var held = p.getMainHandItem().copy();
-        var page = new Panel.Page(p, () -> RaidPolicy.allows(s, p, n, b, BREACH),
+        var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, BREACH),
             "Механический замок", "Работа у сейфа  ·  " + Rules.BREACH.get() + " с",
             "Уход, урон и смена кирки прервут работу.");
-        page.option("До " + b.vault().budget(s.store.now) + " шт. на всех за окно рейда", null);
-        page.option("Цена попытки  ·  " + Rules.WEAR.get() + " прочности", null);
-        page.option("Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
+        page.style = Panel.Style.BREACH;
+        page.option(Panel.Mark.BOX, "До " + b.vault().budget(s.store.now) + " шт. на всех", null);
+        page.option(Panel.Mark.PICK, "Износ кирки  ·  " + Rules.WEAR.get() + " ед.", null);
+        page.option(Panel.Mark.PICK, "Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
         if (!tool(held)) page.option("Возьмите исправную кирку", null);
         page.open();
     }
@@ -154,7 +206,7 @@ final class VaultActions {
         p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(), p, EquipmentSlot.MAINHAND);
         var a = new Attempt(p, n, b, s.store.now);
         attempts.put(n.id(), a);
-        signal(n, EquipmentSeries.Signal.ACCESS_DENIED);
+        signal(n, EquipmentSeries.Signal.ALARM);
         post(p, n, b, BREACH_STARTED);
         hint(p, "Вскрытие началось. Оставайтесь у сейфа.");
     }
@@ -199,6 +251,7 @@ final class VaultActions {
             if (v.until() > s.store.now) a.expires = Math.min(a.expires, v.until());
             for (int i = 0; i < v.slots().size() && a.offers.size() < Rules.OFFERS.get(); i++)
                 if (depositable(v.slots().get(i))) a.offers.add(i);
+            signal(a.node, EquipmentSeries.Signal.BREACHED);
             post(a.player, a.node, a.version, BREACHED);
             if (a.offers.isEmpty()) {
                 attempts.remove(a.node.id());
@@ -207,17 +260,46 @@ final class VaultActions {
         }
     }
     private void loot(Attempt a, Base b) {
-        var page = new Panel.Page(a.player, () -> a.version == b && valid(a),
+        var page = new Panel.Page(a.player, a.node, () -> a.version == b && valid(a),
             "Замок вскрыт", "Осталось на всех  ·  " + b.vault().budget(s.store.now) + " шт.",
             "Выберите предмет. Одно нажатие — 1 шт.");
         page.style = Panel.Style.RAID;
         for (int i : a.offers) {
             var stack = b.vault().slots().get(i);
-            if (!stack.isEmpty()) page.add("Взять одну штуку", stack.copyWithCount(1), () -> take(a.player, a.node, b, i, a));
+            if (!stack.isEmpty()) page.add(Panel.Mark.BOX, "Взять одну штуку", stack.copyWithCount(1), () -> take(a.player, a.node, b, i, a, true), null);
         }
         page.cells = page.lines.size();
         page.ticks = (int) (a.expires - s.store.now);
         page.open();
+    }
+    // Reconcile only active views. Closing and reopening a page in one tick never slams the door.
+    void animate() {
+        if (moving.isEmpty() && attempts.isEmpty() && s.world().getServer().getPlayerList().getPlayers().stream()
+                .noneMatch(p -> p.containerMenu instanceof Panel)) return;
+        Map<Node, Node.Display> next = new HashMap<>();
+        for (var p : s.world().getServer().getPlayerList().getPlayers()) {
+            if (p.containerMenu instanceof Panel m && m.view().style() == Panel.Style.GRID && m.view().cells() > 0)
+                next.put(m.device(), Node.Display.OPEN);
+        }
+        for (Attempt a : attempts.values()) {
+            next.put(a.node, a.open ? Node.Display.BREACHED : Node.Display.ALARM);
+            BlockPos at = a.version.origin();
+            if (s.world().hasChunkAt(at) && s.world().getBlockEntity(at) instanceof Node core && a.version.matches(core)
+                && !a.version.disabled() && !a.version.switchedOff()) next.put(core, Node.Display.ALARM);
+        }
+        for (Node n : moving) if (!next.containsKey(n) && !n.isRemoved()) {
+            if (n.open()) signal(n, EquipmentSeries.Signal.CLOSE);
+            n.indicate(s.rest(n));
+        }
+        next.forEach((n, state) -> {
+            if (state == Node.Display.OPEN && !n.open()) signal(n, EquipmentSeries.Signal.OPEN);
+            n.indicate(state);
+        });
+        moving.clear(); moving.addAll(next.keySet());
+    }
+    boolean busy(Base b) { return b.vault() != null && attempts.containsKey(b.vault().id()); }
+    void detach(UUID shelter) {
+        for (Attempt a : List.copyOf(attempts.values())) if (a.version.id().equals(shelter)) cancel(a);
     }
     void clear() { attempts.clear(); }
     void interrupt(UUID who, boolean ownerToo) {

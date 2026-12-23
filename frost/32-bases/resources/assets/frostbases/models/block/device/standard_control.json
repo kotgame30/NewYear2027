@@ -1,0 +1,20 @@
+{
+  "parent": "frostbases:block/core_shell",
+  "textures": {
+    "coat": "frostbases:block/standard",
+    "dial": "frostbases:block/core_standard",
+    "lamp": "frostbases:block/amber",
+    "badge": "frostbases:block/standard_badge",
+    "rear": "frostbases:block/standard_rear",
+    "title": "frostbases:block/standard_title",
+    "reaction": "frostbases:block/standard_display",
+    "display": "frostbases:block/standard_display",
+    "label": "frostbases:block/standard_label",
+    "denim": "frostbases:block/denim",
+    "turquoise": "frostbases:block/turquoise"
+  },
+  "elements": [
+    {"from":[4.17,7.01,0.18],"to":[4.87,7.59,0.33],"faces":{"north":{"texture":"#coat","uv":[0,12,4,16]},"south":{"texture":"#coat","uv":[8,4,12,8]},"east":{"texture":"#coat","uv":[8,4,12,8]},"west":{"texture":"#coat","uv":[8,4,12,8]},"up":{"texture":"#coat","uv":[8,4,12,8]},"down":{"texture":"#coat","uv":[8,4,12,8]}}},
+    {"from":[11.13,7.01,0.18],"to":[11.83,7.59,0.33],"faces":{"north":{"texture":"#coat","uv":[0,12,4,16]},"south":{"texture":"#coat","uv":[8,4,12,8]},"east":{"texture":"#coat","uv":[8,4,12,8]},"west":{"texture":"#coat","uv":[8,4,12,8]},"up":{"texture":"#coat","uv":[8,4,12,8]},"down":{"texture":"#coat","uv":[8,4,12,8]}}}
+  ]
+}

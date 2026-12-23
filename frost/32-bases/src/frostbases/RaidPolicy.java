@@ -37,7 +37,7 @@ public final class RaidPolicy {
         if (!(world instanceof ServerLevel w) || ShelterService.forLevel(world) == null) return false;
         if (!w.getServer().isSameThread() || !w.hasChunkAt(pos) || held(w, pos)) return true;
         var state = w.getBlockState(pos);
-        if (state.getBlock() instanceof Equipment) return true;
+        if (state.getBlock() instanceof Equipment || state.getBlock() instanceof Assembly) return true;
         return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE &&
             held(w, pos.relative(ChestBlock.getConnectedDirection(state)));
     }
@@ -46,17 +46,19 @@ public final class RaidPolicy {
     public static boolean permits(ServerPlayer player, BlockPos pos, Action action) {
         ServerLevel w = player.serverLevel();
         ShelterService s = ShelterService.forLevel(w);
-        if (s == null || !w.getServer().isSameThread() || !w.hasChunkAt(pos) ||
-            !(w.getBlockEntity(pos) instanceof Node n)) return false;
+        if (s == null || !w.getServer().isSameThread() || !w.hasChunkAt(pos) ) return false;
+        Node n = Assembly.resolve(w, pos);
+        if (n == null) return false;
         return allows(s, player, n, s.store.at(pos), action);
     }
 
     static boolean allows(ShelterService s, ServerPlayer p, Node n, Base b, Action action) {
         if (b == null || !s.live(p, n, b) || !b.matches(n) || !s.online(b)) return false;
         UUID who = p.getUUID();
+        if (b.detached()) return !n.core() && b.owner().equals(who) && action == Action.WITHDRAW;
         return switch (action) {
-            case CONFIGURE -> n.core() && !b.disabled() && who.equals(b.owner());
-            case READ_CONTROLLER -> n.core() && !b.disabled() && b.permit(who, n.id(), Base.Access.STATUS, s.store.now);
+            case CONFIGURE -> n.core() && !b.disabled() && !b.switchedOff() && who.equals(b.owner());
+            case READ_CONTROLLER -> n.core() && !b.disabled() && !b.switchedOff() && b.permit(who, n.id(), Base.Access.STATUS, s.store.now);
             case DEPOSIT -> !n.core() && b.permit(who, n.id(), Base.Access.DEPOSIT, s.store.now);
             case WITHDRAW -> !n.core() && b.permit(who, n.id(), Base.Access.WITHDRAW, s.store.now);
             case BREACH -> !n.core() && !who.equals(b.owner()) && !p.isCreative() &&

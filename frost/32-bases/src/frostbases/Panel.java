@@ -12,81 +12,116 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Read-only snapshot + one-use server choices. No transferable slots, no client-provided device,
- * scope, target, slot, quantity or position. A fresh nonce also protects wrapped menu IDs.
- */
+/** Read-only picture and single-use server choices. Even the one-item action is explicitly minted.
+ * No client-supplied quantity, slot, destination, player, equipment position or permission. */
 public final class Panel extends AbstractContainerMenu {
-    public enum Style { LIST, GRID, RAID }
-    public record Line(String text, boolean enabled, ItemStack icon) {}
-    public record View(Style style, String title, String summary, String note, List<Line> lines, int cells, int ticks, int nonce) {
+    public enum Style { SETUP, HOME, LIST, BIND, FAULT, BREACH, GRID, RAID }
+    public enum Mark { NEXT, BACK, ADD, KEY, SCOPE, CHECK, SIZE, LOCK, REPAIR, PICK, INFO, BOX, USER, TIME, REVOKE, EYE }
+    public record Line(String text, Mark mark, boolean enabled, boolean single, ItemStack icon) {}
+    public record View(Style style, EquipmentSeries series, ItemStack model, String title, String summary, String note,
+                       List<Line> lines, int cells, int ticks, int nonce, int pack, int radius, int height,
+                       int occupied, int slots, int capacity) {
         void encode(RegistryFriendlyByteBuf buf) {
-            buf.writeEnum(style); buf.writeUtf(title); buf.writeUtf(summary); buf.writeUtf(note);
-            buf.writeVarInt(cells); buf.writeVarInt(ticks); buf.writeInt(nonce); buf.writeVarInt(lines.size());
+            buf.writeEnum(style); buf.writeEnum(series); ItemStack.STREAM_CODEC.encode(buf, model);
+            buf.writeUtf(title); buf.writeUtf(summary); buf.writeUtf(note);
+            buf.writeVarInt(cells); buf.writeVarInt(ticks); buf.writeInt(nonce); buf.writeInt(pack);
+            buf.writeVarInt(radius); buf.writeVarInt(height); buf.writeInt(occupied);
+            buf.writeVarInt(slots); buf.writeVarInt(capacity); buf.writeVarInt(lines.size());
             for (var line : lines) {
-                buf.writeUtf(line.text); buf.writeBoolean(line.enabled);
+                buf.writeUtf(line.text); buf.writeEnum(line.mark); buf.writeBoolean(line.enabled); buf.writeBoolean(line.single);
                 ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, line.icon);
             }
         }
         static View read(RegistryFriendlyByteBuf buf) {
             Style s = buf.readEnum(Style.class);
+            var series = buf.readEnum(EquipmentSeries.class);
+            var model = ItemStack.STREAM_CODEC.decode(buf);
             String title = buf.readUtf(), summary = buf.readUtf(), note = buf.readUtf();
-            int cells = buf.readVarInt(), ticks = buf.readVarInt(), nonce = buf.readInt(), n = buf.readVarInt();
-            if (cells < 0 || cells > 9 || n < cells || n > 16) throw new IllegalArgumentException("Bad panel layout");
+            int cells = buf.readVarInt(), ticks = buf.readVarInt(), nonce = buf.readInt(), pack = buf.readInt();
+            int radius = buf.readVarInt(), height = buf.readVarInt(), occupied = buf.readInt();
+            int slots = buf.readVarInt(), capacity = buf.readVarInt(), n = buf.readVarInt();
+            if (cells < 0 || cells > 9 || n < cells || n > 48 || pack < -1 ||
+                    (pack >= 0 && (pack < cells || pack + 36 != n))) throw new IllegalArgumentException("Bad panel layout");
             var lines = new ArrayList<Line>(n);
             for (int i = 0; i < n; i++)
-                lines.add(new Line(buf.readUtf(), buf.readBoolean(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
-            return new View(s, title, summary, note, List.copyOf(lines), cells, ticks, nonce);
+                lines.add(new Line(buf.readUtf(), buf.readEnum(Mark.class), buf.readBoolean(), buf.readBoolean(),
+                    ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)));
+            return new View(s, series, model, title, summary, note, List.copyOf(lines), cells, ticks, nonce, pack,
+                radius, height, occupied, slots, capacity);
         }
     }
 
     static final class Page {
         final ServerPlayer player;
+        final Node node;
         final BooleanSupplier valid;
         final String title, summary, note;
         final List<Line> lines = new ArrayList<>();
-        final List<Runnable> actions = new ArrayList<>();
-        int cells, ticks;
+        final List<Runnable> actions = new ArrayList<>(), singles = new ArrayList<>();
+        int cells, ticks, radius, height, slots, capacity;
+        int occupied = -1, pack = -1;
         Style style = Style.LIST;
-        Page(ServerPlayer player, BooleanSupplier valid, String title, String summary, String note) {
-            this.player = player; this.valid = valid;
+
+        Page(ServerPlayer player, Node node, BooleanSupplier valid, String title, String summary, String note) {
+            this.player = player; this.node = node; this.valid = valid;
             this.title = title; this.summary = summary; this.note = note;
         }
-        Page option(String text, Runnable action) { return add(text, ItemStack.EMPTY, action); }
-        Page add(String text, ItemStack icon, Runnable action) {
-            lines.add(new Line(text, action != null, icon.copy())); actions.add(action); return this;
+        Page option(String text, Runnable action) { return option(Mark.NEXT, text, action); }
+        Page option(Mark mark, String text, Runnable action) {
+            return add(mark, text, ItemStack.EMPTY, action, null);
+        }
+        Page add(Mark mark, String text, ItemStack icon, Runnable action, Runnable single) {
+            lines.add(new Line(text, mark, action != null, single != null, icon.copy()));
+            actions.add(action); singles.add(single);
+            return this;
         }
         void open() {
             if (!valid.getAsBoolean() || !player.containerMenu.getCarried().isEmpty()) {
                 ShelterService.hint(player, "Действие устарело. Освободите курсор и подойдите снова.");
                 return;
             }
-            View v = new View(style, title, summary, note, List.copyOf(lines), cells, ticks,
-                ThreadLocalRandom.current().nextInt(1, 1 << 25));
+            var model = (node.core() ? FrostBases.CORE_KIT : FrostBases.VAULT_KIT).get().stack(node.series());
+            View v = new View(style, node.series(), model, title, summary, note, List.copyOf(lines), cells, ticks,
+                ThreadLocalRandom.current().nextInt(1, 1 << 24), pack, radius, height, occupied, slots, capacity);
             player.openMenu(new SimpleMenuProvider((id, inv, p) -> new Panel(id, v, this), Component.literal(title)), v::encode);
         }
     }
     private final View view;
     private final Page page;
+    private final int[] energy = new int[2];
     private boolean used;
     public Panel(int id, Inventory inventory, RegistryFriendlyByteBuf input) { this(id, View.read(input), null); }
     private Panel(int id, View view, Page page) {
         super(FrostBases.PANEL.get(), id);
         this.view = view; this.page = page;
+        if (view.capacity > 0) {
+            updateEnergy();
+            addDataSlot(DataSlot.shared(energy, 0)); addDataSlot(DataSlot.shared(energy, 1));
+        }
     }
+    private void updateEnergy() {
+        if (page == null || view.capacity <= 0) return;
+        int current = page.node.charge();
+        energy[0] = current & 65535; energy[1] = current >>> 16;
+    }
+    @Override public void broadcastChanges() { updateEnergy(); super.broadcastChanges(); }
+    public int charge() { return (energy[0] & 65535) | (energy[1] << 16); }
+    Node device() { return page == null ? null : page.node; }
     public View view() { return view; }
-    public int code(int index) { return (view.nonce << 5) | index; }
+    public int code(int index) { return code(index, false); }
+    public int code(int index, boolean single) { return (view.nonce << 7) | (single ? 64 : 0) | index; }
     @Override public boolean stillValid(Player p) {
         return page == null || (!used && p == page.player && page.valid.getAsBoolean());
     }
     @Override public boolean clickMenuButton(Player who, int code) {
-        int i = code & 31;
-        if (page == null || who.containerMenu != this || code < 0 || code >>> 5 != view.nonce ||
-            i >= page.actions.size() || !view.lines.get(i).enabled || !stillValid(who) || !getCarried().isEmpty())
-            return false;
+        int i = code & 63;
+        if (page == null || who.containerMenu != this || code < 0 || code >>> 7 != view.nonce ||
+            i >= page.actions.size() || !stillValid(who) || !getCarried().isEmpty()) return false;
+        Runnable action = ((code & 64) != 0 ? page.singles : page.actions).get(i);
+        if (action == null) return false;
         used = true;
-        page.player.closeContainer();
-        page.actions.get(i).run();
+        action.run();
+        if (who.containerMenu == this) page.player.closeContainer();
         return true;
     }
     @Override public void clicked(int slot, int button, ClickType click, Player player) {}

@@ -9,6 +9,7 @@ final class Rules {
     static final ModConfigSpec.IntValue LARGE = number("bunkerRadius", 10, 2, 24, "Horizontal half-width of a bunker.");
     static final ModConfigSpec.IntValue HEIGHT = number("verticalRadius", 5, 2, 16, "Blocks above and below the core.");
     static final ModConfigSpec.IntValue SPAWN = number("spawnBuffer", 24, 0, 256, "Extra buffer around shared world spawn.");
+    static final ModConfigSpec.IntValue PREVIEW = number("surveySeconds", 45, 5, 120, "Private in-world boundary overlay lifetime.");
     static final ModConfigSpec.IntValue REACH = number("reach", 5, 2, 7, "Upper bound for local actions in blocks.");
     static final ModConfigSpec.IntValue SLOTS = number("vaultSlots", 9, 1, 9, "Storage slots when a new vault is installed.");
     static final ModConfigSpec.IntValue SHORT = number("guestMinutes", 5, 1, 1440, "Short pass, active campaign minutes.");
