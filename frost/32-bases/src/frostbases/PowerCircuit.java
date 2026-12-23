@@ -9,7 +9,7 @@ import static frostbases.PowerType.*;
 
 /** A connected component. Reused until topology, switch contacts, loaded cells or protection change. */
 final class PowerCircuit {
-    record Tap(PowerNode node, Node core) {}
+    record Tap(PowerNode node, Node core, int side) {}
     private final List<PowerNode> cells = new ArrayList<>();
     private final List<PowerNode> lamps = new ArrayList<>();
     private final List<PowerNode> batteries = new ArrayList<>();
@@ -112,6 +112,7 @@ final class PowerCircuit {
             int sent = flow.deliver(tap.node().point, request, true, false);
             if (sent != 0) {
                 if (port.receiveEnergy(sent, false) != sent) throw new IllegalStateException("Controller credit changed within a tick");
+                tap.node().point.tap(tap.side(), sent);
                 consumed += sent;
             }
         }
@@ -129,7 +130,7 @@ final class PowerCircuit {
             if (n.type() == BATTERY) {
                 n.bank.credit(n.allocated);
                 balance += n.allocated - sent;
-                draining |= sent > 0;
+                draining |= n.bank.output() > n.bank.input();
                 if (n.enabled()) {
                     stored += n.bank.stored();
                     capacity += Rules.STORAGE.get();

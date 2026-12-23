@@ -49,9 +49,12 @@ public final class FrostBases {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> MACHINE =
         NODES.register("machine", () -> {
             Set<Block> all = new HashSet<>();
-            MACHINES.values().forEach(b -> all.add(b.get()));
+            MACHINES.forEach((type, block) -> { if (type != PowerType.CABLE) all.add(block.get()); });
             return new BlockEntityType<>(PowerNode::new, all, null);
         });
+    // A long line has zero per-frame block entity renderers.
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> WIRE =
+        NODES.register("wire", () -> new BlockEntityType<>(PowerNode::new, Set.of(MACHINES.get(PowerType.CABLE).get()), null));
     public static final DeferredHolder<MenuType<?>, MenuType<PowerMenu>> INSTRUMENT =
         MENUS.register("instrument", () -> IMenuTypeExtension.create(PowerMenu::new));
 
@@ -92,6 +95,7 @@ public final class FrostBases {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE.get(),
             (node, side) -> node.core() ? node.input() : null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
         // No item capability: a vault is never an automation inventory.
     }
 }

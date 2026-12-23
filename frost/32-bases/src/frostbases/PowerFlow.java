@@ -13,12 +13,37 @@ final class PowerFlow {
         private Point parent;
         private int seen, pending, debit, stage, remaining;
         private boolean secondary;
+        private int[] contact;
+        private Point[] adjacent;
+        private int[] tentative;
+
+        // Only switchboards need a per-contact ammeter. Positive current leaves the cabinet.
+        void meter() {
+            contact = new int[6];
+            tentative = new int[6];
+            adjacent = new Point[6];
+        }
+        void trace(int side, Point other) { if (adjacent != null) adjacent[side] = other; }
+        private void record(Point other, int amount) {
+            if (adjacent == null) return;
+            for (int i = 0; i < 6; i++) if (other == adjacent[i]) tentative[i] += amount;
+        }
+        int reading(int side) { return contact == null ? 0 : contact[side]; }
+        void tap(int side, int value) { if (contact != null) contact[side] += value; }
+        private void settle(boolean commit) {
+            if (contact == null) return;
+            for (int i = 0; i < 6; i++) {
+                if (commit) contact[i] += tentative[i];
+                tentative[i] = 0;
+            }
+        }
         int available, taken, through;
 
-        void clear() { links.clear(); seen = 0; }
+        void clear() { links.clear(); seen = 0; if (adjacent != null) java.util.Arrays.fill(adjacent, null); }
         void join(Point p) { links.add(p); p.links.add(this); }
         List<Point> links() { return links; }
         void reset(int limit, int supply, boolean reserve) {
+            if (contact != null) java.util.Arrays.fill(contact, 0);
             remaining = limit;
             secondary = reserve;
             available = supply;
@@ -58,6 +83,10 @@ final class PowerFlow {
                     if (t.stage != operation) {
                         t.stage = operation;
                         touched[changed++] = t;
+                    }
+                    if (t.parent != null) {
+                        t.record(t.parent, n);
+                        t.parent.record(t, -n);
                     }
                     t.pending += n;
                     t.remaining -= n;
@@ -106,6 +135,7 @@ final class PowerFlow {
                 t.available += t.debit;
                 t.remaining += t.pending;
             }
+            t.settle(commit);
             t.debit = t.pending = 0;
         }
         if (!commit) return 0;

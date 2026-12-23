@@ -74,7 +74,7 @@ final class PowerGrid {
         if (!(event.getLevel() instanceof ServerLevel w)) return;
         PowerGrid grid = LEVELS.get(w);
         var service = ShelterService.forLevel(w);
-        if (grid == null || service == null || service.paused()) return;
+        if (grid == null || service == null || service.paused() || w.getServer().getPlayerList().getPlayers().isEmpty()) return;
         grid.step(service);
     }
     private boolean allowed(ShelterService service, BlockPos pos) {
@@ -102,6 +102,7 @@ final class PowerGrid {
                     changed = true;
                     n.active = ok;
                 }
+                if (!ok && ticking && !n.isRemoved()) n.suspend();
             }
         }
         if (changed || size != Rules.GRID.get()) rebuild();
@@ -163,15 +164,26 @@ final class PowerGrid {
                 PowerNode other = nodes.get(at);
                 if (other != null) {
                     if (!other.socket(side.getOpposite())) continue;
+                    if (n.type() == CABLE && other.type() == CABLE &&
+                            (n.insulated(side) || other.insulated(side.getOpposite()))) {
+                        // A sleeve is a deliberate gap. It says nothing about a switchboard
+                        // elsewhere on this line and must not suggest a tripped breaker.
+                        continue;
+                    }
                     mask |= flag;
-                    if (!other.active || !n.conducts(side) || !other.conducts(side.getOpposite())) cut |= flag;
-                    else if (side.getAxisDirection() == Direction.AxisDirection.POSITIVE) n.point.join(other.point);
+                    if (!other.active || !n.conducts(side)) continue;
+                    if (!other.conducts(side.getOpposite())) cut |= flag;
+                    else if (side.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+                        n.point.join(other.point);
+                        n.point.trace(side.ordinal(), other.point);
+                        other.point.trace(side.getOpposite().ordinal(), n.point);
+                    }
                 } else if (level.hasChunkAt(at)) {
                     var state = level.getBlockState(at);
                     if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER &&
                             level.getBlockEntity(at) instanceof Node core) {
                         mask |= flag;
-                        if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core));
+                        if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core, side.ordinal()));
                     } else if (external(n, side, at)) mask |= flag;
                 }
             }
@@ -195,6 +207,15 @@ final class PowerGrid {
                 }
             }
             circuit.finish(size);
+        }
+        // A physically open switch can still have an alternate path through neighboring cables.
+        for (var n : nodes.values()) if (n.active && n.type() == DISTRIBUTOR) {
+            n.bypass = 0;
+            for (Direction d : SIDES) if (!n.conducts(d)) {
+                PowerNode adjacent = nodes.get(n.getBlockPos().relative(d));
+                if (adjacent != null && adjacent.socket(d.getOpposite()) && adjacent.circuit == n.circuit)
+                    n.bypass |= PowerType.contact(n.front(),d);
+            }
         }
         // Controllers remain terminal sinks. A pair of cables touching the same controller cannot
         // feed one another. The controller's existing shared FE cap enforces its combined rate.

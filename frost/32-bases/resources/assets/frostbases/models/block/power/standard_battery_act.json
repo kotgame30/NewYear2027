@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "frostbases:block/power/standard",
+    "particle": "frostbases:block/power/chip_standard"
+  },
+  "elements": [
+    {"from":[3.44,26.57,0.32],"to":[4.68,27.4,0.95],"faces":{"north":{"texture":"#skin","uv":[8.025,0.025,9.975,1.975]},"south":{"texture":"#skin","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#skin","uv":[8.025,0.025,9.975,1.975]},"west":{"texture":"#skin","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#skin","uv":[8.025,0.50464,9.975,1.49536]},"down":{"texture":"#skin","uv":[8.025,0.50464,9.975,1.49536]}}}
+  ]
+}

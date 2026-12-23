@@ -12,6 +12,7 @@ public final class PowerFlowCheck {
     private static void ring() {
         Point a = new Point(), b = new Point(), c = new Point(), d = new Point(), backup = new Point();
         a.join(b); b.join(c); c.join(d); d.join(a); backup.join(d);
+        b.meter(); b.trace(1,a); b.trace(3,c);
         PowerFlow flow = new PowerFlow(5);
         a.reset(30, 20, false);
         b.reset(4, 0, false);
@@ -22,7 +23,9 @@ public final class PowerFlowCheck {
         flow.add(a); flow.add(backup);
         check(flow.deliver(c, 12, true, true) == 0);
         check(a.taken == 0 && b.through == 0 && d.through == 0 && c.through == 0);
+        check(b.reading(1)==0 && b.reading(3)==0);
         check(flow.deliver(c, 11, true, true) == 11);
+        check(b.reading(1)==-4 && b.reading(3)==4);
         check(b.through == 4 && d.through == 7 && c.through == 11 && a.taken == 11 && backup.taken == 0);
         check(flow.deliver(c, 1, true, false) == 0);
         check(flow.deliver(backup, 8, false, false) == 0 && backup.taken == 0);
@@ -92,6 +95,6 @@ public final class PowerFlowCheck {
         ring();
         reserve();
         fuzz();
-        System.out.println("PASS: ring, split source, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
+        System.out.println("PASS: ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
     }
 }

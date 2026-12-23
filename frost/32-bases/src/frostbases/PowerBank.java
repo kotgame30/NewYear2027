@@ -54,7 +54,7 @@ final class PowerBank implements IEnergyStorage {
         if (!node.enabled()) return 0;
         return switch (type) {
             case GENERATOR -> Math.max(0, Math.min(Rules.GENERATION.get() - out, stored + (int)Math.min(8192L, (long)yieldPerItem() * next().getCount())));
-            case BATTERY -> in > 0 ? 0 : Math.min(stored, Math.max(0, Rules.DISCHARGE.get() - out));
+            case BATTERY -> Math.min(stored, Math.max(0, Rules.DISCHARGE.get() - out));
             case CABLE -> Math.min(stored, Math.max(0, Rules.LINE.get() - out));
             default -> 0;
         };
@@ -108,7 +108,9 @@ final class PowerBank implements IEnergyStorage {
         return amount;
     }
     @Override public int extractEnergy(int request, boolean simulate) {
-        if (request <= 0 || !canExtract()) return 0;
+        // A pushing external source must not starve lamps while a bank charges. Only the
+        // internal real-load path can debit in that tick, never a second external adapter.
+        if (request <= 0 || !canExtract() || type == PowerType.BATTERY && in != 0) return 0;
         int amount = Math.min(request, offer());
         if (!simulate) debit(amount);
         return amount;

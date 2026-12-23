@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "frostbases:block/power/despicable",
+    "particle": "frostbases:block/power/chip_despicable"
+  },
+  "elements": [
+    {"from":[9.77,24.91,0.16],"to":[13.51,25.55,0.47],"faces":{"north":{"texture":"#skin","uv":[6.025,0.83316,7.975,1.16684]},"south":{"texture":"#skin","uv":[6.025,0.83316,7.975,1.16684]},"east":{"texture":"#skin","uv":[6.52773,0.025,7.47227,1.975]},"west":{"texture":"#skin","uv":[6.52773,0.025,7.47227,1.975]},"up":{"texture":"#skin","uv":[6.025,0.87325,7.975,1.12675]},"down":{"texture":"#skin","uv":[6.025,0.87325,7.975,1.12675]}}}
+  ]
+}

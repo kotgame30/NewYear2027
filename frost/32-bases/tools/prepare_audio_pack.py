@@ -8,7 +8,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 SERIES = ("despicable", "phineas")
 CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost",
-        "install", "open", "close", "breached", "on", "off")
+        "install", "open", "close", "breached", "on", "off",
+        "engine_start", "engine_work", "engine_stop", "contact", "fuel", "reserve", "low", "load_lost")
 
 
 def main():

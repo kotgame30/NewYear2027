@@ -13,7 +13,7 @@ import static frostbases.PowerType.*;
 /** Private, live dials. Clients request fixed switch numbers, never FE amounts, coordinates or item edits. */
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
-        ENABLED, CONTACTS, BRANCHES, BACK, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST,
+        ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
         PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT
     }
     private final int[] data = new int[Reading.values().length * 2];
@@ -69,7 +69,13 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(ENABLED, node.enabled() ? 1 : 0);
         write(CONTACTS, node.switches());
         write(BRANCHES, node.branchMask());
+        write(BYPASS,node.bypass);
         write(BACK, (node.physical() & 1 << node.front().getOpposite().ordinal()) != 0 ? 1 : 0);
+        if (type == DISTRIBUTOR) {
+            write(WEST, node.point.reading(node.front().getClockWise().ordinal()));
+            write(TOP, node.point.reading(net.minecraft.core.Direction.UP.ordinal()));
+            write(EAST, node.point.reading(node.front().getCounterClockWise().ordinal()));
+        }
         write(LEVEL, node.charge());
         write(MAX, type == GENERATOR ? node.bank.portion() : Rules.STORAGE.get());
         write(FLOW, node.localRate());
@@ -80,6 +86,7 @@ public final class PowerMenu extends AbstractContainerMenu {
             default -> Rules.LINE.get();
         });
         write(COST, Rules.LIGHT.get());
+        write(DISCHARGE, Rules.DISCHARGE.get());
         var c = node.circuit;
         boolean shared = c != null && c.readable(node);
         write(PRIVATE, shared ? 0 : 1);

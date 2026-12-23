@@ -45,6 +45,8 @@ final class PowerKit extends BlockItem {
             case DESPICABLE -> ChatFormatting.YELLOW;
             case PHINEAS -> ChatFormatting.LIGHT_PURPLE;
         }));
+        if (finish == EquipmentSeries.PHINEAS)
+            out.add(Component.translatable("item.frostbases.phineas.studio").withStyle(ChatFormatting.AQUA));
         out.add(Component.translatable("power.frostbases.use." + type.id()).withStyle(ChatFormatting.GRAY));
         out.add(Component.translatable("power.frostbases.port." + type.id()).withStyle(ChatFormatting.DARK_AQUA));
         int left = carried(stack, type);

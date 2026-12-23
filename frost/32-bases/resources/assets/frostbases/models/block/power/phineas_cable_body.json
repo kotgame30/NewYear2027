@@ -1,0 +1,13 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "frostbases:block/power/phineas",
+    "particle": "frostbases:block/power/chip_phineas"
+  },
+  "elements": [
+    {"from":[5.66,5.11,5.18],"to":[10.34,5.66,10.82],"faces":{"north":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"south":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"east":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"west":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"down":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]}}},
+    {"from":[5.11,5.66,5.18],"to":[10.89,10.34,10.82],"faces":{"north":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]},"south":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]},"east":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]},"west":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]},"up":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]},"down":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]}}},
+    {"from":[5.66,10.34,5.18],"to":[10.34,10.89,10.82],"faces":{"north":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"south":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"east":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"west":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]},"up":{"texture":"#skin","uv":[12.025,2.025,13.975,3.975]}}},
+    {"from":[5.23,5.03,5.26],"to":[10.77,10.97,10.74],"faces":{"north":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"south":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"east":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"west":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"up":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"down":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]}}}
+  ]
+}

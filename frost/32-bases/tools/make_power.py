@@ -1,0 +1,157 @@
+"""Bake original models, inventory miniatures, recipes and labels. Python 3, no downloads."""
+from copy import deepcopy
+from pathlib import Path
+import json
+from power_paint import FINISHES, atlas
+from power_machines import machinery
+from power_fittings import equipment, cable
+
+ROOT=Path(__file__).resolve().parents[1]/"resources"
+ART=ROOT/"assets/frostbases"
+DATA=ROOT/"data/frostbases"
+SERIES=tuple(FINISHES)
+WOOL=("green_wool","yellow_wool","purple_wool")
+KINDS=("generator","battery","cable","distributor","meter","lamp")
+DIRECTIONS=dict(north={},east={"y":90},south={"y":180},west={"y":270},up={"x":270},down={"x":90})
+RECIPES={
+    "generator":(["ICI","FWF","IRI"],1),
+    "battery":(["CRC","IWI","CRC"],1),
+    "cable":(["   ","CWC"," R "],12),
+    "distributor":(["LLL","CWC","IRI"],1),
+    "meter":([" G ","CWC"," R "],1),
+    "lamp":([" G ","GWG"," C "],2)
+}
+MATERIALS=dict(I="iron_ingot",C="copper_ingot",R="redstone",F="furnace",G="glass",L="lever")
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True,exist_ok=True)
+    file=json.dumps(data,ensure_ascii=False,indent=2)
+    if data.get("elements"):
+        base=data.copy()
+        pieces=base.pop("elements")
+        file=json.dumps(base,indent=2)[:-2]+',\n  "elements": [\n    '
+        file+=',\n    '.join(json.dumps(q,separators=(",",":")) for q in pieces)+'\n  ]\n}'
+    path.write_text(file+"\n",encoding="utf-8",newline="\n")
+
+
+def move(parts,dx=0,dy=0,dz=0):
+    shifted=deepcopy(parts)
+    def translate(values):
+        return [round(a+b,4) for a,b in zip(values,(dx,dy,dz))]
+    for element in shifted:
+        for key in ("from","to"):
+            element[key]=translate(element[key])
+            assert min(element[key])>=-16 and max(element[key])<=32
+        if "rotation" in element:
+            r=element["rotation"]
+            r["origin"]=translate(r["origin"])
+    return shifted
+
+
+def closed(m):
+    if m.kind=="cable":
+        arms=deepcopy(m.parts["arm"])
+        for e in arms:
+            e["from"][2],e["to"][2]=round(16-e["to"][2],4),round(16-e["from"][2],4)
+            if "north" in e["faces"]: e["faces"]["south"]=e["faces"].pop("north")
+        return arms+m.parts["arm"]+m.parts["body"]+m.parts["hub_live"]
+    whole=[]
+    for part,boxes in m.parts.items():
+        if part.startswith("sign") and part!="sign_live": continue
+        if part.startswith("bars") and part!="bars8": continue
+        whole+=boxes
+    return move(whole,(16-m.w)/2,(16-m.h)/2,-5 if m.kind=="meter" else 0)
+
+
+def display(kind):
+    wide=kind in ("generator","battery")
+    def transform(r,pos,s):
+        return dict(rotation=r,translation=pos,scale=[s]*3)
+    return {
+        "gui":transform([22,209 if kind!="cable" else 232,0],[0,0,0],
+                        dict(generator=.416,battery=.436,cable=1.07,meter=.832).get(kind,.76)),
+        "ground":transform([0,0,0],[0,3,0],.18 if wide else .33),
+        "fixed":transform([0,180,0],[0,0,0],.39 if wide else .77),
+        "firstperson_righthand":transform([4,139,0],[.1,2.4,0],.22 if wide else .39),
+        "firstperson_lefthand":transform([4,315,0],[.1,2.4,0],.22 if wide else .39),
+        "thirdperson_righthand":transform([40,150,0],[0,2,1],.22 if wide else .36),
+        "thirdperson_lefthand":transform([40,300,0],[0,2,1],.22 if wide else .36),
+    }
+
+
+def models(m):
+    name=m.series+"_"+m.kind
+    home=ART/"models/block/power"
+    textures={"skin":"frostbases:block/power/"+m.series,"particle":"frostbases:block/power/chip_"+m.series}
+    for group,parts in m.parts.items():
+        # Stationary detail lives in the chunk mesh. Only small moving parts go through the renderer.
+        if group=="body" and m.kind=="generator": parts=move(parts,-16)
+        write(home/(name+"_"+group+".json"),dict(ambientocclusion=False,textures=textures,elements=parts))
+    write(home/(name+"_kit.json"),dict(ambientocclusion=False,textures=textures,display=display(m.kind),elements=closed(m)))
+
+
+def states(kind):
+    sections=[]
+    overrides=[]
+    for n,series in enumerate(SERIES):
+        path="frostbases:block/power/"+series+"_"+kind+"_"
+        overrides.append(dict(predicate=dict(custom_model_data=n+1),model=path+"kit"))
+        if kind=="cable":
+            sections.append(dict(when=dict(series=series),apply=dict(model=path+"body")))
+            sections.append(dict(when=dict(series=series,sleeve="true"),apply=dict(model=path+"band")))
+            for line in ("cold","live","low"):
+                sections.append(dict(when=dict(series=series,line=line),apply=dict(model=path+"hub_"+line)))
+            for side,rotation in DIRECTIONS.items():
+                sections.append(dict(when={"series":series,side:"true"},apply=dict(model=path+"arm",**rotation)))
+        else:
+            for facing,rotation in DIRECTIONS.items():
+                if facing in ("up","down") and kind!="lamp": continue
+                sections.append(dict(when=dict(series=series,facing=facing),apply=dict(model=path+"body",**rotation)))
+    write(ART/"blockstates"/(kind+".json"),dict(multipart=sections))
+    write(ART/"models/item"/(kind+".json"),dict(parent=overrides[0]["model"],overrides=overrides))
+
+
+def recipe(kind):
+    names=[]
+    pattern,count=RECIPES[kind]
+    pattern=[row for row in pattern if row.strip()]
+    for idx,series in enumerate(SERIES):
+        materials=dict(**MATERIALS,W=WOOL[idx])
+        key={symbol:dict(item="minecraft:"+materials[symbol]) for symbol in sorted(set("".join(pattern)) - {" "})}
+        components={"minecraft:block_state":{"series":series},"minecraft:custom_model_data":idx+1}
+        item=dict(id="frostbases:"+kind,count=count,components=components)
+        stem=kind+"_"+series
+        names.append("frostbases:"+stem)
+        write(DATA/"recipe"/(stem+".json"),dict(type="minecraft:crafting_shaped",category="redstone",
+              pattern=pattern,key=key,result=item))
+    ingredient="glass" if kind=="lamp" else "copper_ingot"
+    trigger=dict(trigger="minecraft:inventory_changed",conditions=dict(items=[dict(items="minecraft:"+ingredient)]))
+    write(DATA/"advancement/recipes"/(kind+".json"),dict(parent="minecraft:recipes/root",criteria={"material":trigger},
+          rewards=dict(recipes=names)))
+
+
+def main():
+    for series in SERIES:
+        surface=atlas(series)
+        surface.png(ART/"textures/block/power"/(series+".png"))
+        # A separate particle sprite, authored using the same palette as the pressed parts.
+        from pixels import Sprite
+        chip=Sprite(16,16)
+        chip.plate(0,0,16,16,FINISHES[series][0])
+        chip.png(ART/"textures/block/power"/("chip_"+series+".png"))
+        for kind in KINDS:
+            if kind in ("generator","battery"): m=machinery(series,kind)
+            elif kind=="cable": m=cable(series)
+            else: m=equipment(series,kind)
+            models(m)
+    for kind in KINDS:
+        states(kind)
+        recipe(kind)
+    write(ART/"models/block/power/foot.json",dict(textures=dict(particle="frostbases:block/power/chip_standard")))
+    write(ART/"blockstates/power_foot.json",dict(variants={"":dict(model="frostbases:block/power/foot")}))
+    print("Baked 18 kits, three atlases and equal-price recipes")
+
+
+if __name__=="__main__":
+    main()
