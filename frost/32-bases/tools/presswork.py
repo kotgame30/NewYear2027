@@ -368,7 +368,74 @@ def diagram(p,k,s):
         for i in (0,1):b(8,9+46*i,48,2,col)
 
 
+def goggles(p,k):
+    # Three expressions. Satin bezels, the reflection of a skylight and a thin brass iris.
+    d=p.disk
+    for radius,c in [(43,0x35384c),(31,0xb6b8bf),(29,0xf5ebdf),(27,0x707785),(25,INK),(23,0xd4e3ec),(21,WHITE)]:
+        d(32,32,radius,c,radius in (31,29,27))
+    u,v={29:(37,34),30:(34,33),31:(26,36)}[k]
+    for r,c in [(13,0x3e241e),(11,0x96411b),(10,0xc17a2f),(9,0x814021),(8,0x1d1521)]:
+        d(u,v,r,c)
+    if k==31:
+        for i in range(-22,23):
+            h=int((22**2-i*i)**.5)
+            if h<2:continue
+            p.rect(32+i,32-h,1,h-1,0xf8c62c)
+            p.dot(32+i,31,0x8c4e14)
+    d(u-4,v-3,3,WHITE)
+    d(u+4,v+4,1.5,CREAM)
+    for i in (0,1):
+        p.line(8,19+i,16,10+i,WHITE)
+        p.line(11,19+i,18,11+i,WHITE)
+        p.line(47,54+i,55,46+i,0xa9d9fb)
+    p.rect(6,29,2,6,0x606270); p.rect(56,29,2,6,0x606270)
+
+
+def denim(p):
+    p.plate(0,0,64,64,0x1b395a)
+    edge(p,0x376b91,(1,1),(62,1),(60,50),(32,62),(4,50))
+    for x in range(5,57,7):p.rect(x,5,4,1,CREAM)
+    for x in (6,56):
+        for y in range(10,48,6):p.rect(x,y,1,3,0xe5ca86)
+    for i in range(4):
+        p.rect(9+i*6,49+i*2,3,1,0xe5ca86);p.rect(52-i*6,49+i*2,3,1,0xe5ca86)
+    p.disk(32,30,20,0x75a3b8)
+    poly(p,INK,(32,11),(51,30),(32,49),(13,30))
+    p.disk(32,30,11,0x5287a5)
+    p.disk(32,30,7,INK)
+    p.rect(32,26,15,4,INK)
+    p.rect(32,30,11,3,0x5287a5)
+
+
+def power_arrow(p,outbound):
+    # On a narrow enamel strip. Symbol on each end depicts the workshop and the line.
+    bg=0x39251c if outbound else 0x112f37
+    c=0xffae44 if outbound else 0x6ffadb
+    p.plate(0,0,64,64,bg,4)
+    p.rect(3,3,58,3,c);p.rect(3,57,58,3,c)
+    for x in (6,12):
+        p.rect(x,13,4,13,c)
+    p.rect(5,23,12,16,c,2)
+    p.rect(9,36,4,15,c)
+    poly(p,c,(50,10),(59,10),(54,28),(60,28),(48,54),(51,35),(45,35))
+    def t(x,y):return (64-x if outbound else x,y)
+    poly(p,WHITE,t(20,25),t(31,25),t(31,14),t(42,32),t(31,50),t(31,39),t(20,39))
+
+
 def sticker(p,k,s):
+    if k in (29,30,31):
+        goggles(p,k)
+        return
+    if k==32:
+        denim(p)
+        return
+    if k==33:
+        p.plate(0,0,64,64,0xecad34)
+        for i in range(3):banana(p,11+i*20,20+(i%2)*18)
+        return
+    if k in (34,35):
+        power_arrow(p,k==35)
+        return
     if k in (18,19,20,21):
         counter(p,k,s)
         return
@@ -406,7 +473,7 @@ def sticker(p,k,s):
 def sheet(series):
     p=Sprite(512,512,INK)
     style=list(FINISHES).index(series)
-    for k in range(29):
+    for k in range(36):
         cell=Sprite(64,64,INK)
         sticker(cell,k,style)
         p.paste(cell,k%8*64,k//8*64)

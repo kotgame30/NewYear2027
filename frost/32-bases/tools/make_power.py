@@ -1,5 +1,6 @@
 """Bake original models, inventory miniatures, recipes and labels. Python 3, no downloads."""
 from copy import deepcopy
+from surfaces import resolve
 from pathlib import Path
 import json
 from power_paint import FINISHES, atlas
@@ -42,7 +43,7 @@ def write(path, data):
     file=json.dumps(data,ensure_ascii=False,indent=2)
     if data.get("elements"):
         base=data.copy()
-        pieces=base.pop("elements")
+        pieces=resolve(base.pop("elements")) if path.parent.name in ("entrance","power") else base.pop("elements")
         file=json.dumps(base,indent=2)[:-2]+',\n  "elements": [\n    '
         file+=',\n    '.join(json.dumps(q,separators=(",",":")) for q in pieces)+'\n  ]\n}'
     path.write_text(file+"\n",encoding="utf-8",newline="\n")
@@ -72,7 +73,7 @@ def closed(m):
     whole=[]
     for part,boxes in m.parts.items():
         if part.startswith("sign") and part!="sign_live": continue
-        if part.startswith("count") or part in ("red","green"): continue
+        if part.startswith("count") or part in ("red","green","to_motor"): continue
         if part.startswith("bars") and part!="bars8": continue
         if m.kind=="wind":
             boxes=deepcopy(boxes)

@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,7 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("machinery")) machinery();
         else if (mode.equals("styles")) styles();
         else if (mode.equals("secret")) secret();
         else if (mode.equals("mechanics")) mechanics();
@@ -346,6 +347,80 @@ final class PowerTrial {
         var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(x,y,z),face,pos,false);
         p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
     }
+
+    private ItemStack onDepot(BlockPos depot) {
+        try {
+            var te=w.getBlockEntity(depot);
+            return (ItemStack)te.getClass().getMethod("getHeldItem").invoke(te);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+    private void machinery() {
+        var cell = new BlockPos(23,62,106);
+        var tap = new BlockPos(25,63,106);
+        var motor = tap.east();
+        var press = motor.east(2);
+        var table = press.below(2);
+        int[] reserve={0};
+        run(()->select(0));
+        moveTo(26,61.37,100.63,25.9,62.63,106.34);
+        photo("forge",26,61.32,100.3,25.87,62.72,106.4);
+        photo("motor",24.55,62.83,103.07,26.14,63.36,106.44);
+        run(()->{
+            var input=w.getCapability(Capabilities.EnergyStorage.BLOCK,motor,Direction.WEST);
+            var me=w.getBlockEntity(motor).saveWithoutMetadata(w.registryAccess());
+            var tag=w.getBlockEntity(press).saveWithoutMetadata(w.registryAccess());
+            pass("buffer "+node(tap).charge()+" export "+node(tap).localRate()+" reserve "+node(cell).localRate()+
+                " motor "+me.getLong("energy")+" speed "+me.getFloat("aSpeed")+" press "+tag.getFloat("Speed")+
+                " FE port "+(input==null?"absent":input.getEnergyStored()));
+            check(node(tap).outbound() && node(cell).charge()<75000 && input!=null && tag.getFloat("Speed")!=0,"motor engaged through physical outlet");
+            reserve[0]=node(cell).charge();
+            view(28.49,61,103.96,28.5,61.5,106.57);
+            p.setGameMode(GameType.SURVIVAL);
+            hand(new ItemStack(Items.IRON_INGOT));
+            touch(table,Direction.UP,.5,.8125,.5);
+            check(p.getMainHandItem().isEmpty() && onDepot(table).is(Items.IRON_INGOT),"one real blank on depot");
+            delay=12;
+        });
+        run(()->{shot="pressing";});
+        run(()->{delay=95;});
+        run(()->{
+            var product=onDepot(table);
+            pass("output "+product+" charge drawn "+(reserve[0]-node(cell).charge()));
+            check(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(product.getItem()).toString().equals("create:iron_sheet") &&
+                product.getCount()==1,"press made exactly one plate");
+            shot="plate";
+        });
+        run(()->{
+            view(24.31,61,104.98,25.35,63.51,106.31);
+            hand(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench"))));
+            touch(tap,Direction.WEST,0,.49,.48);
+            delay=8;
+        });
+        run(()->{
+            check(node(tap).outbound(), "cannot use the wrench through the dynamo");
+            // Stand by the free west side. The dynamo blocks the previous line of sight.
+            view(23.79,61,107.49,25.2,63.51,106.34);
+            delay=4;
+        });
+        run(()->{
+            touch(tap,Direction.WEST,0,.49,.48);
+            delay=9;
+        });
+        run(()->{
+            pass("mode out="+node(tap).outbound()+" delta="+node(cell).localRate()+" tool="+p.getMainHandItem());
+            check(!node(tap).outbound() && node(cell).localRate()==0,"Create wrench switches direction");
+            hand(new ItemStack(Items.COPPER_INGOT));
+            touch(tap,Direction.WEST,0,.5,.5);
+            delay=12;
+        });
+        run(()->{
+            check(node(tap).outbound() && p.getMainHandItem().getCount()==1,"copper selector restores export");
+            p.setGameMode(GameType.CREATIVE);
+            select(0);
+            pass("FE from a FrostBases reserve powers a native motor and press, reversible using either tool");
+        });
+    }
+
     private void styles() {
         var same=new BlockPos(116,61,79);
         var button=new BlockPos(126,62,92);
@@ -355,7 +430,7 @@ final class PowerTrial {
         run(()->{
             touch(button,Direction.NORTH,.21,.74,.0625);
             check(node(button).charge()==0 && !node(button).moving(),"prop does not engage dynamo");
-            delay=22;
+            delay=34;
         });
         run(()->{shot="flag";});
         run(()->{

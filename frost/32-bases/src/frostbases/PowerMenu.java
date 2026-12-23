@@ -14,7 +14,7 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
     }
     private final int[] data = new int[Reading.values().length * 2];
     private final PowerNode node;
@@ -79,6 +79,7 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(LEVEL, node.charge());
         write(MAX, type.engine() ? node.bank.portion() : type.ambient() ? type.output() : type.volume());
         write(FLOW, node.localRate());
+        write(EXPORT, node.exporting()?1:0);
         write(RATE_IN, type == INLET ? node.panel.limit() : type.input());
         write(RATE_OUT, type.output());
         write(POTENTIAL, type.ambient() ? node.bank.potential() : 0);

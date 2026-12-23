@@ -513,6 +513,48 @@ def mechanics():
     road(125,98,129,117)
 
 
+def press_room():
+    # Normal Creative placement via datapack, no kinetic NBT or infinite power. The folded
+    # inlet faces west: its rear is against the back of a real New Age motor.
+    fill(18,60,98,33,60,113,'polished_tuff')
+    fill(19,60,99,32,60,112,'deepslate_bricks')
+    for x in (20,31):
+        for z in (101,109):
+            fill(x,61,z,x,65,z,'stripped_spruce_log')
+            put(x,65,z,'waxed_cut_copper')
+            put(x,64,z+1,'wall_torch[facing=south]')
+    fill(19,66,100,32,66,110,'dark_oak_slab[type=top]')
+    fill(19,67,100,32,67,110,'snow')
+    for x in range(20,32):
+        if x in (20,31): fill(x,65,101,x,65,109,'spruce_log[axis=z]')
+        put(x,65,101,'spruce_log[axis=x]')
+        put(x,65,109,'spruce_log[axis=x]')
+    for x in (22,25,29):put(x,65,104,'lantern[hanging=true]')
+    fill(20,61,109,31,64,109,'dark_oak_planks')
+    fill(22,63,109,29,64,109,'glass_pane')
+    for x in (21,25,30):fill(x,61,109,x,64,109,'polished_tuff')
+    fill(22,61,106,26,61,106,'polished_deepslate')
+    fill(23,61,105,24,61,105,'waxed_cut_copper')
+    put(22,62,106,'barrel[facing=north]{Items:[{Slot:0b,id:"create:wrench",count:1},{Slot:1b,id:"minecraft:iron_ingot",count:32},{Slot:2b,id:"minecraft:copper_ingot",count:32}]}')
+    device(23,62,106,'battery',I,charge=75000)
+    device(24,62,105,'crank',I)
+    cable(24,62,106,I)
+    cable(25,62,106,I)
+    device(25,63,106,'inlet',I,'west',extra='export:1b,tap:1')
+    put(26,62,106,'waxed_cut_copper')
+    put(26,63,106,'create_new_age:basic_motor[facing=east]')
+    put(27,63,106,'create:shaft[axis=x]')
+    put(28,63,106,'create:mechanical_press[facing=east]')
+    put(28,61,106,'create:depot')
+    put(29,62,109,'ochre_froglight')
+    note(29,62,108,['ПРЕСС','Слиток на стол','Забери пластину'],'north')
+    note(22,61,105,['ИНСТРУМЕНТ','В бочке ключ','и заготовки'],'north')
+    note(24,61,104,['РУЧНОЙ РЕЗЕРВ','Отключи батарею','и крути'],'north')
+    note(26,62,105,['ПРИВОД','FE → вращение','→ пресс'],'north')
+    road(31,106,40,108)
+    road(38,109,40,111)
+
+
 def dynamos():
     # Build only on the dedicated integration copy with the two optional mods installed.
     fill(34,60,112,46,60,123,'deepslate_bricks')
@@ -592,7 +634,9 @@ def landscape(industrial=False):
     bunker()
     mechanics()
     joinery()
-    if industrial: dynamos()
+    if industrial:
+        dynamos()
+        press_room()
 
 
 
@@ -619,7 +663,7 @@ def fieldpack(industrial=False):
          link("Три кнопки","tp @s 132.4 61 88 0 0"),
          link("Шесть отделок","tp @s 125.5 61 84 180 4"),
          link("Тайный зал","tp @s 153.5 61 82.4 0 5"),
-         "\nЗажмите ПКМ пустой рукой на динамо. Лампа оживёт.\n\nShift + ПКМ для осмотра."],
+         "\nЗажмите ПКМ на динамо пустой рукой.\n\nShift + ПКМ для осмотра."],
         ["",title("ТАЙНЫЙ ЗАЛ"),
          "ПКМ по книжной полке в центре. Нажмите на ручку у края прохода для закрытия.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
         ["",title("СВОЙ РИТМ"),
@@ -652,6 +696,10 @@ def fieldpack(industrial=False):
          link("Выживание","gamemode survival @s"), link("Строительство","gamemode creative @s"),
          link("К турбинам","tp @s 71 61 95 0 0"),link("К дверям","tp @s 72 61 107 0 0")]
     ]
+    if industrial:
+        pages[1].insert(5,link("Пресс Create","tp @s 26.1 61 101.9 0 -3"))
+        pages.insert(6,["",title("ПРОКАТНЫЙ ЦЕХ"),link("К прессу","tp @s 26.1 61 101.9 0 -3"),
+             "ПКМ слитком по столу под прессом. Снимите пластину.\n\nКлючом или медным слитком по преобразователю можно развернуть поток FE."])
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
     book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
     result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 121.5 61 88 0 2',

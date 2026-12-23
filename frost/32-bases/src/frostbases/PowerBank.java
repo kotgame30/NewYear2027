@@ -95,7 +95,7 @@ final class PowerBank implements IEnergyStorage {
 
     /** Available to this tick's allocator. A cable holds at most one tick of externally pushed FE. */
     int offer() {
-        if (!node.enabled()) return 0;
+        if (!node.enabled() || node.exporting()) return 0;
         return switch (type) {
             case GENERATOR, TURBO -> Math.max(0, Math.min(type.output() - out, stored + (int)Math.min(8192L, (long)yieldPerItem() * next().getCount())));
             case SOLAR, WIND -> Math.max(0, potential - out);
@@ -139,7 +139,7 @@ final class PowerBank implements IEnergyStorage {
         begin(node.getLevel().getGameTime());
         return node.enabled();
     }
-    @Override public boolean canReceive() { return (type.storage() || type == PowerType.CABLE || type == PowerType.INLET) && available(); }
+    @Override public boolean canReceive() { return (type.storage() || type == PowerType.CABLE || type == PowerType.INLET && !node.exporting()) && available(); }
     @Override public boolean canExtract() { return type != PowerType.CABLE && type != PowerType.INLET && available(); }
     @Override public int getMaxEnergyStored() { return node.livePort() ? capacity() : 0; }
     @Override public int getEnergyStored() { return !node.livePort() ? 0 : type.ambient() ? (available() ? offer() : 0) : stored; }
@@ -156,6 +156,25 @@ final class PowerBank implements IEnergyStorage {
         int amount = Math.min(request, offer());
         if (!simulate) debit(amount);
         return amount;
+    }
+
+    /** Export last tick's escrow before the grid pass. The external receiver can change
+     * its mind. Only its actual receipt leaves the terminal, the rest stays in the kit. */
+    void feed(IEnergyStorage device) {
+        if (!node.exporting() || !device.canReceive() || !available()) return;
+        int limit=node.panel.limit();
+        int send=Math.min(stored,Math.max(0,limit-out));
+        if (send>0) {
+            stored-=send;
+            int accepted=Math.clamp(device.receiveEnergy(send,false),0,send);
+            stored+=send-accepted;
+            out+=accepted;
+            if (accepted!=0) node.persist();
+        }
+        if (!node.isRemoved() && node.exporting() && node.enabled()) {
+            int want=Math.min(room(),limit);
+            node.panel.request=want==0?0:Math.clamp(device.receiveEnergy(want,true),0,want);
+        }
     }
 
     void restore(int left) {

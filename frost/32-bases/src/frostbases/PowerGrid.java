@@ -16,6 +16,7 @@ final class PowerGrid {
     static final Direction[] SIDES = Direction.values();
     private static final Map<ServerLevel, PowerGrid> LEVELS = new IdentityHashMap<>();
     private final ServerLevel level;
+    private final List<PowerNode> outlets = new ArrayList<>();
     private final Map<BlockPos, PowerNode> nodes = new LinkedHashMap<>();
     private final Map<Long, Set<PowerNode>> chunks = new LinkedHashMap<>();
     private final List<PowerCircuit> circuits = new ArrayList<>();
@@ -109,6 +110,21 @@ final class PowerGrid {
         }
         if (changed || size != Rules.GRID.get()) rebuild();
         long time = level.getGameTime();
+        // Keep all foreign callbacks outside the allocator. An adjacent machine can
+        // invalidate its own capability or change topology during a real receipt.
+        for (int i=0;i<outlets.size();i++) {
+            var n=outlets.get(i);
+            n.panel.request=0;
+            if (!n.active || !n.enabled() || !n.exporting() || !n.livePort()) continue;
+            var map=neighbors.get(n);
+            var socket=map==null?null:map.get(n.front().getOpposite());
+            if (socket==null || !level.shouldTickBlocksAt(ChunkPos.asLong(socket.pos)) ||
+                !level.hasChunkAt(socket.pos) || RaidPolicy.held(level,socket.pos) ||
+                level.getBlockState(socket.pos).getBlock()!=socket.block) continue;
+            var cap=socket.cache.getCapability();
+            if (cap!=null) n.bank.feed(cap);
+            if (changed) return;
+        }
         for (int i = 0; i < circuits.size(); i++) circuits.get(i).step(time);
     }
 
@@ -129,7 +145,8 @@ final class PowerGrid {
         if (n.bank == null) return false;
         var state = level.getBlockState(at);
         if (state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot ||
-                state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly) return false;
+                state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly ||
+                state.getBlock() instanceof Equipment) return false;
         var ports = neighbors.computeIfAbsent(n, m -> new EnumMap<>(Direction.class));
         Socket socket = ports.get(side);
         if (socket == null || socket.block != state.getBlock()) {
@@ -138,7 +155,7 @@ final class PowerGrid {
         }
         var cap = socket.cache.getCapability();
         if (cap == null) return false;
-        if (n.type() == INLET) return side == n.front().getOpposite() && cap.canExtract();
+        if (n.type() == INLET) return side == n.front().getOpposite() && (n.exporting()?cap.canReceive():cap.canExtract());
         return n.type() == CABLE ? cap.canExtract() : n.type().source() ? cap.canReceive() :
             cap.canReceive() || cap.canExtract();
     }
@@ -148,6 +165,7 @@ final class PowerGrid {
         size = Rules.GRID.get();
         borders.clear();
         circuits.clear();
+        outlets.clear();
         var index = new IdentityHashMap<PowerFlow.Point, PowerNode>();
         var controllers = new ArrayList<PowerCircuit.Tap>();
         for (var n : nodes.values()) {
@@ -157,6 +175,7 @@ final class PowerGrid {
         }
         for (var n : nodes.values()) {
             if (!n.active) continue;
+            if (n.exporting()) outlets.add(n);
             BlockPos pos = n.getBlockPos();
             int mask = 0, cut = 0;
             for (Direction side : SIDES) {

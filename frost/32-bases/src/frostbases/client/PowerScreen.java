@@ -117,7 +117,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
         if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
-        if (menu.type==INLET) addRenderableWidget(new Switch(5,27,134,119,22));
+        if (menu.type==INLET) {
+            addRenderableWidget(new Switch(5,27,134,119,22));
+            addRenderableWidget(new Switch(6,23,99,216,22));
+        }
         if (menu.type==METER) addRenderableWidget(new Switch(5,24,134,95,22));
         if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP || menu.type==INLET) addRenderableWidget(new Switch(0,155,134,79,22));
         if (menu.type==DISTRIBUTOR)
@@ -235,11 +238,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private void inlet(GuiGraphics g) {
         status(g,20,147);
         middle(g,t("rate",num(v(FLOW))),204,44,78,accent);
-        label(g,t("tap_in",v(RATE_IN)),23,62,151,PAPER);
-        middle(g,t(v(BACK)==0 ? "rear_dark":"rear_live"),206,62,70,v(BACK)==0?GOLD:ON);
+        label(g,t(v(EXPORT)==1?"tap_out":"tap_in",v(RATE_IN)),23,62,151,PAPER);
+        middle(g,t(v(BACK)==0 ? "rear_dark":v(EXPORT)==1?"rear_load":"rear_live"),206,62,70,v(BACK)==0?GOLD:ON);
         bar(g,22,75,220,v(FLOW),v(RATE_IN),ON);
-        label(g,t("feed",v(LEVEL),v(MAX)),23,92,218,MUTED);
-        label(g,t("port.inlet"),23,108,218,PAPER);
+        label(g,t("feed",v(LEVEL),v(MAX)),23,88,218,MUTED);
     }
     private void lamp(GuiGraphics g) {
         status(g,20,144);
@@ -255,6 +257,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     }
     private String caption(int id) {
         if (id<0) return t("close");
+        if (id==6) return t(v(EXPORT)==1?"flow_out":"flow_in");
         if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : t(v(AUTOMATIC)==1?"auto":"manual");
         if (id>0) return t(NAMES[id-1])+" · "+t(closed(id-1)?"yes":"no");
         return switch (menu.type) {
@@ -293,7 +296,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             }
             String label=caption(index);
             if (!label.equals(getMessage().getString())) setMessage(Component.literal(label));
-            if (index==5) {
+            if (index==5 || index==6) {
                 middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
                 return;
             }

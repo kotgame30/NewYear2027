@@ -20,7 +20,28 @@ final class PhysicalPanel {
     private final PowerNode n;
     private int tap = 3, reading;
     private long settle, start = Long.MIN_VALUE, nextCall;
-    boolean auto, cut;
+    boolean auto, cut, export;
+    int request;
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WRENCH = net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.ITEM,
+        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c","tools/wrench"));
+    static boolean selector(ItemStack stack) {
+        return stack.is(net.minecraft.world.item.Items.COPPER_INGOT) || stack.is(WRENCH);
+    }
+    void reverse(ServerPlayer p) {
+        if (n.type()!=INLET || !p.containerMenu.getCarried().isEmpty() || !n.permitted(p)) { hint(p,"denied"); return; }
+        if (repeating(n,p,6)) return;
+        reverse();
+        hint(p,export?"outbound":"inbound");
+    }
+    void reverse() {
+        export=!export;
+        request=reading=0;
+        if (n.grid!=null) n.grid.dirty();
+        n.getLevel().invalidateCapabilities(n.getBlockPos());
+        n.persist();
+        n.sound(EquipmentSeries.Signal.CONTACT);
+    }
     private boolean published;
 
     PhysicalPanel(PowerNode n) { this.n = n; }
@@ -97,7 +118,7 @@ final class PhysicalPanel {
         n.sound(EquipmentSeries.Signal.CONTACT);
         n.persist();
     }
-    int dials() { return (auto ? 65536 : 0) | (cut ? 131072 : 0) | (tap << 18); }
+    int dials() { return (auto ? 65536 : 0) | (cut ? 131072 : 0) | (tap << 18) | (export ? 1<<20 : 0); }
     boolean plugged() { return (n.physical() & 1 << n.front().getOpposite().ordinal()) != 0; }
     int indicate(int flow, long now) {
         // A damped, peak-holding galvanometer stays legible on a pulsed FE producer.
@@ -165,13 +186,14 @@ final class PhysicalPanel {
         return Math.max(1,4-elapsed/17);
     }
     void save(CompoundTag tag) {
-        if (n.type() == INLET) tag.putInt("tap",tap);
+        if (n.type() == INLET) { tag.putInt("tap",tap); tag.putBoolean("export",export); }
         if (n.type() == METER && auto) {
             tag.putBoolean("clutch",true);
             tag.putBoolean("cut",cut);
         }
     }
     void load(CompoundTag tag) {
+        export = n.type()==INLET && tag.getBoolean("export");
         if (tag.contains("tap")) tap = Math.clamp(tag.getInt("tap"),0,3);
         auto = tag.getBoolean("clutch");
         cut = auto && tag.getBoolean("cut");

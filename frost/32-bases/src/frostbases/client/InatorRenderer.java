@@ -39,7 +39,12 @@ final class InatorRenderer {
             int t=(int)(level.getGameTime()-e.getValue());
             if (n==null || n.isRemoved() || fit==null || n.getLevel()!=level || t>=74 || t<0) { entries.remove(); continue; }
             var face=InatorButton.facing(n);
-            var v=Vec3.atCenterOf(n.getBlockPos()).add(Vec3.atLowerCornerOf(face.getNormal()).scale(.66));
+            var horizontal=face.getAxis().isVertical() ? Direction.WEST : face.getCounterClockWise();
+            var vertical=face.getAxis().isVertical() ? (face==Direction.UP ? Direction.SOUTH : Direction.NORTH) : Direction.UP;
+            var side=Vec3.atLowerCornerOf(horizontal.getNormal());
+            var v=Vec3.atCenterOf(n.getBlockPos())
+                .add(Vec3.atLowerCornerOf(face.getNormal()).scale(.65-fit.z()/16))
+                .add(side.scale((fit.x()-8)/16)).add(Vec3.atLowerCornerOf(vertical.getNormal()).scale((fit.y()-8)/16));
             if (t==1 || t==13 || t==25) level.playLocalSound(v.x,v.y,v.z,SoundEvents.NOTE_BLOCK_BIT.value(),
                 SoundSource.BLOCKS,.56f,.59f+t*.037f,false);
             if (t==36) {
@@ -59,8 +64,13 @@ final class InatorRenderer {
                     default -> ParticleTypes.WITCH;
                 };
                 var rng=level.getRandom();
-                for (int i=0;i<11;i++) level.addParticle(particles,v.x+rng.nextGaussian()*.15,v.y+rng.nextGaussian()*.17,
-                    v.z+rng.nextGaussian()*.15,rng.nextGaussian()*.043,.055+rng.nextDouble()*.071,rng.nextGaussian()*.043);
+                // Leave the punchline on the flag readable. Notes are already very large.
+                int count=fit.gag()==3?2:5;
+                for (int i=0;i<count;i++) {
+                    var q=v.add(side.scale((i%2==0?1:-1)*(.18+rng.nextDouble()*.1)));
+                    level.addParticle(particles,q.x,q.y+rng.nextDouble()*.11,q.z,
+                        fit.gag()==3?.17+i*.45:rng.nextGaussian()*.04,.047+rng.nextDouble()*.045,rng.nextGaussian()*.04);
+                }
             }
         }
     }

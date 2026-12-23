@@ -19,11 +19,16 @@ public final class InatorButton {
     private static final Fitting CORE=new Fitting(3.2,5.6,.9,1,1);
     private static final Fitting SAFE=new Fitting(3.4,26.8,1.02,1.06,4);
 
+    private static final Fitting[] FITTINGS = java.util.Arrays.stream(PowerType.values())
+        .map(InatorButton::make).toArray(Fitting[]::new);
     public static Fitting fitting(BlockEntity be) {
         if (be instanceof Node n) return n.series()!=EquipmentSeries.PHINEAS || !n.tall()?null:n.core()?CORE:SAFE;
         if (!(be instanceof PowerNode n) || n.series()!=EquipmentSeries.PHINEAS) return null;
         if (n.type().door() && GateBlock.skin(n.getBlockState())!=0) return null;
-        return switch (n.type()) {
+        return FITTINGS[n.type().ordinal()];
+    }
+    private static Fitting make(PowerType type) {
+        return switch (type) {
             case GENERATOR -> new Fitting(4.23,6.52,2.1,1,0);
             case TURBO -> new Fitting(25.24,9.17,1.69,1.24,2);
             case CRANK -> new Fitting(12.52,11.91,3.83,.77,3);

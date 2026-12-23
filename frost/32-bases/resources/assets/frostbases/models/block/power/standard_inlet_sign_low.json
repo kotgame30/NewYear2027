@@ -6,6 +6,6 @@
     "print": "frostbases:block/power/print_standard"
   },
   "elements": [
-    {"from":[6.57,13.01,1.66],"to":[9.43,14.14,1.76],"faces":{"north":{"texture":"#skin","uv":[4.025,12.025,5.975,13.975]},"east":{"texture":"#skin","uv":[2.87325,2.025,3.12675,3.975]},"west":{"texture":"#skin","uv":[2.87325,2.025,3.12675,3.975]},"up":{"texture":"#skin","uv":[2.025,2.87325,3.975,3.12675]},"down":{"texture":"#skin","uv":[2.025,2.87325,3.975,3.12675]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
+    {"from":[11.32,13.08,1.51],"to":[12.79,14.34,1.61],"faces":{"north":{"texture":"#skin","uv":[4.025,12.025,5.975,13.975]},"east":{"texture":"#skin","uv":[2.87325,2.025,3.12675,3.975]},"west":{"texture":"#skin","uv":[2.87325,2.025,3.12675,3.975]},"up":{"texture":"#skin","uv":[2.025,2.87325,3.975,3.12675]},"down":{"texture":"#skin","uv":[2.025,2.87325,3.975,3.12675]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
   ]
 }

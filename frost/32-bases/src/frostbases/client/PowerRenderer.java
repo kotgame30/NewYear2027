@@ -47,7 +47,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
-                if (type == INLET) keys.addAll(List.of("selector","knife"));
+                if (type == INLET) keys.addAll(List.of("selector","knife","to_grid","to_motor"));
                 if (type == METER) keys.addAll(List.of("red","green","passive"));
                 if (type.storage() || type == METER || type == CRANK) for (int i = 1; i <= 10; i++) keys.add("bars"+i);
                 if (type == DISTRIBUTOR) for (int i = 0; i < 3; i++) {
@@ -199,6 +199,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             pose.popPose();
         }
         void inlet(Motion m) {
+            model(n.outbound()?"to_motor":"to_grid",n.armed()?LightTexture.FULL_BRIGHT:light);
             pose.pushPose();
             pivot(8,9.12,-67+134*m.gauge);
             model("act");

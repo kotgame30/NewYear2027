@@ -89,7 +89,11 @@ def inlet(m):
     m.part("knife")
     b(8.65,3.52,.38,11.87,4.93,1.33,"hot",north="hazard")
     m.part("body")
-    m.status(6.57,13.01,1.66,2.86,1.13)
+    m.status(3.21,13.08,1.51,1.47,1.26)
+    b(4.96,12.76,.92,11.04,14.89,2.1,"steel")
+    for group,i in (("to_grid",34),("to_motor",35)):
+        m.part(group).plaque(5.1,12.91,.79,5.8,1.83,"@"+str(i),"pad",.18)
+    m.part("body")
     # Side sketches are above the bus sockets, on the parts that do not spin.
     b(.52,10.19,8.61,4.32,15.16,13.89,"steel",east="@11")
     b(11.57,10.22,8.62,15.46,15.15,13.88,"steel",west="@11")

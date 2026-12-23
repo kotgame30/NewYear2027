@@ -124,12 +124,26 @@ def equipment(m):
                 b(u+dx,9.6,5.44,u+dx+1.08,14.05,10.56,"blue")
                 m.fasten(u+dx,10.03,5.22,1.1)
             if j or m.kind=="lock":
-                for dx in (-3.09,3.09): m.disc(u+dx,21.28,2.96,4.61,6.15,"goggle","pale")
+                for dx,key in ((-3.09,"@29"),(3.09,"@30")):
+                    m.disc(u+dx,21.28,2.96,4.61,6.15,key,"pale",11)
                 b(u-.28,20.86,4.38,u+.28,21.73,5.83,"steel")
             else:
-                m.disc(u,21.28,4.24,4.51,6.21,"goggle","pale")
-            b(u-1.7,15.52,5.62,u+1.6,16.33,6.2,"rubber",angle=-22.5 if j else 22.5)
-            m.plaque(u-2.12,5,5.27,4.24,4.14,"seal")
+                m.disc(u,21.28,4.24,4.51,6.21,"@31","pale",13)
+            # The crooked grin is made of separate teeth and has a slight underbite.
+            if j or m.kind=="lock":
+                b(u-1.48,15.31,5.61,u+1.29,16.32,6.08,"rubber")
+                b(u-2.01,15.86,5.64,u-1.48,16.45,6.12,"rubber")
+                b(u+1.29,15.7,5.62,u+2.01,16.62,6.14,"rubber")
+                b(u+2.01,16.23,5.68,u+2.37,16.82,6.12,"rubber")
+                for i in range(3):
+                    a=u-1.18+i*.81
+                    b(a,15.84,5.49,a+.74,16.29,5.79,"pale")
+                b(u-.67,15.32,5.51,u+.69,15.62,5.88,"hot")
+            else:
+                b(u-.91,15.48,5.58,u+1.34,16,6.17,"rubber")
+                b(u+1.34,15.87,5.62,u+2.11,16.4,6.12,"rubber")
+            b(u-2.41,4.46,5.23,u+2.41,9.34,5.94,"blue",north="@32")
+            b(u-2.66,5.91,10.15,u+2.66,8.48,10.42,"blue",south="@33")
             if heavy:
                 for y in (1,27):
                     b(x+.075,y,4.5,X-.075,y+2.31,6.6,"edge",north="hazard")
@@ -169,6 +183,7 @@ def door(k):
         path=PREFIX+name
         overrides.append(dict(predicate=dict(custom_model_data=index+1),model=path+"kit"))
         tex={"skin":"frostbases:block/power/"+s,"particle":"frostbases:block/power/chip_"+s}
+        if s=="despicable": tex["print"]="frostbases:block/power/print_"+s
         m=Form(s,k)
         if k!="remote": m.h=32
         if k=="shutter": m.w=32

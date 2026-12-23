@@ -73,6 +73,8 @@ public final class PowerNode extends BlockEntity {
     public int contacts() { return (visual >> 6) & 7; }
     public boolean automatic() { return (visual & 65536) != 0; }
     public boolean latched() { return (visual & 131072) != 0; }
+    public boolean outbound() { return (visual & 1<<20) != 0; }
+    boolean exporting() { return type == INLET && panel.export; }
     public int tap() { return (visual >> 18) & 3; }
     public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
@@ -274,6 +276,7 @@ public final class PowerNode extends BlockEntity {
         });
     }
     boolean toggle(int button) {
+        if (button == 6 && type == INLET) { panel.reverse(); return true; }
         if (button == 5 && (type == INLET || type == METER)) { panel.adjust(); return true; }
         if (button == 0 && type.switchable()) enabled = !enabled;
         else if (button >= 1 && button <= 3 && type == DISTRIBUTOR) switches ^= 1 << (button - 1);
