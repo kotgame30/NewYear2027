@@ -251,6 +251,10 @@ final class Console {
         page.option(right == STATUS ? EYE : right == Base.Access.DEPOSIT ? ADD : BOX, label(right), null);
         page.option(CHECK, "Выдать пропуск", () -> {
             if (!s.player(guest)) { hint(p, "Игрок уже вышел"); return; }
+            if (right == Base.Access.WITHDRAW && s.vaults.busy(b)) {
+                hint(p, "Дождитесь конца вскрытия, чтобы выдать право на изъятие.");
+                return;
+            }
             UUID device = right == STATUS ? n.id() : b.vault().id();
             Base updated = b.change(guest.getUUID(), name, device, right, s.store.now + minutes * 1200L, s.store.now);
             s.store.put(updated);

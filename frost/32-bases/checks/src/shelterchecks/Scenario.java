@@ -45,7 +45,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (Set.of("pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (soloMode(mode) || Set.of("pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -85,9 +85,117 @@ public final class Scenario {
         }
         return total;
     }
+    static volatile boolean soloDone;
+    static volatile boolean takePhoto;
+    static boolean soloMode(String mode) {
+        return Set.of("solo", "soloReturn", "showroom").contains(mode);
+    }
+    private void solo(ServerTickEvent.Post event) throws Exception {
+        if (server == null) {
+            server = event.getServer();
+            snapshotRoot = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+            check(!server.isDedicatedServer() && !server.isPublished() &&
+                    snapshotRoot.equals(Path.of("saves/SoloQA").toAbsolutePath().normalize()) &&
+                    Files.isRegularFile(Path.of("ALLOW-FROSTBASES-QA")) &&
+                    Files.isRegularFile(snapshotRoot.resolve("DISPOSABLE-COPY")) &&
+                    Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
+            w = server.overworld();
+        }
+        check(++ticks < 1200 && !server.isPublished(), "private lab timeout");
+        var players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) return;
+        check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
+        owner = players.getFirst();
+        if (owner.tickCount < 60) return;
+        if (mode.equals("showroom")) {
+            if (phase == 0) {
+                check(owner.isCreative(), "creative start");
+                for (int slot=0; slot<6; slot++) {
+                    String item = (slot%2==0 ? "core_" : "vault_") + SERIES[slot/2];
+                    check(ItemStack.isSameItemSameComponents(owner.getInventory().getItem(slot),recipe(item)),
+                        "missing kit " + item);
+                }
+                takePhoto = true;
+                phase++;
+                return;
+            }
+            if (takePhoto) return;
+            // The workshop is built around this synthetic spawn only in the disposable world.
+            var center = owner.blockPosition().south(10);
+            for (int dx : new int[]{7, 0, -7}) {
+                var core = center.east(dx+1);
+                var safe = core.west(2);
+                position(owner,core); use(owner,core.above()); click(owner,"Закрепить");
+                position(owner,safe); use(owner,safe.west().above()); click(owner,"Закрепить");
+                owner.closeContainer();
+                check(RaidPolicy.permits(owner, safe.west(), WITHDRAW), "showroom registration");
+                check(owner.gameMode.destroyBlock(safe.west().above()), "creative safe");
+                position(owner,core);
+                check(owner.gameMode.destroyBlock(core.above()), "creative core");
+            }
+            for (var face : Direction.Plane.HORIZONTAL) {
+                var pad = center.relative(face, 3);
+                owner.teleportTo(w,pad.getX()+.5,pad.getY(),pad.getZ()+.5,face.getOpposite().toYRot(),22);
+                place(owner,center,"vault_phineas");
+                var far = center.relative(face.getCounterClockWise()).above();
+                check(w.getBlockState(center).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING) == face
+                    && !w.isEmptyBlock(far), "oriented footprint " + face);
+                check(owner.gameMode.destroyBlock(far) && w.isEmptyBlock(center) && w.isEmptyBlock(far),
+                    "remove from far corner " + face);
+            }
+            pass("creative hotbar, three working showroom pairs, four orientations and clean teardown");
+        } else if (mode.equals("solo")) {
+            CompoundTag data = ledger();
+            var list = data.getList("bases", Tag.TAG_COMPOUND);
+            check(list.size()==1 && !list.getCompound(0).contains("vault") &&
+                list.getCompound(0).getUUID("owner").equals(owner.getUUID()), "legacy single core lab only");
+            var oldCore = BlockPos.of(list.getCompound(0).getLong("origin"));
+            w.getChunkAt(oldCore);
+            owner.setGameMode(GameType.CREATIVE);
+            owner.getInventory().clearContent();
+            position(owner,oldCore);
+            check(owner.gameMode.destroyBlock(oldCore) && w.isEmptyBlock(oldCore) &&
+                !RaidPolicy.held(w, oldCore), "owner can remove legacy disabled core");
+            var core = oldCore.east(6).south(3);
+            var safe = core.east(3);
+            for (var cell : List.of(core, safe, safe.west())) {
+                w.setBlockAndUpdate(cell.below(), Blocks.STONE_BRICKS.defaultBlockState());
+                check(w.isEmptyBlock(cell) && w.isEmptyBlock(cell.above()), "empty pad on the copy");
+            }
+            position(owner, core); place(owner,core,"core_despicable");
+            use(owner,core); click(owner,"Закрепить");
+            position(owner,safe); place(owner,safe,"vault_phineas");
+            use(owner,safe); click(owner,"Закрепить"); owner.closeContainer();
+            hand(owner,new ItemStack(Items.DIAMOND,23)); use(owner,safe);
+            long started = System.nanoTime();
+            click(owner,"Вложить");
+            var m=panel(owner);
+            check(m.clickMenuButton(owner,m.code(0,true)) && diamonds(owner)==1 && countInVault()==22, "solo deposit");
+            System.out.println("FROSTBASES two local transfers ms=" + ((System.nanoTime()-started)/1000000));
+            owner.closeContainer();
+            position(owner,core);
+            check(owner.gameMode.destroyBlock(core.above()) && !RaidPolicy.held(w,core) &&
+                RaidPolicy.held(w,safe) && countInVault()==22, "sealed after creative dismantling");
+            pass("legacy damaged core, mixed series, sealed inventory and host receipt");
+        } else {
+            var safe=BlockPos.of(vault().getLong("pos"));
+            w.getChunkAt(safe);
+            position(owner,safe);
+            check(diamonds(owner)==1 && countInVault()==22 && RaidPolicy.permits(owner,safe,WITHDRAW) &&
+                !RaidPolicy.permits(owner,safe,DEPOSIT), "detached recovery after integrated restart");
+            use(owner,safe); click(owner,0);
+            check(diamonds(owner)==23 && !RaidPolicy.held(w,safe) && !RaidPolicy.held(w,safe.west().above()) &&
+                ledger().getList("bases", Tag.TAG_COMPOUND).isEmpty(), "no loss, duplication or stale claim");
+            pass("23 = 1 + 22 after integrated restart, last withdrawal clears lock");
+        }
+        server.saveEverything(true,true,true);
+        finish();
+        soloDone = true;
+    }
     private void tick(ServerTickEvent.Post event) {
         if (done) return;
         try {
+            if (soloMode(mode)) { solo(event); return; }
             if (server == null) {
                 server = event.getServer();
                 snapshotRoot = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
@@ -125,6 +233,7 @@ public final class Scenario {
             done = true;
             System.out.println("FROSTBASES FAIL " + mode + " phase=" + phase);
             e.printStackTrace();
+            if (soloMode(mode)) soloDone = true;
         }
     }
     private void position(ServerPlayer p, BlockPos at) {
@@ -284,12 +393,18 @@ public final class Scenario {
             case 7 -> {
                 check(countInVault()==11, "interrupted raid");
                 hand(guest, new ItemStack(Items.IRON_PICKAXE)); begin();
+                owner.closeContainer(); use(owner, CORE); click(owner, "Управление"); click(owner, "Отключить");
+                check(!RaidPolicy.permits(owner, CORE, CONFIGURE), "switch off during raid");
                 pass("pause, ordinary online wall, tool loss");
                 next(1);
             }
             case 8 -> {
                 if (!(guest.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID) return;
                 check(m.view().cells() <= 3 && m.view().lines().get(0).icon().getCount()==1, "bounded offer");
+                click(owner, "Включить"); owner.closeContainer();
+                check(m.stillValid(guest) && RaidPolicy.permits(owner, CORE, CONFIGURE),
+                    "controller toggle must not cancel breach or invalidate offer");
+                pass("power cycle during breach and choice");
                 next(32);
             }
             case 9 -> {
@@ -372,7 +487,10 @@ public final class Scenario {
         check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "revoked after return");
         use(owner, SAFE); click(owner, 0);
         check(diamonds(owner)==9 && diamonds(guest)==2 && countInVault()==0, "owner reclaim exact amount");
-        pass("restart, owner returned, disabled state, FE, guest, repair, shared budget, 9+2");
+        owner.closeContainer(); owner.setGameMode(GameType.CREATIVE);
+        check(!owner.gameMode.destroyBlock(CORE.above()) && !owner.gameMode.destroyBlock(SAFE.above()) &&
+            RaidPolicy.held(w,CORE) && RaidPolicy.held(w,SAFE), "cannot reset the active loot window in creative");
+        pass("restart, owner returned, disabled state, FE, guest, repair, shared budget, 9+2, cooldown");
         finish();
     }
     private void recover() throws Exception {
@@ -478,7 +596,7 @@ public final class Scenario {
             case 3 -> {
                 if (model==0) {
                     click(owner, "Показать");
-                    view(owner,-.2,0,-.55,-.7,.8,6.4);
+                    view(owner,-1.9,0,.3,.2,1,5.82);
                     frame(owner,"boundary");
                 }
                 next(26);
@@ -496,7 +614,7 @@ public final class Scenario {
                 next(30);
             }
             case 5 -> {
-                view(guest,-3.25,0,3.7,-1,.98,.54);
+                view(guest,-2.12,0,3.82,-1,.98,.54);
                 frame(guest,name+"-rear");
                 use(owner,CORE.above()); frame(owner,name+"-console");
                 next(31);
@@ -508,6 +626,15 @@ public final class Scenario {
                 next(28);
             }
             case 7 -> {
+                w.setDayTime(17800);
+                guest.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(w.getGameTime(),17800,false));
+                front();
+                frame(guest,name+"-night");
+                phase=69; next(32);
+            }
+            case 70 -> {
+                w.setDayTime(4900); phase=7;
+                guest.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTimePacket(w.getGameTime(),4900,false));
                 view(guest,-1.15,0,-2.93,-1,.98,.4);
                 use(owner,CORE.above()); click(owner,"Управление"); click(owner,"Отключить");
                 check(!RaidPolicy.permits(owner, CORE, CONFIGURE) && RaidPolicy.permits(owner, safe, WITHDRAW),

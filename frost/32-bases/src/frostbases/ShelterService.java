@@ -181,6 +181,9 @@ final class ShelterService {
     boolean mayPlace(ServerPlayer p, BlockPos pos, boolean core) {
         if (!player(p) || campaign.reserved(world(), pos)) return refuse(p, "Здесь установка недоступна");
         Base b = store.at(pos);
+        // Creative players can compare unregistered equipment side by side. Server registration,
+        // inventory access and the per-owner limit still require an exact physical binding.
+        if (p.isCreative() && (b == null || b.owner().equals(p.getUUID()) && !b.anchor(pos))) return true;
         if (core) {
             if (store.owned(p.getUUID()) == null && b == null) return true;
             if (b != null && !b.detached() && b.owner().equals(p.getUUID()) && b.origin().equals(pos)) return true;
@@ -199,6 +202,9 @@ final class ShelterService {
         if (b == null) {
             if (n.core() && p.getUUID().equals(n.installer()) && store.owned(p.getUUID()) == null)
                 console.setup(p, n, console.selection(p, n));
+            else if (p.getUUID().equals(n.installer())) hint(p, n.core() ?
+                "У вас уже есть база. Снимите старое ядро перед регистрацией." :
+                "Сначала зарегистрируйте рядом ядро по ПКМ.");
             else hint(p, "Устройство не зарегистрировано");
             return;
         }
@@ -212,7 +218,12 @@ final class ShelterService {
             else if (!n.core() && b.vault() != null && b.vault().pos().equals(n.getBlockPos())) n.rebind(b.vault().id());
             else if (!n.core() && b.vault() == null && !b.disabled() && !b.switchedOff()) {
                 console.bind(p, n, b); return;
-            } else { hint(p, "Это место уже занято другим устройством"); return; }
+            } else {
+                hint(p, n.core() ? "У убежища уже есть ядро." :
+                    b.disabled() || b.switchedOff() ? "Для монтажа включите исправное ядро." :
+                    "Сейф уже установлен. Для замены снимите его крепления.");
+                return;
+            }
         }
         if (n.core()) {
             reflectFault(b);
@@ -245,6 +256,8 @@ final class ShelterService {
                 || !b.matches(n) || !b.owner().equals(p.getUUID()) || world().getBlockEntity(n.getBlockPos()) != n
                 || Assembly.resolve(world(), hit) != n || !Assembly.complete(n) || !p.canInteractWithBlock(hit, 0)) return false;
         if (vaults.busy(b)) return refuse(p, "Идёт вскрытие. Демонтаж заблокирован.");
+        if (b.vault() != null && b.vault().until() > store.now)
+            return refuse(p, "После рейда до демонтажа осталось " + ((b.vault().until() - store.now + 19) / 20) + " с");
         if (!n.core() && b.vault().slots().stream().anyMatch(stack -> !stack.isEmpty()))
             return refuse(p, "В сейфе есть вещи. Сначала заберите их по ПКМ.");
         return true;

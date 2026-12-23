@@ -6,7 +6,7 @@
   "plugin": "frostbases.mixin.OptionalTargets",
   "mixins": [
     "WorldMixin", "MenuMixin", "FluidMixin", "FireMixin", "HopperMixin", "DispenserMixin",
-    "CapabilityMixin"
+    "CapabilityMixin", "HostStorageAccess"
   ],
   "injectors": { "defaultRequire": 1 }
 }

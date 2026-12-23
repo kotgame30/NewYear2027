@@ -37,22 +37,24 @@ final class VaultActions {
     }
 
     void open(ServerPlayer p, Node n, Base b) {
-        if (attempts.containsKey(n.id()) && attempts.get(n.id()).player != p) {
-            hint(p, "Замок занят. Прервите вскрытие, чтобы вернуть доступ."); return;
+        Attempt a = attempts.get(n.id());
+        if (a != null) {
+            if (a.player != p) hint(p, "Замок занят. Прервите вскрытие, чтобы вернуть доступ.");
+            else if (a.open && valid(a)) loot(a, a.version);
+            else hint(p, "Оставайтесь у сейфа с киркой в руке");
+            return;
         }
         boolean deposit = RaidPolicy.allows(s, p, n, b, DEPOSIT);
         boolean withdraw = RaidPolicy.allows(s, p, n, b, WITHDRAW);
         if (deposit || withdraw) {
+            // The custom panel has no vanilla slots. Resync *all* personal items on entry,
+            // including slots cleared by a kit change while another menu was on screen.
+            if (deposit && !(p.containerMenu instanceof Panel panel && panel.view().style() == Panel.Style.GRID))
+                p.inventoryMenu.sendAllDataToRemote();
             inventory(p, n, b, deposit, withdraw);
             return;
         }
-        Attempt a = attempts.get(n.id());
-        if (a != null && a.player == p) {
-            if (a.open && valid(a)) loot(a, b);
-            else hint(p, "Оставайтесь у сейфа с киркой в руке");
-            return;
-        }
-        if (a != null || !RaidPolicy.allows(s, p, n, b, BREACH)) {
+        if (!RaidPolicy.allows(s, p, n, b, BREACH)) {
             signal(n, EquipmentSeries.Signal.ACCESS_DENIED);
             hint(p, "Замок сейчас недоступен"); return;
         }
@@ -231,7 +233,14 @@ final class VaultActions {
     }
 
     private boolean valid(Attempt a) {
-        return attempts.get(a.node.id()) == a && a.hand == a.player.getInventory().selected &&
+        if (attempts.get(a.node.id()) != a) return false;
+        // A power switch, unrelated pass or controller damage must not reset the timer.
+        // Keep the offer only while the *same immutable* stock and budget are bound.
+        Base live = s.store.at(a.node.getBlockPos());
+        if (live == null || live.vault() != a.version.vault() || !live.id().equals(a.version.id())
+                || !live.owner().equals(a.version.owner())) return false;
+        a.version = live;
+        return a.hand == a.player.getInventory().selected &&
             ItemStack.matches(a.pick, a.player.getMainHandItem()) &&
             a.start.distanceToSqr(a.player.position()) <= Rules.MOVEMENT.get() * Rules.MOVEMENT.get() && (!a.open || s.store.now < a.expires) &&
             RaidPolicy.allows(s, a.player, a.node, a.version, BREACH);
@@ -260,13 +269,13 @@ final class VaultActions {
         }
     }
     private void loot(Attempt a, Base b) {
-        var page = new Panel.Page(a.player, a.node, () -> a.version == b && valid(a),
+        var page = new Panel.Page(a.player, a.node, () -> valid(a) && a.version.vault() == b.vault(),
             "Замок вскрыт", "Осталось на всех  ·  " + b.vault().budget(s.store.now) + " шт.",
             "Выберите предмет. Одно нажатие — 1 шт.");
         page.style = Panel.Style.RAID;
         for (int i : a.offers) {
             var stack = b.vault().slots().get(i);
-            if (!stack.isEmpty()) page.add(Panel.Mark.BOX, "Взять одну штуку", stack.copyWithCount(1), () -> take(a.player, a.node, b, i, a, true), null);
+            if (!stack.isEmpty()) page.add(Panel.Mark.BOX, "Взять одну штуку", stack.copyWithCount(1), () -> take(a.player, a.node, a.version, i, a, true), null);
         }
         page.cells = page.lines.size();
         page.ticks = (int) (a.expires - s.store.now);

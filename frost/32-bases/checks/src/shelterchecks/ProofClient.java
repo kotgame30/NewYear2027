@@ -41,6 +41,14 @@ public final class ProofClient {
         if (!lab() || capture == null || captureTicks < 12) return;
         var mc = Minecraft.getInstance();
         final String name = capture;
+        if (name.endsWith("-storage")) {
+            var inv = mc.player.getInventory();
+            if (inv.countItem(net.minecraft.world.item.Items.DIAMOND)!=2 ||
+                    !inv.getItem(9).isEmpty() || !inv.getItem(11).isEmpty() ||
+                    inv.countItem(net.minecraft.world.item.Items.DIRT) != 0)
+                throw new AssertionError("Client inventory after deposit does not match server");
+            System.out.println("FROSTBASES OK backpack synchronised " + name);
+        }
         Screenshot.grab(new File("."), name + ".png", mc.getMainRenderTarget(),
             msg -> System.out.println("FROSTBASES SCREEN " + name));
         if (name.equals("pack")) mc.setScreen(null);
@@ -50,6 +58,21 @@ public final class ProofClient {
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         if (!Boolean.getBoolean("frostbases.clientCheck")) return;
         var mc = Minecraft.getInstance();
+        if (Scenario.soloMode(System.getProperty("frostbases.check", ""))) {
+            if (Scenario.soloDone) { mc.stop(); return; }
+            if (Scenario.takePhoto && mc.level != null && mc.player != null && mc.screen == null) {
+                time++;
+                mc.options.hideGui = time < 30;
+                if (time == 28) Screenshot.grab(new File("."), "workshop.png", mc.getMainRenderTarget(), msg -> {});
+                if (time >= 30 && time < 162) {
+                    int slot = (time - 30) / 22;
+                    mc.player.getInventory().selected = slot;
+                    if ((time-30)%22 == 20) Screenshot.grab(new File("."), "hand-"+slot+".png",
+                        mc.getMainRenderTarget(), msg -> { if (slot == 5) Scenario.takePhoto = false; });
+                }
+            }
+            return;
+        }
         if (mc.screen instanceof DisconnectedScreen && joined) { mc.stop(); return; }
         if (mc.player == null || mc.level == null || mc.getCurrentServer() == null ||
             !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) return;

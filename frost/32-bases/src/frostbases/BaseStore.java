@@ -1,5 +1,6 @@
 package frostbases;
 
+import frostbases.mixin.HostStorageAccess;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -157,7 +158,7 @@ final class BaseStore {
         writing = true;
         try {
             // Make the preimage durable before exposing the intent, even if the latest autosave was old.
-            persistPlayer(p, local);
+            persistPlayer(p, local, slot);
             CompoundTag intent = new CompoundTag();
             intent.putUUID("op", op); intent.putUUID("player", p.getUUID()); intent.putBoolean("local", local);
             CompoundTag prior = new CompoundTag();
@@ -168,7 +169,7 @@ final class BaseStore {
             p.getInventory().setItem(slot, replacement.copy());
             p.getInventory().setChanged();
             p.getPersistentData().putUUID(RECEIPT, op);
-            persistPlayer(p, local);
+            persistPlayer(p, local, slot);
             persist(next, null);
             install(next);
             // Container zero is ignored for ordinary backpack slots while a custom menu is on screen.
@@ -181,13 +182,30 @@ final class BaseStore {
         finally { writing = false; }
     }
 
-    private void persistPlayer(ServerPlayer p, boolean local) throws IOException {
+    private void persistPlayer(ServerPlayer p, boolean local, int slot) throws IOException {
         // Vanilla preferentially reads level.dat/Player for the integrated host, not playerdata.
         if (local) {
-            server.saveEverything(true, true, true);
+            // Only the host snapshot belongs to this transaction. Calling saveEverything
+            // twice even in autosave mode made each click iterate every loaded region.
+            var players = server.getPlayerList();
+            players.saveAll();
+            CompoundTag host = players.getSingleplayerData();
+            if (host == null || !host.hasUUID("UUID") || !p.getUUID().equals(host.getUUID("UUID")))
+                throw new IOException("Missing integrated owner snapshot");
+            ((HostStorageAccess)server).frostbases$storageSource()
+                .saveDataTag(server.registryAccess(), server.getWorldData(), host);
             CompoundTag player = read(server.getWorldPath(LevelResource.ROOT).resolve("level.dat"))
                 .getCompound("Data").getCompound("Player");
+            ItemStack saved = ItemStack.EMPTY;
+            for (Tag entry : player.getList("Inventory", Tag.TAG_COMPOUND)) {
+                var item = (CompoundTag)entry;
+                if (item.getByte("Slot") == slot) {
+                    saved = ItemStack.parseOptional(server.registryAccess(), item);
+                    break;
+                }
+            }
             if (!player.hasUUID("UUID") || !p.getUUID().equals(player.getUUID("UUID")) ||
+                !ItemStack.matches(saved, p.getInventory().getItem(slot)) ||
                 !Objects.equals(receipt(player), receipt(p.saveWithoutId(new CompoundTag()))))
                 throw new IOException("Integrated owner save not acknowledged");
         } else {
