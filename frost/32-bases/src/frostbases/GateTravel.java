@@ -13,6 +13,10 @@ import static frostbases.PowerType.*;
 public final class GateTravel {
     private GateTravel() {}
     public static final double AXLE_X=.88, AXLE_Z=.51;
+    // The inside of a metal doorway cannot see the leaf that parks outside.
+    // These dimensions are shared with the retracting ring, yoke and chain.
+    public static final double PULL_X=.778, PULL_TOP=1.838, LOOP_HEIGHT=4.7/16;
+    public static double drop(float progress) { return .534*ease((progress-.06)/.83); }
     public record Transform(double slide,double lift,float angle) {}
     public record Hit(PowerNode node,Vec3 point,float progress,double distance) {}
 
@@ -68,6 +72,15 @@ public final class GateTravel {
                 best=intersect(PULLS[(n.mirrored()?2:0)+i],a,b,best);
             } else {
                 best=intersect(type==SHUTTER?(i==0?LEFT:RIGHT):SINGLE,a,b,best);
+            }
+        }
+        if (type.electric()) {
+            double top=PULL_TOP-drop(progress);
+            for (int i=0;i<count;i++) {
+                double x=i==0?PULL_X:-PULL_X;
+                best=intersect(new AABB(x-.145,top-LOOP_HEIGHT,.805,x+.145,top,.938),start,stop,best);
+                if (top<PULL_TOP)
+                    best=intersect(new AABB(x-.069,top,.83,x+.069,PULL_TOP,.891),start,stop,best);
             }
         }
         if (!Double.isFinite(best)) return null;

@@ -61,6 +61,6 @@ public record CloseLeaf(BlockPos root,long opened,float progress,float x,float y
             eye.distanceTo(stop.getLocation())+.015<hit.distance()) return;
         if (ProjectileUtil.getEntityHitResult(p,eye,hit.point(),new AABB(eye,hit.point()).inflate(.25),
             e->e.isPickable() && !e.isSpectator(),hit.distance()*hit.distance())!=null) return;
-        n.access.set(false,false);
+        n.access.closeByHand(p);
     }
 }

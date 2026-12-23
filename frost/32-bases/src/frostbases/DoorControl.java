@@ -182,6 +182,13 @@ final class DoorControl {
         return true;
     }
 
+    /** Call after validating access, reach and visibility of the frame or panel.
+     * An occupied threshold already schedules a retry. Explain that single case. */
+    void closeByHand(ServerPlayer p) {
+        if (!isOpen() || closing()) return;
+        if (!set(false,false)) PhysicalPanel.hint(p,"threshold");
+    }
+
     boolean present(ServerPlayer p) {
         var s=ShelterService.forLevel(node.getLevel());
         return s!=null && s.player(p) && node.editableFootprint() && node.inReach(p);
@@ -374,7 +381,8 @@ final class DoorControl {
                 if (pull!=null) { if (owner(p)) PhysicalPanel.hint(p,"frame_external"); return; }
                 if (!knock.accept(p,upper)) return;
             }
-            set(!isOpen(),false);
+            if (isOpen()) closeByHand(p);
+            else set(true,false);
             return;
         }
         if (exit(p)) return;

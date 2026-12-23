@@ -205,8 +205,40 @@ def slide():
         write(HOME/("rail_"+key+".json"),dict(textures=tex,ambientocclusion=False,elements=parts))
 
 
+def pull_cord():
+    """Retracting inner release. Mount at the top of the jamb, entirely on the
+    room side. Existing frame and sill collision never change with a cosmetic."""
+    m=Form("standard","lock")
+    b=m.part("spool").box
+    b(6.11,13.8,10.45,9.89,15.92,15.16,"steel",south="tread")
+    b(6.54,13.38,12.76,9.46,14.4,14.93,"pad")
+    b(6.72,14.29,15.16,9.28,15.46,15.45,"copper",south="hazard")
+    for x in (6.19,9.18):
+        b(x,14.03,15.07,x+.63,15.57,15.52,"pale",south="pin")
+    # Two distinct runs to the yoke. The renderer takes up the slack in the box.
+    b=m.part("chains").box
+    for x in (7.07,8.35):
+        b(x,0,13.46,x+.58,16,14.14,"copper",south="rib")
+        for y in (.2,3.8,7.4,11,14.6):
+            b(x-.13,y,13.29,x+.71,y+1.12,14.24,"steel",south="pin")
+    b=m.part("loop").box
+    # Yellow rubber grip with pale metal ends and a conspicuous open centre.
+    b(6.35,3.21,12.97,9.65,4.36,14.84,"steel",south="hazard")
+    b(7.23,4.15,13.18,8.77,4.71,14.54,"copper")
+    for x in (5.9,9.36):
+        b(x,.38,13.27,x+.74,3.67,14.65,"edge")
+        b(x-.18,.02,12.91,x+.91,1.52,14.96,"pad",south="pin")
+        b(x-.1,2.88,13.03,x+.81,3.83,14.97,"copper",south="pin")
+    b(6.79,.16,13.04,9.21,1.39,14.85,"knob")
+    b(6.97,.29,14.83,9.03,1.19,14.94,"yellow",bright=8)
+    tex=dict(skin=ROOT+"power/standard",particle=ROOT+"power/chip_standard")
+    for key,parts in m.parts.items():
+        if parts: write(HOME/("return_"+key+".json"),dict(textures=tex,ambientocclusion=False,elements=parts))
+
+
 def make():
     art()
     slide()
+    pull_cord()
     for k in ("hatch","lock","shutter"):
         for i in range(1,6):workshop(k,i)

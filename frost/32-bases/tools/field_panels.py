@@ -194,6 +194,13 @@ def fuel_chute(m):
     m.part("flap")
     b(x-2.07,y+.05,z-.44,x+2.07,y+4.36,z-.21,"steel",north="@38")
     b(x-1.42,y+3.99,z-.67,x+1.42,y+4.47,z-.17,"pale" if m.series=="standard" else "edge")
+    # The closed flap and the open firebed have distinct luminous surfaces.
+    # Both follow output, so a stopped or idling engine stays cold.
+    for i in range(3):
+        m.part("ember"+str(i))
+        b(x-2.03,y+.09,z-.49,x+2.03,y+4.31,z-.45,"steel",north="@"+str(44+i),bright=14)
+    m.part("grate")
+    b(x-2.16,y+.46,z-.21,x+2.16,y+4.15,z-.166,"steel",north="@47",bright=14)
     m.part("briquette")
     b(x-1.43,y+.79,z-.56,x+1.44,y+2.87,z+1.11,"pad",north="mesh")
     b(x-1.12,y+2.26,z-.49,x+.61,y+3.52,z+1.29,"rubber",north="pad")

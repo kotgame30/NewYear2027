@@ -28,6 +28,7 @@ final class GateRenderer {
         event.register(key);
     }
     static void parts(ModelEvent.RegisterAdditional event) {
+        for (String part:List.of("return_spool","return_chains","return_loop")) register(event,part);
         register(event,"rail_carriage");
         register(event,"rail_reverse");
         register(event,"rail_exposed");
@@ -62,6 +63,22 @@ final class GateRenderer {
                 pose.translate(-GateTravel.AXLE_X,0,-GateTravel.AXLE_Z);
             } else pose.translate(t.slide(),0,t.lift());
             model(key,light);
+            pose.popPose();
+        }
+        void pull(int light,float travel,boolean second) {
+            pose.pushPose();
+            double x=(second?-1:1)*GateTravel.PULL_X,drop=GateTravel.drop(travel);
+            pose.translate((node.type().wide()?1:0)+x-.5,1,0);
+            model("return_spool",light);
+            pose.translate(0,GateTravel.PULL_TOP-1-drop,0);
+            if (drop>.002) {
+                pose.pushPose();
+                pose.scale(1,(float)drop,1);
+                model("return_chains",light);
+                pose.popPose();
+            }
+            pose.translate(0,-GateTravel.LOOP_HEIGHT,0);
+            model("return_loop",light);
             pose.popPose();
         }
         void hidden(int light,float stroke,int skin) {
@@ -105,7 +122,7 @@ final class GateRenderer {
         for (var entry:STROKES.entrySet()) {
             var n=entry.getKey();
             var m=entry.getValue();
-            if (n==null || n.isRemoved() || n.getLevel()!=mc.level || n.closing() ||
+            if (n==null || n.isRemoved() || n.getLevel()!=mc.level ||
                     !GateBlock.open(n.getBlockState()) || n.openingTick()!=m.cycle ||
                     mc.level.getGameTime()-m.clock>3 || n.getBlockPos().distToCenterSqr(eye)>(reach+3.3)*(reach+3.3)) continue;
             var hit=GateTravel.trace(n,m.value,eye,end);
@@ -149,6 +166,10 @@ final class GateRenderer {
             m.value=(float)Math.clamp(m.value+elapsed*(n.closing()?-1:1)/ticks,0,1);
             if (t==SECRET) draw.hidden(light,m.value,skin);
             else {
+                if (t.electric()) {
+                    draw.pull(light,m.value,false);
+                    if (t==SHUTTER) draw.pull(light,m.value,true);
+                }
                 draw.leaf(prefix+"left",light,m.value,true);
                 if (t==SHUTTER) draw.leaf(prefix+"right",light,m.value,false);
             }

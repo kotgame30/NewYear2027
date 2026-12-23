@@ -435,6 +435,34 @@ def sticker(p,k,s):
             p.disk(32,32,21,col)
             p.disk(32,32,11,0xa53226 if k==36 else 0x383630)
         return
+    if 44<=k<=46:
+        # A cast window and live flames only under real electrical load.
+        i=k-44
+        shell=(0x435246,0x1b3d66,0x3e2e5b)[s]
+        hearth=(0x652713,0x682013,0x15233c)[s]
+        hot=(0xe5591c,0xed6624,0x138890)[s]
+        core=(0xffb837,0xffd443,0x49f9e3)[s]
+        p.plate(0,0,64,64,shell,3)
+        p.rect(5,7,54,49,INK,4)
+        p.rect(8,10,48,42,hearth,2)
+        poly(p,hot,(8,49),(9,29+i),(17,34-i*2),(24,17+i*3),(27,27),(34+i*2,9+i*2),
+             (44,31),(49,21-i*4),(55,32),(55,48),(36,52),(18,51))
+        poly(p,core,(11,47),(17,29+i*4),(23,34),(32+i*3,17),(39,37-i*3),(48,27+i*5),
+             (52,47),(29,52))
+        poly(p,CREAM,(20,45),(26,35),(30,40),(34-i*2,28+i*3),(42,45),(34,48))
+        for x in (11,24,39,50):
+            p.rect(x,47,7,6,INK,1)
+            p.rect(x+1,47,4,2,hot)
+        for x in (12,43):
+            p.rect(x,15+i*4,3,3,core)
+        return
+    if k==47:
+        p.plate(0,0,64,64,0x472219)
+        for x in range(0,63,13):
+            p.rect(x,8,7,47,0xf2742d if s!=2 else 0x31a9cb)
+            p.rect(x+1,28,5,24,0xffdf83 if s!=2 else 0xaaedff)
+            p.rect(x+7,2,5,61,INK)
+        return
     if k==38:
         p.plate(0,0,64,64,(0x405053,0x1b3d66,0x3e2e5b)[s],3)
         p.rect(5,7,54,49,INK,4)
@@ -513,7 +541,7 @@ def sticker(p,k,s):
 def sheet(series):
     p=Sprite(512,512,INK)
     style=list(FINISHES).index(series)
-    for k in range(44):
+    for k in range(48):
         cell=Sprite(64,64,INK)
         sticker(cell,k,style)
         p.paste(cell,k%8*64,k//8*64)

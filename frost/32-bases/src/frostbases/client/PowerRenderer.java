@@ -45,7 +45,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 finishes.put(series, files);
                 var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
                 if (type.engine() || type == LAMP) keys.add("fire");
-                if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette"));
+                if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette","ember0","ember1","ember2","grate"));
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == WIND) keys.add("tower");
@@ -78,7 +78,12 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             float smooth = 1 - (float)Math.exp(-elapsed * .37);
             float run = n.moving() ? 1f : 0f;
             speed += (run-speed)*smooth;
-            handle += ((n.armed() ? 1 : 0)-handle)*smooth;
+            // The starter has two hard stops. Settle before Minecraft accepts
+            // another use so a fast second press can't fall through to the case.
+            if (n.type().engine()) {
+                float move=(float)(elapsed/3.35);
+                handle=n.armed()?Math.min(1,handle+move):Math.max(0,handle-move);
+            } else handle += ((n.armed() ? 1 : 0)-handle)*smooth;
             if (n.type().engine()) flap += ((WorkshopAim.feeding(n)?1f:0f)-flap)*smooth;
             setting += (n.tap()-setting)*smooth;
             gauge += (n.segments()/10f-gauge)*smooth;
@@ -131,7 +136,15 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             pose.mulPose(Axis.XP.rotationDegrees(-64*swing));
             pose.translate(0,-hingeY/16,(.39-hingeZ)/16);
             model("flap");
+            // The starter only arms the engine. A glowing grate indicates real
+            // generation, including small loads with the lever fully on.
+            if (n.moving()) {
+                int phase=(int)Math.floor(time*.23+n.getBlockPos().getX()*.57)%4;
+                if (phase<0) phase+=4;
+                model(phase==0?"ember0":phase==2?"ember2":"ember1",LightTexture.FULL_BRIGHT);
+            }
             pose.popPose();
+            if (n.moving() && swing>.01f) model("grate",LightTexture.FULL_BRIGHT);
             if (age>=3 && age<12) {
                 double d=(age-3)/9;
                 pose.pushPose();

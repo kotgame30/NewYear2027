@@ -2,6 +2,7 @@ package frostbases;
 
 import net.minecraft.core.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.*;
 import static frostbases.PowerType.*;
 import static frostbases.EquipmentSeries.*;
@@ -13,6 +14,11 @@ public final class ControlFace {
     private ControlFace() {}
     public static final double ENGINE_X=16, ENGINE_Y=1.87;
     public static final double LAB_X=25, LAB_Y=8;
+    /** Unmodified use while holding the machine, a pick, etc. must still hit
+     * the starter. Dedicated raid tools and crouch-placement keep their own paths. */
+    public static boolean acceptsHand(PowerType type,ItemStack held) {
+        return held.isEmpty() || type.engine() && !(held.getItem() instanceof FieldTools);
+    }
     public static float angle(EquipmentSeries series,float on) {
         return series==PHINEAS ? (1-on)*58f : (on*2-1)*49f;
     }

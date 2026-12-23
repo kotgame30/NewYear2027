@@ -49,7 +49,7 @@ final class PhysicalPanel {
     }
     static void use(PowerNode n, ServerPlayer p, BlockHitResult hit) {
         if (InatorButton.press(n,p,hit)) return;
-        if (n.type()!=CALL && (p.isShiftKeyDown() || !p.getMainHandItem().isEmpty())) {
+        if (n.type()!=CALL && (p.isShiftKeyDown() || !ControlFace.acceptsHand(n.type(),p.getMainHandItem()))) {
             n.open(p);
             return;
         }
@@ -72,7 +72,8 @@ final class PhysicalPanel {
         else if (n.type() == METER) hint(p, n.panel.auto ? "couple" : "manual",Rules.RELAY_LOW.get(),Rules.RELAY_HIGH.get());
         else if (n.type() == DISTRIBUTOR) hint(p,(n.switches() & 1 << (button-1)) != 0 ? "closed" : "open",button);
         else if (n.type().engine() && n.enabled() && !n.bank.hasFuel()) hint(p,"need_fuel");
-        else if (n.type() != LAMP) hint(p, n.enabled() ? "on" : "off");
+        // A visible switch, sound and pilot already confirm routine on/off.
+        // Leave the action bar free for problems and measurements.
     }
     static boolean repeating(PowerNode n, ServerPlayer p, int id) {
         long time = n.getLevel().getGameTime();
@@ -91,7 +92,6 @@ final class PhysicalPanel {
         stack.consume(1,p);
         n.fed();
         n.sound(EquipmentSeries.Signal.FUEL);
-        hint(p, n.enabled() ? "fed" : "loaded",hopper.getItem(0).getCount());
     }
     int limit() { return Math.max(1, Rules.LINE.get() >> (3-tap)); }
     void adjust() {

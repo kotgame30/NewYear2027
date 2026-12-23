@@ -73,7 +73,7 @@ def closed(m):
     whole=[]
     for part,boxes in m.parts.items():
         if part.startswith("sign") and part!="sign_live": continue
-        if part.startswith("count") or part in ("red","green","to_motor","mark_off","briquette"): continue
+        if part.startswith(("count","ember")) or part=="grate" or part in ("red","green","to_motor","mark_off","briquette"): continue
         if part.startswith("bars") and part!="bars8": continue
         if m.kind=="wind":
             boxes=deepcopy(boxes)

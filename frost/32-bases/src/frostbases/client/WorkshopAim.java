@@ -58,15 +58,15 @@ public final class WorkshopAim {
                 f.size()*4.1,f.size()*4.1,0),end,null);
         }
         if (type.door()) {
-            if (GateBlock.open(n.getBlockState()) && CloseLeaf.accepts(p))
-                return new Focus(n,"shut",null,end,null);
+            if (GateBlock.open(n.getBlockState()))
+                return !n.closing() && CloseLeaf.accepts(p)?new Focus(n,"shut",null,end,null):null;
             // Do not identify a hidden door, a knock, a visitor or a frame.
             if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
             return null;
         }
         if (type==CABLE || type.access()) return null;
         boolean fuel=type.engine() && PowerNode.fuel(hand);
-        if (!hand.isEmpty() && !fuel) return null;
+        if (!ControlFace.acceptsHand(type,hand)) return null;
         var t=ControlFace.pick(n,eye,hit);
         String action;
         if (t==null) {
@@ -74,6 +74,7 @@ public final class WorkshopAim {
             else if (type==CALL) action="call";
             else if (type==LAMP) action=n.armed()?"off":"on";
             else if (fuel) action="feed";
+            else if (type.engine() && n.armed() && n.face()==PowerNode.Face.LOW) action="empty";
             else action=type.engine()?"furnace":"inspect";
         } else if (type.engine()) action=n.armed()?"stop":"start";
         else if (type==DISTRIBUTOR) action=switch(t.button()) {
@@ -112,8 +113,9 @@ public final class WorkshopAim {
         }
         if (f.node.type()!=CRANK || f.verb.equals("danger")) pressed=mc.options.keyUse.isDown();
         if (f.leaf==null) return; // Normal block inputs still take the vanilla path.
-        event.setSwingHand(true);
         event.setCanceled(true);
+        if (f.node.closing()) { event.setSwingHand(false); return; }
+        event.setSwingHand(true);
         PacketDistributor.sendToServer(CloseLeaf.from(f.leaf));
     }
     @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) {
@@ -133,11 +135,19 @@ public final class WorkshopAim {
             anchor=current.point;
         }
         focus=current;
-        if (mc.options.hideGui || mc.isPaused() || mc.options.keyUse.isDown()) return;
+        if (mc.options.hideGui || mc.isPaused() || mc.options.keyUse.isDown() || current.node.closing()) return;
         Vec3 camera=e.getCamera().getPosition();
         var pose=e.getPoseStack();
-        if (current.control!=null && current.node.front().getAxis().isHorizontal())
-            corners(current,pose,camera);
+        if (current.control!=null) corners(current.node,current.control,pose,camera,1);
+        else if (current.node.type().engine() && !current.node.armed()) {
+            double elapsed=current.node.feedAge(tick);
+            // After the briquette drops, the hand is still pointing at the mouth.
+            // Two brief glints on the actual grip lead the eye to the next action.
+            if (elapsed>=8 && elapsed<42 && current.node.front().getAxis().isHorizontal()) {
+                float pulse=(float)Math.abs(Math.sin((elapsed-8)*Math.PI/17));
+                corners(current.node,ControlFace.lever(current.node.series(),0),pose,camera,pulse);
+            }
+        }
         double age=tick-since;
         if (age>=5 && age<54) {
             // Normal depth testing keeps the label on this side of the wall.
@@ -174,18 +184,19 @@ public final class WorkshopAim {
         pen.addVertex(pose,r,b,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
         pen.addVertex(pose,r,t,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);
     }
-    private static void corners(Focus f,PoseStack pose,Vec3 eye) {
-        var n=f.node;
+    private static void corners(PowerNode n,ControlFace.Target t,PoseStack pose,Vec3 eye,float pulse) {
         Vec3 origin=Vec3.atCenterOf(n.getBlockPos()).subtract(eye);
-        var t=f.control;
+        if (n.front().getAxis().isHorizontal() &&
+                origin.x*n.front().getStepX()+origin.z*n.front().getStepZ()>0) return;
         pose.pushPose();
         pose.translate(origin.x,origin.y,origin.z);
-        pose.mulPose(Axis.YP.rotationDegrees(180-n.front().toYRot()));
+        if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(90*n.front().getStepY()));
+        else pose.mulPose(Axis.YP.rotationDegrees(180-n.front().toYRot()));
         pose.translate((8-t.x())/16,(t.y()-8)/16,(t.z()-8-.41)/16);
         pose.mulPose(Axis.ZP.rotationDegrees(t.rotation()));
         VertexConsumer pen=INK.getBuffer(RenderType.lines());
         float w=(float)(t.width()*.5+.27)/16,h=(float)(t.height()*.5+.27)/16;
-        int color=t.button()<0?0xffff8961:0xffffdf93;
+        int color=((int)(255*pulse)<<24)|(t.button()<0?0xff8961:0xffdf93);
         for (int u=-1;u<=1;u+=2) for (int v=-1;v<=1;v+=2) {
             line(pose.last(),pen,u*w,v*h,-u*.049f,0,color);
             line(pose.last(),pen,u*w,v*h,0,-v*.042f,color);
