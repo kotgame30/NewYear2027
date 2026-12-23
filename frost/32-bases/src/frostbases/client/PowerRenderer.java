@@ -25,12 +25,15 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         new EnumMap<>(PowerType.class);
     private final Map<PowerNode, Motion> animations = new WeakHashMap<>();
 
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) { InatorRenderer.tick(); }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(FrostBases.MACHINE.get(), ctx -> new PowerRenderer());
         PowerNode.onMotorDisplay(EngineSound::watch);
     }
+    @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event) { CoverModel.bake(event); }
     @SubscribeEvent public static void parts(ModelEvent.RegisterAdditional event) {
         GateRenderer.parts(event);
+        InatorRenderer.register(event);
         for (PowerType type : PowerType.values()) {
             if (type == CABLE || type.access()) continue;
             var finishes = new EnumMap<EquipmentSeries, Map<String, ModelResourceLocation>>(EquipmentSeries.class);
@@ -40,9 +43,12 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 finishes.put(series, files);
                 var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
                 if (type.engine() || type == LAMP) keys.add("fire");
-                if (type.engine()) keys.add("rotor");
+                if (type.engine()) keys.addAll(List.of("rotor","starter"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == WIND) keys.add("tower");
+                if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
+                if (type == INLET) keys.addAll(List.of("selector","knife"));
+                if (type == METER) keys.addAll(List.of("red","green","passive"));
                 if (type.storage() || type == METER || type == CRANK) for (int i = 1; i <= 10; i++) keys.add("bars"+i);
                 if (type == DISTRIBUTOR) for (int i = 0; i < 3; i++) {
                     keys.add("lever"+i);
@@ -61,7 +67,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     /** Mechanical settling depends on elapsed client ticks, not the frame rate or extra packets. */
     private static final class Motion {
         double last = -1;
-        float speed, rotation, handle, gauge;
+        float speed, rotation, handle, gauge, setting;
         final float[] branch = new float[3];
         void step(PowerNode n, double t) {
             double elapsed = last < 0 || last > t ? 20 : Math.min(t-last, 20);
@@ -70,6 +76,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             float run = n.moving() ? 1f : 0f;
             speed += (run-speed)*smooth;
             handle += ((n.armed() ? 1 : 0)-handle)*smooth;
+            setting += (n.tap()-setting)*smooth;
             gauge += (n.segments()/10f-gauge)*smooth;
             rotation = (float)((rotation + elapsed * speed * (n.type()==WIND ? .2+.48*gauge : n.type()==TURBO ? 1.24 : 1) * switch (n.series()) {
                 case STANDARD -> 18;
@@ -83,7 +90,10 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     @Override public int getViewDistance() { return 56; }
     @Override public AABB getRenderBoundingBox(PowerNode n) {
         var box = new AABB(n.getBlockPos());
-        if (n.type().door()) box=box.expandTowards(0,1,0);
+        if (n.type().door()) {
+            box=box.expandTowards(0,1,0);
+            if (GateBlock.open(n.getBlockState())) box=box.inflate(1.05,0,1.05);
+        }
         if (n.type() == BATTERY) return box.expandTowards(0,1,0);
         if (n.type() == WIND) return box.expandTowards(0,3.2,0).inflate(1.05,0,1.05);
         if (!n.type().wide()) return box;
@@ -107,6 +117,10 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             pose.translate(-u, -y/16, 0);
         }
         void engine(Motion m, double t) {
+            pose.pushPose();
+            pose.translate(0,(m.handle-1)*.056,0);
+            model("starter");
+            pose.popPose();
             pose.pushPose();
             switch (n.series()) {
                 case STANDARD -> pivot(25,8.58,m.rotation);
@@ -184,6 +198,32 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             model("act");
             pose.popPose();
         }
+        void inlet(Motion m) {
+            pose.pushPose();
+            pivot(8,9.12,-67+134*m.gauge);
+            model("act");
+            pose.popPose();
+            pose.pushPose();
+            pivot(5.36,3.54,-54+36*m.setting);
+            model("selector");
+            pose.popPose();
+            pose.pushPose();
+            pose.translate(0,(m.handle-1)*.101,0);
+            model("knife");
+            pose.popPose();
+        }
+        void call(Motion m, double t) {
+            pose.pushPose();
+            pose.translate(0,0,.097*m.speed);
+            model("act");
+            pose.popPose();
+            if (n.segments()>=1 && n.segments()<=4 && n.moving()) {
+                pose.pushPose();
+                if (n.segments()==1) pivot(8,12,(float)Math.sin(t*1.1)*7);
+                model("count"+n.segments(),LightTexture.FULL_BRIGHT);
+                pose.popPose();
+            }
+        }
         void breakers(Motion m) {
             if (n.series() == PHINEAS) {
                 pose.pushPose();
@@ -212,6 +252,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
 
     @Override public void render(PowerNode n, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
         if (n.getLevel() == null || n.isRemoved()) return;
+        InatorRenderer.draw(n,partial,pose,buf,light,overlay);
         if (n.type().access()) { GateRenderer.draw(n,partial,pose,buf,light,overlay); return; }
         pose.pushPose();
         pose.translate(.5, .5, .5);
@@ -234,7 +275,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             switch (n.type()) {
                 case GENERATOR, TURBO -> r.engine(motion, time);
                 case CELL, BANK, WIND, SOLAR, CRANK -> r.auxiliary(motion,time);
-                case BATTERY, METER -> r.instrument(motion, time);
+                case INLET -> r.inlet(motion);
+                case CALL -> r.call(motion,time);
+                case BATTERY, METER -> {
+                    r.instrument(motion, time);
+                    if (n.type()==METER) r.model(n.automatic()?n.latched()?"red":"green":"passive",
+                        n.automatic()?LightTexture.FULL_BRIGHT:light);
+                }
                 case DISTRIBUTOR -> r.breakers(motion);
                 default -> {}
             }

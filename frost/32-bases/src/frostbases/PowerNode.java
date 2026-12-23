@@ -33,6 +33,7 @@ public final class PowerNode extends BlockEntity {
     private final PowerType type;
     final PowerBank bank;
     final DoorControl access;
+    final PhysicalPanel panel;
     private boolean enabled;
     private int switches = 7;
     private int sleeves;
@@ -56,8 +57,9 @@ public final class PowerNode extends BlockEntity {
         type = ((PowerBlock)block.getBlock()).type;
         access = type.access() ? new DoorControl(this) : null;
         enabled = !type.engine();
+        panel = type == INLET || type == METER || type == CALL ? new PhysicalPanel(this) : null;
         if (type == DISTRIBUTOR) point.meter();
-        point.renewable = type.ambient() || type == CABLE;
+        point.renewable = type.ambient() || type == CABLE || type == INLET;
         bank = type.buffer() || type.ambient() ? new PowerBank(this) : null;
     }
     public PowerType type() { return type; }
@@ -69,6 +71,9 @@ public final class PowerNode extends BlockEntity {
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
     public int segments() { return (visual >> 2) & 15; }
     public int contacts() { return (visual >> 6) & 7; }
+    public boolean automatic() { return (visual & 65536) != 0; }
+    public boolean latched() { return (visual & 131072) != 0; }
+    public int tap() { return (visual >> 18) & 3; }
     public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
     public boolean armed() { return (visual & 1024) != 0; }
@@ -212,7 +217,10 @@ public final class PowerNode extends BlockEntity {
             if (!w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition, i)))) return false;
         return complete(w) && editableFootprint();
     }
-    IEnergyStorage port(Direction side) { return side != null && socket(side) ? bank : null; }
+    IEnergyStorage port(Direction side) {
+        if (type == INLET) return side == front().getOpposite() ? bank : null;
+        return side != null && socket(side) ? bank : null;
+    }
 
     private boolean withinReach(ServerPlayer p, BlockPos pos) {
         double max = Math.min(Rules.REACH.get(), p.blockInteractionRange() + .5);
@@ -223,7 +231,7 @@ public final class PowerNode extends BlockEntity {
             if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
             aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
         }
-        if (type == METER || type == REMOTE) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
+        if (type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -266,6 +274,7 @@ public final class PowerNode extends BlockEntity {
         });
     }
     boolean toggle(int button) {
+        if (button == 5 && (type == INLET || type == METER)) { panel.adjust(); return true; }
         if (button == 0 && type.switchable()) enabled = !enabled;
         else if (button >= 1 && button <= 3 && type == DISTRIBUTOR) switches ^= 1 << (button - 1);
         else return false;
@@ -300,6 +309,7 @@ public final class PowerNode extends BlockEntity {
      * contacts untouched. One cosmetic update turns off the lamp or the cable indicator. */
     void suspend() {
         if (access != null) access.power(false,true);
+        if (panel != null) panel.sleep();
         if (sleeping) return;
         sleeping = true;
         lastWire = -1;
@@ -313,7 +323,7 @@ public final class PowerNode extends BlockEntity {
             default -> current;
         };
         int old = visual;
-        visual &= ~(3 | 512);
+        visual &= ~(3 | 512 | 131072);
         if (current != dark) {
             dimming = dark;
             try { level.setBlock(worldPosition, dark, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE); }
@@ -349,7 +359,8 @@ public final class PowerNode extends BlockEntity {
         int previous = visual;
         visual = face.ordinal() | (Math.clamp(steps, 0, 10) << 2) | (switches << 6) | (run ? 512 : 0) |
             (enabled ? 1024 : 0) | (next == State.UNPLUGGED || next == State.ISOLATED || next == State.NO_SOURCE ? 2048 : 0) |
-            (branchMask() << 12) | (access!=null && access.closing()?32768:0);
+            (branchMask() << 12) | (access!=null && access.closing()?32768:0) |
+            (panel == null ? 0 : panel.dials());
         if (current != update) level.setBlock(worldPosition, update, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         else if (type != CABLE && previous != visual) level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
     }
@@ -362,6 +373,7 @@ public final class PowerNode extends BlockEntity {
         data.putBoolean("enabled", enabled);
         if (type == DISTRIBUTOR) data.putInt("contacts", switches);
         if (bank != null) bank.save(data, lookup);
+        if (panel != null) panel.save(data);
         if (access != null) access.save(data);
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
@@ -371,11 +383,20 @@ public final class PowerNode extends BlockEntity {
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");
         if (data.contains("contacts") && type == DISTRIBUTOR) switches = data.getInt("contacts") & 7;
         if (bank != null) bank.load(data, lookup);
+        if (panel != null) panel.load(data);
         if (access != null) access.load(data);
+    }
+    private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
+    public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
+    public WallCover cover() { return type==SECRET ? access.swatches : WallCover.FALLBACK; }
+    @Override public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        return type==SECRET ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
+            net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
+        if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -385,6 +406,14 @@ public final class PowerNode extends BlockEntity {
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
+        if (type==SECRET) {
+            var next=WallCover.read(data);
+            if (!next.equals(access.swatches)) {
+                access.swatches=next;
+                requestModelDataUpdate();
+                wallListener.accept(this);
+            }
+        }
         if (type.engine()) motorListener.accept(this);
     }
     @Override public void onDataPacket(net.minecraft.network.Connection c, ClientboundBlockEntityDataPacket data,

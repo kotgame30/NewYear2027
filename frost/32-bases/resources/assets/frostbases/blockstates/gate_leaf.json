@@ -51,6 +51,16 @@
       }
     },
     {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_0"
+      }
+    },
+    {
       "apply": {
         "model": "frostbases:block/power/foot"
       }

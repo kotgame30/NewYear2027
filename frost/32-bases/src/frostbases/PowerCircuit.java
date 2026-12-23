@@ -92,6 +92,7 @@ final class PowerCircuit {
     void step(long now) {
         if (oversize) {
             for (var n : entrances) n.access.power(false, true);
+            for (var n : cells) if (n.panel != null) n.panel.sleep();
             for (int i = 0; i < cells.size(); i++) cells.get(i).show(OVERSIZE, LOW, 0, false, 0, now);
             return;
         }
@@ -193,7 +194,7 @@ final class PowerCircuit {
                 boolean hand = n.type() == CRANK;
                 int left = hand ? n.bank.stored() : n.bank.potential();
                 steps = scale(left, hand ? n.type().volume() : n.type().output());
-                run = n.enabled() && (local > 0 || !hand && left > 0);
+                run = n.enabled() && (hand ? n.bank.turning(now) : local > 0 || left > 0);
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (left == 0 && local == 0) {
                     state = hand ? TURN_HANDLE : n.bank.obstruction();
@@ -201,6 +202,22 @@ final class PowerCircuit {
                 } else if (n.physical() == 0 && local == 0) { state = UNPLUGGED; face = DARK; }
                 else if (!hand && n.bank.obstruction() == SHELTERED) { state = SHELTERED; face = LOW; }
                 else { state = local > 0 ? RUNNING : IDLE; face = LIVE; }
+            }
+            case INLET -> {
+                local = n.bank.output();
+                run = local > 0;
+                steps = n.panel.indicate(local, now);
+                if (!n.enabled()) { state = OFF; face = DARK; }
+                else if (run) { state = RECEIVING; face = LIVE; }
+                else if (n.bank.stored() > 0) { state = NO_LOAD; face = LIVE; }
+                else if (!n.panel.plugged()) { state = UNPLUGGED; face = DARK; }
+                else { state = IDLE; face = DARK; }
+            }
+            case CALL -> {
+                steps = n.panel.countdown(now);
+                run = steps > 0;
+                face = steps == 1 ? LIVE : run ? LOW : DARK;
+                state = run ? RUNNING : READY;
             }
             case CELL, BATTERY, BANK -> {
                 local = n.bank.input() - n.bank.output();
@@ -245,6 +262,7 @@ final class PowerCircuit {
                 run = energized;
                 local = readable(n) ? consumed : 0;
                 if (!readable(n)) steps = 0;
+                n.panel.regulate(readable(n) ? stored : 0, readable(n) ? capacity : 0);
             }
             case CABLE -> {
                 if (energized && !scarce) state = READY;

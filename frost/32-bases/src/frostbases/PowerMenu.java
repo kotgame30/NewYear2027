@@ -14,7 +14,7 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, STROKE
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
     }
     private final int[] data = new int[Reading.values().length * 2];
     private final PowerNode node;
@@ -79,10 +79,15 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(LEVEL, node.charge());
         write(MAX, type.engine() ? node.bank.portion() : type.ambient() ? type.output() : type.volume());
         write(FLOW, node.localRate());
-        write(RATE_IN, type.input());
+        write(RATE_IN, type == INLET ? node.panel.limit() : type.input());
         write(RATE_OUT, type.output());
         write(POTENTIAL, type.ambient() ? node.bank.potential() : 0);
-        write(STROKE, Rules.HAND.get());
+        if (type == METER) {
+            write(AUTOMATIC, node.panel.auto ? 1 : 0);
+            write(CUT, node.panel.cut ? 1 : 0);
+            write(LOW_MARK, Rules.RELAY_LOW.get());
+            write(HIGH_MARK, Rules.RELAY_HIGH.get());
+        }
         write(COST, Rules.LIGHT.get());
         var c = node.circuit;
         boolean shared = c != null && c.readable(node);
@@ -111,9 +116,7 @@ public final class PowerMenu extends AbstractContainerMenu {
         if (node == null || p.containerMenu != this || !getCarried().isEmpty() || !stillValid(p)) return false;
         long time = node.getLevel().getGameTime();
         if (time == pressed) return false;
-        if (type == CRANK && id == 4) {
-            if (!(p instanceof ServerPlayer sp) || !node.bank.stroke(sp)) return false;
-        } else if (!node.toggle(id)) return false;
+        if (!node.toggle(id)) return false;
         pressed = time;
         refresh();
         broadcastChanges();

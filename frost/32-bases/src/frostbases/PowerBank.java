@@ -19,7 +19,8 @@ final class PowerBank implements IEnergyStorage {
     private int stored, portion, potential;
     private PowerNode.State obstruction;
     private long sampleAt = Long.MIN_VALUE, strokeAt = Long.MIN_VALUE;
-    private int in, out;
+    private int in, out, fraction;
+    private long coastUntil, nextClick, nextHint;
 
     PowerBank(PowerNode node) {
         this.node = node;
@@ -43,18 +44,36 @@ final class PowerBank implements IEnergyStorage {
     int output() { return out; }
     int potential() { return potential; }
     PowerNode.State obstruction() { return obstruction; }
-    boolean stroke(net.minecraft.server.level.ServerPlayer player) {
+    // The vanilla client repeats an empty-hand use every four ticks. One impulse buys only
+    // those four ticks. No client timer, keepalive, second hand or UI can mint future FE.
+    private static final int IMPULSE = 4;
+    boolean turning(long tick) { return tick < coastUntil; }
+    void stroke(net.minecraft.server.level.ServerPlayer player) {
         long time = node.getLevel().getGameTime();
-        if (type != PowerType.CRANK || !node.enabled() || time < strokeAt || stored >= capacity() ||
-                !player.isCreative() && player.getFoodData().getFoodLevel() <= 2 ||
-                player.getCooldowns().isOnCooldown(FrostBases.kit(type))) return false;
-        stored = Math.min(capacity(), stored + Rules.HAND.get());
-        strokeAt = time + Rules.HAND_TIME.get();
-        player.getCooldowns().addCooldown(FrostBases.kit(type), Rules.HAND_TIME.get());
-        player.causeFoodExhaustion(.55f);
-        node.sound(EquipmentSeries.Signal.CRANK);
+        if (type != PowerType.CRANK || time < strokeAt || !node.livePort() ||
+                player.getCooldowns().isOnCooldown(FrostBases.kit(type))) return;
+        String reason = !node.enabled() ? "stopped" : stored >= capacity() ? "packed" :
+            !player.isCreative() && player.getFoodData().getFoodLevel() <= 2 ? "hungry" : null;
+        if (reason != null) {
+            if (time >= nextHint) {
+                PhysicalPanel.hint(player, reason);
+                nextHint = time + 30;
+            }
+            return;
+        }
+        int period = Rules.HAND_TIME.get();
+        int effort = Rules.HAND.get() * IMPULSE + Math.min(fraction, period - 1);
+        stored = Math.min(capacity(), stored + effort / period);
+        fraction = stored == capacity() ? 0 : effort % period;
+        strokeAt = time + IMPULSE;
+        coastUntil = time + IMPULSE + 3;
+        player.getCooldowns().addCooldown(FrostBases.kit(type), IMPULSE);
+        player.causeFoodExhaustion(.55f * IMPULSE / period);
+        if (time >= nextClick) {
+            node.sound(EquipmentSeries.Signal.CRANK);
+            nextClick = time + 10;
+        }
         node.persist();
-        return true;
     }
     boolean hasFuel() { return stored > 0 || !next().isEmpty(); }
 
@@ -80,13 +99,13 @@ final class PowerBank implements IEnergyStorage {
         return switch (type) {
             case GENERATOR, TURBO -> Math.max(0, Math.min(type.output() - out, stored + (int)Math.min(8192L, (long)yieldPerItem() * next().getCount())));
             case SOLAR, WIND -> Math.max(0, potential - out);
-            case CELL, BATTERY, BANK, CRANK, CABLE -> Math.min(stored, Math.max(0, type.output() - out));
+            case CELL, BATTERY, BANK, CRANK, CABLE, INLET -> Math.min(stored, Math.max(0, type.output() - out));
             default -> 0;
         };
     }
     int room() {
         if (!node.enabled() || type.storage() && out != 0) return 0;
-        int rate = type.input();
+        int rate = type == PowerType.INLET ? node.panel.limit() : type.input();
         return Math.max(0, Math.min(capacity() - stored, rate - in));
     }
     void debit(int amount) {
@@ -120,8 +139,8 @@ final class PowerBank implements IEnergyStorage {
         begin(node.getLevel().getGameTime());
         return node.enabled();
     }
-    @Override public boolean canReceive() { return (type.storage() || type == PowerType.CABLE) && available(); }
-    @Override public boolean canExtract() { return type != PowerType.CABLE && available(); }
+    @Override public boolean canReceive() { return (type.storage() || type == PowerType.CABLE || type == PowerType.INLET) && available(); }
+    @Override public boolean canExtract() { return type != PowerType.CABLE && type != PowerType.INLET && available(); }
     @Override public int getMaxEnergyStored() { return node.livePort() ? capacity() : 0; }
     @Override public int getEnergyStored() { return !node.livePort() ? 0 : type.ambient() ? (available() ? offer() : 0) : stored; }
     @Override public int receiveEnergy(int request, boolean simulate) {
@@ -144,7 +163,10 @@ final class PowerBank implements IEnergyStorage {
         if (type.engine()) portion = Math.max(stored, Rules.COAL.get());
     }
     void save(CompoundTag data, HolderLookup.Provider lookup) {
-        if (type == PowerType.CRANK) data.putLong("nextStroke", strokeAt);
+        if (type == PowerType.CRANK) {
+            data.putLong("nextStroke", strokeAt);
+            if (fraction > 0) data.putInt("strokeFraction", fraction);
+        }
         if (stored > 0 && !type.ambient()) data.putInt("fe", stored);
         if (type.engine()) {
             data.putInt("portion", portion);
@@ -153,7 +175,10 @@ final class PowerBank implements IEnergyStorage {
     }
     void load(CompoundTag data, HolderLookup.Provider lookup) {
         // Chunk deserialization can run before a level or server config is attached.
-        if (type == PowerType.CRANK) strokeAt = data.getLong("nextStroke");
+        if (type == PowerType.CRANK) {
+            strokeAt = data.getLong("nextStroke");
+            fraction = Math.clamp(data.getInt("strokeFraction"), 0, 599);
+        }
         stored = type.ambient() ? 0 : Math.clamp(data.getInt("fe"), 0, type.engine() ? 90000000 : 2000000);
         portion = Math.clamp(data.getInt("portion"), 0, 90000000);
         if (hopper != null) {

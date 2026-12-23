@@ -54,7 +54,7 @@ class PowerBlock extends Block implements EntityBlock {
         if (type == PowerType.CABLE) return state;
         // A wall panel follows its supporting surface even when placed at an angle.
         var face = ctx.getClickedFace();
-        var facing = type == PowerType.LAMP || (type == PowerType.METER || type == PowerType.REMOTE) && face.getAxis().isHorizontal()
+        var facing = type == PowerType.LAMP || (type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
             ? face : ctx.getHorizontalDirection().getOpposite();
         return state.setValue(facingKey(), facing);
     }
@@ -62,7 +62,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
         if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
         if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
-        if (type != PowerType.METER && type != PowerType.REMOTE) return Shapes.block();
+        if (type != PowerType.METER && type != PowerType.REMOTE && type != PowerType.CALL) return Shapes.block();
         return switch (state.getValue(Equipment.FACING)) {
             case SOUTH -> box(0,0,0,16,16,6);
             case WEST -> box(10,0,0,16,16,16);
@@ -79,9 +79,19 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (type.engine() && !p.isShiftKeyDown() && PowerNode.fuel(stack)) {
+            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                PhysicalPanel.fuel(node,sp,stack);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if (type.door() && !p.isShiftKeyDown() && WallCover.accepts(type==PowerType.SECRET,stack)) {
+            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                node.access.paint(sp,stack,pos);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (type.access() && (p.isShiftKeyDown() || !(stack.getItem() instanceof BlockItem))) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
-                node.access.interact(sp, hand);
+                if (!InatorButton.press(node,sp,hit)) node.access.interact(sp, hand);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (type == PowerType.CABLE && stack.is(Items.SHEARS)) {
@@ -108,9 +118,21 @@ class PowerBlock extends Block implements EntityBlock {
             p.displayClientMessage(net.minecraft.network.chat.Component.translatable("power.frostbases.port." + type.id()), true);
         return ItemInteractionResult.sidedSuccess(w.isClientSide);
     }
+    @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
+        return InatorButton.event(level.getBlockEntity(pos),id) || super.triggerEvent(state,level,pos,id,value);
+    }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
-        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) n.open(p);
+        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) PhysicalPanel.use(n,p,hit);
         return InteractionResult.sidedSuccess(w.isClientSide);
+    }
+    @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER; }
+    @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
+        return type == PowerType.METER && dir != state.getValue(Equipment.FACING) &&
+            level.getBlockEntity(pos) instanceof PowerNode n && n.panel.cut && n.active ? 15 : 0;
+    }
+    @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level,
+            BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (type == PowerType.METER) level.updateNeighborsAt(pos,this);
     }
     @Override protected void neighborChanged(BlockState s, Level w, BlockPos p, Block neighbor, BlockPos from, boolean moving) {
         if (w.getBlockEntity(p) instanceof PowerNode n) n.neighbor(from);
@@ -124,6 +146,7 @@ class PowerBlock extends Block implements EntityBlock {
             }
         }
         super.onRemove(s, w, pos, next, moving);
+        if (!w.isClientSide && type == PowerType.METER && !next.is(this)) w.updateNeighborsAt(pos,this);
     }
     @Override public boolean onDestroyedByPlayer(BlockState state, Level w, BlockPos pos, Player player,
             boolean harvest, FluidState fluid) {

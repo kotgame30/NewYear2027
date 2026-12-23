@@ -138,6 +138,7 @@ final class PowerGrid {
         }
         var cap = socket.cache.getCapability();
         if (cap == null) return false;
+        if (n.type() == INLET) return side == n.front().getOpposite() && cap.canExtract();
         return n.type() == CABLE ? cap.canExtract() : n.type().source() ? cap.canReceive() :
             cap.canReceive() || cap.canExtract();
     }
@@ -159,6 +160,13 @@ final class PowerGrid {
             BlockPos pos = n.getBlockPos();
             int mask = 0, cut = 0;
             for (Direction side : SIDES) {
+                if (n.type() == INLET && side == n.front().getOpposite()) {
+                    // This is the external, stationary FE pickup. Never trace it as a through wire.
+                    BlockPos rear = pos.relative(side);
+                    borders.add(ChunkPos.asLong(rear));
+                    if (level.hasChunkAt(rear) && external(n,side,rear)) mask |= 1 << side.ordinal();
+                    continue;
+                }
                 if (!n.socket(side)) continue;
                 BlockPos at = pos.relative(side);
                 if (ChunkPos.asLong(pos) != ChunkPos.asLong(at)) borders.add(ChunkPos.asLong(at));

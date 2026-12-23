@@ -7,12 +7,12 @@ import net.minecraft.core.Direction;
 public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
-    HATCH, LOCK, SHUTTER, SECRET, REMOTE;
+    HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public boolean engine() { return this == GENERATOR || this == TURBO; }
     public boolean ambient() { return this == SOLAR || this == WIND; }
-    public boolean source() { return engine() || ambient() || this == CRANK; }
+    public boolean source() { return engine() || ambient() || this == CRANK || this == INLET; }
     public boolean storage() { return this == CELL || this == BATTERY || this == BANK; }
     public boolean door() { return this == HATCH || this == LOCK || this == SHUTTER || this == SECRET; }
     public boolean electric() { return this == LOCK || this == SHUTTER; }
@@ -25,7 +25,7 @@ public enum PowerType {
             default -> 0;
         };
     }
-    boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE; }
+    boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE || this == INLET; }
     public boolean wide() { return engine() || this == BANK || this == SHUTTER; }
     int cells() { return this == BANK || this == WIND || this == SHUTTER ? 4 : engine() || this == BATTERY || door() ? 2 : 1; }
     boolean paired() { return cells() > 1; }
@@ -36,7 +36,7 @@ public enum PowerType {
             case BATTERY -> Rules.STORAGE.get();
             case BANK -> Rules.BANK_CAP.get();
             case CRANK -> Rules.HAND_CAP.get();
-            case CABLE -> Rules.LINE.get();
+            case CABLE, INLET -> Rules.LINE.get();
             default -> 0;
         };
     }
@@ -45,7 +45,7 @@ public enum PowerType {
             case CELL -> Rules.CELL_IN.get();
             case BATTERY -> Rules.CHARGE.get();
             case BANK -> Rules.BANK_IN.get();
-            case CABLE -> Rules.LINE.get();
+            case CABLE, INLET -> Rules.LINE.get();
             default -> 0;
         };
     }
@@ -67,6 +67,8 @@ public enum PowerType {
             case GENERATOR, TURBO, BANK -> side == Direction.DOWN && this == BANK || side == front.getOpposite() || side == front.getClockWise();
             case BATTERY, CELL, WIND, SOLAR, CRANK -> side != front && side != Direction.UP;
             case CABLE -> true;
+            case INLET -> side != front && side != front.getOpposite();
+            case CALL -> false;
             case DISTRIBUTOR -> side != front && side != Direction.DOWN;
             case LOCK, SHUTTER -> side == Direction.DOWN;
             case HATCH, SECRET -> false;

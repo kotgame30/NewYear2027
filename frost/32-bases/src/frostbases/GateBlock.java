@@ -16,13 +16,15 @@ import net.minecraft.world.phys.shapes.*;
 public class GateBlock extends PowerBlock {
     public static boolean open(BlockState s) { return s.getValue(OPEN); }
     static final BooleanProperty OPEN=BlockStateProperties.OPEN;
-    static final IntegerProperty SKIN=IntegerProperty.create("facade",0,4);
+    static final IntegerProperty SKIN=IntegerProperty.create("facade",0,5);
     private static final VoxelShape[] CLOSED={box(0,0,5,16,16,11),box(5,0,0,11,16,16)};
     private static final VoxelShape[] FRAME={box(0,0,5,1.4,16,11),box(14.6,0,5,16,16,11),
         box(5,0,0,11,16,1.4),box(5,0,14.6,11,16,16)};
 
     // The lower electric frame spans the cable opening. Its tread is shallow enough for
     // normal walking with two blocks of headroom, even when the feeder is removed.
+    private static final VoxelShape[] GRIP={box(0,0,0,3.2,16,16),box(12.8,0,0,16,16,16),
+        box(0,0,0,16,16,3.2),box(0,0,12.8,16,16,16)};
     static final VoxelShape SILL=box(0,0,0,16,.43,16);
     private static final VoxelShape[] POWERED={Shapes.or(SILL,CLOSED[0]),Shapes.or(SILL,CLOSED[1]),
         Shapes.or(SILL,FRAME[0]),Shapes.or(SILL,FRAME[1]),Shapes.or(SILL,FRAME[2]),Shapes.or(SILL,FRAME[3])};
@@ -30,6 +32,9 @@ public class GateBlock extends PowerBlock {
     GateBlock(PowerType type) {
         super(type);
         registerDefaultState(defaultBlockState().setValue(OPEN,false).setValue(SKIN,0).setValue(Fort.SCAR,0));
+    }
+    public static int duration(PowerType type) {
+        return switch(type) { case SHUTTER -> 14; case SECRET -> 13; case HATCH -> 6; default -> 8; };
     }
     static float hardness(PowerType t) {
         return switch(t) {
@@ -79,7 +84,7 @@ public class GateBlock extends PowerBlock {
         if (!s.getValue(OPEN)) return secret?Shapes.block():bottom?POWERED[z?0:1]:CLOSED[z?0:1];
         boolean positive=front.getClockWise().getAxisDirection()==Direction.AxisDirection.POSITIVE;
         int i=(z?0:2)+(positive!=right?1:0);
-        return bottom?POWERED[i+2]:FRAME[i];
+        return secret?GRIP[i]:bottom?POWERED[i+2]:FRAME[i];
     }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
         return shape(s,type==PowerType.SECRET,false);
@@ -133,7 +138,10 @@ final class GateLeaf extends Block {
     @Override protected ItemInteractionResult useItemOn(ItemStack item,BlockState s,Level w,BlockPos pos,Player p,
             InteractionHand hand,BlockHitResult hit) {
         if (item.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (p instanceof ServerPlayer sp && GateBlock.root(w,pos) instanceof PowerNode n) n.access.interact(sp,hand);
+        if (p instanceof ServerPlayer sp && GateBlock.root(w,pos) instanceof PowerNode n) {
+            if (!p.isShiftKeyDown() && WallCover.accepts(n.type()==PowerType.SECRET,item)) n.access.paint(sp,item,pos);
+            else n.access.interact(sp,hand);
+        }
         return ItemInteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level w,BlockPos pos,Player p,BlockHitResult hit) {

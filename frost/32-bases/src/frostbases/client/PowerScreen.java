@@ -117,8 +117,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
         if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
-        if (menu.type==CRANK) addRenderableWidget(new Switch(4,27,134,119,22));
-        if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP) addRenderableWidget(new Switch(0,155,134,79,22));
+        if (menu.type==INLET) addRenderableWidget(new Switch(5,27,134,119,22));
+        if (menu.type==METER) addRenderableWidget(new Switch(5,24,134,95,22));
+        if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP || menu.type==INLET) addRenderableWidget(new Switch(0,155,134,79,22));
         if (menu.type==DISTRIBUTOR)
             for (int i=0;i<3;i++) addRenderableWidget(new Switch(i+1,21+76*i,60,70,43));
     }
@@ -143,6 +144,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             case DISTRIBUTOR -> distributor(g);
             case SOLAR, WIND, CRANK -> auxiliary(g);
             case METER -> meter(g);
+            case INLET -> inlet(g);
             case LAMP -> lamp(g);
             default -> {}
         }
@@ -189,7 +191,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         bar(g,22,75,220,level,v(MAX),armed()? ON : MUTED);
         label(g,t("port."+menu.type.id()),23,92,218,MUTED);
         label(g,signal()==2 || !armed() ? hint() : t("tip."+menu.type.id()),23,108,218,PAPER);
-        if (!hand) middle(g,estimate(),89,141,121,accent);
+        middle(g,hand ? t("hold") : estimate(),89,141,121,accent);
     }
     private void distributor(GuiGraphics g) {
         status(g,20,147);
@@ -209,7 +211,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if (!shared()) {
             middle(g,t("private"),132,70,212,PAPER);
             middle(g,t("private_tip"),132,88,212,MUTED);
-            middle(g,hint(),132,141,210,accent);
+            middle(g,t("standby"),182,141,109,MUTED);
             return;
         }
         middle(g,t("supply",v(LIT),v(LOADS)),199,44,92,accent);
@@ -226,8 +228,18 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if (v(TOTAL)>0) middle(g,percent(v(LEFT),v(TOTAL)),221,90,42,accent);
         bar(g,22,102,220,v(LEFT),v(TOTAL),ON);
         middle(g,v(DEFICIT)>0?t("deficit",v(DEFICIT)):estimate(),132,114,213,v(DEFICIT)>0?GOLD:PAPER);
-        middle(g,t("summary",v(ENGINES),v(BATTERIES)),132,135,208,accent);
-        middle(g,hint(),132,147,208,MUTED);
+        middle(g,v(AUTOMATIC)==0 ? t("summary",v(ENGINES),v(BATTERIES)) :
+            t(v(TOTAL)==0 ? "standby" : v(CUT)==1 ? "stop_shaft" : "spin_shaft"),182,135,113,accent);
+        middle(g,t("threshold",v(LOW_MARK),v(HIGH_MARK)),182,147,113,MUTED);
+    }
+    private void inlet(GuiGraphics g) {
+        status(g,20,147);
+        middle(g,t("rate",num(v(FLOW))),204,44,78,accent);
+        label(g,t("tap_in",v(RATE_IN)),23,62,151,PAPER);
+        middle(g,t(v(BACK)==0 ? "rear_dark":"rear_live"),206,62,70,v(BACK)==0?GOLD:ON);
+        bar(g,22,75,220,v(FLOW),v(RATE_IN),ON);
+        label(g,t("feed",v(LEVEL),v(MAX)),23,92,218,MUTED);
+        label(g,t("port.inlet"),23,108,218,PAPER);
     }
     private void lamp(GuiGraphics g) {
         status(g,20,144);
@@ -243,7 +255,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     }
     private String caption(int id) {
         if (id<0) return t("close");
-        if (id==4) return t("wind_up",v(STROKE));
+        if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : t(v(AUTOMATIC)==1?"auto":"manual");
         if (id>0) return t(NAMES[id-1])+" · "+t(closed(id-1)?"yes":"no");
         return switch (menu.type) {
             case GENERATOR, TURBO -> t(armed()?"stop":"start");
@@ -263,7 +275,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float partial) {
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
-            boolean hot=isHoveredOrFocused(), active=index>0?closed(index-1):armed();
+            boolean hot=isHoveredOrFocused(), active=index>=1 && index<=3?closed(index-1):armed();
             int edge=hot?accent:0xff6a737c;
             int base=index==-1 ? hot?0xff934330:0xff5e3632 : hot?select:casing;
             g.fill(x+1,y,x+w-1,y+h,INK);
@@ -281,7 +293,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             }
             String label=caption(index);
             if (!label.equals(getMessage().getString())) setMessage(Component.literal(label));
-            if (index==4) {
+            if (index==5) {
                 middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
                 return;
             }

@@ -36,6 +36,8 @@ final class DoorControl {
     boolean closing() { return sliding!=0; }
     private long lastDenied=Long.MIN_VALUE;
     private int revision;
+    WallCover swatches = WallCover.FALLBACK;
+    private long nextSample;
     static final int LIMIT=12;
 
     DoorControl(PowerNode node) { this.node=node; }
@@ -122,7 +124,7 @@ final class DoorControl {
         if (!open && !force) {
             if (occupied(state)) { sliding=0; closeAt=now()+8; return false; }
             if (sliding==0) {
-                sliding=now()+(node.type()==PowerType.SHUTTER?13:7);
+                sliding=now()+GateBlock.duration(node.type())+1;
                 node.sound(node.type()==PowerType.SHUTTER?SEAL:LATCH);
                 return true;
             }
@@ -216,11 +218,54 @@ final class DoorControl {
     }
     void name() { label=(label+1)%8; changed(); node.sound(CONTACT); }
     void facade() {
-        if (node.type()!=PowerType.SECRET || isOpen()) return;
+        if (!node.type().door() || isOpen()) return;
+        int next = (GateBlock.skin(node.getBlockState())+1)%6;
+        if (node.type()==PowerType.SECRET && next==WallCover.CUSTOM) {
+            var adjacent=WallCover.nearby(node);
+            if (adjacent!=null) { changeFinish(next,adjacent); return; }
+            next=0;
+        }
+        changeFinish(next,WallCover.FALLBACK);
+    }
+    void paint(ServerPlayer p,ItemStack held,BlockPos hit) {
+        if (!node.type().door() || !p.containerMenu.getCarried().isEmpty() || !node.permitted(p)) {
+            PhysicalPanel.hint(p,"denied"); return;
+        }
+        if (isOpen()) { PhysicalPanel.hint(p,"shut"); return; }
+        long tick = level().getGameTime();
+        boolean repeat = tick < nextSample;
+        nextSample = tick+6;
+        if (repeat) return;
+        if (held.is(Items.BRUSH)) {
+            facade();
+            int finish=GateBlock.skin(node.getBlockState());
+            p.displayClientMessage(Component.translatable("door.frostbases."+
+                (node.type()==PowerType.SECRET?"skin.":"finish.")+finish),true);
+        } else if (node.type()==PowerType.SECRET) {
+            BlockState sample=WallCover.material(held);
+            if (sample==null) { PhysicalPanel.hint(p,"cube"); return; }
+            boolean top=hit.equals(node.getBlockPos().above());
+            int old=GateBlock.skin(node.getBlockState());
+            BlockState base=old==WallCover.CUSTOM?swatches.lower():WallCover.stock(old);
+            changeFinish(WallCover.CUSTOM,new WallCover(top?base:sample,sample));
+            PhysicalPanel.hint(p,top?"upper":"wall",sample.getBlock().getName());
+        }
+    }
+    void installCover() {
+        var adjacent=WallCover.nearby(node);
+        if (adjacent!=null) changeFinish(WallCover.CUSTOM,adjacent);
+    }
+    private void changeFinish(int finish,WallCover material) {
+        if (!node.complete(level()) || !node.editableFootprint() || isOpen()) return;
         var state=node.getBlockState();
-        var next=state.cycle(SKIN);
-        level().setBlock(node.getBlockPos().above(),GateLeaf.part(next,1),Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
-        level().setBlock(node.getBlockPos(),next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+        var next=state.setValue(SKIN,finish);
+        swatches=material;
+        // Preflight the entire footprint before touching any section. A repaint is not a
+        // new door: owner, passes, code, damage, routing and every timer stay on this root.
+        for (int i=node.type().cells()-1;i>0;i--)
+            level().setBlock(cell(state,i),GateLeaf.part(next,i),Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+        if (state!=next) level().setBlock(node.getBlockPos(),next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+        else level().sendBlockUpdated(node.getBlockPos(),state,state,Block.UPDATE_CLIENTS);
         changed();
         node.sound(LATCH);
     }
@@ -296,6 +341,7 @@ final class DoorControl {
         t.putUUID("batch",series);
         t.putInt("ink",stamp);
         t.putInt("label",label);
+        if (node.type()==PowerType.SECRET && GateBlock.skin(node.getBlockState())==WallCover.CUSTOM) swatches.write(t);
         t.putInt("code",code);
         t.putInt("errors",errors);
         t.putLong("blocked",blockedUntil);
@@ -312,6 +358,7 @@ final class DoorControl {
     void load(CompoundTag root) {
         if (!root.contains("door")) return;
         var t=root.getCompound("door");
+        if (node.type()==PowerType.SECRET) swatches=WallCover.read(t);
         if (t.hasUUID("batch")) series=t.getUUID("batch");
         if (t.contains("ink")) stamp=Math.clamp(t.getInt("ink"),1,AccessMenu.STAMPS);
         label=Math.clamp(t.getInt("label"),0,7);

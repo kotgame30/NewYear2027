@@ -56,12 +56,17 @@ final class PowerFoot extends Block {
         return null;
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
-        if (who instanceof ServerPlayer p && resolve(w, s, pos) instanceof PowerNode n) n.open(p);
+        if (who instanceof ServerPlayer p && resolve(w, s, pos) instanceof PowerNode n) PhysicalPanel.use(n,p,hit);
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (!p.isShiftKeyDown() && PowerNode.fuel(stack) &&
+                resolve(w,s,pos) instanceof PowerNode n && n.type().engine()) {
+            if (p instanceof ServerPlayer sp) PhysicalPanel.fuel(n,sp,stack);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (PowerBlock.attachment(stack) && hit.getDirection() != s.getValue(Equipment.FACING))
             return PowerBlock.guide(resolve(w,s,pos) instanceof PowerNode n ? n.type() : PowerType.BATTERY, p, w);
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

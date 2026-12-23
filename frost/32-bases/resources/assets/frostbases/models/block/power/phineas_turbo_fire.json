@@ -2,7 +2,8 @@
   "ambientocclusion": false,
   "textures": {
     "skin": "frostbases:block/power/phineas",
-    "particle": "frostbases:block/power/chip_phineas"
+    "particle": "frostbases:block/power/chip_phineas",
+    "print": "frostbases:block/power/print_phineas"
   },
   "elements": [
     {"from":[26.86,12.11,6.96],"to":[28.74,13.15,8.93],"faces":{"north":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]},"south":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]},"east":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]},"west":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]},"up":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]},"down":{"texture":"#skin","uv":[2.025,10.025,3.975,11.975]}},"shade":false,"neoforge_data":{"block_light":15,"ambient_occlusion":false}},

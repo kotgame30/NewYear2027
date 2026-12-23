@@ -5,6 +5,8 @@ import json
 from power_paint import FINISHES, atlas
 from power_machines import machinery
 from frontier_power import AUX, auxiliary
+from field_panels import station, trim, inator
+from presswork import sheet
 from power_fittings import equipment, cable
 
 ROOT=Path(__file__).resolve().parents[1]/"resources"
@@ -12,7 +14,7 @@ ART=ROOT/"assets/frostbases"
 DATA=ROOT/"data/frostbases"
 SERIES=tuple(FINISHES)
 WOOL=("green_wool","yellow_wool","purple_wool")
-KINDS=("generator","battery","cable","distributor","meter","lamp")+AUX
+KINDS=("generator","battery","cable","distributor","meter","lamp","inlet","call")+AUX
 DIRECTIONS=dict(north={},east={"y":90},south={"y":180},west={"y":270},up={"x":270},down={"x":90})
 RECIPES={
     "generator":(["ICI","FWF","IRI"],1),
@@ -26,11 +28,13 @@ RECIPES={
     "wind":(["AIA","CWC","IRI"],1),
     "crank":([" L ","CWC"," S "],1),
     "cell":([" C ","RWR"," C "],1),
+    "inlet":(["ICI","HWH","CRC"],1),
+    "call":([" K ","CWC"," N "],1),
     "bank":(["IHI","DWD","IHI"],1)
 }
 MATERIALS=dict(I="iron_ingot",C="copper_ingot",R="redstone",F="furnace",G="glass",L="lever",
                S="stone",A="white_banner",Q="daylight_detector",B="blast_furnace",
-               H="copper_block",D="diamond")
+               H="copper_block",D="diamond",K="stone_button",N="note_block")
 
 
 def write(path, data):
@@ -68,6 +72,7 @@ def closed(m):
     whole=[]
     for part,boxes in m.parts.items():
         if part.startswith("sign") and part!="sign_live": continue
+        if part.startswith("count") or part in ("red","green"): continue
         if part.startswith("bars") and part!="bars8": continue
         if m.kind=="wind":
             boxes=deepcopy(boxes)
@@ -76,7 +81,7 @@ def closed(m):
                     v[1]=round(v[1]*.73 + (23.36 if part in ("tower","act") else 0) - 15.36,4)
         whole+=boxes
     if m.kind=="wind": return whole
-    return move(whole,(16-m.w)/2,(16-m.h)/2,-5 if m.kind=="meter" else 0)
+    return move(whole,(16-m.w)/2,(16-m.h)/2,-5 if m.kind in ("meter","call") else 0)
 
 
 def display(kind):
@@ -99,6 +104,8 @@ def models(m):
     name=m.series+"_"+m.kind
     home=ART/"models/block/power"
     textures={"skin":"frostbases:block/power/"+m.series,"particle":"frostbases:block/power/chip_"+m.series}
+    if any(f["texture"]=="#print" for v in m.parts.values() for b in v for f in b["faces"].values()):
+        textures["print"]="frostbases:block/power/print_"+m.series
     for group,parts in m.parts.items():
         # Stationary detail lives in the chunk mesh. Only small moving parts go through the renderer.
         if group=="body" and m.w==32: parts=move(parts,-16)
@@ -154,8 +161,10 @@ def recipe(kind):
 
 
 def main():
+    inator()
     for series in SERIES:
         surface=atlas(series)
+        sheet(series).png(ART/"textures/block/power"/("print_"+series+".png"))
         surface.png(ART/"textures/block/power"/(series+".png"))
         # A separate particle sprite, authored using the same palette as the pressed parts.
         from pixels import Sprite
@@ -164,9 +173,11 @@ def main():
         chip.png(ART/"textures/block/power"/("chip_"+series+".png"))
         for kind in KINDS:
             if kind in ("generator","battery"): m=machinery(series,kind)
+            elif kind in ("inlet","call"): m=station(series,kind)
             elif kind in AUX: m=auxiliary(series,kind)
             elif kind=="cable": m=cable(series)
             else: m=equipment(series,kind)
+            trim(m)
             models(m)
     for kind in KINDS:
         states(kind)

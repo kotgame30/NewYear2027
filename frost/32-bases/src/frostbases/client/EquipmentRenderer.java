@@ -63,6 +63,7 @@ public final class EquipmentRenderer implements BlockEntityRenderer<Node> {
     }
     @Override public void render(Node n, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
         if (n.getLevel() == null || n.isRemoved()) return;
+        InatorRenderer.draw(n,partial,pose,buf,light,overlay);
         pose.pushPose();
         pose.translate(.5, 0, .5);
         pose.mulPose(Axis.YP.rotationDegrees(180f - n.facing().toYRot()));

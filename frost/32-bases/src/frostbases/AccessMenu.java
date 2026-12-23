@@ -96,7 +96,8 @@ public final class AccessMenu extends AbstractContainerMenu {
         if (page==MANAGE) {
             write(LABEL,control.label); write(STAMP,control.stamp);
             write(SHORT_TIME,Rules.SHORT.get()); write(LONG_TIME,Rules.LONG.get());
-            if (type==PowerType.SECRET) write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
+            write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
+            write(OPEN,control.isOpen()?1:0);
             if (!guests.isEmpty()) {
                 var current=control.guest(guests.get(index).id());
                 write(REMAIN,current==null?0:current.until()==Long.MAX_VALUE?-1:seconds(current.until()-refresh));
@@ -146,7 +147,7 @@ public final class AccessMenu extends AbstractContainerMenu {
         } else if (id==NAME) control.name();
         else if (id==ISSUE) info(control.issue(p)?4:5);
         else if (id==REKEY) { control.rotate(); info(6); }
-        else if (id==FACADE && type==PowerType.SECRET) control.facade();
+        else if (id==FACADE && type.door() && !control.isOpen()) control.facade();
         else if (id==SET && type.electric() && control.live()) page(PROGRAM);
         else if (id==CLEAR && type.electric() && control.live()) { control.changeCode(-1); info(7); }
         else return false;

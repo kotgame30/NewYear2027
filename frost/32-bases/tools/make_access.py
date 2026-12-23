@@ -118,26 +118,27 @@ def equipment(m):
                     b(11.9,11,4.97,13.33,18.63,5.5,"copper")
         elif m.series=="despicable":
             b(x,.43,6,X,30.19,10,"shell",north="yellow",south="yellow")
-            b(x,.55,5.72,X,12.31,10.28,"blue",north="stitch",south="stitch")
-            b(x,19.74,5.82,X,22.24,10.18,"rubber")
+            b(x+.03,.55,5.72,X-.03,12.31,10.28,"blue",north="stitch",south="stitch")
+            b(x+.055,19.74,5.82,X-.055,22.24,10.18,"rubber")
             for dx in (-3.81,3.14):
                 b(u+dx,9.6,5.44,u+dx+1.08,14.05,10.56,"blue")
                 m.fasten(u+dx,10.03,5.22,1.1)
             if j or m.kind=="lock":
-                for dx in (-3,3): m.disc(u+dx,21.28,3.12,4.61,6.15,"goggle","pale")
+                for dx in (-3.09,3.09): m.disc(u+dx,21.28,2.96,4.61,6.15,"goggle","pale")
+                b(u-.28,20.86,4.38,u+.28,21.73,5.83,"steel")
             else:
                 m.disc(u,21.28,4.24,4.51,6.21,"goggle","pale")
             b(u-1.7,15.52,5.62,u+1.6,16.33,6.2,"rubber",angle=-22.5 if j else 22.5)
             m.plaque(u-2.12,5,5.27,4.24,4.14,"seal")
             if heavy:
                 for y in (1,27):
-                    b(x,y,4.5,X,y+2.31,6.6,"edge",north="hazard")
+                    b(x+.075,y,4.5,X-.075,y+2.31,6.6,"edge",north="hazard")
                 b(u-2,24.31,4.44,u+2,26.84,6.65,"shell",north="pin")
         else:
             b(x,.43,6,X,30.19,10,"shell",north="back",south="mesh")
             m.chamfer(x+.64,3,5.52,X-.64,26.52,6.59,"lilac",1.3,"coil")
             for y in (1.66,9.82,24.37,27.56):
-                b(x,y,5.12,X,y+1.72,10.45,"steel",north="stripe")
+                b(x+.05,y,5.12,X-.05,y+1.72,10.45,"steel",north="stripe")
             m.disc(u,17.74,5,4.91,6.08,"socket","edge")
             m.disc(u,17.74,3.24,4.11,5.07,"gem","cyan")
             b(u-.82,4.1,4.78,u+.82,13.15,5.64,"cyan",north="cell")
@@ -202,16 +203,26 @@ def door(k):
             if face in ("up","down"): continue
             when=dict(series=s,facing=face)
             if k=="secret":
-                if index or face!="north": continue
+                if index: continue
+                states.append(dict(when=dict(open="true",facing=face),apply=dict(model=PREFIX+"rail_body",**rot)))
+                if face!="north": continue
                 for i in range(5):
                     states.append(dict(when=dict(open="false",facade=str(i)),
                         apply=dict(model=PREFIX+"wall_"+str(i))))
-                states.append(dict(when=dict(open="true"),apply=dict(model="frostbases:block/power/foot")))
+                states.append(dict(when=dict(open="false",facade="5"),apply=dict(model=PREFIX+"wall_0")))
                 continue
-            states.append(dict(when=when,apply=dict(model=path+"body",**rot)))
-            if k!="remote":
-                states.append(dict(when=dict(**when,open="false"),apply=dict(model=path+"closed",**rot)))
-                states.append(dict(when=dict(**when,open="false",fracture="1|2"),apply=dict(model=path+"cracks",**rot)))
+            if k=="remote":
+                states.append(dict(when=when,apply=dict(model=path+"body",**rot)))
+                continue
+            states.append(dict(when=dict(**when,facade="0"),apply=dict(model=path+"body",**rot)))
+            states.append(dict(when=dict(**when,facade="0",open="false"),apply=dict(model=path+"closed",**rot)))
+            states.append(dict(when=dict(**when,open="false",fracture="1|2"),apply=dict(model=path+"cracks",**rot)))
+            if index: continue
+            # A quiet, neutral receiver also covers the themed frame and control light.
+            states.append(dict(when=dict(facing=face,facade="1|2|3|4|5"),apply=dict(model=path+"body",**rot)))
+            for trim in range(1,6):
+                states.append(dict(when=dict(facing=face,facade=str(trim),open="false"),
+                                  apply=dict(model=PREFIX+f"trim{trim}_{k}_closed",**rot)))
         pattern,ingredients=DOORS[k]
         materials=dict(**ingredients,W=WOOL[index])
         result=dict(id="frostbases:"+k,count=1,components={"minecraft:block_state":{"series":s},"minecraft:custom_model_data":index+1})
@@ -280,6 +291,8 @@ def card(name):
 
 
 def main():
+    import entrance_shop
+    entrance_shop.make()
     for s in SERIES: panel(s)
     for i in range(5): skin(i)
     for k in DOORS: door(k)
@@ -287,6 +300,7 @@ def main():
     simple("pass",["PP","NC"],dict(P="paper",N="iron_nugget",C="copper_ingot"),1)
     simple("tuner",["GCG","RQR","ICI"],dict(G="gold_nugget",R="redstone",C="copper_ingot",I="iron_ingot",Q="comparator"),1)
     cells=[dict(when=dict(kind="secret",open="false",facade=str(i)),apply=dict(model=PREFIX+"wall_"+str(i))) for i in range(5)]
+    cells.append(dict(when=dict(kind="secret",open="false",facade="5"),apply=dict(model=PREFIX+"wall_0")))
     cells.append(dict(apply=dict(model="frostbases:block/power/foot")))
     write(ART/"blockstates/gate_leaf.json",dict(multipart=cells))
     # Atlas 0.9 and other vanilla-aware observers must not classify the concealed leaf as a door.
@@ -295,7 +309,7 @@ def main():
     for stem in ("create/tags/block/non_movable","minecraft/tags/block/mineable/pickaxe"):
         path=ROOT/f"data/{stem}.json"
         data=json.loads(path.read_text("utf8"))
-        data["values"]=list(dict.fromkeys(data["values"]+["frostbases:"+k for k in (*DOORS,"gate_leaf")]))
+        data["values"]=list(dict.fromkeys(data["values"]+["frostbases:"+k for k in (*DOORS,"gate_leaf","inlet","call")]))
         write(path,data)
 
 

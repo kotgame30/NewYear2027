@@ -2,10 +2,11 @@
   "ambientocclusion": false,
   "textures": {
     "skin": "frostbases:block/power/standard",
-    "particle": "frostbases:block/power/chip_standard"
+    "particle": "frostbases:block/power/chip_standard",
+    "print": "frostbases:block/power/print_standard"
   },
   "elements": [
-    {"from":[11.13,2.09,0.84],"to":[11.72,3.15,0.88],"faces":{"north":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"east":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"west":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"up":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"down":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
-    {"from":[10.39,2.09,0.84],"to":[10.98,3.15,0.88],"faces":{"north":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"east":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"west":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"up":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"down":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
+    {"from":[10.95,0.63,1.49],"to":[11.72,1.98,1.53],"faces":{"north":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"east":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"west":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"up":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"down":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[10.01,0.63,1.49],"to":[10.78,1.98,1.53],"faces":{"north":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"east":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"west":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"up":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]},"down":{"texture":"#skin","uv":[2.025,12.025,3.975,13.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
   ]
 }

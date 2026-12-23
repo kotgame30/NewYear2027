@@ -49,6 +49,11 @@ final class PowerKit extends BlockItem {
             out.add(Component.translatable("item.frostbases.phineas.studio").withStyle(ChatFormatting.AQUA));
         out.add(Component.translatable("power.frostbases.use." + type.id()).withStyle(ChatFormatting.GRAY));
         out.add(Component.translatable("power.frostbases.port." + type.id()).withStyle(ChatFormatting.DARK_AQUA));
+        if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
+            out.add(Component.translatable("power.frostbases.action." + (type.door() ? "manage" : "inspect"))
+                .withStyle(ChatFormatting.DARK_GRAY));
+        if (finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
+            out.add(Component.translatable("power.frostbases.action.red_key").withStyle(ChatFormatting.RED));
         int left = carried(stack, type);
         if (left > 0) out.add(Component.translatable("power.frostbases.carried", left).withStyle(ChatFormatting.GREEN));
     }
@@ -72,6 +77,14 @@ final class PowerKit extends BlockItem {
         Base here = s.store.at(p);
         return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
     }
+    private boolean supported(BlockPlaceContext ctx,BlockPos at) {
+        var w=ctx.getLevel();
+        var floor=at.below();
+        if (!w.hasChunkAt(floor)) return false;
+        BlockState below=w.getBlockState(floor);
+        return below.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP) ||
+            type.electric() && below.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE;
+    }
     @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
         var w = ctx.getLevel();
         var root = ctx.getClickedPos();
@@ -82,6 +95,10 @@ final class PowerKit extends BlockItem {
         }
         if (!free(ctx, root)) {
             if (ctx.getPlayer() instanceof ServerPlayer p) ShelterService.hint(p, "Здесь нельзя ставить оборудование. Выберите сухое место за пределами общей площадки.");
+            return false;
+        }
+        if (type.door() && (!supported(ctx,root) || type.wide() && !supported(ctx,PowerFoot.other(state,root,1)))) {
+            if (ctx.getPlayer() instanceof ServerPlayer p) PhysicalPanel.hint(p,"support");
             return false;
         }
         if (!type.paired()) return super.placeBlock(ctx, state);
@@ -104,6 +121,8 @@ final class PowerKit extends BlockItem {
                 return false;
             }
         }
+        if (type==PowerType.SECRET && !w.isClientSide && w.getBlockEntity(root) instanceof PowerNode node)
+            node.access.installCover();
         return true;
     }
 }

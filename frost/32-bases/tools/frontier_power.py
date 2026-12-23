@@ -130,30 +130,8 @@ def solar(m):
 
 
 def crank(m):
-    b=m.box
-    mount(m)
-    if m.series=="standard":
-        m.chamfer(1.6,2.4,3.5,14.4,12.2,13.6,"shell",1.3,"cool")
-        m.handle(4.5,12,7,7)
-        m.disc(8,7.3,4,2.5,3.76,"fly","pale")
-    elif m.series=="despicable":
-        m.chamfer(1.84,2.2,3.13,14.16,14.3,14.77,"shell",1.97,"yellow")
-        b(1.45,4.41,3,14.55,7.28,14.9,"blue",south="stitch")
-        m.disc(8,7.3,4.68,2.27,3.69,"goggle","pale")
-        b(6.28,14,7,9.72,15.24,10.5,"knob")
-    else:
-        b(2,2.3,3.33,14,6,13.7,"lilac",north="vents")
-        for x in (2,10.62):
-            b(x,5.93,6,x+3.38,14.7,10,"cyan",north="coil")
-            b(x-.31,12.87,5.33,x+3.69,14.5,10.63,"pale")
-        m.disc(8,7.3,4.64,2.32,7.24,"socket","shell")
-    m.part("act")
-    b(7.05,6.35,1.5,8.95,8.25,2.71,"edge",north="pin")
-    b(7.42,7.48,1.73,8.58,11.22,2.21,"copper")
-    b(7.18,10,.06,8.82,11.6,1.95,"knob")
-    m.part("body")
-    m.status(1.99,2.01,.92,1.78)
-    m.bars([(4.28+i*.74,2.09,.84,.59,1.06) for i in range(10)],"live")
+    from field_panels import handwheel
+    handwheel(m)
 
 
 def cell(m):

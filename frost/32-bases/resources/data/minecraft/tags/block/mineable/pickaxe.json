@@ -39,6 +39,8 @@
     "frostbases:shutter",
     "frostbases:secret",
     "frostbases:remote",
-    "frostbases:gate_leaf"
+    "frostbases:gate_leaf",
+    "frostbases:inlet",
+    "frostbases:call"
   ]
 }
