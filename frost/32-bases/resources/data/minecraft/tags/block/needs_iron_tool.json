@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "frostbases:steel",
+    "frostbases:steel_panel",
+    "frostbases:steel_slab",
+    "frostbases:steel_stairs",
+    "frostbases:composite",
+    "frostbases:composite_panel",
+    "frostbases:composite_slab",
+    "frostbases:composite_stairs"
+  ]
+}

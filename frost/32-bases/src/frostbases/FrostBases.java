@@ -38,6 +38,7 @@ public final class FrostBases {
     private static final Map<PowerType, DeferredHolder<Block, PowerBlock>> MACHINES = new EnumMap<>(PowerType.class);
     private static final Map<PowerType, DeferredHolder<Item, PowerKit>> KITS = new EnumMap<>(PowerType.class);
     static {
+        Fort.register(BLOCKS, ITEMS);
         for (PowerType type : PowerType.values()) {
             var block = BLOCKS.register(type.id(), () -> PowerBlock.create(type));
             MACHINES.put(type, block);
@@ -83,6 +84,10 @@ public final class FrostBases {
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     private void tab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("building_blocks"))) {
+            Fort.tab(event);
+            return;
+        }
         if (!event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("functional_blocks"))) return;
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));

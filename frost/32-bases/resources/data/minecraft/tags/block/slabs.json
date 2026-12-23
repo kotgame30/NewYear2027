@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "frostbases:timber_slab",
+    "frostbases:masonry_slab",
+    "frostbases:concrete_slab",
+    "frostbases:steel_slab",
+    "frostbases:composite_slab"
+  ]
+}

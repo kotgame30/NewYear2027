@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "fracture=0,type=bottom": {
+      "model": "frostbases:block/fort/masonry_0_slab"
+    },
+    "fracture=0,type=top": {
+      "model": "frostbases:block/fort/masonry_0_slab_top"
+    },
+    "fracture=0,type=double": {
+      "model": "frostbases:block/fort/masonry_0"
+    },
+    "fracture=1,type=bottom": {
+      "model": "frostbases:block/fort/masonry_1_slab"
+    },
+    "fracture=1,type=top": {
+      "model": "frostbases:block/fort/masonry_1_slab_top"
+    },
+    "fracture=1,type=double": {
+      "model": "frostbases:block/fort/masonry_1"
+    },
+    "fracture=2,type=bottom": {
+      "model": "frostbases:block/fort/masonry_2_slab"
+    },
+    "fracture=2,type=top": {
+      "model": "frostbases:block/fort/masonry_2_slab_top"
+    },
+    "fracture=2,type=double": {
+      "model": "frostbases:block/fort/masonry_2"
+    }
+  }
+}

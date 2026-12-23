@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "side": "frostbases:block/fort/timber_0",
+    "face": "frostbases:block/fort/timber_0",
+    "particle": "frostbases:block/fort/timber_0"
+  },
+  "elements": [
+    {"from":[0,0,11],"to":[16,16,16],"faces":{"north":{"texture":"#face"},"east":{"texture":"#side"},"south":{"texture":"#side"},"west":{"texture":"#side"},"up":{"texture":"#side"},"down":{"texture":"#side"}}}
+  ]
+}
