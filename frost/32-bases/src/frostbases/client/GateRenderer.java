@@ -28,6 +28,7 @@ final class GateRenderer {
     }
     static void parts(ModelEvent.RegisterAdditional event) {
         register(event,"rail_carriage");
+        register(event,"rail_reverse");
         register(event,"rail_exposed");
         for (var t:List.of(HATCH,LOCK,SHUTTER)) for (int i=1;i<=5;i++) {
             var trim="trim"+i+"_"+t.id()+"_";
@@ -82,11 +83,14 @@ final class GateRenderer {
             // pocket. Their thickness is constant; each remains visible at full travel.
             for (int side=0;side<2;side++) {
                 pose.pushPose();
-                pose.translate(.86*sweeper,0,side==0?-.159*unbolt:.875+.159*unbolt);
+                pose.translate((node.mirrored()?-.86:.86)*sweeper,0,side==0?-.159*unbolt:.875+.159*unbolt);
                 pose.pushPose();
                 pose.scale(1,1,.125f);
                 for (int row=0;row<2;row++) {
                     var material=row==0?lower:upper;
+                    if (node.front().getAxis()==net.minecraft.core.Direction.Axis.X &&
+                            material.getBlock() instanceof net.minecraft.world.level.block.RotatedPillarBlock)
+                        material=material.rotate(net.minecraft.world.level.block.Rotation.CLOCKWISE_90);
                     blocks.renderSingleBlock(material,pose,buffer,light,overlay);
                     pose.translate(0,1,0);
                 }
@@ -96,7 +100,7 @@ final class GateRenderer {
                     pose.mulPose(Axis.YP.rotationDegrees(180));
                 }
                 pose.translate(0,0,-.178);
-                model("rail_carriage",light);
+                model((node.mirrored()!=(side==1))?"rail_reverse":"rail_carriage",light);
                 pose.popPose();
             }
         }

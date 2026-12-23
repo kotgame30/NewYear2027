@@ -25,7 +25,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         new EnumMap<>(PowerType.class);
     private final Map<PowerNode, Motion> animations = new WeakHashMap<>();
 
-    @SubscribeEvent public static void tick(ClientTickEvent.Post event) { InatorRenderer.tick(); }
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) { InatorRenderer.tick(); ProbeRenderer.tick(); }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(FrostBases.MACHINE.get(), ctx -> new PowerRenderer());
         PowerNode.onMotorDisplay(EngineSound::watch);
@@ -35,6 +35,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         GateRenderer.parts(event);
         InatorRenderer.register(event);
         ContactModel.register(event);
+        ProbeRenderer.register();
         for (PowerType type : PowerType.values()) {
             if (type == CABLE || type.access()) continue;
             var finishes = new EnumMap<EquipmentSeries, Map<String, ModelResourceLocation>>(EquipmentSeries.class);

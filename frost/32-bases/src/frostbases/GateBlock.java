@@ -23,8 +23,9 @@ public class GateBlock extends PowerBlock {
 
     // The lower electric frame spans the cable opening. Its tread is shallow enough for
     // normal walking with two blocks of headroom, even when the feeder is removed.
-    private static final VoxelShape[] GRIP={box(0,0,0,3.2,16,16),box(12.8,0,0,16,16,16),
-        box(0,0,0,16,16,3.2),box(0,0,12.8,16,16,16)};
+    private static final VoxelShape[] GRIP={
+        Shapes.or(box(0,0,0,3.2,16,16),box(12.8,0,0,16,16,16)),
+        Shapes.or(box(0,0,0,16,16,3.2),box(0,0,12.8,16,16,16))};
     static final VoxelShape SILL=box(0,0,0,16,.43,16);
     private static final VoxelShape[] POWERED={Shapes.or(SILL,CLOSED[0]),Shapes.or(SILL,CLOSED[1]),
         Shapes.or(SILL,FRAME[0]),Shapes.or(SILL,FRAME[1]),Shapes.or(SILL,FRAME[2]),Shapes.or(SILL,FRAME[3])};
@@ -84,7 +85,13 @@ public class GateBlock extends PowerBlock {
         if (!s.getValue(OPEN)) return secret?Shapes.block():bottom?POWERED[z?0:1]:CLOSED[z?0:1];
         boolean positive=front.getClockWise().getAxisDirection()==Direction.AxisDirection.POSITIVE;
         int i=(z?0:2)+(positive!=right?1:0);
-        return secret?GRIP[i]:bottom?POWERED[i+2]:FRAME[i];
+        return secret?GRIP[z?0:1]:bottom?POWERED[i+2]:FRAME[i];
+    }
+    @Override public SoundType getSoundType(BlockState s,LevelReader w,BlockPos pos,net.minecraft.world.entity.Entity actor) {
+        return type==PowerType.SECRET ? WallCover.appearance(s,w,pos).getSoundType() : s.getSoundType();
+    }
+    @Override public MapColor getMapColor(BlockState s,BlockGetter w,BlockPos pos,MapColor fallback) {
+        return type==PowerType.SECRET && !GateBlock.open(s) ? WallCover.appearance(s,w,pos).getMapColor(w,pos) : fallback;
     }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
         return shape(s,type==PowerType.SECRET,false);
@@ -123,6 +130,12 @@ final class GateLeaf extends Block {
     @Override protected RenderShape getRenderShape(BlockState s) { return s.getValue(KIND)==PowerGate.SECRET?RenderShape.MODEL:RenderShape.INVISIBLE; }
     @Override protected int getLightBlock(BlockState s,BlockGetter w,BlockPos pos) {
         return s.getValue(KIND)==PowerGate.SECRET && !GateBlock.open(s)?15:0;
+    }
+    @Override public SoundType getSoundType(BlockState s,LevelReader w,BlockPos pos,net.minecraft.world.entity.Entity actor) {
+        return s.getValue(KIND)==PowerGate.SECRET ? WallCover.appearance(s,w,pos).getSoundType() : s.getSoundType();
+    }
+    @Override public MapColor getMapColor(BlockState s,BlockGetter w,BlockPos pos,MapColor fallback) {
+        return s.getValue(KIND)==PowerGate.SECRET && !GateBlock.open(s) ? WallCover.appearance(s,w,pos).getMapColor(w,pos) : fallback;
     }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
         return GateBlock.shape(s,s.getValue(KIND)==PowerGate.SECRET,s.getValue(SECTION)!=2);

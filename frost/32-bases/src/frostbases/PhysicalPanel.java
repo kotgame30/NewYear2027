@@ -84,7 +84,7 @@ final class PhysicalPanel {
         else if (n.type().engine() && n.enabled() && !n.bank.hasFuel()) hint(p,"need_fuel");
         else if (n.type() != LAMP) hint(p, n.enabled() ? "on" : "off");
     }
-    private static boolean repeating(PowerNode n, ServerPlayer p, int id) {
+    static boolean repeating(PowerNode n, ServerPlayer p, int id) {
         long time = n.getLevel().getGameTime();
         Press last = held.put(p,new Press(n,id,time+6));
         return last!=null && last.node()==n && last.switchId()==id && last.expires()>=time;

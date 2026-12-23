@@ -76,6 +76,7 @@ public final class PowerNode extends BlockEntity {
     public boolean outbound() { return (visual & 1<<20) != 0; }
     boolean exporting() { return type == INLET && panel.export; }
     public int tap() { return (visual >> 18) & 3; }
+    public boolean mirrored() { return access!=null && access.mirrored; }
     public boolean closing() { return (visual & 32768)!=0; }
     public boolean moving() { return (visual & 512) != 0; }
     public boolean armed() { return (visual & 1024) != 0; }
@@ -122,6 +123,10 @@ public final class PowerNode extends BlockEntity {
         double radius = Math.max(Math.abs(delta.x),Math.max(Math.abs(delta.y),Math.abs(delta.z)));
         if (radius < .20) {
             side = hit.getDirection();
+            // The missing arm is air. A click on a collar with a single sleeve is
+            // unambiguous. A click on an intact arm can still sleeve that arm.
+            if (Integer.bitCount(sleeves)==1)
+                side=Direction.from3DDataValue(Integer.numberOfTrailingZeros(sleeves));
             // The broad face of a collar can point at the gap above, below or beside it.
             double proximity = .11;
             for (Direction d : PowerGrid.SIDES) if (insulated(d) && d.getAxis()!=side.getAxis()) {
@@ -141,6 +146,7 @@ public final class PowerNode extends BlockEntity {
                 return;
             }
         }
+        if (PhysicalPanel.repeating(this,p,9)) return;
         sleeves ^= 1 << side.ordinal();
         if (grid != null) grid.dirty();
         persist();
@@ -400,6 +406,7 @@ public final class PowerNode extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
+        if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -410,6 +417,7 @@ public final class PowerNode extends BlockEntity {
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
         if (type==SECRET) {
+            access.mirrored=data.getBoolean("mirror");
             var next=WallCover.read(data);
             if (!next.equals(access.swatches)) {
                 access.swatches=next;

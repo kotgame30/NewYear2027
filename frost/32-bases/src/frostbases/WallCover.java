@@ -52,8 +52,8 @@ public record WallCover(BlockState lower, BlockState upper) {
         return a==null && b==null ? null : new WallCover(a==null?b:a,b==null?a:b);
     }
     private static BlockState course(Level w,BlockPos left,BlockPos right) {
-        var a=w.hasChunkAt(left)?sample(w.getBlockState(left).getBlock()):null;
-        var b=w.hasChunkAt(right)?sample(w.getBlockState(right).getBlock()):null;
+        var a=w.hasChunkAt(left)?sampleState(w.getBlockState(left)):null;
+        var b=w.hasChunkAt(right)?sampleState(w.getBlockState(right)):null;
         return a!=null ? a : b;
     }
     static boolean accepts(boolean secret,ItemStack item) {
@@ -61,17 +61,40 @@ public record WallCover(BlockState lower, BlockState upper) {
             !(item.getItem() instanceof PowerKit);
     }
 
+    private static BlockState sampleState(BlockState state) {
+        BlockState result=sample(state.getBlock());
+        if (result!=null && state.getBlock() instanceof RotatedPillarBlock)
+            result=result.setValue(RotatedPillarBlock.AXIS,state.getValue(RotatedPillarBlock.AXIS));
+        return result;
+    }
     private static String key(BlockState state) { return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(); }
-    private static BlockState resolve(String key) {
-        var id=ResourceLocation.tryParse(key);
+    private static BlockState resolve(CompoundTag tag,String row) {
+        var id=ResourceLocation.tryParse(tag.getString(row));
         BlockState state=id==null?null:sample(BuiltInRegistries.BLOCK.getOptional(id).orElse(null));
-        return state==null?WOOD:state;
+        if (state==null) return WOOD;
+        if (!(state.getBlock() instanceof RotatedPillarBlock)) return state;
+        var axis=switch (tag.getString(row+"Axis")) {
+            case "x"->Direction.Axis.X;
+            case "z"->Direction.Axis.Z;
+            default->Direction.Axis.Y;
+        };
+        return state.setValue(RotatedPillarBlock.AXIS,axis);
     }
-    void write(CompoundTag tag) {
-        tag.putString("lower",key(lower));
-        tag.putString("upper",key(upper));
+    private static void write(CompoundTag tag,String row,BlockState material) {
+        tag.putString(row,key(material));
+        if (material.getBlock() instanceof RotatedPillarBlock)
+            tag.putString(row+"Axis",material.getValue(RotatedPillarBlock.AXIS).getSerializedName());
     }
+    void write(CompoundTag tag) { write(tag,"lower",lower); write(tag,"upper",upper); }
     static WallCover read(CompoundTag tag) {
-        return tag.contains("lower") ? new WallCover(resolve(tag.getString("lower")),resolve(tag.getString("upper"))) : FALLBACK;
+        return tag.contains("lower") ? new WallCover(resolve(tag,"lower"),resolve(tag,"upper")) : FALLBACK;
+    }
+    static BlockState appearance(BlockState s,BlockGetter view,BlockPos pos) {
+        if (GateBlock.open(s)) return s;
+        if (GateBlock.skin(s)!=CUSTOM) return stock(GateBlock.skin(s));
+        var root=upperBlock(s)?pos.below():pos;
+        if (view instanceof Level w && w.hasChunkAt(root) && w.getBlockEntity(root) instanceof PowerNode n)
+            return upperBlock(s)?n.cover().upper():n.cover().lower();
+        return WOOD;
     }
 }

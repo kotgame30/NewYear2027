@@ -133,6 +133,24 @@ final class DoorControl {
             range=node.front().getAxis()==Direction.Axis.Z?range.deflate(0,0,.26):range.deflate(.26,0,0);
         return !level().getEntitiesOfClass(LivingEntity.class,range,e->e.isAlive() && !e.isSpectator()).isEmpty();
     }
+    boolean mirrored;
+    // At opening time prefer the side with a complete wall to cover and clear runners.
+    // Count just four sweep cells per track, never ticket or displace a neighbour.
+    private int parking(Direction direction) {
+        int score=0;
+        var w=level();
+        for (int row=0;row<2;row++) {
+            var edge=node.getBlockPos().relative(direction).above(row);
+            if (!w.hasChunkAt(edge)) return -99;
+            if (w.getBlockState(edge).isSolidRender(w,edge)) score++;
+            for (int sign=-1;sign<=1;sign+=2) {
+                var sweep=edge.relative(node.front(),sign);
+                if (!w.hasChunkAt(sweep)) return -99;
+                if (!w.getBlockState(sweep).getCollisionShape(w,sweep).isEmpty()) score-=4;
+            }
+        }
+        return score;
+    }
     boolean set(boolean open,boolean force) {
         if (!node.type().door() || isOpen()==open || !node.complete(level()) || open && !live()) return false;
         var state=node.getBlockState();
@@ -146,6 +164,8 @@ final class DoorControl {
             if (now()<sliding) return false;
         }
         sliding=0;
+        mirrored=open && node.type()==PowerType.SECRET &&
+            parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
         var target=state.setValue(OPEN,open);
         for (int i=node.type().cells()-1;i>=0;i--) {
             BlockPos pos=cell(state,i);

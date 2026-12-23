@@ -522,5 +522,9 @@
   "power.frostbases.action.frame_range": "Stand in reach of both in one zone. Choose an unlinked frame.",
   "door.frostbases.knock.7": "Unlink frame",
   "door.frostbases.feather_tip": "Use a feather on the passage, then on a filled frame.",
-  "door.frostbases.frame_tip": "Turn the item. The button disconnects its frame."
+  "door.frostbases.frame_tip": "Turn the item. The button disconnects its frame.",
+  "power.frostbases.action.trace": "Use a copper ingot or wrench to trace this line.",
+  "power.frostbases.action.probe_gap": "Red sparks mark a break. Check the switch or cable sleeve.",
+  "power.frostbases.action.probe_load": "Blue sparks show current. White marks an idle connection.",
+  "power.frostbases.action.probe_own": "Tracing your section only."
 }

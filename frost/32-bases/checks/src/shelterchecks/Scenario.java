@@ -105,7 +105,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("tour") ? 4400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
@@ -308,6 +308,39 @@ public final class Scenario {
     private void latch(ServerPlayer p,BlockPos at,ItemStack held) {
         p.closeContainer(); position(p,at); hand(p,held); use(p,at);
     }
+    private static final BlockPos ARCHIVE=CORE.east(3).south(8);
+    private net.minecraft.world.entity.decoration.ItemFrame sword;
+    private void hangSwitch() {
+        position(owner,ARCHIVE);
+        w.setBlockAndUpdate(ARCHIVE.east(),Blocks.BOOKSHELF.defaultBlockState());
+        w.setBlockAndUpdate(ARCHIVE.east().above(),Blocks.BOOKSHELF.defaultBlockState());
+        place(owner,ARCHIVE,"secret_phineas");
+        sword=new net.minecraft.world.entity.decoration.ItemFrame(w,ARCHIVE.east().above().north(),Direction.NORTH);
+        sword.setItem(new ItemStack(Items.GOLDEN_SWORD));
+        check(w.addFreshEntity(sword) && sword.survives(),"vanilla wall fixture");
+    }
+    private void tryFrame(ServerPlayer player,boolean open) {
+        position(player,ARCHIVE);
+        hand(player,ItemStack.EMPTY);
+        sword.setRotation(0);
+        player.interactOn(sword,InteractionHand.MAIN_HAND);
+        check((!open || sword.getRotation()==1) && GateBlock.open(w.getBlockState(ARCHIVE))==open,
+            "frame does not replace door credentials, expected "+open);
+    }
+    private void frameAccess() {
+        latch(owner,ARCHIVE,new ItemStack(Items.FEATHER));
+        owner.interactOn(sword,InteractionHand.MAIN_HAND);
+        check(w.getBlockEntity(ARCHIVE).saveWithoutMetadata(w.registryAccess()).getCompound("door").hasUUID("pull"),
+            "owner linked vanilla picture");
+        tryFrame(guest,false);
+        check(sword.getRotation()==1,"ordinary rotation allowed online without door access");
+        latch(owner,ARCHIVE,recipe("pass"));
+        access(owner,AccessMenu.SHORT);
+        owner.closeContainer();
+        tryFrame(guest,true);
+        hand(owner,ItemStack.EMPTY);
+        pass("same physical frame: stranger denied, short-term guest admitted, no public switch");
+    }
     private boolean localRaid() {
         delay=4;
         switch (raidStage++) {
@@ -327,12 +360,14 @@ public final class Scenario {
                 position(owner,sun); place(owner,sun,"solar_standard");
                 w.setBlockAndUpdate(PLATE,((BlockItem)recipe("steel").getItem()).getBlock().defaultBlockState());
                 w.setBlockAndUpdate(PLATE.above(),((BlockItem)recipe("steel").getItem()).getBlock().defaultBlockState());
+                hangSwitch();
                 owner.setGameMode(GameType.SURVIVAL);
                 position(guest,SECOND);
                 position(owner,FIRST);
                 delay=1;
             }
             case 1 -> {
+                frameAccess();
                 latch(owner,FIRST,recipe("pass"));
                 access(owner,AccessMenu.SHORT);
             }
@@ -379,7 +414,10 @@ public final class Scenario {
                 owner.closeContainer();
                 position(guest,FIRST); use(guest,FIRST);
                 check(!GateBlock.open(w.getBlockState(FIRST)) && guest.containerMenu instanceof AccessMenu,"revoked card");
-                guest.closeContainer(); position(guest,PLATE); hand(guest,recipe("wedge"));
+                guest.closeContainer();
+                tryFrame(guest,false);
+                pass("expired permission also closes the hidden entry");
+                position(guest,PLATE); hand(guest,recipe("wedge"));
                 pass("real expiry, card exchange, wrong door and revocation");
             }
             case 7 -> {
@@ -488,6 +526,10 @@ public final class Scenario {
                         "logout shuts both parts of an open gate");
                     check(!GateBlock.open(w.getBlockState(SECOND)) && !w.destroyBlock(SECOND.above(),true),
                         "locked upper leaf retained");
+                    position(guest,ARCHIVE);
+                    hand(guest,ItemStack.EMPTY);
+                    guest.interactOn(sword,InteractionHand.MAIN_HAND);
+                    check(!GateBlock.open(w.getBlockState(ARCHIVE)) && RaidPolicy.frozen(w,ARCHIVE),"hidden entry frozen");
                     position(guest,PLATE); var before=w.getBlockState(PLATE);
                     hand(guest,recipe("wedge")); use(guest,PLATE);
                     check(guest.getMainHandItem().getCount()==1 && before==w.getBlockState(PLATE),"offline wedge refused");

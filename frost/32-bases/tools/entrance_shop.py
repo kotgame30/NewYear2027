@@ -174,6 +174,9 @@ def slide():
     for z in (.38,13.96):
         b(.03,11.94,z,3.09,18.74,z+1.66,"rubber",north="latch",south="latch")
         b(.66,12.95,z-.28,2.47,17.77,z+1.89,"copper",north="rib",south="rib")
+    for z in (.41,13.93):
+        b(12.92,11.93,z,15.95,18.75,z+1.66,"rubber",north="latch",south="latch")
+        b(13.54,12.94,z-.28,15.31,17.78,z+1.89,"copper",north="rib",south="rib")
     m.part("carriage")
     b(13.71,.11,2.15,15.94,31.88,2.74,"steel",north="tread",south="tread")
     for y in (1.46,27.56):
@@ -182,6 +185,13 @@ def slide():
     for y in (11.53,17.56):
         b(13.04,y,1.31,15.47,y+1.62,2.47,"edge")
     b(13.73,11.99,.74,14.81,18.64,1.61,"copper")
+    # Each pull must emerge next to the passage, including on the rear.
+    from copy import deepcopy
+    m.parts["reverse"]=deepcopy(m.parts["carriage"])
+    for q in m.parts["reverse"]:
+        q["from"][0],q["to"][0]=round(16-q["to"][0],4),round(16-q["from"][0],4)
+        faces=q["faces"]
+        faces["west"],faces["east"]=faces["east"],faces["west"]
     m.part("exposed")
     for i in range(6):
         x=6.3+.68*i

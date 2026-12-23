@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,10 +42,19 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        else if (mode.equals("travel")) { drive(); secret(); }
+        else if (mode.equals("tour")) {
+            machinery();
+            mechanics();
+            outage();
+            frame();
+            styles();
+        }
         else if (mode.equals("machinery")) machinery();
         else if (mode.equals("styles")) styles();
         else if (mode.equals("secret")) secret();
         else if (mode.equals("frame")) frame();
+        else if (mode.equals("outage")) outage();
         else if (mode.equals("mechanics")) mechanics();
         else if (mode.equals("drive")) drive();
         else if (mode.equals("industrial")) industrial();
@@ -418,6 +427,7 @@ final class PowerTrial {
             check(node(tap).outbound() && p.getMainHandItem().getCount()==1,"copper selector restores export");
             p.setGameMode(GameType.CREATIVE);
             select(0);
+            hand(ItemStack.EMPTY);
             pass("FE from a FrostBases reserve powers a native motor and press, reversible using either tool");
         });
     }
@@ -483,6 +493,70 @@ final class PowerTrial {
         });
         secret();
     }
+    private void outage() {
+        var motor=new BlockPos(133,62,106);
+        var board=motor.east(2);
+        var breakAt=board.east(2);
+        var cargo=new BlockPos(145,61,106);
+        var bulb=board.east(5).above();
+        run(()->{select(0); p.setGameMode(GameType.CREATIVE);});
+        moveTo(137,61.25,99.9,138,62.76,106.09);
+        photo("depot",137,61.25,99.9,138,62.76,106.09);
+        run(()->{
+            check(!lit(bulb) && !lit(board.above()) && !node(motor).armed(),"cold depot");
+            view(133.38,61,104.25,133.41,62.32,106.27);
+            p.setGameMode(GameType.SURVIVAL);
+            hand(new ItemStack(Items.COAL,3));
+            touch(motor,Direction.NORTH,.54,.42,0);
+            check(p.getMainHandItem().getCount()==2,"one lump");
+            hand(ItemStack.EMPTY);
+            touch(motor,Direction.NORTH,.68,.21,0);
+            delay=12;
+        });
+        run(()->{
+            check(lit(board.above()) && !lit(bulb) && node(board).contacts()==6,"pilot light and open branch");
+            view(135.2,61.01,103.62,135.52,62.45,106.33);
+            touch(board,Direction.NORTH,.735,.33,0);
+            delay=9;
+        });
+        run(()->{
+            check(node(board).contacts()==7 && !lit(bulb),"switch closed; sleeve still open");
+            hand(new ItemStack(Items.COPPER_INGOT));
+            touch(board,Direction.NORTH,.52,.52,0);
+            check(p.getMainHandItem().getCount()==1 && p.containerMenu==p.inventoryMenu,"probe in place");
+            view(136.26,61.39,102.74,136.87,62.42,106.5);
+            delay=5;
+        });
+        run(()->{shot="snap-fault";});
+        run(()->{
+            view(137.73,61,104.29,137.67,62.52,106.27);
+            hand(new ItemStack(Items.SHEARS));
+            touch(breakAt,Direction.NORTH,.672,.5,.3125);
+            delay=34;
+        });
+        run(()->{
+            check(lit(bulb) && node(cargo).localRate()>0,"second pilot and cargo door");
+            hand(new ItemStack(Items.COPPER_INGOT));
+            touch(breakAt,Direction.NORTH,.5,.5,.3125);
+            view(137.05,61,102.61,137.11,62.32,106.51);
+            delay=3;
+        });
+        run(()->{shot="snap-restored";});
+        run(()->{
+            hand(ItemStack.EMPTY);
+            view(145.14,61,102.12,145,62.27,106.25);shot="depot-live";
+        });
+        run(()->{
+            view(145.15,61,103.43,145,62.1,106.51);
+            use(cargo);
+            check(GateBlock.open(w.getBlockState(cargo)),"physical gate powered");
+            p.setGameMode(GameType.CREATIVE);
+            view(145,61.26,101.67,145,62.32,106.12);
+            shot="depot-open";
+            pass("cargo bay task: manual fuel, start, breaker, physical repair and gate in survival");
+        });
+    }
+
     private void frame() {
         var gate=new BlockPos(158,61,87);
         run(()->{select(0); p.setGameMode(GameType.CREATIVE);});
@@ -621,6 +695,30 @@ final class PowerTrial {
             hand(kit("secret_standard"));
             touch(slot.east(2).above(2),Direction.SOUTH,.5,.5,1);
             check(w.getBlockState(slot.east(2).above(2).south()).isAir(),"floating kit refused");
+            // Only on the disposable copy: obstruct one pocket and replace a stone course by logs.
+            var wood=net.minecraft.world.level.block.Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()
+                .setValue(BlockStateProperties.AXIS,Direction.Axis.X);
+            w.setBlockAndUpdate(slot.west().above(),wood);
+            w.setBlockAndUpdate(slot.east().above(),wood);
+            w.setBlockAndUpdate(slot.west().south(),net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState());
+            hand(ItemStack.EMPTY);
+            p.setShiftKeyDown(true);
+            try {use(slot);} finally {p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof AccessMenu,"wood face");
+        });
+        for (int i=0;i<6;i++) key(AccessMenu.FACADE);
+        run(()->{
+            p.closeContainer();
+            check(node(slot).cover().upper().getValue(BlockStateProperties.AXIS)==Direction.Axis.X &&
+                node(slot).getUpdateTag(w.registryAccess()).getString("upperAxis").equals("x"),"horizontal grain preserved");
+            shot="grain";
+        });
+        run(()->{
+            use(slot);
+            check(GateBlock.open(w.getBlockState(slot)) && node(slot).mirrored(),"slides away from obstruction");
+            shot="pocket";
+        });
+        run(()->{
             select(8);delay=4;
         });
         run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
@@ -763,6 +861,17 @@ final class PowerTrial {
             check(!node(meter).latched() && !w.getBlockState(clutch).getValue(BlockStateProperties.POWERED) &&
                 node(reserve).localRate()>0 && lit(pilot),"restart under low threshold");
             pass("Create water wheel > clutch > New Age brushes > inlet > load, relay stops and restarts the real shaft");
+            view(44.78,62.11,117.85,43.94,63.57,118.44);
+            hand(ItemStack.EMPTY);
+            check(p.gameMode.destroyBlock(inlet),"recover tap without touching Create");
+            place(inlet,"cable_standard");
+            hand(ItemStack.EMPTY);
+            delay=40;
+        });
+        run(()->{
+            check(node(reserve).localRate()>0 && lit(pilot),"old direct lead still works");
+            view(43.93,62.78,116.24,42.92,63.45,118.53);
+            shot="shoe";
         });
     }
 

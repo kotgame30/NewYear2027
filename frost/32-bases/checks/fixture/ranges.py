@@ -546,6 +546,64 @@ def mechanics():
     road(125,98,129,117)
 
 
+def recovery_bay():
+    # A reversible maintenance job. The generator is empty, the left breaker and an
+    # actual sleeve break the run. Only the player's work restores the shutter.
+    road(125,99,147,102)
+    fill(131,60,103,150,60,115,"polished_tuff")
+    fill(130,61,107,141,64,107,"deepslate_bricks")
+    fill(130,61,106,141,61,106,"waxed_cut_copper")
+    for x in (130,138,141):
+        fill(x,61,107,x,65,107,"spruce_log")
+    fill(129,66,103,141,66,108,"dark_oak_planks")
+    for x in (132,137,140):put(x,65,105,"lantern[hanging=true]")
+    fill(129,67,103,141,67,108,"snow")
+    fill(130,65,106,141,65,106,"stripped_spruce_log[axis=x]")
+    for x in (130,141): fill(x,61,103,x,65,103,"stripped_spruce_log")
+    for x in (130,141): fill(x,65,103,x,65,107,"spruce_log[axis=z]")
+    put(131,62,106,'barrel[facing=north]{Items:[{Slot:0b,id:"minecraft:coal",count:16},{Slot:1b,id:"minecraft:copper_ingot",count:1},{Slot:2b,id:"minecraft:shears",count:1}]}')
+    note(131,61,105,['ИНСТРУМЕНТ','В бочке уголь,','медь, ножницы'],'north')
+    put(133,62,106,'frostbases:generator[series=standard,facing=north]{owner:[I;'+workshop.identity+'],enabled:0b}')
+    put(132,62,106,'frostbases:power_foot[facing=north,assembled=false,extension=0]')
+    cable(134,62,106)
+    device(135,62,106,'distributor',N,extra='contacts:6')
+    device(135,63,106,'lamp',N,face='up')
+    for x in (136,137,138,139,140,141):
+        device(x,62,106,'cable',N,extra='sleeves:32' if x==137 else '')
+    device(140,63,106,'lamp',N,face='up')
+    for y in (61,60):cable(141,y,106)
+    fill(142,61,106,149,65,114,"stone_bricks")
+    fill(143,61,107,148,64,113,"air")
+    fill(142,66,106,149,66,114,"spruce_planks")
+    fill(142,67,106,149,67,114,"snow")
+    for x in (142,143,146,149):
+        fill(x,61,106,x,65,106,"polished_blackstone_bricks")
+        put(x,64,105,"soul_wall_torch[facing=north]")
+    for x in range(142,146): cable(x,60,106)
+    fill(143,60,107,148,60,113,"dark_oak_planks")
+    fill(144,60,107,145,60,112,"waxed_cut_copper")
+    device(145,61,106,'shutter',B)
+    for x in (143,147,148):
+        for z in (109,111,113):
+            put(x,61,z,"barrel[facing=up]")
+            if z!=109: put(x,62,z,"hay_block[axis=x]")
+    for x in (143,148):put(x,64,110,'lantern[hanging=true]')
+    put(145,62,113,"barrel[facing=north]")
+    put(145,61,113,"barrel[facing=north]")
+    put(145,63,113,"lantern")
+    fill(146,61,110,146,62,110,"gold_block")
+    put(147,62,109,"melon")
+    put(147,63,111,"pumpkin")
+    note(144,63,105,['ДЕПО','Две лампы','Затем ворота'],'north')
+    note(133,61,105,['1    ЗАПУСК','Уголь в топку','ПКМ внизу'],'north')
+    note(135,61,105,['2    ЩИТ','Три рычага','Проверь свет'],'north')
+    note(138,61,105,['3    ПРОВОД','ПКМ медью','Найди обрыв'],'north')
+    note(140,61,105,['4    РЕМОНТ','Ножницы','по муфте'],'north')
+    put(131,64,107,'ochre_froglight')
+    put(135,64,107,'ochre_froglight')
+    put(139,64,107,'ochre_froglight')
+
+
 def press_room():
     # Normal Creative placement via datapack, no kinetic NBT or infinite power. The folded
     # inlet faces west: its rear is against the back of a real New Age motor.
@@ -667,6 +725,7 @@ def landscape(industrial=False):
     bunker()
     mechanics()
     joinery()
+    recovery_bay()
     if industrial:
         dynamos()
         press_room()
@@ -692,11 +751,15 @@ def fieldpack(industrial=False):
          link("08  Пора крутить","tp @s 121.5 61 88 0 2"),
          "\nЕщё места  →"],
         ["",title("ДВОР МЕХАНИКА"),
+         link("Ремонт депо","tp @s 134 61 101.5 0 1"),
          link("Рукоять","tp @s 118.5 61 89 0 4"),
          link("Три кнопки","tp @s 132.4 61 88 0 0"),
          link("Шесть отделок","tp @s 125.5 61 84 180 4"),
          link("Тайный зал","tp @s 153.5 61 82.4 0 5"),
-         "\nЗажмите ПКМ на динамо пустой рукой.\n\nShift + ПКМ для осмотра."],
+         "\nДинамо — держите ПКМ без предмета.\nShift + ПКМ — осмотр."],
+        ["",title("ВЫЗОВ В ДЕПО"),
+         link("К воротам","tp @s 134 61 101.5 0 1"),
+         "Пустая топка. Два разрыва. Зажгите обе лампы. Всё есть в бочке.\n\nПКМ медью по линии. Красные искры — обрыв, голубые — ток."],
         ["",title("ТАЙНЫЙ ЗАЛ"),
          "ПКМ по книжной полке в центре. Нажмите на ручку у края прохода для закрытия.\n\nВозьмите блоки из бочки. ПКМ по низу двери меняет оба ряда. ПКМ по верху — только верх."],
         ["",title("ТАЙНИК"),
@@ -733,7 +796,7 @@ def fieldpack(industrial=False):
          link("К турбинам","tp @s 71 61 95 0 0"),link("К дверям","tp @s 72 61 107 0 0")]
     ]
     if industrial:
-        pages[1].insert(5,link("Пресс Create","tp @s 26.1 61 101.9 0 -3"))
+        pages[1].insert(6,link("Пресс Create","tp @s 26.1 61 101.9 0 -3"))
         pages.insert(6,["",title("ПРОКАТНЫЙ ЦЕХ"),link("К прессу","tp @s 26.1 61 101.9 0 -3"),
              "ПКМ слитком по столу под прессом. Снимите пластину.\n\nКлючом или медным слитком по преобразователю можно развернуть поток FE."])
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
@@ -744,7 +807,7 @@ def fieldpack(industrial=False):
             'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
         if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
     for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe','frostbases:pass',
-            'frostbases:tuner','minecraft:brush','minecraft:bricks 32','frostbases:inlet','frostbases:call')):
+            'frostbases:tuner','minecraft:brush','minecraft:copper_ingot 8','frostbases:inlet','frostbases:call')):
         result.append(f'item replace entity @s inventory.{slot} with '+item)
     for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter',
                            'hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')):

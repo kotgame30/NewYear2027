@@ -52,6 +52,8 @@ final class PowerKit extends BlockItem {
         if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
             out.add(Component.translatable("power.frostbases.action." + (type.door() ? "manage" : "inspect"))
                 .withStyle(ChatFormatting.DARK_GRAY));
+        if (LineProbe.supports(type))
+            out.add(Component.translatable("power.frostbases.action.trace").withStyle(ChatFormatting.AQUA));
         if (type==PowerType.SECRET)
             out.add(Component.translatable("door.frostbases.feather_tip").withStyle(ChatFormatting.GOLD));
         if (finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)

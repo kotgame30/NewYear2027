@@ -173,7 +173,8 @@ def passive_shoes():
         def fit(a,d,t,key,**kwargs):
             i={"north":2,"south":2,"west":0,"east":0,"up":1,"down":1}[direction]
             lo,hi=[a]*3,[16-a]*3
-            lo[i],hi[i]=(d,t) if direction in ("north","down","west") else (16-t,16-d)
+            # Form.box mirrors X to use the viewer's left as local zero.
+            lo[i],hi[i]=(d,t) if direction in ("north","down","east") else (16-t,16-d)
             m.box(*lo,*hi,key,**kwargs)
         fit(3.41,.006,.56,"steel")
         fit(3.96,.47,1.52,"copper")
@@ -183,6 +184,16 @@ def passive_shoes():
         fit(4.54,2.89,3.54,"copper")
         fit(4.98,3.44,3.76,"steel")
         write(ART/"models/block/power"/("contact_"+direction+".json"),
+              dict(ambientocclusion=False,textures=colors,elements=m.parts["body"]))
+        m=Form("standard","cable")
+        fit(5.61,.045,.58,"steel")
+        fit(6.34,.51,1.04,"copper")
+        fit(6.77,.91,4.23,"rubber")
+        fit(6.14,1.84,2.38,"pale")
+        fit(6.02,3.01,3.46,"pale")
+        fit(5.86,4.08,4.84,"steel")
+        fit(6.13,4.78,5.28,"pad")
+        write(ART/"models/block/power"/("saddle_"+direction+".json"),
               dict(ambientocclusion=False,textures=colors,elements=m.parts["body"]))
 
 

@@ -79,6 +79,11 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (LineProbe.supports(type) && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
+            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                LineProbe.start(node,sp);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (type == PowerType.INLET && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.panel.reverse(sp);
@@ -124,7 +129,8 @@ class PowerBlock extends Block implements EntityBlock {
         return ItemInteractionResult.sidedSuccess(w.isClientSide);
     }
     @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
-        return InatorButton.event(level.getBlockEntity(pos),id) || super.triggerEvent(state,level,pos,id,value);
+        var be=level.getBlockEntity(pos);
+        return LineProbe.event(be,id,value) || InatorButton.event(be,id) || super.triggerEvent(state,level,pos,id,value);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
         if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) PhysicalPanel.use(n,p,hit);
