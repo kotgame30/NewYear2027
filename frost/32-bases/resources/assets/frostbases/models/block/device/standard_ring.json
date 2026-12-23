@@ -11,7 +11,10 @@
     "display": "frostbases:block/standard_display",
     "label": "frostbases:block/standard_label",
     "denim": "frostbases:block/denim",
-    "turquoise": "frostbases:block/turquoise"
+    "turquoise": "frostbases:block/turquoise",
+    "red": "frostbases:block/red",
+    "tube": "frostbases:block/tube",
+    "mouth": "frostbases:block/despicable_label"
   },
   "elements": [
     {"from":[6.7484,4.32,1.44],"to":[9.2516,4.8618,2.05],"faces":{"north":{"texture":"#dial","uv":[4.64,14.5455,11.36,16.0]},"east":{"texture":"#coat","uv":[4,4,8,8]},"west":{"texture":"#coat","uv":[4,4,8,8]},"down":{"texture":"#coat","uv":[4,4,8,8]}}},

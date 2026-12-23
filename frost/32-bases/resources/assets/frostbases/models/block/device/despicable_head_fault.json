@@ -3,6 +3,7 @@
   "textures": {
     "lamp": "frostbases:block/red",
     "dial": "frostbases:block/core_despicable_fault",
-    "reaction": "frostbases:block/despicable_react"
+    "reaction": "frostbases:block/despicable_react",
+    "mouth": "frostbases:block/despicable_shock"
   }
 }

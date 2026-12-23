@@ -113,7 +113,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
             g.drawString(font, "СЕВЕР", x+211, y+18, accent, false);
         } else {
             boolean lab = v.series() == EquipmentSeries.PHINEAS;
-            String top = lab ? "Фуфелшмерц Пакости" : "Гадкий я · Миньоны";
+            String top = lab ? "Фуфелшмертц Пакостинг" : "Гадкий я · Миньоны";
             String bottom = lab ? "Инкорпорейтед" : "КБ «Банан»";
             int split = x+263-Math.max(font.width(top), font.width(bottom));
             g.fill(split-4, y+12, x+275, y+31, INK);

@@ -57,6 +57,8 @@ def devices():
                     appearance["dial"] = "core_"+name+"_off"
                 if status in ("alarm","fault","breached"):
                     appearance["reaction"] = name+"_react"
+                    if name=="despicable":
+                        appearance["mouth"] = name+"_shock"
                 elif status=="off":
                     appearance["reaction"] = name+"_sleep"
                 articulated(ASSETS / f"models/block/{root}_{status}.json", root, appearance)
@@ -71,7 +73,7 @@ def devices():
 def references(name, kind):
     return dict(coat=name, dial=kind+"_"+name, lamp="violet" if name=="phineas" else "amber",
                 badge=name+"_badge", rear=name+"_rear", title=name+"_title", reaction=name+"_display",
-                display=name+"_display", label=name+"_label", denim="denim", turquoise="turquoise")
+                display=name+"_display", label=name+"_label", denim="denim", turquoise="turquoise", red="red", tube="tube", mouth="despicable_label")
 
 
 def build():
@@ -81,6 +83,7 @@ def build():
     devices()
     langs = {lang: json.loads((ASSETS / f"lang/{lang}.json").read_text("utf-8")) for lang in ["ru_ru", "en_us"]}
     for kind, (ru, en, pattern, base) in TYPES.items():
+        held = [.19]*3 if kind == "core" else [.16]*3
         save(ASSETS / f"models/block/{kind}_shell.json", {
             "parent": "minecraft:block/block",
             "textures": {"particle": "frostbases:block/steel", "steel": "frostbases:block/steel",
@@ -89,8 +92,8 @@ def build():
                 "gui": {"rotation":[26, 225, 0], "translation":[0,0,0], "scale":[.39,.39,.39] if kind=="core" else [.328,.328,.328]},
                 "ground": {"rotation":[0,0,0], "translation":[0,3,0], "scale":[.18,.18,.18]},
                 "fixed": {"rotation":[0,180,0], "translation":[0,0,0], "scale":[.34,.34,.34]},
-                "firstperson_righthand": {"rotation":[5, 135, 0], "translation":[1,1,0], "scale":[.28,.28,.28]},
-                "firstperson_lefthand": {"rotation":[5, 315, 0], "translation":[1,1,0], "scale":[.28,.28,.28]},
+                "firstperson_righthand": {"rotation":[5, 135, 0], "translation":[.1,3.0,0], "scale":held},
+                "firstperson_lefthand": {"rotation":[5, 315, 0], "translation":[.1,3.0,0], "scale":held},
                 "thirdperson_righthand": {"rotation":[60, 40, 0], "translation":[0,2.5,0], "scale":[.23,.23,.23]}
             }
         })
@@ -124,7 +127,7 @@ def build():
     langs["ru_ru"].update({
         "item.frostbases.series.standard": "Северная экспедиция",
         "item.frostbases.series.despicable": "Гадкий я · Миньоны · КБ «Банан»",
-        "item.frostbases.series.phineas": "Фуфелшмерц Пакости Инкорпорейтед",
+        "item.frostbases.series.phineas": "Фуфелшмертц Пакостинг Инкорпорейтед",
         "item.frostbases.phineas.studio": "Doofenshmirtz Evil Inc. · Финес и Ферб",
         "item.frostbases.footprint.core": "1 × 2 · Оставьте место сверху. ПКМ для настройки.",
         "item.frostbases.footprint.vault": "2 × 2 · Ставьте за левый нижний угол. ПКМ для монтажа.",

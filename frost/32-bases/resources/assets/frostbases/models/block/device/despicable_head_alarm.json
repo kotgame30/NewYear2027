@@ -2,6 +2,7 @@
   "parent": "frostbases:block/device/despicable_head",
   "textures": {
     "lamp": "frostbases:block/red",
-    "reaction": "frostbases:block/despicable_react"
+    "reaction": "frostbases:block/despicable_react",
+    "mouth": "frostbases:block/despicable_shock"
   }
 }

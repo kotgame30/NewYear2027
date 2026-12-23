@@ -162,6 +162,98 @@ def landscape(accent):
     return p
 
 
+def minion_lab():
+    """Workshop window. Two mechanics on a catwalk, framed by overhead pipework."""
+    from portraits import YELLOW, JEANS, SHADOW
+    p = Sprite(112, 65, INK)
+    for y in range(65):
+        p.rect(0, y, 112, 1, mix(0x152137, 0x4e9099, y/52))
+    for x in (0, 23, 49, 75, 98):
+        p.plate(x, 6, 9, 57, 0x39465a, 1)
+        for y in (13, 39):
+            p.rect(x-1, y, 11, 4, 0x263342)
+            p.rect(x, y+1, 9, 1, 0x81929b)
+    for x in (13, 40, 65, 89):
+        p.line(x, 2, x, 10, INK)
+        p.rect(x-6, 9, 13, 4, 0x13212f, 1)
+        p.rect(x-4, 12, 9, 2, 0x95eaff)
+        p.rect(x-2, 12, 5, 1, 0xebfdf6)
+    for x in (0, 85):
+        p.plate(x, 23, 27, 24, 0x384858, 2)
+        for j in range(3):
+            p.rect(x+2, 26+j*6, 23, 5, INK)
+            for i in range(6):
+                p.rect(x+4+i*3, 27+j*6, 2, 2, 0xffad37 if (i+j+x)%4 else 0x5eddc2)
+    for x,y,r,eyes in ((76, 18, 15, 2), (34, 7, 16, 1)):
+        for dx in (-6, 0, 5):
+            p.line(x, y+4, x+dx, y-3, INK)
+        p.rect(x-r-1, y-1, 2*r+3, 64-y, INK, r-3)
+        p.disk(x, y+r, r, YELLOW, True)
+        p.rect(x-r, y+r, 2*r+1, 62-y-r, YELLOW)
+        p.rect(x-r, y+r, 2, 25, SHADOW)
+        p.rect(x-r-2, y+r-1, 2*r+5, 6, INK)
+        for i in ([-7,7] if eyes==2 else [0]):
+            a, b, size = x+i, y+r+1, 7 if eyes==2 else 10
+            for d, color in ((0,INK), (1,0xa4b1bd), (2,0xe9debf), (3,0xfffcee)):
+                p.disk(a, b, size-d, color, d==1)
+            a += 2 if eyes==1 else -2
+            p.disk(a, b+1, 3, 0x86421a)
+            p.disk(a, b+1, 2, INK)
+            p.dot(a-1, b, 0xffffff)
+        mouth = y+r+12
+        p.line(x-4, mouth, x+3, mouth+1, INK)
+        p.line(x+3, mouth+1, x+5, mouth-1, INK)
+        p.rect(x-r, mouth+10, 2*r+1, 14, JEANS)
+        for d in (-1,1):
+            for i in range(4):
+                p.line(x+d*r, mouth+2+i, x+d*5, mouth+10+i, JEANS)
+            p.disk(x+d*6,mouth+10,1.6,INK)
+    p.rect(0, 51, 112, 14, INK)
+    p.plate(0, 52, 112, 13, 0x3b454e)
+    p.stripes(0, 54, 112, 5, 0xf49b20)
+    for x in (25, 44, 77):
+        p.rect(x-5, 49, 11, 6, INK, 2)
+        for i in range(3):
+            p.rect(x-4+3*i, 50, 2, 3, 0x44404a, 1)
+    return p
+
+
+def evil_skyline():
+    """The crooked headquarters on the riverfront, seen from across the city."""
+    from portraits import polygon
+    from decals import write
+    p = Sprite(112, 65)
+    for y in range(65):
+        p.rect(0, y, 112, 1, mix(0x403b89, 0xffb58f, y/59))
+    for i in range(26):
+        p.dot(i*11%112, (i*13)%24, 0xeebbcc)
+    for x, y in ((5,13), (23,24), (83,16)):
+        p.disk(x+9, y-1, 3, 0xffb1b7)
+        p.rect(x, y, 18, 2, 0xffb1b7, 1)
+    for i in range(12):
+        x, y = i*10, 34+grain(i,5)*2
+        p.rect(x, y, 10, 65-y, 0x383056)
+        p.rect(x+1, y+1, 8, 64-y, 0x6864a1)
+        for j in range(y+3, 57, 4):
+            for t in (2, 5):
+                p.rect(x+t, j, 2, 2, 0xffcf7b if (x+t+j)%3 else 0x443c71)
+    polygon(p, [(36,17),(40,10),(47,5),(55,3),(64,5),(72,11),(74,18),
+                (74,25),(86,25),(82,43),(68,43),(65,64),(41,64),
+                (39,41),(55,41),(55,34),(37,34)], 0x9586c7)
+    for x,y in ((41,10),(48,6),(55,4),(63,6),(71,11)):
+        p.line(x, y, 55, 18, 0x544777)
+    p.rect(35, 16, 41, 12, 0x392157)
+    p.rect(36, 17, 39, 10, 0x52d5a1)
+    write(p, "EVIL", 18, 0x572354)
+    for x in (42,47,52,57,62):
+        p.rect(x, 43, 2, 19, 0x57437a)
+    for x in (70,74,78):
+        p.rect(x, 29, 2, 10, 0x57437a)
+    for x in range(0,112,7):
+        p.rect(x, 51+grain(x,8), 8, 24, 0x232139)
+    return p
+
+
 def icons():
     # Order follows Panel.Mark. Drawn at native scale, tint applied by the screen.
     atlas = Sprite(16*12, 12)
@@ -268,6 +360,7 @@ def blueprint():
 def console_art(folder):
     for name, color, accent, metal in SERIES:
         chassis(color, accent, metal).png(folder / ("console_"+name+".png"))
-        landscape(accent).png(folder / ("outpost_"+name+".png"))
+        scene = landscape(accent) if name == "standard" else minion_lab() if name == "despicable" else evil_skyline()
+        scene.png(folder / ("outpost_"+name+".png"))
     icons().png(folder / "symbols.png")
     blueprint().png(folder / "blueprint.png")

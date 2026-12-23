@@ -137,9 +137,8 @@ def face(name, core, fault=False):
                 ct, st = math.cos(a), math.sin(a)
                 p.line(round(x+16*ct), round(y+16*st), round(x+(11 if k%4==0 else 14)*ct),
                        round(y+(11 if k%4==0 else 14)*st), INK if k < 13 else 0xb9315c)
-            for a in range(3):
-                p.line(22+a, 29, 34, 12, 0x9d1649)
-            p.disk(23.5, 28.5, 4, steel, True)
+            # A separate animated needle pivots around this boss.
+            p.disk(23.5, 23.5, 4, steel, True)
             p.rect(17, 35, 14, 3, coat)
             return p
         # The bright annular contact is never a point light in the world.
