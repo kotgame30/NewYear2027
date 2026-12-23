@@ -136,7 +136,12 @@ final class ShelterService {
         b.chunks(key -> {
             var chunk = w.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
             if (chunk != null) for (var pos : List.copyOf(chunk.getBlockEntities().keySet()))
-                if (b.contains(pos)) w.invalidateCapabilities(pos);
+                if (b.contains(pos)) {
+                    // With the final player gone there may be no further grid tick before save.
+                    if (disconnected.contains(b.owner()) && w.getBlockEntity(pos) instanceof PowerNode node &&
+                            node.type().door()) node.suspend();
+                    w.invalidateCapabilities(pos);
+                }
         });
     }
     ServerLevel world() { return server.overworld(); }

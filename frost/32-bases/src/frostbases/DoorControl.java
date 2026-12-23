@@ -37,15 +37,21 @@ final class DoorControl {
 
     DoorControl(PowerNode node) { this.node=node; }
     ServerLevel level() { return (ServerLevel)node.getLevel(); }
-    boolean live() {
+    // A neighbor change elsewhere may schedule the grid for a rebuild. Keep the screen until
+    // we know this particular line lost FE, but defer actual releases on an unsettled circuit.
+    boolean powered() {
         return node.active && node.grid!=null && node.circuit!=null && !node.circuit.oversize &&
-            node.livePort() && (node.type().upkeep()==0 || lit && node.grid.current());
+            node.livePort() && (node.type().upkeep()==0 || lit);
+    }
+    boolean live() {
+        return powered() && (node.type().upkeep()==0 || node.grid.current());
     }
     boolean isOpen() { return node.type().door() && node.getBlockState().getValue(OPEN); }
     boolean acceptsCode() { return code>=0; }
     boolean owner(ServerPlayer p) { return p.getUUID().equals(node.owner()); }
     int revision() { return revision; }
-    long now() { return level().getGameTime(); }
+    private BaseStore clock() { return ShelterService.forLevel(level()).store; }
+    long now() { return clock().now; }
     long blocked() { return Math.max(0,blockedUntil-now()); }
     long retry() { return Math.max(0,relayUntil-now()); }
     private void changed() { revision++; node.setChanged(); }
@@ -75,7 +81,7 @@ final class DoorControl {
             guests.values().removeIf(g->g.until()<=now());
             if (!guests.containsKey(target.getUUID()) && guests.size()>=LIMIT) return false;
             long duration=button==AccessMenu.SHORT?Rules.SHORT.get():Rules.LONG.get();
-            long until=button==AccessMenu.ALWAYS?Long.MAX_VALUE:now()+1200L*duration;
+            long until=button==AccessMenu.ALWAYS?Long.MAX_VALUE:clock().until(1200L*duration);
             guests.put(target.getUUID(),new Guest(target.getUUID(),target.getGameProfile().getName(),until));
         }
         changed();
@@ -87,7 +93,7 @@ final class DoorControl {
     void power(boolean powered,boolean force) {
         lit=powered;
         if (!isOpen()) { closeAt=sliding=0; return; }
-        if (force) set(false,true);
+        if (force || (closeAt==0 && sliding==0)) set(false,true);
         else if (sliding!=0 && now()>=sliding || sliding==0 && (!powered || closeAt<=now()))
             set(false,false);
     }
@@ -218,14 +224,14 @@ final class DoorControl {
         boolean match=digits==code;
         if (match) errors=0;
         else if (++errors>=3) {
-            blockedUntil=now()+Rules.LOCKOUT.get()*20L;
+            blockedUntil=clock().until(Rules.LOCKOUT.get()*20L);
             errors=0;
         }
         node.setChanged();
         if (!match) { denied(); return false; }
         return set(true,false);
     }
-    void reserveRelay() { relayUntil=now()+Rules.RETRY.get()*20L; node.setChanged(); }
+    void reserveRelay() { relayUntil=clock().until(Rules.RETRY.get()*20L); node.setChanged(); }
     private void denied() {
         if (lastDenied==Long.MIN_VALUE || now()-lastDenied>15) {
             lastDenied=now();

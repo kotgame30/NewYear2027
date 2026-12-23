@@ -21,6 +21,12 @@ public class GateBlock extends PowerBlock {
     private static final VoxelShape[] FRAME={box(0,0,5,1.4,16,11),box(14.6,0,5,16,16,11),
         box(5,0,0,11,16,1.4),box(5,0,14.6,11,16,16)};
 
+    // The lower electric frame spans the cable opening. Its tread is shallow enough for
+    // normal walking with two blocks of headroom, even when the feeder is removed.
+    static final VoxelShape SILL=box(0,0,0,16,.43,16);
+    private static final VoxelShape[] POWERED={Shapes.or(SILL,CLOSED[0]),Shapes.or(SILL,CLOSED[1]),
+        Shapes.or(SILL,FRAME[0]),Shapes.or(SILL,FRAME[1]),Shapes.or(SILL,FRAME[2]),Shapes.or(SILL,FRAME[3])};
+
     GateBlock(PowerType type) {
         super(type);
         registerDefaultState(defaultBlockState().setValue(OPEN,false).setValue(SKIN,0).setValue(Fort.SCAR,0));
@@ -69,15 +75,17 @@ public class GateBlock extends PowerBlock {
     static VoxelShape shape(BlockState s,boolean secret,boolean right) {
         Direction front=s.getValue(Equipment.FACING);
         boolean z=front.getAxis()==Direction.Axis.Z;
-        if (!s.getValue(OPEN)) return secret?Shapes.block():CLOSED[z?0:1];
+        boolean bottom=s.getBlock() instanceof GateBlock g?g.type.electric():s.getValue(GateLeaf.SECTION)==1;
+        if (!s.getValue(OPEN)) return secret?Shapes.block():bottom?POWERED[z?0:1]:CLOSED[z?0:1];
         boolean positive=front.getClockWise().getAxisDirection()==Direction.AxisDirection.POSITIVE;
-        return FRAME[(z?0:2)+(positive!=right?1:0)];
+        int i=(z?0:2)+(positive!=right?1:0);
+        return bottom?POWERED[i+2]:FRAME[i];
     }
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
         return shape(s,type==PowerType.SECRET,false);
     }
     @Override protected VoxelShape getCollisionShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
-        return s.getValue(OPEN)?Shapes.empty():getShape(s,w,p,ctx);
+        return s.getValue(OPEN)?(type.electric()?SILL:Shapes.empty()):getShape(s,w,p,ctx);
     }
     @Override protected float getDestroyProgress(BlockState s,Player p,BlockGetter w,BlockPos pos) {
         return Math.min(1f/Fort.ticks(s,drill(type)*2),super.getDestroyProgress(s,p,w,pos)*100/(100-30*Fort.scar(s)));
@@ -115,7 +123,7 @@ final class GateLeaf extends Block {
         return GateBlock.shape(s,s.getValue(KIND)==PowerGate.SECRET,s.getValue(SECTION)!=2);
     }
     @Override protected VoxelShape getCollisionShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx) {
-        return s.getValue(GateBlock.OPEN)?Shapes.empty():getShape(s,w,p,ctx);
+        return s.getValue(GateBlock.OPEN)?(s.getValue(SECTION)==1?GateBlock.SILL:Shapes.empty()):getShape(s,w,p,ctx);
     }
     @Override protected float getDestroyProgress(BlockState s,Player p,BlockGetter w,BlockPos pos) {
         if (w instanceof Level level && GateBlock.root(level,pos) instanceof PowerNode n)

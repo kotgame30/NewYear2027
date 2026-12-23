@@ -117,8 +117,8 @@ public final class AccessMenu extends AbstractContainerMenu {
                 revision!=control.revision()) return false;
         return switch(page) {
             case MANAGE, PROGRAM, REPEAT -> control.owner(sp);
-            case REMOTE -> control.owner(sp) && control.live();
-            case KEYPAD, RELAY -> control.live() && !control.isOpen() && !control.owner(sp) &&
+            case REMOTE -> control.owner(sp) && control.powered();
+            case KEYPAD, RELAY -> control.powered() && !control.isOpen() && !control.owner(sp) &&
                 (page!=RELAY || !interrupted && sp.getInventory().selected==targetSlot &&
                  p.position().distanceToSqr(start)<1.44 && control.now()<until);
         };

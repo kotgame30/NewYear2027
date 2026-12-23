@@ -76,7 +76,12 @@ def equipment(m):
         for y in (1,14.3,25.81):
             b(x,y,4.57,x+frame,y+3.1,11.43,"edge",north="pin",south="pin")
     b(frame,30.19,5,w-frame,32,11,"steel",north="hazard" if heavy else "stripe")
-    b(frame,0,5.48,w-frame,.43,10.52,"pale",up="tread")
+    if m.kind=="hatch":
+        b(frame,0,5.48,w-frame,.43,10.52,"pale",up="tread")
+    else:
+        b(0,0,0,w,.43,16,"steel",up="tread")
+        b(.12,.43,.7,w-.12,.49,1.8,"rubber",up="hazard")
+        b(.12,.43,14.2,w-.12,.49,15.3,"rubber",up="hazard")
     b(.11,11.63,10.79,3.43,18.4,11.69,"pale",south="latch")
     b(.72,13.64,11.69,3.33,15.15,12.41,"hot",south="hazard")
     if m.kind!="hatch":

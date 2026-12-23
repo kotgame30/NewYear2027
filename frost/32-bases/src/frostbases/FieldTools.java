@@ -89,7 +89,7 @@ final class FieldTools extends Item {
             boolean changed=destroy?w.destroyBlock(root,false,p):scar<2 &&
                 w.setBlock(root,initial.setValue(Fort.SCAR,scar+1),Block.UPDATE_ALL);
             if (!changed) return false;
-            if (b!=null && !b.owner().equals(p.getUUID())) DamageBook.of(w).spent(b.id(),w.getGameTime());
+            if (b!=null && !b.owner().equals(p.getUUID())) DamageBook.of(w).spent(b.id(),ShelterService.forLevel(w).store.now);
             particles(w,false); sound(w,EquipmentSeries.Signal.SPLIT);
             return true;
         }
@@ -99,7 +99,7 @@ final class FieldTools extends Item {
         if (!p.mayBuild()) return false;
         if (b==null || b.owner().equals(p.getUUID())) return true;
         var level=p.serverLevel();
-        return ShelterService.forLevel(level).online(b) && DamageBook.of(level).left(b.id(),level.getGameTime())>0;
+        return ShelterService.forLevel(level).online(b) && DamageBook.of(level).left(b.id(),ShelterService.forLevel(level).store.now)>0;
     }
     private static Target find(ServerPlayer p,BlockPos hit) {
         var w=p.serverLevel();
