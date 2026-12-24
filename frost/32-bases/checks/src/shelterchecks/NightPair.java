@@ -27,6 +27,7 @@ final class NightPair {
     private static final BlockPos HUB=new BlockPos(96,10,96), SAFE=HUB.east(2);
     private static final BlockPos CELL=HUB.west(8).south(7),CAM=CELL.east(),TV=CAM.east(),DESK=TV.east(),
         EYE=DESK.east(),SNOW=EYE.east(),TRIP=SNOW.east(),FLAP=TRIP.north(),BELL=TRIP.east(),BREW=BELL.east();
+    private static final BlockPos VALVE=HUB.east(3).south(7), BASIN=VALVE.north();
     private static final BlockPos STOP=HUB.east(8).south(8);
     private final Scenario q;
     private final ServerLevel w;
@@ -82,7 +83,7 @@ final class NightPair {
             !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
             "expected one shared raid receipt, 9 + 2");
     }
-    private static final int[] GUEST_ACTIONS={PRINT,LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3,ASSIGN,DELIVERY+3};
+    private static final int[] GUEST_ACTIONS={PRINT,LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3,ASSIGN,DELIVERY+3,ROUTE,FLOOD,HEIGHT};
     private int exposure;
     private static final int PAPER_SLOT=33;
     private void inspect(ServerPlayer v){
@@ -229,6 +230,10 @@ final class NightPair {
     private void faceSnow(ServerPlayer p){
         p.teleportTo(w,SNOW.getX()+.5,10,SNOW.getZ()-4.5,0,8);
     }
+    private boolean wrecked(BlockPos pos){
+        var state=w.getBlockState(pos);
+        return state.isAir() || state.is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("frostbases:rubble"))) && w.getBlockEntity(pos)==null;
+    }
     private void watch(){
         var v=visitor();
         near(v,TV);q.hand(v,ItemStack.EMPTY);q.use(v,TV);
@@ -252,7 +257,12 @@ final class NightPair {
                 q.hand(o,new ItemStack(Items.DIAMOND,11));q.use(o,SAFE);Scenario.click(o,"Вложить");o.closeContainer();
                 untouched();
                 part(STOP,"lock");
-                for(int x=0;x<=8;x++)part(CELL.south().east(x),"cable");
+                for(int x=0;x<=11;x++)part(CELL.south().east(x),"cable");
+                part(VALVE,"sluice");
+                q.hand(o,new ItemStack(Items.WATER_BUCKET));q.use(o,VALVE);
+                check(o.getMainHandItem().is(Items.BUCKET),"charge one bucket");
+                for(var at:List.of(BASIN.east(),BASIN.west(),BASIN.north(),BASIN.below()))
+                    w.setBlockAndUpdate(at,Blocks.STONE_BRICKS.defaultBlockState());
                 int x=0;
                 for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn","diffuser"))
                     part(CELL.east(x++),name);
@@ -359,9 +369,14 @@ final class NightPair {
                 check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v),"pause stops subscription");
                 q.pause=false;q.next(16);
             }
-            case 23->{watch();q.next(30);}
+            case 23->{
+                watch();near(o,VALVE);o.teleportTo(w,VALVE.getX()+.5,VALVE.getY()+1,VALVE.getZ()-1.5,0,50);
+                q.hand(o,ItemStack.EMPTY);o.setShiftKeyDown(true);q.use(o,VALVE);o.setShiftKeyDown(false);
+                button(o,FLOOD);o.closeContainer();near(o,CAM);q.next(50);
+            }
             case 24->{
                 if(!gated())return;
+                check(!w.getFluidState(BASIN).isEmpty() && n(VALVE).dial()>>23==0,"a real water cell before disconnect");
                 System.out.println("FROSTBASES SWITCH");
                 o.connection.disconnect(Component.literal("End of local shift"));q.next(25);
             }
@@ -372,6 +387,10 @@ final class NightPair {
             }
             case 26->{
                 check(n(CELL).charge()==charge,"offline power");
+                var tank=n(VALVE).saveWithoutMetadata(w.registryAccess()).getCompound("post");
+                check(w.isEmptyBlock(BASIN) && tank.getInt("tank")==1000 && !tank.contains("recover")
+                    && !w.setBlockAndUpdate(BASIN,Blocks.WATER.defaultBlockState()) && !w.destroyBlock(VALVE,true),"offline bounded drain");
+                pass("owner logout drained one real bucket into the same protected tank; guest cannot replace or break");
                 v.teleportTo(w,512.5,w.getMinBuildHeight()+4,512.5,0,0);q.next(65);
             }
             case 27->{
@@ -566,17 +585,17 @@ final class NightPair {
             case 13->{
                 check((n(FUSE).dial()>>11&7)==2 && w.getBlockState(EDGE).is(Blocks.BRICKS),
                     "visitor cancelled or dismantled without warning");
-                inventory();q.next(907);
+                inventory();q.next(1090);
             }
             case 14->{
-                check(w.getBlockState(EDGE).isAir(),"owner wall survived without a support");
-                check(w.getBlockState(FUSE).isAir() && w.getBlockState(LINK).isAir(),"unoccupied seal or cable remained");
+                check(wrecked(EDGE),"clear owner wall survived");
+                check(wrecked(FUSE) && wrecked(LINK),"unoccupied seal or cable remained");
                 check(w.getBlockState(EDGE.west()).is(Blocks.BRICKS) && w.getBlockState(EDGE.east()).is(Blocks.BRICKS),
                     "guest or neighbour wall lost");
                 check(w.getBlockState(LEDGE).is(Blocks.BRICKS) && cutCable.isAlive()
                     && cutCable.blockPosition().equals(LEDGE.above()) && cutCable.getItem().getCount()==1,
                     "support or single dropped cable lost");
-                pass("clear seal and cable dissolved, one real cable drop retained its support");
+                pass("clear seal and cable lost, one real cable drop retained its support");
                 check(!RaidPolicy.permits(o,HUB,CONFIGURE) && RaidPolicy.held(w,HUB),"damaged host controller");
                 inventory();near(v,NEXT_HOME);near(o,SAFE);
                 check(RaidPolicy.permits(o,SAFE,WITHDRAW) && RaidPolicy.permits(v,NEXT_HOME,CONFIGURE)
