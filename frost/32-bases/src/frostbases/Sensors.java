@@ -76,6 +76,10 @@ final class Sensors {
         }
         return 0;
     }
+    static boolean transport(Entity e) {
+        return e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart ||
+            e instanceof net.minecraft.world.entity.vehicle.Boat;
+    }
     private static boolean ray(Station f,long t) {
         int distance=reflector(f);
         f.damaged=distance==0;f.message="Луч · нет отражателя";
@@ -83,7 +87,12 @@ final class Sensors {
         Vec3 a=origin(f), b=a.add(front(f).scale(distance-1.02));
         var volume=new AABB(a,b).inflate(.045);
         for(var e:f.level().getEntities((Entity)null,volume)) {
-            if(f.mode==1 && !(e instanceof ServerPlayer) || !(e instanceof LivingEntity || e instanceof ItemEntity))continue;
+            boolean selected=switch(f.mode){
+                case 1 -> e instanceof ServerPlayer;
+                case 3 -> transport(e);
+                default -> e instanceof LivingEntity || e instanceof ItemEntity || transport(e);
+            };
+            if(!selected)continue;
             if(!valid(f,e))continue;
             if(f.started<0)f.started=t;
             return f.mode!=2 || t-f.started>=6;
@@ -138,7 +147,7 @@ final class Sensors {
             f.nextSample=t+(f.type==BEAM?2:5);
             if(hit)pulse(f,t,switch(f.type){
                 case TRIP -> f.started==1?"Дверь открыта":"Дверь закрыта";
-                case BEAM -> "Пересечение луча";
+                case BEAM -> f.mode==3?"Прошёл транспорт":"Пересечение луча";
                 default -> "Движение в секторе";
             });
         }

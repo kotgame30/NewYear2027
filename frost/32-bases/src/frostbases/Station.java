@@ -206,7 +206,7 @@ final class Station {
             case LENS -> new String[]{"Широкий угол"};
             case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
             case TRIP -> new String[]{"Открытие","Закрытие","Оба края","Пока открыто"};
-            case BEAM -> new String[]{"Любая цель","Только люди","Выдержка"};
+            case BEAM -> new String[]{"Любая цель","Только люди","Выдержка","Транспорт"};
             case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
             case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
             case PATROL -> new String[]{"Дежурный","Дома · два","Тихий","Сервис 60 с"};
@@ -255,7 +255,7 @@ final class Station {
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
-        if(type==TRIP)reset();
+        if(type==TRIP || type==BEAM)reset();
         if(escape!=null)escape.idle();
         if(still!=null)still.closePort();
         if(guard!=null || still!=null){enabled=false;stop();}

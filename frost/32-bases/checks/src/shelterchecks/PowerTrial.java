@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","lot","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","lot","post","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -46,6 +46,7 @@ final class PowerTrial {
         else if(mode.equals("logic"))logic();
         else if(mode.equals("alchemy"))alchemy();
         else if(mode.equals("evacuation"))evacuation();
+        else if(mode.equals("post"))post();
         else if(mode.equals("lot"))lot();
         else if(mode.equals("estate"))estate();
         else if(mode.equals("sealTrial"))sealTrial();
@@ -1185,6 +1186,121 @@ final class PowerTrial {
         var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
         var result=p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
         check(result.consumesAction() && w.getBlockEntity(at)!=null,"builder slot "+slot);
+    }
+    private net.minecraft.world.entity.vehicle.AbstractMinecart car(int x){
+        var cars=w.getEntitiesOfClass(net.minecraft.world.entity.vehicle.AbstractMinecart.class,
+                new AABB(x,60,189,x+1,63,204));
+        check(cars.size()==1,"exactly one wagon on "+x+" seen "+cars.size());
+        return cars.getFirst();
+    }
+    private void railReport(){
+        for(int x:new int[]{81,89}){
+            var timer=node(new BlockPos(x-1,61,202));
+            var beam=node(new BlockPos(x-2,61,195));
+            System.out.println("FROSTBASES POST car "+x+" at "+car(x).getZ()+" start "+timer.dial()+
+                " beam "+beam.dial()+" station "+node(new BlockPos(85,62,189)).dial());
+        }
+    }
+    private void post(){
+        var monitor=new BlockPos(84,62,189);
+        var alarm=monitor.east();
+        var trigger=new BlockPos(87,62,191);
+        var gate=new BlockPos(82,61,192);
+        var lamp=new BlockPos(82,63,194);
+        var battery=new BlockPos(82,61,196);
+        int[] frame={0};
+        run(()->{
+            pointer=true;select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
+            view(89.5,61,195.55,89.5,62,198.41);delay=60;
+        });
+        run(()->{
+            railReport();
+            check((node(new BlockPos(87,61,195)).dial()&15)==3,"pedestrian or broken beam on transport-only track");
+            for(int x:new int[]{81,89}){
+                check(car(x).getZ()>202 && node(new BlockPos(x-1,61,202)).localRate()>0,"silent track at start");
+                check(node(new BlockPos(x-3,62,192)).localRate()>0,"no depot camera");
+            }
+            check(lit(lamp) && !GateBlock.open(w.getBlockState(gate)),"initial local supply");
+            view(85.45,61,185.55,85.5,62.63,189.5);delay=10;
+        });
+        run(()->{shot="post";});
+        run(()->{view(87.49,61,186.28,87.5,62.48,188.93);delay=8;});
+        click(8);
+        run(()->{
+            check((node(trigger).dial()&4)!=0,"dispatch contact");
+            view(84.52,61,186.5,84.5,62.5,189.5);delay=8;
+        });
+        click(10);
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ON_CALL),"dispatch call");
+            delay=92;
+        });
+        run(()->{
+            railReport();viewCheck(0,true);
+            check(car(89).getZ()<193 && car(81).getZ()>202 && "Морской".equals(reading.getString("name"))
+                  && reading.contains("callAge") && (node(alarm).dial()&4)!=0,"first call at decoy siding");
+            frame[0]=Arrays.hashCode(reading.getByteArray("rgb"));
+            shot="ui-decoy";
+        });
+        run(()->{delay=184;});
+        run(()->{
+            railReport();viewCheck(0,true);
+            check(car(81).getZ()<193 && "Медный".equals(reading.getString("name")) &&
+                reading.contains("callAge") && (node(alarm).dial()&4)!=0,"second live call for cargo");
+            check(!reading.contains("inventory") && !reading.contains("items") && !reading.contains("cargo") &&
+                Arrays.hashCode(reading.getByteArray("rgb"))!=frame[0],"new pixels without cargo metadata");
+            frame[0]=Arrays.hashCode(reading.getByteArray("rgb"));
+            shot="ui-cargo";
+        });
+        var packet=new ItemStack[]{ItemStack.EMPTY};
+        run(()->{
+            // Comparing two views with different contents establishes that the
+            // outside alone determines the image. Restore the same stack.
+            var stock=(Container)car(81);packet[0]=stock.removeItemNoUpdate(0);delay=14;
+        });
+        run(()->{
+            viewCheck(0,true);
+            var stock=(Container)car(81);stock.setItem(0,packet[0]);
+            check(Arrays.hashCode(reading.getByteArray("rgb"))==frame[0],"inventory changed image");
+            pass("a personal alarm followed two different working lenses on sequential rail arrivals");
+            view(89.5,61,188.75,89.5,61.5,190.99);delay=9;
+        });
+        click(69);
+        run(()->{
+            railReport();check(car(89).getZ()>202 && car(81).getZ()<193,"return only one car");
+            view(84.64,61,192.5,82.48,61.77,192.5);delay=9;
+        });
+        click(13);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(gate)),"open side hatch");
+            view(84.43,61,192.55,81.54,61.39,car(81).getZ());delay=7;
+        });
+        run(()->{shot="parcel";});
+        click(9);
+        run(()->{
+            check(p.containerMenu instanceof ChestMenu && p.containerMenu.getSlot(0).getItem().is(Items.HONEY_BOTTLE),
+                "physical collection from cart");
+            p.containerMenu.clicked(0,1,ClickType.SWAP,p);
+            p.closeContainer();
+            check(p.getInventory().getItem(1).is(Items.HONEY_BOTTLE) && p.getInventory().getItem(1).getCount()==2,"two bottles");
+            view(84.72,61,193.52,82.57,62.49,193.5);delay=6;
+        });
+        click(23);
+        run(()->{
+            check(!lit(lamp) && !GateBlock.open(w.getBlockState(gate)) && node(battery).charge()>0 && node(gate).localRate()>0,
+                "hand isolation protects supply");
+            view(81.5,61,188.65,81.5,61.5,190.99);delay=8;
+        });
+        click(70);
+        run(()->{
+            railReport();
+            check(car(81).getZ()>202 && car(89).getZ()>202,"cars parked for next dispatch");
+            check(!((Container)car(81)).getItem(0).is(Items.HONEY_BOTTLE) &&
+                p.getInventory().getItem(1).getCount()==2,"no duplicate after return");
+            pointer=false;pass("physical counter, returned decoy and post, changed loads, reset without free rewards");
+            select(8);delay=7;
+        });
+        run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
     }
     private void lot(){
         var generator=new BlockPos(32,62,40);

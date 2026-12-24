@@ -3,8 +3,8 @@ import workshop
 from frontier import device
 from ranges import put, fill, cable, N,B,I, note, road, pine
 
-def station(x,y,z,kind,finish=N,face='north',line=0,mode=0,stock=0,**more):
-    fields=dict(line=line,mode=mode,stock=stock,on="1b",t=2,**more)
+def station(x,y,z,kind,finish=N,face='north',line=0,mode=0,stock=0,seconds=2,**more):
+    fields=dict(line=line,mode=mode,stock=stock,on="1b",t=seconds,**more)
     data="post:{"+",".join(k+":"+str(v) for k,v in fields.items())+"}"
     device(x,y,z,kind,finish,face,extra=data)
 
@@ -436,7 +436,9 @@ def homesteads():
     note(145,64,170,["ОТСЕЧКА","справа дверь","щиток слева"],'north','white')
 
 def outpost():
+    import night_post
     homesteads()
+    night_post.depot()
     market()
     estate()
     evacuation()
@@ -535,6 +537,7 @@ def outpost():
     for i in range(122,132,2): put(i,60,44,'dark_oak_planks')
 
 def guide(title,link):
+    import night_post
     return [
         ["",title("НОЧНАЯ СМЕНА"),
          link("01  Караул","tp @s 126.5 61 44.1 0 2"),
@@ -546,6 +549,7 @@ def guide(title,link):
          link("07  Зимовье","tp @s 26.5 62 151.36 0 3"),
          link("08  В скале","tp @s 79.5 61 162.28 -20 2"),
          link("09  Бункер","tp @s 141.5 61 153.5 -29 3"),
+         link("10  Перегон","tp @s 85.5 61 186.15 0 2"),
          "Дальше — задания"],
         ["",title("ТРИ УБЕЖИЩА"),
          "В зимовье звонок работает даже без тока. В скале ищите эфир в режиме «Свой пост».\n\nВ бункере откройте шлюз, а затем внутреннюю дверь. Сверьте журналы."],
@@ -574,4 +578,4 @@ def guide(title,link):
         ["",title("ОБЪЯВЛЕНИЯ"),link("К стойке заказов","tp @s 63.5 61 42.64 0 0"),
          "Переименуйте бумагу на наковальне. Возьмите её и откройте доску. Подпись по желанию.\n\nТовар и оплату передайте лично. Два объявления для примера."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Пыль сменит линию. Бирка даст имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
-    ]
+    ] + night_post.guide(title,link)

@@ -5,6 +5,10 @@ import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.ChestBoat;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
@@ -195,6 +199,30 @@ final class Optics {
             pose.box(b*i*.236,0,b*j*(creeper?.25:.41),b*.26,h*hoof,b*.3,creeper?0x447142:0x705a48);
         }
     }
+    // Only the outside of a wagon or boat. A closed trunk looks the same
+    // empty or full. Never query a vehicle capability, passenger, name or tag.
+    private void transport(VehicleEntity e,double lum){
+        boolean cart=e instanceof AbstractMinecart;
+        var pose=new Pose(e,cart?((AbstractMinecart)e).getMotionDirection().toYRot():e.getYRot(),lum);
+        int side=cart?0x929faa:0xb98040, edge=cart?0xd4dedb:0xe4b567, inner=cart?0x374151:0x825026;
+        double width=cart?.92:1.04, length=cart?1.12:1.66, lip=cart?.56:.44;
+        pose.box(0,.05,0,width-.13,.15,length-.09,inner);
+        for(int s=-1;s<2;s+=2){
+            pose.box(s*(width-.09)*.5,.14,0,.09,lip-.14,length,side);
+            pose.box(0,.14,s*(length-.09)*.5,width-.18,lip-.14,.09,side);
+            pose.box(s*(width-.09)*.5,lip,0,.115,.07,length+.01,edge);
+            pose.box(0,lip,s*(length-.09)*.5,width-.18,.07,.115,edge);
+        }
+        boolean chest=e instanceof ChestBoat || e instanceof AbstractMinecart car &&
+            car.getDisplayBlockState().getBlock() instanceof ChestBlock;
+        if(!chest)return;
+        double z=cart?0:-.34, y=lip-.24;
+        pose.box(0,y,z,.67,.39,.66,0xbb6f23);
+        pose.box(0,y+.39,z,.69,.07,.68,0x563925);
+        pose.box(0,y+.46,z,.68,.155,.67,0xf1ad4a);
+        pose.box(0,y+.33,z+.345,.105,.18,.045,0xffdb74);
+    }
+
     private boolean inCone(Entity e) {
         if(!e.isAlive() || e.isInvisible() || e.isSpectator() || !available(e.getBlockX(),e.getBlockZ()))return false;
         var box=e.getBoundingBox();
@@ -213,12 +241,19 @@ final class Optics {
         w.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),box,this::inCone,people,48);
         w.getEntities(EntityType.ITEM,box,this::inCone,drops,16);
         people.sort(Comparator.comparingDouble(e->e.distanceToSqr(eye)));
-        var visible=new ArrayList<Entity>(people.size()+drops.size());
-        visible.addAll(people);visible.addAll(drops);
+        var wagons=new ArrayList<VehicleEntity>();
+        w.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(VehicleEntity.class),box,
+            e->Sensors.transport(e) && inCone(e),wagons,8);
+        var visible=new ArrayList<Entity>(people.size()+wagons.size()+drops.size());
+        visible.addAll(people);visible.addAll(wagons);visible.addAll(drops);
         for(Entity e:visible) {
             var volume=e.getBoundingBox();
             int light=w.getMaxLocalRawBrightness(e.blockPosition());
             double lum=.14+.86*Math.max(light,lightFloor)/15d;
+            if(e instanceof VehicleEntity vehicle) {
+                if(figures.size()<172)transport(vehicle,lum);
+                continue;
+            }
             if(figures.size()<144 && e instanceof LivingEntity living && volume.getYsize()>1.14 &&
                 (e instanceof ServerPlayer || e instanceof ArmorStand || e instanceof net.minecraft.world.entity.monster.AbstractSkeleton ||
                 e instanceof net.minecraft.world.entity.monster.Zombie))model(living,e instanceof ArmorStand,lum);
