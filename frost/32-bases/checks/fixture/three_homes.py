@@ -128,7 +128,7 @@ def bunker():
     fill(-1,60,10,0,60,19,'polished_andesite')
     for z in (10,12,14,17,19):run(-6,z,6,z)
     run(-6,10,-6,19)
-    for x,z in ((0,10),(0,14),(1,10),(-5,17),(-3,17),(-1,17),(-1,18),(-4,12),(5,12),(-6,14),
+    for x,z in ((0,10),(0,14),(1,10),(-5,17),(-1,18),(-4,12),(5,12),(-6,14),
                 (-4,14),(3,12),(-6,19),(5,19),(0,19),(-3,10)):
         riser(x,z)
     run(-1,17,-1,18)
@@ -206,7 +206,8 @@ def bunker():
     place(-3,63,10,'@horn_standard')
     place(-6,61,19,'@battery_standard')
     place(-3,61,17,'@generator_standard')
-    place(-1,61,18,'@cable_standard')
+    # The motor and meter use rear sockets. The floor alone cannot feed them.
+    for x in (-3,-2,-1):place(x,61,18,'@cable_standard')
     place(-1,61,17,'@meter_standard')
     place(-5,61,17,'@lamp_standard','up')
     place(-4,61,12,'@lamp_standard','up')
@@ -309,7 +310,7 @@ def laboratory():
     run(23,10,23,14,I)
     run(16,12,16,15,I);run(16,12,17,12,I)
     for x,z,y in ((13,8,61),(15,9,62),(15,10,62),(17,12,61),(18,12,62),(16,15,63),
-                  (19,5,62),(19,7,62),(21,9,62),(21,12,61),(23,12,61),(23,14,62)):
+                  (19,5,62),(19,7,62),(21,9,62),(23,12,61),(23,14,62)):
         riser(x,z,y,I)
     # First use needs no supply errands. A falling lever edge returns the water.
     post(13,61,8,'sluice',I,line=3,mode=1,tank=22000,levels=1,zone='"Шлюз"')
@@ -397,7 +398,9 @@ def laboratory():
     put(21,65,9,'glass')
     for x in (20,21,22):put(x,61,7,'waxed_cut_copper_stairs[facing=south]')
     fill(20,61,8,22,61,8,'cut_copper')
-    kit(21,61,12,'generator',I)
+    kit(21,61,12,'generator',I,primed=False)
+    cable(22,61,12,I)
+    riser(22,12,61,I)
     kit(23,61,12,'battery',B,charge=416000)
     post(23,62,14,'diffuser',N,'west',stock=6,line=6,zone='"Иней"')
     cmd[-1]=cmd[-1].replace('post:{','brew:1,post:{')

@@ -1151,22 +1151,45 @@ final class PowerTrial {
             pass("mode preview and line selection cancelled. Direct selection applied only to the 5 second delay");
             p.closeContainer();delay=8;
         });
-        run(()->{
-            var at=yard(-3,61,17);
-            view(141.51,61,15.2,141.5,61.65,17.41);select(0);delay=10;
-        });
-        run(()->{
-            var at=yard(-3,61,17);
-            p.setShiftKeyDown(true);
-            try{use(at);}finally{p.setShiftKeyDown(false);}
-            check(p.containerMenu instanceof PowerMenu && ((PowerMenu)p.containerMenu).type.engine(),"actual engine at home");
-            shot="ui-motor";
-        });
-        run(()->{
-            var meter=(PowerMenu)p.containerMenu;
-            check(!meter.getSlot(0).hasItem() && meter.slots.size()==37,"fuel and inventory intact");
-            p.closeContainer();
-        });
+        run(()->{w.setDayTime(17000);delay=28;});
+        for(var at:List.of(yard(-3,61,17),yard(21,61,12))){
+            boolean first=at.getZ()==17;
+            run(()->{
+                view(at.getX()+.51,61,at.getZ()-1.8,at.getX()+.5,61.65,at.getZ()+.41);
+                select(0);delay=10;
+            });
+            run(()->{
+                p.setShiftKeyDown(true);
+                try{use(at);}finally{p.setShiftKeyDown(false);}
+                check(p.containerMenu instanceof PowerMenu && ((PowerMenu)p.containerMenu).type.engine(),"actual engine at home "+at);
+                var meter=(PowerMenu)p.containerMenu;
+                check(meter.read(TOTAL)>0 && meter.read(USED)>0 && meter.read(BALANCE)<0,"reserve and loads on motor "+at);
+                check(meter.slots.size()==37 && meter.getSlot(30).getItem().is(Items.COAL),"real fuel in backpack");
+                meter.clicked(30,1,ClickType.PICKUP,p);
+                meter.clicked(0,1,ClickType.PICKUP,p);
+                meter.clicked(30,0,ClickType.PICKUP,p);
+                check(meter.getCarried().isEmpty() && meter.getSlot(0).getItem().getCount()==1,"one coal");
+                check(meter.clickMenuButton(p,0),"motor switch");delay=18;
+            });
+            run(()->{
+                var meter=(PowerMenu)p.containerMenu;
+                System.out.println("FROSTBASES MOTOR "+at+" delivered="+meter.read(FLOW)+" used="+meter.read(USED)+
+                    " reserve="+meter.read(BALANCE)+" battery="+meter.read(TOTAL));
+                check(node(at).localRate()>0 && meter.read(MADE)>0 && meter.read(USED)>0 && meter.read(BALANCE)>0 &&
+                    !meter.getSlot(0).hasItem(),"real consumers and charge on one coal "+at);
+                if(first)shot="ui-motor";
+                else shot="ui-combustion";
+            });
+            run(()->{
+                var meter=(PowerMenu)p.containerMenu;
+                check(meter.clickMenuButton(p,0),"switch off");delay=10;
+            });
+            run(()->{
+                var meter=(PowerMenu)p.containerMenu;
+                check(meter.read(BALANCE)<0 && meter.read(USED)>0 && meter.read(DEFICIT)==0,"uninterrupted reserve "+at);
+                p.closeContainer();pass("actual generator and automatic fallback "+at);
+            });
+        }
     }
 
     private void visit(){

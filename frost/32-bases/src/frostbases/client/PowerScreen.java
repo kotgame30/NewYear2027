@@ -140,8 +140,6 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         renderTooltip(g,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
-        if (readingLoads && menu.type.engine() && isHovering(80,104,161,10,mx,my))
-            g.renderTooltip(font,Component.literal(estimate()),mx,my);
         if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
             g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
     }
@@ -218,6 +216,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if(engine){
             String line=v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т":
                 "Приход "+num(v(MADE))+"  ·  расход "+num(v(USED))+"  ·  запас "+signed(v(BALANCE));
+            if(v(TOTAL)==0 && v(DEMAND)==0 && v(MADE)==0)line="Проверь выход слева или сзади";
+            if(mx>=219 && mx<250 && my>=127 && my<=157 && v(TOTAL)>0)line=estimate();
             middle(g,help==null?line:help,131,105,220,help!=null?PAPER:v(DEFICIT)>0?RED:accent);
             return;
         }
