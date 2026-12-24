@@ -190,6 +190,10 @@ public final class ProofClient {
             for(String key:List.of("by","near","guest","permits","ownerId","uuid","position","x","y","z","coords","serial","permitName","sheet","printLife","paper"))
                 if(state.contains(key)){clue="leaked";break;}
         }
+        // Keep the first evidence even on slow clients. A settled view of the
+        // live screen is more legible once vanilla's login toast has faded.
+        if("guest-feed".equals(clue) && mc.player.tickCount>390 && observations.contains(clue))clue="guest-settled";
+        if(clue!=null && clue.startsWith("order-") && observations.contains(clue) && focusTicks>18)clue+="-ready";
         if(clue!=null && observations.add(clue)){
             System.out.println("FROSTBASES SEEN "+clue);
             Screenshot.grab(new File("."),clue+".png",mc.getMainRenderTarget(),msg->{});

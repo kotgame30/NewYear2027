@@ -413,6 +413,16 @@ final class NightPair {
         finally {v.setShiftKeyDown(false);}
         check(e.isCanceled(),"mark intercept");
     }
+    private static final BlockPos NEXT_HOME=HUB.east(33),EDGE=HUB.east(16),
+        FUSE=CELL.west(),LINK=FUSE.south();
+    private void lay(ServerPlayer player,BlockPos at){
+        near(player,at);q.hand(player,new ItemStack(Items.BRICKS));
+        var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
+        var used=player.gameMode.useItemOn(player,w,player.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(used.consumesAction() && player.getMainHandItem().isEmpty() && w.getBlockState(at).is(Blocks.BRICKS),
+            "wall across boundary "+at);
+    }
+
     void afterRestart() throws Exception {
         var o=master();var v=visitor();
         switch(q.phase){
@@ -460,7 +470,76 @@ final class NightPair {
                 check(!stale.stillValid(v) && !stale.clickMenuButton(v,QUALITY),"no post-expiry menu replays");
                 near(v,TV);q.use(v,TV);
                 check(v.containerMenu==v.inventoryMenu,"expiry refused new feed");
-                inventory();pass("one-minute permit expired with the screen open");q.finish();
+                inventory();pass("one-minute permit expired with the screen open");
+                // Two small registered plots with a shared edge. Use only the isolated
+                // fixture platform and the same players who completed the earlier raid.
+                for(var floor:BlockPos.betweenClosed(HUB.offset(13,-1,-5),NEXT_HOME.offset(2,-1,4)))
+                    w.setBlockAndUpdate(floor,Blocks.STONE_BRICKS.defaultBlockState());
+                near(v,NEXT_HOME);q.place(v,NEXT_HOME,"core_standard");q.use(v,NEXT_HOME);
+                check(panel(v).view().title().equals("Новое убежище"),"neighbour claimed separately");
+                q.next(18);
+            }
+            case 6->{
+                if(!RaidPolicy.permits(v,NEXT_HOME,READ_CONTROLLER))return;
+                v.closeContainer();
+                lay(v,EDGE.east()); // registered next door
+                lay(v,EDGE.west()); // visitor placement in the host's volume
+                near(v,NEXT_HOME);lay(o,EDGE);
+                part(LINK,"cable");part(FUSE,"last_seal");
+                near(o,HUB);q.next(40);
+            }
+            case 7->{
+                near(v,FUSE);q.hand(v,new ItemStack(Items.ENDER_EYE,2));q.use(v,FUSE);
+                check(v.containerMenu==v.inventoryMenu && v.getMainHandItem().getCount()==2,"intruder activated end panel");
+                near(v,SAFE);q.hand(v,ItemStack.EMPTY);
+                check((n(FUSE).dial()&2)!=0,"armed panel has no power");
+                near(o,FUSE);q.hand(o,new ItemStack(Items.ENDER_EYE,4));q.use(o,FUSE);
+                button(o,CENSUS);q.next(169);
+            }
+            case 8->{
+                button(o,ACCEPT);o.closeContainer();
+                check(o.getMainHandItem().getCount()==2,"no first payment");
+                near(o,HUB);q.next(17);
+            }
+            case 9->{
+                check((n(FUSE).dial()>>11&7)==2,"first countdown");
+                near(v,LINK);q.hand(v,new ItemStack(Items.IRON_PICKAXE));
+                check(v.gameMode.destroyBlock(LINK) && w.getBlockState(LINK).isAir(),"cut cable");
+                near(v,SAFE);q.next(72);
+            }
+            case 10->{
+                check((n(FUSE).dial()&4)==0 && w.getBlockState(EDGE).is(Blocks.BRICKS)
+                    && o.getMainHandItem().getCount()==2 && RaidPolicy.permits(o,HUB,CONFIGURE),"outage did not abort cleanly");
+                inventory();
+                pass("paid countdown interrupted when raider cut a single cable; no refund or damage");
+                var paid=o.getMainHandItem().copy();part(LINK,"cable");q.hand(o,paid);
+                near(o,FUSE);q.next(40);
+            }
+            case 11->{
+                q.use(o,FUSE);button(o,CENSUS);q.next(168);
+            }
+            case 12->{
+                button(o,ACCEPT);o.closeContainer();
+                check(o.getMainHandItem().isEmpty(),"second confirmation cost");
+                near(o,HUB);near(v,FUSE);q.hand(v,ItemStack.EMPTY);q.use(v,FUSE);
+                check(v.containerMenu==v.inventoryMenu,"recipient reached owner-only menu");
+                near(v,SAFE);q.next(44);
+            }
+            case 13->{
+                check((n(FUSE).dial()>>11&7)==2 && w.getBlockState(EDGE).is(Blocks.BRICKS),
+                    "visitor cancelled or dismantled without warning");
+                inventory();q.next(907);
+            }
+            case 14->{
+                check(w.getBlockState(EDGE).isAir() && w.getBlockState(FUSE).isAir()
+                    && w.getBlockState(EDGE.west()).is(Blocks.BRICKS) && w.getBlockState(EDGE.east()).is(Blocks.BRICKS),
+                    "ownership boundary or guest wall");
+                check(!RaidPolicy.permits(o,HUB,CONFIGURE) && RaidPolicy.held(w,HUB),"damaged host controller");
+                inventory();near(v,NEXT_HOME);near(o,SAFE);
+                check(RaidPolicy.permits(o,SAFE,WITHDRAW) && RaidPolicy.permits(v,NEXT_HOME,CONFIGURE)
+                    && v.isAlive() && q.diamonds(v)==2,"adjacent base, visitor, safe or receipt damaged");
+                pass("last seal: neighbour and guest walls kept, host wall gone, both owners retain rights, 9 + 2");
+                q.finish();
             }
             default->throw new AssertionError("unrecognized return step");
         }

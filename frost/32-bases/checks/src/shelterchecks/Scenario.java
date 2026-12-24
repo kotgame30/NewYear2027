@@ -82,7 +82,11 @@ public final class Scenario {
         return NbtIo.readCompressed(snapshotRoot.resolve("data/frostbases.nbt"), NbtAccounter.unlimitedHeap());
     }
     private CompoundTag vault() throws Exception {
-        return ledger().getList("bases", Tag.TAG_COMPOUND).getCompound(0).getCompound("vault");
+        var list=ledger().getList("bases", Tag.TAG_COMPOUND);
+        if(list.size()==1)return list.getCompound(0).getCompound("vault");
+        for(int i=0;i<list.size();i++)if(list.getCompound(i).getLong("origin")==CORE.asLong())
+            return list.getCompound(i).getCompound("vault");
+        throw new AssertionError("Owner's vault missing");
     }
     int countInVault() throws Exception {
         int total = 0;
