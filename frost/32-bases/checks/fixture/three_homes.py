@@ -1,0 +1,587 @@
+"""One-time extension of the *copy* of the 0.7 winter workshop.
+World coordinates relative to the north square. Only the unsigned, common
+building is made by the placement function. The shelter is built in survival
+by the private fixture player after registration (see PowerTrial).
+No reset loop, target marks, forced chunks, or access to a campaign save.
+"""
+import json
+from pathlib import Path
+import workshop
+import ranges
+from ranges import N,B,I
+import frontier
+import night_range
+
+X=144
+cmd=workshop.commands
+shell={}
+def put(x,y,z,block):
+    ranges.put(X+x,y,z,block)
+def fill(x,y,z,a,b,c,block):
+    assert x<=a and y<=b and z<=c and (a-x+1)*(b-y+1)*(c-z+1)<=32768
+    ranges.fill(X+x,y,z,X+a,b,c,block)
+def sign(x,y,z,rows,side='north',color='white'):
+    workshop.note(X+x,y,z,rows,side,color)
+def crate(x,y,z,goods,side='north'):
+    rows=[]
+    for i,good in enumerate(goods):
+        name,n=good if type(good)==tuple else (good,1)
+        if ':' not in name:name='minecraft:'+name
+        rows.append('{Slot:'+str(i)+'b,id:"'+name+'",count:'+str(n)+'}')
+    put(x,y,z,'barrel[facing='+side+']{Items:['+','.join(rows)+']}')
+def kit(x,y,z,t,s=N,face='north',charge=0,**kw):
+    frontier.device(X+x,y,z,t,s,face,charge,**kw)
+def post(x,y,z,t,s=N,face='north',**kw):
+    night_range.station(X+x,y,z,t,s,face,**kw)
+def cable(x,y,z,s=N):
+    ranges.cable(X+x,y,z,s)
+def run(x,z,a,c,s=N,y=59):
+    assert x==a or z==c
+    for i in range(min(x,a),max(x,a)+1):
+        for j in range(min(z,c),max(z,c)+1):cable(i,y,j,s)
+def riser(x,z,y=61,s=N):
+    for k in range(60,y):cable(x,k,z,s)
+def place(x,y,z,material,face="north"):
+    assert -9<=x<=9 and 8<=z<=22 and 61<=y<=69
+    assert (x,y,z) not in shell,(x,y,z,shell.get((x,y,z)),material)
+    shell[x,y,z]=(material,face)
+def rim(x,y,z,a,c,material):
+    fill(x,y,z,a,y,z,material)
+    fill(x,y,c,a,y,c,material)
+    fill(x,y,z,x,y,c,material)
+    fill(a,y,z,a,y,c,material)
+def courtyard():
+    fill(-37,57,-12,33,59,32,'stone')
+    fill(-37,60,-12,33,60,32,'snow_block')
+    for x,a in [(-37,-6),(-5,33)]:fill(x,61,-12,a,77,32,'air')
+    for x,z,h in ((-10,15,12),(-11,9,10),(-13,-3,9),(9,14,9),(9,21,11),
+        (-17,19,12),(21,-4,10),(28,8,11),(27,20,13),(11,-8,7),(6,-9,10),
+        (-6,-7,11),(-24,-8,8),(-34,3,12),(-8,24,11),(-14,28,8),(3,26,10)):
+        ranges.pine(X+x,z,h)
+    # From the old road or the landing, a central gravel spine reaches all three doors.
+    for x,z,a,c in ((-5,-3,4,10),(-24,-2,20,1),(-25,0,-21,4),(14,0,18,4),
+                    (28,0,30,31),(6,30,29,32),(5,30,7,37),(18,-1,29,1)):
+        fill(x,60,z,a,60,c,'gravel')
+        if a-x>c-z:fill(x,60,z+1,a,60,c-1,'coarse_dirt')
+        else:fill(x+1,60,z,a-1,60,c,'coarse_dirt')
+    for i in range(-20,17,3):put(i,60,0,'spruce_log[axis=x]')
+    fill(-2,60,0,1,60,9,'polished_tuff')
+    for i in (0,3,6,9):
+        fill(-2,60,i,1,60,i,'polished_andesite')
+    for x in (-7,6):
+        for z in (-3,5):
+            put(x,61,z,'polished_blackstone')
+            fill(x,62,z,x,63,z,'spruce_fence')
+            put(x,64,z,'lantern')
+    for x,z in ((7,2),(-9,2),(-31,5),(-15,1),(24,2),(27,17),(24,29),(12,29)):
+        fill(x,61,z,x,62,z,'stripped_spruce_log')
+        put(x,63,z,'lantern')
+    for x,rows in ((-9,['Укрытие','полевой связи','за елями','→']), (7,['Лаборатория','профессора','←','за трубами'])):
+        sign(x,62,1,rows,color='yellow')
+    for x in (-8,7):
+        for z in (5,8):
+            fill(x,61,z,x,62,z,'tuff_bricks')
+            put(x,63,z,'snow')
+    # Let players read all three destinations without a book or a command.
+    for x,label,way in ((-4,'Книжная лавка','Вправо →'),(3,'Лаборатория','← Влево')):
+        put(x,61,3,'polished_tuff')
+        put(x,62,3,'spruce_fence')
+        put(x,63,3,'lantern')
+        sign(x,62,2,[label,way,'','Прямо • Бункер'],color='yellow')
+    # A free working surface off the path. Only ordinary recipe outputs.
+    fill(-16,61,3,-10,66,8,'air')
+    fill(-16,60,3,-10,60,8,'polished_tuff')
+    fill(-15,60,4,-11,60,7,'spruce_planks')
+    fill(-16,61,8,-10,61,8,'stripped_spruce_log[axis=x]')
+    for x in (-16,-10):
+        fill(x,61,8,x,64,8,'spruce_log')
+        put(x,65,8,'lantern')
+    fill(-15,64,8,-11,64,8,'stripped_dark_oak_log[axis=x]')
+    fill(-15,64,7,-11,64,7,'waxed_cut_copper_slab')
+    put(-13,61,8,'barrel[facing=north]')
+    put(-12,61,8,'crafting_table')
+    put(-14,61,8,'anvil[facing=east]')
+    put(-13,62,8,'chiseled_tuff_bricks')
+    sign(-13,62,7,['Попробуй сам','В бочке детали','Поставь динамо','провод и лампу'],color='yellow')
+    for x in (-15,-11):put(x,63,8,'lantern[hanging=true]')
+    # A short approach to the observation ridge, outside the registered volume.
+    fill(-4,60,-10,3,60,-4,'polished_tuff')
+    for j in range(3):
+        fill(-3,61,-10,2,61+j,-5-j,'stone_bricks')
+        fill(-3,61+j,-5-j,2,61+j,-5-j,'stone_brick_stairs[facing=north]')
+    fill(-3,63,-10,2,63,-8,'spruce_planks')
+    for x in (-3,2):
+        fill(x,64,-10,x,64,-8,'spruce_fence')
+        put(x,65,-8,'lantern')
+    fill(-2,64,-10,1,64,-10,'spruce_fence')
+    for x in (-4,3):
+        fill(x,61,-5,x,62,-5,'stripped_spruce_log')
+        put(x,63,-5,'lantern')
+    sign(3,62,-4,["При обвале","отойди сюда","↑","Обзорная"],"south","yellow")
+
+def bunker():
+    # Utility gallery under the tiled floor is pre-existing and shared.
+    # Keep branches and snow layers out of the signed survival footprint.
+    fill(-7,61,9,7,72,20,'air')
+    fill(-8,59,9,7,60,21,'polished_deepslate')
+    fill(-6,60,11,6,60,19,'smooth_stone')
+    fill(-1,60,10,0,60,19,'polished_andesite')
+    for z in (10,12,14,17,19):run(-6,z,6,z)
+    run(-6,10,-6,19)
+    for x,z in ((0,10),(0,14),(1,10),(-5,17),(-3,17),(-1,17),(-1,18),(-4,12),(5,12),(-6,14),
+                (-4,14),(3,12),(-6,19),(5,19),(0,19),(-3,10)):
+        riser(x,z)
+    run(-1,17,-1,18)
+    for x,z in ((-2,17),(-2,14),(4,14),(-5,10),(3,10)):
+        put(x,60,z,'light_blue_stained_glass')
+    # The strip lighting, signposts and service risers under the floor
+    # are part of the old yard. Do not leave hanging lanterns after collapse.
+    for x,z in ((-5,18),(5,18),(-4,15),(3,15),(0,12),(4,11),(-5,11)):
+        put(x,60,z,'sea_lantern')
+    for x in (-6,-3,3,6):fill(x,61,20,x,63,20,'chiseled_tuff_bricks')
+    for x in (-6,5):
+        fill(x,61,8,x,62,8,'polished_tuff')
+        put(x,63,8,'lantern')
+    fill(6,61,11,6,62,11,'chiseled_tuff_bricks')
+    # Burst seams run up over the two pressure doors.
+    for y in range(61,66):
+        for x in range(-7,8):
+            for z in range(10,21):
+                if z not in (10,20) and x not in (-7,7):continue
+                if z==20 and x in (-6,-3,3,6) and y<=63:continue
+                if z==10:
+                    if y<63 and x in (-1,0):continue
+                    if x==1 and y==61:continue
+                    if x==-3 and y<64:continue
+                pier=x in (-7,-6,-2,1,5,7) if z in (10,20) else z in (10,11,14,17,19,20)
+                mat='polished_deepslate' if y==61 or y==65 else 'stone_bricks'
+                if pier:mat='@concrete' if y<65 else 'polished_deepslate'
+                elif y in (62,63):mat='@armour_glass'
+                if y==64:mat='oxidized_cut_copper' if not pier else 'polished_tuff'
+                if z==10 and x in (-1,0) and y==63:mat='yellow_concrete'
+                place(x,y,z,mat)
+    for x in (-6,5):
+        for y in range(61,65):
+            place(x,y,9,'@steel' if y in (61,63) else 'chiseled_tuff_bricks')
+        place(x,65,9,'polished_deepslate')
+    for x in (-2,1):
+        for y in range(61,65):
+            place(x,y,9,'yellow_concrete' if y==63 else 'polished_deepslate')
+        place(x,65,9,'deepslate_bricks')
+        for z in (11,12,13,14):
+            for y in range(61,65):
+                place(x,y,z,'@armour_glass' if y in (62,63) and z!=14 else '@masonry')
+    for y in range(61,65):
+        place(-1,y,14,'@steel' if y<63 else 'polished_deepslate')
+        if y>=63:place(0,y,14,'polished_deepslate')
+    # Daylight shares the actual cable with the reserve and the stove.
+    riser(-6,12)
+    for y in range(61,66):place(-6,y,12,'@cable_standard')
+    # Flat, heavy double band, with a lowered central cap.
+    for y in (66,67):
+        for z in range(9 if y==66 else 11,21 if y==66 else 20):
+            for x in range(-7 if y==66 else -5,8 if y==66 else 6):
+                if y==67 and -4<x<4 and 11<z<19:continue
+                mat='polished_deepslate' if y==66 else 'polished_tuff'
+                if y==66 and z!=9 and x in (-4,0,4):mat='@armour_glass'
+                if y==66 and x==-6 and z in (12,13):mat='@cable_standard'
+                if y==66 and z==9 and x in (-7,7):continue
+                if y==66 and z==9 and x not in (-6,-2,1,5):continue
+                place(x,y,z,mat)
+    for z in (12,13):place(-6,67,z,'@solar_standard')
+    # Compressed front lintel above the blast door, skylights, vent caps.
+    for x in (-5,-4,-3,-1,0,2,3,4):
+        place(x,66,9,'oxidized_cut_copper' if x in (-1,0) else 'deepslate_bricks')
+    for x in (-6,5):
+        place(x,67,9,'lantern')
+    for j in (0,1):
+        for y in range(67,69+j):
+            place(-3+2*j,y,18,'stone_bricks' if y==67 else 'polished_deepslate')
+    # One physical circuit. A charged battery carries the alarm if the fuel runs out.
+    place(0,61,10,'@shutter_standard')
+    place(0,61,14,'@lock_standard')
+    place(1,61,10,'@trip_standard','west')
+    place(-3,61,10,'@cable_standard')
+    place(-3,62,10,'@cable_standard')
+    place(-3,63,10,'@horn_standard')
+    place(-6,61,19,'@battery_standard')
+    place(-3,61,17,'@generator_standard')
+    place(-1,61,18,'@cable_standard')
+    place(-1,61,17,'@meter_standard')
+    place(-5,61,17,'@lamp_standard','up')
+    place(-4,61,12,'@lamp_standard','up')
+    place(-6,61,14,'@patrol_standard','south')
+    place(-4,61,14,'@cable_standard')
+    place(-4,62,14,'@viewer_standard','south')
+    place(3,61,12,'@lamp_standard','up')
+    place(5,61,12,'@last_seal_standard','south')
+    place(5,61,19,'@lamp_standard','up')
+    place(0,61,19,'@cable_standard')
+    place(0,62,19,'@cable_standard')
+    place(0,63,19,'@lens_standard')
+    # Rug goes only where it will not block a gate or hide the live contact.
+    for x in (-5,-4,-3,-2,2,3,4,5):place(x,61,16,'blue_carpet')
+    for z in (11,14,17):
+        for x in (-7,7):place(x,67,z,'lantern')
+
+def laboratory():
+    # Built as a communal annex. Only the test area, not the boiler shop,
+    # needs to be inside the registered plot. Its FE supply is independent.
+    fill(9,59,2,26,60,17,'polished_deepslate')
+    fill(10,60,3,25,60,16,'smooth_quartz')
+    fill(10,60,4,10,60,13,'oxidized_cut_copper')
+    fill(16,60,1,18,60,15,'polished_andesite')
+    for z in (4,8,11,13,16):
+        for x in (10,24):
+            fill(x,61,z,x,65,z,'stripped_warped_stem')
+            put(x,65,z,'waxed_cut_copper')
+    for x in (10,15,19,24):
+        fill(x,61,3,x,65,3,'polished_blackstone')
+        fill(x,61,16,x,65,16,'polished_blackstone')
+        put(x,65,3,'waxed_cut_copper')
+    for x,a in ((11,14),(20,23)):
+        fill(x,61,3,a,61,3,'dark_prismarine')
+        fill(x,62,3,a,64,3,'light_blue_stained_glass')
+    for x in (10,24):
+        put(x,61,2,'chiseled_tuff_bricks')
+        put(x,63,2,'end_rod[facing=up]')
+        put(x,62,2,'polished_blackstone')
+    for x in (11,14,20,23):
+        put(x,61,2,'light_blue_glazed_terracotta[facing=west]')
+        put(x,62,2,'potted_warped_fungus' if x in (11,23) else 'potted_crimson_fungus')
+    fill(10,64,3,24,64,3,'oxidized_cut_copper')
+    for x in (16,18):
+        put(x,64,3,'sea_lantern')
+    for z in (4,7,10,14):
+        fill(24,62,z,24,64,z+1,'cyan_stained_glass')
+    fill(10,61,16,24,64,16,'gray_concrete')
+    fill(11,62,16,23,63,16,'light_blue_stained_glass')
+    # A broken, stepped factory roof, skylight ridges and two brass stacks.
+    fill(10,65,3,24,65,16,'purple_terracotta')
+    rim(9,65,2,25,17,'waxed_cut_copper_slab')
+    for x in (12,17,22):
+        fill(x-1,65,5,x+1,65,14,'glass')
+        fill(x,66,5,x,66,14,'cyan_stained_glass')
+        for z in (4,15):
+            fill(x-1,66,z,x+1,66,z,'waxed_cut_copper_slab')
+    for x,h in ((21,71),(23,69)):
+        fill(x,66,13,x,h,13,'polished_blackstone_bricks')
+        for y in range(66,h+1,2):put(x,y,13,'waxed_cut_copper')
+        put(x,h+1,13,'campfire[lit=true]')
+        for a,b in ((1,0),(-1,0),(0,1),(0,-1)):
+            put(x+a,h+1,13+b,'iron_trapdoor[half=top]')
+    for x in (12,17,22):
+        for z in (4,14):
+            put(x,64,z,'sea_lantern')
+    # Clear gallery on the outer side with a sight line across the water.
+    fill(8,61,3,10,64,10,'air')
+    fill(8,60,3,10,60,10,'smooth_quartz')
+    fill(8,65,3,10,65,10,'oxidized_cut_copper')
+    for z in (4,8):
+        fill(8,61,z,8,64,z,'polished_blackstone')
+        put(8,64,z,'sea_lantern')
+    fill(8,61,5,8,63,7,'cyan_stained_glass')
+    for z in (3,10):fill(9,60,z,10,60,z,'waxed_cut_copper')
+    # Water lock. Only the closed 3 x 3 glass well in front can be filled.
+    fill(11,60,4,15,60,8,'dark_prismarine')
+    for y in (61,62):rim(11,y,4,15,8,'glass')
+    for x in (11,15):
+        for z in (4,8):
+            # Keep the south-west sightline completely clear from the step.
+            if (x,z)==(11,8):continue
+            put(x,61,z,'oxidized_cut_copper')
+            if z==4:
+                put(x,62,z,'oxidized_cut_copper')
+                put(x,63,z,'waxed_cut_copper_slab')
+    fill(11,61,6,11,62,6,'air')
+    put(11,61,6,'warped_door[facing=west,half=lower,hinge=left]')
+    put(11,62,6,'warped_door[facing=west,half=upper,hinge=left]')
+    for x in (12,14):put(x,60,6,'sea_lantern')
+    # Cover the intake with a full wall block so both depths are usable.
+    run(13,8,13,10,I)
+    run(13,10,23,10,I)
+    run(15,9,15,10,I)
+    run(17,10,17,12,I)
+    run(17,12,23,12,I)
+    run(18,10,18,12,I)
+    run(19,5,19,12,I)
+    run(21,9,21,10,I)
+    run(23,10,23,14,I)
+    run(16,12,16,15,I);run(16,12,17,12,I)
+    for x,z,y in ((13,8,61),(15,9,62),(15,10,62),(17,12,61),(18,12,62),(16,15,63),
+                  (19,5,62),(19,7,62),(21,9,62),(21,12,61),(23,12,61),(23,14,62)):
+        riser(x,z,y,I)
+    # First use needs no supply errands. A falling lever edge returns the water.
+    post(13,61,8,'sluice',I,line=3,mode=1,tank=22000,levels=1,zone='"Шлюз"')
+    put(13,62,8,'waxed_cut_copper')
+    put(13,61,9,'lever[face=floor,facing=north]')
+    sign(13,62,9,['ЗАТОПИТЬ','↓  Рычаг','выключи','для слива'],'south','yellow')
+    sign(10,62,4,['Открой дверь','и вода уйдёт','К вентилю →'],'west','white')
+    fill(9,61,7,9,61,8,'waxed_cut_copper_stairs[facing=east]')
+    put(10,61,8,'waxed_cut_copper')
+    put(10,61,7,'waxed_cut_copper')
+    put(10,61,9,'waxed_cut_copper_stairs[facing=north]')
+    put(8,62,9,'oxidized_cut_copper')
+    sign(9,62,9,['↑ На ступень','видно воду','Открой дверь','для слива'],'east','white')
+    # Beam and interlock. One real trigger, including the host, with a way out.
+    post(15,62,9,'beam',I,'east',zone='"Коридор"')
+    put(19,61,9,'polished_blackstone');put(19,62,9,'amethyst_block')
+    for x in (16,17,18):put(x,60,9,'yellow_concrete')
+    # No command timers. The owner can change or separate every channel.
+    for x in (15,16,18,19):fill(x,61,12,x,64,12,'polished_blackstone_bricks')
+    fill(16,63,12,18,63,12,'waxed_cut_copper')
+    fill(17,63,12,17,64,12,'purple_terracotta')
+    kit(17,61,12,'lock',I,skin=1)
+    cable(18,61,12,I)
+    post(18,62,12,'escape',I,mode=1,seconds=4)
+    post(15,62,10,'diffuser',I,'east',mode=2,stock=9,zone='"Янтарь"')
+    # The vial kind is part of the node, not its public appearance tag.
+    cmd[-1]=cmd[-1].replace('post:{','brew:2,post:{')
+    riser(16,14,65,I)
+    cable(16,64,13,I)
+    cable(17,64,13,I)
+    post(17,64,12,'lens',I,'north',pitch=4,zone='"Коридор"')
+    post(16,63,15,'horn',I)
+    post(19,62,7,'patrol',I,'west',zone='"Коридор"')
+    post(19,62,5,'viewer',I,'west')
+    for z in (5,7):
+        put(19,63,z,'waxed_cut_copper')
+    sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
+    fill(15,61,3,15,63,3,'polished_blackstone')
+    sign(15,62,2,['02  ЛАБОРАТОРИЯ','Слева заправка','Справа вода','Дальше луч'],color='yellow')
+    put(19,61,4,'stripped_warped_stem')
+    put(19,62,4,'waxed_cut_copper')
+    sign(19,62,2,['Жёлтая черта','Туман заденет','и хозяина','Обход справа'])
+    sign(16,62,11,['После тревоги','подними рычаг','слева от двери','вручную'],color='white')
+    put(15,63,6,'stripped_warped_stem')
+    put(15,64,6,'stripped_warped_stem')
+    sign(15,63,5,['← ТРЕВОГА','В обход →','Вода и слив','за стеклом'],color='yellow')
+    for x in (12,13,14):put(x,60,10,'cyan_concrete')
+    fill(9,60,10,11,60,10,'cyan_concrete')
+    # Create's hand-driven pump. Feed a real drain above it. Set down the
+    # bucket on the drain, then turn the crank. The full surface is reachable.
+    post(21,62,9,'diffuser',B,line=4,mode=0,zone='"Медовый кран"')
+    cmd[-1]=cmd[-1].replace('post:{','pipe:1b,post:{').replace('on:1b','on:0b')
+    put(21,63,9,'create:mechanical_pump[facing=down]')
+    put(21,64,9,'create:item_drain')
+    put(22,61,9,'polished_blackstone')
+    put(22,62,9,'waxed_cut_copper')
+    put(22,63,9,'create:cogwheel[axis=y]')
+    put(22,64,9,'create:hand_crank[facing=up]')
+    crate(23,62,9,['create:honey_bucket','bucket','create:wrench',('honey_bottle',4),('glass_bottle',3)])
+    put(23,61,9,'polished_blackstone')
+    put(23,63,9,'purple_terracotta')
+    sign(23,63,8,['Ведро мёда','в слив наверху','Зажми ручку','Колба внизу'])
+    put(22,65,9,'glass')
+    put(21,65,9,'glass')
+    for x in (20,21,22):put(x,61,7,'waxed_cut_copper_stairs[facing=south]')
+    fill(20,61,8,22,61,8,'cut_copper')
+    kit(21,61,12,'generator',I)
+    kit(23,61,12,'battery',B,charge=416000)
+    post(23,62,14,'diffuser',N,'west',stock=6,line=6,zone='"Иней"')
+    cmd[-1]=cmd[-1].replace('post:{','brew:1,post:{')
+    for x in (12,14):
+        put(x,61,14,'polished_blackstone')
+        put(x,62,14,'brewing_stand' if x==12 else 'water_cauldron[level=3]')
+    for z in (11,13,15):
+        put(11,61,z,'waxed_cut_copper')
+        put(11,62,z,'glass')
+        put(11,63,z,'end_rod[facing=up]')
+    crate(13,61,14,[('honey_bottle',6),('water_bucket',1),('bucket',3),'shears',('redstone',6)])
+    for x in (12,14):put(x,61,15,'crafting_table')
+
+def lodge():
+    # A homely timber bookshop. A working wall, not a second map menu.
+    x,z,a,c=-29,4,-17,15
+    fill(x-1,59,z-1,a+1,60,c+1,'stone_bricks')
+    fill(x,60,z,a,60,c,'spruce_planks')
+    for y in range(61,65):rim(x,y,z,a,c,'spruce_planks')
+    for col in (x,x+4,a-4,a):
+        for row in (4,15):
+            fill(col,61,row,col,65,row,'spruce_log')
+            put(col,61,row,'stone_bricks')
+    for col in (x,a):
+        fill(col,61,9,col,65,9,'spruce_log')
+        fill(col,65,z,col,65,c,'stripped_dark_oak_log[axis=z]')
+        fill(col,62,6,col,63,7,'light_gray_stained_glass')
+    for row in (4,9,15):
+        fill(x,65,row,a,65,row,'stripped_dark_oak_log[axis=x]')
+    for i in range(7):
+        for col,face in ((x-1+i,'east'),(a+1-i,'west')):
+            fill(col,65+i,3,col,65+i,16,'dark_oak_stairs[facing='+face+']')
+            if i>=1:fill(col,64+i,4,col,64+i,15,'stripped_spruce_log[axis=z]')
+            if i>0:
+                for j in (4,15):fill(x+i,65+i,j,a-i,65+i,j,'spruce_planks')
+    fill(-23,71,3,-23,71,16,'dark_oak_log[axis=z]')
+    fill(-23,72,3,-23,72,16,'snow')
+    for j in (4,15):
+        fill(-24,66,j,-22,68,j,'yellow_stained_glass')
+        fill(-23,66,j,-23,69,j,'spruce_log')
+    fill(-19,61,13,-19,69,13,'bricks')
+    put(-19,70,13,'campfire[lit=true]')
+    for col in (-27,-19):
+        fill(col-1,62,4,col+1,63,4,'light_gray_stained_glass')
+        fill(col-1,61,3,col+1,61,3,'spruce_trapdoor[half=top]')
+        for dx in (-1,1):put(col+dx,62,3,'potted_fern')
+    fill(-23,61,4,-23,62,4,'air')
+    for col in (-25,-21):
+        fill(col,61,2,col,63,2,'stripped_spruce_log')
+        put(col,63,3,'lantern[hanging=true]')
+        put(col,61,2,'stone_bricks')
+    fill(-25,64,2,-21,64,4,'dark_oak_slab')
+    for i in (-26,-20):
+        put(i,64,10,'lantern[hanging=true]')
+        put(i,65,10,'spruce_log[axis=x]')
+    # Whole first room has a clear emergency route.
+    fill(-28,61,9,-18,61,9,'dark_oak_planks')
+    fill(-28,62,9,-18,64,9,'bookshelf')
+    for col in (-28,-26,-20,-18):
+        fill(col,61,9,col,64,9,'spruce_log')
+    fill(-24,61,5,-22,61,8,'red_carpet')
+    fill(-28,61,6,-27,61,7,'dark_oak_stairs[facing=east]')
+    put(-28,61,8,'crafting_table')
+    put(-28,62,8,'lantern')
+    put(-19,61,7,'cartography_table')
+    put(-19,62,7,'potted_azalea_bush')
+    put(-18,61,7,'smithing_table')
+    crate(-18,61,8,['feather','glow_item_frame','golden_sword','spyglass',('paper',12),('frostbases:mark',2)])
+    for col in (-26,-20):
+        put(col,65,6,'spruce_log[axis=x]')
+        put(col,65,12,'spruce_log[axis=x]')
+        put(col,64,6,'chain')
+        put(col,63,6,'lantern[hanging=true]')
+        put(col,64,12,'lantern[hanging=true]')
+    sign(-26,62,8,['Поворот пера','Один щелчок','Для повтора','полный круг'],color='yellow')
+    put(-25,63,9,'gold_block')
+    kit(-23,61,9,'secret',N,skin=5,
+        extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;250922,200417,-29113,845628],angle:1,picture:"minecraft:feather"}')
+    cmd.append('summon minecraft:glow_item_frame 119.5 62.5 8.96875 {Pos:[119.5d,62.5d,8.96875d],TileX:119,TileY:62,TileZ:8,Facing:2b,Item:{id:"minecraft:feather",count:1},ItemRotation:0b,UUID:[I;250922,200417,-29113,845628]}')
+    run(-28,14,-20,14)
+    run(-28,4,-28,14)
+    run(-28,4,-21,4)
+    run(-21,2,-21,4)
+    for col,row,y in ((-28,14,61),(-25,14,62),(-23,14,62),(-21,14,62),(-28,5,63),(-21,2,63)):
+        riser(col,row,y)
+    # A concealed watch on the porch. Two sources share a screen, the
+    # named contact selects just the front one when "On call" is enabled.
+    put(-23,61,4,'spruce_door[facing=north,half=lower,hinge=left]')
+    put(-23,62,4,'spruce_door[facing=north,half=upper,hinge=left]')
+    # The sensor on the inside of the frame looks along the door.
+    cable(-25,60,4)
+    cable(-25,61,4)
+    cable(-25,62,4)
+    put(-24,61,4,'stripped_spruce_log')
+    put(-24,62,4,'air')
+    post(-24,62,4,'trip',N,'east',line=6,zone='"Крыльцо"')
+    sign(-25,62,1,['03  ПЕРЕПЛЁТ','Укрытие','полевой связи','← Вход'],color='yellow')
+    post(-21,63,2,'periscope',N,'north',line=6,pitch=4,drive=1,angle=4,zone='"Крыльцо"')
+    post(-28,63,5,'lens',N,'east',line=6,pitch=2,angle=4,zone='"Прилавок"')
+    kit(-28,61,14,'battery',N,charge=419000)
+    run(-25,14,-25,17);run(-25,17,-24,17)
+    for x in (-25,-24):
+        riser(x,17)
+        kit(x,61,17,'solar',N,'south')
+    post(-25,62,14,'patrol',N,line=6,mode=2,zone='"Лавка"')
+    post(-23,62,14,'viewer',N,line=6)
+    post(-21,62,14,'dispatch',N,line=6,zone='"Лавка"')
+    for col in (-26,-24,-22):
+        put(col,61,14,'dark_oak_planks')
+        put(col,62,14,'spruce_slab')
+    fill(-26,64,14,-20,64,14,'spruce_log[axis=x]')
+    sign(-23,64,13,['В эфире','По сигналу','Меняй камеру','Лист для фото'])
+    for col in (-26,-20):put(col,63,14,'lantern[hanging=true]')
+    sign(-27,62,12,['Ножницы','Shift + ПКМ','снимут жучок','с трубы'],'south')
+    fill(-18,61,10,-18,61,13,'dark_oak_planks')
+    for row in (10,12):
+        put(-18,62,row,'barrel[facing=west]')
+        put(-18,63,row,'bookshelf')
+    put(-18,62,11,'candle[candles=3,lit=true]')
+    for i in (0,1,2):put(-23+i,61,12,'cyan_carpet')
+    crate(-27,61,11,[('paper',16),('frostbases:moth',2),'frostbases:finder','frostbases:mark','shears','amethyst_shard'],'east')
+    put(-27,62,11,'spruce_planks')
+    # The owner marks a spyglass in the real inventory during preparation.
+    sign(-26,62,11,['Трубу влево','Приёмник','Shift + ПКМ','Сними метку'],'east','yellow')
+    put(-27,63,11,'lantern')
+    sign(-21,64,13,['В приёмнике','Shift + ПКМ','смена волны','Слушай пост'])
+
+
+def pocket():
+    # One book, starting with a map of the local test square. The same
+    # craftable journal follows on the next page. Links are save-local only.
+    root=Path(__file__).resolve().parents[2]
+    base=json.loads((root/'resources/data/frostbases/recipe/mechanics_journal.json').read_bytes())
+    field=base['result']['components']['minecraft:written_book_content']
+    def route(text,command):
+        return dict(text=text+'\n',underlined=True,color='#245b69',clickEvent=dict(action='run_command',value='/'+command))
+    def tab(text,num):
+        return dict(text=text+'\n',underlined=True,color='dark_red',clickEvent=dict(action='change_page',value=str(num)))
+    def title(text):
+        return dict(text=text+'\n\n',bold=True,color='#833629')
+    def shift(entry):
+        if type(entry)==dict and 'clickEvent' in entry and entry['clickEvent']['action']=='change_page':
+            link=entry['clickEvent']
+            link['value']=str(int(link['value'])+4)
+        return entry
+    def page(row):
+        return json.dumps(row,ensure_ascii=False,separators=(',',':'))
+    start=[
+        ['',title('ТРИ УБЕЖИЩА'),'Иди по любой тропе или нажми здесь.\n\n',
+            route('Бункер','tp @s 144.5 61 6.5 0 1'),route('Лаборатория','tp @s 161.5 61 0.4 0 4'),
+            route('Книжная лавка','tp @s 121.5 61 0.2 0 1'),route('Общий двор','tp @s 144.0 61 -2.35 0 -3'),'\n',
+            tab('Как устроено',5),tab('Мастерская',6),route('Старый полигон','tp @s 126.47 61 44.1 0 2')],
+        ['',title('Бункер'),'Открой ворота и шлюз. Мотор справа. Положи уголь. Щёлкни рычагом.\n\nПечать слева. Осмотр безопасен. Пуск обрушит дом.\n\n',tab('К тропам',1)],
+        ['',title('Лаборатория'),'Рычаг за стеклом. Включи и выключи. Смотри на воду.\n\nЖёлтая полоса под лучом. Обход по голубой.\n\n',tab('К тропам',1)],
+        ['',title('Книжная лавка'),'Щёлкни по перу. Повтор — полный круг. За стеной две камеры.\n\nВ бочке труба. Проверь её приёмником.\n\n',tab('К тропам',1)],
+    ]
+    field['pages']=[page(x) for x in start]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
+    field['title']='Три убежища'
+    return 'minecraft:written_book[minecraft:written_book_content='+json.dumps(field,ensure_ascii=False,separators=(',',':'))+']'
+
+def welcome():
+    rows=['tag @s add frostbases_playground','gamemode survival @s','spawnpoint @s 144 61 -2 0',
+          'tp @s 144.0 61 -2.35 0 -3']
+    for slot,item in enumerate(['minecraft:air','minecraft:copper_ingot 3','minecraft:coal 8','minecraft:shears',
+          'frostbases:finder[minecraft:custom_data={fe:1600}]','minecraft:paper 5','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
+        rows.append(f'item replace entity @s hotbar.{slot} with '+item)
+    for slot,item in enumerate(['minecraft:bucket','minecraft:honey_bottle 2','minecraft:feather','minecraft:clock',
+        'minecraft:brush','minecraft:redstone 4','minecraft:iron_ingot 6','frostbases:builders_chalk','minecraft:ender_eye 6']):
+        rows.append(f'item replace entity @s inventory.{slot} with '+item)
+    return rows
+
+def finishing():
+    sign(-6,62,7,['01  БУНКЕР','Шлюз','нажми','на створку'],color='yellow')
+    sign(5,62,7,['Крыша и запас','Уголь в топку','Пуск рычагом','под шкалой'])
+    # A lit line leads back to the lock even during evacuation.
+    sign(6,63,19,['СЕЙФ','Он уже','привязан'])
+    sign(3,63,19,['ЯДРО','Осмотри','свой дом'])
+    sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь расход'])
+    sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','В темноте','отдаст запас'])
+    sign(6,62,12,['← ПЕЧАТЬ','Осмотр без ока','Пуск за 2 ока','Уходи по свету'],'south','yellow')
+    crate(6,61,14,[('ender_eye',6),('iron_ingot',8),'frostbases:builders_chalk','frostbases:pass'],'west')
+    put(6,62,14,'lantern')
+
+
+def install(world,owner):
+    assert world.name=='SoloQA' and (world/'DISPOSABLE-COPY').is_file()
+    folder=world/'datapacks/first-kit/data/playground/function'
+    assert len(owner)==4 and (folder/'welcome.mcfunction').is_file()
+    workshop.identity=','.join(str(int(v)) for v in owner)
+    cmd.clear()
+    shell.clear()
+    courtyard()
+    laboratory()
+    lodge()
+    bunker()
+    # Pure physical service. These one-shot functions are left out of the released save.
+    assert len(cmd)<5000 and all(row.split()[0] in ('setblock','fill','summon') for row in cmd)
+    (folder/'common.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
+    cmd.clear()
+    finishing()
+    (folder/'finishing.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
+    (folder/'tools.mcfunction').write_text('\n'.join(welcome())+'\n','utf8')
+    # Place layers from the bottom. Roof order grows from the supported edge.
+    lines=[]
+    for (x,y,z),(material,side) in sorted(shell.items(),key=lambda r:(r[0][1],r[0][2],r[0][0])):
+        lines.append(f'{X+x} {y} {z} {side} {material}')
+    (world/'shelter.plan').write_text('\n'.join(lines)+'\n','ascii')
+    print('Personal site:',len(lines),'blocks. One local save, three shelters.')

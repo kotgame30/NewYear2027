@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","learn","flood","floodReturn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -53,6 +53,9 @@ final class PowerTrial {
         else if(mode.equals("sealTrial"))sealTrial();
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
+        else if(mode.equals("camp"))camp();
+        else if(mode.equals("visit"))visit();
+        else if(mode.equals("breachDemo"))breachDemo();
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("wiring")){
             run(()->{
@@ -61,6 +64,8 @@ final class PowerTrial {
                 facing(STORE);shot="field-socket";
             });
             run(()->{hand(kit("generator_standard"));view(70,61,64,69.7,61,66.65);shot="field-layout";});
+            run(()->{hand(kit("lock_standard"));view(70,61,64,69.7,61,66.65);shot="field-frame";});
+            run(()->{hand(kit("vault_standard"));view(70,61,64,69.7,61,66.65);shot="field-vault";});
             run(()->{
                 var m=open(METER);
                 int sum=0;
@@ -986,6 +991,338 @@ final class PowerTrial {
         run(()->{
             check((node(loop).dial()&1)==0 && (node(loop).dial()>>23&63)==2,"snare disarmed by shears");
             pass("mechanical plate actually tensioned, triggered, reloaded and cut");
+        });
+    }
+
+    private static BlockPos yard(int dx,int y,int z){return new BlockPos(144+dx,y,z);}
+    private static final BlockPos HOME=yard(3,61,17), SAFE_BOX=yard(6,61,17), FUSE=yard(5,61,12);
+    private void prefab(String name){
+        check(Set.of("common","finishing","tools").contains(name),"only known fixture functions");
+        var server=w.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(p).withSuppressedOutput(),
+            "function playground:"+name);
+    }
+    private void campBlock(String line){
+        var fields=line.split(" ");
+        var pos=new BlockPos(Integer.parseInt(fields[0]),Integer.parseInt(fields[1]),Integer.parseInt(fields[2]));
+        check(Math.abs(pos.getX()-144)<=9 && pos.getZ()>=8 && pos.getZ()<=22 && pos.getY()>=61 && pos.getY()<=69,"model footprint");
+        var face=Direction.byName(fields[3]);
+        String name=fields[4];
+        var stack=name.charAt(0)=='@'?kit(name.substring(1)):
+            new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(name)));
+        if(name.equals("@battery_standard"))
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                stack,t->t.putInt("remaining_fe",411000));
+        check(stack.getItem() instanceof BlockItem && w.isEmptyBlock(pos),"missing site "+line+" "+w.getBlockState(pos));
+        var block=((BlockItem)stack.getItem()).getBlock();
+        for(var dir:List.of(Direction.DOWN,Direction.WEST,Direction.EAST,Direction.SOUTH,Direction.NORTH)){
+            var anchor=pos.relative(dir);
+            if(w.isEmptyBlock(anchor))continue;
+            Direction side=dir.getOpposite();
+            var stance=pos.relative(face.getAxis().isVertical()?Direction.NORTH:face,2);
+            p.setPos(stance.getX()+.5,pos.getY(),stance.getZ()+.5);
+            p.setYRot(face.getOpposite().toYRot());
+            p.setShiftKeyDown(true);
+            p.getInventory().setItem(p.getInventory().selected,stack);
+            try{
+                var hit=new BlockHitResult(Vec3.atCenterOf(anchor).relative(side,.5),side,anchor,false);
+                var result=p.gameMode.useItemOn(p,w,stack,InteractionHand.MAIN_HAND,hit);
+                check(result.consumesAction() && w.getBlockState(pos).is(block),"place "+line+" got "+w.getBlockState(pos));
+                if(w.getBlockEntity(pos) instanceof PowerNode n && n.type()!=PowerType.CABLE)
+                    check(n.front()==face,"orientation "+line+" got "+n.front());
+            }finally{p.setShiftKeyDown(false);}
+            return;
+        }
+        throw new AssertionError("no foundation "+line);
+    }
+    private void camp(){
+        List<String> plan;
+        try{plan=Files.readAllLines(save.resolve("shelter.plan"));}
+        catch(java.io.IOException e){throw new AssertionError(e);}
+        check(plan.size()>=300 && plan.size()<900,"bounded bunker plan");
+        run(()->{
+            p.setGameMode(GameType.SURVIVAL);
+            select(0);p.getInventory().clearContent();
+            view(144.5,61,0,144.5,62,15);delay=100;
+        });
+        run(()->{prefab("common");delay=64;});
+        run(()->{
+            check(node(yard(13,61,8)).type()==PowerType.SLUICE,"common annex installed");
+            facing(HOME);hand(kit("core_standard"));
+            var hit=new BlockHitResult(Vec3.atCenterOf(HOME.below()).add(0,.5,0),Direction.UP,HOME.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            hand(ItemStack.EMPTY);use(HOME);Scenario.click(p,"Закрепить");p.closeContainer();delay=9;
+        });
+        run(()->{
+            facing(SAFE_BOX);hand(kit("vault_standard"));
+            var hit=new BlockHitResult(Vec3.atCenterOf(SAFE_BOX.below()).add(0,.5,0),Direction.UP,SAFE_BOX.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            hand(ItemStack.EMPTY);use(SAFE_BOX);Scenario.click(p,"Закрепить");p.closeContainer();
+            check(RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"home registered");
+        });
+        run(()->{
+            hand(new ItemStack(Items.DIAMOND,3));use(SAFE_BOX);Scenario.click(p,"Вложить");
+            var menu=(Panel)p.containerMenu;
+            var first=menu.view().lines().getFirst().icon();
+            check(first.is(Items.DIAMOND) && first.getCount()==3 && p.getMainHandItem().isEmpty(),"safe deposit");p.closeContainer();
+            hand(ItemStack.EMPTY);
+        });
+        for(int start=0;start<plan.size();start+=44){
+            int from=start;
+            run(()->{
+                for(int i=from;i<Math.min(from+44,plan.size());i++)campBlock(plan.get(i));
+                p.setHealth(p.getMaxHealth());
+                hand(ItemStack.EMPTY);view(144,61,0,144,63,12);delay=2;
+            });
+        }
+        run(()->{
+            prefab("finishing");
+            var bin=yard(-27,61,11);facing(bin);
+            var barrel=(net.minecraft.world.Container)w.getBlockEntity(bin);
+            check(barrel!=null && barrel.getItem(8).isEmpty(),"shop equipment");
+            hand(kit("mark"));p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.SPYGLASS));air();
+            check(p.getMainHandItem().isEmpty() && p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tagged spyglass");
+            barrel.setItem(8,p.getInventory().removeItemNoUpdate(40));barrel.setChanged();
+            check(barrel.getItem(8).is(Items.SPYGLASS) && p.getOffhandItem().isEmpty(),"only one trade item");
+            var sandbox=(net.minecraft.world.Container)w.getBlockEntity(yard(-13,61,8));
+            int i=0;
+            for(String part:List.of("crank","cable","lamp","meter","cell","bell","trip","lock","pass",
+                "beam","patrol","horn","escape","diffuser","viewer","lens","generator","battery")){
+                var box=kit(part.equals("pass")?"pass":part+"_standard");
+                if(part.equals("cable"))box.setCount(24);
+                sandbox.setItem(i++,box);
+            }
+            for(ItemStack item:List.of(new ItemStack(Items.SPRUCE_DOOR),new ItemStack(Items.AMETHYST_BLOCK),
+                new ItemStack(Items.HONEY_BOTTLE,3),new ItemStack(Items.REDSTONE,8),
+                new ItemStack(Items.CLOCK),new ItemStack(Items.CHARCOAL,16)))
+                sandbox.setItem(i++,item);
+            sandbox.setChanged();
+            prefab("tools");select(0);delay=52;
+        });
+        run(()->{
+            for(var pos:List.of(FUSE,yard(-6,61,14),yard(0,61,10),yard(0,61,14),yard(13,61,8),
+                yard(19,62,7),yard(-23,62,14),yard(-25,62,14),yard(-24,62,4),yard(-21,63,2),yard(17,64,12),yard(15,62,9),yard(15,62,10))){
+                var n=node(pos);
+                System.out.println("FROSTBASES SITE "+n.type()+" "+n.face()+" "+n.status()+" "+n.dial());
+                check(n.type().station()?(n.dial()&2)!=0:n.face()==PowerNode.Face.LIVE,"feed "+pos+" "+n.type());
+            }
+            check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"hand and guide");
+            check(w.getBlockState(yard(11,61,6)).is(net.minecraft.world.level.block.Blocks.WARPED_DOOR),"water gate");
+            check((node(yard(21,62,9)).dial()&ControlFace.TAP_OPEN)!=0,"open honey feed");
+            for(var pt:List.of(yard(-6,67,12),yard(-24,61,17))){
+                var solar=node(pt);
+                System.out.println("FROSTBASES SOLAR "+pt+" "+solar.status()+" "+solar.localRate());
+                check(solar.type()==PowerType.SOLAR && solar.status()!=PowerNode.State.COVERED,"roof panel clear");
+            }
+            pass("common shop, separate powered shelters and real survivor's claim and safe");
+            shot="arrival";
+        });
+    }
+
+
+    private void visit(){
+        var plate=yard(13,61,9);var valve=yard(13,61,8);var inside=yard(13,61,6);
+        var patrol=yard(19,62,7);var viewer=yard(19,62,5);var lock=yard(17,61,12);
+        var beam=yard(15,62,9);var stop=yard(18,62,12);var horn=yard(16,63,15);var mist=yard(15,62,10);
+        var shelf=yard(-23,61,9);
+        run(()->{
+            check(!p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"test the actual survival start");
+            view(144,61,-2.35,144.1,63.43,12.4);delay=46;
+        });
+        run(()->{shot="field-home";});
+        run(()->{select(8);p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
+        run(()->{
+            select(0);var gate=yard(0,61,10);facing(gate);use(gate);
+            check(GateBlock.open(w.getBlockState(gate)),"bunker opens from reserve");
+            delay=12;
+        });
+        run(()->{
+            check((node(yard(-3,63,10)).dial()&4)!=0,"opening contact sounds exterior horn");
+            pass("battery-fed airlock, opening sensor and sounder");
+            view(144.7,61,6.2,144,62.38,11);shot="airlock";
+        });
+        run(()->{
+            var gate=yard(0,61,14);facing(gate);use(gate);
+            check(GateBlock.open(w.getBlockState(gate)),"inner door");delay=11;
+        });
+        photo("inside-home",143.62,61,14.68,141,61.89,17.74);
+        photo("core-safe",146.17,61,13.93,149.11,61.92,17.33);
+        run(()->{
+            view(149.62,61,15.46,150.5,61.66,17.5);hand(ItemStack.EMPTY);use(SAFE_BOX);
+            check(p.containerMenu instanceof Panel && RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"safe on reload");
+            p.closeContainer();
+        });
+        photo("laboratory",159.07,61,-6.47,162.9,63.61,8.52);
+        photo("aisle",161.31,61,3.55,159.42,61.89,10.36);
+        var flask=yard(21,62,9);var reservoir=flask.above(2);var wheel=reservoir.east();
+        run(()->{
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(yard(23,62,9));
+            check(bin!=null && !bin.getItem(0).isEmpty(),"honey supplied in barrel");
+            hand(bin.removeItemNoUpdate(0));bin.setChanged();
+            view(165.95,62,7.37,165.48,64.4,9.56);
+            touch(reservoir,Direction.NORTH,.54,.35,.08);delay=14;
+        });
+        run(()->{
+            check(p.getMainHandItem().is(Items.BUCKET),"Create drain took honey");
+            hand(ItemStack.EMPTY);
+            view(165.98,62,7.28,166.46,64.47,9.27);
+        });
+        for(int i=0;i<24;i++)run(()->{touch(wheel,Direction.NORTH,.47,.39,.17);delay=4;});
+        run(()->{
+            var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
+            int left=tank==null?-1:tank.getFluidInTank(0).getAmount(),stock=node(flask).dial()>>23;
+            System.out.println("FROSTBASES LAB honey="+left+" mix="+stock);
+            check(left==250 && stock==9,"hand crank fed nine servings");
+            pass("a bucket from the actual lab barrel fed the working hand crank and pump");
+            view(164.46,62,7.16,166.15,64.04,9.46);shot="pipebench";
+        });
+        run(()->{
+            view(156.67,61,10.94,157.5,61.16,9.5);use(plate);delay=79;
+        });
+        run(()->{
+            System.out.println("FROSTBASES WELL "+w.getBlockState(plate)+" "+node(valve).dial()+" "+w.getFluidState(inside));
+            check(!w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==13,"lever and nine metered cells");
+            view(154.71,62,7.24,157.31,61.68,6.42);shot="well";
+        });
+        run(()->{
+            view(153.56,61,6.48,155.48,61.82,6.48);use(yard(11,61,6));delay=40;
+        });
+        run(()->{
+            check(w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==22,"door drained basin");
+            pass("lever flood from outside, visible in well, gate and tank recovered");
+            view(161.36,61,7.36,163.54,62.51,7.54);use(patrol);delay=8;
+        });
+        run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ROUTE),"line survey");delay=10;});
+        run(()->{shot="ui-route";});
+        run(()->{
+            p.closeContainer();
+            view(161.38,61,10.47,161.5,61.9,12.45);use(lock);
+            check(GateBlock.open(w.getBlockState(lock)),"prime protective gate");
+            delay=9;
+        });
+        run(()->{view(161.42,61,9.47,159.66,62.43,10.4);delay=7;});
+        run(()->{
+            for(var pt:List.of(beam,patrol,stop,horn,mist)){
+                System.out.println("FROSTBASES CHAIN "+node(pt).type()+" dial="+node(pt).dial());
+                check((node(pt).dial()&4)!=0,"chain "+node(pt).type());
+            }
+            view(161.42,61,10.43,159.7,62.4,10.43);delay=38;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(lock)),"latch finished");
+            check((node(mist).dial()>>23)==8,"one dose spent");
+            check(p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"own hazard applies to owner");
+            pass("beam > panel > horn + closed door + amber including owner");
+            view(161.42,61,8.36,160.07,62.32,10.5);shot="ambush";
+        });
+        run(()->{view(161.38,61,5.34,163.44,62.47,5.44);use(viewer);delay=6;});
+        run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ON_CALL),"follow alarm");delay=9;});
+        run(()->{shot="ui-alarm";});
+        run(()->{p.closeContainer();view(122.43,61,-6.84,121.55,64.7,5.14);delay=8;});
+        run(()->{shot="bookshop";});
+        photo("feather",121.99,61,5.35,120.46,62.47,8.7);
+        run(()->{
+            view(120.64,61,6.73,119.5,62.44,8.92);
+            var portraits=w.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class,new AABB(shelf).inflate(4));
+            check(portraits.size()==1,"bookshop picture");
+            var item=portraits.getFirst();
+            p.interactOn(item,InteractionHand.MAIN_HAND);
+            check(GateBlock.open(w.getBlockState(shelf)),"shelf opens after feather");
+            pass("one real turn of feather reveals the study");delay=11;
+        });
+        photo("study-door",121.58,61,5.78,121.1,61.97,9.92);
+        photo("studio",122.55,61,10.03,121.39,62.3,14.54);
+        run(()->{facing(yard(-23,62,14));use(yard(-23,62,14));delay=13;});
+        run(()->{check(p.containerMenu instanceof StationMenu,"spy console");shot="ui-watch";});
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"porch camera");delay=18;});
+        run(()->{shot="ui-porch";});
+        run(()->{
+            p.closeContainer();pass("spy station on return");
+            var bin=yard(-27,61,11);
+            var barrel=(net.minecraft.world.Container)w.getBlockEntity(bin);
+            var scope=barrel.removeItemNoUpdate(8);barrel.setChanged();
+            check(scope.is(Items.SPYGLASS) && scope.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"counterintelligence");
+            p.setItemInHand(InteractionHand.OFF_HAND,scope);select(4);
+            view(119.63,61,11.76,117.37,62.29,11.58);
+            p.setShiftKeyDown(true);air();p.setShiftKeyDown(false);delay=6;
+        });
+        run(()->{shot="field-bug";});
+        run(()->{select(3);shear();
+            check(!p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tag removed");
+            pass("a marked optical instrument is recoverable");});
+    }
+
+
+    private void breachDemo(){
+        var casing=yard(-1,64,10);var frame=yard(0,61,10);
+        run(()->{
+            check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"private prepared owner, eyes in backpack");
+            p.getInventory().setItem(0,p.getInventory().removeItemNoUpdate(17));select(0);
+            view(149.43,61,14.74,149.5,61.63,12.61);delay=53;
+        });
+        run(()->{use(FUSE);delay=8;});
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"home sweep");
+            delay=171;
+        });
+        run(()->{shot="ui-evacuation";});
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm demolition on the copy");
+            check(p.getMainHandItem().getCount()==4,"two eyes once");
+            p.closeContainer();select(1);delay=20;
+        });
+        run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});
+        run(()->{
+            check((node(yard(-3,63,10)).dial()>>11&7)==5,"siren ready");
+            check(node(yard(3,61,12)).evacuation()>0,"amber strip");
+            view(144,64,-8.22,144.3,63.49,13.3);delay=512;
+        });
+        run(()->{
+            check(!w.isEmptyBlock(casing),"roof remains throughout warning");
+            view(145.5,64,-7.38,144.5,63.4,13.69);
+            steps.addFirst(new Runnable(){
+                int age;
+                public void run(){
+                    if((node(FUSE).dial()>>11&7)==2 && (node(FUSE).dial()>>14&31)==0){
+                        pass("paid bunker evacuation completed on battery");delay=14;return;
+                    }
+                    check(age++<134,"no start of collapse "+node(FUSE).dial());
+                    steps.addFirst(this);delay=3;
+                }
+            });
+        });
+        run(()->{shot="snap-fall";delay=42;});
+        run(()->{shot="snap-wave";delay=20;});
+        run(()->{shot="snap-ridge";delay=20;});
+        run(()->{shot="snap-end";delay=125;});
+        run(()->{
+            check(!(w.getBlockEntity(FUSE) instanceof PowerNode),"controller spent");
+            check(!(w.getBlockEntity(frame) instanceof PowerNode),"gate lost");
+            check(w.getBlockEntity(SAFE_BOX)!=null && !RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"no remote withdrawal from the ridge");
+            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==22 &&
+                node(yard(-23,62,14)).type()==PowerType.VIEWER,"left in time, neighboring exhibits intact");
+            var rubble=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:rubble"));
+            int sites=0;
+            for(var pt:BlockPos.betweenClosed(yard(-7,61,9),yard(7,67,20)))if(w.getBlockState(pt).is(rubble))sites++;
+            check(sites>=12,"ruin sites "+sites);
+            pass("bunker alone lost, "+sites+" piles; safe, neighbors, spectator intact");
+            shot="ruins";
+        });
+        photo("ruins-ground",143.42,61,7.2,144.25,61.88,16.3);
+        run(()->{
+            view(149.62,61,15.46,150.5,61.66,17.5);hand(ItemStack.EMPTY);use(SAFE_BOX);
+            check(p.containerMenu instanceof Panel && RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"safe kept");
+            var menu=(Panel)p.containerMenu;
+            var first=menu.view().lines().getFirst().icon();
+            check(first.is(Items.DIAMOND) && first.getCount()==3,"all three diamonds survived");
+            shot="ui-rescue";
+        });
+        run(()->{
+            var menu=(Panel)p.containerMenu;
+            check(menu.clickMenuButton(p,menu.code(0,false)),"take one stack after collapse");
+            check(p.getInventory().countItem(Items.DIAMOND)==3,"exact quantity after collapse");
+            p.closeContainer();
+            pass("exactly three diamonds recovered at safe by owner");
         });
     }
 
