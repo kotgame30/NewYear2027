@@ -135,6 +135,7 @@ public final class NorthRender {
         for(VertexBuffer b:articulated.values())b.close();
         articulated.clear();
         scene=null;
+        hoistAt=-1;
         broken=false;
     }
     @SubscribeEvent public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event){
@@ -172,6 +173,45 @@ public final class NorthRender {
             LOG.error("NORTH aborting decor pass until next connection",err);
         }
     }
+    private static double hoistAt=-1,hoistFrom,hoistTo;
+    private static double loadPosition(double clock){
+        double t=Math.clamp((clock-hoistAt)/10.,0.,1.);
+        return hoistFrom+(hoistTo-hoistFrom)*(t*t*(3-2*t));
+    }
+    private static void load(PoseStack pose,MultiBufferSource out,net.minecraft.world.level.block.Block block,
+                             double x,double y,double z,float width,float height){
+        pose.pushPose();
+        pose.translate(x-width*.5,y,z-width*.5);
+        pose.scale(width,height,width);
+        int light=LevelRenderer.getLightColor(scene,BlockPos.containing(x,y,z));
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(block.defaultBlockState(),pose,out,light,OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+    private static void hoist(RenderLevelStageEvent event,Scoreboard board,Objective ob,double clock,Vec3 eye){
+        if(ob==null||eye.distanceToSqr(4136.5,86.5,-193.5)>88*88||!scene.hasChunk(4136>>4,-194>>4))return;
+        var state=board.getPlayerScoreInfo(ScoreHolder.forNameOnly("hoist_v1"),ob);
+        if(state==null||state.value()<1||state.value()>7)return;
+        int offset=state.value()-4;
+        if(hoistAt<0||clock<hoistAt){
+            hoistFrom=hoistTo=offset;hoistAt=clock;
+        }else if(hoistTo!=offset){
+            hoistFrom=loadPosition(clock);hoistTo=offset;hoistAt=clock;
+        }
+        var pose=new PoseStack();
+        pose.mulPose(event.getModelViewMatrix());
+        pose.translate(-eye.x,-eye.y,-eye.z);
+        var out=Minecraft.getInstance().renderBuffers().bufferSource();
+        for(int side:new int[]{-1,1}){
+            double x=4136.5+3*side,y=86.5-side*loadPosition(clock)*.64,z=-193.5;
+            load(pose,out,net.minecraft.world.level.block.Blocks.CHAIN,x,y+.43,z,1,(float)(89-y-.43));
+            load(pose,out,net.minecraft.world.level.block.Blocks.WAXED_CUT_COPPER,x,y-.43,z,.86f,.86f);
+            load(pose,out,net.minecraft.world.level.block.Blocks.POLISHED_DEEPSLATE,x,y-.16,z,.91f,.32f);
+            load(pose,out,net.minecraft.world.level.block.Blocks.GOLD_BLOCK,x,y-.047,z,.93f,.094f);
+        }
+        out.endBatch(RenderType.solid());
+        out.endBatch(RenderType.cutout());
+        out.endBatch(RenderType.cutoutMipped());
+    }
     private static void renderVisible(RenderLevelStageEvent e){
         Vec3 eye=e.getCamera().getPosition();
         RenderType type=RenderType.entityCutout(ATLAS);
@@ -195,7 +235,7 @@ public final class NorthRender {
                     ReadOnlyScoreInfo score=ob==null||a.holder==null?null:board.getPlayerScoreInfo(a.holder,ob);
                     int state=score==null?0:score.value();
                     // The tile is a skin on a real breakable surface. Never leave a ghost over water.
-                    if(p.flag().startsWith("crack") && scene.getBlockState(BlockPos.containing(p.x(),p.y()-.25,p.z())).isAir())continue;
+                    if(p.flag().startsWith("crack") && !scene.getBlockState(BlockPos.containing(p.x(),p.y()-.25,p.z())).is(net.minecraft.world.level.block.Blocks.PACKED_ICE))continue;
                     float frame=p.sample(state,clock);
                     Model m=p.variant(state,frame);
                     if(TRACE&&state!=a.previous)LOG.info("NORTH FLAG id={} score={} t={} frame={}",p.id(),state,clock,frame);
@@ -215,6 +255,7 @@ public final class NorthRender {
             VertexBuffer.unbind();
             type.clearRenderState();
         }
+        hoist(e,board,ob,clock,eye);
         if(first&&draws>0){
             first=false;
             LOG.info("NORTH VISIBLE batches={} gametime={} scoreboard={}",draws,clock,ob!=null);

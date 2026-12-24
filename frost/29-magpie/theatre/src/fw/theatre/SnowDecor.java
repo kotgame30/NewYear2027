@@ -206,13 +206,16 @@ public final class SnowDecor {
         @Override protected VoxelShape getBlockSupportShape(BlockState s,BlockGetter view,BlockPos pos){return Shapes.empty();}
         @Override protected VoxelShape getOcclusionShape(BlockState s,BlockGetter view,BlockPos pos){return Shapes.empty();}
         @Override protected VoxelShape getShape(BlockState s,BlockGetter view,BlockPos pos,CollisionContext ctx){
-            return getCollisionShape(s,view,pos,ctx);
+            return shape(s,view,pos,true);
         }
         @Override protected VoxelShape getCollisionShape(BlockState s,BlockGetter view,BlockPos pos,CollisionContext ctx){
+            return shape(s,view,pos,false);
+        }
+        private VoxelShape shape(BlockState s,BlockGetter view,BlockPos pos,boolean outline){
             int n=this instanceof Cell?s.getValue(INDEX):SnowCollision.ROOT;
             var feet=n==SnowCollision.ROOT?pos:origin(pos,n);
             if(!(view instanceof Level level)||!level.isLoaded(feet))return Shapes.empty();
-            if(level.getBlockEntity(feet) instanceof Prop prop&&prop.collision!=null)
+            if(level.getBlockEntity(feet) instanceof Prop prop&&prop.collision!=null&&(outline||!prop.collision.outlineOnly))
                 return prop.collision.shape(n,prop.motion,prop.age(0));
             return Shapes.empty();
         }

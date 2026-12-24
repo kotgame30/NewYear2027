@@ -167,7 +167,7 @@ final class HuntFX {
    burst(head,t%9,14,ICE,1.8);
   }
  }
- void melee(String id,double t,float yaw,double reach){
+ void melee(String id,double t,float yaw,Night.Charge path){
   double angle=-Math.toRadians(yaw);
   if(id.equals("arc")||id.equals("pendulum")||id.equals("riposte")){
    double f=t-(id.equals("riposte")?Night.RIPOSTE:Combat.active(id));
@@ -187,8 +187,8 @@ final class HuntFX {
     ribbon(p,v,.15,0,fade(0xca57c8ff,1-j/36.));ribbon(p,v,.038,0,fade(ICE,1-j/36.));
    }
   }else if(Night.rush(id)){
-   Vec3 q=a.add(radial(angle).scale(Night.distance(t,reach)));
-   if(t>=Night.RUN&&t<Night.BRAKE+1)burst(q,(t-Night.RUN)%7,18,ICE,1.3);
+   Vec3 q=a.add(radial(angle).scale(path.at(t)));
+   if(t>=Night.RUN&&t<Night.BRAKE+1&&path.live(t))burst(q,(t-Night.RUN)%7,18,ICE,1.3);
    if(id.equals("retrace")&&t>=Night.ECHO-2)ribbon(a.add(0,.51,0),q.add(0,.51,0),.34,7,fade(AMBER,1-(t-Night.ECHO)/6));
   }else if(id.equals("vault"))burst(a.add(radial(angle).scale(Combat.LAND_Z)),t-Combat.active(id),44,ICE,3);
   else if(id.equals("bell")){burst(a,t-22,53,AMBER,5.6);burst(a,t-42,31,ICE,2.7);}
@@ -226,7 +226,7 @@ final class HuntFX {
      f.ribbon(p,q,.17,3,fade(0xb590e5ff,u((32-t)/6)));
     }
    }
-   default->f.melee(e.clip(),t,e.getYRot(),e.reach());
+   default->f.melee(e.clip(),t,e.getYRot(),e.charge());
   }
  }
 }

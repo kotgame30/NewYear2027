@@ -18,10 +18,10 @@ import java.util.*;
 final class Patrol extends PathfinderMob {
  static final Map<String,DeferredHolder<EntityType<?>,EntityType<Patrol>>> types=new LinkedHashMap<>();
  static void register(IEventBus mod){
-  register(mod,"watchman",.79f,1.98f,20,.255);
-  register(mod,"ice",1.24f,1.09f,16,.255);
-  register(mod,"toad",1.32f,1.53f,20,.19);
-  register(mod,"moth",.94f,2.1f,9,.227);
+  register(mod,"watchman",.79f,1.98f,25,.279);
+  register(mod,"ice",.94f,.87f,18,.293);
+  register(mod,"toad",1.32f,1.53f,23,.214);
+  register(mod,"moth",.94f,2.1f,12,.245);
  }
  static void register(IEventBus mod,String kind,float width,float height,double hp,double speed){
   var type=SnowHound.TYPES.register(kind,()->EntityType.Builder.<Patrol>of(Patrol::new,MobCategory.MISC)
@@ -49,7 +49,21 @@ final class Patrol extends PathfinderMob {
  MothCombat moth;
  UUID focus;
  int lost,pathAt;
- boolean veilNext;
+ boolean veilNext=true;
+ final Set<UUID> crossed=new HashSet<>();
+ static final double GRIP_HEIGHT=1.09;
+ @Override public boolean hurt(DamageSource source,float damage){
+  boolean latched=ice!=null&&held();
+  boolean hit=super.hurt(source,damage);
+  // Shooting it down is a useful counter, but it no longer waits for a second arrow.
+  if(hit&&latched&&isAlive()&&!level().isClientSide){
+   Vec3 facing=dir(getYRot());
+   ice.knockedLoose(new LedolazCombat.Aim(facing.x,facing.z));
+   detach();pose("ambush",LedolazCombat.DROP_CUE_END_FRAME);
+   if(source.getEntity() instanceof ServerPlayer p){focus=p.getUUID();lost=0;}
+  }
+  return hit;
+ }
  long seq;
  String syncedClip="";float priorFrame;
  double gait,prevGait;
@@ -83,7 +97,7 @@ final class Patrol extends PathfinderMob {
   for(int h=4;h<=6;h++){
    BlockPos beam=base.above(h);
    if(level().getBlockState(beam).getCollisionShape(level(),beam).isEmpty())continue;
-   setPos(feet.x,beam.getY()-1.38,feet.z);
+   setPos(feet.x,beam.getY()-GRIP_HEIGHT,feet.z);
    if(!level().noCollision(this)){setPos(feet);break;}
    getPersistentData().putDouble("floor",feet.y);
    getPersistentData().putDouble("start",getY());
@@ -165,8 +179,9 @@ final class Patrol extends PathfinderMob {
   }else if(ice!=null){
    var t=p==null?null:new LedolazCombat.Target(p.getId(),d.x,d.y,d.z,clear,true);
    double h=getPersistentData().getDouble("start"),floor=getPersistentData().getDouble("floor");
-   boolean supported=held()&&!level().getBlockState(BlockPos.containing(getX(),getY()+1.39,getZ())).isAir();
-   boolean path=supported&&level().noCollision(this,getBoundingBox().expandTowards(0,floor-getY()+.01,0).deflate(.01));
+   boolean supported=held()&&!level().getBlockState(BlockPos.containing(getX(),getY()+GRIP_HEIGHT+.01,getZ())).isAir();
+   // The prey under the hook is the intended target, not a blocked landing.
+   boolean path=supported&&!level().getBlockCollisions(this,getBoundingBox().expandTowards(0,floor-getY()+.01,0).deflate(.01)).iterator().hasNext();
    if(held()&&!supported)detach();
    var a=ice.tick(new LedolazCombat.Input(t,new LedolazCombat.Aim(x,z),onGround(),supported,path,(h-getY())/Math.max(.1,h-floor)));
    if(a.release())detach();
@@ -181,13 +196,23 @@ final class Patrol extends PathfinderMob {
    if(a.swipe()!=null)strike(p,a.swipe().rawHp(),at);
    if(a.shot()!=null)launch(a.shot().sequence(),aim,(float)a.shot().verticalSpeed());
   }else{
-   var a=moth.tick(new MothCombat.Input(veilNext?MothCombat.Move.VEIL:MothCombat.Move.POLLEN,new MothCombat.Aim(x,z),
+   var a=moth.tick(new MothCombat.Input(veilNext&&moth.veilReady()?MothCombat.Move.VEIL:MothCombat.Move.POLLEN,new MothCombat.Aim(x,z),
     clear&&r<7.3&&Math.abs(d.y)<1.9&&d.dot(dir)>r*.75,false));
    clip=a.clip();f=a.frame();fixed=a.locked();aim=heading(a.aim().x(),a.aim().z());move=a.movement();
    if(a.launchVolley()>0){launch(a.launchVolley(),aim,0);veilNext=true;}
    if(a.plantVeil()>0){
     Vec3 point=position().add(dir(aim).scale(1.62)).add(0,1.04,0);
-    if(ray(source,point).getType()==HitResult.Type.MISS)zone(point,aim,4.8f);
+    if(ray(source,point).getType()==HitResult.Type.MISS){
+     Vec3 forward=dir(aim),side=new Vec3(forward.z,0,-forward.x);
+     // Clip both edges to masonry before synchronising the visible volume.
+     double half=MothCombat.VEIL_WIDTH*.5;
+     Vec3 left=ray(point,point.subtract(side.scale(half))).getLocation();
+     Vec3 right=ray(point,point.add(side.scale(half))).getLocation();
+     if(left.distanceTo(right)>.9){
+      crossed.clear();
+      zone(left.lerp(right,.5),aim,(float)left.distanceTo(right));
+     }
+    }
     veilNext=false;
    }
    if(a.clearVeil()>0)entityData.set(ZONE,-999);
@@ -232,6 +257,8 @@ final class Patrol extends PathfinderMob {
  void slow(ServerPlayer p,MothCombat.Hit hit){
   var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
   if(speed==null)return;
+  var prior=speed.getModifier(SLOW_ID);
+  if(prior!=null&&prior.amount()<-hit.slow())return;
   speed.removeModifier(SLOW_ID);
   speed.addTransientModifier(new AttributeModifier(SLOW_ID,-hit.slow(),AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
   p.getPersistentData().putLong("pollenUntil",level().getGameTime()+hit.slowTicks());
@@ -275,6 +302,19 @@ final class Patrol extends PathfinderMob {
   if(length>.1f)zone(impact.add(dir.scale(length/2)).add(0,.026,0),a,length);
  }
  void projectiles(ServerLevel w){
+  int age=clock()-entityData.get(ZONE);
+  if(moth!=null&&age>=3&&age<MothCombat.VEIL_LIFE-5){
+   Vec3 center=vec(AREA),normal=dir(entityData.get(ZONEAZ));
+   for(ServerPlayer p:w.players()){
+    if(!LynxLab.player(p,this,18)||crossed.contains(p.getUUID()))continue;
+    Vec3 point=p.getBoundingBox().getCenter(),v=point.subtract(center);
+    if(!MothCombat.inCurtain(v.dot(normal),v.x*normal.z-v.z*normal.x,v.y,entityData.get(LENGTH)))continue;
+    if(ray(center,point).getType()!=HitResult.Type.MISS)continue;
+    crossed.add(p.getUUID());
+    slow(p,new MothCombat.Hit(p.getId(),0,.30,24));
+    p.setTicksFrozen(Math.min(p.getTicksRequiredToFreeze()-1,p.getTicksFrozen()+55));
+   }
+  }
   if(sluice!=null&&clock()-entityData.get(ZONE)<SluiceCombat.ICE_TICKS){
    var p0=vec(AREA);Vec3 d=dir(entityData.get(ZONEAZ));
    for(var q:w.players()){

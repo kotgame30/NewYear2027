@@ -14,6 +14,22 @@ abstract class RoomActor extends PathfinderMob {
     RoomFights.Slot slot;
     abstract boolean trialOwner(UUID id);
     private UUID focus;
+    private long impact=-1000;
+    private boolean heavy;
+
+    /** Spread out only the windups aimed at the same guest. A committed swing
+     * resolves normally even if another guest steps into it. No shared immunity. */
+    final boolean windup(ServerPlayer guest,int lead,boolean power){
+        if(slot==null)return true;
+        long tick=guest.serverLevel().getGameTime()+lead;
+        for(var other:slot.room.cast){
+            if(other==slot||!(other.actor instanceof RoomActor m)||!m.isAlive()||
+               !guest.getUUID().equals(m.focus))continue;
+            if(!CallSheet.clear(tick-m.impact,power,m.heavy))return false;
+        }
+        impact=tick;heavy=power;
+        return true;
+    }
 
     RoomActor(EntityType<? extends PathfinderMob> type, Level level){super(type,level);}
     /** The model is already present while the room is dormant. No path search, push or combat tick. */
@@ -22,7 +38,7 @@ abstract class RoomActor extends PathfinderMob {
     }
     final boolean pursuing(){return focus!=null;}
     final void restAtDoor(){
-        focus=null;
+        focus=null;impact=-1000;
         getNavigation().stop();
         setDeltaMovement(Vec3.ZERO);
         setNoAi(true);
@@ -49,8 +65,7 @@ abstract class RoomActor extends PathfinderMob {
     final ServerPlayer pickTarget(ServerLevel level,UUID trialOwner){
         if(slot==null)return trialOwner==null?null:level.getServer().getPlayerList().getPlayer(trialOwner);
         if(focus!=null){
-            ServerPlayer last=level.getServer().getPlayerList().getPlayer(focus);
-            if(last!=null && eligible(last))return last;
+            if(level.getEntity(focus) instanceof ServerPlayer last && eligible(last))return last;
             // Spend one idle tick to cancel the previous target's locked attack before reacquiring.
             focus=null;
             if(!slot.room.box.contains(position()) && RoomFights.Slot.loaded(level,slot.mark)){

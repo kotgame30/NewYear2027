@@ -3,10 +3,13 @@ import java.util.HashSet;
 import java.util.Set;
 
 public final class MothCombat {
- public static final int FPS=60,TPS=20,POLLEN_LOCK=12,POLLEN_RELEASE=16,POLLEN_READY=40,VEIL_LOCK=13,VEIL_RELEASE=18,VEIL_BIRTH=20,VEIL_CLEAR=51;
+ public static final int FPS=60,TPS=20,POLLEN_LOCK=12,POLLEN_RELEASE=16,POLLEN_READY=40,VEIL_LOCK=13,VEIL_RELEASE=18,VEIL_BIRTH=20,VEIL_CLEAR=80,VEIL_LIFE=VEIL_CLEAR-VEIL_BIRTH;
  public static final int VOLLEY_LIFE=12, SLOW_TICKS=30;
  public static final float DAMAGE_HP=5f;
- public static final double SLOW=.20, SPEED=.525, RANGE=6.3, DESCENT=.175, VEIL_WIDTH=4.8, VEIL_HEIGHT=1.79;
+ public static final double SLOW=.20, SPEED=.525, RANGE=6.3, DESCENT=.175, VEIL_WIDTH=5.6, VEIL_HEIGHT=2.24;
+ public static boolean inCurtain(double depth,double side,double height,double width){
+  return Math.abs(depth)<=.47 && Math.abs(side)<=width*.5 && Math.abs(height)<=VEIL_HEIGHT*.5;
+ }
  public static double needleAngle(int i){if(i<0||i>=5)throw new IllegalArgumentException();return -30+i*15;}
  public enum Move { POLLEN, VEIL }
  public record Aim(double x,double z){
@@ -25,6 +28,7 @@ public final class MothCombat {
  private long sequence,cast,volley,veilId;
  private Aim locked;
  private final Set<Integer> hit=new HashSet<>();
+ public boolean veilReady(){return veilGap<=1&&veilId==0;}
  public Output tick(Input in){
   if(pollenGap>0)--pollenGap;
   if(veilGap>0)--veilGap;
@@ -35,7 +39,7 @@ public final class MothCombat {
   if(active==null){
    if(in.canStart && ((in.request==Move.POLLEN&&pollenGap==0)||(in.request==Move.VEIL&&veilGap==0&&veilId==0))){
     active=in.request;age=0;cast=++sequence;locked=in.aim;veilPlanted=false;
-    if(active==Move.POLLEN)pollenGap=50;else veilGap=100;
+    if(active==Move.POLLEN)pollenGap=50;else veilGap=132;
    } else return free(in,clear);
   } else ++age;
   boolean fixed=age>=(active==Move.POLLEN?POLLEN_LOCK:VEIL_LOCK);

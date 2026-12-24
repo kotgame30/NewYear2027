@@ -188,7 +188,7 @@ public final class Duel {
             adjustAt = time;
             // Swap who leads the next duet. Never reset the other actor's attack on a lone reattach.
             int offset = (cycle() * 7) % 17;
-            nextAttack = time + (phase2 ? (jump ? 92 : 56) : (jump ? 69 : 109)) + offset;
+            nextAttack = time + (phase2 ? (jump ? 79 : 50) : (jump ? 63 : 94)) + offset;
         }
         private void step(Target p, List<Target> players, Board board, List<Hit> hits) {
             if (cut()) { age = time - cutAt; return; }
@@ -306,7 +306,7 @@ public final class Duel {
                 double dx = (detour == null ? tx : detour.x) - x, dz = (detour == null ? tz : detour.z) - z;
                 double dist = Math.hypot(dx, dz);
                 if (dist < 0.001) return;
-                double step = Math.min(1, (jump ? 0.239 : 0.194) / dist);
+                double step = Math.min(1, (jump ? 0.267 : 0.222) / dist);
                 double px = x + step * dx, pz = z + step * dz;
                 if (ray(board, x, z, px, pz)) {
                     x = px;

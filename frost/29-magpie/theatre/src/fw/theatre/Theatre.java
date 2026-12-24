@@ -37,6 +37,7 @@ public final class Theatre {
  static final boolean TRACE=Boolean.getBoolean("theatre.trace");
  static final Set<UUID> members=new HashSet<>();
  static final Map<UUID,Vec3> previous=new HashMap<>();
+ private boolean newCampaign;
  public Theatre(IEventBus mod){
   SnowDecor.register(mod);
   Performer.register(mod);
@@ -46,7 +47,9 @@ public final class Theatre {
   AttackFx.register(mod);
   mod.addListener(StageCues::register);
   var bus=NeoForge.EVENT_BUS;
-  bus.addListener(this::start);bus.addListener(this::end);bus.addListener(this::tick);
+  bus.addListener(this::start);
+  bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST,this::flushCampaign);
+  bus.addListener(this::end);bus.addListener(this::tick);
   bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e)->{
    if(world!=null&&e.getEntity() instanceof ServerPlayer p){
     Trophies.of(world).grant(p);
@@ -80,10 +83,18 @@ public final class Theatre {
   if(!Boolean.getBoolean("frost.snowTheatre") || !s.usesAuthentication() || !s.enforceSecureProfile())
    throw new IllegalStateException("Snow Theatre requires its dedicated launch mode with online-mode=true and enforce-secure-profile=true");
   world=w;waitEmpty=false;
-  SnowPlay.open(w);SnowWild.prepare();
+  newCampaign=SnowPlay.open(w);SnowWild.prepare();
   LOG.info("THEATRE CAMPAIGN READY origin={}",SITE.toShortString());
  }
- private void end(ServerStoppedEvent e){reset("stop");SnowPlay.shutdown();StageCues.clear();world=null;waitEmpty=false;previous.clear();players.clear();}
+ // One checkpoint after *all* campaign builders and the theatre preflight.
+ // Avoid racing a stop issued on first login with thousands of dirty chunks.
+ private void flushCampaign(ServerStartedEvent e){
+  if(!newCampaign||world!=e.getServer().overworld())return;
+  newCampaign=false;
+  e.getServer().saveEverything(true,true,false);
+  LOG.info("FIRST CAMPAIGN SAVE finished");
+ }
+ private void end(ServerStoppedEvent e){newCampaign=false;reset("stop");SnowPlay.shutdown();StageCues.clear();world=null;waitEmpty=false;previous.clear();players.clear();}
  static void reset(String why){
   if(fight!=null){fight.clear();fight=null;LOG.info("THEATRE CLEAR {}",why);}
   members.clear();

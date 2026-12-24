@@ -52,6 +52,10 @@ public final class Trace {
  private final Map<UUID,Trail> trails=new HashMap<>();
  private final Map<String,Long> switches=new HashMap<>();
  private Progress progress;
+ private Headworks headworks;
+ private Thaw thaw;
+ private Counterpoise balance;
+ static boolean openWater(BlockPos pos){return live!=null&&live.thaw!=null&&live.thaw.permanent(pos);}
  private Objective objective;
 
  public Trace(net.neoforged.bus.api.IEventBus modBus){ DecorHull.BLOCKS.register(modBus);
@@ -111,7 +115,7 @@ public final class Trace {
   int time(Hook h){return flags.getOrDefault(h.key,0);}
  }
  private void reset(){
-  progress=null;objective=null;targets.clear();hooks.clear();pending.clear();trails.clear();switches.clear();
+  balance=null;thaw=null;headworks=null;progress=null;objective=null;targets.clear();hooks.clear();pending.clear();trails.clear();switches.clear();
  }
  private void start(ServerStartedEvent event){
   reset();
@@ -153,6 +157,12 @@ public final class Trace {
   }
   live=this;
   Fjord.install(level,progress); Refit.install(level,progress); DecorHull.install(level);
+  if(progress.flags.containsKey("fjord_v1")&&hooks.stream().anyMatch(h->h.key.equals("sluice")&&h.pos().equals(new BlockPos(3934,77,-167))))
+   headworks=new Headworks(level,progress);
+  if(headworks!=null){
+   thaw=new Thaw(level,progress);
+   balance=new Counterpoise(level,progress,objective);
+  }
   unlock(level);
   LOG.info("BLUE TRACE route ready: {} controls/gates, {} progress entries",hooks.size(),progress.flags.size());
  }
@@ -229,7 +239,12 @@ public final class Trace {
   if(!p.canInteractWithBlock(block,0))return false;
   Vec3 eyes=p.getEyePosition();
   // Extend the ray slightly beyond the clicked face so rounding never misses it.
-  Vec3 hit=click.getLocation().lerp(Vec3.atCenterOf(block),.004);
+  Vec3 delta=click.getLocation().subtract(eyes);
+  // Full barriers share edges: bias into the picked cell at diagonal seams.
+  // A wall lever/crank sits off centre and needs the actual ray extended instead.
+  Vec3 hit=p.level().getBlockState(block).is(Blocks.BARRIER)
+      ?click.getLocation().lerp(Vec3.atCenterOf(block),.004)
+      :click.getLocation().add(delta.normalize().scale(.012));
   BlockHitResult result=p.level().clip(new ClipContext(eyes,hit,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
   return result.getType()==HitResult.Type.BLOCK&&result.getBlockPos().equals(block);
  }
@@ -238,11 +253,48 @@ public final class Trace {
       ||l.dimension()!=Level.OVERWORLD)return;
   BlockPos at=e.getPos();
   if(!inside(at)&&!inside(at.relative(e.getHitVec().getDirection())))return;
+  if(thaw!=null&&thaw.isCache(at)&&l.getBlockState(at).is(Blocks.CHEST)){
+   if(!playable(p)||!clear(p,at,e.getHitVec()))e.setCanceled(true);
+   else e.setUseItem(TriState.FALSE);
+   return;
+  }
+  if(balance!=null&&Counterpoise.which(at)!=0){
+   if(e.getHand()==InteractionHand.MAIN_HAND&&playable(p)&&clear(p,at,e.getHitVec()))
+    balance.pull(p,Counterpoise.which(at));
+   e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+   return;
+  }
+  if(headworks!=null){
+   int control=Headworks.which(at);
+   if(control!=2){
+    if(e.getHand()==InteractionHand.MAIN_HAND&&playable(p)&&clear(p,at,e.getHitVec())&&headworks.interact(p,control)){
+     e.setUseItem(TriState.FALSE);
+     return;
+    }
+    e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
+    return;
+   }
+  }
   Hook h=targets.get(at);
   if(h!=null&&l.getBlockState(at).is(Blocks.BARRIER)){
+   if(Boolean.getBoolean("trace.capture"))LOG.info("TRACE control {} pos={} clear={} active={} ready={} enabled={}",h.key,at,clear(p,at,e.getHitVec()),playable(p),headworks==null||headworks.ready(),h.enabled(progress.flags));
    e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
    if(e.getHand()!=InteractionHand.MAIN_HAND||!playable(p)||!h.fromRightSide(p.getX())
-       ||!h.enabled(progress.flags)||!clear(p,at,e.getHitVec()))return;
+       ||!clear(p,at,e.getHitVec()))return;
+   if(!h.enabled(progress.flags)){
+    Headworks.say(p,switch(h.key){
+     case "handle","cellar" -> "Сначала зажги сигнал на заставе";
+     case "sluice" -> "Не хватает рукояти со склада";
+     case "weight" -> "Сначала открой заслонку водосброса";
+     default -> "Механизм пока заблокирован";
+    });return;
+   }
+   if(h.key.equals("weight")&&balance!=null&&!balance.ready()){
+    Headworks.say(p,"Выровняй грузы · слева подъём на 2, справа спуск на 3");return;
+   }
+   if(h.key.equals("sluice")&&headworks!=null&&!headworks.ready()){
+    Headworks.say(p,"Нет давления · зажги три лампы на приводе рядом");return;
+   }
    if(h.lamp()&&(!p.getTags().contains(PASS)||progress.flags.containsKey("spent_"+h.key)))return;
    if(!h.lamp()&&progress.time(h)>0)return;
    long now=l.getGameTime();
@@ -335,6 +387,8 @@ public final class Trace {
    mark(l,h,false);
    if(l.hasChunkAt(h.pos()))l.playSound(null,h.pos(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.7f,1.3f);
   }
+  if(headworks!=null)headworks.tick();
+  if(thaw!=null&&(l.getGameTime()&1)==0)thaw.tick();
   pending.removeIf(h->apply(l,h));
   for(ServerPlayer p:e.getServer().getPlayerList().getPlayers())route(p);
  }

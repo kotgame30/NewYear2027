@@ -64,6 +64,34 @@ final class Glasshouse {
         }
         a.pursue(p.position(),gait,a.kind==1?1.12:a.kind==0?1.45:1.26);
     }
+    // Reserve only actions against this guest. A second hunter moves across
+    // the flank during a bright flash or a root pull instead of piling onto it.
+    static boolean queue(Actor a,ServerLevel w,ServerPlayer p,int delay,boolean root){
+        long now=w.getGameTime(),impact=now+delay;
+        for(var b:w.getEntitiesOfClass(Actor.class,p.getBoundingBox().inflate(9),
+             b->b!=a&&b.kind!=5&&b.isAlive()&&p.getUUID().equals(b.plannedGuest))){
+            int space=CastSpacing.gap(a.kind,b.kind);
+            if(Math.abs(b.contactAt-impact)<space || Math.abs(b.followAt-impact)<space
+                    || root && Math.abs(b.contactAt-impact-28)<space){
+                a.sidestepUntil=a.tickCount+5;
+                return false;
+            }
+        }
+        a.plannedGuest=p.getUUID();
+        a.contactAt=impact;
+        a.followAt=root?impact+28:-1000;
+        return true;
+    }
+
+    static void sidestep(Actor a,ServerPlayer p){
+        halt(a);a.face(p.position());
+        Vec3 step=new Vec3(a.heading.z,0,-a.heading.x).scale((a.getId()%2==0?1:-1)*.085);
+        boolean air=a.kind==2&&a.flying;
+        if(air?a.level().noCollision(a,a.getBoundingBox().expandTowards(step)):a.onGround()&&clear(a,step)){
+            a.move(MoverType.SELF,step);
+            a.idle(air?"hover":a.kind==3?"crawl":"walk");
+        }else a.idle(a.rest());
+    }
     static void dive(Actor a,ServerPlayer p){
         Vec3 end=p.position(),lead=a.drift.scale(9);
         if(lead.length()>2.55)lead=lead.normalize().scale(2.55);
@@ -83,6 +111,7 @@ final class Glasshouse {
         a.face(p.position());a.setDeltaMovement(Vec3.ZERO);
         if(!sight||abs(a.getY()-p.getY()-2)>1.7){a.begin("land");return;}
         if(d<=6.5&&a.tickCount>=a.ready){
+            if(!queue(a,w,p,d<3.7?16:25,false)){sidestep(a,p);return;}
             if(d<3.7)dive(a,p);else a.begin("brake");
             return;
         }
@@ -96,6 +125,7 @@ final class Glasshouse {
 
     static void decide(Actor a,ServerLevel w,ServerPlayer p,double d,boolean sight){
         int i=a.kind;
+        if(a.tickCount<a.sidestepUntil&&sight){sidestep(a,p);return;}
         if(i==2){bird(a,w,p,d,sight);return;}
         if(i==0&&a.clip().equals("hide")){a.face(p.position());a.cycle++;a.begin("wake");return;}
         if((i==3||i==4)&&d<3.2&&a.tickCount>=a.turnReady){
@@ -105,9 +135,13 @@ final class Glasshouse {
         boolean ready=a.tickCount>=a.ready;
         double range=switch(i){case 0->2.04;case 1->1.9;case 3->3.22;default->4.24;};
         if(sight&&abs(p.getY()-a.getY())<1.17&&ready&&d<=range){
+            boolean root=i==1&&d>=1.33;
+            int delay=switch(i){case 0->9;case 1->root?31:10;case 3->10;default->24;};
+            boolean feint=i==0&&(a.cycle+1)%4==0&&d<=1.24;
+            if(!feint&&!queue(a,w,p,delay,root)){sidestep(a,p);return;}
             halt(a);a.face(p.position());a.cycle++;
             String k=switch(i){
-                case 0->a.cycle%4==0&&d<=1.24?"feint":"bite";
+                case 0->feint?"feint":"bite";
                 case 1->d<1.33?"slam":"brace";
                 case 3->"strike";
                 default->"charge";
@@ -155,7 +189,7 @@ final class Glasshouse {
             return;
         }
         boolean brace=k.equals("brace");
-        if(brace||k.equals("charge")&&f<27||k.equals("slam")&&f<9){
+        if(brace||k.equals("charge")&&f<21||k.equals("slam")&&f<9){
             Vec3 delta=p.position().subtract(a.position());
             double angle=net.minecraft.util.Mth.wrapDegrees(toDegrees(atan2(-delta.x,delta.z))-a.angle());
             double turn=max(-8,min(8,angle));

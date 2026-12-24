@@ -25,6 +25,7 @@ final class SnowPlay extends SavedData {
  static BlockPos at(int east,int datum,int north){return BASE.offset(east,datum-68,-north);}
  private static SnowPlay book;
  private static ServerLevel stage;
+ private static StageBrake brake;
  private final Set<String> finished=new HashSet<>();
  private boolean installed;
  private int mask;
@@ -64,11 +65,26 @@ final class SnowPlay extends SavedData {
   return x>=-19&&x<=126&&d>=-5&&d<=99&&y>=-45&&y<=57 ||
    x>=-4&&x<=4&&d>=-15&&d< -7&&y>=63&&y<=72 || x>=-9&&x<=9&&d>=-7&&d<=28&&y>46&&y<=82 || x>=-22&&x<=-8&&d>=-4&&d<=6&&y>=65&&y<=72;
  }
- static void open(ServerLevel w){
+ static boolean open(ServerLevel w){
   stage=w;
   book=w.getDataStorage().computeIfAbsent(new SavedData.Factory<>(SnowPlay::new,SnowPlay::read),"frost_snow_play");
   boolean clean=!book.installed;
-  if(clean)SnowBuild.build(w,BASE);
+  if(clean){
+    SnowBuild.build(w,BASE);
+    // Drop the three masks one block and leave the sightline over the keys free.
+    for(int x=54;x<=58;x++){
+     for(int d=(x==54||x==58)?61:60;d<=61;d++){
+      var v=at(x,18,d);
+      if(!w.getBlockState(v).is(d==60?OCHRE_FROGLIGHT:DARK_OAK_PLANKS))
+       throw new IllegalStateException("Unexpected box office masonry at "+v);
+      w.setBlock(v,AIR.defaultBlockState(),18);
+     }
+     for(int y=16;y<=17;y++){
+      var v=at(x,y,61);
+      if(w.getBlockState(v).isAir())w.setBlock(v,DARK_OAK_PLANKS.defaultBlockState(),18);
+     }
+    }
+   }
   else{
    int removed=0;
    for(int x:new int[]{-3,3}){
@@ -102,14 +118,21 @@ final class SnowPlay extends SavedData {
      case "loot"->{StageCache.plant(w,pos,a[4],i(a,5),clean);loot++;}
     }
    }
+   buttons.putIfAbsent(at(31,18,44),controls.get("bill"));
+   // Outline-only cells on the hanging paper, also for worlds first built before W16.
+   for(var anchor:List.of(at(30,18,62),at(31,18,44)))
+    if(w.getBlockEntity(anchor) instanceof SnowDecor.Prop prop&&prop.rig!=null&&prop.rig.code.equals("03_05"))prop.installCells(w);
+   syncMasks(w);
    for(String key:gates.keySet())gate(key);
    syncLights(w,0);
+   brake=new StageBrake(w);
    audit(w);
    RoomFights.prime(w);
    book.installed=true;book.setDirty();
    Theatre.LOG.info("SNOW THEATRE READY first={} rooms={} actors={} props={} signsRemoved={} chests={} anchor={} final={}",
     clean,rooms.size(),RoomFights.size(),props,signs,loot,BASE,Theatre.SITE);
   }catch(IOException ex){throw new UncheckedIOException(ex);}
+  return clean;
  }
  private static void audit(ServerLevel w){
   int n=0;
@@ -123,6 +146,13 @@ final class SnowPlay extends SavedData {
   Theatre.LOG.info("SNOW WALK samples={} obstructions={}",route.size(),n);
  }
  // Reconstruct from the two individual saves including a stop between lighting and opening.
+ private static void syncMasks(ServerLevel w){
+  for(int j=0;j<3;j++){
+   var pos=controls.get("mask"+j).pos;
+   Block key=book.mask>LightCue.order(j)?SEA_LANTERN:WAXED_CHISELED_COPPER;
+   if(!w.getBlockState(pos).is(key))w.setBlock(pos,key.defaultBlockState(),18);
+  }
+ }
  private static void syncLights(ServerLevel w,int newly){
   for(int n=1;n<=2;n++){
    String key="light"+n;
@@ -131,6 +161,8 @@ final class SnowPlay extends SavedData {
    if(newly==0||newly==n)SnowDecor.project(w,b.model,lit,newly==n);
    BlockPos plate=at(81,n==1?40:34,n==1?67:29);
    for(var p:List.of(plate,b.pos.above(),at(36,35,n==1?32:36),at(41,35,n==1?32:36))){
+    // A second player may be timing the other lamp right now.
+    if(!lit&&newly!=0&&cues[n-1]>=0&&p.equals(b.pos.above()))continue;
     var state=(lit?SEA_LANTERN:GRAY_CONCRETE).defaultBlockState();
     if(w.getBlockState(p)!=state)w.setBlock(p,state,18);
    }
@@ -145,7 +177,7 @@ final class SnowPlay extends SavedData {
   }
   stage.setBlock(c.above(4),(done(name)?OCHRE_FROGLIGHT:REDSTONE_BLOCK).defaultBlockState(),18);
  }
- static void shutdown(){RoomFights.clear();SnowLift.clear();book=null;stage=null;trainTime=0;last.clear();cooldown.clear();rooms.clear();buttons.clear();gates.clear();controls.clear();route.clear();}
+ static void shutdown(){RoomFights.clear();SnowLift.clear();book=null;stage=null;brake=null;Arrays.fill(cues,-1);trainTime=0;last.clear();cooldown.clear();rooms.clear();buttons.clear();gates.clear();controls.clear();route.clear();}
  private static void notice(ServerPlayer p,String msg){p.displayClientMessage(Component.literal("§6♫ §f"+msg),true);}
  private static boolean travel(ServerPlayer p,BlockPos target){
   if(!stage.noCollision(p,p.getBoundingBox().move(Vec3.atBottomCenterOf(target).subtract(p.position()))))return false;
@@ -159,7 +191,7 @@ final class SnowPlay extends SavedData {
  }
  static String hint(){
   if(!done("jump"))return "I · Мастерская: за верстаками на востоке ищи Прыгуна";
-  if(!done("lights"))return "II · Два прожектора: верхний и нижний балконы";
+  if(!done("lights"))return "II · Заведи оба прожектора и поймай белый свет после трёх ударов";
   if(!done("masks"))return "III · Порядок масок подскажет афиша";
   if(!done("guard"))return "IV–V · За грузами есть обход. Внизу встреть Сторожа";
   if(!done("victory"))return "V · Ищи предсценье и спуск между креслами";
@@ -176,7 +208,7 @@ final class SnowPlay extends SavedData {
     else if(line.startsWith("use\t")){
      var a=line.split("\t");var v=p(a,1);
      set.add(v);set.add(v.south());set.add(v.above());
-     if(a.length>5&&!a[4].startsWith("mask"))set.add(p(a,5));
+     if(a.length>5)set.add(p(a,5));
     }
    }catch(IOException ex){throw new UncheckedIOException(ex);}
    return Set.copyOf(set);
@@ -193,6 +225,7 @@ final class SnowPlay extends SavedData {
   if(!(e.getEntity() instanceof ServerPlayer p)||stage==null||p.level()!=stage||p.isSpectator()||!p.isAlive())return;
   var pos=e.getPos();
   if(!inside(pos))return;
+  if(brake!=null&&StageBrake.HANDLE.equals(pos)){brake.click(e,p);return;}
   var origin=SnowDecor.origin(stage,pos);
   if(stage.getBlockEntity(origin) instanceof SnowDecor.Prop prop && prop.cache!=null){
    e.setCanceled(true);e.setCancellationResult(InteractionResult.CONSUME);
@@ -200,9 +233,18 @@ final class SnowPlay extends SavedData {
    return;
   }
   var b=buttons.get(origin);
+  // One three-mask asset uses one origin. Select the face under the real hit.
+  if(b==null&&controls.get("mask1").model.equals(origin)){
+   double local=e.getHitVec().getLocation().x-origin.getX()-.5;
+   b=controls.get("mask"+(local<-.58?0:local>.58?2:1));
+  }
   if(b==null)return;
   e.setCanceled(true);e.setCancellationResult(InteractionResult.CONSUME);
-  if(e.getHand()!=InteractionHand.MAIN_HAND||groundwork.Integrated.freezes(stage)||!pos.closerToCenterThan(p.getEyePosition(),6))return;
+  if(e.getHand()!=InteractionHand.MAIN_HAND||groundwork.Integrated.freezes(stage)||!p.canInteractWithBlock(pos,0))return;
+  var eye=p.getEyePosition();var delta=e.getHitVec().getLocation().subtract(eye);
+  var pick=stage.clip(new net.minecraft.world.level.ClipContext(eye,eye.add(delta).add(delta.normalize().scale(.012)),
+      net.minecraft.world.level.ClipContext.Block.OUTLINE,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+  if(pick.getType()!=HitResult.Type.BLOCK||!SnowDecor.origin(stage,pick.getBlockPos()).equals(origin))return;
   long now=stage.getGameTime();
   if(now<cooldown.getOrDefault(p.getUUID(),0L))return;
   cooldown.put(p.getUUID(),now+5);
@@ -210,7 +252,18 @@ final class SnowPlay extends SavedData {
   Theatre.LOG.info("SNOW USE {} actor={}",id,p.getId());
   if(!RoomFights.unlocked(id)){notice(p,"Сначала освободи зал от охраны");return;}
   if(id.startsWith("light")){
-   if(done(id))return;
+   if(done(id)){notice(p,"Прожектор уже направлен на сцену");return;}
+   int n=id.equals("light1")?1:2;
+   if(cues[n-1]<0){
+    cues[n-1]=0;
+    notice(p,"Три удара · нажми ещё раз на белом свете");
+    return;
+   }
+   if(!LightCue.accepts(n,cues[n-1])){
+    notice(p,LightCue.step(n,cues[n-1])==4?"Поздно · дождись нового такта":"Рано · дождись белого света");
+    return;
+   }
+   cues[n-1]=-1;
    complete(id);
    syncLights(stage,id.equals("light1")?1:2);
    int count=(done("light1")?1:0)+(done("light2")?1:0);
@@ -220,10 +273,11 @@ final class SnowPlay extends SavedData {
    if(done("masks")){notice(p,"Путь уже открыт");return;}
    int n=id.charAt(4)-'0';
    SnowDecor.play(stage,b.model,"select_"+(n+1));
-   boolean correct=n==new int[]{2,0,1}[book.mask];
-   book.mask=correct?book.mask+1:0;book.setDirty();
-   for(int j=0;j<3;j++)stage.setBlock(controls.get("mask"+j).pos.above(),(book.mask>new int[]{1,2,0}[j]?SEA_LANTERN:OCHRE_FROGLIGHT).defaultBlockState(),18);
-   notice(p,correct?"Маски "+book.mask+" / 3":"Сначала · сверь порядок с афишей");
+   int previous=book.mask;
+   book.mask=LightCue.mask(previous,n);book.setDirty();
+   boolean correct=book.mask==previous+1;
+   syncMasks(stage);
+   notice(p,correct?"Маски "+book.mask+" / 3":book.mask==1?"Новая фраза · маска 1 / 3":"Сначала · сверь порядок с афишей");
    if(book.mask==3)complete("masks");
   }else switch(id){
    case "bill" -> p.sendSystemMessage(Component.literal("§eАфиша §f· Сначала звон колокола, потом луна, последним падает перо."));
@@ -235,7 +289,29 @@ final class SnowPlay extends SavedData {
   }
   stage.playSound(null,b.pos,SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.BLOCKS,.84f,1f+book.mask*.12f);
  }
+ private static final int[] cues={-1,-1};
  private static int trainTime;
+ private static void stageCues(ServerLevel w){
+  for(int n=1;n<=2;n++){
+   int i=n-1,age=cues[i];
+   if(age<0)continue;
+   Button b=controls.get("light"+n);
+   if(done(b.id)||!w.hasChunkAt(b.pos)){cues[i]=-1;continue;}
+   if(age%10==0&&w.players().stream().noneMatch(p->p.isAlive()&&!p.isSpectator()&&b.pos.closerToCenterThan(p.position(),14))){
+    w.setBlock(b.pos.above(),GRAY_CONCRETE.defaultBlockState(),18);cues[i]=-1;continue;
+   }
+   cues[i]=(age+1)%LightCue.cycle(n);
+   int tick=LightCue.step(n,cues[i]);
+   if(tick==LightCue.step(n,age)&&age!=0)continue;
+   Block lamp=switch(tick){
+    case 0->RED_TERRACOTTA;case 1->ORANGE_TERRACOTTA;
+    case 2->OCHRE_FROGLIGHT;case 3->SEA_LANTERN;default->GRAY_CONCRETE;
+   };
+   w.setBlock(b.pos.above(),lamp.defaultBlockState(),18);
+   if(tick!=4)w.playSound(null,b.pos,tick==3?SoundEvents.AMETHYST_BLOCK_CHIME:SoundEvents.NOTE_BLOCK_HAT.value(),
+       SoundSource.BLOCKS,.74f,.68f+.22f*tick);
+  }
+ }
  private static void trap(ServerLevel w,long time){
   var q=at(69,3,57);
   int t=trainTime;trainTime=(trainTime+1)%108;
@@ -296,6 +372,9 @@ final class SnowPlay extends SavedData {
     break;
    }
   }
-  if(!groundwork.Integrated.freezes(w)){if(danger||trainTime!=0)trap(w,time);}
+  if(!groundwork.Integrated.freezes(w)){
+   stageCues(w);
+   if((brake==null||!brake.brake(trainTime,danger))&&(danger||trainTime!=0))trap(w,time);
+  }
  }
 }

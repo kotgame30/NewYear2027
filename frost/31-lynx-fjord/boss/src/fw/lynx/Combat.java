@@ -9,7 +9,7 @@ final class Combat {
  static int active(String a){return switch(a){case "arc","pendulum" -> 12;case "vault" -> 27;default -> -1;};}
  static int off(String a){return switch(a){case "arc","pendulum" -> 16;case "vault" -> 31;default -> -1;};}
  static int end(String a){return switch(a){case "arc" -> 26;case "pendulum" -> 25;case "vault" -> 39;default -> -1;};}
- static int damage(String a){return switch(a){case "arc" -> 9;case "pendulum" -> 8;case "vault" -> 12;default -> throw new IllegalArgumentException(a);};}
+ static int damage(String a){return switch(a){case "arc" -> 11;case "pendulum" -> 10;case "vault" -> 13;default -> throw new IllegalArgumentException(a);};}
  // Keep the original poses, beam sockets and contact frames. The wind-up,
  // impact and recovery are retimed independently on client and server.
  static double pose(String id,double t){

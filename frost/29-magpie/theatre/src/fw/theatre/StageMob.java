@@ -138,7 +138,8 @@ public final class StageMob extends RoomActor {
   }
   if("hurt".equals(activeClip())&&clipAge()<8){halt();aim(d);return;}
   double r=d.horizontalDistanceSqr(),range=h?StageMobRules.HORN_REACH:StageMobRules.SWEEP_REACH;
-  if(wait==0&&onGround()&&r<=range*range&&Math.abs(d.y)<.8&&hasLineOfSight(target)){
+  if(wait==0&&onGround()&&r<=range*range&&Math.abs(d.y)<.8&&hasLineOfSight(target)&&
+     windup(target,h?StageMobRules.HORN_START+(int)Math.ceil(Math.sqrt(r)/StageMobRules.STEP)-1:StageMobRules.SWEEP_HIT,true)){
    halt();aim(d);direction=forward();didHit=false;state(chosen());
    l.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,.82f,.7f);return;
   }

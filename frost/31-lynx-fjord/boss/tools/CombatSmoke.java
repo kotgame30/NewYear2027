@@ -28,7 +28,7 @@ public class CombatSmoke {
   assert Combat.inside("vault",2.15,0,3.25)&&!Combat.inside("vault",2.16,0,3.25);
   int i=0;
   for(String kind:new String[]{"arc","pendulum","vault"}){
-   assert Combat.damage(kind)==new int[]{9,8,12}[i];
+   assert Combat.damage(kind)==new int[]{11,10,13}[i];
    assert Combat.active(kind)==new int[]{12,12,27}[i];
    assert Combat.off(kind)==new int[]{16,16,31}[i];
    assert Combat.end(kind)==new int[]{26,25,39}[i];

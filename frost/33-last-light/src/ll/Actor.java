@@ -13,12 +13,19 @@ import net.minecraft.util.Mth;
 import java.util.*;
 import static fw.ll.Nocturne.*;
 public class Actor extends PathfinderMob {
+ static final EntityDataAccessor<Boolean> ECHO=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.BOOLEAN);
  static final EntityDataAccessor<String> CLIP=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.STRING);
  static final EntityDataAccessor<Integer> START=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.INT),HIT=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.INT),MIRROR=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.INT);
  static final EntityDataAccessor<Float> DASH=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.FLOAT),ANG=SynchedEntityData.defineId(Actor.class,EntityDataSerializers.FLOAT);
  static final EntityDataAccessor<org.joml.Vector3f> BOUNCE=vec(),END=vec(),IMPACT=vec(),ORIGIN=vec();
  static EntityDataAccessor<org.joml.Vector3f> vec(){return SynchedEntityData.defineId(Actor.class,EntityDataSerializers.VECTOR3);}
  Vec3 prevTarget,drift=Vec3.ZERO;
+ // Local prediction for allies. Never used to apply damage or to extend a hitbox.
+ long contactAt=-1000,followAt=-1000;
+ java.util.UUID plannedGuest;
+ int sidestepUntil;
+ int closeStrikes,nextArc;
+ MirrorStep pathToGlass;
  int nextRush,braceUntil,turnReady;int outsideSince=-1;final int kind;int post=-2,ready,phase=1,cycle,stage,nextPath,hitAt=-1,restUntil;boolean flying,escaped;
  float oldFrame=-1;String last="";Vec3 home,heading=Vec3.ZERO,goal;ServerPlayer victim;
  final ServerBossEvent bar;final HashSet<UUID> touched=new HashSet<>();
@@ -27,7 +34,7 @@ public class Actor extends PathfinderMob {
   bar=i==5?new ServerBossEvent(Component.literal("Стекольщик"),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.PROGRESS):null;
  }
  @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-  super.defineSynchedData(b);b.define(CLIP,"idle");b.define(START,0);b.define(HIT,-999);b.define(MIRROR,-1);b.define(ANG,0f);b.define(DASH,0f);
+  super.defineSynchedData(b);b.define(ECHO,false);b.define(CLIP,"idle");b.define(START,0);b.define(HIT,-999);b.define(MIRROR,-1);b.define(ANG,0f);b.define(DASH,0f);
   for(var v:List.of(BOUNCE,END,IMPACT,ORIGIN))b.define(v,new org.joml.Vector3f());
  }
  @Override public Component getTypeName(){return Component.literal(title[kind]);}
@@ -48,8 +55,9 @@ public class Actor extends PathfinderMob {
  void begin(String k){
   if(k.equals("dive")&&goal!=null){put(END,goal);entityData.set(MIRROR,-2);}if(!duration.containsKey(kind+k))throw new IllegalArgumentException(kind+k);
   entityData.set(DASH,0f);
+  if(kind==5)entityData.set(ECHO,k.equals("smash")&&phase>=2);
   if(kind==5){
-   if(!loop(k)){setDeltaMovement(getDeltaMovement().multiply(0,1,0));nextPath=tickCount;}
+   if(!loop(k)){pathToGlass=null;setDeltaMovement(getDeltaMovement().multiply(0,1,0));nextPath=tickCount;}
   }
   if(kind!=5&&!loop(k)){
    nextPath=tickCount;
@@ -99,7 +107,7 @@ public class Actor extends PathfinderMob {
    if(target(p))victim=p;
    if(sever){if(QA)System.out.println("NOCTURNE SEVER");entityData.set(START,now()-20);change("sever");oldFrame=30;impact(position().add(heading.scale(1.3)));sound(SoundEvents.WOOD_BREAK,.9f);}
    else if(kind==3&&!escaped&&getHealth()<getMaxHealth()*.7){escaped=true;begin("hurt");stage=1;}
-   else if(loop(clip())&&(kind!=5?tickCount>=braceUntil:amount>=7&&tickCount>=braceUntil&&distanceTo(p)<4)){
+   else if(loop(clip())&&(kind!=5?tickCount>=braceUntil:pathToGlass==null&&amount>=7&&tickCount>=braceUntil&&distanceTo(p)<4)){
     if(kind!=5)braceUntil=tickCount+39;
     if(kind==5)braceUntil=tickCount+54;
     begin("hurt");
@@ -163,6 +171,7 @@ public class Actor extends PathfinderMob {
    return;
   }
   if(!target(victim)){
+   if(kind==5){pathToGlass=null;closeStrikes=0;}
    if(flying){begin("land");return;}
    if(position().distanceTo(home)>2.0){pursue(home,kind==3?"crawl":kind==2?"perch":"walk",.64);return;}
    idle(rest());if(kind!=5&&tickCount%157==Math.floorMod(post,137)){
