@@ -26,9 +26,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private static final ResourceLocation SIGNALS=art("signals");
     private final int accent, select, casing;
     private boolean readingLoads;
-    private boolean hasLedger(){ return !menu.type.engine(); }
     private void page(boolean second) {
-        readingLoads=second && hasLedger();
+        readingLoads=second;
         for (var w:children()) if (w instanceof Switch button && button.index>=0)
             button.active=button.visible=!readingLoads;
     }
@@ -123,7 +122,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     @Override protected void init() {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
-        if(hasLedger()) addRenderableWidget(new Switch(-2,159,11,62,19));
+        addRenderableWidget(new Switch(-2,159,11,62,19));
         if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
         if (menu.type==INLET) {
             addRenderableWidget(new Switch(5,27,134,119,22));
@@ -141,6 +140,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         renderTooltip(g,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
+        if (readingLoads && menu.type.engine() && isHovering(80,104,161,10,mx,my))
+            g.renderTooltip(font,Component.literal(estimate()),mx,my);
         if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
             g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
     }
@@ -148,8 +149,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         g.pose().pushPose();
         g.pose().translate(leftPos,topPos,0);
         g.blit(panel,0,0,0f,0f,imageWidth,imageHeight,imageWidth,imageHeight);
-        label(g,readingLoads?"Моя линия":title.getString(),52,12,hasLedger()?103:158,PAPER);
-        label(g,readingLoads?"Баланс питания":t("head."+menu.type.id()),52,22,hasLedger()?103:157,accent);
+        label(g,readingLoads?"Моя линия":title.getString(),52,12,103,PAPER);
+        label(g,readingLoads?(menu.type.engine()?"Есть / нужно · FE/т":"Баланс питания"):t("head."+menu.type.id()),52,22,103,accent);
         if (readingLoads) ledger(g,mx-leftPos,my-topPos);
         else switch (menu.type) {
             case GENERATOR, TURBO -> generator(g);
@@ -164,23 +165,38 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         g.pose().popPose();
     }
     private void ledger(GuiGraphics g,int mx,int my) {
+        boolean engine=menu.type.engine();
+        if(engine){
+            // Preserve the actual fuel slot and player inventory on both pages.
+            middle(g,t("coal"),31,44,28,MUTED);
+            needle(g,29,142,v(LEVEL),v(MAX));needle(g,235,142,v(FLOW),v(RATE_OUT));
+            g.fill(46,39,243,115,0xff1a2327);
+        }
         if (!shared()) {
+            if(engine){
+                middle(g,t("private"),144,55,186,PAPER);
+                middle(g,"Отдели свой провод от чужой сети.",144,77,187,MUTED);
+                middle(g,"Проверь стык медным слитком.",144,92,181,accent);return;
+            }
             middle(g,t("private"),132,62,215,PAPER);
             middle(g,"Отдели свой провод от чужой сети.",132,81,215,MUTED);
             middle(g,"Медный слиток покажет свои контакты.",132,103,215,accent);
             middle(g,"Чужие показания закрыты.",132,141,215,MUTED);
             return;
         }
-        label(g,"Куда уходит ток",23,43,105,accent);
-        label(g,"Есть / нужно · FE за такт",119,43,121,MUTED);
+        if(!engine){
+            label(g,"Куда уходит ток",23,43,105,accent);
+            label(g,"Есть / нужно · FE за такт",119,43,121,MUTED);
+        }
+        int x0=engine?48:21,bar=engine?132:105,length=engine?37:67;
         int peak=1;
         String help=null;
         for(var group:PowerMenu.LOADS_SHOWN)peak=Math.max(peak,menu.load(group,false));
         for(var group:PowerMenu.LOADS_SHOWN){
             int need=menu.load(group,false),paid=menu.load(group,true);
-            int k=group.ordinal(),y=55+k*11;
+            int k=group.ordinal(),y=engine?41+k*10:55+k*11;
             int color=need==0?MUTED:paid<need?RED:ON;
-            if(mx>=21 && mx<243 && my>=y-1 && my<y+10){
+            if(mx>=x0 && mx<243 && my>=y-1 && my<y+10){
                 help=switch(group){
                     case LIGHTS -> "Включённые лампы";
                     case DOORS -> "Замки, шлюзы и пульты";
@@ -189,15 +205,21 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
                     case DEFENCE -> "Снегомёт, колба, затвор и печать";
                     case WORKSHOP -> "Заряд ядра и внешние машины";
                 };
-                g.fill(21,y-1,243,y+9,select);
-            } else if((k&1)==0)g.fill(21,y-1,243,y+9,0x14e3e1cb);
-            label(g,group.label,24,y,78,need==0?MUTED:PAPER);
-            g.fill(105,y+1,174,y+7,INK);
-            int request=(int)Math.ceil(67d*need/peak);
-            if(request>0)g.fill(106,y+2,106+request,y+6,0xffa43e2f);
-            int delivered=(int)Math.ceil(67d*paid/peak);
-            if(delivered>0)g.fill(106,y+2,106+delivered,y+6,paid<need?GOLD:ON);
+                g.fill(x0,y-1,243,y+9,select);
+            } else if((k&1)==0)g.fill(x0,y-1,243,y+9,0x14e3e1cb);
+            label(g,group.label,x0+3,y,78,need==0?MUTED:PAPER);
+            g.fill(bar,y+1,bar+length+2,y+7,INK);
+            int request=(int)Math.ceil((double)length*need/peak);
+            if(request>0)g.fill(bar+1,y+2,bar+1+request,y+6,0xffa43e2f);
+            int delivered=(int)Math.ceil((double)length*paid/peak);
+            if(delivered>0)g.fill(bar+1,y+2,bar+1+delivered,y+6,paid<need?GOLD:ON);
             middle(g,num(paid)+" / "+num(need),209,y,61,color);
+        }
+        if(engine){
+            String line=v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т":
+                "Приход "+num(v(MADE))+"  ·  расход "+num(v(USED))+"  ·  запас "+signed(v(BALANCE));
+            middle(g,help==null?line:help,131,105,220,help!=null?PAPER:v(DEFICIT)>0?RED:accent);
+            return;
         }
         label(g,"Приход "+num(v(MADE))+"  ·  расход "+num(v(USED)),23,133,129,PAPER);
         label(g,"Запас "+signed(v(BALANCE)),159,133,82,v(BALANCE)<0?GOLD:ON);

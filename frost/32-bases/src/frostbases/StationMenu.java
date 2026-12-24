@@ -146,6 +146,7 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         tag.putBoolean("owner",f.owner(p));
         if(f.owner(p)){
+            if(!choosing && !plan)SettingDial.survey(f,tag);
             if(choosing) {
                 tag.putBoolean("choose",true);
                 tag.putInt("term",Rules.SHORT.get());
@@ -226,6 +227,11 @@ public final class StationMenu extends AbstractContainerMenu {
             boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
         }
         if(plan && id!=ROUTE && id!=TEST)return false;
+        if(f.sluice!=null && f.sluice.busy() && (id==MODE || id==CHANNEL || id==HEIGHT || id==PIPE))return false;
+        if(id>=SettingDial.FUNCTION && id<SettingDial.END){
+            if(!SettingDial.commit(f,id))return false;
+            f.n.persist();next=0;broadcastChanges();return true;
+        }
         switch(id) {
             case ROUTE -> {if(type!=PATROL)return false;plan=!plan;}
             case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}

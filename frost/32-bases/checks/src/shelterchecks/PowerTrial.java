@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -57,6 +57,7 @@ final class PowerTrial {
         else if(mode.equals("visit"))visit();
         else if(mode.equals("breachDemo"))breachDemo();
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
+        else if(mode.equals("dial"))dial();
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -1119,6 +1120,54 @@ final class PowerTrial {
         });
     }
 
+
+    private void dial(){
+        var relay=yard(18,61,3);
+        run(()->{
+            view(162.5,61,.38,162.5,61.44,3.26);select(0);delay=48;
+        });
+        run(()->{
+            p.setShiftKeyDown(true);
+            try{use(relay);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"at workshop dial");
+            delay=12;
+        });
+        run(()->{
+            check(reading.getInt("function")==5 && reading.getInt("dialLine")==7,"hold mode, isolated line");
+            shot="ui-dial";
+        });
+        run(()->{
+            check((node(relay).dial()>>7&15)==5,"browsing did not change mode");
+            shot="ui-strands";
+        });
+        run(()->{
+            check(reading.getInt("dialLine")==7 && reading.getByteArray("dialPeers").length==32 &&
+                reading.getByteArray("dialPeers")[0]>3,"meter keeps channels separate");
+            shot="ui-longer";
+        });
+        run(()->{
+            check(reading.getInt("range")==5 && reading.getInt("dialLine")==7 && reading.getInt("function")==5,
+                "time only, no channel change");
+            pass("mode preview and line selection cancelled. Direct selection applied only to the 5 second delay");
+            p.closeContainer();delay=8;
+        });
+        run(()->{
+            var at=yard(-3,61,17);
+            view(141.51,61,15.2,141.5,61.65,17.41);select(0);delay=10;
+        });
+        run(()->{
+            var at=yard(-3,61,17);
+            p.setShiftKeyDown(true);
+            try{use(at);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof PowerMenu && ((PowerMenu)p.containerMenu).type.engine(),"actual engine at home");
+            shot="ui-motor";
+        });
+        run(()->{
+            var meter=(PowerMenu)p.containerMenu;
+            check(!meter.getSlot(0).hasItem() && meter.slots.size()==37,"fuel and inventory intact");
+            p.closeContainer();
+        });
+    }
 
     private void visit(){
         var plate=yard(13,61,9);var valve=yard(13,61,8);var inside=yard(13,61,6);

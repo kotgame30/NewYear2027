@@ -70,11 +70,94 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override public void init() {
         super.init();build();
     }
+    // A selector is a local draft. Looking at the possible positions must
+    // never reset a real relay, a service clock, somebody's pass or the alarm.
+    private static final int LEAVE=76, APPLY=77;
+    private int dial,selectedPosition=-1;
+    private int current(){
+        return menu.panel.getInt(dial==SettingDial.LINE?"dialLine":dial==SettingDial.SECONDS?"dialTime":"function");
+    }
+    private boolean jammed(){
+        return menu.type==SLUICE && menu.panel.getBoolean("flood");
+    }
+    private boolean select(int action){
+        if(dial!=0){
+            if(action==LEAVE){dial=0;build();return true;}
+            if(action>=dial && action<dial+SettingDial.size(menu.type,dial)){
+                selectedPosition=action-dial;return true;
+            }
+            return false;
+        }
+        if(!built || choosing || routing || jammed())return false;
+        int which=switch(action){
+            case MODE -> SettingDial.FUNCTION;
+            case CHANNEL -> SettingDial.LINE;
+            case DELAY -> SettingDial.SECONDS;
+            default -> 0;
+        };
+        if(which==0 || SettingDial.size(menu.type,which)<2)return false;
+        dial=which;selectedPosition=current();build();return true;
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==256 && dial!=0){select(LEAVE);return true;}
+        return super.keyPressed(key,scan,mods);
+    }
+    private static boolean position(int action){
+        return action>=SettingDial.FUNCTION && action<SettingDial.END;
+    }
+    private void positions(){
+        int count=SettingDial.size(menu.type,dial);
+        boolean twin=count>=5;
+        int y=count>8?31:38;
+        for(int i=0;i<count;i++){
+            int side=twin?i%2:0,row=twin?i/2:i;
+            key(dial+i,13+side*129,y+row*(count>8?21:22),twin?127:256);
+        }
+        key(LEAVE,13,181,96);key(APPLY,111,181,158);
+    }
+    private void dialPlate(GuiGraphics g){
+        int count=SettingDial.size(menu.type,dial);
+        boolean packed=count>8;
+        int y=packed?158:129;
+        String subject=dial==SettingDial.LINE?"ЛИНИЯ":dial==SettingDial.SECONDS?
+            (menu.type==ESCAPE?"ВЕТКА":"ВРЕМЯ"):"РЕЖИМ";
+        ink(g,subject+"   /   "+(packed?"Сейчас · "+SettingDial.label(menu.type,dial,current()):title.getString()),17,14,247,PAPER);
+        g.fill(13,y,269,179,PAPER);
+        if(!packed){
+            g.fill(16,y+16,266,y+17,0x44477977);
+            String name=dial==SettingDial.LINE?menu.panel.getString("zone"):SettingDial.label(menu.type,dial,current());
+            ink(g,"Сейчас · "+name,19,y+5,241,0xff78452a);
+            y+=18;
+        }
+        if(selectedPosition<0){
+            ink(g,"Выбери положение",19,y+2,239,BLACK);return;
+        }
+        boolean line=dial==SettingDial.LINE;
+        String note;
+        if(line)note=DialNotes.lines(menu.panel,selectedPosition);
+        else if(dial==SettingDial.SECONDS)note=menu.type==ESCAPE?
+            "С какой ветки соседнего щитка снять ток при сбросе.":
+            "Время удержания, задержки или второго шага. Зависит от режима.";
+        else note=DialNotes.explain(menu.type,selectedPosition,menu.panel);
+        int row=y+2;
+        for(var part:font.split(Component.literal(note),243)){
+            if(row+8>178)break;
+            g.drawString(font,part,19,row,BLACK,false);row+=9;
+        }
+        String warning=line?"Смена сбросит имя и допуск прибора":
+            (menu.type.guard() || menu.type==DIFFUSER)?"Смена режима снимет взвод и заказ":
+            menu.type==PATROL?"Смена режима сбросит тревогу":"";
+        if(!packed && !warning.isBlank() && selectedPosition!=current())
+            ink(g,warning,19,168,242,0xff972d20);
+    }
     void build(){
+        setFocused(null);
         clearWidgets();
         built=menu.panel.getBoolean("owner");
         choosing=menu.panel.getBoolean("choose");
         routing=menu.type==PATROL && built && menu.panel.getBoolean("plan");
+        if(!built || routing || choosing || jammed())dial=0;
+        if(dial!=0){positions();return;}
         if(routing){
             key(ROUTE,13,175,125);key(TEST,139,175,130);return;
         }
@@ -135,11 +218,18 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override protected void containerTick(){
         super.containerTick();age++;
         if(menu.type==VIEWER)receive();
+        if(dial!=0 && jammed()){dial=0;build();}
         if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     private String caption(int id) {
         var t=menu.panel;
+        if(id==LEAVE)return "Назад";
+        if(id==APPLY)return selectedPosition==current()?"Без изменений":"Применить";
+        if(position(id)){
+            if(dial==SettingDial.LINE && id-dial==current())return menu.panel.getString("zone");
+            return SettingDial.label(menu.type,dial,id-dial);
+        }
         if(id>=CARD && id<CARD+4){
             String name=t.getString("card"+(id-CARD));
             return name.isBlank()?"Нет связи":name;
@@ -227,6 +317,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,note,23,133,233,0xff77382b);
     }
     private void push(int action){
+        if(select(action))return;
+        if(action==APPLY){
+            if(dial==0 || selectedPosition<0 || selectedPosition==current() || jammed())return;
+            action=dial+selectedPosition;
+            dial=0;build();
+        }
         if(action==ISSUE && menu.panel.contains("confirm"))action=menu.panel.getInt("confirm");
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
@@ -245,7 +341,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case 2->"На левом И правом боку есть ток. Выход редстоуна спереди.";
             case 3->"Левый ИЛИ правый вход под током. Выход редстоуна спереди.";
             case 4->"Сигнал сбоку или с поста запустит отсчёт. На выходе один импульс.";
-            case 5->"Сигнал сбоку или с поста. Отпустит через выбранное время.";
+            case 5->"Дай сигнал на бок. Реле подержит дверь Create открытой ещё несколько секунд.";
             case 6->"Запомнит импульс сбоку или с поста. Пустая рука сбросит память.";
             case 7->"При "+menu.panel.getInt("threshold")+"% или ниже сбросит верхний рычаг своего щитка прямо впереди.";
             case 9->"Сначала левый вход, затем правый за отведённое время. Обратно — тихо.";
@@ -270,6 +366,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             g.fill(x,y,x+4,y+4,BLACK);g.fill(x,y,x+3,y+3,0xffc7b9a2);g.fill(x,y+1,x+3,y+2,0xff6a6862);
         }
         var t=menu.panel;
+        if(dial!=0){dialPlate(g);g.pose().popPose();return;}
         ink(g,title.getString(),17,14,192,PAPER);
         if(choosing){passCard(g);g.pose().popPose();return;}
         if(menu.type==NOTICES){
@@ -549,7 +646,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             id=action;
             String help=switch(id){
                 case PERMIT -> "Выбор гостя или отзыв текущего допуска.";
-                case CHANNEL -> "Меняет линию. Название и допуск сбросятся.";
+                case CHANNEL -> "Посмотреть свои приборы по линиям. Смена номера сбросит название и допуск.";
+                case MODE -> fixedMode()?"":"Сравнить режимы. До подтверждения ничего не изменится.";
+                case DELAY -> menu.type==ESCAPE?"Какую ветку отключить при сбросе.":"Задать время для выбранного режима.";
                 case ROUTE -> routing?"Вернуться к записям.":"Какие приборы подключены к этому посту и что им мешает.";
                 case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Показать область только вам.";
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
@@ -601,13 +700,18 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
                 active=id==PERMIT || id==SWITCH || id==FLOOD && !menu.panel.getBoolean("drain");
+            if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
             boolean hot=active && isHoveredOrFocused();
-            boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1;
+            boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1 ||
+                position(id) && id-dial==selectedPosition;
             int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;
             g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
             g.fill(x+2,y+2,x+w-2,y+17,active && id==ACCEPT?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
             g.fill(x+3,y+18,x+w-3,y+20,0xff544436);
             if(selected)g.fill(x+2,y+2,x+w-2,y+17,hot?0xff416e59:0xff1d5649);
+            if(position(id) && id-dial==current()){
+                g.fill(x+5,y+6,x+10,y+12,BLACK);g.fill(x+6,y+7,x+9,y+11,GOOD);
+            }
             String s=caption(id);
             if(!getMessage().getString().equals(s))setMessage(Component.literal(s));
             ink(g,s,x+Math.max(4,(w-font.width(s))/2),y+6,w-8,active?PAPER:0xff839295);

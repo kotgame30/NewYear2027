@@ -199,7 +199,8 @@ final class Station {
         n.persist();
         n.sound(!enabled?OFF:guard!=null || still!=null?TRIP_READY:ON);
     }
-    String[] choices() {
+    String[] choices() {return choices(type);}
+    static String[] choices(PowerType type) {
         return switch(type) {
             case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала"};
             case DIFFUSER,SLUICE -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};

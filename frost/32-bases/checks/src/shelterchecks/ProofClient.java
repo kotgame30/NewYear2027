@@ -122,7 +122,20 @@ public final class ProofClient {
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
-        if(id.equals("ui-ledger") && steady==4 && mc.screen instanceof AbstractContainerScreen<?> gui) {
+        if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
+            int[][] path=switch(id){
+                case "ui-dial" -> new int[][]{{130,151},{205,145}};
+                case "ui-strands" -> new int[][]{{60,191},{226,152},{65,48}};
+                case "ui-longer" -> new int[][]{{55,191},{47,175},{198,69},{186,191}};
+                default -> null;
+            };
+            if(path!=null)for(var point:path){
+                double x=sheet.getGuiLeft()+point[0],y=sheet.getGuiTop()+point[1];
+                if(!sheet.mouseClicked(x,y,0))throw new AssertionError("selector "+id+" · "+x+","+y);
+                sheet.mouseReleased(x,y,0);
+            }
+        }
+        if((id.equals("ui-ledger") || id.equals("ui-motor")) && steady==4 && mc.screen instanceof AbstractContainerScreen<?> gui) {
             double x=gui.getGuiLeft()+182,y=gui.getGuiTop()+22;
             if(!gui.mouseClicked(x,y,0))throw new AssertionError("no load chart switch");
             gui.mouseReleased(x,y,0);
