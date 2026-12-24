@@ -7,7 +7,7 @@ import shutil
 import zipfile
 
 HERE = Path(__file__).resolve().parent
-VERSION = '0.9.12-W16'
+VERSION = '0.9.13'
 BASE = 'FrostWar-0.9.12-'
 NAME = f'FrostWar-{VERSION}-'
 GUEST, SERVER = 'Guest.mrpack', 'Server-Setup.zip'
@@ -63,7 +63,7 @@ def prepare(base, stage, out):
     with zipfile.ZipFile(base / (BASE + GUEST)) as client:
         meta = json.loads(client.read('modrinth.index.json'))
         meta.update(name='FROST WAR · Three Trials', versionId=VERSION,
-                    summary='Local test build · three dungeons · Create 6.0.10')
+                    summary='FROST WAR · three dungeons · Create 6.0.10')
         meta['files'].append(dict(
             path='mods/' + CREATE['file'], hashes={k: CREATE[k] for k in ('sha1', 'sha512')},
             env=dict(client='required', server='required'), downloads=[CREATE['url']],
@@ -98,7 +98,7 @@ def prepare(base, stage, out):
                                     '# FROST WAR ' + VERSION + ' · Три испытания')
                 text = text.replace('Create опционален и не включён.',
                                     'Профиль и установщик скачивают Create 6.0.10 с Modrinth автоматически.')
-                text += '\n\nТолько локальная проверка. Нужен новый мир в отдельной папке. Открывайте через Start-DeepWinter.cmd. На старом сервере 0.9.12 механизмы работать не будут.\n'
+                text += '\n\nПо умолчанию доступ локальный. Нужен новый мир в отдельной папке. Открывайте через Start-DeepWinter.cmd. На старом сервере 0.9.12 механизмы работать не будут.\n'
             files[name] = text.encode()
         overlay(server, out / (NAME + SERVER), files)
     verify(out, stage)

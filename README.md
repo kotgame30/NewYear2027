@@ -1,10 +1,10 @@
 # FROST WAR · NewYear2027
 
-## [0.9.12 · Оранжерея последнего света](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.12) · Pre-release
+## [0.9.13 · Три испытания](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.13) · Pre-release
 
-[Клиент Guest](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/FrostWar-0.9.12-Guest.mrpack) · [Сервер](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/FrostWar-0.9.12-Server-Setup.zip) · [Контрольные суммы](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/SHA256SUMS.txt)
+[Клиент Guest](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/FrostWar-0.9.13-Guest.mrpack) · [Сервер](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/FrostWar-0.9.13-Server-Setup.zip) · [Контрольные суммы](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/SHA256SUMS.txt)
 
-[Установка и маршрут](frost/33-last-light/README.md) · [Полевой атлас](frost/30-field-atlas/README.md) · [Базы](frost/32-bases/README.md) · [ТЗ прогрессии](docs/specs/FROST-WAR-PROGRESSION-ROMA.md)
+[Установка и маршрут](frost/34-three-trials/README.md) · [Полевой атлас](frost/30-field-atlas/README.md) · [Базы](frost/32-bases/README.md) · [ТЗ прогрессии](docs/specs/FROST-WAR-PROGRESSION-ROMA.md)
 
 На новой карте кампании три подземелья. Ищите их входы в Северном атласе. Полевой атлас ведёт отдельный журнал разведки. Для теста используйте чистый профиль и новую папку сервера.
 
@@ -23,6 +23,8 @@
 **[Скачать лаунчер Windows x64](https://github.com/kotgame30/NewYear2027/releases/download/launcher-v1.0.0/FrostWarLauncher.exe)** · [Установка и проверка](launcher/README.md). При первом запуске введи ник и полученный от организатора адрес. Для серверов с обязательной авторизацией используй профиль с аккаунтом.
 
 ## Предыдущие версии
+
+[0.9.12 · Оранжерея последнего света](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.12)
 
 [0.9.11 · Синий дозор](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.11)
 
