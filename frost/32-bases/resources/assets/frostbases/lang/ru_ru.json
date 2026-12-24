@@ -718,5 +718,6 @@
   "power.frostbases.aim.settings": "%s  ·  Настроить",
   "power.frostbases.aim.bleed": "%s  ·  Слить остаток",
   "item.frostbases.impression": "Полевой отпечаток",
-  "field.frostbases.print": "ПКМ в воздух · рассмотреть. Выцветает со временем."
+  "field.frostbases.print": "ПКМ в воздух · рассмотреть. Выцветает со временем.",
+  "subtitles.frostbases.paper_print": "Пост выдаёт снимок"
 }

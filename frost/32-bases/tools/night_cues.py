@@ -18,6 +18,7 @@ EVENTS={
     "interference": ("rotor", 0.68, 0.74, 8, "Дрожит обмотка", "Coil rattles"),
     "escape_trip": ("seal", 0.74, 1.09, 14, "Сработал аварийный рычаг", "Emergency lever trips"),
     "evacuation": ("alarm", 0.7, 1.45, 24, "Последняя печать запущена", "Final seal begins"),
+    "paper_print": ("latch", 1.32, 0.79, 6, "Пост выдаёт снимок", "Monitor prints a sheet"),
     "paper_pin": ("contact", 1.31, 0.83, 7, "Записка приколота", "Notice pinned"),
 }
 

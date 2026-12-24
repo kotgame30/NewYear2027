@@ -1195,5 +1195,38 @@
         "attenuation_distance": 7
       }
     ]
+  },
+  "device.standard.paper_print": {
+    "subtitle": "subtitles.frostbases.paper_print",
+    "sounds": [
+      {
+        "name": "frostbases:hardware/standard/latch",
+        "pitch": 1.32,
+        "volume": 0.79,
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.despicable.paper_print": {
+    "subtitle": "subtitles.frostbases.paper_print",
+    "sounds": [
+      {
+        "name": "frostbases:hardware/despicable/latch",
+        "pitch": 1.32,
+        "volume": 0.79,
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.phineas.paper_print": {
+    "subtitle": "subtitles.frostbases.paper_print",
+    "sounds": [
+      {
+        "name": "frostbases:hardware/phineas/latch",
+        "pitch": 1.32,
+        "volume": 0.79,
+        "attenuation_distance": 6
+      }
+    ]
   }
 }

@@ -177,6 +177,9 @@ public final class PowerNode extends BlockEntity {
     }
     void install(ServerPlayer p, int left) {
         owner = p.getUUID();
+        // On the floor the installer needs an upward view. A lintel mount
+        // looks down. Only first placement uses this rule, never loading a save.
+        if(station!=null && type.camera())station.pitch=Math.clamp(worldPosition.getY()-p.getBlockY(),0,4);
         if (bank != null) bank.restore(left);
         if (grid != null) grid.dirty();
         setChanged();

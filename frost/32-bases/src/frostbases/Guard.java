@@ -30,6 +30,16 @@ final class Guard {
     private long cool;
     private int id=-1;
     private int lastTick=-1;
+    // Once fired, only a finite arc remains. No projectile entity, ticket,
+    // target position history or resumption of shots across a save boundary.
+    private record Flight(Vec3 start,Vec3 end,long launched,int ticks,UUID op,UUID target) {
+        Vec3 point(int step){
+            double x=Math.clamp(step,0,ticks)/(double)ticks;
+            double rise=Math.min(.46,ticks*.042);
+            return start.lerp(end,x).add(0,4*x*(1-x)*rise,0);
+        }
+    }
+    private Flight flight;
     Guard(Station line){f=line;plate=f.type==SNARE;}
     int capacity(){return plate?Rules.NET_SEATS.get():Rules.GUARD_SEATS.get();}
     private int waitTicks(){return plate?Rules.NET_WARNING.get():Rules.GUARD_WARNING.get();}
@@ -54,6 +64,7 @@ final class Guard {
     }
     String stock(){return (plate?"Петли · ":"Снежки · ")+f.charge+" / "+capacity();}
     String status(){
+        if(flight!=null)return "Снежок в полёте";
         if(f.charge<=0)return plate?"Нужна нить":"Нет снежков";
         if(f.started>=0)return plate?"Зацеп":"Захват цели";
         if(f.clock()<cool)return "Возврат · "+((cool-f.clock()+19)/20)+" с";
@@ -123,7 +134,7 @@ final class Guard {
         return best;
     }
     void clear(){
-        f.started=-1;id=-1;f.angle=12;f.pitch=6;f.lit=false;f.severity=0;
+        flight=null;f.started=-1;id=-1;f.angle=12;f.pitch=6;f.lit=false;f.severity=0;
     }
     void survey(ServerPlayer p){
         if(plate){Sensors.ring(f,p,1);return;}
@@ -149,16 +160,61 @@ final class Guard {
             clear();return;
         }
         f.charge--;cool=f.service().store.until(plate?Rules.NET_COOL.get():Rules.GUARD_COOL.get());
-        f.n.persist();protect(f,e);
-        Vec3 point=e.getBoundingBox().getCenter();
-        var origin=Sensors.origin(f);
-        if(!plate)for(int i=1;i<13;i++){
-            var v=origin.lerp(point,i/12d);
-            f.level().sendParticles(ParticleTypes.SNOWFLAKE,v.x,v.y,v.z,2,.022,.022,.022,.01);
-        }
+        f.n.persist();
         f.level().playSound(null,f.at,plate?SoundEvents.TRIPWIRE_ATTACH:SoundEvents.SNOW_GOLEM_SHOOT,SoundSource.BLOCKS,.74f,.85f);
-        f.level().sendParticles(plate?ParticleTypes.POOF:ParticleTypes.ITEM_SNOWBALL,point.x,plate?e.getY()+.18:point.y,point.z,
-            11,.29,.2,.29,.07);
+        SignalLine.report(f,plate?"Сработала петля":"Снежный залп");
+        if(plate){impact(e,t,op);return;}
+        aim(e);
+        var start=Sensors.origin(f);
+        var end=e.getBoundingBox().getCenter();
+        int ticks=Math.clamp((int)Math.ceil(start.distanceTo(end)*20/Rules.SNOW_SPEED.get()),2,24);
+        flight=new Flight(start,end,t,ticks,op,e.getUUID());
+        f.severity=3;f.lit=true;
+    }
+    private void puff(Vec3 p){
+        f.level().sendParticles(plate?ParticleTypes.POOF:ParticleTypes.ITEM_SNOWBALL,
+            p.x,p.y,p.z,10,.19,.16,.19,.06);
+    }
+    private void recoil(long t){
+        clear();f.until=t+8;f.lit=true;f.severity=2;
+    }
+    private void travel(long t){
+        var s=flight;
+        int age=(int)(t-s.launched);
+        var home=f.service().store.at(f.at);
+        var desk=f.group.desk(f);
+        if(age<1 || age>s.ticks || !f.enabled || !playerGate(home) || desk!=null && (!desk.live || desk.mode==3)
+            || !(f.level().getEntity(id) instanceof LivingEntity e) || !s.target.equals(e.getUUID())
+            || !boundary(f,home,e,false)){clear();return;}
+        var a=s.point(age-1);var b=s.point(age);
+        var cell=BlockPos.containing(b);
+        if(!f.here(cell) || f.service().reserved(cell) || f.service().store.at(cell)!=home ||
+            !Sensors.clear(f,a,b)){
+            puff(a);recoil(t);return;
+        }
+        // A body across the line absorbs snow without becoming another target.
+        var area=new AABB(a,b).inflate(.09);
+        var screen=new ArrayList<LivingEntity>(1);
+        f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),area,
+            q->q!=e && !q.isSpectator() && q.isAlive() && !q.isInvisible() &&
+                touches(q,a,b),screen,1);
+        if(!screen.isEmpty()){puff(a);recoil(t);return;}
+        f.level().sendParticles(ParticleTypes.SNOWFLAKE,b.x,b.y,b.z,3,.035,.035,.035,.006);
+        f.level().sendParticles(ParticleTypes.ITEM_SNOWBALL,b.x,b.y,b.z,4,.038,.038,.038,.008);
+        if(touches(e,a,b) && candidate(e,home)){
+            impact(e,t,s.op);return;
+        }
+        if(age==s.ticks){puff(b);recoil(t);}
+    }
+    private static boolean touches(LivingEntity target,Vec3 a,Vec3 b){
+        var shape=target.getBoundingBox().inflate(.09);
+        return shape.contains(a) || shape.contains(b) || shape.clip(a,b).isPresent();
+    }
+    private void impact(LivingEntity e,long t,UUID op){
+        var point=e.getBoundingBox().getCenter();
+        var origin=Sensors.origin(f);
+        protect(f,e);
+        puff(plate?new Vec3(point.x,e.getY()+.18,point.z):point);
         if(f.mode!=PRACTICE){
             boolean shield=!plate && e.isBlocking() && e.getLookAngle().dot(origin.subtract(point).normalize())>.3;
             if(!shield){
@@ -168,15 +224,15 @@ final class Guard {
                     e.hurt(f.level().damageSources().freeze(),Rules.GUARD_MOB.get());
             }
         }
-        allowed(f,e,cause,op,true);
-        SignalLine.report(f,plate?"Сработала петля":"Снежный залп");
-        clear();f.until=t+12;f.lit=true;f.severity=2;
+        allowed(f,e,plate?Hazard.SNARE:Hazard.SNOW,op,true);
+        recoil(t);
     }
     void step(long t) {
         if(!f.live || f.jam){clear();f.until=0;return;}
         // No recovery of half-completed aim after a gap in the ticking set.
         if(lastTick+1!=(int)t)clear();
         lastTick=(int)t;
+        if(flight!=null){travel(t);return;}
         if(f.until>t){f.lit=true;return;}
         if(f.charge<=0 || f.clock()<cool) {clear();return;}
         if(f.started<0 && Math.floorMod(t+f.at.hashCode(),plate?2:5)!=0)return;

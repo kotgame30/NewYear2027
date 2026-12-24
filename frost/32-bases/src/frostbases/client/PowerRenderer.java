@@ -364,13 +364,14 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 case SENTRY -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());
                     float ease=m.last<0?1:1-(float)Math.exp(-.4*Math.max(0,t-m.last));m.last=t;
-                    boolean aimed=lit && (bits>>11&7)==1;
+                    boolean flying=lit && (bits>>11&7)==3;
+                    boolean aimed=lit && ((bits>>11&7)==1 || flying);
                     m.aim+=((aimed?((bits>>14&31)-12)*3:0)-m.aim)*ease;
                     m.tilt+=((aimed?((bits>>19&15)-6)*5:0)-m.tilt)*ease;
                     pose.translate(.5,8.35/16,.493);
                     pose.mulPose(Axis.YP.rotationDegrees(-m.aim));
                     pose.mulPose(Axis.XP.rotationDegrees(-m.tilt));
-                    pose.translate(-.5,-8.35/16,-.493+(lit && !aimed?.072:0));
+                    pose.translate(-.5,-8.35/16,-.493+(flying?.092:lit && !aimed?.039:0));
                 }
                 case SEQUENCER -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());

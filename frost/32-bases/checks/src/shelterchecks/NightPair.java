@@ -136,6 +136,31 @@ final class NightPair {
         }
         return false;
     }
+    private int dodge,dodgeTicks;
+    private boolean tryDodge(){
+        var v=visitor();
+        int remaining=n(SNOW).dial()>>23;
+        boolean slowed=v.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+        q.delay=0;
+        if(dodge==0){
+            check(remaining==2 && slowed && v.getHealth()==v.getMaxHealth(),"nonlethal snow should make contact "+n(SNOW).dial());
+            dodge=1;
+            return false;
+        }
+        if(dodge==1){
+            if(remaining==2){
+                check(++dodgeTicks<180,"no second arc");
+                return false;
+            }
+            check(!slowed && remaining==1 && ((n(SNOW).dial()>>11)&7)==3,"second charge should be in flight");
+            // Move only after the actual magazine decrement. Stay in the same sector.
+            v.teleportTo(w,SNOW.getX()+2,10,SNOW.getZ()-4.5,0,8);
+            dodge=2;q.delay=14;return false;
+        }
+        check(!slowed && remaining==1 && v.getHealth()==v.getMaxHealth(),"snow followed the runner or refunded a miss");
+        pass("one hit slowed without damage, sidestep during second flight escaped after debit");
+        return true;
+    }
     private int loading;
     private boolean delivery() throws Exception {
         var o=master();var v=visitor();
@@ -246,6 +271,7 @@ final class NightPair {
                     for(var key:List.of("post","permit","owner","rgb","journal","label","serial"))
                         check(!state.contains(key),"public "+key);
                 }
+                check((n(CAM).dial()>>19&15)==0,"floor camera should look up");
                 near(v,TV);q.use(v,TV);
                 check(v.containerMenu==v.inventoryMenu,"stranger watched without permit");
                 near(v,CAM);work(TV);button(o,PERMIT);q.next(33);
@@ -297,12 +323,12 @@ final class NightPair {
                 q.pause=false;q.next(46);
             }
             case 18->{
-                check(n(SNOW).dial()>>23==2 && v.getHealth()==v.getMaxHealth(),"one nonlethal shot "+n(SNOW).dial());
+                if(!tryDodge())return;
                 near(v,CAM);near(o,SNOW);q.use(o,SNOW);q.next(10);
             }
             case 19->{
                 check((n(SNOW).dial()&1)==0,"manual disarm");
-                pass("friend gate is local, pause holds FE and snow, one nonlethal discharge after return");
+                pass("friend gate is local, pause holds FE and snow, manual stop after two discharges");
                 work(TV);button(o,PERMIT);q.next(5);
             }
             case 20->{issued();near(o,CAM);watch();q.next(20);}
@@ -392,7 +418,7 @@ final class NightPair {
         switch(q.phase){
             case 1->{
                 near(o,CAM);near(v,TV);
-                check((n(SNOW).dial()>>23)==2 && (n(SNOW).dial()&1)==0,"disabled equipment and paid magazine");
+                check((n(SNOW).dial()>>23)==1 && (n(SNOW).dial()&1)==0,"disabled equipment and paid magazine");
                 inventory();
                 check(signal(o).bars()>0 && signal(v).bars()==0,"saved mark");
                 watch();q.next(34);

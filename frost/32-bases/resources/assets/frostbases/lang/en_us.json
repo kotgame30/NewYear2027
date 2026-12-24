@@ -718,5 +718,6 @@
   "power.frostbases.aim.settings": "%s  ·  Settings",
   "power.frostbases.aim.bleed": "%s  ·  Purge intake",
   "item.frostbases.impression": "Field print",
-  "field.frostbases.print": "Use in air to inspect. Fades over time."
+  "field.frostbases.print": "Use in air to inspect. Fades over time.",
+  "subtitles.frostbases.paper_print": "Monitor prints a sheet"
 }

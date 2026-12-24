@@ -669,6 +669,7 @@ final class PowerTrial {
             viewCheck(2,true);
             check(!p.containerMenu.clickMenuButton(p,StationMenu.LEFT),"fixed camera steered");
             shot="ui-roof";
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.PAPER,3));
         });
         run(()->{
             for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
@@ -678,11 +679,35 @@ final class PowerTrial {
         run(()->{
             viewCheck(2,false);
             check(reading.getString("video").contains("перекрыт"),"view must be blocked");
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && p.getOffhandItem().getCount()==3,"printed blocked feed");
+            delay=5;
+        });
+        run(()->{
             check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"return");
             delay=18;
         });
         run(()->{
-            viewCheck(1,true);w.removeBlock(pivot.west().below(),false);delay=27;
+            viewCheck(1,true);
+            check(p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && p.getOffhandItem().getCount()==2,"first sheet");
+            delay=66;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && p.getOffhandItem().getCount()==1,"second sheet");
+            delay=66;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && !p.getOffhandItem().is(Items.PAPER),"last offhand sheet");
+            var out=p.getOffhandItem().getItem();
+            p.getInventory().setItem(35,p.getOffhandItem().split(1));
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.PAPER,2));
+            check(p.getInventory().countItem(out)==3,"three physical frames");
+            delay=68;
+        });
+        run(()->{
+            check(!reading.getBoolean("paper") && reading.getString("sheet").startsWith("Через ") &&
+                !p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && p.getOffhandItem().getCount()==2,"paper quota");
+            pass("covered lens, physical sheet debit and per-maker print limit");
+            w.removeBlock(pivot.west().below(),false);delay=27;
         });
         run(()->{
             viewCheck(0,false);

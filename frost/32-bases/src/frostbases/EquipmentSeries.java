@@ -27,7 +27,7 @@ public enum EquipmentSeries implements StringRepresentable {
         INTERFERENCE("interference", 8),
         ESCAPE_TRIP("escape_trip", 14),
         EVACUATION("evacuation", 24),
-        PAPER_PIN("paper_pin", 7);
+        PAPER_PIN("paper_pin", 7), PAPER_PRINT("paper_print", 6);
 
         private final String path;
         final int range;

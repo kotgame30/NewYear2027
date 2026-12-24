@@ -103,7 +103,7 @@ final class Impressions extends SavedData {
         }
         box.live.put(id,new Print(p.getUUID(),f.service().store.until(1200L*Rules.PRINT_MINUTES.get()),pixels));
         box.setDirty();p.getInventory().setChanged();
-        f.n.sound(EquipmentSeries.Signal.LATCH);
+        f.n.sound(EquipmentSeries.Signal.PAPER_PRINT);
         return true;
     }
     static final class Sheet extends Item {

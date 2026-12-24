@@ -78,6 +78,7 @@ final class Rules {
     static final ModConfigSpec.IntValue GUARD_COOL=number("guardRecovery",110,60,400,"Local snow sentinel recovery in active ticks.");
     static final ModConfigSpec.IntValue GUARD_SEATS=number("guardMagazine",6,1,16,"Hand-loaded snowballs.");
     static final ModConfigSpec.IntValue GUARD_SLOW=number("guardSlowTicks",38,12,70,"Short dusting of snow. Never direct player damage.");
+    static final ModConfigSpec.IntValue SNOW_SPEED=number("snowSpeed",16,10,26,"Arc speed in blocks per second at 20 TPS. A missed charge is spent.");
     static final ModConfigSpec.IntValue GUARD_MOB=number("guardMobDamage",3,0,6,"Half-heart points against ordinary hostile mobs only.");
     static final ModConfigSpec.IntValue NET_SEATS=number("snareLoops",3,1,6,"Number of string loops in one footplate.");
     static final ModConfigSpec.IntValue NET_WARNING=number("snareWindup",7,4,24,"Time in contact before a snare tightens.");
