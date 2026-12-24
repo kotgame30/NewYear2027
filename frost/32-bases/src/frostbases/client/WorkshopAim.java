@@ -66,6 +66,7 @@ public final class WorkshopAim {
             if(hand.is(Items.NAME_TAG) && hand.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return "signpost";
             if(hand.is(Items.CLOCK))return type==SEQUENCER?"order":type==PERISCOPE?"drive":null;
             if(type==DIFFUSER){
+                if(hand.is(Items.SHEARS) && lit)return "nick";
                 if(hand.is(Items.SHEARS) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
                 if(hand.is(Items.POTION) || hand.is(Items.HONEY_BOTTLE))return "pour";
             }

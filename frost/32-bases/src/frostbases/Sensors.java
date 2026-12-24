@@ -29,11 +29,14 @@ final class Sensors {
         return true;
     }
     static boolean open(Station f,Vec3 source,Vec3 end) {
+        return open(f,source,end,ClipContext.Fluid.NONE);
+    }
+    static boolean open(Station f,Vec3 source,Vec3 end,ClipContext.Fluid fluids) {
         BlockPos a=BlockPos.containing(source), b=BlockPos.containing(end);
         for(int x=Math.min(a.getX(),b.getX())>>4;x<=Math.max(a.getX(),b.getX())>>4;x++)
             for(int z=Math.min(a.getZ(),b.getZ())>>4;z<=Math.max(a.getZ(),b.getZ())>>4;z++)
                 if(!f.here(new BlockPos(x<<4,a.getY(),z<<4)))return false;
-        return f.level().clip(new ClipContext(source,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,
+        return f.level().clip(new ClipContext(source,end,ClipContext.Block.COLLIDER,fluids,
             net.minecraft.world.phys.shapes.CollisionContext.empty())).getType()==HitResult.Type.MISS;
     }
     static boolean valid(Station f,Entity e) {

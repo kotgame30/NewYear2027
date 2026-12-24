@@ -129,7 +129,12 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         if(f.sluice!=null)f.sluice.read(tag);
         if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
-        if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
+        if(f.still!=null){
+            tag.putString("stock",f.still.stock());
+            tag.putString("mix",f.still.guidance());
+            tag.putBoolean("pipe",f.still.connected());
+            tag.putBoolean("lair",f.service().store.at(f.at)!=null);
+        }
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
         tag.putString("mode",f.choices()[f.mode]);
         if(type==PERISCOPE)tag.putInt("drive",f.drive);

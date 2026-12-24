@@ -147,7 +147,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CENSUS -> t.getBoolean("fee")?"Сверка":"Осмотр";
             case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Жди "+t.getInt("seconds")+" с":"Запустить";
             case ABORT -> "Отмена";
-            case SWITCH -> t.getBoolean("on")?"Выключить":"Включить";
+            case SWITCH -> menu.type==DIFFUSER || menu.type.guard()?(t.getBoolean("on")?"Отключить":"Взвести"):t.getBoolean("on")?"Выключить":"Включить";
             case CHANNEL -> menu.type==SLUICE?"Линия":"Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
@@ -164,7 +164,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case FLOOD -> t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
             case ROOM -> "Проверка";
             case HEIGHT -> t.getInt("height")==2?"2 слоя":"1 слой";
-            case PIPE -> menu.type==SLUICE?(t.getBoolean("pipe")?"Труба ✓":"Труба ×"):t.getBoolean("pipe")?"Вход открыт":"Вход закр.";
+            case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
@@ -231,8 +231,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case 2->"Пыль или повторитель с одного бока повернёт объектив в его сторону. Оба или ни одного — центр.";
             default->"Стрелки для поворота. Часами по прибору можно включить обход или управление редстоуном.";
         };
-        if(menu.type==DIFFUSER && menu.panel.getInt("function")==0)
-            return "Кран над стеклом · подача без взвода. Корпус · взвести, выпустить, остановить. Облако заденет своих.";
+        if(menu.type==DIFFUSER)return menu.panel.getString("mix");
         if(menu.type==SEQUENCER)return switch(menu.panel.getInt("function")){
             case 1->"Два активных датчика на этой линии. Обрыв и одиночный сигнал не подходят.";
             case 2->"На левом И правом боку есть ток. Выход редстоуна спереди.";
@@ -357,8 +356,15 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 ink(g,"Поворот до 60° вбок",23,111,138,0xff673a2c);
                 ink(g,"Привод объектива   ›",23,123,136,0xff5d3b2b);
             } else if(menu.type==DIFFUSER){
-                ink(g,t.getString("stock")+"  ·  Сверху 250 mB",23,111,238,0xff673a2c);
-                ink(g,"Заденет и своих! За дверь или назад.",23,123,238,0xff742a20);
+                String control=switch(t.getInt("function")){
+                    case 1->"Импульс на корпус";
+                    case 2->"По тревоге линии";
+                    case 3->"Нужны два датчика";
+                    default->"Корпус · взвод и пуск";
+                };
+                String stock=t.getString("stock");
+                ink(g,font.width(stock+" · "+control)<=236?stock+" · "+control:stock,23,111,238,0xff673a2c);
+                ink(g,t.getBoolean("lair")?"Заденет своих! Срезать тягу ножницами":"Вне дома эффекты только на монстрах",23,123,238,0xff742a20);
             } else if(menu.type.guard()){
                 ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
                 ink(g,t.contains("order")?"Заказ не даёт защиты от прибора":"Только допуск на просмотр защищает",23,123,238,0xff5d3b2b);
@@ -524,7 +530,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case FLOOD -> "Открой вентиль после осмотра. Второй нажим осушит комнату даже без питания.";
                 case ROOM -> "Сухой осмотр. Брызги отметят пол, красная метка укажет на щель. Воды нужно по ведру на клетку.";
                 case HEIGHT -> "В глубоком режиме оставь три блока высоты и два ряда стен. Слив через пять секунд.";
-                case PIPE -> menu.type==SLUICE?"Принимай воду по трубе сверху, когда бак в покое. Нужен ток. Вывести воду можно только ведром.":"Кран над стеклом · подача сверху. Нужен ток. Можно заправить без взвода.";
+                case PIPE -> menu.type==SLUICE?"Принимай воду по трубе сверху, когда бак в покое. Нужен ток. Вывести воду можно только ведром.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
                 case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";

@@ -188,6 +188,7 @@ final class Station {
     }
     boolean switchBy(ServerPlayer p){
         if(!enabled && guard!=null && !guard.arm(p))return false;
+        if(!enabled && still!=null && !still.readyToArm(p))return false;
         toggle();
         return true;
     }
@@ -307,6 +308,7 @@ final class Station {
     }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
         if(sluice!=null && held.is(Items.SHEARS) && sluice.relief(p,held))return;
+        if(still!=null && held.is(Items.SHEARS) && still.interrupt(p,held))return;
         if((coil!=null || type==SNARE) && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
             && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
@@ -364,7 +366,7 @@ final class Station {
         if(PhysicalPanel.selector(held)){
             if(sluice!=null){sluice.review(p,false);return;}
             if(still!=null){
-                still.survey(p);hint(p,status()+" · "+still.stock()+" · заденет всех");return;
+                still.survey(p);hint(p,still.stock()+" · "+still.guidance().split("\\.")[0]);return;
             }
             if(guard!=null){
                 guard.survey(p);hint(p,status()+" · "+guard.stock()+" · "+choices()[mode]);return;

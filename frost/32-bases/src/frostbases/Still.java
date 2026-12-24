@@ -18,7 +18,6 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import org.joml.Vector3f;
 import frostbases.api.ShelterEvents.Hazard;
 import static frostbases.EquipmentSeries.Signal.*;
 
@@ -34,6 +33,9 @@ final class Still implements IFluidHandler {
     private FluidStack vial=FluidStack.EMPTY;
     private long ready,until,previous=-1;
     private int kind;
+    private Plume plume;
+    private long release,problemUntil;
+    private String problem="";
     private final Set<UUID> treated=new HashSet<>();
     Still(Station f){this.f=f;}
     static String name(int kind){return NAMES[Math.clamp(kind,0,NAMES.length-1)];}
@@ -63,7 +65,7 @@ final class Still implements IFluidHandler {
     }
     private void loadDose(int id,int yieldCount){
         f.revokeOrder();
-        kind=id;f.charge+=yieldCount;f.angle=kind;
+        problemUntil=0;kind=id;f.charge+=yieldCount;f.angle=kind;
         f.n.persist();f.n.sound(FUEL);
     }
     boolean acceptsOrder(int id){
@@ -102,7 +104,8 @@ final class Still implements IFluidHandler {
         }
         int count=Rules.MIST_DOSE.get();
         if(!vial.isEmpty() || !canFill(id,count)){
-            f.hint(p,"Сначала освободите колбу · "+stock());return true;
+            f.hint(p,f.lit?"Дождись конца выпуска":!vial.isEmpty()?"Заполни мерник или сбрось остаток ножницами":
+                kind!=id?"Сначала израсходуй "+NAMES[kind]:"В колбе нет места на "+count+" порц.");return true;
         }
         if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
         var hand=p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
@@ -163,10 +166,33 @@ final class Still implements IFluidHandler {
     }
     String stock(){
         return (f.charge>0?NAMES[kind]+" · "+f.charge+" порц.":"Колба пуста")+
-            (vial.isEmpty()?"":" + "+vial.getAmount()+" mB");
+            (vial.isEmpty()?"":" + "+vial.getAmount()*100/MEASURE+"%");
+    }
+    String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind);}
+    boolean readyToArm(ServerPlayer p){
+        if(f.charge==0 && !pipe){f.hint(p,"Сначала налей мёд или зелье");return false;}
+        if(f.charge==0)return true;
+        var stop=new Plume(f,kind).blockage();
+        if(stop.isEmpty())return true;
+        f.hint(p,stop);return false;
+    }
+    boolean interrupt(ServerPlayer p,ItemStack shears){
+        if(!busy() || !f.cuttable(p,shears))return false;
+        boolean charged=f.started<0;
+        f.toggle();
+        ready=Math.max(ready,f.service().store.until(140));
+        f.cut(p,shears);
+        f.hint(p,charged?"Распылитель закрыт":"Тяга срезана до выпуска");
+        SignalLine.report(f,"Срезана тяга · "+f.zone());
+        return true;
+    }
+    private void blocked(String text){
+        problem=text;problemUntil=f.clock()+105;
+        SignalLine.report(f,text);
     }
     String status(){
-        if(f.started>=0)return "Отойдите!";
+        if(f.started>=0)return "Отойди! "+Math.max(1,(Rules.MIST_WARN.get()-(f.level().getGameTime()-f.started)+19)/20)+" с";
+        if(problemUntil>f.clock())return problem;
         if(f.lit)return "Идёт выпуск";
         if(f.clock()<ready)return "Ожидание · "+((ready-f.clock()+19)/20)+" с";
         return f.charge>0?NAMES[kind]:"Нужна заправка";
@@ -174,34 +200,26 @@ final class Still implements IFluidHandler {
     boolean busy(){return f.lit || f.started>=0;}
     void idle(){
         if(f.n.grid!=null)f.n.grid.clouds.remove(this);
-        manual=false;initialized=false;until=0;
+        manual=false;initialized=false;until=0;plume=null;
         treated.clear();f.started=-1;f.lit=false;f.severity=0;
     }
     boolean press(ServerPlayer p){
         if(!f.enabled || f.mode!=0 && !busy())return false;
-        if(busy() || !f.live){f.toggle();f.hint(p,"Клапан закрыт");return true;}
+        if(busy()){f.toggle();f.hint(p,"Клапан закрыт");return true;}
+        if(!f.live){String why=f.n.diagnosis();f.toggle();f.hint(p,why+" · клапан закрыт");return true;}
         if(f.charge==0 || f.clock()<ready){f.hint(p,status());return true;}
-        manual=true;f.hint(p,"Отойдите или нажмите ещё раз");return true;
-    }
-    private boolean target(Vec3 pos){
-        var start=Sensors.origin(f);var v=pos.subtract(start);
-        int range=Rules.MIST_RADIUS.get();
-        if(v.lengthSqr()>range*range || v.dot(Sensors.front(f))<-.05)return false;
-        BlockPos at=BlockPos.containing(pos);
-        return f.here(at) && f.service().store.at(at)==f.service().store.at(f.at) && !f.service().reserved(at) &&
-            !RaidPolicy.held(f.level(),at) && Sensors.open(f,start,pos);
+        if(!readyToArm(p))return true;
+        if(f.jam){f.hint(p,"Помеха · выпуск заблокирован");return true;}
+        if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){f.hint(p,"Дождись рассеивания облаков");return true;}
+        manual=true;f.hint(p,"Отойди за угол или нажми снова");return true;
     }
     boolean veil(BlockPos pos) {
-        return kind==WHITE && f.lit && f.started<0 && f.live && f.n.active && !f.n.isRemoved() &&
-            f.at.closerThan(pos,Rules.MIST_RADIUS.get()+1.5) && target(pos.getCenter());
+        return kind==WHITE && f.lit && f.started<0 && f.live && plume!=null && f.n.active && !f.n.isRemoved() &&
+            f.at.closerThan(pos,Rules.MIST_RADIUS.get()+1.5) && plume.covers(pos.getCenter());
     }
     void survey(ServerPlayer p){
-        var facing=Sensors.front(f);var side=new Vec3(-facing.z,0,facing.x);
-        int range=Rules.MIST_RADIUS.get();
-        for(int i=1;i<=range;i++)for(int j=-range;j<=range;j++){
-            Vec3 v=Sensors.origin(f).add(facing.scale(i-.25)).add(side.scale(j));
-            if(target(v))Sensors.mark(f,p,v);
-        }
+        var sketch=new Plume(f,kind==EMPTY?WHITE:kind);
+        sketch.survey(p);
     }
     private void sweep(){
         // A maximum of twelve distinct recipients. Doors and distance are checked at
@@ -210,7 +228,7 @@ final class Still implements IFluidHandler {
         var home=f.service().store.at(f.at);
         List<LivingEntity> candidates=new ArrayList<>(12);
         f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(f.at).inflate(Rules.MIST_RADIUS.get()+1),
-            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) && target(e.getBoundingBox().getCenter()),
+            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) && plume.touches(e),
             candidates,12);
         for(var e:candidates){
             if(treated.size()>=12)break;
@@ -224,25 +242,14 @@ final class Still implements IFluidHandler {
             }
         }
     }
-    private void show(){
-        var w=f.level();var rng=w.random;
-        ParticleOptions powder=switch(kind) {
-            case SNOW -> ParticleTypes.SNOWFLAKE;
-            case AMBER -> new DustParticleOptions(new Vector3f(1,.57f,.11f),1.6f);
-            case FRAIL -> new DustParticleOptions(new Vector3f(.7f,.36f,.88f),1.7f);
-            default -> ParticleTypes.CLOUD;
-        };
-        int extent=Rules.MIST_RADIUS.get();
-        for(int k=0;k<8+3*Rules.PARTICLES.get();k++){
-            var point=Sensors.origin(f).add((rng.nextDouble()*2-1)*extent,(rng.nextDouble()*2-1)*1.5,(rng.nextDouble()*2-1)*extent);
-            if(target(point))w.sendParticles(powder,point.x,point.y,point.z,kind==WHITE?7:4,.22,.21,.22,.035);
-        }
-    }
     void step(long t){
         if(!f.enabled)return; // A powered inlet by itself must never fire.
         if(previous+1!=t){boolean press=manual;idle();manual=press;}
         previous=t;
-        if(busy() && !f.n.grid.clouds.contains(this)){idle();return;}
+        if(busy() && (!f.n.grid.clouds.contains(this) || f.jam || !f.n.livePort() || plume==null ||
+            f.service().reserved(f.at) || f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)){
+            idle();return;
+        }
         if(f.started>=0){
             if((t-f.started)%6==0){
                 Vec3 mouth=Sensors.origin(f);
@@ -250,17 +257,23 @@ final class Still implements IFluidHandler {
             }
             if(t-f.started>=Rules.MIST_WARN.get()){
                 if(f.charge==0){idle();return;}
-                f.charge--;f.started=-1;until=t+Rules.MIST_LIFE.get();
+                var stop=plume.blockage();
+                if(!stop.isEmpty()){blocked(stop);idle();return;}
+                f.charge--;f.started=-1;release=t;until=t+Rules.MIST_LIFE.get();
                 ready=f.service().store.until(Rules.MIST_COOL.get());
                 f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
-                f.level().playSound(null,f.at,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,.58f,1.24f);
+                f.n.sound(RELOAD);
+                f.level().playSound(null,f.at,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,.52f,
+                    switch(kind){case WHITE->.66f;case SNOW->1.47f;case AMBER->.94f;default->1.21f;});
             }
             return;
         }
         if(f.lit){
             if(t>=until){idle();return;}
-            if((until-t)%4==0)show();
-            if((until-t)%6==0)sweep();
+            if((t-release)%4==0){
+                plume.advance((int)(t-release));
+                plume.show();sweep();
+            }
             return;
         }
         boolean signal=switch(f.mode){
@@ -270,11 +283,16 @@ final class Still implements IFluidHandler {
             default->false;
         };
         var desk=f.group.desk(f);
-        if(desk!=null && (!desk.live || desk.mode==3))signal=false;
+        if(desk!=null && (!desk.live || desk.mode==3 || f.mode>=2 && desk.mode==2))signal=false;
         boolean edge=manual || initialized && signal && !f.previous;
         manual=false;f.previous=signal;initialized=true;
-        if(!edge || f.charge<=0 || f.clock()<ready || f.service().reserved(f.at) ||
-            f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get())return;
+        if(!edge || f.charge<=0 || f.clock()<ready || f.jam || f.service().reserved(f.at) || !f.n.livePort() ||
+            f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)return;
+        if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){blocked("Дождись рассеивания");return;}
+        var spray=new Plume(f,kind);
+        var stop=spray.blockage();
+        if(!stop.isEmpty()){blocked(stop);return;}
+        plume=spray;problemUntil=0;
         f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
         f.n.sound(MIST_PRIME);
         f.level().playSound(null,f.at,SoundEvents.BREWING_STAND_BREW,SoundSource.BLOCKS,.85f,.88f);
