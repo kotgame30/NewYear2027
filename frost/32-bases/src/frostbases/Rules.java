@@ -71,6 +71,11 @@ final class Rules {
     static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
     static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
     static { B.pop(); B.push("night"); }
+    static final ModConfigSpec.IntValue CAMERA_WIDTH=number("cameraWidth",128,64,128,"Maximum sampling width in multiples of 16. The viewer can reduce it.");
+    static final ModConfigSpec.IntValue CAMERA_PERIOD=number("cameraInterval",6,4,30,"Minimum server ticks between views.");
+    static final ModConfigSpec.IntValue CAMERA_DISTANCE=number("cameraRange",16,6,22,"Loaded cells only.");
+    static final ModConfigSpec.IntValue CAMERAS=number("liveScreens",3,1,6,"Concurrent live monitors per level.");
+    static final ModConfigSpec.IntValue CAMERA_FE=number("opticFE",2,1,12,"Fixed camera FE/t. Motorized adds one, active optics and screen add one.");
     static final ModConfigSpec.IntValue WATCH_COST=number("detectorFE",1,1,16,"Beam, motion and vibration input FE/t.");
     static final ModConfigSpec.IntValue ALARM_COST=number("alarmFE",2,1,32,"Guard desk and mechanical siren driver FE/t.");
     static final ModConfigSpec.IntValue BEAM_RANGE=number("opticalPath",14,3,24,"Maximum distance to the reflector.");

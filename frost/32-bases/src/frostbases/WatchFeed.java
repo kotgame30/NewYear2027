@@ -1,0 +1,103 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import static frostbases.PowerType.*;
+import static frostbases.StationMenu.*;
+
+/** Owned by a single open container. A lease is a short per-level work limit,
+ * never permission to see an image. Membership is checked again for each frame. */
+final class WatchFeed {
+    private UUID selected;
+    private Station previous;
+    private int quality=1;
+    private long next;
+    private int seq;
+    static List<Station> sources(Station viewer) {
+        if(viewer.group==null)return List.of();
+        var rows=new ArrayList<Station>();
+        for(var f:viewer.group.posts) {
+            if(f.type.camera() && viewer.linked(f))rows.add(f);
+            if(rows.size()==12)break;
+        }
+        return rows;
+    }
+    private Station choose(List<Station> cameras){
+        if(cameras.isEmpty())return null;
+        if(selected==null) selected=cameras.getFirst().serial;
+        return cameras.stream().filter(f->f.serial.equals(selected)).findFirst().orElse(null);
+    }
+    private boolean ready(Station desk,Station source,ServerPlayer p){
+        return source!=null && desk.live && !desk.jam && desk.n.livePort() && desk.n.grid.current() &&
+            desk.canRead(p) && desk.linked(source) && source.live && !source.jam && source.n.livePort() &&
+            source.n.owner().equals(desk.n.owner()) && source.n.grid==desk.n.grid &&
+            !desk.service().reserved(source.at) && !desk.service().reserved(desk.at);
+    }
+    boolean action(Station desk,ServerPlayer player,int id){
+        if(!desk.canRead(player))return false;
+        if(id==QUALITY){quality=(quality+1)%3;next=0;return true;}
+        var rows=sources(desk);
+        Station camera=choose(rows);
+        if(id==NEXT && !rows.isEmpty()){
+            selected=rows.get((rows.indexOf(camera)+1)%rows.size()).serial;
+            next=0;return true;
+        }
+        if(!desk.owner(player) || !ready(desk,camera,player) || camera.type!=PERISCOPE)return false;
+        switch(id) {
+            case LEFT,RIGHT -> camera.turn(id==RIGHT?1:-1);
+            case TILT -> camera.tilt();
+            case ZOOM -> camera.mode(camera.mode+1);
+            default -> {return false;}
+        }
+        next=0;
+        return true;
+    }
+    int interval(){return Rules.CAMERA_PERIOD.get()*(quality==0?2:1);}
+    boolean due(Station desk,ServerPlayer p,long time){
+        if(previous!=null && !ready(desk,previous,p)){previous=null;next=0;return true;}
+        return time>=next;
+    }
+    private void blank(CompoundTag t,String reason){
+        previous=null;
+        t.putString("video",reason);
+    }
+    void read(Station f,ServerPlayer p,CompoundTag tag){
+        long time=f.level().getGameTime();
+        next=time+interval();
+        tag.putInt("interval",interval());
+        tag.putInt("quality",quality);
+        if(!f.live || !f.n.livePort()){blank(tag,f.enabled?"Нет питания":"Экран выключен");return;}
+        if(f.jam){blank(tag,"Местная помеха");return;}
+        var rows=sources(f);
+        tag.putInt("cameras",rows.size());
+        Station cam=choose(rows);
+        if(cam==null){blank(tag,rows.isEmpty()?"Нет подключённых камер":"Связь потеряна · смените канал");return;}
+        if(!ready(f,cam,p)){blank(tag,cam.jam?"Помеха на объективе":"Сигнал недоступен");return;}
+        if(!f.n.grid.allowFrame(p,time,this)){blank(tag,"Линия занята");return;}
+        int width=Math.min(Rules.CAMERA_WIDTH.get(),new int[]{64,96,128}[quality])/16*16;
+        tag.putInt("source",rows.indexOf(cam)+1);
+        tag.putString("name",cam.zone());
+        tag.putBoolean("pivot",cam.type==PERISCOPE);
+        tag.putString("lens",cam.choices()[cam.mode]);
+        tag.putInt("angle",(int)Optics.yaw(cam));
+        tag.putInt("tilt",(int)Optics.tilt(cam));
+        var view=new Optics(cam);
+        long began=System.nanoTime();
+        byte[] image=view.expose(width);
+        f.n.grid.measured(System.nanoTime()-began);
+        var status=view.state();
+        if(status.equals("Объектив перекрыт")){blank(tag,status);return;}
+        tag.putString("video",status);
+        tag.putByteArray("rgb",image);
+        tag.putInt("width",width);
+        tag.putInt("seq",++seq);
+        previous=cam;
+        cam.testUntil=time+interval()+2;
+        f.testUntil=time+interval()+2;
+    }
+    void close(Station desk) {
+        previous=null;
+        if(desk.n.grid!=null)desk.n.grid.release(this);
+    }
+}

@@ -56,6 +56,8 @@ public final class ProofClient {
             PowerTrial.press=false;
             System.out.println("FROSTBASES CLIENT IGNITION");
         }
+        if (mc.screen instanceof AbstractContainerScreen<?> s && s.getMenu() instanceof frostbases.StationMenu m)
+            PowerTrial.reading=m.panel;
         String id = PowerTrial.shot;
         if (id == null) { steady = 0; requested = null; return; }
         if (!id.equals(requested)) { requested = id; steady = 0; }

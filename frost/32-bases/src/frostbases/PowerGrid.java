@@ -64,6 +64,18 @@ final class PowerGrid {
     private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
     private boolean changed = true;
     private int size;
+    private final Map<WatchFeed,Long> watchers=new IdentityHashMap<>();
+    private long opticsTick=Long.MIN_VALUE, opticsNanos;
+    boolean allowFrame(net.minecraft.server.level.ServerPlayer player,long now,WatchFeed view){
+        watchers.values().removeIf(until->until<now);
+        if(!watchers.containsKey(view) && watchers.size()>=Rules.CAMERAS.get())return false;
+        if(opticsTick!=now){opticsTick=now;opticsNanos=0;}
+        if(opticsNanos>9_000_000L)return false;
+        watchers.put(view,now+view.interval()+4);
+        return true;
+    }
+    void measured(long nanos){opticsNanos+=nanos;}
+    void release(WatchFeed view){watchers.remove(view);}
 
     private PowerGrid(ServerLevel level) { this.level = level; }
     static void attach(ServerLevel w, PowerNode n) {

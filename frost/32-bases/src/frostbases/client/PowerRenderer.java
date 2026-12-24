@@ -69,6 +69,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
 
     /** Mechanical settling depends on elapsed client ticks, not the frame rate or extra packets. */
     private static final class Motion {
+        float aim, tilt;
         double last = -1;
         float speed, rotation, handle, gauge, setting, flap;
         final float[] branch = new float[3];
@@ -324,6 +325,17 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 case BELL -> r.pivot(8,2,26*motion);
                 case HORN -> pose.translate(0,0,-.021*motion);
                 case PATROL -> pose.translate(((bits&1)==0?-2.8:lit?1.4:0)/16d,0,0);
+                case LENS, PERISCOPE -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.32*Math.max(0,t-m.last));m.last=t;
+                    float a=n.type()==PERISCOPE?((bits>>14&31)-4)*15:0;
+                    m.aim+=(a-m.aim)*ease;m.tilt+=(((bits>>19&15)-1)*12-m.tilt)*ease;
+                    pose.translate(.5,9.3/16,6.6/16);
+                    pose.mulPose(Axis.YP.rotationDegrees(-m.aim));
+                    pose.mulPose(Axis.XP.rotationDegrees(-m.tilt));
+                    pose.translate(-.5,-9.3/16,-6.6/16);
+                }
+                case VIEWER -> pose.translate(0,0,lit?-.032:0);
                 case WATCH -> {
                     pose.translate(.5,.57,.60);
                     pose.mulPose(Axis.YP.rotationDegrees(16*motion));

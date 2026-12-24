@@ -79,7 +79,7 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
-        if (type.station() && !(stack.getItem() instanceof BlockItem) && !(stack.getItem() instanceof FieldTools)) {
+        if (type.station() && (stack.is(net.minecraft.world.item.Items.REDSTONE) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.station.use(sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);

@@ -39,6 +39,7 @@ final class SignalLine {
         for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
         for(var f:posts) {
             if(f.live && f.group!=null) {
+                if(f.type.camera() || f.type==VIEWER) f.lit=f.testUntil>time && !f.jam;
                 if(f.type==HORN || f.type==BELL) bell(f,time);
             }
             f.finish();

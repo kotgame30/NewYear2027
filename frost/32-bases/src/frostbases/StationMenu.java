@@ -23,6 +23,8 @@ public final class StationMenu extends AbstractContainerMenu {
     public CompoundTag panel=new CompoundTag();
     private CompoundTag last;
     private UUID candidate;
+    private final WatchFeed feed=new WatchFeed();
+    public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
     static void open(Station f,ServerPlayer p) {
@@ -77,6 +79,7 @@ public final class StationMenu extends AbstractContainerMenu {
             if(q!=null)tag.putString("near",q.getGameProfile().getName());
             if(f.guest!=null && f.guestEnd>f.clock())tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
         }
+        if(type==VIEWER)feed.read(f,p,tag);
         f.trim();
         int i=0;
         for(var e:f.journal){
@@ -92,7 +95,7 @@ public final class StationMenu extends AbstractContainerMenu {
         super.broadcastChanges();
         if(!(viewer instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p))return;
         long now=p.level().getGameTime();
-        if(now>=next) {
+        if(type==VIEWER?feed.due(post,p,now):now>=next) {
             next=now+5;
             var state=read(p);
             if(!state.equals(last)){
@@ -101,12 +104,23 @@ public final class StationMenu extends AbstractContainerMenu {
             }
         }
     }
+    @Override public void removed(Player p){
+        if(post!=null && type==VIEWER)feed.close(post);
+        super.removed(p);
+    }
     @Override public boolean clickMenuButton(Player player,int id){
         if(!(player instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p) ||
-            !getCarried().isEmpty() || !post.owner(p) || p.level().getGameTime()<nextAction)return false;
+            !getCarried().isEmpty() || p.level().getGameTime()<nextAction)return false;
         nextAction=p.level().getGameTime()+2;
         Station f=post;
+        if(type==VIEWER && id>=NEXT && id<=ZOOM){
+            if(!feed.action(post,p,id))return false;
+            next=0;return true;
+        }
+        if(!post.owner(p))return false;
         switch(id) {
+            case TILT -> {if(!type.camera())return false;f.tilt();}
+            case LEFT,RIGHT -> {if(type!=PERISCOPE)return false;f.turn(id==LEFT?-1:1);}
             case SWITCH -> f.toggle();
             case MODE -> f.mode(f.mode+1);
             case CHANNEL -> f.changeChannel((f.channel+1)%8);
@@ -128,7 +142,7 @@ public final class StationMenu extends AbstractContainerMenu {
                 else {
                     var q=nearest(p);
                     if(q==null || !q.getUUID().equals(candidate))return false;
-                    f.guest=q.getUUID();f.guestEnd=f.clock()+Rules.SHORT.get()*1200L;
+                    f.guest=q.getUUID();f.guestEnd=f.service().store.until(Rules.SHORT.get()*1200L);
                 }
                 f.n.sound(EquipmentSeries.Signal.LINK);
             }

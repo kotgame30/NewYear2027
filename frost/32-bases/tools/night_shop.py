@@ -17,6 +17,9 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "lens": ([" I ","UWU","CRC"],1),
+    "periscope": (["PIP","UWU","CJC"],1),
+    "viewer": (["GGG","rWr","ICI"],1),
     "trip": ([" T ","CWC"," R "],2),
     "beam": (["GMG","CWC"," R "],1),
     "watch": (["UMI","CWC"," R "],1),
@@ -27,6 +30,9 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
+ "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. На мониторе доступны наклон, сумерки и увеличение.","Pan camera"),
+ "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на общей линии. Доступ даёт только просмотр. Штора, обрыв и помеха закроют вид.","Camera monitor"),
  "trip":("Концевик","Щёлк-клик","Двереслушинатор","Язычком к двери или люку. Редстоун на 2,4 с. Питание не нужно.","Door contact"),
  "beam":("Световая нить","Луч-ловушка","Пересекатор","Напротив поставьте блок аметиста или полированного андезита. Медь покажет луч.","Light curtain"),
  "watch":("Сторожевой глаз","Круглый дежурный","Не-топай-инатор","Смотрит вперёд. Медленный шаг вдали обманет первый режим. Стена закроет обзор.","Watch sensor"),
@@ -210,6 +216,53 @@ def fittings(m,i):
             b(1.06,4.85,3.4,2.19,15.75,8.12,"copper",west="coil")
         else:
             b(2.1,14.08,4.49,13.67,15.24,10.46,"steel",north="stripe")
+    elif m.kind in ("lens","periscope"):
+        motor=m.kind=="periscope"
+        # Wall arm and tilt fork stay behind the moving barrel.
+        b(6.6,2.1,5.17,9.42,3.8,14.61,"steel",north="clip")
+        b(5.58,2.84,5.03,10.42,4.23,9.04,"copper" if motor else "rubber",north="vents")
+        b(7.23,4.21,6.11,8.77,6.32,7.8,"edge")
+        if motor:
+            for x in (4.72,10.41):b(x,2.88,6.49,x+.91,5,8.61,"edge",north="pin")
+        m.status(7.04,2.19,4.76,1.87,1.74)
+        m.part("act")
+        if crew:
+            d(8,9.35,4.43,4.02,9.28,"shell","shell")
+            b(3.47,8.17,5.76,12.5,10.71,7.46,"rubber")
+            for x in (3.23,11.67):b(x,8.1,5.01,x+1.06,10.85,7.32,"steel",north="pin")
+            b(7.46,13.3,6.48,8.6,14.99,7.87,"accent")
+        elif lab:
+            m.chamfer(4.19,5.91,4.01,11.8,13.21,10.61,"pale",.68,"shell")
+            for x in (3.44,11.21):
+                b(x,6.55,3.05,x+1.35,12.13,9.51,"copper",east="coil",west="coil")
+                b(x+.12,11.2,6.67,x+1.07,14.63,7.73,"steel")
+            d(11.42,12.55,1.35,2.9,4.76,"dial","shell",7)
+        else:
+            m.chamfer(4.22,6.03,3.43,11.78,12.84,10.56,"shell",.69,"rubber")
+            b(3.78,12.33,1.69,12.18,13.39,10.93,"steel",north="edge",up="shell")
+            b(4.02,7.45,5.28,11.99,11.52,9.27,"steel",east="vents",west="vents")
+            b(4.13,6.62,6.88,11.87,7.39,9.8,"accent")
+        d(8,9.36,3.13,2.87,4.57,"bevel","steel",9)
+        d(8,9.36,2.64,2.46,3.05,"edge","copper" if motor else "rubber",9)
+        d(8,9.36,2.29,1.97,2.57,"@2" if motor else "@0","rubber",9)
+        if motor:
+            b(5.16,6.04,2.56,6.2,6.89,4.3,"knob",bright=9)
+        m.part("body")
+    elif m.kind=="viewer":
+        b(2.12,.25,3.12,13.87,1.73,14.88,"steel",north="grille")
+        b(4.12,1.6,5.42,11.88,4.9,13.6,"copper" if lab else "rubber")
+        m.chamfer(.92,3.11,2.28,15.08,14.62,13.55,"pale" if lab else "shell",1.14 if not crew else 1.99,"steel")
+        m.chamfer(1.71,4.8,1.61,14.29,13.91,2.37,"rubber",.68,"shadow")
+        m.plaque(2.21,5.24,1.15,11.57,8.03,"@5","steel",.49,4)
+        if crew:
+            for x in (3.26,12.53):d(x,13.6,1.92,1.82,5.9,"pin","accent",7)
+        if lab:
+            b(1.52,4.01,4.04,2.37,16,6.15,"copper",north="coil")
+            b(1.37,14.58,3.78,2.57,15.9,6.5,"lilac",bright=8)
+        m.status(2.6,3.29,1.81,2.14,1.14)
+        m.part("act");d(11.35,3.67,1.39,1.02,2.49,"pin","edge",7)
+        b(10.21,3.43,.78,12.49,3.89,1.35,"pale")
+        m.part("body")
     else:
         extra(m,i)
 

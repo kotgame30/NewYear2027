@@ -35,10 +35,11 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
         double edge=t==TRIP?3:t==BEAM?4:1;
-        double depth=switch(t) { case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
+        double depth=switch(t) { case LENS,PERISCOPE -> 14; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
         double bottom=t.wall()?edge:0;
         return switch(face) {
             case NORTH -> Block.box(edge,bottom,16-depth,16-edge,16-edge,16);
@@ -65,6 +66,7 @@ final class Station {
     }
     int cost() {
         if (!enabled || type.mechanical()) return 0;
+        if(type.camera() || type==VIEWER)return Rules.CAMERA_FE.get()+(type==PERISCOPE?1:0)+(lit?1:0);
         return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
     }
     void power(boolean supplied) {
@@ -136,6 +138,9 @@ final class Station {
     }
     String[] choices() {
         return switch(type) {
+            case VIEWER -> new String[]{"Монитор"};
+            case LENS -> new String[]{"Широкий угол"};
+            case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
             case TRIP -> new String[]{"Открытие","Закрытие","Оба края"};
             case BEAM -> new String[]{"Любая цель","Только люди","Выдержка"};
             case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
@@ -146,12 +151,18 @@ final class Station {
             default -> new String[]{"Основной"};
         };
     }
+    void turn(int by) {
+        if(type!=PERISCOPE)return;
+        angle=Math.floorMod(angle+by,9);
+        n.persist();n.sound(ROTOR);
+    }
+    void tilt(){pitch=(pitch+1)%5;n.persist();n.sound(CONTACT);}
     void mode(int value) {
         mode=Math.floorMod(value,choices().length);
         previous=false;
         started=-1;
         if(type==PATROL){
-            if(mode==3) serviceEnd=clock()+1200;
+            if(mode==3) serviceEnd=service().store.until(1200);
             reset();
         }
         n.persist();n.sound(CONTACT);
@@ -165,6 +176,7 @@ final class Station {
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
+        if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
         if(severity==4)return "Учебный сигнал";
         if(severity==3)return "Неисправность";
@@ -190,6 +202,8 @@ final class Station {
             changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
+        if(type==VIEWER){StationMenu.open(this,p);return;}
+        if(type==PERISCOPE && live){turn(1);hint(p,"Поворот · "+(int)Optics.yaw(this)+"°");return;}
         if(type==PATROL) {
             if(lit && enabled){reset();log("Снят сигнал");n.sound(OFF);return;}
             StationMenu.open(this,p);return;
@@ -220,7 +234,7 @@ final class Station {
         if(t.hasUUID("serial"))serial=t.getUUID("serial");
         enabled=t.getBoolean("on");channel=t.getInt("line")&7;
         mode=Math.floorMod(t.getInt("mode"),choices().length);
-        delay=Math.clamp(t.getInt("t"),1,15);angle=t.getInt("angle")&31;pitch=t.getInt("pitch")&15;
+        delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
         serviceEnd=t.getLong("back");label=clean(t.getString("zone"),18);
         if(t.hasUUID("permit")){guest=t.getUUID("permit");guestEnd=t.getLong("until");}

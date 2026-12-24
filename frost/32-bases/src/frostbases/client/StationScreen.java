@@ -19,7 +19,38 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     static final int PAPER=0xffffedc4, BLACK=0xff13191e, BRASS=0xffcd9254, GOOD=0xffb3efb1, HAZARD=0xffff915e;
     private final int shell,edge;
     private boolean built;
-    private int age;
+    private int age, frameTick, sequence=-1;
+    private net.minecraft.client.renderer.texture.DynamicTexture live;
+    private net.minecraft.resources.ResourceLocation image;
+    private int pixels;
+    private boolean pan,stream;
+    private void release(){
+        if(image!=null)minecraft.getTextureManager().release(image);
+        live=null;image=null;sequence=-1;
+    }
+    @Override public void removed(){release();super.removed();}
+    private void receive(){
+        var t=menu.panel;
+        if(!t.contains("rgb")){release();return;}
+        if(sequence==t.getInt("seq"))return;
+        int w=t.getInt("width"),h=w*9/16;
+        byte[] raw=t.getByteArray("rgb");
+        if(w<64 || w>128 || w%16!=0 || raw.length!=w*h*2){release();return;}
+        if(live==null || pixels!=w){
+            release();pixels=w;
+            live=new net.minecraft.client.renderer.texture.DynamicTexture(w,h,false);
+            image=minecraft.getTextureManager().register("frostbases_monitor",live);
+        }
+        sequence=t.getInt("seq");frameTick=age;
+        var map=live.getPixels();
+        int i=0;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+            int b=((raw[i++]&255)<<8)|(raw[i++]&255);
+            int rgb=0xff000000|(b&31)<<19|(b>>5&63)<<10|(b>>11&31)<<3;
+            map.setPixelRGBA(x,y,rgb);
+        }
+        live.upload();
+    }
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){
         e.register(FrostBases.STATION.get(),StationScreen::new);
     }
@@ -34,16 +65,33 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     void build(){
         clearWidgets();
         built=menu.panel.getBoolean("owner");
+        if(menu.type==VIEWER){
+            pan=menu.panel.getBoolean("pivot");stream=image!=null;
+            key(NEXT,211,37,59);key(QUALITY,211,60,59);
+            if(!built)return;
+            if(pan) {
+                key(LEFT,211,84,29);key(RIGHT,241,84,29);
+                key(TILT,211,107,59);key(ZOOM,211,130,59);
+            }
+            key(SWITCH,13,170,75);key(CHANNEL,89,170,72);key(PERMIT,162,170,108);
+            return;
+        }
         if(!built)return;
         key(SWITCH,13,141,72);key(MODE,86,141,109);key(CHANNEL,196,141,73);
         if(menu.type.detector() || menu.type==PATROL)key(TEST,13,165,73);
+        if(menu.type.camera()){
+            key(TILT,13,165,73);
+            if(menu.type==PERISCOPE){key(LEFT,87,165,37);key(RIGHT,125,165,37);}
+            key(PERMIT,163,165,106);return;
+        }
         if(menu.type==PATROL)key(RESET,87,165,76);
         key(PERMIT,menu.type==PATROL?164:87,165,menu.type==PATROL?105:182);
     }
     void key(int id,int x,int y,int width){addRenderableWidget(new Lever(id,x,y,width));}
     @Override protected void containerTick(){
         super.containerTick();age++;
-        if(built!=menu.panel.getBoolean("owner"))build();
+        if(menu.type==VIEWER)receive();
+        if(built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (pan!=menu.panel.getBoolean("pivot") || stream!=(image!=null)))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     private String caption(int id) {
@@ -52,6 +100,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case SWITCH -> t.getBoolean("on")?"Выключить":"Включить";
             case CHANNEL -> "Линия  ›";
             case MODE -> t.getString("mode")+" ›";
+            case NEXT -> "Канал ›";
+            case LEFT -> "‹";
+            case RIGHT -> "›";
+            case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
+            case TILT -> "Наклон";
+            case ZOOM -> "Оптика";
             case RESET -> "Принять";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> t.getInt("guest")>0?"Отозвать · "+t.getInt("guest")+"с":t.getString("near").isBlank()?"Нет гостя":"Допуск · "+t.getString("near");
@@ -80,6 +134,27 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         var t=menu.panel;
         ink(g,title.getString(),17,14,192,PAPER);
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
+        if(menu.type==VIEWER){
+            g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
+            g.fill(13,34,207,144,BLACK);
+            boolean valid=image!=null && age-frameTick<=Math.max(25,2*t.getInt("interval"));
+            if(valid){
+                g.blit(image,14,35,192,108,0f,0f,pixels,pixels*9/16,pixels,pixels*9/16);
+                for(int y=36;y<143;y+=3)g.fill(14,y,206,y+1,0x1706252d);
+                g.fill(14,35,206,47,0x95071719);
+                ink(g,t.getInt("source")+"/"+t.getInt("cameras")+"   "+t.getString("name"),18,37,127,PAPER);
+                ink(g,(age-frameTick)*50+" мс",154,37,49,GOOD);
+                g.fill(14,131,206,143,0x9a041413);
+                ink(g,t.getString("lens")+"    "+t.getInt("angle")+"° / "+t.getInt("tilt")+"°",18,133,180,GOOD);
+            } else {
+                for(int y=40;y<140;y+=4)g.fill(15,y,205,y+1,0xff1a2529);
+                ink(g,image!=null?"Сигнал устарел":t.getString("video"),25,86,174,HAZARD);
+            }
+            ink(g,t.getString("zone"),16,152,134,PAPER);
+            ink(g,valid?t.getString("video"):"Нет кадра",152,152,117,valid?GOOD:HAZARD);
+            ink(g,built?"Обзор · смена линии сбросит допуск":"Гостевой доступ · только просмотр",17,191,244,0xffcbd6c3);
+            g.pose().popPose();return;
+        }
         g.fill(13,33,269,64,BLACK);
         ink(g,t.getString("zone"),21,38,119,PAPER);
         ink(g,t.getString("status"),146,38,118,t.getBoolean("warn")?HAZARD:GOOD);

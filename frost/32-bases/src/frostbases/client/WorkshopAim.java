@@ -66,7 +66,7 @@ public final class WorkshopAim {
         }
         if (type.station()) {
             if(p.isShiftKeyDown())return new Focus(n,"inspect",null,end,null);
-            String key=type==PATROL?"inspect":(n.dial()&1)==0?"on":"off";
+            String key=type==PATROL || type==VIEWER || type==PERISCOPE?"inspect":(n.dial()&1)==0?"on":"off";
             return hand.isEmpty()?new Focus(n,key,null,end,null):null;
         }
         if (type==CABLE || type.access()) return null;

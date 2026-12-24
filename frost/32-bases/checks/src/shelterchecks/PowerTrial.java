@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -41,7 +41,8 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if(mode.equals("night"))night();
+        if(mode.equals("optics"))optics();
+        else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
             pointer=true;
@@ -519,6 +520,68 @@ final class PowerTrial {
     private void look(double x,double y,double z,double tx,double ty,double tz) {
         run(()->{view(x,y,z,tx,ty,tz); delay=8;});
     }
+    static volatile net.minecraft.nbt.CompoundTag reading=new net.minecraft.nbt.CompoundTag();
+    private void viewCheck(int wanted,boolean picture) {
+        var t=reading;
+        int w0=t.getInt("width");
+        System.out.println("FROSTBASES OPTICS "+t.getInt("source")+" "+t.getString("video")+" "+w0+" "+t.getString("name")+" "+t.getInt("angle")+"°");
+        check(wanted==0 || t.getInt("source")==wanted,"unexpected source");
+        check(!t.contains("x")&&!t.contains("y")&&!t.contains("z")&&!t.contains("entity")&&!t.contains("uuid"),"video leaks");
+        check(picture ? w0>0 && t.getByteArray("rgb").length==w0*w0*9/8 && t.getInt("seq")>0 : !t.contains("rgb"),"frame content");
+    }
+    private void optics(){
+        var desk=new BlockPos(125,62,50);
+        var pivot=new BlockPos(121,63,48);
+        var roof=new BlockPos(130,64,49);
+        run(()->{select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
+            view(125.5,61,47.73,125.5,62.52,50.35);delay=46;});
+        run(()->{
+            for(var pos:List.of(pivot,roof,desk))
+                check(node(pos).face()==PowerNode.Face.LIVE,"camera unavailable "+pos);
+            use(desk);check(p.containerMenu instanceof StationMenu,"monitor");
+            delay=21;
+        });
+        run(()->{
+            viewCheck(1,true);check(reading.getBoolean("pivot"),"pivot is first");
+            shot="ui-cam";
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.RIGHT),"steer");
+            delay=15;
+        });
+        run(()->{
+            viewCheck(1,true);check(reading.getInt("angle")==15,"pivot turns");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"change camera");
+            delay=17;
+        });
+        run(()->{
+            viewCheck(2,true);
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.LEFT),"fixed camera steered");
+            shot="ui-roof";
+        });
+        run(()->{
+            for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+                w.setBlockAndUpdate(roof.north().offset(i,j,0),net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+            delay=22;
+        });
+        run(()->{
+            viewCheck(2,false);
+            check(reading.getString("video").contains("перекрыт"),"view must be blocked");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"return");
+            delay=18;
+        });
+        run(()->{
+            viewCheck(1,true);w.removeBlock(pivot.west().below(),false);delay=27;
+        });
+        run(()->{
+            viewCheck(0,false);
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.RIGHT),"lost camera cannot steer");
+            p.closeContainer();
+            pass("two live feeds, yaw, fixed lens, opaque obstruction, broken local branch and expiry");
+        });
+        photo("periscope",123.42,61.37,47.28,121.3,63.4,48.47);
+    }
+
     private void night(){
         var desk=new BlockPos(126,62,50);
         var beam=new BlockPos(121,62,47);
