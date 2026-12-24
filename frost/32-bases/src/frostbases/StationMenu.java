@@ -24,6 +24,11 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag last;
     private UUID candidate;
     private boolean choosing;
+    private GuestRole assignment=GuestRole.VIEW;
+    public static final int ASSIGN=32, DELIVERY=33;
+    private int confirm(){
+        return assignment==GuestRole.VIEW?ISSUE:DELIVERY+assignment.ordinal();
+    }
     public static final int CYCLE=23,BACK=24,ISSUE=25,DRIVE=26,ON_CALL=27,CARD=28;
     private final WatchFeed feed=new WatchFeed();
     private final LastSeal.Draft draft;
@@ -84,23 +89,25 @@ public final class StationMenu extends AbstractContainerMenu {
     private boolean present(Station f){return f.guest!=null && f.guestEnd>f.clock();}
     private boolean invitation(ServerPlayer p,int id) {
         if(!post.owner(p))return false;
-        switch(id) {
-            case CYCLE -> choose(p);
-            case BACK -> {choosing=false;candidate=null;}
-            case ISSUE -> {
-                var q=chosen(p);
-                if(q==null || present(post))return false;
-                post.guest=q.getUUID();
-                post.guestName=Station.clean(q.getGameProfile().getName(),16);
-                post.guestEnd=post.service().store.until(Rules.SHORT.get()*1200L);
-                post.n.sound(EquipmentSeries.Signal.LINK);
-                post.n.persist();
-                q.displayClientMessage(net.minecraft.network.chat.Component.literal("Допуск · ")
-                    .append(post.n.kit(false).getHoverName()).append(" · "+Rules.SHORT.get()+" мин"),true);
-                choosing=false;candidate=null;
-            }
-            default -> {return false;}
-        }
+        if(id==CYCLE)choose(p);
+        else if(id==BACK){choosing=false;candidate=null;}
+        else if(id==ASSIGN && (post.guard!=null || post.still!=null)){
+            assignment=assignment.next(post);
+        } else if(id==confirm()){
+            // A delayed submit for a different load must never grant observation.
+            var q=chosen(p);
+            if(q==null || present(post) || !assignment.accepts(post))return false;
+            post.guest=q.getUUID();
+            post.guestRole=assignment;
+            post.guestName=Station.clean(q.getGameProfile().getName(),16);
+            post.guestEnd=post.service().store.until(Rules.SHORT.get()*1200L);
+            post.n.sound(EquipmentSeries.Signal.LINK);
+            post.n.persist();
+            String invitation=assignment==GuestRole.VIEW?"Допуск · ":"Разовая загрузка · "+assignment.label+" · ";
+            q.displayClientMessage(net.minecraft.network.chat.Component.literal(invitation)
+                .append(post.n.kit(false).getHoverName()).append(" · "+Rules.SHORT.get()+" мин"),true);
+            choosing=false;candidate=null;
+        } else return false;
         next=0;broadcastChanges();return true;
     }
     private CompoundTag read(ServerPlayer p) {
@@ -135,6 +142,12 @@ public final class StationMenu extends AbstractContainerMenu {
             if(choosing) {
                 tag.putBoolean("choose",true);
                 tag.putInt("term",Rules.SHORT.get());
+                tag.putInt("confirm",confirm());
+                if(f.guard!=null || f.still!=null){
+                    tag.putBoolean("assignable",assignment.next(f)!=assignment);
+                    tag.putBoolean("unavailable",!assignment.accepts(f));
+                    if(assignment!=GuestRole.VIEW)tag.putString("order",assignment.label);
+                }
                 var q=chosen(p);
                 if(q!=null)tag.putString("near",q.getGameProfile().getName());
                 return tag;
@@ -142,6 +155,7 @@ public final class StationMenu extends AbstractContainerMenu {
             if(present(f)){
                 tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
                 tag.putString("by",f.guestName);
+                if(f.guestRole!=GuestRole.VIEW)tag.putString("order",f.guestRole.label);
             }
         }
         if(!tag.getBoolean("owner"))tag.putInt("remaining",(int)Math.max(0,(f.guestEnd-f.clock()+19)/20));
@@ -236,10 +250,10 @@ public final class StationMenu extends AbstractContainerMenu {
             case PERMIT -> {
                 if(!present(f)){
                     if(type==VIEWER)feed.close(f);
-                    choosing=true;candidate=null;choose(p);
+                    assignment=GuestRole.VIEW;choosing=true;candidate=null;choose(p);
                     next=0;broadcastChanges();return true;
                 }
-                f.guest=null;f.guestName="";f.guestEnd=0;
+                f.revoke();
                 f.n.sound(EquipmentSeries.Signal.OFF);
             }
             default -> {return false;}

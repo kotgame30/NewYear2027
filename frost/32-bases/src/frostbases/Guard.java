@@ -49,6 +49,7 @@ final class Guard {
         if(f.started>=0){f.hint(p,"Сначала остановите механизм");return true;}
         int supplied=Math.min(item.getCount(),capacity()-f.charge);
         item.consume(supplied,p);f.charge+=supplied;
+        f.revokeOrder();
         f.n.persist();f.n.sound(RELOAD);f.hint(p,stock());return true;
     }
     String stock(){return (plate?"Петли · ":"Снежки · ")+f.charge+" / "+capacity();}

@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 final class NightPair {
     private static final BlockPos HUB=new BlockPos(96,10,96), SAFE=HUB.east(2);
     private static final BlockPos CELL=HUB.west(8).south(7),CAM=CELL.east(),TV=CAM.east(),DESK=TV.east(),
-        EYE=DESK.east(),SNOW=EYE.east(),TRIP=SNOW.east(),FLAP=TRIP.north(),BELL=TRIP.east();
+        EYE=DESK.east(),SNOW=EYE.east(),TRIP=SNOW.east(),FLAP=TRIP.north(),BELL=TRIP.east(),BREW=BELL.east();
     private final Scenario q;
     private final ServerLevel w;
     private int charge;
@@ -80,7 +80,57 @@ final class NightPair {
             !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
             "expected one shared raid receipt, 9 + 2");
     }
-    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3};
+    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3,ASSIGN,DELIVERY+3};
+    private int loading;
+    private boolean delivery() throws Exception {
+        var o=master();var v=visitor();
+        q.delay=7;
+        switch(loading++){
+            case 0 -> {near(v,BELL);work(BREW);button(o,PERMIT);}
+            case 1 -> {button(o,ASSIGN);q.delay=23;}
+            case 2 -> check(!station(o).clickMenuButton(o,ISSUE),"stale reading permission became a delivery");
+            case 3 -> {
+                button(o,DELIVERY+3);o.closeContainer();
+                var stored=n(BREW).saveWithoutMetadata(w.registryAccess()).getCompound("post");
+                check("AMBER".equals(stored.getString("delivery")) &&
+                    !n(BREW).getUpdateTag(w.registryAccess()).contains("post"),"private honey request");
+                q.hand(v,ItemStack.EMPTY);q.use(v,BREW);
+                check(v.containerMenu==v.inventoryMenu,"supplier saw controls");
+            }
+            case 4 -> {
+                var bottle=new ItemStack(Items.POTION);
+                bottle.set(DataComponents.POTION_CONTENTS,new net.minecraft.world.item.alchemy.PotionContents(
+                    net.minecraft.world.item.alchemy.Potions.WEAKNESS));
+                q.hand(v,bottle);q.use(v,BREW);
+                check(v.getMainHandItem().is(Items.POTION),"wrong supply lost");
+            }
+            case 5 -> {
+                check(n(BREW).dial()>>23==0,"substituted brew");
+                q.hand(v,new ItemStack(Items.HONEY_BOTTLE));q.use(v,BREW);
+                check(v.getMainHandItem().is(Items.GLASS_BOTTLE),"bottle not exchanged");
+            }
+            case 6 -> {
+                check(n(BREW).dial()>>23==3 && (n(BREW).dial()&7)==0,"delivery armed the flask");
+                q.hand(v,new ItemStack(Items.HONEY_BOTTLE));q.use(v,BREW);
+                check(v.getMainHandItem().is(Items.HONEY_BOTTLE),"reused spent assignment");
+                near(v,EYE);work(SNOW);button(o,PERMIT);
+            }
+            case 7 -> {button(o,ASSIGN);q.delay=18;}
+            case 8 -> {
+                button(o,DELIVERY+2);o.closeContainer();
+                q.hand(v,new ItemStack(Items.SNOWBALL,3));q.use(v,SNOW);
+                check(v.getMainHandItem().isEmpty(),"load snow by hand");
+            }
+            default -> {
+                check(n(SNOW).dial()>>23==3 && (n(SNOW).dial()&1)==0,"deposit changed arming");
+                q.use(v,SNOW);check(v.containerMenu==v.inventoryMenu,"supplier kept permit");
+                untouched();
+                pass("one agreed delivery, wrong potion and replay refused, empty glass and no panel rights");
+                return true;
+            }
+        }
+        return false;
+    }
     private int guestAction;
     private boolean gated(){
         // Space untrusted requests beyond the menu rate limit, then prove the
@@ -119,9 +169,9 @@ final class NightPair {
                 q.use(o,SAFE);Scenario.click(o,"Закрепить");o.closeContainer();
                 q.hand(o,new ItemStack(Items.DIAMOND,11));q.use(o,SAFE);Scenario.click(o,"Вложить");o.closeContainer();
                 untouched();
-                for(int x=0;x<=7;x++)part(CELL.south().east(x),"cable");
+                for(int x=0;x<=8;x++)part(CELL.south().east(x),"cable");
                 int x=0;
-                for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn"))
+                for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn","diffuser"))
                     part(CELL.east(x++),name);
                 w.setBlockAndUpdate(FLAP,Blocks.OAK_TRAPDOOR.defaultBlockState());
                 q.next(32);
@@ -163,9 +213,9 @@ final class NightPair {
                     (n(TRIP).dial()&4)!=0 && (n(DESK).dial()&4)!=0 && (n(BELL).dial()&4)!=0,
                     "real contact "+n(TRIP).dial()+" desk "+n(DESK).dial()+" siren "+n(BELL).dial());
                 pass("guest opened actual trapdoor, contact, desk and siren responded");
-                near(o,SNOW);q.hand(o,new ItemStack(Items.SNOWBALL,3));q.use(o,SNOW);q.next(8);
+                q.next(8);
             }
-            case 9->{work(SNOW);button(o,MODE);q.next(5);}
+            case 9->{if(!delivery())return;work(SNOW);button(o,MODE);q.next(5);}
             case 10->{button(o,MODE);q.next(5);}
             case 11->{button(o,PERMIT);q.next(6);}
             case 12->{issued();q.next(4);}

@@ -61,10 +61,14 @@ final class Still implements IFluidHandler {
             f.charge+amount<=Rules.MIST_CAP.get() && !f.lit;
     }
     private void loadDose(int id,int yieldCount){
+        f.revokeOrder();
         kind=id;f.charge+=yieldCount;f.angle=kind;
         f.n.persist();f.n.sound(FUEL);
     }
-    private boolean flask(ServerPlayer p,ItemStack held){
+    boolean acceptsOrder(int id){
+        return !pipe && vial.isEmpty() && canFill(id,Rules.MIST_DOSE.get());
+    }
+    private boolean flask(ServerPlayer p,ItemStack held,int request){
         // Optional Aspect Alchemy hand input. Drain a private copy and exchange it
         // only after the actual dose and the replacement container have been checked.
         var key=BuiltInRegistries.ITEM.getKey(held.getItem());
@@ -74,6 +78,7 @@ final class Still implements IFluidHandler {
         if(vessel==null)return false;
         FluidStack amount=vessel.drain(MEASURE,FluidAction.SIMULATE);
         int id=fluid(amount),count=Rules.MIST_DOSE.get();
+        if(request!=EMPTY && id!=request)return false;
         if(id==EMPTY || amount.getAmount()!=MEASURE || !vial.isEmpty() || !canFill(id,count)){
             f.hint(p,"Нужна совместимая порция · "+stock());return true;
         }
@@ -85,10 +90,12 @@ final class Still implements IFluidHandler {
         if(!p.hasInfiniteMaterials())p.setItemInHand(p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND,out);
         loadDose(id,count);f.hint(p,stock());return true;
     }
-    boolean pour(ServerPlayer p,ItemStack held){
-        if(!held.isEmpty() && flask(p,held))return true;
+    boolean pour(ServerPlayer p,ItemStack held){return pour(p,held,EMPTY);}
+    boolean pour(ServerPlayer p,ItemStack held,int request){
+        if(!held.isEmpty() && flask(p,held,request))return true;
         if(!held.is(Items.HONEY_BOTTLE) && !held.is(Items.POTION))return false;
         int id=held.is(Items.HONEY_BOTTLE)?AMBER:brew(held.get(DataComponents.POTION_CONTENTS));
+        if(request!=EMPTY && id!=request)return false;
         if(id==EMPTY){
             f.hint(p,"Нужны мёд, замедление, слабость или ночное зрение");return true;
         }
@@ -126,7 +133,7 @@ final class Still implements IFluidHandler {
     }
     @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
     @Override public FluidStack drain(FluidStack input,FluidAction action){return FluidStack.EMPTY;}
-    void togglePort(){pipe=!pipe;f.n.persist();f.n.sound(CONTACT);}
+    void togglePort(){f.revokeOrder();pipe=!pipe;f.n.persist();f.n.sound(CONTACT);}
     void closePort(){pipe=false;}
     void tap(ServerPlayer p){
         togglePort();

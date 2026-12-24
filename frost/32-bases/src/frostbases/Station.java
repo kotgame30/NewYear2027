@@ -32,6 +32,7 @@ final class Station {
     UUID guest;
     String guestName="";
     long guestEnd;
+    GuestRole guestRole=GuestRole.VIEW;
     long until, lastRing, serviceEnd, alarmUntil, testUntil;
     long lastStatus, started=-1, nextSample;
     int drive,direction=1;
@@ -75,7 +76,16 @@ final class Station {
     boolean owner(ServerPlayer p){return n.permitted(p);}
     boolean canRead(ServerPlayer p) {
         if(board!=null)return board.nearby(p);
-        return owner(p) || type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
+        return owner(p) || guestRole==GuestRole.VIEW && invited(p);
+    }
+    void revoke(){
+        guest=null;guestName="";guestEnd=0;guestRole=GuestRole.VIEW;
+    }
+    void revokeOrder(){
+        if(guestRole!=GuestRole.VIEW)revoke();
+    }
+    private boolean invited(ServerPlayer p){
+        return type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
             && guestEnd>clock() && n.livePort() && !service().reserved(at) && n.inReach(p)
             && n.owner()!=null && level().getServer().getPlayerList().getPlayer(n.owner())!=null;
     }
@@ -167,7 +177,7 @@ final class Station {
     void changeChannel(int c) {
         if(c==channel)return;
         if(still!=null)still.closePort();
-        channel=c; expected=0; group=null; label="";guest=null;guestName="";guestEnd=0;
+        channel=c; expected=0; group=null; label="";revoke();
         stop();
         if(n.grid!=null)n.grid.dirty();
         n.persist();
@@ -178,6 +188,7 @@ final class Station {
         return true;
     }
     void toggle() {
+        revokeOrder();
         enabled=!enabled;
         if(!enabled){if(still!=null)still.closePort();stop();}
         n.persist();
@@ -239,6 +250,7 @@ final class Station {
     }
     void tilt(){pitch=(pitch+1)%5;n.persist();n.sound(CONTACT);}
     void mode(int value) {
+        revokeOrder();
         mode=Math.floorMod(value,choices().length);
         previous=false;
         started=-1;
@@ -286,7 +298,20 @@ final class Station {
             held.hurtAndBreak(1,p,held==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
             hint(p,"Обмотка разомкнута");return;
         }
-        if(!p.containerMenu.getCarried().isEmpty() || !canRead(p)){hint(p,"Пульт закрыт");return;}
+        if(!p.containerMenu.getCarried().isEmpty()){hint(p,"Пульт закрыт");return;}
+        if(guestRole!=GuestRole.VIEW && invited(p)){
+            if(PhysicalPanel.repeating(n,p,61))return;
+            var order=guestRole;
+            if(!order.supply(this,p,held)){
+                hint(p,"Запрос · "+order.label+" · только загрузка с руки");
+                return;
+            }
+            revoke();n.persist();
+            hint(p,"Принято · "+order.label+" · заказ выполнен");
+            log("Доставка · "+order.label);
+            return;
+        }
+        if(!canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
         if(board!=null){StationMenu.open(this,p);return;}
         if(type==LAST_SEAL){LastSeal.use(this,p,held);return;}
@@ -367,7 +392,10 @@ final class Station {
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
-        if(guest!=null){t.putUUID("permit",guest);t.putString("permitName",guestName);t.putLong("until",guestEnd);}
+        if(guest!=null){
+            t.putUUID("permit",guest);t.putString("permitName",guestName);t.putLong("until",guestEnd);
+            if(guestRole!=GuestRole.VIEW)t.putString("delivery",guestRole.name());
+        }
         var list=new ListTag();
         for(Entry e:journal){var tag=new CompoundTag();tag.putLong("time",e.time);tag.putString("line",e.text);list.add(tag);}
         t.put("log",list);
@@ -389,7 +417,16 @@ final class Station {
             charge=(coil.ticks+19)/20;enabled=enabled && charge>0;
         }
         serviceEnd=t.getLong("back");label=clean(t.getString("zone"),18);
-        if(t.hasUUID("permit")){guest=t.getUUID("permit");guestName=clean(t.getString("permitName"),16);guestEnd=t.getLong("until");}
+        revoke();
+        if(t.hasUUID("permit")){
+            // Missing role denotes an older read permit. An invalid delivery must
+            // never turn into a read permit or friend exemption after a reload.
+            var role=t.contains("delivery")?GuestRole.read(t.getString("delivery")):GuestRole.VIEW;
+            if(role!=null){
+                guest=t.getUUID("permit");guestName=clean(t.getString("permitName"),16);
+                guestEnd=t.getLong("until");guestRole=role;
+            }
+        }
         var list=t.getList("log",Tag.TAG_COMPOUND);journal.clear();
         for(int i=0;i<Math.min(10,list.size());i++) {
             var r=list.getCompound(i);journal.addLast(new Entry(r.getLong("time"),clean(r.getString("line"),48)));

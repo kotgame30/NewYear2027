@@ -169,7 +169,8 @@ public final class ProofClient {
         var state=m.panel;
         if(++focusTicks<5)return;
         String clue=null;
-        if(state.getBoolean("choose") && state.getString("near").equals("LuckyLocal3"))clue="selected-name";
+        if(state.getBoolean("choose") && state.getString("near").equals("LuckyLocal3"))
+            clue=state.contains("order")?"order-"+m.type.id():"selected-name";
         if(!state.getBoolean("owner") && state.contains("rgb")){
             int pixels=state.getInt("width");
             if(pixels<64 || pixels>128 || pixels*pixels*9/8!=state.getByteArray("rgb").length)

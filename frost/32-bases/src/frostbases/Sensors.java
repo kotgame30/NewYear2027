@@ -42,7 +42,7 @@ final class Sensors {
         return !RaidPolicy.frozen(f.level(),e.blockPosition()) && !f.service().reserved(e.blockPosition());
     }
     static boolean trusted(Station f,Entity e) {
-        return e.getUUID().equals(f.n.owner()) || e.getUUID().equals(f.guest) && f.guestEnd>f.clock();
+        return e.getUUID().equals(f.n.owner()) || f.guestRole==GuestRole.VIEW && e.getUUID().equals(f.guest) && f.guestEnd>f.clock();
     }
     static boolean sector(Station f,LivingEntity e,int distance,double threshold) {
         if(!valid(f,e))return false;

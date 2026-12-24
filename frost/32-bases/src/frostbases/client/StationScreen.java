@@ -72,6 +72,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         choosing=menu.panel.getBoolean("choose");
         if(choosing){
             pan=stream=false;
+            if(menu.type.guard() || menu.type==DIFFUSER)key(ASSIGN,23,106,234);
             key(CYCLE,13,163,88);key(ISSUE,102,163,98);key(BACK,201,163,68);
             return;
         }
@@ -151,7 +152,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case TEST -> menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
-            case ISSUE -> "Разрешить";
+            case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
+            case ASSIGN -> !t.getBoolean("assignable")?"Только просмотр":
+                t.contains("order")?"Загрузка · "+t.getString("order")+"  ›":"Доступ · просмотр  ›";
             case BACK -> "Назад";
             default -> "";
         };
@@ -162,6 +165,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(!built || t.getInt("guest")<=0)return normal;
         int left=t.getInt("guest");
         String time=left>=60?(left+59)/60+" мин":left+" с";
+        if(t.contains("order"))return t.getString("order")+" · "+t.getString("by")+" · "+time;
         return "Допуск · "+t.getString("by")+" · "+time+" · "+(menu.type.guard()?"свой":"чтение");
     }
     private void passCard(GuiGraphics g){
@@ -181,14 +185,24 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case WATCH -> "Показания. В режиме «Чужой шаг» глаз пропустит гостя.";
             default -> "Только показания этого прибора. Дверь и сейф останутся закрыты.";
         };
+        if(t.contains("order"))scope="Загрузка с руки один раз. Без просмотра, управления и защиты от охраны.";
         int y=79;
         for(var part:font.split(Component.literal(scope),229)){
             g.drawString(font,part,23,y,BLACK,false);y+=10;
         }
-        ink(g,"Действует только на этом приборе.",23,115,233,0xff5d3b2b);
-        ink(g,name.isBlank()?"Встаньте рядом, в поле зрения.":"Сверьте имя перед выдачей.",23,133,233,0xff77382b);
+        boolean delivery=menu.type.guard() || menu.type==DIFFUSER;
+        if(!delivery)ink(g,"Действует только на этом приборе.",23,115,233,0xff5d3b2b);
+        String note=name.isBlank()?"Встаньте рядом, в поле зрения.":"Сверьте имя перед выдачей.";
+        if(delivery && !name.isBlank()){
+            if(t.getBoolean("unavailable"))note="Прибор больше не ждёт эту загрузку.";
+            else if(!t.getBoolean("assignable"))note="Заказ · снимите взвод, проверьте место.";
+            else if(t.contains("order"))note="Взвод или смена режима отменят заказ.";
+            else note="Для разовой загрузки смените доступ.";
+        }
+        ink(g,note,23,133,233,0xff77382b);
     }
     private void push(int action){
+        if(action==ISSUE && menu.panel.contains("confirm"))action=menu.panel.getInt("confirm");
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
     private String tip(){
@@ -323,7 +337,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 ink(g,"Заденет и своих! За дверь или назад.",23,123,238,0xff742a20);
             } else if(menu.type.guard()){
                 ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
-                ink(g,"Допуск бережёт от этого прибора",23,123,238,0xff5d3b2b);
+                ink(g,t.contains("order")?"Заказ не даёт защиты от прибора":"Только допуск на просмотр защищает",23,123,238,0xff5d3b2b);
             } else if(menu.type==SEQUENCER){
                 int pins=t.getInt("pins");
                 for(int i=0;i<3;i++){
@@ -424,6 +438,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case PIPE -> "Кран над стеклом · подача сверху. Нужен ток. Можно заправить без взвода.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
+                case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
                 default -> "";
             };
             if(!help.isBlank())setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(help)));
@@ -431,6 +446,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
+            if(id==ASSIGN)active=menu.panel.getBoolean("assignable");
+            if(id==ISSUE && menu.panel.getBoolean("unavailable"))active=false;
             boolean card=id>=CARD && id<CARD+4;
             if(card)active=menu.panel.contains("card"+(id-CARD));
             if(id==DELAY && menu.type==SEQUENCER)active=switch(menu.panel.getInt("function")){
