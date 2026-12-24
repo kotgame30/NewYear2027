@@ -7,14 +7,11 @@ import re
 import shutil
 import socket
 import subprocess as sp
-import sys
 import time
 
 
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parents[1] / '35-return' / 'qa'
-sys.path.insert(0, str(BASE))
 import replay
 JVM = [
     '-Dfrost.lodge=false', '-Dfrost.magpie=true', '-Dfrost.snowTheatre=true', '-Dfrost.fjord=true',
