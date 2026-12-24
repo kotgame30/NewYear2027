@@ -18,7 +18,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     static final int PAPER=0xffffedc4, BLACK=0xff13191e, BRASS=0xffcd9254, GOOD=0xffb3efb1, HAZARD=0xffff915e;
     private final int shell,edge;
-    private boolean built,choosing;
+    private boolean built,choosing,routing;
     private int age, frameTick, sequence=-1;
     private net.minecraft.client.renderer.texture.DynamicTexture live;
     private net.minecraft.resources.ResourceLocation image;
@@ -74,6 +74,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         clearWidgets();
         built=menu.panel.getBoolean("owner");
         choosing=menu.panel.getBoolean("choose");
+        routing=menu.type==PATROL && built && menu.panel.getBoolean("plan");
+        if(routing){
+            key(ROUTE,13,175,125);key(TEST,139,175,130);return;
+        }
         if(choosing){
             pan=stream=sheet=false;
             if(menu.type.guard() || menu.type==DIFFUSER)key(ASSIGN,23,106,234);
@@ -115,20 +119,23 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(menu.type==ESCAPE){key(DELAY,13,165,129);key(PERMIT,143,165,126);return;}
         if(menu.type==DIFFUSER){key(TEST,13,165,73);key(PIPE,87,165,76);key(PERMIT,164,165,105);return;}
-        if(menu.type.detector() || menu.type.guard() || menu.type==PATROL)key(TEST,13,165,73);
+        if(menu.type==PATROL){
+            key(ROUTE,13,165,58);key(TEST,72,165,60);key(RESET,133,165,60);key(PERMIT,194,165,75);
+            return;
+        }
+        if(menu.type.detector() || menu.type.guard())key(TEST,13,165,73);
         if(menu.type.camera()){
             key(TILT,13,165,73);
             if(menu.type==PERISCOPE){key(DRIVE,166,108,92);key(LEFT,87,165,37);key(RIGHT,125,165,37);}
             key(PERMIT,163,165,106);return;
         }
-        if(menu.type==PATROL)key(RESET,87,165,76);
-        key(PERMIT,menu.type==PATROL?164:87,165,menu.type==PATROL?105:182);
+        key(PERMIT,87,165,182);
     }
     void key(int id,int x,int y,int width){addRenderableWidget(new Lever(id,x,y,width));}
     @Override protected void containerTick(){
         super.containerTick();age++;
         if(menu.type==VIEWER)receive();
-        if(choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
+        if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     private String caption(int id) {
@@ -138,6 +145,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return name.isBlank()?"Нет связи":name;
         }
         return switch(id){
+            case ROUTE -> routing?"К журналу":"Связи";
             case PERIOD -> t.getInt("page")+"/"+t.getInt("pages")+" ›";
             case CATEGORY -> t.getString("head")+" ›";
             case SIGN -> t.getBoolean("signed")?"✓ "+t.getString("author"):"Без подписи";
@@ -165,7 +173,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ROOM -> "Проверка";
             case HEIGHT -> t.getInt("height")==2?"2 слоя":"1 слой";
             case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
-            case TEST -> menu.type==PATROL?"Учения":"Зона";
+            case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
             case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
@@ -269,6 +277,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             slips(g);g.pose().popPose();return;
         }
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
+        if(routing){route(g);g.pose().popPose();return;}
         if(menu.type==SLUICE){sluice(g);g.pose().popPose();return;}
         if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
@@ -423,6 +432,28 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if((lineY+=9)>143)break;
         }
     }
+    private static final String[] STEPS={"Датчики","Рупор","Дверь","Колба","Затвор","Видео","Батарея"};
+    private void route(GuiGraphics g){
+        var t=menu.panel;
+        g.fill(12,33,270,157,BLACK);
+        g.fill(14,35,268,52,0xff25383b);
+        ink(g,"Линия "+(t.getInt("routeId")+1),20,40,58,0xffa4e7ef);
+        ink(g,t.getString("mode"),81,40,119,PAPER);
+        ink(g,"Связи",218,40,42,BRASS);
+        g.fill(22,57,24,150,0xffa1835d);
+        for(int i=0;i<STEPS.length;i++){
+            int y=54+i*14,state=t.getInt("led"+i);
+            int color=switch(state){case 1->GOOD;case 2->HAZARD;case 3->0xff77e3ff;default->0xff9aaba8;};
+            g.fill(29,y,268,y+13,(i&1)==0?0xff263136:0xff20282e);
+            g.fill(18,y+2,28,y+12,BLACK);
+            g.fill(20,y+4,26,y+10,color);
+            if(state==0)g.fill(21,y+5,25,y+9,BLACK);
+            else g.fill(20,y+4,23,y+5,PAPER);
+            ink(g,STEPS[i],36,y+3,62,state==0?color:PAPER);
+            ink(g,t.getString("part"+i),104,y+3,160,color);
+        }
+        ink(g,t.getString("brief"),16,161,252,PAPER);
+    }
     private void sluice(GuiGraphics g){
         var t=menu.panel;
         int wet=t.getInt("wet"),wanted=t.getInt("planned"),water=t.getInt("water");
@@ -519,12 +550,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             String help=switch(id){
                 case PERMIT -> "Выбор гостя или отзыв текущего допуска.";
                 case CHANNEL -> "Меняет линию. Название и допуск сбросятся.";
+                case ROUTE -> routing?"Вернуться к записям.":"Какие приборы подключены к этому посту и что им мешает.";
                 case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Показать область только вам.";
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
                 case NEXT -> "Следующая камера. Возврат к ручному управлению.";
                 case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
                 case PRINT -> "Потратить лист на один снимок. Его сможет рассмотреть любой, кто получит отпечаток.";
-                case ON_CALL -> "Дайте датчику и камере одинаковое имя биркой. До закрытия пост переключается на вызовы за последние 10 секунд. Только прямой эфир.";
+                case ON_CALL -> "С одной камерой бирки не нужны. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
                 case FLOOD -> "Открой вентиль после осмотра. Второй нажим осушит комнату даже без питания.";

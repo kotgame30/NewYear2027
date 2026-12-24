@@ -48,6 +48,13 @@ final class Escape {
         // Never guess if the installation is ambiguous.
         return a==null?b:b==null?a:null;
     }
+    String checkDoor(){
+        if(down)return "Верни рычаг вверх";
+        var n=adjacent(true);
+        if(n==null)return "Сбоку нужна одна дверь";
+        if(!n.access.powered())return "Подай ток на дверь";
+        return "";
+    }
     String status(){return down?"Рычаг внизу":writer!=null?"Вал вращается":"Готов к сбросу";}
     String display(){
         if(down)return breaker.isEmpty()?"Проверьте щиток вручную":breaker+" · "+latch;
@@ -139,7 +146,7 @@ final class Escape {
         if(f.mode==0)return;
         boolean hit=f.mode==1?SignalLine.request(f):SignalLine.hits(f)>=2;
         var desk=f.group.desk(f);
-        if(desk!=null && (!desk.live || desk.mode==3))hit=false;
+        if(desk!=null && (!desk.live || desk.mode==3 || desk.mode==2))hit=false;
         if(hit && sampled && !f.previous && !down)pull(null);
         f.previous=hit;sampled=true;
     }

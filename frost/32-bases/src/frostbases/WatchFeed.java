@@ -133,8 +133,8 @@ final class WatchFeed {
         if(!ready(f,cam,p)){blank(tag,cam.jam?"Помеха на объективе":"Сигнал недоступен");return;}
         if(!f.n.grid.allowFrame(p,time,this)){blank(tag,"Линия занята");return;}
         int width=Math.min(Rules.CAMERA_WIDTH.get(),new int[]{64,96,128}[quality])/16*16;
-        if(incoming && heard>=0 && heard==cam.calledAt && time-heard<CALL_TICKS)
-            tag.putInt("callAge",Math.max(0,(int)((time-heard)/20)));
+        if(f.owner(p) && cam.calledAt>=0 && cam.calledAt<=time && time-cam.calledAt<CALL_TICKS)
+            tag.putInt("callAge",(int)((time-cam.calledAt)/20));
         tag.putInt("source",rows.indexOf(cam)+1);
         tag.putString("name",cam.zone());
         tag.putBoolean("pivot",cam.type==PERISCOPE);

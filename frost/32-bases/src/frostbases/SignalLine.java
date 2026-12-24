@@ -85,16 +85,26 @@ final class SignalLine {
             if(d.live && d.lit && !d.fault() && f.linked(d))count++;
         return count;
     }
+    private static boolean paired(Station sensor,Station lens){
+        if(!sensor.linked(lens) || !lens.live || lens.jam)return false;
+        if(!sensor.label.isBlank())return sensor.label.equalsIgnoreCase(lens.label);
+        // A first camera works without two anvil names. Never guess on a
+        // multi-camera link or silently retarget when another lens goes dark.
+        return sensor.group.lenses.size()==1 && lens.label.isBlank();
+    }
+    static boolean hasRoute(Station sensor){
+        for(var lens:sensor.group.lenses)if(paired(sensor,lens))return true;
+        return false;
+    }
     // A name pairs a sensor with a lens on an already authenticated local
     // circuit. Only the time of the rising edge exists. No frame or source ID.
     static void call(Station f,long t,String cause) {
         report(f,f.label.isEmpty()?cause:f.label+" · "+cause);
-        if(f.label.isEmpty() || f.group==null || !f.live || f.jam)return;
+        if(f.group==null || !f.live || f.jam)return;
         var desk=f.group.desk(f);
         if(desk!=null && (!desk.live || desk.mode==3))return;
         for(var lens:f.group.lenses)
-            if(lens.live && !lens.jam && f.linked(lens) && f.label.equalsIgnoreCase(lens.label))
-                lens.calledAt=t;
+            if(paired(f,lens))lens.calledAt=t;
     }
     static void report(Station f,String cause) {
         if(f.group==null)return;

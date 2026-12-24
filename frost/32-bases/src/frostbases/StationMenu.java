@@ -23,7 +23,7 @@ public final class StationMenu extends AbstractContainerMenu {
     public CompoundTag panel=new CompoundTag();
     private CompoundTag last;
     private UUID candidate;
-    private boolean choosing;
+    private boolean choosing,plan;
     private GuestRole assignment=GuestRole.VIEW;
     public static final int ASSIGN=32, DELIVERY=33, PRINT=43;
     private int confirm(){
@@ -34,7 +34,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
-    public static final int FLOOD=45, HEIGHT=46, ROOM=47;
+    public static final int FLOOD=45, HEIGHT=46, ROOM=47, ROUTE=48;
     public static final int CENSUS=15,ACCEPT=16,ABORT=17,BOUNDS=44;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
@@ -159,6 +159,7 @@ public final class StationMenu extends AbstractContainerMenu {
                 if(q!=null)tag.putString("near",q.getGameProfile().getName());
                 return tag;
             }
+            if(plan && type==PATROL)PatrolPlan.read(f,tag);
             if(present(f)){
                 tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
                 tag.putString("by",f.guestName);
@@ -224,7 +225,9 @@ public final class StationMenu extends AbstractContainerMenu {
         if(draft!=null){
             boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
         }
+        if(plan && id!=ROUTE && id!=TEST)return false;
         switch(id) {
+            case ROUTE -> {if(type!=PATROL)return false;plan=!plan;}
             case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}
             case HEIGHT -> {if(f.sluice==null)return false;f.sluice.height(p);}
             case ROOM -> {if(f.sluice==null)return false;f.sluice.review(p,false);}

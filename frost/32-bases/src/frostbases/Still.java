@@ -168,6 +168,10 @@ final class Still implements IFluidHandler {
         return (f.charge>0?NAMES[kind]+" · "+f.charge+" порц.":"Колба пуста")+
             (vial.isEmpty()?"":" + "+vial.getAmount()*100/MEASURE+"%");
     }
+    String checkNozzle(){
+        if(f.clock()<ready)return status();
+        return new Plume(f,kind).blockage();
+    }
     String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind);}
     boolean readyToArm(ServerPlayer p){
         if(f.charge==0 && !pipe){f.hint(p,"Сначала налей мёд или зелье");return false;}
