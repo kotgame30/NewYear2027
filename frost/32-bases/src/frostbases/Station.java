@@ -137,7 +137,8 @@ final class Station {
         return false;
     }
     void finish() {
-        int next=(enabled?1:0) | (live?2:0) | (lit?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
+        boolean indicated=type==TRIP && mode==3 ? output!=0 : lit;
+        int next=(enabled?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 | (pitch&15)<<19 | Math.min(63,charge)<<23;
         publish(next);
     }
@@ -189,7 +190,7 @@ final class Station {
             case VIEWER -> new String[]{"Монитор"};
             case LENS -> new String[]{"Широкий угол"};
             case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
-            case TRIP -> new String[]{"Открытие","Закрытие","Оба края"};
+            case TRIP -> new String[]{"Открытие","Закрытие","Оба края","Пока открыто"};
             case BEAM -> new String[]{"Любая цель","Только люди","Выдержка"};
             case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
             case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
@@ -238,6 +239,7 @@ final class Station {
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
+        if(type==TRIP)reset();
         if(escape!=null)escape.idle();
         if(guard!=null || still!=null){enabled=false;stop();}
         if(type==PATROL){
@@ -260,6 +262,7 @@ final class Station {
         if(still!=null)return still.status();
         if(guard!=null)return guard.status();
         if(logic!=null)return logic.status();
+        if(type==TRIP && mode==3)return output==0?"Закрыто · выход 0":"Открыто · выход 15";
         if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
         if(severity==4)return "Учебный сигнал";

@@ -150,7 +150,9 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER || type.sourceSignal(); }
     @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
         if((type==PowerType.SEQUENCER || type==PowerType.ESCAPE) && dir!=state.getValue(Equipment.FACING).getOpposite())return 0;
-        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING))return 0;
+        // SignalGetter asks from the receiver towards the source. Never feed
+        // the monitored door, even when the contact stays closed for minutes.
+        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING).getOpposite())return 0;
         if(type.sourceSignal() && level.getBlockEntity(pos) instanceof PowerNode unit)
             return unit.active && unit.station!=null ? unit.station.output : 0;
         return type == PowerType.METER && dir != state.getValue(Equipment.FACING) &&

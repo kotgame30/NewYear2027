@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","honey","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -53,6 +53,7 @@ final class PowerTrial {
         else if(mode.equals("journal"))journal();
         else if(mode.equals("homes"))homes();
         else if(mode.equals("workload"))workload();
+        else if(mode.equals("honey"))honey();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -404,6 +405,30 @@ final class PowerTrial {
         photo("forge",26,61.32,100.3,25.87,62.72,106.4);
         photo("motor",24.55,62.83,103.07,26.14,63.36,106.44);
         run(()->{
+            view(27.5,61,103.15,27.5,64.1,105.5);
+            p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);
+            var cover=new BlockPos(27,64,105);
+            check(!w.getBlockState(cover).getValue(BlockStateProperties.OPEN),"hatch closed");
+            touch(cover,Direction.DOWN,.5,0,.5);delay=68;
+        });
+        run(()->{
+            var cover=new BlockPos(27,64,105);
+            check(w.getBlockState(cover).getValue(BlockStateProperties.OPEN) &&
+                !w.hasNeighborSignal(cover) && !w.getBlockState(cover).getValue(BlockStateProperties.POWERED),
+                "contact fed back into its own hatch");
+            check(w.hasNeighborSignal(press.west()) && lit(press.above()),"sustained clutch line, indicator");
+            check(w.getBlockEntity(press).saveWithoutMetadata(w.registryAccess()).getFloat("Speed")==0,
+                "clutch did not stop press");
+            view(26.55,61.12,102.46,27.03,63.8,106.24);
+            shot="maintenance";
+        });
+        run(()->{
+            touch(new BlockPos(27,64,105),Direction.NORTH,.5,.5,.82);delay=36;
+        });
+        run(()->{
+            check(!w.hasNeighborSignal(press.west()) && !lit(press.above()),"clutch released");
+            pass("a real hatch held the Create clutch open beyond the alarm pulse without powering itself");
             var input=w.getCapability(Capabilities.EnergyStorage.BLOCK,motor,Direction.WEST);
             var me=w.getBlockEntity(motor).saveWithoutMetadata(w.registryAccess());
             var tag=w.getBlockEntity(press).saveWithoutMetadata(w.registryAccess());
@@ -567,18 +592,45 @@ final class PowerTrial {
             viewCheck(1,true);
             check(reading.getInt("drive")==1 && reading.getInt("angle")>15,"motor sweeps");
             check(p.containerMenu.clickMenuButton(p,StationMenu.DRIVE),"follow two contacts");
-            w.setBlockAndUpdate(pivot.south(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+            var lid=pivot.south(2);
+            w.setBlockAndUpdate(lid,w.getBlockState(lid).setValue(BlockStateProperties.OPEN,true));
             delay=26;
         });
         run(()->{
             viewCheck(1,true);
             check(reading.getInt("drive")==2 && reading.getInt("angle")==60,"right contact");
-            w.removeBlock(pivot.south(),false); delay=26;
+            shot="ui-follow";
+        });
+        run(()->{
+            var lid=pivot.north(2);
+            w.setBlockAndUpdate(lid,w.getBlockState(lid).setValue(BlockStateProperties.OPEN,true));delay=28;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("angle")==0,"two active contacts centre the lens");
+            var lid=pivot.south(2);
+            w.setBlockAndUpdate(lid,w.getBlockState(lid).setValue(BlockStateProperties.OPEN,false));delay=27;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("angle")==-60,"left held contact");
+            var lid=pivot.north(2);
+            w.setBlockAndUpdate(lid,w.getBlockState(lid).setValue(BlockStateProperties.OPEN,false));delay=27;
         });
         run(()->{
             viewCheck(1,true);
             check(reading.getInt("angle")==0,"motor returns to centre");
             check(p.containerMenu.clickMenuButton(p,StationMenu.LEFT),"manual override");delay=14;
+        });
+        run(new Runnable(){
+            int wait;
+            public void run(){
+                var saved=node(pivot).saveWithoutMetadata(w.registryAccess()).getCompound("post");
+                check(saved.getInt("drive")==0 && saved.getInt("angle")==3,"manual movement held on server");
+                if(reading.getInt("angle")==-15 && reading.getInt("drive")==0)return;
+                check(++wait<=12,"manual frame delayed over three seconds");
+                steps.addFirst(this);delay=4;
+            }
         });
         run(()->{
             check(reading.getInt("angle")==-15 && reading.getInt("drive")==0,"manual override holds");
@@ -610,7 +662,13 @@ final class PowerTrial {
             p.closeContainer();
             pass("two live feeds, sweep, follow contacts, override, fixed lens, opaque obstruction, broken local branch and expiry");
         });
-        photo("periscope",123.42,61.37,47.28,121.3,63.4,48.47);
+        run(()->{
+            var off=pivot.south(2);
+            w.setBlockAndUpdate(pivot.west().below(),w.getBlockState(new BlockPos(121,61,47)));
+            w.setBlockAndUpdate(off,w.getBlockState(off).setValue(BlockStateProperties.OPEN,true));
+            hand(new ItemStack(Items.COPPER_INGOT));delay=10;
+        });
+        photo("periscope",125.28,61.42,48.37,121.26,63.13,48.48);
     }
 
     static volatile FieldPing ping;
@@ -1301,6 +1359,14 @@ final class PowerTrial {
         var inner=new BlockPos(141,61,162);
         var firstDesk=new BlockPos(142,62,156);
         var lastDesk=firstDesk.east(2);
+        run(()->{
+            check(p.position().distanceTo(new Vec3(126.47,61,44.1))<2 && p.getInventory().getFreeSlot()>=0,"arrival and empty space");
+            delay=40;
+        });
+        photo("arrival",126.47,61,44.1,126.5,62.59,50.4);
+        photo("workbench",124.56,61.07,46.19,125.45,62.56,50.39);
+        photo("supply",131.72,61,41.08,132,62.26,44.54);
+        photo("pumproom",103.7,61.05,46.65,103.9,63.43,51.55);
         run(()->{select(0);hand(ItemStack.EMPTY);view(26.5,62,151.8,26.5,63,154.5);delay=78;});
         run(()->{use(door.above());delay=7;});
         run(()->{
@@ -1381,6 +1447,66 @@ final class PowerTrial {
         run(()->{
             lab[0].verifyClosed();
             pass("240 live sensors, 240 cables, 20 accumulators, feed and clean release");
+        });
+    }
+
+    private void honey(){
+        var flask=new BlockPos(103,62,51);
+        var pump=flask.above();var reservoir=pump.above();var wheel=reservoir.east();
+        var container=new net.neoforged.neoforge.fluids.capability.IFluidHandler[1];
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);view(103.8,61,48.68,103.5,64,51.25);delay=73;
+        });
+        run(()->{
+            var honey=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:honey_bucket"));
+            hand(new ItemStack(honey));
+            touch(reservoir,Direction.NORTH,.54,.35,.08);delay=12;
+        });
+        run(()->{
+            var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
+            container[0]=tank;
+            check(tank!=null && tank.getFluidInTank(0).getAmount()==1000 &&
+                p.getMainHandItem().is(Items.BUCKET),"one honey bucket into physical Create drain");
+            hand(ItemStack.EMPTY);touch(wheel,Direction.NORTH,.45,.43,.12);delay=5;
+        });
+        run(()->{
+            var info=w.getBlockEntity(pump).saveWithoutMetadata(w.registryAccess());
+            System.out.println("FROSTBASES PUMP initial speed="+info.getFloat("Speed")+" fluid="+container[0].getFluidInTank(0).getAmount());
+            check(info.getFloat("Speed")!=0,"shaft turns the pump");
+            check(container[0].getFluidInTank(0).getAmount()==1000 && node(flask).dial()>>23==0,"closed intake");
+            shot="honey";
+        });
+        run(()->{
+            p.setShiftKeyDown(true);try {use(flask);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"physical consent");delay=8;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"open cap");p.closeContainer();delay=12;
+        });
+        for(int i=0;i<24;i++)run(()->{
+            touch(wheel,Direction.NORTH,.47,.39,.17);delay=4;
+        });
+        run(()->{
+            var info=w.getBlockEntity(pump).saveWithoutMetadata(w.registryAccess());
+            int left=container[0].getFluidInTank(0).getAmount();
+            int doses=node(flask).dial()>>23;
+            System.out.println("FROSTBASES PUMP transfer speed="+info.getFloat("Speed")+" fluid="+left+" servings="+doses);
+            check(left==250 && doses==9,"full magazine from exactly 750 mB, one measure retained upstream");
+            view(103.91,61.12,47.42,103.98,63.26,51.25);
+            shot="honey-full";delay=14;
+        });
+        run(()->{
+            p.setShiftKeyDown(true);try {use(flask);}finally{p.setShiftKeyDown(false);}delay=5;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"close cap");p.closeContainer();delay=15;
+        });
+        run(()->{use(flask);delay=44;});
+        run(()->{
+            check(node(flask).dial()>>23==8 && container[0].getFluidInTank(0).getAmount()==250,
+                "one serving used, valve closed");
+            pass("a hand crank drives the real Create pump, top valve admits three measures and protects the fourth");
         });
     }
 

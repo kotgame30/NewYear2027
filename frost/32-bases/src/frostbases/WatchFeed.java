@@ -36,12 +36,13 @@ final class WatchFeed {
     }
     boolean action(Station desk,ServerPlayer player,int id){
         if(!desk.canRead(player))return false;
-        if(id==QUALITY){quality=(quality+1)%3;next=0;return true;}
+        // Button presses cannot force extra renders between frame slots.
+        if(id==QUALITY){quality=(quality+1)%3;return true;}
         var rows=sources(desk);
         Station camera=choose(rows);
         if(id==NEXT && !rows.isEmpty()){
             selected=rows.get((rows.indexOf(camera)+1)%rows.size()).serial;
-            next=0;return true;
+            return true;
         }
         if(!desk.owner(player) || !ready(desk,camera,player) || camera.type!=PERISCOPE)return false;
         switch(id) {
@@ -51,7 +52,6 @@ final class WatchFeed {
             case ZOOM -> camera.mode(camera.mode+1);
             default -> {return false;}
         }
-        next=0;
         return true;
     }
     int interval(){return Rules.CAMERA_PERIOD.get()*(quality==0?2:1);}

@@ -389,7 +389,7 @@ def bunker():
         fill(x,61,157,x,64,157,'frostbases:steel')
         put(x,62,156,'yellow_concrete')
     put(147,63,157,'frostbases:composite')
-    note(147,63,156,['ПОСТ 03','три двери','один контур'],'north')
+    note(147,63,156,['ДВЕРИ · 03','один щиток','два рубежа'],'north')
     fill(132,61,161,135,61,161,'barrel[facing=north]')
     fill(132,62,161,135,63,161,'frostbases:baffle[facing=north]')
     for x in (132,148):
@@ -668,7 +668,16 @@ def press_room():
     device(25,63,106,'inlet',I,'west',extra='export:1b,tap:1')
     put(26,62,106,'waxed_cut_copper')
     put(26,63,106,'create_new_age:basic_motor[facing=east]')
-    put(27,63,106,'create:shaft[axis=x]')
+    # The visible maintenance hatch acts through the contact and vanilla redstone.
+    # No kinetic NBT is written and the circuit works without an FE consumer.
+    import night_range
+    put(27,63,106,'create:clutch[axis=x,powered=false]')
+    put(27,64,107,'waxed_cut_copper')
+    put(26,64,106,'polished_tuff')
+    put(28,64,106,'redstone_lamp')
+    night_range.station(27,64,106,'trip',I,'north',mode=3,zone='"Кожух пресса"')
+    put(27,64,105,'spruce_trapdoor[half=bottom,facing=north,open=false]')
+    note(26,64,105,['← КОЖУХ','Открыт — стоп','Закрыт — пуск'],'north','white')
     put(28,63,106,'create:mechanical_press[facing=east]')
     put(28,61,106,'create:depot')
     put(29,62,109,'ochre_froglight')
@@ -766,6 +775,7 @@ def landscape(industrial=False):
     if industrial:
         dynamos()
         press_room()
+        night_range.honeyworks()
 
 
 
@@ -839,24 +849,25 @@ def fieldpack(industrial=False):
     ]
     if industrial:
         pages[1].insert(6,link("Пресс Create","tp @s 26.1 61 101.9 0 -3"))
+        pages.insert(6,["",title("МЕДОВЫЙ НАСОС"),link("К рукояти","tp @s 104.1 61 48.08 5 -11"),
+             "Мёд из бочки — в слив. Shift + ПКМ на колбе. Откройте вход.\n\nДержите ПКМ на рукояти. В колбе хватит места на три мерки."])
         pages.insert(6,["",title("ПРОКАТНЫЙ ЦЕХ"),link("К прессу","tp @s 26.1 61 101.9 0 -3"),
-             "ПКМ слитком по столу под прессом. Снимите пластину.\n\nКлючом или медным слитком по преобразователю можно развернуть поток FE."])
+             "Откройте люк над валом. Концевик остановит муфту. Закройте люк.\n\nПКМ слитком по столу. Снимите пластину. Медь на вводе меняет поток."])
     import night_range
     pages=night_range.guide(title,link)+pages
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
     book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
-    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 114 61 89 90 2',
-            'spawnpoint @s 114 61 89 90']
+    result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 126.47 61 44.1 0 2',
+            'spawnpoint @s 126 61 44 0']
     for slot,item in enumerate((None,'frostbases:tuner','frostbases:drill[minecraft:custom_data={charge:6000,capacity:6000}]',
             'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
         if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
     for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe',fieldbook,
             'frostbases:finder[minecraft:custom_data={fe:1600}]','minecraft:brush','minecraft:copper_ingot 8','frostbases:inlet','frostbases:call')):
         result.append(f'item replace entity @s inventory.{slot} with '+item)
-    for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter',
-                           'hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')):
+    for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter')):
         style=series[(i//3)%3]
         item=f'frostbases:{kind}[minecraft:block_state={{series:"{style}"}},minecraft:custom_model_data={series.index(style)+1}]'
         result.append(f'item replace entity @s inventory.{9+i} with '+item+(' 64' if kind=='cable' else ''))
-    result+=['tellraw @s {"text":"1  Рука     6  Уголь     9  Путеводитель","color":"gold"}']
+    result+=['tellraw @s {"text":"Идите к посту • 1  Рука     9  Путеводитель","color":"gold"}']
     return result

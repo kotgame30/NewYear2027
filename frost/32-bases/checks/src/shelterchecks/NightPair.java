@@ -80,11 +80,19 @@ final class NightPair {
             !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
             "expected one shared raid receipt, 9 + 2");
     }
-    private void gated(){
-        check(!station(visitor()).clickMenuButton(visitor(),LEFT) &&
-            !station(visitor()).clickMenuButton(visitor(),DRIVE) &&
-            !station(visitor()).clickMenuButton(visitor(),SWITCH) &&
-            !station(visitor()).clickMenuButton(visitor(),PERMIT),"guest cannot move camera, cut power or issue a permit");
+    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM};
+    private int guestAction;
+    private boolean gated(){
+        // Space untrusted requests beyond the menu rate limit, then prove the
+        // subscription is still valid with a harmless, authorised operation.
+        var guest=visitor();
+        if(guestAction<GUEST_ACTIONS.length){
+            int id=GUEST_ACTIONS[guestAction++];
+            check(!station(guest).clickMenuButton(guest,id),"guest changed protected control "+id);
+            q.delay=3;return false;
+        }
+        check(station(guest).clickMenuButton(guest,NEXT),"guest could not change channel");
+        guestAction=0;return true;
     }
     private void faceSnow(ServerPlayer p){
         p.teleportTo(w,SNOW.getX()+.5,10,SNOW.getZ()-4.5,0,8);
@@ -139,7 +147,8 @@ final class NightPair {
                 issued();near(o,DESK);watch();q.next(35);
             }
             case 6->{
-                gated();untouched();
+                if(!gated())return;
+                untouched();
                 check(!RaidPolicy.permits(v,HUB,CONFIGURE),"guest touched core");
                 work(TV);button(o,PERMIT);o.closeContainer();q.next(9);
             }
@@ -191,7 +200,8 @@ final class NightPair {
             }
             case 23->{watch();q.next(30);}
             case 24->{
-                gated();System.out.println("FROSTBASES SWITCH");
+                if(!gated())return;
+                System.out.println("FROSTBASES SWITCH");
                 o.connection.disconnect(Component.literal("End of local shift"));q.next(25);
             }
             case 25->{
@@ -218,7 +228,8 @@ final class NightPair {
                 near(q.owner,CAM);watch();q.next(13);
             }
             case 30->{
-                gated();v.closeContainer();near(v,SAFE);q.hand(v,new ItemStack(Items.IRON_PICKAXE));q.begin();q.next(2);
+                if(!gated())return;
+                v.closeContainer();near(v,SAFE);q.hand(v,new ItemStack(Items.IRON_PICKAXE));q.begin();q.next(2);
             }
             case 31->{
                 if(!(v.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID)return;
@@ -274,7 +285,8 @@ final class NightPair {
                 watch();q.next(34);
             }
             case 2->{
-                gated();v.closeContainer();
+                if(!gated())return;
+                v.closeContainer();
                 int slot=-1;
                 for(int i=0;i<36;i++)if(v.getInventory().getItem(i).is(Items.DIAMOND_PICKAXE)){slot=i;break;}
                 check(slot>=0,"one saved pickaxe");

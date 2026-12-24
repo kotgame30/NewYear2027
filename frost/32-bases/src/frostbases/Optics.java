@@ -19,7 +19,7 @@ final class Optics {
     private static final int AIR=0, BLACK=0x101822;
     private static final double INF=1e7;
     private record Surface(int rgb,int kind,List<AABB> boxes) {}
-    private record Figure(AABB bounds,int rgb) {}
+    private record Figure(AABB bounds,int rgb,double c,double s) {}
     private static final Surface EMPTY=new Surface(AIR,0,null), NO_DATA=new Surface(BLACK,5,null);
     private final Station lens;
     private final ServerLevel w;
@@ -122,45 +122,111 @@ final class Optics {
         return Math.min(255,(int)(((rgb>>16)&255)*amount))<<16 |
             Math.min(255,(int)(((rgb>>8)&255)*amount))<<8 | Math.min(255,(int)((rgb&255)*amount));
     }
+    // All the cuboids in one pose reuse an eye-relative basis. Head and body
+    // yaw are independent. No skin, team, held stack or name is ever queried.
+    private final class Pose {
+        final double cos,sin,dx,dy,dz,light;
+        Pose(Entity entity,float yaw,double light){
+            var box=entity.getBoundingBox();
+            double a=Math.toRadians(yaw);
+            cos=Math.cos(a);sin=Math.sin(a);
+            double x=entity.getX()-eye.x,z=entity.getZ()-eye.z;
+            dx=x*cos+z*sin;dz=z*cos-x*sin;dy=box.minY-eye.y;
+            this.light=light;
+        }
+        void box(double x,double y,double z,double width,double height,double depth,int color){
+            var b=new AABB(dx+x-width*.5,dy+y,dz+z-depth*.5,dx+x+width*.5,dy+y+height,dz+z+depth*.5);
+            figures.add(new Figure(b,tone(color,light),cos,sin));
+        }
+    }
+    private void model(LivingEntity e,boolean stand,double lum) {
+        double h=e.getBoundingBox().getYsize();
+        double scale=Math.min(1.25,h/1.53);
+        var body=new Pose(e,e.yBodyRot,lum);
+        var head=new Pose(e,e.getYHeadRot(),lum);
+        boolean crouching=e.isCrouching();
+        boolean helm=!e.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        boolean coat=!e.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+        boolean bones=e instanceof net.minecraft.world.entity.monster.AbstractSkeleton;
+        boolean husk=e instanceof net.minecraft.world.entity.monster.Zombie;
+        double stride=Math.sin(e.tickCount*.57)*Math.min(.18,Math.hypot(e.getX()-e.xo,e.getZ()-e.zo));
+        double lean=crouching?.14:0, legs=h*(crouching?.31:.37);
+        int face=stand?0xb58a5c:bones?0xd4d3bb:husk?0x72965a:0xdfa684;
+        int cloth=coat?0xa9bbc0:stand?0x967446:bones?0xbbbbaf:husk?0x328c84:0xb64c36;
+        int pants=stand?0x785339:bones?0xb9b9a2:husk?0x4b4d86:0x486684;
+        double crown=helm?.48:.455;
+        head.box(0,.73*h,lean,crown*scale,.265*h,crown*scale,helm?0xbfcbd0:stand?0xbc945f:bones?face:husk?face:0x543b31);
+        if(!stand){
+            head.box(0,.73*h,lean+crown*scale*.41,crown*scale*.88,(helm?.12:.19)*h,.11*scale,face);
+            // Two dark cuts on the front are enough to read direction at 96 px.
+            for(int i=-1;i<2;i+=2)
+                head.box(i*.111*scale,h*.832,lean+crown*scale*.41+.061*scale,.08*scale,h*.037,.019*scale,0x423734);
+        }
+        double chest=(coat?.52:stand?.25:.46)*scale;
+        body.box(0,legs,lean*.41,chest,.735*h-legs,(coat?.32:.256)*scale,cloth);
+        body.box(0,legs-.012,lean*.41,chest+.012,.06*h,(coat?.33:.27)*scale,stand?0x684525:0x503f30);
+        for(int i=-1;i<2;i+=2){
+            double legX=i*.117*scale,armX=i*(chest*.5+.092*scale);
+            double step=i*stride*scale;
+            double legWidth=(stand || bones?.11:.218)*scale;
+            body.box(legX,0,step*.6-lean*.17,legWidth,legs,.212*scale,pants);
+            body.box(legX,0,step*.6+.021-lean*.17,legWidth+.006,h*.075,.246*scale,stand?0x745535:0x362e31);
+            double armWidth=(stand || bones?.115:.193)*scale;
+            if(husk || bones){
+                body.box(armX,h*.607,.23*scale,armWidth,.117*h,.61*scale,face);
+            }else{
+                body.box(armX,h*.46,lean*.55-step,armWidth,.25*h,.22*scale,cloth);
+                body.box(armX,h*.365,lean*.55-step,armWidth,.096*h,.214*scale,face);
+            }
+        }
+        if(stand)body.box(0,0,0,.62,.067,.62,0x959694);
+    }
+    private void animal(LivingEntity e,double lum) {
+        var pose=new Pose(e,e.yBodyRot,lum);
+        var box=e.getBoundingBox();
+        double h=box.getYsize(),b=box.getXsize();
+        boolean creeper=e instanceof net.minecraft.world.entity.monster.Creeper;
+        int fur=creeper?0x6da84f:e instanceof net.minecraft.world.entity.animal.Sheep?0xd9d3bb:
+            e instanceof net.minecraft.world.entity.animal.Pig?0xd88c7a:0x8c785f;
+        double hoof=creeper?.23:.39;
+        pose.box(0,h*hoof,0,b*.82,h*((creeper?.68:.88)-hoof),b*(creeper?.58:1.26),fur);
+        pose.box(0,h*.64,creeper?0:b*.63,b*.64,h*.36,b*.6,fur);
+        for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){
+            pose.box(b*i*.236,0,b*j*(creeper?.25:.41),b*.26,h*hoof,b*.3,creeper?0x447142:0x705a48);
+        }
+    }
+    private boolean inCone(Entity e) {
+        if(!e.isAlive() || e.isInvisible() || e.isSpectator() || !available(e.getBlockX(),e.getBlockZ()))return false;
+        var box=e.getBoundingBox();
+        var v=box.getCenter().subtract(eye);
+        double along=v.dot(look);
+        // Conservative bound for limbs crossing the edges. Dramatically reduces
+        // candidates in a crowded room behind the wall-mounted lens.
+        double pad=Math.max(1,Math.max(box.getYsize(),box.getXsize()));
+        return along+pad>0 && Math.abs(v.dot(right))<along*spread+pad &&
+            Math.abs(v.dot(up))<along*spread*.5625+pad;
+    }
     private void actors(){
         var box=new AABB(eye,eye).inflate(radius);
-        // Bound both query output and the number of tested silhouettes. A pile
-        // of items in front of a hopper must not crowd people out of the picture.
         List<LivingEntity> people=new ArrayList<>();
         List<ItemEntity> drops=new ArrayList<>();
-        w.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),box,
-            e->e.isAlive() && !e.isInvisible() && !e.isSpectator(),people,48);
-        w.getEntities(EntityType.ITEM,box,e->e.isAlive() && !e.isInvisible(),drops,16);
-        ArrayList<Entity> visible=new ArrayList<>(people.size()+drops.size());
+        w.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(LivingEntity.class),box,this::inCone,people,48);
+        w.getEntities(EntityType.ITEM,box,this::inCone,drops,16);
+        people.sort(Comparator.comparingDouble(e->e.distanceToSqr(eye)));
+        var visible=new ArrayList<Entity>(people.size()+drops.size());
         visible.addAll(people);visible.addAll(drops);
         for(Entity e:visible) {
-            if(figures.size()>112)break;
-            if(!(e instanceof LivingEntity || e instanceof ItemEntity) || e.isInvisible() ||
-                 e.isSpectator() || !e.isAlive() || !available(e.getBlockX(),e.getBlockZ()))continue;
             var volume=e.getBoundingBox();
-            if(volume.getCenter().subtract(eye).dot(look)<-.5)continue;
             int light=w.getMaxLocalRawBrightness(e.blockPosition());
             double lum=.14+.86*Math.max(light,lightFloor)/15d;
-            if(e instanceof ServerPlayer || e instanceof ArmorStand){
-                // Neutral clothing and head, with the current height and pose. No identity data.
-                double h=volume.getYsize(),b=volume.minY,x=e.getX(),z=e.getZ();
-                if(h<1.15){figures.add(new Figure(volume,tone(0xbb8760,lum)));continue;}
-                double leg=Math.sin(e.tickCount*.57)*Math.min(.17,Math.hypot(e.getX()-e.xo,e.getZ()-e.zo));
-                boolean side=Math.abs(e.getLookAngle().x)>.705;
-                boolean helm=!((LivingEntity)e).getItemBySlot(EquipmentSlot.HEAD).isEmpty();
-                boolean coat=!((LivingEntity)e).getItemBySlot(EquipmentSlot.CHEST).isEmpty();
-                double brow=b+h*(helm?.77:.91);
-                figures.add(new Figure(new AABB(x-.234,b+h*.72,z-.234,x+.234,brow,z+.234),tone(0xe4ac87,lum)));
-                figures.add(new Figure(new AABB(x-.244,brow,z-.244,x+.244,b+h,z+.244),tone(helm?0xb3b6b9:0x513b33,lum)));
-                double across=side?.14:.24,depth=side?.24:.14;
-                figures.add(new Figure(new AABB(x-across,b+h*.35,z-depth,x+across,b+h*.72,z+depth),tone(coat?0x879ba9:0xb04b34,lum)));
-                for(int s:new int[]{-1,1}){
-                    double fx=x+(side?leg:.135)*s,fz=z+(side?.135:leg)*s;
-                    figures.add(new Figure(new AABB(fx-.12,b,fz-.123,fx+.12,b+h*.38,fz+.123),tone(0x485c71,lum)));
-                    double arm=x+(side?-leg:.327)*s,az=z+(side?.327:-leg)*s;
-                    figures.add(new Figure(new AABB(arm-.11,b+h*.37,az-.11,arm+.11,b+h*.7,az+.11),tone(coat?0x708490:0xd0683b,lum)));
-                }
-            } else figures.add(new Figure(volume,tone(e instanceof ItemEntity?0xf8c277:0xadb79a,lum)));
+            if(figures.size()<144 && e instanceof LivingEntity living && volume.getYsize()>1.14 &&
+                (e instanceof ServerPlayer || e instanceof ArmorStand || e instanceof net.minecraft.world.entity.monster.AbstractSkeleton ||
+                e instanceof net.minecraft.world.entity.monster.Zombie))model(living,e instanceof ArmorStand,lum);
+            else if(figures.size()<144 && e instanceof LivingEntity living &&
+                (e instanceof net.minecraft.world.entity.animal.Animal || e instanceof net.minecraft.world.entity.monster.Creeper))
+                animal(living,lum);
+            else figures.add(new Figure(volume.move(-eye.x,-eye.y,-eye.z),
+                tone(e instanceof ItemEntity?0xf8c277:0xadb79a,lum),1,0));
         }
     }
     /** Project only coarse bounds onto 8x8 tiles. Each candidate is still tested
@@ -174,9 +240,10 @@ final class Optics {
             double loX=INF,loY=INF,hiX=-INF,hiY=-INF;
             boolean crosses=false;
             for(int i=0;i<8;i++){
-                double x=((i&1)==0?box.minX:box.maxX)-eye.x;
-                double y=((i&2)==0?box.minY:box.maxY)-eye.y;
-                double z=((i&4)==0?box.minZ:box.maxZ)-eye.z;
+                double u0=(i&1)==0?box.minX:box.maxX;
+                double y=(i&2)==0?box.minY:box.maxY;
+                double v0=(i&4)==0?box.minZ:box.maxZ;
+                double x=u0*f.c-v0*f.s,z=u0*f.s+v0*f.c;
                 double depth=x*look.x+y*look.y+z*look.z;
                 if(depth<=1e-5){crosses=true;continue;}
                 double u=width*.5+scale*(x*right.x+y*right.y+z*right.z)/depth;
@@ -222,8 +289,17 @@ final class Optics {
         double nearest=limit;
         if(bin!=null)for(int j=0;j<bin.figures.size();j++){
             var f=bin.figures.get(j);
-            double dist=hit(f.bounds,eye.x,eye.y,eye.z,ix,iy,iz);
-            if(dist<nearest){nearest=dist;entity=f.rgb;}
+            double u=dx*f.c+dz*f.s,v=dz*f.c-dx*f.s;
+            double iu=1/(Math.abs(u)<1e-8?1e-8:u),iv=1/(Math.abs(v)<1e-8?1e-8:v);
+            double dist=hit(f.bounds,0,0,0,iu,iy,iv);
+            if(dist<nearest){
+                nearest=dist;
+                var b=f.bounds;
+                double py=dist*dy,px=dist*u;
+                double light=Math.abs(py-b.maxY)<1e-5?1.12:Math.abs(py-b.minY)<1e-5?.61:
+                    Math.abs(px-b.maxX)<1e-5 || Math.abs(px-b.minX)<1e-5?.78:.97;
+                entity=tone(f.rgb,light*(1-.18*dist/radius));
+            }
         }
         while(depth<nearest){
             var cell=surface(x,y,z);

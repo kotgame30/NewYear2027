@@ -181,6 +181,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
     private String tip(){
+        if(menu.type==TRIP)return menu.panel.getInt("function")==3?
+            "Сзади и сбоку есть сигнал, пока открыто. Пост услышит только открытие. Своя дверь не запитывается.":
+            "Язычком к двери или люку. Выход со свободных сторон. В режиме «Пока открыто» можно остановить муфту.";
         if(menu.type==PERISCOPE)return switch(menu.panel.getInt("drive")){
             case 1->"Мотор осматривает сектор. На крайних отметках он ждёт. Стрелка вернёт ручное управление.";
             case 2->"Пыль или повторитель с одного бока повернёт объектив в его сторону. Оба или ни одного — центр.";

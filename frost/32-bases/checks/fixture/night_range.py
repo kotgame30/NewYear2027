@@ -81,6 +81,21 @@ def arena():
     for x in (142,150,156):
         road(x-1,39,x+1,41)
 
+def honeyworks():
+    # The pump, item drain and crank are unmodified Create blocks. Nothing primes the pipe.
+    put(103,64,51,'air')
+    put(103,63,51,'create:mechanical_pump[facing=down]')
+    put(103,64,51,'create:item_drain')
+    put(104,62,51,'waxed_cut_copper')
+    put(104,63,51,'create:cogwheel[axis=y]')
+    put(104,64,51,'create:hand_crank[facing=up]')
+    put(105,62,51,'barrel[facing=north]{Items:[{Slot:0b,id:"create:honey_bucket",count:1},{Slot:1b,id:"minecraft:bucket",count:1},{Slot:2b,id:"create:wrench",count:1}]}')
+    put(102,64,51,'dark_oak_planks')
+    put(105,63,51,'dark_oak_planks')
+    note(102,64,50,['ЯНТАРЬ','1. Мёд в слив','2. Вход колбы','3. Крутите'],'north','white')
+    note(105,63,50,['ПОДАЧА','ведро в бочке','смена режима','снимет взвод'],'north')
+
+
 def stillroom():
     shed(93,41,113,54)
     road(92,37,120,40)
@@ -355,7 +370,7 @@ def outpost():
     fill(123,62,54,128,63,54,'glass')
     fill(122,61,50,128,61,50,'polished_deepslate')
     fill(121,64,50,129,64,50,'stripped_spruce_log[axis=x]')
-    for i in (121,125,129): put(i,63,50,'lantern[hanging=true]')
+    for i in (122,125,129): put(i,63,50,'lantern[hanging=true]')
     for a in range(121,129):cable(a,60,50)
     for a in range(47,51):cable(121,60,a)
     for a in (122,126):cable(a,61,50)
@@ -377,6 +392,17 @@ def outpost():
     station(125,62,50,'viewer',I)
     for y in range(60,64):cable(120,y,48)
     station(121,63,48,'periscope',N,'east',zone='"У ворот"',pitch=3)
+    # Two independent shutters. A sustained side signal steers the lens.
+    for z,side,outer in ((47,'north',46),(49,'south',50)):
+        put(120,63,z,'glass')
+        put(120,62,z,'stripped_spruce_log')
+        put(121,64,z,'spruce_slab[type=top]')
+        put(121,63,outer,'waxed_oxidized_copper_trapdoor[facing='+side+',half=top,open=false]')
+        station(121,63,z,'trip',N,side,line=6,mode=3,zone='"Ставни"')
+    put(121,62,46,'stripped_spruce_log')
+    put(121,61,46,'polished_tuff')
+    put(121,64,46,'stripped_spruce_log')
+    note(121,62,49,['СТАВНИ','ПКМ по люку','режим «Входы»'],'east','white')
     station(126,62,50,'patrol',N,zone='"Главный вход"')
     station(128,63,50,'watch',N,mode=1)
     device(127,62,50,'call',I)
@@ -395,8 +421,29 @@ def outpost():
     put(127,63,50,'spruce_planks')
     note(123,62,49,['УДАР ПО СТЕНЕ','шум выдаст','подкоп'],'north')
     note(127,63,49,['КНОПКА','для учений'],'north','white')
-    note(126,64,49,['01  КАРАУЛ','ПКМ · журнал','медь · зона'],'north')
+    note(126,64,49,['01  КАРАУЛ','ПКМ · журнал','экран →'],'north')
     note(132,63,46,['ОТРАЖАТЕЛЬ','пересеките','световую нить'],'north')
+    # A kit wall frees a whole inventory row for handiwork, trades and empty bottles.
+    tools=['frostbases:mark','frostbases:moth','minecraft:clock','minecraft:redstone','minecraft:name_tag',
+           'minecraft:amethyst_shard','minecraft:lapis_lazuli','minecraft:paper','minecraft:writable_book']
+    stock=['frostbases:'+v for v in ('hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')]
+    parts=['frostbases:'+v for v in ('trip','bell','beam','sequencer','lens','viewer','dispatch','geophone','sentry')]
+    for x,label,kits in ((131,'РАЗВЕДКА',tools),(132,'ДЕТАЛИ',parts),(133,'ПРИВОДЫ',stock)):
+        items=[]
+        for i,k in enumerate(kits):
+            amount=8 if k in ('minecraft:redstone','frostbases:cable','minecraft:paper') else 1
+            if k in ('frostbases:mark','frostbases:moth','frostbases:trip'):amount=2
+            items.append('{Slot:'+str(i)+'b,id:"'+k+'",count:'+str(amount)+'}')
+        put(x,61,44,'barrel[facing=north]{Items:['+','.join(items)+']}')
+        put(x,62,44,'stripped_spruce_log[axis=x]')
+        note(x,62,43,[label,'↓'],'north','white')
+        put(x,63,44,'spruce_slab')
+    put(131,64,44,'chain')
+    put(133,64,44,'chain')
+    put(132,64,44,'lantern[hanging=true]')
+    put(132,65,44,'stripped_spruce_log')
+    put(131,65,44,'stripped_spruce_log')
+    put(133,65,44,'stripped_spruce_log')
     fill(120,61,38,134,60+1,40,'air')
     road(125,37,129,41)
     for i in (117,137):pine(i,41,7)
@@ -419,6 +466,10 @@ def guide(title,link):
          "В зимовье звонок работает даже без тока. В скале ищите эфир в режиме «Свой пост».\n\nВ бункере откройте шлюз, а затем внутреннюю дверь. Сверьте журналы."],
         ["",title("НОЧНОЙ КАРАУЛ"),link("К посту охраны","tp @s 126.5 61 44.1 0 2"),
          "Пройдите до пульта. Откройте журнал.\n\nЗайдите через деревянную дверь. За ней звонок без питания.\n\n",link("Во двор","tp @s 114 61 89 90 2")],
+        ["",title("ДВЕ СТАВНИ"),link("К видеопосту","tp @s 125.5 61 48.08 0 2"),
+         "Внизу справа выберите «Входы». Откройте медный люк у объектива и вернитесь к экрану.\n\nКогда открыты оба, камера смотрит прямо."],
+        ["",title("ПОТЕРЯННЫЙ ГРУЗ"),link("К стойке","tp @s 131.5 61 41.79 0 7"),
+         "Метка — в руку, кирка — в другую. ПКМ. Бросьте кирку.\n\nНа индикаторе Shift + ПКМ до «Метка 1». Держите ПКМ, ищите сигнал."],
         ["",title("ДВА РЫЧАГА"),link("К схеме и рубежу","tp @s 146.48 61 46.32 12 3"),
          "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
         ["",title("ЧЕТЫРЕ КОЛБЫ"),link("К варочной стойке","tp @s 104.48 61 46.32 12 3"),

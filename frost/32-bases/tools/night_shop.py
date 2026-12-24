@@ -49,9 +49,9 @@ TEXT={
  "moth":("Мотылёк","Карманный шпион","Жучкинатор","Пустой рукой смените режим. Приёмником зарядите. Ножницы гасят сигнал.","Field moth"),
  "dispatch":("Передатчик","Вышка бригады","Доносинатор","Приёмник в режиме «Свой пост» слышит тревогу этой линии. Границы и стены ослабляют сигнал.","Alarm transmitter"),
  "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
- "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. На мониторе доступны наклон, сумерки и увеличение.","Pan camera"),
+ "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. Часы включат обход или поворот от боковых контактов.","Pan camera"),
  "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на общей линии. Доступ даёт только просмотр. Штора, обрыв и помеха закроют вид.","Camera monitor"),
- "trip":("Концевик","Щёлк-клик","Двереслушинатор","Язычком к двери или люку. Редстоун на 2,4 с. Питание не нужно.","Door contact"),
+ "trip":("Концевик","Щёлк-клик","Двереслушинатор","К двери или люку. Импульс на 2,4 с или сигнал до закрытия. Ток не нужен.","Door contact"),
  "beam":("Световая нить","Луч-ловушка","Пересекатор","Напротив поставьте блок аметиста или полированного андезита. Медь покажет луч.","Light curtain"),
  "watch":("Сторожевой глаз","Круглый дежурный","Не-топай-инатор","Смотрит вперёд. Медленный шаг вдали обманет первый режим. Стена закроет обзор.","Watch sensor"),
  "geophone":("Сейсмоконтакт","Ухогайка","Шумоподозреватор","Слышит ломку блоков в шести шагах. Шерсть глушит вибрации. Режимы добавляют шум.","Vibration pickup"),
@@ -122,6 +122,35 @@ def skin(series):
                 t.line(6,23,15,5,light);t.line(15,5,27,23,light)
                 t.rect(6,23,21,2,light);t.rect(14,11,3,7,pale);t.rect(14,19,3,2,pale)
             for x in (3,28):t.screw(x,3)
+        elif index==12:
+            # Framed sights are the videophone's silk-screen, not a second feed.
+            # Three pictograms, one physical set of corners. The open menu is private.
+            t.rect(1,1,30,30,0x0d1d24,1)
+            for x in range(4,29,2):t.rect(3,x,26,1,0x152f39)
+            for a in (0,1):
+                for b in (0,1):
+                    t.rect(3+19*a,3+24*b,7,2,light)
+                    t.rect(3+24*a,3+19*b,2,7,light)
+            if series=="standard":
+                t.disk(21,10,3,accent)
+                for x in range(5,27):
+                    h=max(0,13-abs(x-12)*2,9-abs(x-21)*2)
+                    if h:t.rect(x,23-h,1,h,0x319787 if x<16 else 0x256470)
+                    if h>=10:t.rect(x,23-h,1,3,pale)
+                t.rect(5,23,22,1,light)
+            elif series=="despicable":
+                t.rect(3,14,26,4,0xa45d14)
+                for x in (11,21):
+                    t.disk(x,16,6,pale);t.disk(x,16,5,0x6d8591)
+                    t.disk(x,16,4,0xf9ead2);t.disk(x-1,15,3,black)
+                    t.rect(x-2,13,2,2,0xfaffff)
+                t.rect(14,24,4,1,light)
+            else:
+                for x in range(5,27):
+                    h=round(8*math.sin(math.pi*(x-5)/21))
+                    t.rect(x,16-h,1,2,light);t.rect(x,16+h,1,2,light)
+                t.disk(16,16,5,0x33b4c6);t.disk(16,16,3,black)
+                t.rect(14,12,3,3,pale)
         elif index==60:
             for j in range(8):
                 t.plate(0,j*4,32,4,shift(0x865030,(j*17)%19-8))
@@ -250,7 +279,13 @@ def fittings(m,i):
         b(5.58,2.84,5.03,10.42,4.23,9.04,"copper" if motor else "rubber",north="vents")
         b(7.23,4.21,6.11,8.77,6.32,7.8,"edge")
         if motor:
+            # A stationary crossbar reaches both redstone terminals, below the moving lens.
             for x in (4.72,10.41):b(x,2.88,6.49,x+.91,5,8.61,"edge",north="pin")
+            b(.32,2.46,7.88,15.68,3.54,9.12,"steel",north="rib")
+            for x in (.12,14.89):
+                b(x,2.31,7.19,x+.99,9.55,9.93,"steel",north="clip")
+                b(x-.09,6.48,6.43,x+1.08,9.53,7.24,"copper",north="pin")
+                b(x-.01,5.51,7.11,x+.98,6.02,9.92,"accent")
         m.status(7.04,2.19,4.76,1.87,1.74)
         m.part("act")
         if crew:
@@ -280,7 +315,7 @@ def fittings(m,i):
         b(4.12,1.6,5.42,11.88,4.9,13.6,"copper" if lab else "rubber")
         m.chamfer(.92,3.11,2.28,15.08,14.62,13.55,"pale" if lab else "shell",1.14 if not crew else 1.99,"steel")
         m.chamfer(1.71,4.8,1.61,14.29,13.91,2.37,"rubber",.68,"shadow")
-        m.plaque(2.21,5.24,1.15,11.57,8.03,"@5","steel",.49,4)
+        m.plaque(2.21,5.24,1.15,11.57,8.03,"@12","steel",.49,4)
         if crew:
             for x in (3.26,12.53):d(x,13.6,1.92,1.82,5.9,"pin","accent",7)
         if lab:

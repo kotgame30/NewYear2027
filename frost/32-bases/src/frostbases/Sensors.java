@@ -92,7 +92,9 @@ final class Sensors {
     }
     private static boolean contact(Station f) {
         var p=f.at.relative(f.n.front());
-        if(!f.here(p) || RaidPolicy.frozen(f.level(),p)){f.damaged=true;return false;}
+        if(!f.here(p) || RaidPolicy.frozen(f.level(),p)){
+            f.damaged=true;f.started=-1;f.message="Контакт недоступен";return false;
+        }
         var s=f.level().getBlockState(p);
         var prop=BlockStateProperties.OPEN;
         f.damaged=!s.hasProperty(prop);
@@ -101,7 +103,7 @@ final class Sensors {
         int next=s.getValue(prop)?1:0;
         boolean edge=f.started!=-1 && f.started!=next;
         f.started=next;
-        return edge && (f.mode==2 || next==(f.mode==0?1:0));
+        return edge && (f.mode==2 || next==(f.mode==1?0:1));
     }
     static void event(Station f,VanillaGameEvent e) {
         if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
@@ -141,7 +143,10 @@ final class Sensors {
             });
         }
         f.lit=t<f.until && !f.damaged;
-        f.output(f.lit?15:0);
+        // A held dry contact is a mechanical state, not an endless alarm.
+        // On load restore the pin, but never replay the opening on the line.
+        boolean pin=f.type==TRIP && f.mode==3 ? f.started==1 && !f.damaged : f.lit;
+        f.output(pin?15:0);
     }
     static void ring(Station f,ServerPlayer p,int radius){
         for(int i=0;i<36;i++){
