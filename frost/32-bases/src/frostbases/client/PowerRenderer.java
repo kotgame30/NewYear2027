@@ -364,7 +364,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     pose.mulPose(Axis.XP.rotationDegrees(-m.tilt));
                     pose.translate(-.5,-8.35/16,-.493+(lit && !aimed?.072:0));
                 }
-                case SEQUENCER -> pose.translate(0,(lit?1.31:-1.3)/16,0);
+                case SEQUENCER -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.62*Math.max(0,t-m.last));m.last=t;
+                    boolean counting=((bits>>11)&7)==4;
+                    m.aim+=((lit?1.31:counting?0:-1.3)-m.aim)*ease;
+                    pose.translate(0,m.aim/16,0);
+                }
                 case MOTH -> r.pivot(8,8.29f,(bits>>7&3)*90+motion*21);
                 case DISPATCH -> r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
                 case TRIP -> pose.translate(0,0,lit?.052:0);

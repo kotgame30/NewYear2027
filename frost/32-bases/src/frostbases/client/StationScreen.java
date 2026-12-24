@@ -199,6 +199,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case 5->"Сигнал сбоку или с поста. Отпустит через выбранное время.";
             case 6->"Запомнит импульс сбоку или с поста. Пустая рука сбросит память.";
             case 7->"При "+menu.panel.getInt("threshold")+"% или ниже сбросит верхний рычаг своего щитка прямо впереди.";
+            case 9->"Сначала левый вход, затем правый за отведённое время. Обратно — тихо.";
+            case 10->"Сначала правый вход, затем левый за отведённое время. Обратно — тихо.";
             case 8->"Пост сообщил о неисправности или потерял питание на общей ветке.";
             default->"Дублирует активную тревогу. Без поста достаточно одного датчика.";
         };
@@ -299,9 +301,20 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             } else if(menu.type.guard()){
                 ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
                 ink(g,"Допуск бережёт от этого прибора",23,123,238,0xff5d3b2b);
+            } else if(menu.type==SEQUENCER){
+                int pins=t.getInt("pins");
+                for(int i=0;i<3;i++){
+                    int x=23+i*78;
+                    boolean on=(pins&(1<<i))!=0;
+                    g.fill(x,111,x+7,118,0xff604731);
+                    g.fill(x+1,112,x+6,117,on?0xfff8a637:0xffe6d9ba);
+                    String name=i==0?"А слева":i==1?"Б справа":"Пост";
+                    ink(g,name+(on?" +":" −"),x+10,111,67,BLACK);
+                }
+                ink(g,"Часы в руке · порядок входов",23,123,238,0xff5d3b2b);
             } else {
-            ink(g,"Редстоун · смена линии",23,111,230,0xff5d3b2b);
-            ink(g,"Бирка с именем · название зоны",23,123,230,0xff5d3b2b);
+                ink(g,"Редстоун · смена линии",23,111,230,0xff5d3b2b);
+                ink(g,"Бирка с именем · название зоны",23,123,230,0xff5d3b2b);
             }
         }
         if(!built){
@@ -393,7 +406,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
-            if(id==DELAY && menu.type==SEQUENCER)active=menu.panel.getInt("function")==4 || menu.panel.getInt("function")==5;
+            if(id==DELAY && menu.type==SEQUENCER)active=switch(menu.panel.getInt("function")){
+                case 4,5,9,10 -> true;
+                default -> false;
+            };
             if(menu.type==NOTICES){
                 var data=menu.panel;
                 active=switch(id){

@@ -80,6 +80,32 @@ def arena():
     road(139,37,158,40)
     for x in (142,150,156):
         road(x-1,39,x+1,41)
+    # The road itself is the control. Two physical plates, one ordinary lamp and
+    # a visible spread of dust. Inputs approach the relay from opposite sides.
+    fill(143,60,37,149,60,42,'polished_tuff')
+    fill(143,61,37,149,64,41,'air')
+    for x in (143,149):
+        fill(x,61,40,x,64,40,'stripped_spruce_log')
+        put(x,61,40,'polished_andesite')
+    fill(143,64,40,149,64,40,'stripped_dark_oak_log[axis=x]')
+    fill(143,65,40,149,65,40,'deepslate_tile_slab')
+    for x in (144,148):
+        put(x,63,40,'lantern[hanging=true]')
+        put(x,60,38,'chiseled_tuff_bricks')
+        put(x,61,38,'stone_pressure_plate')
+        for z in range(39,42):put(x,61,z,'redstone_wire')
+    for x in (145,147):put(x,61,41,'redstone_wire')
+    fill(145,60,38,147,60,38,'spruce_planks')
+    note(149,63,39,['А  ·  ВХОД','Идите к Б','Вдоль плит'],'north','white')
+    note(143,63,39,['Б  ·  ВЫХОД','Обратно','без огня'],'north','white')
+    note(146,64,39,['ПРОХОДНАЯ','А   →   Б','Часы меняют','направление'],'north')
+    cable(146,60,41)
+    cable(146,60,42)
+    device(146,61,42,'battery',N,'north',422000)
+    station(146,61,41,'sequencer',N,mode=9,zone='"Проходная"')
+    put(146,61,40,'redstone_wire')
+    put(146,61,39,'redstone_lamp')
+    put(145,61,42,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:clock",count:1},{Slot:1b,id:"frostbases:bell",count:1},{Slot:2b,id:"minecraft:redstone",count:12}]}')
 
 def honeyworks():
     # The pump, item drain and crank are unmodified Create blocks. Nothing primes the pipe.
@@ -470,6 +496,8 @@ def guide(title,link):
          "Внизу справа выберите «Входы». Откройте медный люк у объектива и вернитесь к экрану.\n\nКогда открыты оба, камера смотрит прямо."],
         ["",title("ПОТЕРЯННЫЙ ГРУЗ"),link("К стойке","tp @s 131.5 61 41.79 0 7"),
          "Метка — в руку, кирка — в другую. ПКМ. Бросьте кирку.\n\nНа индикаторе Shift + ПКМ до «Метка 1». Держите ПКМ, ищите сигнал."],
+        ["",title("ПРОХОДНАЯ"),link("К плитам","tp @s 146.5 61 34.28 0 4"),
+         "Пройдите слева направо по двум плитам. Лампа вспыхнет. Обратно — тихо.\n\nРазверните реле часами из бочки за лампой."],
         ["",title("ДВА РЫЧАГА"),link("К схеме и рубежу","tp @s 146.48 61 46.32 12 3"),
          "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
         ["",title("ЧЕТЫРЕ КОЛБЫ"),link("К варочной стойке","tp @s 104.48 61 46.32 12 3"),

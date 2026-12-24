@@ -1349,6 +1349,62 @@ final class PowerTrial {
         run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="journal";});
         run(()->pass("mechanic journal crafted in a 1 by 2 grid, read, and navigated"));
     }
+    private void crossing(){
+        var plate=new BlockPos(148,61,38);
+        var other=plate.west(4);
+        var relay=new BlockPos(146,61,41);
+        var lamp=relay.north(2);
+        run(()->{ select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
+            view(146.5,61,35.6,146.5,61.2,39.5);delay=26; });
+        run(()->{
+            check((node(relay).dial()&2)!=0 && !lit(lamp),"crossing at rest");
+            view(144.5,61,38.5,146.5,61.6,39.5);delay=7;
+        });
+        run(()->{
+            check(w.getBlockState(other).getValue(BlockStateProperties.POWERED),"B pressed");
+            view(148.5,61,38.5,146.5,61.6,39.5);delay=7;
+        });
+        run(()->{
+            check(!lit(lamp),"leaving B to A must not trip the approach lamp");
+            view(149.6,61,38.5,146.5,61.6,39.5);delay=25;
+        });
+        run(()->{view(148.5,61,38.5,146.5,61.6,39.5);delay=6;});
+        run(()->{
+            int flags=node(relay).dial();
+            check((flags>>11&7)==4 && !lit(lamp) && w.getBlockState(plate).getValue(BlockStateProperties.POWERED),"relay waits for B "+flags);
+            view(144.5,61,38.5,146.5,61.6,39.5);delay=5;
+        });
+        run(()->{
+            check(lit(lamp) && node(relay).moving(),"A then B for incoming traffic");
+            pass("walking over the two pressure plates in reverse stays quiet; incoming pair powers lamp");
+        });
+        photo("passage",146.5,61.46,34.3,146.5,62.42,39.4);
+        run(()->{view(145.57,61,39.33,146.55,61.56,41.42);delay=40;});
+        run(()->{
+            check(!lit(lamp),"directional pulse ended");
+            hand(new ItemStack(Items.CLOCK));use(relay);delay=8;
+        });
+        run(()->{
+            check((node(relay).dial()>>7&15)==10,"flip direction using clock");
+            hand(ItemStack.EMPTY);p.setShiftKeyDown(true);try {use(relay);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"read pins");delay=6;
+        });
+        run(()->{shot="ui-passage";});
+        run(()->{view(144.5,61,38.5,146.5,61.6,39.5);delay=5;});
+        run(()->{view(148.5,61,38.5,146.5,61.6,39.5);delay=5;});
+        run(()->{
+            check(lit(lamp),"reversed sequence");
+            view(149.6,61,38.5,146.5,61.6,39.5);delay=36;
+        });
+        run(()->{view(144.5,61,38.5,146.5,61.6,39.5);delay=51;});
+        run(()->{view(148.5,61,38.5,146.5,61.6,39.5);delay=6;});
+        run(()->{
+            check(!lit(lamp),"expired signal paired");
+            pass("clock reversed two real inputs and an expired first contact cannot pair");
+            p.setGameMode(GameType.CREATIVE);
+        });
+    }
+
     private void homes(){
         var door=new BlockPos(26,62,154);
         var bell=new BlockPos(22,62,156);
@@ -1367,6 +1423,7 @@ final class PowerTrial {
         photo("workbench",124.56,61.07,46.19,125.45,62.56,50.39);
         photo("supply",131.72,61,41.08,132,62.26,44.54);
         photo("pumproom",103.7,61.05,46.65,103.9,63.43,51.55);
+        crossing();
         run(()->{select(0);hand(ItemStack.EMPTY);view(26.5,62,151.8,26.5,63,154.5);delay=78;});
         run(()->{use(door.above());delay=7;});
         run(()->{

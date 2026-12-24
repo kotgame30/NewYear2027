@@ -128,6 +128,7 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putInt("function",f.mode);
         if(f.logic!=null){
             tag.putInt("threshold",Rules.RESERVE.get());
+            tag.putInt("pins",f.logic.inputs);
         }
         tag.putBoolean("owner",f.owner(p));
         if(f.owner(p)){
@@ -205,7 +206,8 @@ public final class StationMenu extends AbstractContainerMenu {
             case PIPE -> {if(f.still==null)return false;f.still.togglePort();}
             case DELAY -> {
                 if(f.escape!=null){f.escape.next();break;}
-                if(f.logic==null)return false;
+                if(f.logic==null || !(f.logic.passage() || f.mode==Logic.HOLD || f.mode==Logic.TIMER))return false;
+                if(f.logic.passage())f.logic.clear();
                 f.delay=switch(f.delay){case 1->2;case 2->3;case 3->5;case 5->8;case 8->15;default->1;};
                 f.n.sound(EquipmentSeries.Signal.CONTACT);
             }

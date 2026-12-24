@@ -299,6 +299,10 @@ final class Station {
         }
         if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
+        if(logic!=null && held.is(Items.CLOCK)){
+            mode(mode==Logic.A_FIRST?Logic.B_FIRST:Logic.A_FIRST);
+            hint(p,choices()[mode]+" · А слева · Б справа · "+delay+" с");return;
+        }
         if(type==PERISCOPE && held.is(Items.CLOCK)){
             drive();hint(p,switch(drive){case 1->"Обход · от упора до упора";case 2->"Наведение · редстоун с боков";default->"Ручной поворот";});return;
         }
@@ -323,7 +327,7 @@ final class Station {
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
         if(still!=null && still.press(p))return;
-        if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD)){
+        if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD || logic.passage())){
             logic.reset();hint(p,"Память сброшена");return;
         }
         if(type==VIEWER){StationMenu.open(this,p);return;}

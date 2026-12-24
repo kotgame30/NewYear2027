@@ -632,7 +632,7 @@
   "block.frostbases.sequencer.standard": "Шаговое реле",
   "block.frostbases.sequencer.despicable": "Сменный бригадир",
   "block.frostbases.sequencer.phineas": "Если-то-инатор",
-  "power.frostbases.use.sequencer": "Входы по бокам и с поста. Сигнал выходит вперёд. Режим «Резерв» сбросит верх щитка за лицевой стороной.",
+  "power.frostbases.use.sequencer": "Входы по бокам и с поста. Выход спереди. Часы задают порядок входов. «Резерв» сбросит верх щитка впереди.",
   "power.frostbases.port.sequencer": "Контакты · сзади и снизу",
   "block.frostbases.snare": "Северная петля",
   "block.frostbases.snare.standard": "Северная петля",

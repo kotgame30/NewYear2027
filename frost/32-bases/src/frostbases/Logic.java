@@ -7,15 +7,15 @@ import static frostbases.EquipmentSeries.Signal.*;
 /** The dial has two physical inputs, one directional output and a read-only wired
  * input from the local group. It has no target addresses and no door commands. */
 final class Logic {
-    static final int ANY=0, TWO=1, AND=2, OR=3, TIMER=4, HOLD=5, LATCHED=6, LOW_POWER=7, LOSS=8;
-    static final String[] MODES={"С поста","Два датчика","А и Б","А или Б","Задержка","Продление","Память","Резерв","Обрыв"};
+    static final int ANY=0, TWO=1, AND=2, OR=3, TIMER=4, HOLD=5, LATCHED=6, LOW_POWER=7, LOSS=8, A_FIRST=9, B_FIRST=10;
+    static final String[] MODES={"С поста","Два датчика","А и Б","А или Б","Задержка","Продление","Память","Резерв","Обрыв","А → Б","Б → А"};
     final Station f;
     int inputs;
     long nextSound;
-    boolean low;
+    boolean low,blocked=true;
     Logic(Station f){this.f=f;}
     void clear(){
-        inputs=0;low=false;
+        inputs=0;low=false;blocked=true;
         f.previous=false;f.started=-1;f.reset();
     }
     void reset(){clear();f.previous=true;f.n.sound(CONTACT);}
@@ -23,6 +23,34 @@ final class Logic {
         var at=f.at.relative(side);
         if(!f.here(at) || RaidPolicy.held(f.level(),at) || f.service().reserved(at))return false;
         return f.level().getSignal(at,side)>0;
+    }
+    boolean passage(){return f.mode==A_FIRST || f.mode==B_FIRST;}
+
+    // Sample just the two side pins. No camera, names or entity identity. Taking
+    // both contacts at once is ambiguous. Start or reset under load is silent.
+    private boolean cross(int old,int now,long t) {
+        if(blocked){
+            if(now==0)blocked=false;
+            return f.until>t;
+        }
+        int first=f.mode==A_FIRST?1:2;
+        int other=3-first;
+        int raised=now & ~old;
+        if(f.started>=0 && t>=f.started){
+            f.started=-1;blocked=now!=0;
+        }else if(f.started>=0 && raised!=0){
+            if(raised==other){
+                f.until=t+30;
+                SignalLine.report(f,f.zone()+" · "+MODES[f.mode]);
+            }
+            f.started=-1;blocked=true;
+        }else if(raised!=0){
+            if(raised==first){
+                f.started=t+f.delay*20L;
+                if(t>=nextSound){f.n.sound(CONTACT);nextSound=t+6;}
+            }else blocked=true;
+        }
+        return f.until>t;
     }
     boolean reserve() {
         var c=f.n.circuit;
@@ -39,6 +67,7 @@ final class Logic {
         int hits=SignalLine.hits(f);
         boolean silent=desk!=null && (!desk.live || desk.mode==3 || desk.mode==2);
         boolean signal=!silent && (desk==null?hits>0:desk.lit);
+        int old=inputs&3;
         inputs=(a?1:0)|(b?2:0)|(signal?4:0);
         boolean trigger=signal || a || b;
         boolean edge=trigger && !f.previous;
@@ -63,6 +92,7 @@ final class Logic {
                 active=f.until>t;
             }
             case LATCHED -> {if(edge)active=true;}
+            case A_FIRST,B_FIRST -> active=cross(old,inputs&3,t);
             case LOW_POWER -> active=reserve();
             case LOSS -> active=desk!=null && (!desk.live || desk.damaged);
             default -> active=false;
@@ -81,6 +111,12 @@ final class Logic {
         f.lit=active;f.output(active?15:0);f.previous=trigger;
     }
     String status(){
+        if(passage()){
+            if(f.lit)return MODES[f.mode]+" · проход 15";
+            if(blocked)return "Отпустите оба входа";
+            if(f.started>=0)return "Жду "+(f.mode==A_FIRST?"Б":"А")+" · "+Math.max(1,(f.started-f.level().getGameTime()+19)/20)+" с";
+            return "А слева · Б справа";
+        }
         if(f.started>=0)return "Через "+Math.max(1,(f.started-f.level().getGameTime()+19)/20)+" с";
         return ((inputs&1)!=0?"А+ ":"А− ")+((inputs&2)!=0?"Б+ ":"Б− ")+(f.lit?"→ 15":"→ 0");
     }
