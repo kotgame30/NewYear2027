@@ -49,7 +49,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
-                if (type == DIFFUSER) for(int i=1;i<=4;i++)keys.add("count"+i);
+                if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
                 if (type == INLET) keys.addAll(List.of("selector","knife","to_grid","to_motor"));
@@ -317,7 +317,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             int bits=n.dial();
             boolean lit=(bits&4)!=0;
             boolean bad=(bits&8)!=0;
-            String lamp=(bits&1)==0?"off":bad?"low":(bits&2)==0?"dark":lit && ((int)t/5%2)==0?"low":"live";
+            boolean tap=n.type()==DIFFUSER && (bits&ControlFace.TAP_OPEN)!=0;
+            String lamp=(bits&1)==0 && !tap?"off":bad?"low":(bits&2)==0?"dark":lit && ((int)t/5%2)==0?"low":"live";
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
@@ -341,6 +342,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     pose.translate(0,m.aim/16,0);
                 }
                 case DIFFUSER -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.68*Math.max(0,t-m.last));m.last=t;
+                    m.aim+=((tap?90:0)-m.aim)*ease;
+                    pose.pushPose();
+                    r.pivot(ControlFace.TAP_X,ControlFace.TAP_Y,m.aim);
+                    r.model("tap");
+                    pose.popPose();
                     int kind=(bits>>14)&31, servings=(bits>>23)&63;
                     if(kind>0 && kind<=4 && servings>0){
                         pose.pushPose();

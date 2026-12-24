@@ -87,6 +87,7 @@ final class Station {
             n.circuit!=null && n.circuit==other.n.circuit && !n.circuit.oversize && at.closerThan(other.at,Rules.LINK.get()+.01);
     }
     int cost() {
+        if (!enabled && still!=null && still.connected())return Rules.MIST_IDLE.get();
         if (!enabled || type.mechanical()) return 0;
         if(type==LAST_SEAL)return sealActive>clock()?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
         if(still!=null)return Rules.MIST_IDLE.get()+(lit?Rules.MIST_FLOW.get():0);
@@ -96,7 +97,7 @@ final class Station {
         return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
     }
     void power(boolean supplied) {
-        boolean next=enabled && supplied && n.owner()!=null;
+        boolean next=(enabled || still!=null && still.connected()) && supplied && n.owner()!=null;
         if(live && !next) {
             if(type==PATROL) log("Питание пропало");
             if(enabled && !type.mechanical() && n.grid!=null && n.grid.outage(at))n.sound(BLACK_OUT);
@@ -140,7 +141,8 @@ final class Station {
     void finish() {
         boolean indicated=type==TRIP && mode==3 ? output!=0 : lit;
         int next=(enabled?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
-            (severity&7)<<11 | (angle&31)<<14 | (pitch&15)<<19 | Math.min(63,charge)<<23;
+            (severity&7)<<11 | (angle&31)<<14 |
+            (still==null?(pitch&15)<<19:still.gauge()) | Math.min(63,charge)<<23;
         publish(next);
     }
     private void publish(int next){
@@ -164,6 +166,7 @@ final class Station {
     }
     void changeChannel(int c) {
         if(c==channel)return;
+        if(still!=null)still.closePort();
         channel=c; expected=0; group=null; label="";guest=null;guestName="";guestEnd=0;
         stop();
         if(n.grid!=null)n.grid.dirty();
@@ -176,7 +179,7 @@ final class Station {
     }
     void toggle() {
         enabled=!enabled;
-        if(!enabled)stop();
+        if(!enabled){if(still!=null)still.closePort();stop();}
         n.persist();
         n.sound(!enabled?OFF:guard!=null || still!=null?TRIP_READY:ON);
     }
@@ -242,6 +245,7 @@ final class Station {
         if(logic!=null)logic.clear();
         if(type==TRIP)reset();
         if(escape!=null)escape.idle();
+        if(still!=null)still.closePort();
         if(guard!=null || still!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
@@ -255,6 +259,7 @@ final class Station {
     }
     String status() {
         if(coil!=null)return coil.status();
+        if(!enabled && still!=null && still.connected())return live?"Заправка · без взвода":"Нужен ток для подачи";
         if(!enabled)return "Выключено";
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
@@ -327,7 +332,10 @@ final class Station {
             changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
-        if(still!=null && still.press(p))return;
+        if(still!=null){
+            if(hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null){still.tap(p);return;}
+            if(still.press(p))return;
+        }
         if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD || logic.passage())){
             logic.reset();hint(p,"Память сброшена");return;
         }
@@ -338,7 +346,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
-        if(still!=null && enabled){hint(p,mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
+        if(still!=null && enabled){hint(p,charge<=0?"Нет смеси · кран над стеклом или бутылочка":mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

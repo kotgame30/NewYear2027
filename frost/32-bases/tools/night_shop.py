@@ -42,7 +42,7 @@ TEXT={
  "notices":("Доска объявлений","Доска подработок","Рекламинатор","Дайте листу бумаги имя на наковальне и нажмите по доске. Подпись по желанию. Договоритесь лично.","Notice board"),
  "last_seal":("Последняя печать","Чёрная смена · печать","Финал-инатор · печать","Настоящее самоуничтожение базы. Осмотр с оком Эндера. Только при подтверждении хозяина. Пустая рука отменяет отсчёт.","Last seal"),
  "escape":("Аварийный рычаг","Вахта № 13","Бегствомотиватор","Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.","Escape lever"),
- "diffuser":("Колба тумана","Поливочная бригада","Пеленатор","Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.","Brew diffuser"),
+ "diffuser":("Колба тумана","Поливочная бригада","Пеленатор","Кран над стеклом · подача из трубы. Пустая рука по корпусу · взвод и выпуск. Для заправки вручную нажмите бутылочкой.","Brew diffuser"),
  "snare":("Северная петля","Ловушка для ботинок","Запутывинатор","Нить рукой. Перепрыгните напольную петлю или перережьте ножницами. Против игроков — внутри своей базы.","Foot snare"),
  "sentry":("Снегомёт","Бригадный снежкомёт","Снежкострелинатор","Вставьте снежки. Есть время уйти за угол, прикрыться щитом или сбить оптику. Люди — только в своей базе.","Snow sentinel"),
  "sequencer":("Шаговое реле","Сменный бригадир","Если-то-инатор","Входы по бокам и с поста. Выход спереди. Часы задают порядок входов. «Резерв» сбросит верх щитка впереди.","Logic relay"),
@@ -434,6 +434,26 @@ def fittings(m,i):
             b(6.26 if j%2==0 else 6.77,4.39+j*1.14,4.13,7.37,4.65+j*1.14,4.63,"pale")
         b(2.01,12.23,4.53,7.71,13.36,11.03,"copper",north="latch")
         b(4.01,13.22,7,9.43,14.61,9.87,"copper",north="rib")
+        # A quarter-turn butterfly above the measuring glass. Mount and handle
+        # are offset from the sight glass and the larger discharge wheel.
+        d(4.84,12.78,1.34,3.54,5.75,"bevel","steel",6)
+        b(4.39,12.33,2.52,5.29,13.23,4.14,"copper")
+        m.part("tap")
+        if lab:
+            b(2.48,12.39,1.83,6.45,13.17,2.86,"copper")
+            d(6.52,12.78,.87,1.55,3.07,"gem","lilac",5)
+            b(2.41,12.04,1.74,2.85,13.52,2.95,"pale")
+        elif crew:
+            b(2.39,12.17,1.86,7.29,13.39,2.9,"yellow",north="hazard")
+            for x in (2.43,6.53):
+                b(x,11.94,1.55,x+.72,13.62,3.13,"rubber")
+        else:
+            b(2.37,12.34,1.85,7.31,13.22,2.94,"accent")
+            for x in (2.33,6.37):
+                b(x,11.98,1.72,x+.98,13.58,3.05,"copper",north="latch")
+            b(2.52,12.56,1.53,7.16,12.99,1.96,"pale")
+        b(4.26,12.21,1.34,5.42,13.35,3.21,"steel",north="pin")
+        m.part("body")
         b(6.27,14.54,6.26,9.73,15.94,9.74,"steel",up="inlet")
         m.status(3.21,1.46,4.41,3.36,1.6)
         b(9.63,2.77,6.64,12.27,13.5,10.81,"copper",north="coil" if lab else "rib")
@@ -569,7 +589,37 @@ def localize(ru):
         data[key]=value[0 if ru else 1]
     P.write(path,data)
 
-SPECIAL={}
+SPECIAL={
+    "power.frostbases.aim.tap":("%s  ·  Открыть подачу","%s  ·  Open inlet"),
+    "power.frostbases.aim.tapseal":("%s  ·  Закрыть подачу","%s  ·  Close inlet"),
+    "power.frostbases.aim.arm":("%s  ·  Взвести","%s  ·  Arm"),
+    "power.frostbases.aim.standby":("%s  ·  Снять с охраны","%s  ·  Disarm"),
+    "power.frostbases.aim.pour":("%s  ·  Заправить колбу","%s  ·  Fill flask"),
+    "power.frostbases.aim.puff":("%s  ·  Выпустить смесь","%s  ·  Release mist"),
+    "power.frostbases.aim.cool":("%s  ·  Проверить колбу","%s  ·  Check flask"),
+    "power.frostbases.aim.refill":("%s  ·  Пополнить запас","%s  ·  Reload"),
+    "power.frostbases.aim.sector":("%s  ·  Проверить сектор","%s  ·  Survey field"),
+    "power.frostbases.aim.line":("%s  ·  Сменить линию","%s  ·  Change line"),
+    "power.frostbases.aim.signpost":("%s  ·  Назвать зону","%s  ·  Name zone"),
+    "power.frostbases.aim.see":("%s  ·  Смотреть камеры","%s  ·  Watch feeds"),
+    "power.frostbases.aim.pan":("%s  ·  Повернуть объектив","%s  ·  Pan lens"),
+    "power.frostbases.aim.patrol":("%s  ·  Журнал поста","%s  ·  Read log"),
+    "power.frostbases.aim.ack":("%s  ·  Снять тревогу","%s  ·  Acknowledge"),
+    "power.frostbases.aim.relay":("%s  ·  Сбросить реле","%s  ·  Reset relay"),
+    "power.frostbases.aim.order":("%s  ·  Поменять порядок","%s  ·  Reverse order"),
+    "power.frostbases.aim.drive":("%s  ·  Сменить привод","%s  ·  Change drive"),
+    "power.frostbases.aim.pull":("%s  ·  Аварийный рычаг","%s  ·  Pull emergency lever"),
+    "power.frostbases.aim.restore":("%s  ·  Взвести рычаг","%s  ·  Reset lever"),
+    "power.frostbases.aim.destroy":("%s  ·  Пресс документов","%s  ·  Document press"),
+    "power.frostbases.aim.checkseal":("%s  ·  Осмотреть печать","%s  ·  Inspect seal"),
+    "power.frostbases.aim.cancel":("%s  ·  Отменить отсчёт","%s  ·  Cancel countdown"),
+    "power.frostbases.aim.notice":("%s  ·  Читать доску","%s  ·  Read board"),
+    "power.frostbases.aim.post":("%s  ·  Подать объявление","%s  ·  Post a note"),
+    "power.frostbases.aim.nick":("%s  ·  Снять с дежурства","%s  ·  Cut out"),
+    "power.frostbases.aim.lens":("%s  ·  Проверить прибор","%s  ·  Inspect device"),
+    "power.frostbases.aim.settings":("%s  ·  Настроить","%s  ·  Settings"),
+    "power.frostbases.aim.bleed":("%s  ·  Слить остаток","%s  ·  Purge intake"),
+}
 SPECIAL["power.frostbases.port.notices"]=("Бумага · без питания","Paper · no power")
 SPECIAL["power.frostbases.port.escape"]=("Боковая тяга · без FE","Lateral linkage · no FE")
 SPECIAL["item.frostbases.builders_chalk"]=("Мел смотрителя","Builder's chalk")

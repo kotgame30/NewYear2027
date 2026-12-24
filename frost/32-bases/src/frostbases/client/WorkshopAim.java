@@ -8,6 +8,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.*;
 import net.minecraft.world.phys.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.*;
@@ -35,6 +36,50 @@ public final class WorkshopAim {
         return focus!=null && focus.node==n && "feed".equals(focus.verb);
     }
 
+    // Only public mechanical state. Never ask the server about a person's rights
+    // while looking at a block. The interaction itself is still checked in Station.
+    private static String instrument(PowerNode n,ItemStack hand,boolean sneak){
+        var type=n.type();int bits=n.dial(),mode=bits>>7&15;
+        boolean armed=(bits&1)!=0,live=(bits&2)!=0,lit=(bits&4)!=0;
+        if(type==NOTICES)return hand.is(Items.PAPER)?"post":hand.isEmpty()?"notice":null;
+        if(type==LAST_SEAL){
+            if(!sneak && hand.isEmpty() && lit && (bits>>11&7)==2 && (bits>>14&31)>0)return "cancel";
+            return hand.isEmpty() || hand.is(Items.ENDER_EYE)?"checkseal":null;
+        }
+        if((type==MOTH || type==SNARE) && hand.is(Items.SHEARS) && armed)return "nick";
+        if(type==MOTH){
+            if(hand.getItem() instanceof Finder)return "wake";
+            if(hand.is(Items.COPPER_INGOT))return "sector";
+            return !hand.isEmpty()?null:sneak?"sweep":armed?"off":"coil";
+        }
+        if(sneak)return hand.isEmpty()?"settings":null;
+        if(!hand.isEmpty()){
+            if(hand.is(Items.COPPER_INGOT))return type.detector() || type.guard() || type==DIFFUSER?"sector":"lens";
+            if(hand.is(Items.REDSTONE) || hand.getItem() instanceof DyeItem)return "line";
+            if(hand.is(Items.NAME_TAG) && hand.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return "signpost";
+            if(hand.is(Items.CLOCK))return type==SEQUENCER?"order":type==PERISCOPE?"drive":null;
+            if(type==DIFFUSER){
+                if(hand.is(Items.SHEARS) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
+                if(hand.is(Items.POTION) || hand.is(Items.HONEY_BOTTLE))return "pour";
+            }
+            if(type==ESCAPE && hand.is(Items.WRITTEN_BOOK))return "destroy";
+            if(type==SENTRY && hand.is(Items.SNOWBALL) || type==SNARE && hand.is(Items.STRING))return "refill";
+            return null;
+        }
+        String flip=armed?"off":"on";
+        return switch(type){
+            case VIEWER -> "see";
+            case PATROL -> lit && armed?"ack":"patrol";
+            case ESCAPE -> !armed?flip:lit?"restore":"pull";
+            case PERISCOPE -> live?"pan":flip;
+            case SEQUENCER -> lit && (mode>=4 && mode<=6 || mode>=9)?"relay":flip;
+            case SENTRY,SNARE -> armed?"standby":"arm";
+            case DIFFUSER -> !armed?"arm":lit?"stop":mode!=0 || !live?flip:
+                (bits>>23&63)==0 || (bits&ControlFace.COOLING)!=0?"cool":"puff";
+            default -> flip;
+        };
+    }
+
     private static Focus find(Minecraft mc) {
         if (!available(mc)) return null;
         var p=mc.player;
@@ -51,6 +96,14 @@ public final class WorkshopAim {
         if (n==null) return null;
         var type=n.type();
         var hand=p.getMainHandItem();
+        if (type.station()){
+            if(type==DIFFUSER && !p.isShiftKeyDown() && hand.isEmpty()){
+                var tap=ControlFace.pick(n,eye,hit);
+                if(tap!=null)return new Focus(n,(n.dial()&ControlFace.TAP_OPEN)==0?"tap":"tapseal",tap,end,null);
+            }
+            String key=instrument(n,hand,p.isShiftKeyDown());
+            return key==null?null:new Focus(n,key,null,end,null);
+        }
         if (p.isShiftKeyDown()) return null;
         if (hand.isEmpty() && InatorButton.pointsAt(n,eye,hit)) {
             var f=InatorButton.fitting(n);
@@ -63,16 +116,6 @@ public final class WorkshopAim {
             // Do not identify a hidden door, a knock, a visitor or a frame.
             if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
             return null;
-        }
-        if(type==MOTH){
-            if(hand.getItem() instanceof Finder)return new Focus(n,"wake",null,end,null);
-            if(!hand.isEmpty())return null;
-            return new Focus(n,p.isShiftKeyDown()?"sweep":(n.dial()&1)==0?"coil":"off",null,end,null);
-        }
-        if (type.station()) {
-            if(p.isShiftKeyDown())return new Focus(n,"inspect",null,end,null);
-            String key=type==PATROL || type==VIEWER || type==PERISCOPE?"inspect":(n.dial()&1)==0?"on":"off";
-            return hand.isEmpty()?new Focus(n,key,null,end,null):null;
         }
         if (type==CABLE || type.access()) return null;
         boolean fuel=type.engine() && PowerNode.fuel(hand);

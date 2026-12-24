@@ -1544,22 +1544,19 @@ final class PowerTrial {
         var measure=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
         var potion=net.minecraft.core.component.DataComponents.POTION_CONTENTS;
         run(()->{
-            select(0);p.setGameMode(GameType.SURVIVAL);
-            hand(ItemStack.EMPTY);view(103.8,61,48.68,103.5,64,51.25);delay=55;
+            pointer=true;select(2);view(103.2,61,48.69,102.49,63.4,51.25);delay=62;
         });
         run(()->{
-            w.setBlockAndUpdate(pot.below(),net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE.defaultBlockState());
-            w.setBlockAndUpdate(pot,net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState());
-            hand(new ItemStack(Items.WATER_BUCKET));use(pot);delay=10;
+            check(w.getBlockState(pot).is(net.minecraft.world.level.block.Blocks.CAULDRON) &&
+                    p.getMainHandItem().is(Items.WATER_BUCKET) && p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL,
+                    "lab player starts in survival with fresh supplies");
+            check((node(flask).dial()&1)==0,"tap must not arm a prepared flask");
         });
-        run(()->{
-            check(p.getMainHandItem().is(Items.BUCKET),"water in pot");
-            hand(new ItemStack(Items.QUARTZ));use(pot);delay=4;
-        });
-        run(()->{
-            check(p.getMainHandItem().isEmpty(),"first aspect");
-            hand(new ItemStack(Items.BONE));use(pot);delay=123;
-        });
+        click(11);
+        run(()->{check(p.getMainHandItem().is(Items.BUCKET),"water in pot"); select(3);delay=6;});
+        click(9);
+        run(()->{check(p.getMainHandItem().isEmpty(),"first aspect");select(4);delay=6;});
+        click(123);
         run(()->{
             check(p.getMainHandItem().isEmpty(),"second aspect");
             var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,pot,Direction.DOWN);
@@ -1570,24 +1567,33 @@ final class PowerTrial {
                     && portion.getAmount()==250 && portion.has(potion),"whole portions only");
             view(102.6,61,48.02,103.2,63.4,51.35);shot="kettle";
         });
-        run(()->{hand(new ItemStack(Items.GLASS_BOTTLE));use(pot);delay=13;});
+        run(()->{select(5);view(103.2,61,48.69,102.49,63.4,51.25);delay=7;});
+        click(14);
         run(()->{
             var held=p.getMainHandItem();
             var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,pot,Direction.DOWN);
             System.out.println("FROSTBASES STILL bottled "+held+" "+held.get(potion)+" "+w.getBlockState(pot));
             check(held.is(Items.POTION) && held.has(potion) &&
                     tank.getFluidInTank(0).getAmount()==500,"one bottled, two left in pot");
-            touch(reservoir,Direction.NORTH,.54,.35,.08);delay=43;
+            view(103.2,61,48.69,103.53,64.33,51.15);delay=9;
         });
+        click(47);
         run(()->{
             var inlet=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
             System.out.println("FROSTBASES STILL drain "+inlet.getFluidInTank(0)+" hand="+p.getMainHandItem());
             check(inlet.getFluidInTank(0).getAmount()==250 && node(flask).dial()>>23==0,"metered bottle into the item drain");
-            hand(ItemStack.EMPTY);p.setShiftKeyDown(true);try {use(flask);}finally{p.setShiftKeyDown(false);}
-            check(p.containerMenu instanceof StationMenu,"tap consent");delay=7;
+            check(p.getMainHandItem().is(Items.GLASS_BOTTLE),"drain returned empty glass");
+            select(0);view(103.21,61,48.65,103.6975,62.79875,51.102);delay=9;
         });
-        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"tap");p.closeContainer();delay=12;});
-        for(int i=0;i<14;i++)run(()->{touch(wheel,Direction.NORTH,.47,.39,.17);delay=4;});
+        run(()->{shot="field-tap";});
+        click(12);
+        run(()->{
+            check((node(flask).dial() & (ControlFace.TAP_OPEN|3))==(ControlFace.TAP_OPEN|2),
+                "real inlet open with FE, release off");
+        });
+        look(103.76,61,48.85,104.53,64.64,51.35);
+        run(()->{useHeld=true; tap=true;delay=52;});
+        run(()->{useHeld=false;});
         run(()->{
             var inlet=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
             int left=inlet.getFluidInTank(0).getAmount();
@@ -1595,9 +1601,22 @@ final class PowerTrial {
             float speed=w.getBlockEntity(pump).saveWithoutMetadata(w.registryAccess()).getFloat("Speed");
             System.out.println("FROSTBASES STILL end speed="+speed+" fluid="+left+" servings="+doses+" kind="+(node(flask).dial()>>14&31));
             check(speed!=0 && left==0 && doses==3 && (node(flask).dial()>>14&31)==3,"exactly one measure of frailty");
+            check((node(flask).dial()&5)==0,"charging a closed dispenser can never start a release");
             pass("a survival player brewed in the Aspect Alchemy cauldron, bottled a measure and turned the Create pump");
         });
         photo("kettle-loaded",103.17,61,47.87,103.03,63.33,51.38);
+        look(103.21,61,48.65,103.6975,62.79875,51.102);
+        click(10);
+        run(()->{check((node(flask).dial() & (ControlFace.TAP_OPEN|3))==0,"turn inlet off without an accidental release");});
+        look(103.21,61,48.65,103.316,62.51,51.16);
+        click(12);
+        run(()->{check((node(flask).dial()&7)==3 && node(flask).dial()>>23==3,"first body click only arms");});
+        click(40);
+        run(()->{check((node(flask).dial()&7)==7 && node(flask).dial()>>23==2,"second click spent one");});
+        photo("violet",104.3,61,47.85,103.15,63.14,51.2);
+        look(103.21,61,48.65,103.316,62.51,51.16);
+        click(11);
+        run(()->{pointer=false;check((node(flask).dial()&7)==0,"close by hand");});
     }
 
     private void honey(){

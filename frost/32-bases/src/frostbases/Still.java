@@ -127,7 +127,17 @@ final class Still implements IFluidHandler {
     @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
     @Override public FluidStack drain(FluidStack input,FluidAction action){return FluidStack.EMPTY;}
     void togglePort(){pipe=!pipe;f.n.persist();f.n.sound(CONTACT);}
+    void closePort(){pipe=false;}
+    void tap(ServerPlayer p){
+        togglePort();
+        f.hint(p,!pipe?"Вход закрыт · "+stock():
+            f.enabled?"Вход открыт · "+stock():"Только заправка · нужен ток · выпуск выключен");
+    }
     boolean connected(){return pipe;}
+    int gauge(){
+        return (pipe?ControlFace.TAP_OPEN:0) | (vial.isEmpty()?0:ControlFace.PARTIAL) |
+            (ready>0 && f.clock()<ready?ControlFace.COOLING:0);
+    }
     boolean flush(ServerPlayer p){
         if(vial.isEmpty())return false;
         vial=FluidStack.EMPTY;pipe=false;f.n.persist();f.n.sound(OFF);f.hint(p,"Мерник опустошён, подача закрыта");return true;
@@ -221,6 +231,7 @@ final class Still implements IFluidHandler {
         }
     }
     void step(long t){
+        if(!f.enabled)return; // A powered inlet by itself must never fire.
         if(previous+1!=t){boolean press=manual;idle();manual=press;}
         previous=t;
         if(busy() && !f.n.grid.clouds.contains(this)){idle();return;}
