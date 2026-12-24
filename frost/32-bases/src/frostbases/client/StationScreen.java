@@ -81,6 +81,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(menu.type==SEQUENCER){
             key(DELAY,13,165,73);key(RESET,87,165,76);key(PERMIT,164,165,105);return;
         }
+        if(menu.type==ESCAPE){key(DELAY,13,165,129);key(PERMIT,143,165,126);return;}
         if(menu.type==DIFFUSER){key(TEST,13,165,73);key(PIPE,87,165,76);key(PERMIT,164,165,105);return;}
         if(menu.type.detector() || menu.type.guard() || menu.type==PATROL)key(TEST,13,165,73);
         if(menu.type.camera()){
@@ -110,7 +111,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
             case TILT -> "Наклон";
             case ZOOM -> "Оптика";
-            case DELAY -> "Время "+t.getInt("range")+" с";
+            case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
             case PIPE -> t.getBoolean("pipe")?"Вход открыт":"Вход закр.";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
@@ -194,7 +195,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 g.drawString(font,part,23,y,BLACK,false);y+=12;
                 if(y>102)break;
             }
-            if(menu.type==DIFFUSER){
+            if(menu.type==ESCAPE){
+                ink(g,t.getString("stock"),23,111,238,0xff673a2c);
+                ink(g,"Пустая рука · спустить или взвести",23,123,238,0xff5d3b2b);
+            } else if(menu.type==DIFFUSER){
                 ink(g,t.getString("stock")+"  ·  Сверху 250 mB",23,111,238,0xff673a2c);
                 ink(g,"Заденет и своих! За дверь или назад.",23,123,238,0xff742a20);
             } else if(menu.type.guard()){

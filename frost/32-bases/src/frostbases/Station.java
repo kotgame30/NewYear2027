@@ -20,6 +20,7 @@ final class Station {
     final Logic logic;
     final Guard guard;
     final Still still;
+    final Escape escape;
     long staticUntil;
     final PowerType type;
     final BlockPos at;
@@ -40,6 +41,7 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
         if(still!=null)enabled=false;
         guard=type.guard()?new Guard(this):null;
@@ -104,6 +106,7 @@ final class Station {
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
         if(still!=null)still.idle();
+        if(escape!=null)escape.idle();
         dial=0;
     }
     boolean busy(){return lit;}
@@ -163,6 +166,7 @@ final class Station {
     }
     String[] choices() {
         return switch(type) {
+            case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала"};
             case DIFFUSER -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
             case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
             case SEQUENCER -> Logic.MODES;
@@ -192,6 +196,7 @@ final class Station {
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
+        if(escape!=null)escape.idle();
         if(guard!=null || still!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
@@ -209,6 +214,7 @@ final class Station {
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
+        if(escape!=null)return escape.status();
         if(still!=null)return still.status();
         if(guard!=null)return guard.status();
         if(logic!=null)return logic.status();
@@ -239,6 +245,11 @@ final class Station {
             return;
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
+        if(escape!=null){
+            if(held.is(Items.WRITTEN_BOOK)){escape.shred(p,held);return;}
+            if(held.isEmpty() && enabled){escape.pull(p);return;}
+            if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
+        }
         if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
@@ -286,6 +297,7 @@ final class Station {
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        if(escape!=null)escape.save(t);
         if(guard!=null)guard.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
@@ -303,6 +315,7 @@ final class Station {
         mode=Math.floorMod(t.getInt("mode"),choices().length);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        if(escape!=null)escape.load(t);
         if(guard!=null)guard.load(t);
         if(coil!=null){
             coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);

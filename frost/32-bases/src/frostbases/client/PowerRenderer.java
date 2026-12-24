@@ -320,6 +320,12 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case ESCAPE -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.6*Math.max(0,t-m.last));m.last=t;
+                    m.aim+=((lit?-2.21:2.21)-m.aim)*ease;
+                    pose.translate(0,m.aim/16,0);
+                }
                 case DIFFUSER -> {
                     int kind=(bits>>14)&31, servings=(bits>>23)&63;
                     if(kind>0 && kind<=4 && servings>0){

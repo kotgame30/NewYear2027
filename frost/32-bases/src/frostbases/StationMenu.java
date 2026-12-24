@@ -70,6 +70,7 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());
         tag.putInt("charge",f.charge);
+        if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
         if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
         tag.putString("mode",f.choices()[f.mode]);
@@ -127,6 +128,7 @@ public final class StationMenu extends AbstractContainerMenu {
         switch(id) {
             case PIPE -> {if(f.still==null)return false;f.still.togglePort();}
             case DELAY -> {
+                if(f.escape!=null){f.escape.next();break;}
                 if(f.logic==null)return false;
                 f.delay=switch(f.delay){case 1->2;case 2->3;case 3->5;case 5->8;case 8->15;default->1;};
                 f.n.sound(EquipmentSeries.Signal.CONTACT);

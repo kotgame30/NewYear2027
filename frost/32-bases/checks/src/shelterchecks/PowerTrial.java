@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -45,6 +45,7 @@ final class PowerTrial {
         else if(mode.equals("wireless"))wireless();
         else if(mode.equals("logic"))logic();
         else if(mode.equals("alchemy"))alchemy();
+        else if(mode.equals("evacuation"))evacuation();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -920,6 +921,99 @@ final class PowerTrial {
             check((node(fog).dial()&4)==0 && node(fog).dial()>>23==2,"no automatic retrigger");
             pass("veil expires at two servings left");
         });
+    }
+    private void evacuation(){
+        var handle=new BlockPos(77,62,51);
+        var lock=handle.west().below();
+        var board=handle.east();
+        var upper=board.above();
+        var reserve=board.east();
+        var press=new BlockPos(83,62,45);
+        var water=press.below().east();
+        var original=authored(p.getGameProfile().getName(),0);
+        var fake=authored("NotTheOwner",0);
+        var copy=authored(p.getGameProfile().getName(),1);
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);facing(lock);delay=77;
+        });
+        run(()->{
+            check(lit(upper) && lit(reserve),"live escape spurs");
+            use(lock);check(GateBlock.open(w.getBlockState(lock)),"open chamber gate");delay=6;
+        });
+        run(()->{
+            facing(handle);use(handle);delay=24;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(lock)) && !lit(upper) && lit(reserve),"shutter closed, emergency lamp still lit");
+            check((node(handle).dial()&4)!=0 && w.getSignal(handle,Direction.SOUTH)==0,"pulse is finite");
+            pass("manual escape trips chosen branch, reserve remains, gate closes");
+        });
+        photo("evacuation",75.78,61,47.41,77.7,62.59,51.47);
+        run(()->{facing(handle);use(handle);delay=10;});
+        run(()->{
+            check(!lit(upper) && (node(handle).dial()&4)==0,"no implicit re-energising");
+            facing(lock);use(lock);delay=7;
+        });
+        var guard=new net.minecraft.world.entity.decoration.ArmorStand[1];
+        run(()->{
+            check(GateBlock.open(w.getBlockState(lock)),"open for occupied test");
+            var man=new net.minecraft.world.entity.decoration.ArmorStand(w,76.52,61,51.53);
+            w.addFreshEntity(man);guard[0]=man;
+            facing(handle);use(handle);delay=22;
+        });
+        run(()->{
+            check(GateBlock.open(w.getBlockState(lock)) && guard[0].isAlive(),"occupied aperture");
+            p.setShiftKeyDown(true);try {use(handle);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"escape settings");
+            shot="ui-release";
+        });
+        run(()->{
+            p.closeContainer();guard[0].discard();use(handle);delay=26;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(lock)),"free passage closes safely");
+            pass("obstruction blocks closure until safe");
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.AMETHYST_SHARD,2));
+            hand(fake.copy());use(handle);delay=12;
+        });
+        run(()->{check((node(handle).dial()>>11&7)==0,"not own book");hand(copy.copy());use(handle);delay=12;});
+        run(()->{check((node(handle).dial()>>11&7)==0,"independent copy");hand(original.copy());use(handle);delay=9;});
+        run(()->{check((node(handle).dial()>>11&7)==1,"physical press started");hand(copy.copy());delay=9;});
+        run(()->{
+            check((node(handle).dial()>>11&7)==0,"interrupted on item change");
+            p.getInventory().setItem(22,copy.copy());
+            hand(original.copy());use(handle);delay=206;
+        });
+        run(()->{
+            check(ItemStack.matches(p.getMainHandItem(),original),"no automatic destruction");
+            use(handle);
+            check(p.getMainHandItem().isEmpty() && p.getOffhandItem().getCount()==1 &&
+                ItemStack.matches(p.getInventory().getItem(22),copy),"only original and one shard");
+            pass("physical press refused foreign book and copy; swapping cancels, repeat after preparation spends original only");
+            view(81.67,61,44.39,83.5,62.2,45.46);
+            delay=12;
+        });
+        run(()->{use(press);delay=32;});
+        run(()->{
+            check(w.getFluidState(water).isSource() && !w.getFluidState(water.east(2)).isEmpty() &&
+                w.getFluidState(water.north(3)).isEmpty(),"filled contained vanilla basin");
+        });
+        photo("basin",81.58,63.77,47.14,85.22,61.07,45.48);
+        run(()->{view(81.67,61,44.39,83.5,62.2,45.46);use(press);delay=63;});
+        run(()->{
+            for(int i=83;i<89;i++)for(int j=43;j<48;j++)
+                check(w.getFluidState(new BlockPos(i,61,j)).isEmpty(),"vanilla basin failed to drain");
+            pass("one vanilla bucket fills and drains four-by-three basin");
+        });
+    }
+    private ItemStack authored(String writer,int generation){
+        var b=new ItemStack(Items.WRITTEN_BOOK);
+        b.set(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT,
+            new net.minecraft.world.item.component.WrittenBookContent(
+            net.minecraft.server.network.Filterable.passThrough("Sample"),writer,generation,
+            List.of(net.minecraft.server.network.Filterable.passThrough(net.minecraft.network.chat.Component.literal("Paper"))),true));
+        return b;
     }
     private void night(){
         var desk=new BlockPos(126,62,50);

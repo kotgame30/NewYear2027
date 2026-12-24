@@ -651,5 +651,11 @@
   "block.frostbases.diffuser.despicable": "Brew diffuser · Banana",
   "block.frostbases.diffuser.phineas": "Brew diffuser · Lab",
   "power.frostbases.use.diffuser": "Copper · survey    Redstone dust · channel",
-  "power.frostbases.port.diffuser": "Sockets · rear and bottom"
+  "power.frostbases.port.diffuser": "Sockets · rear and bottom",
+  "block.frostbases.escape": "Escape lever",
+  "block.frostbases.escape.standard": "Escape lever · North",
+  "block.frostbases.escape.despicable": "Escape lever · Banana",
+  "block.frostbases.escape.phineas": "Escape lever · Lab",
+  "power.frostbases.use.escape": "Copper · survey    Redstone dust · channel",
+  "power.frostbases.port.escape": "Sockets · rear and bottom"
 }

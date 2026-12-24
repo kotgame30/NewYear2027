@@ -95,6 +95,8 @@ final class Rules {
     static final ModConfigSpec.IntValue MIST_CAP=number("diffuserCapacity",9,4,24,"Total available servings per vessel.");
     static final ModConfigSpec.IntValue MIST_DOSE=number("diffuserYield",3,1,4,"Servings per 250 mB of recognised brew.");
     static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
+    static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
+    static final ModConfigSpec.IntValue SHRED=number("shredSeconds",10,6,60,"Uninterrupted seconds before an owner can confirm sacrificing a personally signed original.");
     static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");

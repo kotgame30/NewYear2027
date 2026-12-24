@@ -69,6 +69,13 @@ public final class InatorButton {
         if (now>=NEXT.getOrDefault(be,0L)) {
             NEXT.put(be,now+90);
             level.blockEvent(be.getBlockPos(),be.getBlockState().getBlock(),CUE,0);
+            ShelterService.hint(p,switch(fitting(be).gag()){
+                case 0 -> "Бутафория · опять сработала только лампочка";
+                case 1 -> "Бутафория · отмена отменена";
+                case 2 -> "Бутафория · драматическая пауза";
+                case 3 -> "Бутафория · нужен ещё один рычаг";
+                default -> "Бутафория · самоуничтожилась инструкция";
+            });
         }
         return true;
     }

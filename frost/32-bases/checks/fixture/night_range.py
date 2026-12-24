@@ -122,7 +122,46 @@ def stillroom():
     put(96,62,50,'candle[candles=3,lit=true]')
     for z in (44,48,50):put(112,61,z,'azalea')
 
+def evacuation():
+    shed(70,41,89,54)
+    road(71,37,93,40)
+    for x in (70,89):
+        fill(x,61,44,x,64,53,'deepslate_bricks')
+        fill(x,62,46,x,63,51,'iron_bars')
+    fill(71,61,51,88,64,51,'waxed_oxidized_cut_copper')
+    for x in (72,75,80,85,88):
+        fill(x,61,51,x,64,51,'polished_tuff')
+        put(x,64,50,'soul_wall_torch[facing=north]')
+    for x in range(73,80):cable(x,60,51)
+    device(73,61,51,'battery',N,'north',422000)
+    device(76,61,51,'lock',N)
+    cable(77,61,51)
+    station(77,62,51,'escape')
+    device(78,62,51,'distributor',N)
+    cable(78,62,52)
+    cable(78,61,52)
+    cable(78,60,52)
+    device(78,63,51,'lamp',I,'up')
+    device(79,62,51,'lamp',N,'east')
+    note(77,64,50,['04  ВЫХОД','рычаг у двери','сбросит верх'],'north','white')
+    note(79,64,50,['РЕЗЕРВ','верните ток','на щитке'],'north')
+    # A single ordinary dispenser, one water bucket. No new fluid rules.
+    fill(83,60,43,88,61,47,'polished_deepslate')
+    fill(84,61,44,87,61,46,'air')
+    for x in (84,85,86,87):
+        for z in (43,47):put(x,61,z,'light_blue_stained_glass')
+    put(83,61,45,'dispenser[facing=east]{Items:[{Slot:0b,id:"minecraft:water_bucket",count:1}]}')
+    put(83,62,45,'stone_button[face=floor,facing=north]')
+    put(83,61,47,'polished_deepslate')
+    put(83,62,47,'polished_deepslate')
+    note(83,62,48,['БУХТА','два нажатия','наполнить','и слить'],'south','white')
+    for x in (82,84,86):
+        put(x,61,50,'spruce_planks')
+        note(x,62,50,['ПРЕСС','книга автора','+ осколок','аметиста'] if x==82 else ['ДЕРЖИТЕ','оригинал','в руке до','подтверждения'] if x==84 else ['ОТМЕНА','смените слот','или отойдите'],'north','white')
+    for x in (73,79):put(x,60,48,'chiseled_tuff_bricks')
+
 def outpost():
+    evacuation()
     stillroom()
     arena()
     x,z,X,Z=120,41,134,54
@@ -190,5 +229,7 @@ def guide(title,link):
          "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
         ["",title("ЧЕТЫРЕ КОЛБЫ"),link("К варочной стойке","tp @s 104.48 61 46.32 12 3"),
          "В бочке у котла есть зелья. Залейте рукой. ПКМ на рабочей колбе запускает выпуск. Ещё раз — стоп.\n\nЗаденет и своих! За дверью безопаснее."],
+        ["",title("ПОСЛЕДНИЙ ВЫХОД"),link("К рубильнику","tp @s 77.5 61 47.32 0 3"),
+         "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

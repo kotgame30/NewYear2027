@@ -17,6 +17,7 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "escape": (["IPI","rWr","CtC"],1),
     "diffuser": (["VtV","CWC","rMC"],1),
     "snare": (["TYT","YWI","pCp"],1),
     "sentry": (["IXI","rWr","CMC"],1),
@@ -36,6 +37,7 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "escape":("Аварийный рычаг","Вахта № 13","Бегствомотиватор","Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.","Escape lever"),
  "diffuser":("Колба тумана","Поливочная бригада","Пеленатор","Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.","Brew diffuser"),
  "snare":("Северная петля","Ловушка для ботинок","Запутывинатор","Нить рукой. Перепрыгните напольную петлю или перережьте ножницами. Против игроков — внутри своей базы.","Foot snare"),
  "sentry":("Снегомёт","Бригадный снежкомёт","Снежкострелинатор","Вставьте снежки. Есть время уйти за угол, прикрыться щитом или сбить оптику. Люди — только в своей базе.","Snow sentinel"),
@@ -405,6 +407,34 @@ def fittings(m,i):
         b(10.5,5.72,3.99,11.4,10.68,5.26,"accent")
         d(10.95,8.2,1.58,3.08,5.32,"coil","copper",5)
         d(10.95,8.2,1.28,1.88,3.64,"@4","pale",5)
+        m.part("body")
+    elif m.kind=="escape":
+        m.chamfer(1.47,1.15,8.34,14.53,14.81,14.8,"shell",.84,"grille")
+        b(3.83,3.54,7.56,12.17,12.19,8.69,"rubber",north="mesh")
+        for x in (4.11,10.64):
+            b(x,3.37,6.17,x+1.25,12.45,7.95,"steel",north="rib")
+            for y in (3.19,11.98):b(x-.26,y,5.83,x+1.48,y+.72,8.05,"edge")
+        b(1.87,1.49,7.73,14.13,3.14,8.69,"steel",north="stitch" if crew else "hazard")
+        b(5.63,1.55,7.34,10.37,2.38,7.83,"rubber")
+        m.status(10.85,12.67,7.13,2.57,1.6)
+        if lab:
+            d(6.08,13.29,2.06,5.64,8.58,"dial","copper")
+            for x in (1.59,12.92):
+                b(x,4.69,6.55,x+1.49,11.64,9.37,"copper",north="coil")
+                d(x+.74,11.61,.91,6.07,8.46,"gem","pale")
+        elif crew:
+            for x in (4.6,8.13):d(x,13.13,1.74,5.74,8.52,"pin","rubber")
+            for x in (1.55,12.79):b(x,4.32,6.82,x+1.66,11.39,8.69,"yellow",north="stripe")
+        else:
+            b(2.15,12.58,7.67,9.9,14.37,8.6,"copper",north="hazard")
+            for x in (1.59,12.81):b(x,5.39,7.09,x+1.6,10.61,8.56,"edge",north="vents")
+        m.part("act")
+        for x in (3.58,10.14):
+            b(x,6.29,5.44,x+2.28,9.71,7.48,"steel",north="knob")
+            b(x+.31,7.17,2.83,x+1.97,8.83,5.51,"edge")
+        b(2.65,7,1.68,13.35,9,3.67,"accent" if lab else "copper",north="rib")
+        b(5.56,6.77,1.36,10.44,9.23,3.93,"hot" if not crew else "rubber",north="warning" if lab else "rib")
+        for x in (2.31,12.43):b(x,6.64,1.17,x+1.26,9.36,3.99,"steel")
         m.part("body")
     else:
         extra(m,i)

@@ -651,5 +651,11 @@
   "block.frostbases.diffuser.despicable": "Поливочная бригада",
   "block.frostbases.diffuser.phineas": "Пеленатор",
   "power.frostbases.use.diffuser": "Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.",
-  "power.frostbases.port.diffuser": "Контакты · сзади и снизу"
+  "power.frostbases.port.diffuser": "Контакты · сзади и снизу",
+  "block.frostbases.escape": "Аварийный рычаг",
+  "block.frostbases.escape.standard": "Аварийный рычаг",
+  "block.frostbases.escape.despicable": "Вахта № 13",
+  "block.frostbases.escape.phineas": "Бегствомотиватор",
+  "power.frostbases.use.escape": "Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.",
+  "power.frostbases.port.escape": "Контакты · сзади и снизу"
 }
