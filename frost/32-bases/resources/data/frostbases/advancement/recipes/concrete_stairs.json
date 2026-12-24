@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frostbases:concrete"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "frostbases:concrete_stairs"
+    ]
+  }
+}

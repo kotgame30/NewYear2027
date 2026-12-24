@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "frostbases:timber_stairs",
+    "frostbases:masonry_stairs",
+    "frostbases:concrete_stairs",
+    "frostbases:steel_stairs",
+    "frostbases:composite_stairs"
+  ]
+}

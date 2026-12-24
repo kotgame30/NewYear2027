@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="All Rights Reserved"
+
+[[mixins]]
+config="frostbases.mixins.json"
+
+[[mods]]
+modId="frostbases"
+version="0.6.1"
+displayName="FrostBases"
+description="Physical shelters, FE power and reserves, fortifications, door permits and limited raids."
+
+[[dependencies.frostbases]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.frostbases]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

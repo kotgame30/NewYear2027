@@ -1,0 +1,271 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.capabilities.*;
+import net.neoforged.neoforge.event.level.*;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import static frostbases.PowerType.*;
+
+/** Per-level registry of loaded machines. Rebuild adjacency only on structural or protection changes.
+ * All access is on the server thread. No chunk tickets, level scans or global cable searches. */
+final class PowerGrid {
+    static final Direction[] SIDES = Direction.values();
+    private static final Map<ServerLevel, PowerGrid> LEVELS = new IdentityHashMap<>();
+    private final ServerLevel level;
+    final FrameLatch pulls=new FrameLatch();
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void turning(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) ||
+            event.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND ||
+            !(event.getTarget() instanceof net.minecraft.world.entity.decoration.ItemFrame frame)) return;
+        var grid=LEVELS.get(p.serverLevel());
+        if (grid!=null) grid.pulls.before(p,frame);
+    }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void turned(net.neoforged.neoforge.event.VanillaGameEvent event) {
+        if (event.getVanillaEvent()!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE ||
+            !(event.getCause() instanceof net.minecraft.server.level.ServerPlayer p) || event.getLevel()!=p.serverLevel()) return;
+        var grid=LEVELS.get(p.serverLevel());
+        if (grid!=null) grid.pulls.changed(p,event);
+    }
+    private final List<PowerNode> outlets = new ArrayList<>();
+    private final Map<BlockPos, PowerNode> nodes = new LinkedHashMap<>();
+    private final Map<Long, Set<PowerNode>> chunks = new LinkedHashMap<>();
+    private final List<PowerCircuit> circuits = new ArrayList<>();
+    private final Map<Base, Boolean> online = new IdentityHashMap<>();
+    private final Set<Long> borders = new HashSet<>();
+    private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
+    private boolean changed = true;
+    private int size;
+
+    private PowerGrid(ServerLevel level) { this.level = level; }
+    static void attach(ServerLevel w, PowerNode n) {
+        PowerGrid grid = LEVELS.computeIfAbsent(w, PowerGrid::new);
+        var previous = grid.nodes.put(n.getBlockPos(), n);
+        if (previous != null && previous != n) grid.detach(previous);
+        n.grid = grid;
+        grid.pulls.index(n.access);
+        grid.chunks.computeIfAbsent(ChunkPos.asLong(n.getBlockPos()), k -> new LinkedHashSet<>()).add(n);
+        grid.dirty();
+    }
+
+    void detach(PowerNode n) {
+        nodes.remove(n.getBlockPos(), n);
+        neighbors.remove(n);
+        pulls.remove(n.access);
+        long key = ChunkPos.asLong(n.getBlockPos());
+        var group = chunks.get(key);
+        if (group != null) {
+            group.remove(n);
+            if (group.isEmpty()) chunks.remove(key);
+        }
+        dirty();
+    }
+    void dirty() { changed = true; }
+    boolean current() { return !changed; }
+    void neighbor(PowerNode n, BlockPos from) {
+        if (n.getBlockPos().distManhattan(from) != 1 || nodes.containsKey(from)) return;
+        // A lever or a redstone clock elsewhere is unrelated. Capability invalidation handles
+        // changes to existing ports. Only reconsider the physical neighbor on replacement.
+        if (level.hasChunkAt(from)) {
+            var map = neighbors.get(n);
+            if (map != null) for (var entry : map.values()) if (entry.pos.equals(from) &&
+                    entry.block == level.getBlockState(from).getBlock()) return;
+        }
+        dirty();
+    }
+    @SubscribeEvent public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel w) LEVELS.remove(w);
+    }
+    @SubscribeEvent public static void loaded(ChunkEvent.Load event) { edge(event); }
+    @SubscribeEvent public static void unloading(ChunkEvent.Unload event) { edge(event); }
+    private static void edge(ChunkEvent event) {
+        if (event.getLevel() instanceof ServerLevel w && w.getServer().isSameThread()) {
+            var grid = LEVELS.get(w);
+            if (grid != null && grid.borders.contains(event.getChunk().getPos().toLong())) grid.dirty();
+        }
+    }
+
+    @SubscribeEvent public static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel w)) return;
+        PowerGrid grid = LEVELS.get(w);
+        var service = ShelterService.forLevel(w);
+        if (grid == null || service == null || service.paused() || w.getServer().getPlayerList().getPlayers().isEmpty()) return;
+        grid.step(service);
+    }
+    private boolean allowed(ShelterService service, BlockPos pos) {
+        Base b = service.store.at(pos);
+        if (b == null) return true;
+        Boolean flag = online.get(b);
+        if (flag == null) online.put(b, flag = service.online(b));
+        return flag && !b.anchor(pos);
+    }
+
+    private void step(ShelterService service) {
+        online.clear();
+        // One ticking check per occupied chunk. A frozen cell is a break in the logical line.
+        for (var group : chunks.entrySet()) {
+            long key = group.getKey();
+            boolean ticking = level.shouldTickBlocksAt(key) &&
+                level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null;
+            for (var n : group.getValue()) {
+                boolean ok = ticking && !n.isRemoved() && allowed(service, n.getBlockPos());
+                for (int i = 1; ok && i < n.type().cells(); i++) {
+                    var second = PowerFoot.other(n.getBlockState(), n.getBlockPos(), i);
+                    ok = level.shouldTickBlocksAt(ChunkPos.asLong(second)) && allowed(service, second) &&
+                        level.hasChunkAt(second) && level.getBlockState(second) == PowerFoot.part(n.getBlockState(), i);
+                }
+                if (n.active != ok) {
+                    changed = true;
+                    n.active = ok;
+                }
+                if (!ok && ticking && !n.isRemoved()) n.suspend();
+            }
+        }
+        if (changed || size != Rules.GRID.get()) rebuild();
+        long time = level.getGameTime();
+        // Keep all foreign callbacks outside the allocator. An adjacent machine can
+        // invalidate its own capability or change topology during a real receipt.
+        for (int i=0;i<outlets.size();i++) {
+            var n=outlets.get(i);
+            n.panel.request=0;
+            if (!n.active || !n.enabled() || !n.exporting() || !n.livePort()) continue;
+            var map=neighbors.get(n);
+            var socket=map==null?null:map.get(n.front().getOpposite());
+            if (socket==null || !level.shouldTickBlocksAt(ChunkPos.asLong(socket.pos)) ||
+                !level.hasChunkAt(socket.pos) || RaidPolicy.held(level,socket.pos) ||
+                level.getBlockState(socket.pos).getBlock()!=socket.block) continue;
+            var cap=socket.cache.getCapability();
+            if (cap!=null) n.bank.feed(cap);
+            if (changed) return;
+        }
+        for (int i = 0; i < circuits.size(); i++) circuits.get(i).step(time);
+    }
+
+    /** A cache observes adjacent FE ports only. It never polls for FE, nor loads the adjacent chunk. */
+    private final class Socket {
+        final BlockPos pos;
+        final net.minecraft.world.level.block.Block block;
+        final BlockCapabilityCache<net.neoforged.neoforge.energy.IEnergyStorage, Direction> cache;
+
+        Socket(PowerNode n, Direction d, BlockPos pos) {
+            this.pos = pos;
+            block = level.getBlockState(pos).getBlock();
+            cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, pos, d.getOpposite(),
+                () -> n.grid == PowerGrid.this && !n.isRemoved(), PowerGrid.this::dirty);
+        }
+    }
+    private boolean external(PowerNode n, Direction side, BlockPos at) {
+        if (n.bank == null) return false;
+        var state = level.getBlockState(at);
+        if (state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot ||
+                state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly ||
+                state.getBlock() instanceof Equipment) return false;
+        var ports = neighbors.computeIfAbsent(n, m -> new EnumMap<>(Direction.class));
+        Socket socket = ports.get(side);
+        if (socket == null || socket.block != state.getBlock()) {
+            socket = new Socket(n, side, at);
+            ports.put(side, socket);
+        }
+        var cap = socket.cache.getCapability();
+        if (cap == null) return false;
+        if (n.type() == INLET) return side == n.front().getOpposite() && (n.exporting()?cap.canReceive():cap.canExtract());
+        return n.type() == CABLE ? cap.canExtract() : n.type().source() ? cap.canReceive() :
+            cap.canReceive() || cap.canExtract();
+    }
+
+    private void rebuild() {
+        changed = false;
+        size = Rules.GRID.get();
+        borders.clear();
+        circuits.clear();
+        outlets.clear();
+        var index = new IdentityHashMap<PowerFlow.Point, PowerNode>();
+        var controllers = new ArrayList<PowerCircuit.Tap>();
+        for (var n : nodes.values()) {
+            n.point.clear();
+            n.circuit = null;
+            if (n.active) index.put(n.point, n);
+        }
+        for (var n : nodes.values()) {
+            if (!n.active) continue;
+            if (n.exporting()) outlets.add(n);
+            BlockPos pos = n.getBlockPos();
+            int mask = 0, cut = 0;
+            for (Direction side : SIDES) {
+                if (n.type() == INLET && side == n.front().getOpposite()) {
+                    // This is the external, stationary FE pickup. Never trace it as a through wire.
+                    BlockPos rear = pos.relative(side);
+                    borders.add(ChunkPos.asLong(rear));
+                    if (level.hasChunkAt(rear) && external(n,side,rear)) mask |= 1 << side.ordinal();
+                    continue;
+                }
+                if (!n.socket(side)) continue;
+                BlockPos at = pos.relative(side);
+                if (ChunkPos.asLong(pos) != ChunkPos.asLong(at)) borders.add(ChunkPos.asLong(at));
+                int flag = 1 << side.ordinal();
+                PowerNode other = nodes.get(at);
+                if (other != null) {
+                    if (!other.socket(side.getOpposite())) continue;
+                    if (n.type() == CABLE && other.type() == CABLE &&
+                            (n.insulated(side) || other.insulated(side.getOpposite()))) {
+                        // A sleeve is a deliberate gap. It says nothing about a switchboard
+                        // elsewhere on this line and must not suggest a tripped breaker.
+                        continue;
+                    }
+                    mask |= flag;
+                    if (!other.active || !n.conducts(side)) continue;
+                    if (!other.conducts(side.getOpposite())) cut |= flag;
+                    else if (side.getAxisDirection() == Direction.AxisDirection.POSITIVE) {
+                        n.point.join(other.point);
+                        n.point.trace(side.ordinal(), other.point);
+                        other.point.trace(side.getOpposite().ordinal(), n.point);
+                    }
+                } else if (level.hasChunkAt(at)) {
+                    var state = level.getBlockState(at);
+                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER && !n.type().access() &&
+                            level.getBlockEntity(at) instanceof Node core) {
+                        mask |= flag;
+                        if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core, side.ordinal()));
+                    } else if (external(n, side, at)) mask |= flag;
+                }
+            }
+            n.links(mask, cut);
+        }
+        var queue = new ArrayDeque<PowerNode>();
+        for (var n : nodes.values()) {
+            if (!n.active || n.circuit != null) continue;
+            var circuit = new PowerCircuit();
+            circuits.add(circuit);
+            n.circuit = circuit;
+            queue.add(n);
+            while (!queue.isEmpty()) {
+                var cell = queue.removeFirst();
+                circuit.add(cell);
+                for (var edge : cell.point.links()) {
+                    var other = index.get(edge);
+                    if (other.circuit != null) continue;
+                    other.circuit = circuit;
+                    queue.addLast(other);
+                }
+            }
+            circuit.finish(size);
+        }
+        // A physically open switch can still have an alternate path through neighboring cables.
+        for (var n : nodes.values()) if (n.active && n.type() == DISTRIBUTOR) {
+            n.bypass = 0;
+            for (Direction d : SIDES) if (!n.conducts(d)) {
+                PowerNode adjacent = nodes.get(n.getBlockPos().relative(d));
+                if (adjacent != null && adjacent.socket(d.getOpposite()) && adjacent.circuit == n.circuit)
+                    n.bypass |= PowerType.contact(n.front(),d);
+            }
+        }
+        // Controllers remain terminal sinks. A pair of cables touching the same controller cannot
+        // feed one another. The controller's existing shared FE cap enforces its combined rate.
+        for (var tap : controllers) tap.node().circuit.tap(tap);
+    }
+}

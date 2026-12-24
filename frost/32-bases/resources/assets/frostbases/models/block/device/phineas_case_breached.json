@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/device/phineas_case",
+  "textures": {
+    "lamp": "frostbases:block/violet",
+    "reaction": "frostbases:block/phineas_react"
+  }
+}

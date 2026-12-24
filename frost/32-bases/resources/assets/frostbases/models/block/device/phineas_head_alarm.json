@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/device/phineas_head",
+  "textures": {
+    "lamp": "frostbases:block/red",
+    "reaction": "frostbases:block/phineas_react"
+  }
+}

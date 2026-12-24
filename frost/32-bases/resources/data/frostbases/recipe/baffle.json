@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "WWW",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:spruce_slab"
+    },
+    "W": {
+      "item": "minecraft:gray_wool"
+    }
+  },
+  "result": {
+    "id": "frostbases:baffle",
+    "count": 4
+  }
+}
