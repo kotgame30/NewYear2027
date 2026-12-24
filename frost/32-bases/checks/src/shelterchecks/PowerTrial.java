@@ -1101,7 +1101,7 @@ final class PowerTrial {
         });
         run(()->{
             for(var pos:List.of(FUSE,yard(-6,61,14),yard(0,61,10),yard(0,61,14),yard(13,61,8),
-                yard(19,62,7),yard(-23,62,14),yard(-25,62,14),yard(-24,62,4),yard(-21,63,2),yard(17,64,12),yard(15,62,9),yard(15,62,10))){
+                yard(19,62,7),yard(-23,62,14),yard(-25,62,14),yard(-24,62,4),yard(-21,63,2),yard(17,64,12),yard(15,62,9),yard(15,62,10),yard(18,61,3))){
                 var n=node(pos);
                 System.out.println("FROSTBASES SITE "+n.type()+" "+n.face()+" "+n.status()+" "+n.dial());
                 check(n.type().station()?(n.dial()&2)!=0:n.face()==PowerNode.Face.LIVE,"feed "+pos+" "+n.type());
@@ -1109,7 +1109,7 @@ final class PowerTrial {
             check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"hand and guide");
             check(w.getBlockState(yard(11,61,6)).is(net.minecraft.world.level.block.Blocks.WARPED_DOOR),"water gate");
             check((node(yard(21,62,9)).dial()&ControlFace.TAP_OPEN)!=0,"open honey feed");
-            for(var pt:List.of(yard(-6,67,12),yard(-24,61,17))){
+            for(var pt:List.of(yard(-6,67,12),yard(-24,61,17),yard(20,67,4))){
                 var solar=node(pt);
                 System.out.println("FROSTBASES SOLAR "+pt+" "+solar.status()+" "+solar.localRate());
                 check(solar.type()==PowerType.SOLAR && solar.status()!=PowerNode.State.COVERED,"roof panel clear");
@@ -1153,7 +1153,29 @@ final class PowerTrial {
             p.closeContainer();
         });
         photo("laboratory",159.07,61,-6.47,162.9,63.61,8.52);
-        photo("aisle",161.31,61,3.55,159.42,61.89,10.36);
+        var shop=yard(17,61,3);var relay=yard(18,61,3);
+        run(()->{
+            check(!w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"shop initially shut");
+            view(162.5,61,2.48,161.5,61.93,3.41);delay=10;
+        });
+        run(()->{
+            check((node(relay).dial()&4)!=0 && w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),
+                "real front plate, relay and sliding door");
+            view(161.91,61,.38,161.8,62.12,3.57);delay=21;
+        });
+        run(()->{
+            check(w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"door holds after stepping off");
+            shot="porch";delay=55;
+        });
+        run(()->{
+            check(!w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"shop closes by itself");
+            view(162.5,61,4.52,161.5,61.78,3.62);delay=9;
+        });
+        run(()->{
+            check(w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"inside plate for exit");
+            pass("Create public door held open in both directions via extended redstone pulse");
+        });
+        photo("aisle",161.3,61,4.48,159.42,61.89,10.36);
         var flask=yard(21,62,9);var reservoir=flask.above(2);var wheel=reservoir.east();
         run(()->{
             var bin=(net.minecraft.world.Container)w.getBlockEntity(yard(23,62,9));

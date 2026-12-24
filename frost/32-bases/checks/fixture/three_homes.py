@@ -349,8 +349,29 @@ def laboratory():
     sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
     fill(15,61,3,15,63,3,'polished_blackstone')
     sign(15,62,2,['02  ЛАБОРАТОРИЯ','Слева заправка','Справа вода','Дальше луч'],color='yellow')
-    put(19,61,4,'stripped_warped_stem')
-    put(19,62,4,'waxed_cut_copper')
+    # The lab stays usable after a long visit elsewhere. Three collectors run
+    # the idle load, with a battery and a real furnace for peaks and outages.
+    run(19,4,19,5,I)
+    riser(19,4,67,I)
+    run(19,4,21,4,I,66)
+    for x in (19,20,21):kit(x,67,4,'solar',I,'north')
+    # A PUBLIC shop door, using Create's own moving leaf. The two pressure
+    # plates are diagonal to it. Only the relay next to it supplies the pulse.
+    # No special access, code, lock override or commands in the installed world.
+    run(18,3,18,4,I);run(18,4,19,4,I)
+    riser(18,3,61,I)
+    post(18,61,3,'sequencer',I,'west',line=7,mode=5,seconds=3,zone='"Крыльцо"')
+    fill(16,61,3,16,62,3,'glass')
+    for height,half in ((61,'lower'),(62,'upper')):
+        put(17,height,3,f'create:brass_door[half={half},facing=north,hinge=left]')
+    put(18,62,3,'waxed_cut_copper')
+    fill(16,63,3,18,63,3,'polished_blackstone')
+    put(17,63,3,'sea_lantern')
+    for z in (2,4):
+        put(18,60,z,'yellow_terracotta')
+        put(18,61,z,'polished_blackstone_pressure_plate')
+    sign(18,62,2,['ВХОД','↓ Жми плиту','Реле удержит','дверь 3 с'],'north','yellow')
+    sign(18,62,4,['ВЫХОД','↓ Жми плиту','Реле в режиме','«Продление»'],'south','white')
     sign(19,62,2,['Жёлтая черта','Туман заденет','и хозяина','Обход справа'])
     sign(16,62,11,['После тревоги','подними рычаг','слева от двери','вручную'],color='white')
     put(15,63,6,'stripped_warped_stem')
@@ -389,6 +410,8 @@ def laboratory():
         put(11,63,z,'end_rod[facing=up]')
     crate(13,61,14,[('honey_bottle',6),('water_bucket',1),('bucket',3),'shears',('redstone',6)])
     for x in (12,14):put(x,61,15,'crafting_table')
+    put(22,62,16,'polished_blackstone')
+    sign(22,62,15,['Ток с крыши','Ночью батарея','Дай уголь','если темно'],'north')
 
 def lodge():
     # A homely timber bookshop. A working wall, not a second map menu.
