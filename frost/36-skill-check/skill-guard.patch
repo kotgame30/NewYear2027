@@ -1,0 +1,10 @@
+diff --git a/frost/21-wide-atlas/atlas/src/SkillData.java b/frost/21-wide-atlas/atlas/src/SkillData.java
+--- a/frost/21-wide-atlas/atlas/src/SkillData.java
++++ b/frost/21-wide-atlas/atlas/src/SkillData.java
+@@ -22,5 +22,5 @@
+     static SkillData of(ServerPlayer p){return p.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY,KEY);}
+     PlayerSkills player(ServerPlayer p){return users.computeIfAbsent(p.getUUID(),u->new PlayerSkills());}
+-    static boolean active(ServerPlayer p){return p!=null&&!p.hasDisconnected()&&p.level().dimension()==Level.OVERWORLD&&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&p.isAlive()&&p.level().getWorldBorder().isWithinBounds(p.blockPosition())&&!groundwork.SkillBridge.paused(p);}
++    static boolean active(ServerPlayer p){return p!=null&&!p.isFakePlayer()&&!p.hasDisconnected()&&p.level().dimension()==Level.OVERWORLD&&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&p.isAlive()&&p.level().getWorldBorder().isWithinBounds(p.blockPosition())&&!groundwork.SkillBridge.paused(p);}
+     void discover(ServerPlayer p){
+         if(!active(p))return;
