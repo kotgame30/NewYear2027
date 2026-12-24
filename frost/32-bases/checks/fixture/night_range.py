@@ -202,6 +202,60 @@ def evacuation():
         note(x,62,50,['ПРЕСС','книга автора','+ осколок','аметиста'] if x==82 else ['ДЕРЖИТЕ','оригинал','в руке до','подтверждения'] if x==84 else ['ОТМЕНА','смените слот','или отойдите'],'north','white')
     for x in (73,79):put(x,60,48,'chiseled_tuff_bricks')
 
+def foreman():
+    # A two-minute repair at the vacant lot. No ticking commands, forced power
+    # or secret switches. The builder's cache is behind a normal electric door.
+    fill(28,60,35,34,60,41,'spruce_planks')
+    fill(29,61,35,32,64,41,'dark_oak_planks')
+    fill(30,61,36,31,63,40,'spruce_planks')
+    for z in (35,41):
+        fill(32,61,z,32,64,z,'stripped_spruce_log')
+        put(32,61,z,'polished_tuff')
+    for z in range(35,42):
+        put(32,64,z,'dark_oak_log[axis=z]')
+    # Keep the southern eave clear of the owner-built roof at the adjoining plot.
+    fill(28,65,35,33,65,41,'deepslate_tiles')
+    fill(29,66,35,32,66,41,'snow')
+    fill(33,64,35,33,64,41,'spruce_slab[type=top]')
+    fill(30,66,36,31,66,40,'spruce_slab')
+    fill(31,67,36,31,67,40,'dark_oak_trapdoor[half=bottom]')
+    for z in (35,41):put(33,63,z,'lantern[hanging=true]')
+    for z in (36,40):put(32,63,z,'waxed_oxidized_cut_copper')
+    # One missing section, below the dynamo, marked on the ground.
+    put(32,60,40,'waxed_cut_copper')
+    put(32,61,40,'air')
+    device(32,62,40,'crank',N,'east')
+    for z in range(36,41):cable(31,60,z)
+    for z in (36,40):cable(31,61,z)
+    cable(31,62,36)
+    cable(32,60,38)
+    device(32,62,36,'lamp',N,'east')
+    device(32,61,38,'lock',N,'east',skin=2)
+    def chest(x,z,rows):
+        stack=[]
+        for i,(name,count) in enumerate(rows):
+            item=name if ':' in name else 'frostbases:'+name
+            store=',components:{"minecraft:custom_data":{remaining_fe:70000}}' if name=='battery' else ''
+            stack.append('{Slot:'+str(i)+'b,id:"'+item+'",count:'+str(count)+store+'}')
+        put(x,61,z,'barrel[facing=east]{Items:['+','.join(stack)+']}')
+    chest(32,37,[('cable',1),('minecraft:copper_ingot',2),('minecraft:shears',1),('minecraft:iron_pickaxe',1)])
+    chest(31,38,[('core',1),('vault',1),('battery',1),('cable',12),('last_seal',1),('builders_chalk',1),
+        ('minecraft:ender_eye',6),('minecraft:iron_ingot',6),('minecraft:emerald',3),
+        ('minecraft:spruce_planks',32),('minecraft:bricks',16),('minecraft:glass',12),('minecraft:oak_door',1),
+        ('trip',1),('bell',1),('lamp',1),('minecraft:redstone',4),('minecraft:lantern',2)])
+    note(33,62,37,['1  ПРОВОД','забери внизу','поставь','над медью'],'east','white')
+    note(33,62,39,['2  ДИНАМО','8 секунд','держи ПКМ','без предмета'],'east','white')
+    note(33,63,38,['БУДКА МАСТЕРА','3  Открой дверь','бочка внутри','первый дом'],'east')
+    note(33,61,36,['Нужно время?','Выключи','лампу','над табличкой'],'east','white')
+    note(33,61,39,['На участке','сначала ядро','затем сейф','и постройка'],'east','white')
+    for x in range(34,40):
+        put(x,60,38,'spruce_planks')
+    fill(33,60,36,33,60,40,'dark_oak_planks')
+    # First registration uses the same full-size anchors as the furnished house.
+    for x,z in [(39,51),(36,51),(35,51),(41,48),(42,49)]:
+        put(x,60,z,'chiseled_tuff_bricks')
+    for x in (40,41):put(x,60,49,'waxed_cut_copper')
+
 def estate():
     # The neighboring work on this lot predates registration. It is never a demolition target.
     fill(27,59,35,59,60,56,'stone')
@@ -214,18 +268,19 @@ def estate():
         fill(x,61,42,x,63,42,'stripped_spruce_log')
         put(x,64,42,'lantern')
     for x in (28,55):pine(x,50,8)
-    for x in (31,49):pine(x,36,7)
+    pine(49,36,7)
+    foreman()
     road(38,35,71,37)
     for z in range(43,51):
         put(51,61,z,'cobblestone_wall')
     for z in (43,50):put(51,62,z,'lantern')
     fill(51,61,52,53,64,54,'stone_bricks')
     put(51,63,52,'glass')
-    for x in (35,45):
-        fill(x,61,39,x,62,39,'stripped_spruce_log')
-    note(35,62,38,['05  ПЕЧАТЬ','осмотр с оком','только хозяин','реальная потеря'],'north','white')
-    note(45,62,38,['ОТМЕНА','до нуля','ПКМ по печати','пустой рукой'],'north','white')
-    put(34,61,39,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:ender_eye",count:14},{Slot:1b,id:"frostbases:builders_chalk",count:1},{Slot:2b,id:"minecraft:iron_ingot",count:24}]}')
+    for x in (37,45):
+        fill(x,61,40,x,62,40,'stripped_spruce_log')
+    note(37,62,39,['05  УЧАСТОК','Будка мастера','ремонт →','забери набор'],'north','white')
+    note(45,62,39,['ОТМЕНА','до нуля','ПКМ по печати','пустой рукой'],'north','white')
+    put(46,61,40,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:ender_eye",count:14},{Slot:1b,id:"frostbases:builders_chalk",count:1},{Slot:2b,id:"minecraft:iron_ingot",count:24}]}')
 
 def market():
     # Synthetic adverts belong to fictitious local exhibit roles. There is no global feed.
@@ -451,7 +506,7 @@ def outpost():
     put(127,63,50,'spruce_planks')
     note(123,62,49,['УДАР ПО СТЕНЕ','шум выдаст','подкоп'],'north')
     note(127,63,49,['КНОПКА','для учений'],'north','white')
-    note(126,64,49,['01  КАРАУЛ','Shift + ПКМ','журнал','экран →'],'north')
+    note(126,64,49,['01  КАРАУЛ','ПКМ · журнал','экран →'],'north')
     note(132,63,46,['ОТРАЖАТЕЛЬ','пересеките','световую нить'],'north')
     # A kit wall frees a whole inventory row for handiwork, trades and empty bottles.
     tools=['frostbases:mark','frostbases:moth','minecraft:clock','minecraft:redstone','minecraft:name_tag',
@@ -486,7 +541,7 @@ def guide(title,link):
          link("02  Снегомёт","tp @s 146.48 61 46.32 12 3"),
          link("03  Колбы","tp @s 104.48 61 46.32 12 3"),
          link("04  Эвакуация","tp @s 77.5 61 47.32 0 3"),
-         link("05  Печать","tp @s 40.5 61 39.95 0 1"),
+         link("05  Участок","tp @s 40.5 61 39.95 0 1"),
          link("06  Рынок","tp @s 63.5 61 42.64 0 0"),
          link("07  Зимовье","tp @s 26.5 62 151.36 0 3"),
          link("08  В скале","tp @s 79.5 61 162.28 -20 2"),
@@ -500,8 +555,6 @@ def guide(title,link):
          "Откройте дверь. За 10 с нажмите «По сигналу» на экране.\n\nНазовите датчик и камеру одинаково биркой.\n",link("К монитору","tp @s 125.5 61 48.08 0 2")],
         ["",title("ДВЕ СТАВНИ"),link("К видеопосту","tp @s 125.5 61 48.08 0 2"),
          "Внизу справа выберите «Входы». Откройте медный люк у объектива и вернитесь к экрану.\n\nКогда открыты оба, камера смотрит прямо."],
-        ["",title("ОТПЕЧАТОК"),link("К бумаге","tp @s 131.5 61 41.79 0 7"),
-         "Положите лист во вторую руку. Пустой рукой откройте экран и снимите кадр.\n\nПКМ по снимку в воздухе. Лупа по щелчку.\n",link("К экрану","tp @s 125.5 61 48.08 0 2")],
         ["",title("ПОТЕРЯННЫЙ ГРУЗ"),link("К стойке","tp @s 131.5 61 41.79 0 7"),
          "Метка — в руку, кирка — в другую. ПКМ. Бросьте кирку.\n\nНа индикаторе Shift + ПКМ до «Метка 1». Держите ПКМ, ищите сигнал."],
         ["",title("ПРОХОДНАЯ"),link("К плитам","tp @s 146.5 61 34.28 0 4"),
@@ -512,7 +565,11 @@ def guide(title,link):
          "В бочке у котла есть зелья. Залейте рукой. ПКМ на рабочей колбе запускает выпуск. Ещё раз — стоп.\n\nЗаденет и своих! За дверью безопаснее."],
         ["",title("ПОСЛЕДНИЙ ВЫХОД"),link("К рубильнику","tp @s 77.5 61 47.32 0 3"),
          "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
-        ["",title("ПОСЛЕДНЯЯ ПЕЧАТЬ"),link("К учебному дому","tp @s 40.5 61 39.95 0 1"),
+        ["",title("БУДКА МАСТЕРА"),link("К будке","tp @s 37.85 61 38.5 90 -2"),
+         "Справа провод. Верните его под ручку. Крутите 8 секунд. За дверью набор.\n\nМало тока? Выключите лампу."],
+        ["",title("ПЕРВЫЙ ДОМ"),link("К фундаменту","tp @s 40.5 61 41 0 7"),
+         "Если дом ещё пуст, закрепите ядро и сейф. Стройте после регистрации.\n\nПечать подключают к батарее сзади или снизу."],
+        ["",title("ПОСЛЕДНЯЯ ПЕЧАТЬ"),link("К участку","tp @s 40.5 61 39.95 0 1"),
          "Проверьте смету с оком. Плата сгорит! Пока идёт отсчёт, отмена пустой рукой.\n\nОбщее стройте с мелом во второй руке."],
         ["",title("ОБЪЯВЛЕНИЯ"),link("К стойке заказов","tp @s 63.5 61 42.64 0 0"),
          "Переименуйте бумагу на наковальне. Возьмите её и откройте доску. Подпись по желанию.\n\nТовар и оплату передайте лично. Два объявления для примера."],

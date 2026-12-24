@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","lot","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -46,6 +46,7 @@ final class PowerTrial {
         else if(mode.equals("logic"))logic();
         else if(mode.equals("alchemy"))alchemy();
         else if(mode.equals("evacuation"))evacuation();
+        else if(mode.equals("lot"))lot();
         else if(mode.equals("estate"))estate();
         else if(mode.equals("sealTrial"))sealTrial();
         else if(mode.equals("ashes"))ashes();
@@ -1179,6 +1180,104 @@ final class PowerTrial {
         } finally {p.setShiftKeyDown(false);}
     }
     private void wall(BlockPos point,Item material){buildAt(point,new ItemStack(material));}
+    private void kitOn(int slot,BlockPos at){
+        select(slot);facing(at);
+        var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
+        var result=p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(result.consumesAction() && w.getBlockEntity(at)!=null,"builder slot "+slot);
+    }
+    private void lot(){
+        var generator=new BlockPos(32,62,40);
+        var lamp=new BlockPos(32,62,36);
+        var lock=new BlockPos(32,61,38);
+        var gap=generator.below();
+        run(()->{
+            p.setGameMode(GameType.SURVIVAL);
+            pointer=true;select(0);hand(ItemStack.EMPTY);
+            view(37.88,61,38.52,32.4,62.88,38.52);delay=60;
+        });
+        run(()->{
+            check(!lit(lamp) && !GateBlock.open(w.getBlockState(lock)) && w.getBlockState(gap).isAir(),"cold locked builder's stall");
+            shot="depot";
+        });
+        run(()->{view(35.37,61,38.5,32.5,61.74,38.5);delay=7;});
+        click(11);
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(lock)) && p.containerMenu==p.inventoryMenu,"door admitted before repair");
+            view(35.37,61,37.5,32.6,61.59,37.5);delay=9;
+        });
+        click(9);
+        run(()->{
+            check(p.containerMenu instanceof ChestMenu,"builder supply barrel");
+            p.containerMenu.clicked(0,0,ClickType.SWAP,p);
+            p.closeContainer();
+            check(p.getMainHandItem().getItem()==kit("cable_standard").getItem() && p.getMainHandItem().getCount()==1,"one loose section");
+            view(35.38,61,40.5,32.57,61,40.5);delay=11;
+        });
+        run(()->{shot="field-bridge";});
+        click(13);
+        run(()->{
+            check(p.getMainHandItem().isEmpty() && node(gap).type()==PowerType.CABLE,"repair at the copper pad");
+            view(35.37,61,40.5,32.5,62.43,40.5);delay=11;
+        });
+        run(()->{useHeld=true;tap=true;delay=94;});
+        run(()->{
+            useHeld=false;
+            pass("dynamo with lamp "+node(generator).charge()+" FE / light "+lit(lamp));
+            check(node(generator).charge()>0 && lit(lamp),"one patch supplies lamp and lock");
+            view(35.37,61,36.5,32.5,62.43,36.5);delay=34;
+        });
+        run(()->{check(!lit(lamp),"lamp and lock consume a short charge");});
+        click(12);
+        run(()->{view(35.37,61,40.5,32.5,62.43,40.5);delay=8;});
+        run(()->{useHeld=true;tap=true;delay=158;});
+        run(()->{
+            useHeld=false;
+            pass("dynamo with lamp switched off "+node(generator).charge()+" FE");
+            check(!lit(lamp) && node(generator).charge()>115,"load shedding gives usable reserve");
+            view(35.37,61,38.5,32.5,61.74,38.5);delay=7;
+        });
+        click(12);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(lock)),"open door on residual FE");
+            view(34.84,61,38.5,31.7,61.44,38.5);delay=7;
+        });
+        run(()->{shot="depot-open";});
+        click(8);
+        run(()->{
+            check(p.containerMenu instanceof ChestMenu,"reach barrel through an open leaf");
+            var menu=p.containerMenu;
+            for(var entry:Map.of(0,"core",1,"vault",2,"battery",3,"cable",4,"last_seal",13,"trip",14,"bell").entrySet())
+                check(menu.getSlot(entry.getKey()).getItem().getItem()==kit(entry.getValue()+"_standard").getItem(),"wrong part "+entry);
+            var data=menu.getSlot(2).getItem().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            check(data!=null && data.copyTag().getInt("remaining_fe")==70000,"no start reserve");
+            for(int i=0;i<5;i++)menu.clicked(i,i,ClickType.SWAP,p);
+            check(p.getMainHandItem().getItem()==kit("core_standard").getItem(),"take an actual core");
+            p.closeContainer();pointer=false;delay=120;
+        });
+        run(()->{
+            check(!GateBlock.open(w.getBlockState(lock)) && !lit(lamp),"door shut normally");
+            pass("physical vacant-lot challenge in survival, manual repair, door, cache and finite light");
+            kitOn(0,HUB);use(HUB);Scenario.click(p,"Закрепить");p.closeContainer();
+            delay=12;
+        });
+        run(()->{
+            kitOn(1,BOX);use(BOX);Scenario.click(p,"Закрепить");p.closeContainer();
+            check(RaidPolicy.permits(p,BOX,RaidPolicy.Action.WITHDRAW),"builder's vault");
+            kitOn(2,POWER);kitOn(3,POWER.west());kitOn(4,SEAL);
+            select(0);view(39.1,61,44.88,39.1,62.2,50);delay=36;
+        });
+        run(()->{
+            check(node(POWER).charge()>0 && node(POWER).charge()<=70000 && node(SEAL).face()==PowerNode.Face.LIVE
+                && p.getInventory().getItem(3).getCount()==11,"first circuit runs on one kit");
+            pass("same survival kit used to register the home, secure a real vault and feed the seal");
+            shot="start-camp";
+        });
+        run(()->{
+            select(8);delay=5;
+        });
+        run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
+    }
     private void estate(){
         run(()->{
             select(0);p.setGameMode(GameType.SURVIVAL);
