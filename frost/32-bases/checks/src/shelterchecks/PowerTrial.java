@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","honey","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -54,6 +54,7 @@ final class PowerTrial {
         else if(mode.equals("homes"))homes();
         else if(mode.equals("workload"))workload();
         else if(mode.equals("honey"))honey();
+        else if(mode.equals("kettle"))kettle();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -1532,6 +1533,71 @@ final class PowerTrial {
             lab[0].verifyClosed();
             pass("240 live sensors, 240 cables, 20 accumulators, feed and clean release");
         });
+    }
+
+    /** A player uses the optional brew station in survival. No direct fluid writes,
+     * potion injection or dependence on Aspect Alchemy classes. */
+    private void kettle(){
+        var flask=new BlockPos(103,62,51);
+        var pump=flask.above();var reservoir=pump.above();var wheel=reservoir.east();
+        var pot=pump.west();
+        var measure=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var potion=net.minecraft.core.component.DataComponents.POTION_CONTENTS;
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);view(103.8,61,48.68,103.5,64,51.25);delay=55;
+        });
+        run(()->{
+            w.setBlockAndUpdate(pot.below(),net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE.defaultBlockState());
+            w.setBlockAndUpdate(pot,net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState());
+            hand(new ItemStack(Items.WATER_BUCKET));use(pot);delay=10;
+        });
+        run(()->{
+            check(p.getMainHandItem().is(Items.BUCKET),"water in pot");
+            hand(new ItemStack(Items.QUARTZ));use(pot);delay=4;
+        });
+        run(()->{
+            check(p.getMainHandItem().isEmpty(),"first aspect");
+            hand(new ItemStack(Items.BONE));use(pot);delay=123;
+        });
+        run(()->{
+            check(p.getMainHandItem().isEmpty(),"second aspect");
+            var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,pot,Direction.DOWN);
+            check(tank!=null,"optional cauldron handler");
+            var portion=tank.drain(250,measure);
+            System.out.println("FROSTBASES STILL cauldron "+w.getBlockState(pot)+" "+tank.getFluidInTank(0)+" measure="+portion);
+            check(tank.getFluidInTank(0).getAmount()==750 && tank.drain(16,measure).isEmpty()
+                    && portion.getAmount()==250 && portion.has(potion),"whole portions only");
+            view(102.6,61,48.02,103.2,63.4,51.35);shot="kettle";
+        });
+        run(()->{hand(new ItemStack(Items.GLASS_BOTTLE));use(pot);delay=13;});
+        run(()->{
+            var held=p.getMainHandItem();
+            var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,pot,Direction.DOWN);
+            System.out.println("FROSTBASES STILL bottled "+held+" "+held.get(potion)+" "+w.getBlockState(pot));
+            check(held.is(Items.POTION) && held.has(potion) &&
+                    tank.getFluidInTank(0).getAmount()==500,"one bottled, two left in pot");
+            touch(reservoir,Direction.NORTH,.54,.35,.08);delay=43;
+        });
+        run(()->{
+            var inlet=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
+            System.out.println("FROSTBASES STILL drain "+inlet.getFluidInTank(0)+" hand="+p.getMainHandItem());
+            check(inlet.getFluidInTank(0).getAmount()==250 && node(flask).dial()>>23==0,"metered bottle into the item drain");
+            hand(ItemStack.EMPTY);p.setShiftKeyDown(true);try {use(flask);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"tap consent");delay=7;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"tap");p.closeContainer();delay=12;});
+        for(int i=0;i<14;i++)run(()->{touch(wheel,Direction.NORTH,.47,.39,.17);delay=4;});
+        run(()->{
+            var inlet=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
+            int left=inlet.getFluidInTank(0).getAmount();
+            int doses=node(flask).dial()>>23;
+            float speed=w.getBlockEntity(pump).saveWithoutMetadata(w.registryAccess()).getFloat("Speed");
+            System.out.println("FROSTBASES STILL end speed="+speed+" fluid="+left+" servings="+doses+" kind="+(node(flask).dial()>>14&31));
+            check(speed!=0 && left==0 && doses==3 && (node(flask).dial()>>14&31)==3,"exactly one measure of frailty");
+            pass("a survival player brewed in the Aspect Alchemy cauldron, bottled a measure and turned the Create pump");
+        });
+        photo("kettle-loaded",103.17,61,47.87,103.03,63.33,51.38);
     }
 
     private void honey(){
