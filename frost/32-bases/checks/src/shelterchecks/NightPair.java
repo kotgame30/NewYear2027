@@ -80,7 +80,7 @@ final class NightPair {
             !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
             "expected one shared raid receipt, 9 + 2");
     }
-    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM};
+    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3};
     private int guestAction;
     private boolean gated(){
         // Space untrusted requests beyond the menu rate limit, then prove the

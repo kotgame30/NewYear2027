@@ -634,6 +634,33 @@ final class PowerTrial {
         });
         run(()->{
             check(reading.getInt("angle")==-15 && reading.getInt("drive")==0,"manual override holds");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.ON_CALL),"follow alarm switch");
+            delay=12;
+        });
+        run(()->{
+            check(reading.getBoolean("incoming"),"call mode not delivered");
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.LEFT),"steered during automatic hand-off");
+            var door=new BlockPos(130,61,50);
+            var state=w.getBlockState(door);
+            ((net.minecraft.world.level.block.DoorBlock)state.getBlock()).setOpen(null,w,state,door,true);
+            delay=19;
+        });
+        run(()->{
+            viewCheck(2,true);
+            check(reading.contains("callAge") && reading.getString("name").equals("Крыльцо"),"signal joined to incorrect lens");
+            check(node(new BlockPos(131,62,51)).moving(),"silent mechanical bell");
+            check(w.noCollision(new net.minecraft.world.phys.AABB(130.2,61,49.94,130.8,62.8,51.98)),"doorway obstructed");
+            pass("a named contact calls the live porch lens with a clear path through the door");
+            shot="ui-call";
+        });
+        run(()->{
+            check(reading.getInt("keys")==2 && "У ворот".equals(reading.getString("card0")),"named bank");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.CARD),"physical channel key exits automatic selection");
+            delay=19;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(!reading.getBoolean("incoming") && !reading.contains("callAge"),"manual channel is sticky");
             check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"change camera");
             delay=17;
         });
@@ -1353,7 +1380,7 @@ final class PowerTrial {
         var plate=new BlockPos(148,61,38);
         var other=plate.west(4);
         var relay=new BlockPos(146,61,41);
-        var lamp=relay.north(2);
+        var lamp=relay.north(2).below();
         run(()->{ select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
             view(146.5,61,35.6,146.5,61.2,39.5);delay=26; });
         run(()->{
@@ -1378,7 +1405,7 @@ final class PowerTrial {
             check(lit(lamp) && node(relay).moving(),"A then B for incoming traffic");
             pass("walking over the two pressure plates in reverse stays quiet; incoming pair powers lamp");
         });
-        photo("passage",146.5,61.46,34.3,146.5,62.42,39.4);
+        photo("passage",146.5,61,32.4,146.5,62.76,39.4);
         run(()->{view(145.57,61,39.33,146.55,61.56,41.42);delay=40;});
         run(()->{
             check(!lit(lamp),"directional pulse ended");
@@ -1605,7 +1632,7 @@ final class PowerTrial {
         var watch=new BlockPos(128,63,50);
         var door=new BlockPos(130,61,50);
         var bell=new BlockPos(131,62,51);
-        var trip=new BlockPos(130,62,51);
+        var trip=new BlockPos(131,62,50);
         run(()->{select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
             view(126.5,61,41.45,126.5,62.2,50);delay=55;});
         run(()->{

@@ -22,7 +22,7 @@ final class Station {
     final Still still;
     final Escape escape;
     final NoticeBoard board;
-    long staticUntil,sealActive;
+    long staticUntil,sealActive,calledAt=-1;
     final PowerType type;
     final BlockPos at;
     UUID serial=UUID.randomUUID();
@@ -107,6 +107,7 @@ final class Station {
     }
     void stop() {
         live=lit=jam=previous=damaged=false;
+        calledAt=-1;
         severity=faultTicks=0;
         until=alarmUntil=testUntil=0;
         started=-1;lastReading=0;
@@ -307,7 +308,7 @@ final class Station {
             drive();hint(p,switch(drive){case 1->"Обход · от упора до упора";case 2->"Наведение · редстоун с боков";default->"Ручной поворот";});return;
         }
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
-            label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
+            calledAt=-1;label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
         }
         if(held.getItem() instanceof DyeItem dye){
             changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;

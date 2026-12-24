@@ -10,6 +10,21 @@ import static frostbases.StationMenu.*;
  * never permission to see an image. Membership is checked again for each frame. */
 final class WatchFeed {
     private UUID selected;
+    private final UUID[] cards=new UUID[4];
+    private boolean incoming;
+    private long heard=-1;
+    private static final long CALL_TICKS=200;
+    // A private, temporary switch on this monitor session. A denied or dark
+    // source never displaces a good feed. The channel key takes back control.
+    private void follow(Station desk,ServerPlayer p,List<Station> rows,long time){
+        Station nextLens=null;
+        for(var lens:rows){
+            if(lens.calledAt<=heard || lens.calledAt>time || time-lens.calledAt>=CALL_TICKS)continue;
+            if(nextLens!=null && nextLens.calledAt>=lens.calledAt)continue;
+            if(ready(desk,lens,p))nextLens=lens;
+        }
+        if(nextLens!=null){selected=nextLens.serial;heard=nextLens.calledAt;}
+    }
     private Station previous;
     private int quality=1;
     private long next;
@@ -38,13 +53,25 @@ final class WatchFeed {
         if(!desk.canRead(player))return false;
         // Button presses cannot force extra renders between frame slots.
         if(id==QUALITY){quality=(quality+1)%3;return true;}
+        if(id==ON_CALL){
+            if(!desk.owner(player))return false;
+            incoming=!incoming;heard=-1;return true;
+        }
         var rows=sources(desk);
+        if(id>=CARD && id<CARD+cards.length){
+            UUID lastShown=cards[id-CARD];
+            for(var lens:rows)if(lens.serial.equals(lastShown) && ready(desk,lens,player)){
+                incoming=false;heard=-1;selected=lens.serial;return true;
+            }
+            return false;
+        }
         Station camera=choose(rows);
         if(id==NEXT && !rows.isEmpty()){
+            incoming=false;heard=-1;
             selected=rows.get((rows.indexOf(camera)+1)%rows.size()).serial;
             return true;
         }
-        if(!desk.owner(player) || !ready(desk,camera,player) || camera.type!=PERISCOPE)return false;
+        if(incoming || previous!=camera || !desk.owner(player) || !ready(desk,camera,player) || camera.type!=PERISCOPE)return false;
         switch(id) {
             case LEFT,RIGHT -> camera.turn(id==RIGHT?1:-1);
             case TILT -> camera.tilt();
@@ -64,19 +91,39 @@ final class WatchFeed {
         t.putString("video",reason);
     }
     void read(Station f,ServerPlayer p,CompoundTag tag){
+        Arrays.fill(cards,null);
         long time=f.level().getGameTime();
         next=time+interval();
         tag.putInt("interval",interval());
         tag.putInt("quality",quality);
+        if(!f.owner(p)){incoming=false;heard=-1;}
+        tag.putBoolean("incoming",incoming);
         if(!f.live || !f.n.livePort()){blank(tag,f.enabled?"Нет питания":"Экран выключен");return;}
         if(f.jam){blank(tag,"Местная помеха");return;}
         var rows=sources(f);
         tag.putInt("cameras",rows.size());
+        if(incoming)follow(f,p,rows,time);
         Station cam=choose(rows);
+        // Four physical keys per bank. Never accept a client-supplied serial or
+        // dereference a remembered position. Guests have the same read-only rows.
+        if(cam==null || cam.type!=PERISCOPE || !f.owner(p) || incoming){
+            int offset=Math.max(0,rows.indexOf(cam))/4*4;
+            int count=Math.min(cards.length,rows.size()-offset);
+            tag.putInt("keys",count);
+            for(int i=0;i<count;i++){
+                var lens=rows.get(offset+i);
+                if(!ready(f,lens,p))continue;
+                cards[i]=lens.serial;
+                tag.putString("card"+i,lens.zone());
+                if(lens==cam)tag.putInt("pressed",i+1);
+            }
+        }
         if(cam==null){blank(tag,rows.isEmpty()?"Нет подключённых камер":"Связь потеряна · смените канал");return;}
         if(!ready(f,cam,p)){blank(tag,cam.jam?"Помеха на объективе":"Сигнал недоступен");return;}
         if(!f.n.grid.allowFrame(p,time,this)){blank(tag,"Линия занята");return;}
         int width=Math.min(Rules.CAMERA_WIDTH.get(),new int[]{64,96,128}[quality])/16*16;
+        if(incoming && heard>=0 && heard==cam.calledAt && time-heard<CALL_TICKS)
+            tag.putInt("callAge",Math.max(0,(int)((time-heard)/20)));
         tag.putInt("source",rows.indexOf(cam)+1);
         tag.putString("name",cam.zone());
         tag.putBoolean("pivot",cam.type==PERISCOPE);
@@ -89,7 +136,11 @@ final class WatchFeed {
         byte[] image=view.expose(width);
         f.n.grid.measured(System.nanoTime()-began);
         var status=view.state();
-        if(status.equals("Объектив перекрыт")){blank(tag,status);return;}
+        if(status.equals("Объектив перекрыт")){
+            // Keep the advertised swivel controls usable while pointed at a
+            // nearby obstruction. A dark/unlinked camera cannot use this path.
+            blank(tag,status);previous=cam;return;
+        }
         tag.putString("video",status);
         tag.putByteArray("rgb",image);
         tag.putInt("width",width);
@@ -99,7 +150,7 @@ final class WatchFeed {
         f.testUntil=time+interval()+2;
     }
     void close(Station desk) {
-        previous=null;
+        previous=null;incoming=false;heard=-1;Arrays.fill(cards,null);
         if(desk.n.grid!=null)desk.n.grid.release(this);
     }
 }

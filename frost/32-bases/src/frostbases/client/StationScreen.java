@@ -24,6 +24,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private net.minecraft.resources.ResourceLocation image;
     private int pixels;
     private boolean pan,stream;
+    private int keys;
+    private boolean controls(){
+        return menu.panel.getBoolean("owner") && menu.panel.getBoolean("pivot") && !menu.panel.getBoolean("incoming");
+    }
     private void release(){
         if(image!=null)minecraft.getTextureManager().release(image);
         live=null;image=null;sequence=-1;
@@ -80,13 +84,15 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         if(menu.type==VIEWER){
-            pan=menu.panel.getBoolean("pivot");stream=image!=null;
+            pan=controls();stream=image!=null;keys=menu.panel.getInt("keys");
             key(NEXT,211,34,59);key(QUALITY,211,56,59);
+            if(!pan)for(int i=0;i<keys;i++)key(CARD+i,211,78+22*i,59);
             if(!built)return;
             if(pan) {
                 key(LEFT,211,78,29);key(RIGHT,241,78,29);
                 key(TILT,211,100,59);key(ZOOM,211,122,59);key(DRIVE,211,144,59);
             }
+            key(ON_CALL,13,145,98);
             key(SWITCH,13,170,75);key(CHANNEL,89,170,72);key(PERMIT,162,170,108);
             return;
         }
@@ -110,11 +116,15 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override protected void containerTick(){
         super.containerTick();age++;
         if(menu.type==VIEWER)receive();
-        if(choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (pan!=menu.panel.getBoolean("pivot") || stream!=(image!=null)))build();
+        if(choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     private String caption(int id) {
         var t=menu.panel;
+        if(id>=CARD && id<CARD+4){
+            String name=t.getString("card"+(id-CARD));
+            return name.isBlank()?"Нет связи":name;
+        }
         return switch(id){
             case PERIOD -> t.getInt("page")+"/"+t.getInt("pages")+" ›";
             case CATEGORY -> t.getString("head")+" ›";
@@ -128,6 +138,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CHANNEL -> "Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
+            case ON_CALL -> t.getBoolean("incoming")?"✓ По сигналу":"По сигналу";
             case LEFT -> "‹";
             case RIGHT -> "›";
             case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
@@ -231,26 +242,38 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(menu.type==VIEWER){
             g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
             g.fill(13,34,207,144,BLACK);
+            if(!pan)for(int i=keys;i<4;i++){
+                int y=78+22*i;
+                g.fill(212,y+1,269,y+19,BLACK);
+                g.fill(213,y+2,268,y+18,0xff37444a);
+                for(int d=0;d<6;d++)g.fill(225+d*6,y+5,227+d*6,y+15,0xff202b31);
+            }
             boolean valid=image!=null && age-frameTick<=Math.max(25,2*t.getInt("interval"));
             if(valid){
                 g.blit(image,14,35,192,108,0f,0f,pixels,pixels*9/16,pixels,pixels*9/16);
                 for(int y=36;y<143;y+=3)g.fill(14,y,206,y+1,0x1706252d);
                 g.fill(14,35,206,47,0x95071719);
                 ink(g,t.getInt("source")+"/"+t.getInt("cameras")+"   "+t.getString("name"),18,37,127,PAPER);
-                ink(g,(age-frameTick)*50+" мс",154,37,49,GOOD);
+                ink(g,age-frameTick<2?"сейчас":(age-frameTick)*50+" мс",154,37,49,GOOD);
                 g.fill(14,131,206,143,0x9a041413);
                 ink(g,t.getString("lens")+"    "+t.getInt("angle")+"° / "+t.getInt("tilt")+"°",18,133,180,GOOD);
             } else {
                 for(int y=40;y<140;y+=4)g.fill(15,y,205,y+1,0xff1a2529);
                 ink(g,image!=null?"Сигнал устарел":t.getString("video"),25,86,174,HAZARD);
             }
-            ink(g,t.getString("zone"),16,152,103,PAPER);
+            if(!built)ink(g,t.getString("zone"),16,152,103,PAPER);
+            if(valid && t.contains("callAge")){
+                String call="Вызов · "+t.getInt("callAge")+" с";
+                g.fill(14,48,23+font.width(call),60,0xde54221a);
+                ink(g,call,18,50,94,0xffffd797);
+            }
             ink(g,valid?t.getString("video"):"Нет кадра",122,152,85,valid?GOOD:HAZARD);
             if(!built){
                 int left=t.getInt("remaining");
                 ink(g,"До конца допуска · "+(left/60)+" мин "+left%60+" с",17,172,244,BRASS);
             }
-            ink(g,footnote(built?"Смена линии отзовёт допуск":"Допуск · только просмотр"),17,191,244,0xffcbd6c3);
+            ink(g,footnote(!built?"Допуск · только просмотр":t.getBoolean("incoming")?
+                "Канал вернёт ручное управление":t.getString("zone")+" · связь по имени с бирки"),17,191,244,0xffcbd6c3);
             g.pose().popPose();return;
         }
         g.fill(13,33,269,64,BLACK);
@@ -276,7 +299,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,amount+" / "+total+" · "+what,111,51,149,0xffcadfd9);
         } else ink(g,menu.type.camera()?"Подключите видеопост":"Нет датчиков на линии",21,51,237,0xffcadfd9);
         g.fill(16,71,271,137,0x77000000);g.fill(14,69,267,135,0xffdac7a1);
-        for(int y=81;y<133;y+=12)g.fill(16,y,266,y+1,0xffc4b393);
+        for(int y=menu.type==PATROL?81:84;y<134;y+=12)g.fill(16,y,266,y+1,0xffc4b393);
         if(menu.type==PATROL){
             for(int i=0;i<5;i++){
                 var text=t.getString("row"+i);
@@ -393,7 +416,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case CHANNEL -> "Меняет линию. Название и допуск сбросятся.";
                 case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Показать область только вам.";
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
+                case NEXT -> "Следующая камера. Возврат к ручному управлению.";
                 case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
+                case ON_CALL -> "Дайте датчику и камере одинаковое имя биркой. До закрытия пост переключается на вызовы за последние 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
                 case PIPE -> "Верхний вход смеси из трубы. Обратного хода нет.";
@@ -406,6 +431,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
+            boolean card=id>=CARD && id<CARD+4;
+            if(card)active=menu.panel.contains("card"+(id-CARD));
             if(id==DELAY && menu.type==SEQUENCER)active=switch(menu.panel.getInt("function")){
                 case 4,5,9,10 -> true;
                 default -> false;
@@ -425,10 +452,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 active=id==CENSUS?state==0:id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2;
             }
             boolean hot=active && isHoveredOrFocused();
-            int col=hot?PAPER:active?edge:0xff626566;
+            boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1;
+            int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;
             g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
             g.fill(x+2,y+2,x+w-2,y+17,active && id==ACCEPT?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
             g.fill(x+3,y+18,x+w-3,y+20,0xff544436);
+            if(selected)g.fill(x+2,y+2,x+w-2,y+17,hot?0xff416e59:0xff1d5649);
             String s=caption(id);
             if(!getMessage().getString().equals(s))setMessage(Component.literal(s));
             ink(g,s,x+Math.max(4,(w-font.width(s))/2),y+6,w-8,active?PAPER:0xff839295);

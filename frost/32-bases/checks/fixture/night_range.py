@@ -103,8 +103,9 @@ def arena():
     cable(146,60,42)
     device(146,61,42,'battery',N,'north',422000)
     station(146,61,41,'sequencer',N,mode=9,zone='"Проходная"')
+    for z in (39,40):put(146,60,z,'redstone_lamp')
+    put(146,61,39,'redstone_wire')
     put(146,61,40,'redstone_wire')
-    put(146,61,39,'redstone_lamp')
     put(145,61,42,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:clock",count:1},{Slot:1b,id:"frostbases:bell",count:1},{Slot:2b,id:"minecraft:redstone",count:12}]}')
 
 def honeyworks():
@@ -405,7 +406,7 @@ def outpost():
         cable(a,62,50)
     device(121,61,50,'battery',N,'north',422000)
     cable(121,61,47)
-    station(121,62,47,'beam',N,'east')
+    station(121,62,47,'beam',N,'east',zone='"У ворот"')
     fill(132,61,47,132,64,47,'polished_andesite')
     put(132,62,47,'amethyst_block')
     for i in range(122,132):
@@ -440,7 +441,10 @@ def outpost():
     for y in range(60,65):cable(129,y,50)
     cable(130,64,50)
     station(130,64,49,'lens',B,'north',zone='"Крыльцо"',pitch=2)
-    station(130,62,51,'trip',N)
+    # Keep a solid sill under the two door halves.
+    for x in (129,130,131):cable(x,59,50)
+    for y in (60,61):cable(131,y,50)
+    station(131,62,50,'trip',N,'west',zone='"Крыльцо"')
     station(131,62,51,'bell',B,'south')
     note(130,63,49,['ЗАПАСНОЙ','ВХОД','без питания'],'north','white')
     put(123,62,50,'spruce_planks')
@@ -492,6 +496,8 @@ def guide(title,link):
          "В зимовье звонок работает даже без тока. В скале ищите эфир в режиме «Свой пост».\n\nВ бункере откройте шлюз, а затем внутреннюю дверь. Сверьте журналы."],
         ["",title("НОЧНОЙ КАРАУЛ"),link("К посту охраны","tp @s 126.5 61 44.1 0 2"),
          "Пройдите до пульта. Откройте журнал.\n\nЗайдите через деревянную дверь. За ней звонок без питания.\n\n",link("Во двор","tp @s 114 61 89 90 2")],
+        ["",title("ВЫЗОВ НА ПОСТ"),link("К двери","tp @s 130.4 61 48.4 0 1"),
+         "Откройте дверь. За 10 с нажмите «По сигналу» на экране.\n\nНазовите датчик и камеру одинаково биркой.\n",link("К монитору","tp @s 125.5 61 48.08 0 2")],
         ["",title("ДВЕ СТАВНИ"),link("К видеопосту","tp @s 125.5 61 48.08 0 2"),
          "Внизу справа выберите «Входы». Откройте медный люк у объектива и вернитесь к экрану.\n\nКогда открыты оба, камера смотрит прямо."],
         ["",title("ПОТЕРЯННЫЙ ГРУЗ"),link("К стойке","tp @s 131.5 61 41.79 0 7"),

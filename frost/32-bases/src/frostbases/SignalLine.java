@@ -10,11 +10,12 @@ final class SignalLine {
     final List<Station> posts=new ArrayList<>();
     private record Route(UUID owner,int channel) {}
     static final class Group {
-        final List<Station> posts=new ArrayList<>(), detectors=new ArrayList<>(), desks=new ArrayList<>();
+        final List<Station> posts=new ArrayList<>(), detectors=new ArrayList<>(), desks=new ArrayList<>(), lenses=new ArrayList<>();
         void add(Station f) {
             posts.add(f);f.group=this;
             if(f.type.detector())detectors.add(f);
             if(f.type==PATROL)desks.add(f);
+            if(f.type.camera())lenses.add(f);
         }
         Station desk(Station f) {
             for(var p:desks)if(f.linked(p))return p;
@@ -65,6 +66,17 @@ final class SignalLine {
         if(f.group!=null)for(var d:f.group.detectors)
             if(d.live && d.lit && !d.fault() && f.linked(d))count++;
         return count;
+    }
+    // A name pairs a sensor with a lens on an already authenticated local
+    // circuit. Only the time of the rising edge exists. No frame or source ID.
+    static void call(Station f,long t,String cause) {
+        report(f,f.label.isEmpty()?cause:f.label+" · "+cause);
+        if(f.label.isEmpty() || f.group==null || !f.live || f.jam)return;
+        var desk=f.group.desk(f);
+        if(desk!=null && (!desk.live || desk.mode==3))return;
+        for(var lens:f.group.lenses)
+            if(lens.live && !lens.jam && f.linked(lens) && f.label.equalsIgnoreCase(lens.label))
+                lens.calledAt=t;
     }
     static void report(Station f,String cause) {
         if(f.group==null)return;

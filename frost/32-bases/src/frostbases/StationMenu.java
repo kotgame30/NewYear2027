@@ -24,7 +24,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag last;
     private UUID candidate;
     private boolean choosing;
-    public static final int CYCLE=23,BACK=24,ISSUE=25,DRIVE=26;
+    public static final int CYCLE=23,BACK=24,ISSUE=25,DRIVE=26,ON_CALL=27,CARD=28;
     private final WatchFeed feed=new WatchFeed();
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
@@ -191,7 +191,7 @@ public final class StationMenu extends AbstractContainerMenu {
         nextAction=p.level().getGameTime()+2;
         Station f=post;
         if(choosing)return invitation(p,id);
-        if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE)){
+        if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE || id==ON_CALL || id>=CARD && id<CARD+4)){
             if(!feed.action(post,p,id))return false;
             next=0;return true;
         }

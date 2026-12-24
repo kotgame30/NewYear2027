@@ -122,7 +122,7 @@ final class Sensors {
         pulse(f,f.level().getGameTime(),"Удар · кладка");
     }
     static void pulse(Station f,long t,String text) {
-        if(t>=f.until) SignalLine.report(f,text);
+        if(t>=f.until) SignalLine.call(f,t,text);
         f.until=t+48;
     }
     static void sample(Station f,long t) {

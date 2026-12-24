@@ -41,7 +41,7 @@ final class Logic {
         }else if(f.started>=0 && raised!=0){
             if(raised==other){
                 f.until=t+30;
-                SignalLine.report(f,f.zone()+" · "+MODES[f.mode]);
+                SignalLine.call(f,t,"Проход "+MODES[f.mode]);
             }
             f.started=-1;blocked=true;
         }else if(raised!=0){
