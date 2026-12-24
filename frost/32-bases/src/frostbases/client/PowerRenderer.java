@@ -320,6 +320,14 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case LAST_SEAL -> {
+                    if(lit){
+                        double speed=((bits>>11)&7)==2?.95:.5;
+                        pose.translate(.5,(8.73+.37*Math.sin(t*.21))/16,.5);
+                        pose.mulPose(Axis.YP.rotationDegrees((float)(t*speed*9)));
+                        pose.translate(-.5,-8.25/16,-.5);
+                    }
+                }
                 case ESCAPE -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());
                     float ease=m.last<0?1:1-(float)Math.exp(-.6*Math.max(0,t-m.last));m.last=t;

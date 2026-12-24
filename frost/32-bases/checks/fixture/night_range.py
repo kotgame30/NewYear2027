@@ -160,7 +160,33 @@ def evacuation():
         note(x,62,50,['ПРЕСС','книга автора','+ осколок','аметиста'] if x==82 else ['ДЕРЖИТЕ','оригинал','в руке до','подтверждения'] if x==84 else ['ОТМЕНА','смените слот','или отойдите'],'north','white')
     for x in (73,79):put(x,60,48,'chiseled_tuff_bricks')
 
+def estate():
+    # The neighboring work on this lot predates registration. It is never a demolition target.
+    fill(27,59,35,59,60,56,'stone')
+    fill(27,61,35,59,75,56,'air')
+    fill(27,60,35,59,60,56,'grass_block')
+    fill(31,60,42,46,60,54,'spruce_planks')
+    fill(32,60,43,45,60,53,'polished_tuff')
+    fill(39,60,38,41,60,44,'stone_bricks')
+    for x in (29,48):
+        fill(x,61,42,x,63,42,'stripped_spruce_log')
+        put(x,64,42,'lantern')
+    for x in (28,55):pine(x,50,8)
+    for x in (31,49):pine(x,36,7)
+    road(38,35,71,37)
+    for z in range(43,51):
+        put(51,61,z,'cobblestone_wall')
+    for z in (43,50):put(51,62,z,'lantern')
+    fill(51,61,52,53,64,54,'stone_bricks')
+    put(51,63,52,'glass')
+    for x in (35,45):
+        fill(x,61,39,x,62,39,'stripped_spruce_log')
+    note(35,62,38,['05  ПЕЧАТЬ','осмотр с оком','только хозяин','реальная потеря'],'north','white')
+    note(45,62,38,['ОТМЕНА','до нуля','ПКМ по печати','пустой рукой'],'north','white')
+    put(34,61,39,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:ender_eye",count:14},{Slot:1b,id:"frostbases:builders_chalk",count:1},{Slot:2b,id:"minecraft:iron_ingot",count:24}]}')
+
 def outpost():
+    estate()
     evacuation()
     stillroom()
     arena()
@@ -231,5 +257,7 @@ def guide(title,link):
          "В бочке у котла есть зелья. Залейте рукой. ПКМ на рабочей колбе запускает выпуск. Ещё раз — стоп.\n\nЗаденет и своих! За дверью безопаснее."],
         ["",title("ПОСЛЕДНИЙ ВЫХОД"),link("К рубильнику","tp @s 77.5 61 47.32 0 3"),
          "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
+        ["",title("ПОСЛЕДНЯЯ ПЕЧАТЬ"),link("К учебному дому","tp @s 40.5 61 39.95 0 1"),
+         "На отдельной копии мир можно потерять! Осмотр с оком Эндера. Держите мел во второй руке, чтобы строить общее.\n\nУ ядра проверьте границы."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

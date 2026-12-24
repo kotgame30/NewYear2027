@@ -167,14 +167,18 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this)) {
-            if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
+            boolean seal=Dissolve.erasing(w,pos);
+            if (!seal && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);
-                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) w.removeBlock(other, false);
+                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) {
+                    if(seal)w.setBlock(other,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),Dissolve.FLAGS);
+                    else w.removeBlock(other,false);
+                }
             }
         }
         super.onRemove(s, w, pos, next, moving);
-        if (!w.isClientSide && (type == PowerType.METER || type.sourceSignal()) && !next.is(this)) w.updateNeighborsAt(pos,this);
+        if (!w.isClientSide && (type == PowerType.METER || type.sourceSignal()) && !next.is(this) && !Dissolve.erasing(w,pos)) w.updateNeighborsAt(pos,this);
     }
     @Override public boolean onDestroyedByPlayer(BlockState state, Level w, BlockPos pos, Player player,
             boolean harvest, FluidState fluid) {

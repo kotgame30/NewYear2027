@@ -17,6 +17,7 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "last_seal": (["MDM","OWO","rOr"],1),
     "escape": (["IPI","rWr","CtC"],1),
     "diffuser": (["VtV","CWC","rMC"],1),
     "snare": (["TYT","YWI","pCp"],1),
@@ -37,6 +38,7 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "last_seal":("Последняя печать","Чёрная смена · печать","Финал-инатор · печать","Настоящее самоуничтожение базы. Осмотр с оком Эндера. Только при подтверждении хозяина. Пустая рука отменяет отсчёт.","Last seal"),
  "escape":("Аварийный рычаг","Вахта № 13","Бегствомотиватор","Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.","Escape lever"),
  "diffuser":("Колба тумана","Поливочная бригада","Пеленатор","Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.","Brew diffuser"),
  "snare":("Северная петля","Ловушка для ботинок","Запутывинатор","Нить рукой. Перепрыгните напольную петлю или перережьте ножницами. Против игроков — внутри своей базы.","Foot snare"),
@@ -149,7 +151,7 @@ def mount(m,i):
 def fittings(m,i):
     b=m.box;d=m.disc
     lab=m.series=="phineas";crew=m.series=="despicable"
-    if m.kind!='snare':mount(m,i)
+    if m.kind not in ('snare','last_seal'):mount(m,i)
     if m.kind=="trip":
         b(4.29,5.2,12.01,11.67,10.81,14.61,"shell",north="stripe" if not crew else "stitch")
         b(5,5.8,11.88,11,10.33,12.21,"rubber",north="clip")
@@ -436,6 +438,38 @@ def fittings(m,i):
         b(5.56,6.77,1.36,10.44,9.23,3.93,"hot" if not crew else "rubber",north="warning" if lab else "rib")
         for x in (2.31,12.43):b(x,6.64,1.17,x+1.26,9.36,3.99,"steel")
         m.part("body")
+    elif m.kind=="last_seal":
+        # A cold, rising crystal in a suspended brass meridian. Never a comedy switch.
+        m.chamfer(1.05,.05,1.81,14.95,3.54,14.62,"steel",.74,"rib")
+        b(1.37,2.95,1.62,14.63,4.24,14.42,"shell",north="hazard")
+        m.status(6.11,.48,1.42,3.78,1.96)
+        b(4.66,4.09,4.67,11.34,4.63,11.33,"copper",up="gem")
+        for x in (1.72,12.76):
+            for z in (2.54,11.59):
+                b(x-.32,3.73,z-.29,x+1.85,5.09,z+1.82,"copper")
+                b(x,4.53,z,x+1.52,13.13,z+1.53,"edge",north="coil" if lab else "rib")
+                b(x-.23,12.32,z-.21,x+1.76,13.82,z+1.72,"copper")
+            if lab:
+                d(x+.76,10.01,1.59,1.84,4.22,"@2","pale")
+                b(x-.46,6.16,4.01,x+1.99,7.02,12.64,"lilac")
+            elif crew:
+                b(x-.47,5.18,2.21,x+1.99,8.48,4.43,"rubber",north="stitch")
+                b(x-.17,9.33,2.29,x+1.7,11.39,4.21,"yellow",north="stripe")
+            else:
+                b(x-.37,7.32,2.23,x+1.91,8.52,4.42,"rubber",north="latch")
+            b(x-.28,13.2,2.61,x+1.84,14.53,13.39,"steel",north="knob")
+        for z in (2.5,11.44):b(2.07,13.01,z,13.93,14.29,z+2,"shell",north="hatch" if crew else "vents")
+        b(5.36,12.73,6.07,10.64,14.61,10.04,"copper",north="tread")
+        b(2.22,13.48,7.31,13.78,14.36,8.69,"pale")
+        if lab:d(8,13.64,1.48,1.45,3.02,"dial","copper")
+        if crew:d(8,13.62,1.26,1.49,3.09,"pin","rubber")
+        m.part("act")
+        b(7.23,4.93,7.23,8.77,11.83,8.77,"pale")
+        b(6.41,5.82,6.41,9.59,10.94,9.59,"cyan")
+        b(5.65,6.88,5.65,10.35,9.88,10.35,"lilac",north="gem",south="gem",east="gem",west="gem")
+        for k in (0,1):
+            b(4.49,7.88,7.44,11.51,8.73,8.56,"copper",angle=45 if k else -45)
+        m.part("body")
     else:
         extra(m,i)
 
@@ -471,6 +505,9 @@ def localize(ru):
     P.write(path,data)
 
 SPECIAL={}
+SPECIAL["item.frostbases.builders_chalk"]=("Мел смотрителя","Builder's chalk")
+SPECIAL["field.frostbases.chalk.hint"]=("ПКМ · проверить    Shift + ПКМ · оставить общим","Use to inspect · sneak and use to exclude")
+SPECIAL["field.frostbases.chalk.shared"]=("Во второй руке · строить без личной печати","Off hand · keep new work communal")
 SPECIAL["power.frostbases.port.snare"]=("Натяжная петля · работает без FE","Floor mount · no FE")
 SPECIAL.update({
  "power.frostbases.port.moth":("Без провода · один развёрнутый модуль","Cordless · one active module"),
@@ -489,6 +526,15 @@ SPECIAL.update({
 
 def portable():
     from make_tools import model,recipe
+    m=Form("standard","builders_chalk")
+    b=m.box
+    b(6.36,1.26,6.51,9.64,11.51,9.49,"pale",north="rib")
+    b(6.04,1.11,6.11,9.96,2.31,9.89,"copper")
+    b(6.09,5.4,6.24,9.91,9.93,9.76,"steel",north="hatch")
+    b(6.81,11.24,6.94,9.19,13.37,9.06,"pale")
+    b(7.31,13.31,7.24,8.69,14.22,8.76,"pale")
+    model(m)
+    recipe("builders_chalk",[" B "," P "," C "],dict(B="bone_meal",P="paper",C="copper_ingot"),1)
     m=Form("standard","finder")
     b=m.box
     m.chamfer(3.7,1.31,5.86,12.3,12.92,10.37,"shell",1.01,"vents")

@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -46,6 +46,9 @@ final class PowerTrial {
         else if(mode.equals("logic"))logic();
         else if(mode.equals("alchemy"))alchemy();
         else if(mode.equals("evacuation"))evacuation();
+        else if(mode.equals("estate"))estate();
+        else if(mode.equals("sealTrial"))sealTrial();
+        else if(mode.equals("ashes"))ashes();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -1014,6 +1017,237 @@ final class PowerTrial {
             net.minecraft.server.network.Filterable.passThrough("Sample"),writer,generation,
             List.of(net.minecraft.server.network.Filterable.passThrough(net.minecraft.network.chat.Component.literal("Paper"))),true));
         return b;
+    }
+    private static final BlockPos HUB=new BlockPos(39,61,51), BOX=new BlockPos(36,61,51),
+        SEAL=new BlockPos(41,61,48), POWER=new BlockPos(42,61,49), FRIEND=new BlockPos(49,61,46),
+        REMADE=new BlockPos(47,61,43),COMMON=new BlockPos(49,61,48), MASON=new BlockPos(36,61,43);
+    private void buildAt(BlockPos point,ItemStack kit){
+        // Physical use with a real placing player. The runner supplies a full test
+        // inventory and a safe stance; it never creates or edits a construction stamp.
+        var block=((BlockItem)kit.getItem()).getBlock();
+        BlockPos target=null;
+        Direction side=null;
+        for(var test:List.of(Direction.DOWN,Direction.WEST,Direction.EAST,Direction.SOUTH,Direction.NORTH)){
+            if(!w.getBlockState(point.relative(test)).isAir()){
+                target=point.relative(test);side=test.getOpposite();break;
+            }
+        }
+        check(target!=null,"missing support "+point);
+        var where=point.getZ()==43?point.north(2):point.south(2);
+        p.setPos(where.getX()+.5,point.getY(),where.getZ()+.5);
+        p.setYRot(0);p.setShiftKeyDown(true);
+        p.getInventory().setItem(p.getInventory().selected,kit);
+        try{
+            var hit=new BlockHitResult(Vec3.atCenterOf(target).relative(side,.5),side,target,false);
+            var outcome=p.gameMode.useItemOn(p,w,kit,InteractionHand.MAIN_HAND,hit);
+            check(outcome.consumesAction() && w.getBlockState(point).is(block),"construction "+point+" / "+block+" has "+w.getBlockState(point));
+        } finally {p.setShiftKeyDown(false);}
+    }
+    private void wall(BlockPos point,Item material){buildAt(point,new ItemStack(material));}
+    private void estate(){
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);facing(HUB);delay=80;
+        });
+        run(()->{
+            hand(kit("core_standard"));
+            var hit = new BlockHitResult(Vec3.atCenterOf(HUB.below()).add(0,.5,0),Direction.UP,HUB.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            hand(ItemStack.EMPTY);use(HUB);Scenario.click(p,"Закрепить");p.closeContainer();delay=9;
+        });
+        run(()->{
+            facing(BOX);hand(kit("vault_standard"));
+            var hit = new BlockHitResult(Vec3.atCenterOf(BOX.below()).add(0,.5,0),Direction.UP,BOX.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            hand(ItemStack.EMPTY);use(BOX);Scenario.click(p,"Закрепить");p.closeContainer();
+            check(RaidPolicy.permits(p,BOX,RaidPolicy.Action.WITHDRAW),"estate registered");
+        });
+        run(()->{
+            hand(new ItemStack(Items.DIAMOND,4));use(BOX);Scenario.click(p,"Вложить");
+            var menu=(Panel)p.containerMenu;
+            check(menu.clickMenuButton(p,menu.code(0,true)),"physical safe deposit");p.closeContainer();
+            facing(POWER);
+            var charged=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                charged,t->t.putInt("remaining_fe",382000));
+            hand(charged);
+            var hit=new BlockHitResult(Vec3.atCenterOf(POWER.below()).add(0,.5,0),Direction.UP,POWER.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            place(POWER.west(),"cable_standard");place(POWER.west(2),"cable_standard");
+            place(SEAL,"last_seal_standard");
+            place(SEAL.west(),"watch_standard");
+            place(new BlockPos(34,61,48),"last_seal_phineas");
+            place(new BlockPos(34,61,49),"last_seal_despicable");
+            hand(ItemStack.EMPTY);facing(SEAL);delay=35;
+        });
+        run(()->{
+            System.out.println("FROSTBASES HOUSE proof powered "+node(SEAL).face()+" owner "+w.getBlockState(SEAL));
+            check(node(SEAL).face()==PowerNode.Face.LIVE,"seal live before construction");
+            hand(new ItemStack(Items.ENDER_EYE,4));use(SEAL);
+            check(p.containerMenu instanceof StationMenu,"seal menu");delay=6;
+        });
+        run(()->{
+            boolean ok=p.containerMenu.clickMenuButton(p,StationMenu.CENSUS);
+            System.out.println("FROSTBASES HOUSE initial census "+ok);
+            check(ok && !p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"preview and immediate action guard");
+            p.closeContainer();hand(ItemStack.EMPTY);
+            wall(FRIEND,Items.BRICKS);
+            facing(FRIEND);hand(kit("builders_chalk"));
+            p.setShiftKeyDown(true);try{use(FRIEND);}finally{p.setShiftKeyDown(false);}
+            p.setItemInHand(InteractionHand.OFF_HAND,kit("builders_chalk"));
+            wall(COMMON,Items.SMOOTH_STONE);
+            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            wall(REMADE,Items.BRICKS);
+            // Old cellar and public barrel are outside the witness list.
+            var box=new BlockPos(50,61,44);
+            w.setBlockAndUpdate(box,net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+            ((Container)w.getBlockEntity(box)).setItem(0,new ItemStack(Items.EMERALD,11));
+            place(new BlockPos(38,61,43),"hatch_standard");
+        });
+        for(int layer=0;layer<=3;layer++){
+            int y=61+layer;
+            run(()->{
+                for(int x=32;x<=45;x++){
+                    for(int z=43;z<=53;z++){
+                        if(x!=32 && x!=45 && z!=43 && z!=53)continue;
+                        if(z==43 && y<63 && x>=38 && x<=41)continue;
+                        var pos=new BlockPos(x,y,z);
+                        boolean support=(x==32 || x==45) && (z==43 || z==53 || z==48) ||
+                            (z==43 || z==53) && (x==37 || x==42);
+                        boolean glass=y>61 && y<64 && !support && (z!=43 || x<37 || x>42);
+                        if(pos.equals(MASON))buildAt(pos,kit("steel"));
+                        else wall(pos,support?Items.STRIPPED_SPRUCE_LOG:y==61?Items.DEEPSLATE_BRICKS:
+                            glass?Items.LIGHT_BLUE_STAINED_GLASS:y==64?Items.DARK_OAK_PLANKS:Items.SPRUCE_PLANKS);
+                    }
+                }
+                facing(SEAL);delay=2;
+            });
+        }
+        for(int step=0;step<4;step++){
+            int layer=step;
+            run(()->{
+                int y=65+layer,lo=43+layer,hi=53-layer;
+                for(int x:List.of(32,45))
+                    for(int z=lo;z<=hi;z++)wall(new BlockPos(x,y,z),z==48?Items.STRIPPED_SPRUCE_LOG:Items.SPRUCE_PLANKS);
+                for(int z:new int[]{lo,hi})for(int x=33;x<45;x++)wall(new BlockPos(x,y,z),Items.DEEPSLATE_TILES);
+                if(layer==0)for(int z:new int[]{42,54})for(int x=32;x<=45;x++)wall(new BlockPos(x,y,z),Items.DEEPSLATE_TILES);
+                if(layer==3)for(int z=lo+1;z<hi;z++)for(int x=33;x<45;x++)wall(new BlockPos(x,y,z),Items.DEEPSLATE_TILES);
+                facing(SEAL);delay=2;
+            });
+        }
+        run(()->{
+            for(int x:new int[]{33,37,43,44}){
+                wall(new BlockPos(x,61,52),Items.STONE_BRICKS);
+                wall(new BlockPos(x,62,52),Items.LANTERN);
+            }
+            for(int x:new int[]{33,44}){
+                wall(new BlockPos(x,61,44),Items.STRIPPED_DARK_OAK_LOG);
+                wall(new BlockPos(x,62,44),Items.LANTERN);
+            }
+            facing(SEAL);hand(ItemStack.EMPTY);delay=10;
+        });
+        photo("seal",42.49,61,45.97,41.43,61.63,48.48);
+        photo("estate",45.11,63.41,31.72,39.12,63.93,47.26);
+        run(()->{
+            facing(SEAL);hand(new ItemStack(Items.ENDER_EYE,6));use(SEAL);delay=8;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"preview");delay=35;});
+        run(()->{
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT) && p.getMainHandItem().getCount()==6,"cannot skip confirmation time");
+            shot="ui-seal";
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.ABORT),"free cancel draft");
+            p.closeContainer();
+            p.setGameMode(GameType.CREATIVE);
+            hand(ItemStack.EMPTY);p.getInventory().setItem(1,new ItemStack(Items.ENDER_EYE,8));
+            p.getInventory().setItem(2,kit("builders_chalk"));
+            p.inventoryMenu.broadcastChanges();
+            view(40.43,61,39.95,40.5,62.76,44.94);
+            pass("house constructed by player, private, common, anchor, charged machines; draft refused early commit");delay=12;
+        });
+    }
+    private void sealTrial(){
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(new ItemStack(Items.ENDER_EYE,6));facing(SEAL);delay=76;
+        });
+        run(()->{
+            check(w.getBlockState(MASON).getBlock().asItem()==kit("steel").getItem(),"actual fortification survives reload");
+            check(w.getBlockState(FRIEND).is(net.minecraft.world.level.block.Blocks.BRICKS),"shared chalk");
+            use(SEAL);delay=8;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"chunk proof after reload");delay=170;});
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm owner");
+            check(p.getMainHandItem().getCount()==4,"charged two eyes");
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"duplicate");
+            shot="ui-abort";
+        });
+        run(()->{
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT) && p.getMainHandItem().getCount()==4,"stale button");
+            hand(ItemStack.EMPTY);p.closeContainer();use(SEAL);delay=11;
+        });
+        run(()->{
+            check((node(SEAL).dial()&4)==0 && !w.getBlockState(MASON).isAir(),"owner cancelled");
+            pass("claim and placements persisted, payment once, hand cancellation");
+            hand(new ItemStack(Items.ENDER_EYE,4));use(SEAL);delay=8;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"second census");delay=172;});
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"real countdown");
+            p.closeContainer();delay=26;
+        });
+        run(()->{
+            int severity=node(SEAL).dial()>>11&7;
+            check(severity==2 && p.getMainHandItem().getCount()==2,"paid again, real warning");
+            w.removeBlock(REMADE,false);
+            w.setBlockAndUpdate(REMADE,net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState());
+            wall(new BlockPos(49,61,44),Items.OBSIDIAN);
+            p.getInventory().setItem(22,new ItemStack(Items.EMERALD,13));
+            view(40.44,61,39.27,40,63,45.33);
+            pause.accept(true);amount=node(POWER).charge();delay=62;
+        });
+        run(()->{
+            check(node(POWER).charge()==amount && !w.getBlockState(MASON).isAir(),"session pause");
+            pause.accept(false);delay=22;
+        });
+        run(()->{
+            check((node(SEAL).dial()>>11&7)==2,"resumed warning");
+            pass("replacement plus moved player, frozen draw during session pause, countdown resumes before save");
+            shot="field-countdown";
+        });
+    }
+    private void ashes(){
+        run(()->{select(0);view(40.56,61,38.01,39.73,63,47);delay=64;});
+        run(()->{
+            check((node(SEAL).dial()>>11&7)==2 && !w.getBlockState(MASON).isAir(),"server restored warning");
+            pass("remaining countdown survived a real save and reopen");
+            delay=939;
+        });
+        run(()->{
+            for(var there:List.of(SEAL,POWER,POWER.above(),MASON,SEAL.west(),new BlockPos(38,61,43),
+                    new BlockPos(38,62,43),new BlockPos(37,64,43),new BlockPos(42,68,48)))
+                check(w.getBlockState(there).isAir(),"survivor "+there+" "+w.getBlockState(there));
+            for(var there:List.of(FRIEND,COMMON,REMADE,BOX,HUB,new BlockPos(49,61,44),new BlockPos(51,63,52)))
+                check(!w.getBlockState(there).isAir(),"unrelated block "+there);
+            var container=(Container)w.getBlockEntity(new BlockPos(50,61,44));
+            check(container.getItem(0).getCount()==11 && p.getInventory().getItem(22).getCount()==13,"barrel and player's own inventory");
+            var stray=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new AABB(SEAL).inflate(15));
+            check(stray.isEmpty(),"no drops on disposal");
+            pass("actual home, armour, multis, wiring, alarm and controller consumed. Shared, replaced, new, older, safe, barrel and inventory intact");
+        });
+        photo("ashes",45.11,63.41,31.72,39.12,63.93,47.26);
+        run(()->{
+            facing(BOX);hand(ItemStack.EMPTY);use(BOX);
+            check(p.containerMenu instanceof Panel,"safe still anchored");
+            var panel=(Panel)p.containerMenu;
+            check(panel.clickMenuButton(p,panel.code(0)),"vault access");
+            p.closeContainer();
+            check(p.getInventory().countItem(Items.DIAMOND)==3,"safe keeps three diamonds");
+            pass("same physical safe returned its exact deposit while core damaged");
+        });
     }
     private void night(){
         var desk=new BlockPos(126,62,50);

@@ -24,6 +24,8 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag last;
     private UUID candidate;
     private final WatchFeed feed=new WatchFeed();
+    private final LastSeal.Draft draft;
+    public static final int CENSUS=15,ACCEPT=16,ABORT=17;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
@@ -38,6 +40,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private StationMenu(int id,Inventory inv,Station f,PowerType kind,EquipmentSeries skin) {
         super(FrostBases.STATION.get(),id);
         viewer=inv.player;post=f;type=kind;series=skin;
+        draft=f!=null && type==LAST_SEAL?new LastSeal.Draft():null;
     }
     @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
     @Override public void clicked(int id,int button,ClickType type,Player p){}
@@ -70,6 +73,10 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());
         tag.putInt("charge",f.charge);
+        if(draft!=null){
+            tag.putBoolean("owner",f.owner(p));
+            draft.read(tag,f,p);return tag;
+        }
         if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
         if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
@@ -125,6 +132,9 @@ public final class StationMenu extends AbstractContainerMenu {
             next=0;return true;
         }
         if(!post.owner(p))return false;
+        if(draft!=null){
+            boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
+        }
         switch(id) {
             case PIPE -> {if(f.still==null)return false;f.still.togglePort();}
             case DELAY -> {

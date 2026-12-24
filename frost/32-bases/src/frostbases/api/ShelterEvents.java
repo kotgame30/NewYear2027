@@ -10,8 +10,17 @@ import net.neoforged.bus.api.ICancellableEvent;
 /** Logical server events only. Never mirror this stream to a client or grant XP merely for polling. */
 public final class ShelterEvents {
     private ShelterEvents() {}
-    /** Vetoable per-target transaction. A positive event is not a kill or reward.
-     * Each operation has one attempt and at most one committed effect. No client mirror. */
+    /** A local, server-only veto for each proved construction cell, including
+     * multi-block auxiliaries. No inventory access or reward is implied. */
+    public static final class Dissolve extends Event implements ICancellableEvent {
+        public final UUID operation, shelter, owner;
+        public final ServerLevel world;
+        public final BlockPos position;
+        public Dissolve(UUID operation,UUID shelter,UUID owner,ServerLevel world,BlockPos position){
+            this.operation=operation;this.shelter=shelter;this.owner=owner;this.world=world;this.position=position.immutable();
+        }
+    }
+    /** Vetoable per-target transaction. No client mirror. */
     public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY }
     public static final class Defence extends Event implements ICancellableEvent {
         public final UUID operation, owner, shelter, device, target;

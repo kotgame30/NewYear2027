@@ -657,5 +657,14 @@
   "block.frostbases.escape.despicable": "Escape lever · Banana",
   "block.frostbases.escape.phineas": "Escape lever · Lab",
   "power.frostbases.use.escape": "Copper · survey    Redstone dust · channel",
-  "power.frostbases.port.escape": "Sockets · rear and bottom"
+  "power.frostbases.port.escape": "Sockets · rear and bottom",
+  "block.frostbases.last_seal": "Last seal",
+  "block.frostbases.last_seal.standard": "Last seal · North",
+  "block.frostbases.last_seal.despicable": "Last seal · Banana",
+  "block.frostbases.last_seal.phineas": "Last seal · Lab",
+  "power.frostbases.use.last_seal": "Copper · survey    Redstone dust · channel",
+  "power.frostbases.port.last_seal": "Sockets · rear and bottom",
+  "item.frostbases.builders_chalk": "Builder's chalk",
+  "field.frostbases.chalk.hint": "Use to inspect · sneak and use to exclude",
+  "field.frostbases.chalk.shared": "Off hand · keep new work communal"
 }

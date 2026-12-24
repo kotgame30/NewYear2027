@@ -17,11 +17,15 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.*;
+import net.neoforged.neoforge.attachment.AttachmentType;
 
 @Mod(FrostBases.ID)
 public final class FrostBases {
     public static final String ID = "frostbases";
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS=DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES,ID);
+    static final DeferredHolder<AttachmentType<?>,AttachmentType<BuildLedger>> BUILD_BOOK=ATTACHMENTS.register("build_ledger",
+        ()->AttachmentType.builder(BuildLedger::new).serialize(BuildLedger.CODEC).build());
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
     private static final DeferredRegister<BlockEntityType<?>> NODES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
@@ -47,6 +51,7 @@ public final class FrostBases {
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
+    static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
     static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
     static final DeferredHolder<Item, Marks.Seal> MARK = ITEMS.register("mark",Marks.Seal::new);
     static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
@@ -81,6 +86,7 @@ public final class FrostBases {
         }
         sounds.register(modBus);
         BLOCKS.register(modBus);
+        ATTACHMENTS.register(modBus);
         ITEMS.register(modBus);
         NODES.register(modBus);
         MENUS.register(modBus);
@@ -94,6 +100,7 @@ public final class FrostBases {
         NeoForge.EVENT_BUS.register(new Protection());
         NeoForge.EVENT_BUS.register(PowerGrid.class);
         NeoForge.EVENT_BUS.register(Marks.class);
+        NeoForge.EVENT_BUS.register(BuildLedger.class);
     }
 
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
@@ -110,6 +117,7 @@ public final class FrostBases {
         event.accept(WEDGE.get());
         event.accept(FINDER.get());
         event.accept(MARK.get());
+        event.accept(CHALK.get());
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));

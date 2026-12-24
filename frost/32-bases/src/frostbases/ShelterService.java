@@ -54,6 +54,7 @@ final class ShelterService {
     @SubscribeEvent public void stop(ServerStoppingEvent event) {
         if (current != this) return;
         stopping = true;
+        LastSeal.at(world()).sleep();
         vaults.clear();
         store.flush();
     }
@@ -67,11 +68,13 @@ final class ShelterService {
         if (current != this || stopping) return;
         paused = NeoForge.EVENT_BUS.post(new ShelterEvents.Session(server)).isCanceled();
         if (paused()) {
+            LastSeal.at(world()).sleep();
             vaults.clear();
         } else {
             if (!server.getPlayerList().getPlayers().isEmpty()) store.now++;
             if (store.now % 600 == 0 && store.now != 0 && !server.getPlayerList().getPlayers().isEmpty()) store.flush();
             vaults.tick();
+            LastSeal.at(world()).tick(this);
         }
         closeStale();
         vaults.animate();
@@ -270,7 +273,7 @@ final class ShelterService {
         invalidatePorts(b);
         signal(n, EquipmentSeries.Signal.ACCESS_GRANTED);
         post(p, n, b, REGISTERED);
-        hint(p, b.vault() == null ? "Убежище зарегистрировано. Защита включится при выходе."
+        hint(p, b.vault() == null ? "Защита включится при выходе · мел оставит новые стены общими"
             : "Убежище зарегистрировано. Ваш сейф снова подключён.");
     }
 
@@ -279,6 +282,7 @@ final class ShelterService {
         if (!p.isCreative() || !p.gameMode.isCreative() || b == null || !player(p) || !online(b)
                 || !b.matches(n) || !b.owner().equals(p.getUUID()) || world().getBlockEntity(n.getBlockPos()) != n
                 || Assembly.resolve(world(), hit) != n || !Assembly.complete(n) || !p.canInteractWithBlock(hit, 0)) return false;
+        if (LastSeal.at(world()).active(b)) return refuse(p,"Печать уже запущена");
         if (vaults.busy(b)) return refuse(p, "Идёт вскрытие. Демонтаж заблокирован.");
         if (b.vault() != null && b.vault().until() > store.now)
             return refuse(p, "После рейда до демонтажа осталось " + ((b.vault().until() - store.now + 19) / 20) + " с");
@@ -306,6 +310,7 @@ final class ShelterService {
         return n.core() && b.matches(n) && b.owner().equals(p.getUUID()) && live(p, n, b);
     }
     boolean canResize(Base b, int radius) {
+        if(LastSeal.at(world()).active(b))return false;
         if (radius != Rules.SMALL.get() && radius != Rules.LARGE.get()) return false;
         if (b.vault() != null && b.vault().positions().stream().anyMatch(pos ->
                 Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius ||
@@ -336,7 +341,7 @@ final class ShelterService {
         console.home(p, n, next);
     }
     boolean movable(Base b) {
-        return !vaults.busy(b) && (b.vault() == null || b.vault().slots().stream().allMatch(t -> t.isEmpty()) &&
+        return !LastSeal.at(world()).active(b) && !vaults.busy(b) && (b.vault() == null || b.vault().slots().stream().allMatch(t -> t.isEmpty()) &&
             b.vault().until() <= store.now);
     }
     void release(ServerPlayer p, Node n, Base b, boolean vaultOnly) {

@@ -75,6 +75,7 @@ final class PowerBank implements IEnergyStorage {
         }
         node.persist();
     }
+    boolean pendingFuel() {return !next().isEmpty();}
     boolean hasFuel() { return stored > 0 || !next().isEmpty(); }
 
     void begin(long time) {

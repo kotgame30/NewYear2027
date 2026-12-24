@@ -41,6 +41,7 @@ final class SignalLine {
         for(var f:posts) {
             if(f.live && f.group!=null) {
                 if(f.guard!=null)f.guard.step(time);
+                if(f.type==LAST_SEAL)LastSeal.step(f);
                 if(f.escape!=null)f.escape.step(time);
                 if(f.still!=null)f.still.step(time);
                 if(f.type==DISPATCH)Radio.send(f,time);

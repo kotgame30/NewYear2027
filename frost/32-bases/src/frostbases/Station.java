@@ -21,7 +21,7 @@ final class Station {
     final Guard guard;
     final Still still;
     final Escape escape;
-    long staticUntil;
+    long staticUntil,sealActive;
     final PowerType type;
     final BlockPos at;
     UUID serial=UUID.randomUUID();
@@ -69,7 +69,7 @@ final class Station {
     String zone(){return label.isBlank()?ZONES[channel]:label;}
     boolean owner(ServerPlayer p){return n.permitted(p);}
     boolean canRead(ServerPlayer p) {
-        return owner(p) || guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
+        return owner(p) || type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
             && guestEnd>clock() && n.editableFootprint() && n.inReach(p);
     }
     boolean here(BlockPos pos) {
@@ -81,6 +81,7 @@ final class Station {
     }
     int cost() {
         if (!enabled || type.mechanical()) return 0;
+        if(type==LAST_SEAL)return sealActive>clock()?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
         if(still!=null)return Rules.MIST_IDLE.get()+(lit?Rules.MIST_FLOW.get():0);
         if(guard!=null)return Rules.GUARD_IDLE.get()+(started>=0?Rules.GUARD_ACTIVE.get():0);
         if(type==DISPATCH)return Rules.ALARM_COST.get()+(lit?2:1);
@@ -237,6 +238,7 @@ final class Station {
         }
         if(!p.containerMenu.getCarried().isEmpty() || !canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
+        if(type==LAST_SEAL){LastSeal.use(this,p,held);return;}
         if(coil!=null){
             if(!owner(p))return;
             if(held.isEmpty() && !p.isShiftKeyDown())coil.modeOrStop(p);

@@ -97,6 +97,15 @@ final class Rules {
     static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
     static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
     static final ModConfigSpec.IntValue SHRED=number("shredSeconds",10,6,60,"Uninterrupted seconds before an owner can confirm sacrificing a personally signed original.");
+    static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");
+    static final ModConfigSpec.IntValue SEAL_RUN=number("sealPreparingFE",10,2,64,"Total FE/t from arming through the evacuation warning.");
+    static final ModConfigSpec.IntValue SEAL_PRICE=number("sealEyes",2,1,16,"Eyes of Ender consumed once on personal confirmation, also after cancellation.");
+    static final ModConfigSpec.IntValue SEAL_ARM=number("sealArmSeconds",8,5,45,"Hold the authorization panel and eyes through this preparation.");
+    static final ModConfigSpec.IntValue SEAL_WAIT=number("sealEvacuationSeconds",45,20,180,"Local countdown in active seconds. Power cut before the end prevents execution.");
+    static final ModConfigSpec.IntValue SEAL_BUDGET=number("sealBudget",12,1,32,"Upper limit on checked roots per server tick across all bases. Four cells max per root.");
+    static final ModConfigSpec.IntValue SEAL_RESUME=number("sealResumeSeconds",10,5,20,"Visible grace after pausing or restarting a live operation.");
+    static final ModConfigSpec.IntValue SEAL_ALARM=number("sealNoticeRadius",12,6,24,"Additional evacuation warning distance beyond the shelter edge.");
+    static final ModConfigSpec.IntValue SEAL_OUTAGE=number("sealOutageTicks",50,15,120,"Maximum unpowered ticks during countdown before cancellation.");
     static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");

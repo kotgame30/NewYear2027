@@ -65,6 +65,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     void build(){
         clearWidgets();
         built=menu.panel.getBoolean("owner");
+        if(menu.type==LAST_SEAL){
+            if(built){key(CENSUS,12,152,71);key(ACCEPT,84,152,112);key(ABORT,197,152,73);}
+            return;
+        }
         if(menu.type==VIEWER){
             pan=menu.panel.getBoolean("pivot");stream=image!=null;
             key(NEXT,211,37,59);key(QUALITY,211,60,59);
@@ -102,6 +106,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private String caption(int id) {
         var t=menu.panel;
         return switch(id){
+            case CENSUS -> "Осмотр";
+            case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Сверка · "+t.getInt("seconds")+" с":"Уничтожить базу";
+            case ABORT -> "Отмена";
             case SWITCH -> t.getBoolean("on")?"Выключить":"Включить";
             case CHANNEL -> "Линия  ›";
             case MODE -> t.getString("mode")+" ›";
@@ -154,6 +161,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         var t=menu.panel;
         ink(g,title.getString(),17,14,192,PAPER);
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
+        if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
             g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
             g.fill(13,34,207,144,BLACK);
@@ -213,6 +221,33 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,built?"Ближний гость · только этот прибор":"Настройки у установщика",17,191,248,0xffced7cf);
         g.pose().popPose();
     }
+    private void irreversible(GuiGraphics g){
+        var t=menu.panel;
+        int n=t.getInt("stage"),seconds=t.getInt("seconds"),run=t.getInt("run");
+        g.fill(12,33,270,57,0xff2e1a20);
+        for(int i=14;i<266;i+=10){
+            g.fill(i,34,i+5,37,0xffd18e42);g.fill(i+4,53,i+9,56,0xffd18e42);
+        }
+        ink(g,n<2?"САМОУНИЧТОЖЕНИЕ БАЗЫ":n==2?"ЭВАКУАЦИЯ · "+seconds+" с":"НЕОБРАТИМО · ИДЁТ РАСПАД",21,41,240,HAZARD);
+        g.fill(12,61,270,144,PAPER);
+        for(int i=74;i<143;i+=13)g.fill(13,i,269,i+1,0x34524023);
+        if(n<2){
+            ink(g,n==1?"Блоков · "+t.getInt("walls")+"     Техники · "+t.getInt("gear"):"Утрата личных построек и техники.",20,65,241,0xff72221b);
+            ink(g,"Без возврата вещей. Ядро повредится.",20,78,242,BLACK);
+            ink(g,"Сейф, чужое и общее останутся.",20,91,241,BLACK);
+            ink(g,"Цена · око Эндера × "+t.getInt("price")+"   /   "+run+" FE/т",20,104,241,BLACK);
+            ink(g,"До распада "+t.getInt("evacuate")+" с. Плату не вернуть.",20,117,241,BLACK);
+            ink(g,t.getString("reason").isBlank()?(n==1?"Проверьте список потерь перед пуском":"Держите плату в основной руке"):t.getString("reason"),20,130,243,0xff7c291d);
+        } else {
+            ink(g,t.getString("reason"),20,65,240,0xff72221b);
+            ink(g,"Осталось позиций · "+t.getInt("left")+" / "+t.getInt("all"),20,78,241,BLACK);
+            ink(g,"Ядро потребует ремонта.",20,91,241,BLACK);
+            ink(g,"Сейф и добыча сохраняются.",20,104,241,BLACK);
+            ink(g,n==2?"Можно прервать, пока идёт отсчёт.":"Назад дороги нет. Уходите.",20,117,241,0xff77211b);
+            ink(g,n==2?"Отмена также пустой рукой по печати.":"Укрытие рядом небезопасно.",20,130,241,BLACK);
+        }
+        ink(g,n==1 && seconds>0?"Сверка полномочий · "+seconds+" с":n<2?"Открытие панели не запускает распад":"Слышно только возле базы",16,187,248,0xffe6dbc5);
+    }
     private final class Lever extends Button {
         final int id;
         Lever(int action,int x,int y,int w){
@@ -222,10 +257,14 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=id!=PERMIT || !menu.panel.getString("near").isBlank() || menu.panel.getInt("guest")>0;
+            if(menu.type==LAST_SEAL){
+                int state=menu.panel.getInt("stage");
+                active=id==CENSUS?state==0:id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2;
+            }
             boolean hot=active && isHoveredOrFocused();
             int col=hot?PAPER:active?edge:0xff626566;
             g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
-            g.fill(x+2,y+2,x+w-2,y+17,hot?0xff795033:0xff2b353a);
+            g.fill(x+2,y+2,x+w-2,y+17,active && id==ACCEPT?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
             g.fill(x+3,y+18,x+w-3,y+20,0xff544436);
             String s=caption(id);
             if(!getMessage().getString().equals(s))setMessage(Component.literal(s));
