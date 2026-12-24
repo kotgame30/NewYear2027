@@ -2,6 +2,14 @@
 
 [Очередь](BACKLOG.md) · [Сборка двух модов FROST WAR](SOURCE-MAP.md) · [Предыдущие исследования с точными публикациями](MOD-REVIEW-2026-12-14.md)
 
+## B14 · Отдельный профиль баз 25 декабря 2026
+
+[FrostBases 0.7.0](../frost/32-bases/README.md) · Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21. Один JAR для сервера и клиента. Выбор зависимостей этого кандидата сделан по прямому разрешению Олега от 24.12. Автономному моду достаточно NeoForge. Сборка профиля не требует изменения версий основной кампании.
+
+- На полигоне установлены [Create 6.0.10](https://modrinth.com/mod/create/version/UjX6dr61) и [Create: New Age 1.2.0](https://modrinth.com/mod/create-new-age/version/IwtuwMZy), [EMI 1.1.24](https://modrinth.com/mod/emi/version/5sIPA1To) только на клиенте. Проверены муфта, ручная подача жидкости и два поршня с бочками через границу защиты. Переносные стыки, поезда и произвольные чужие приводы требуют отдельной проверки.
+- В отдельной лаборатории добавлены [Aspect Alchemy 2.4.0](https://modrinth.com/mod/aspect-alchemy/version/4qOYzu6P) и [Architectury 13.0.8](https://modrinth.com/mod/architectury-api/version/ZxYGwlk0). Используется стандартная порция жидкости без зависимости ядра баз от алхимического мода. Сохранения лаборатории открывать только с её составом.
+- [Сравнение механизмов, исходники, лицензии и ограничения](../frost/32-bases/OPTIONAL-NIGHT.md) · [Серверные проверки](../frost/32-bases/CHECKS.md) · [Экономика комплектов](../frost/32-bases/BALANCE-NIGHT.md). Сторонние JAR и миры в Git не добавляются. Специализации и личные карты не привязаны к этим расширениям.
+
 ## P01 · Проверка навыков 24 декабря 2026
 
 [Технический итог](../frost/36-skill-check/README.md) · [Механики и ограничения](../frost/36-skill-check/CHECKS.md) · [24 файла сборки](../frost/36-skill-check/modules.tsv) · [127 узлов](../frost/36-skill-check/coverage.tsv) · [16 особых правил](../frost/36-skill-check/special.tsv) · [Зависимости и SHA-512](../frost/36-skill-check/qa/profiles.json) · [Протокол](../frost/36-skill-check/results.json)
