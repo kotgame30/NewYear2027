@@ -1271,8 +1271,22 @@ final class PowerTrial {
             view(164.46,62,7.16,166.15,64.04,9.46);shot="pipebench";
         });
         run(()->{
-            view(156.67,61,10.94,157.5,61.16,9.5);use(plate);delay=79;
+            view(156.67,61,10.94,157.5,61.16,9.5);
+            check(p.getInventory().getItem(14).is(Items.REDSTONE),"dust in actual backpack");
+            hand(p.getInventory().removeItemNoUpdate(14));
+            use(valve);delay=12;
         });
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && reading.getInt("lineOffer")==4 &&
+                reading.getInt("dialLine")==3 && reading.getString("zone").contains("Шлюз"),"dust only previews a named line");
+            shot="ui-offer";
+        });
+        run(()->{
+            p.closeContainer();
+            p.getInventory().setItem(14,p.getInventory().removeItemNoUpdate(p.getInventory().selected));
+            p.inventoryMenu.broadcastChanges();delay=8;
+        });
+        run(()->{use(plate);delay=79;});
         run(()->{
             System.out.println("FROSTBASES WELL "+w.getBlockState(plate)+" "+node(valve).dial()+" "+w.getFluidState(inside));
             check(!w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==13,"lever and nine metered cells");

@@ -74,6 +74,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     // never reset a real relay, a service clock, somebody's pass or the alarm.
     private static final int LEAVE=76, APPLY=77;
     private int dial,selectedPosition=-1;
+    private boolean suggested;
     private int current(){
         return menu.panel.getInt(dial==SettingDial.LINE?"dialLine":dial==SettingDial.SECONDS?"dialTime":"function");
     }
@@ -157,6 +158,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         choosing=menu.panel.getBoolean("choose");
         routing=menu.type==PATROL && built && menu.panel.getBoolean("plan");
         if(!built || routing || choosing || jammed())dial=0;
+        else if(!suggested && menu.panel.contains("lineOffer")){
+            suggested=true;
+            int offer=menu.panel.getInt("lineOffer");
+            if(offer>=0 && offer<SettingDial.size(menu.type,SettingDial.LINE)){
+                dial=SettingDial.LINE;selectedPosition=offer;
+            }
+        }
         if(dial!=0){positions();return;}
         if(routing){
             key(ROUTE,13,175,125);key(TEST,139,175,130);return;
@@ -630,8 +638,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,"Око Эндера × "+t.getInt("price")+"   ·   "+run+" FE/т",91,113,176,0xff72221b);
             ink(g,"До обвала "+t.getInt("evacuate")+" с · отмена до нуля",91,125,176,0xff72221b);
             note=!t.getString("reason").isBlank()?t.getString("reason"):n==1?
-                "Внутри опасно! Плату не вернуть.":n==4?"Для запуска возьми очи и повтори сверку.":
-                fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Для пуска нужны очи.";
+                "Внутри опасно! Плату не вернуть.":n==4?"Око Эндера × "+t.getInt("price")+" в руку. Повтори сверку.":
+                fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Цену спишем при пуске.";
         }
         ink(g,"+ печать",91,136,46,BLACK);
         g.fill(140,137,146,143,0xff2b893a);ink(g,"ядро",149,136,29,BLACK);

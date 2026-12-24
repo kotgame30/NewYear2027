@@ -101,15 +101,23 @@ final class Sluice implements IFluidHandler {
         note=text;report=f.clock()+140;
         if(p!=null)f.hint(p,text);
     }
-    boolean safe(){
+    private String unavailable(){
         var s=f.service();
-        if(s==null || s.paused() || !f.enabled || !f.live || f.jam || !f.n.active || !f.n.livePort() ||
-            f.n.owner()==null || s.reserved(f.at) || f.level().dimensionType().ultraWarm())return false;
+        if(s==null || s.paused())return "Кампания на паузе";
+        if(!f.enabled)return "Включи затвор";
+        if(f.level().dimensionType().ultraWarm())return "Здесь вода испаряется";
+        if(f.jam)return "Убери помеху";
+        if(!f.live || !f.n.active || !f.n.livePort())return f.n.diagnosis();
+        if(s.reserved(f.at))return "Участок зарезервирован";
+        if(f.n.owner()==null)return "Затвор без владельца";
         var owner=f.level().getServer().getPlayerList().getPlayer(f.n.owner());
+        if(owner==null || !s.player(owner))return "Владелец вне мира";
+        if(s.protectedPlayer(owner))return "Дождись конца защиты";
         var b=s.store.at(f.at);
-        return owner!=null && s.player(owner) && !s.protectedPlayer(owner) &&
-            (b==null || b.owner().equals(f.n.owner()) && s.online(b) && !b.detached());
+        if(b!=null && (!b.owner().equals(f.n.owner()) || !s.online(b) || b.detached()))return "Нет доступа к участку";
+        return null;
     }
+    boolean safe(){return unavailable()==null;}
     private boolean port(){
         if(!pipe || busy() || !(f.n.getLevel() instanceof ServerLevel w) || !w.getServer().isSameThread() || !safe())return false;
         var top=f.at.above();
@@ -189,8 +197,12 @@ final class Sluice implements IFluidHandler {
     private boolean protectedHere(BlockPos pos){
         for(var who:f.level().players()){
             if(who.isSpectator() || !who.getBoundingBox().intersects(new AABB(pos)))continue;
-            if(!f.service().player(who) || f.service().protectedPlayer(who) ||
-                !who.getUUID().equals(f.n.owner()) && !who.getServer().isPvpAllowed())return true;
+            if(!f.service().player(who) || f.service().protectedPlayer(who))return true;
+            if(who.getUUID().equals(f.n.owner()))continue;
+            var master=f.n.owner()==null?null:f.level().getServer().getPlayerList().getPlayer(f.n.owner());
+            if(master==null || !f.service().player(master) || !who.getServer().isPvpAllowed() ||
+               who.isInvulnerable() || who.getAbilities().invulnerable || master.isAlliedTo(who) ||
+               !master.canHarmPlayer(who) || !who.canHarmPlayer(master))return true;
         }
         return false;
     }
@@ -199,6 +211,7 @@ final class Sluice implements IFluidHandler {
     private BlockPos leak;
     private boolean issue(BlockPos where,String reason){leak=where;problem=reason;return false;}
     private boolean survey(List<BlockPos> out){
+        leak=null;problem=null;
         var b=f.service().store.at(f.at);
         if(b!=null && (!b.owner().equals(f.n.owner()) || !f.service().online(b) || b.detached()))return issue(f.at,"Нет доступа к участку");
         var first=f.at.relative(f.n.front());
@@ -253,10 +266,10 @@ final class Sluice implements IFluidHandler {
             else if(p!=null)f.hint(p,status()+" · "+stock());
             return;
         }
-        if(start && (!safe() || f.clock()<lock)){
-            report(!f.enabled?"Включи затвор":!f.live?f.n.diagnosis():f.jam?"Убери помеху":
-                f.clock()<lock?"Идёт сброс":"Сейчас залив недоступен",p);
-            return;
+        if(start){
+            var reason=unavailable();
+            if(reason!=null){report(reason,p);return;}
+            if(f.clock()<lock){report("Идёт сброс · "+((lock-f.clock()+19)/20)+" с",p);return;}
         }
         var survey=new ArrayList<BlockPos>();
         if(!survey(survey)){
@@ -343,7 +356,7 @@ final class Sluice implements IFluidHandler {
         if(!busy() && signal && !previous && sampled && t>=lock)review(null,true);
         previous=signal;sampled=f.live && !f.jam;
         if(busy() && !draining() && (t%6==0 || phase==FILL && t>=next || phase==PRIME && t>=next)){
-            if(!matches())startReturn("Слив · изменился контур");
+            if(!matches())startReturn(problem==null?"Слив · изменился контур":"Слив · "+problem);
         }
         if(phase==PRIME && t>=next){phase=FILL;f.n.sound(ROTOR);}
         if(phase==FILL && t>=next){

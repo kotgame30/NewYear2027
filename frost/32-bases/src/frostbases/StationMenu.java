@@ -39,9 +39,15 @@ public final class StationMenu extends AbstractContainerMenu {
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
-    static void open(Station f,ServerPlayer p) {
+    private int proposedLine=-1;
+    static void open(Station f,ServerPlayer p) {previewLine(f,p,-1);}
+    static void previewLine(Station f,ServerPlayer p,int line) {
         if(!f.canRead(p))return;
-        p.openMenu(new SimpleMenuProvider((id,inv,user)->new StationMenu(id,inv,f,f.type,f.n.series()),
+        p.openMenu(new SimpleMenuProvider((id,inv,user)->{
+            var panel=new StationMenu(id,inv,f,f.type,f.n.series());
+            if(f.owner(p) && line>=0 && line<SettingDial.size(f.type,SettingDial.LINE))panel.proposedLine=line;
+            return panel;
+        },
             f.n.kit(false).getHoverName()),buf->{buf.writeEnum(f.type);buf.writeEnum(f.n.series());});
     }
     public StationMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf) {
@@ -146,7 +152,10 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         tag.putBoolean("owner",f.owner(p));
         if(f.owner(p)){
-            if(!choosing && !plan)SettingDial.survey(f,tag);
+            if(!choosing && !plan){
+                SettingDial.survey(f,tag);
+                if(proposedLine>=0)tag.putInt("lineOffer",proposedLine);
+            }
             if(choosing) {
                 tag.putBoolean("choose",true);
                 tag.putInt("term",Rules.SHORT.get());
@@ -254,7 +263,10 @@ public final class StationMenu extends AbstractContainerMenu {
             case LEFT,RIGHT -> {if(type!=PERISCOPE)return false;f.turn(id==LEFT?-1:1);}
             case SWITCH -> {if(!f.switchBy(p))return false;}
             case MODE -> f.mode(f.mode+1);
-            case CHANNEL -> f.changeChannel((f.channel+1)%8);
+            case CHANNEL -> {
+                if(!f.label.isBlank() || present(f))return false;
+                f.changeChannel((f.channel+1)%8);
+            }
             case TEST -> {
                 if(f.still!=null)f.still.survey(p);
                 else if(f.guard!=null)f.guard.survey(p);

@@ -500,7 +500,7 @@ def lodge():
     put(-24,62,4,'air')
     post(-24,62,4,'trip',N,'east',line=6,zone='"Крыльцо"')
     sign(-25,62,1,['03  ПЕРЕПЛЁТ','Укрытие','полевой связи','← Вход'],color='yellow')
-    post(-21,63,2,'periscope',N,'north',line=6,pitch=4,drive=1,angle=4,zone='"Крыльцо"')
+    post(-21,63,2,'periscope',N,'east',line=6,pitch=2,drive=0,angle=3,zone='"Крыльцо"')
     post(-28,63,5,'lens',N,'east',line=6,pitch=2,angle=4,zone='"Прилавок"')
     kit(-28,61,14,'battery',N,charge=419000)
     run(-25,14,-25,17);run(-25,17,-24,17)

@@ -94,7 +94,15 @@ public final class PowerNode extends BlockEntity {
     String diagnosis() {
         if(!active || grid==null || !grid.current())return "Проверяю контакты";
         if(circuit!=null && circuit.oversize)return "Линия велика · раздели её";
-        if(physical==0)return "Нет контакта · провод сзади или снизу";
+        if(physical==0)return switch(type){
+            case GENERATOR,TURBO -> "Провод слева или сзади";
+            case LAMP -> "Лампу ставь прямо на провод";
+            case METER,REMOTE -> "Подведи провод сзади";
+            case SHUTTER,LOCK -> "Провод под порогом";
+            case INLET -> "Подведи провод сбоку";
+            case DISTRIBUTOR -> "Провод сзади · ветки по бокам и сверху";
+            default -> "Нет контакта · провод сзади или снизу";
+        };
         if(circuit==null || !circuit.readable(this))return "Нет тока · проверь свою ветку";
         return switch(state){
             case ISOLATED,CLOSED -> "Проверь рычаг и муфту на проводе";

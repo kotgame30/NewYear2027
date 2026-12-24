@@ -178,6 +178,17 @@ final class Station {
         long min=clock()-1200L*Rules.LOG.get();
         while(!journal.isEmpty() && journal.peekLast().time<min)journal.removeLast();
     }
+    private void directLine(ServerPlayer p,int proposed){
+        if(proposed==channel){hint(p,line());return;}
+        if(sluice!=null && sluice.busy()){hint(p,"Сначала осуши помещение");return;}
+        // A stray touch with a dye or a piece of redstone used to silently
+        // discard a custom zone and revoke the guest's active assignment.
+        if(!label.isBlank() || guest!=null && guestEnd>clock()){
+            StationMenu.previewLine(this,p,proposed);
+            return;
+        }
+        changeChannel(proposed);n.sound(CONTACT);hint(p,line());
+    }
     void changeChannel(int c) {
         if(c==channel)return;
         if(still!=null)still.closePort();
@@ -362,7 +373,7 @@ final class Station {
             calledAt=-1;label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
         }
         if(held.getItem() instanceof DyeItem dye){
-            changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;
+            directLine(p,dye.getDyeColor().getId()&7);return;
         }
         if(PhysicalPanel.selector(held)){
             if(sluice!=null){sluice.review(p,false);return;}
@@ -376,7 +387,7 @@ final class Station {
             hint(p,line()+"  ·  "+status()+"  ·  "+cost()+" FE/т");return;
         }
         if(held.is(Items.REDSTONE)){
-            changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
+            directLine(p,(channel+1)%8);return;
         }
         if(sluice!=null){
             if(held.isEmpty() && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)sluice.review(p,true);
