@@ -1,0 +1,35 @@
+diff --git a/frost/21-wide-atlas/atlas/src/SkillEffects.java b/frost/21-wide-atlas/atlas/src/SkillEffects.java
+--- a/frost/21-wide-atlas/atlas/src/SkillEffects.java
++++ b/frost/21-wide-atlas/atlas/src/SkillEffects.java
+@@ -49,4 +49,5 @@
+         bus.addListener(SkillEffects::food);
+         bus.addListener(SkillEffects::spawn);
++        bus.addListener(EventPriority.LOWEST,SkillEffects::lethal);
+         bus.addListener(SkillEffects::xp);
+     }
+@@ -86,8 +87,22 @@
+         if(why==MobSpawnType.SPAWNER||why.name().contains("SPAWNER"))e.getEntity().getPersistentData().putBoolean(SPAWNER,true);
+     }
++    // During die(), lastDamageSource still describes the preceding hit.
++    // Keep only the UUID, never a reference back to the entity, player or world.
++    private static final WeakHashMap<Mob,java.util.UUID> FINISHERS=new WeakHashMap<>();
++    private static void lethal(LivingDeathEvent e){
++        if(!(e.getEntity() instanceof Mob mob)||mob.level().isClientSide)return;
++        FINISHERS.remove(mob);
++        if(e.getSource().getEntity() instanceof ServerPlayer p
++            &&!mob.getPersistentData().getBoolean(SPAWNER)&&bonus(p,Skill.XP)>0)
++            FINISHERS.put(mob,p.getUUID());
++    }
+     private static void xp(LivingExperienceDropEvent e){
+-        if(!(e.getAttackingPlayer() instanceof ServerPlayer p)||!(e.getEntity() instanceof Mob mob)
+-            ||mob.getPersistentData().getBoolean(SPAWNER)||mob.getLastDamageSource()==null
+-            ||mob.getLastDamageSource().getEntity()!=p||e.getDroppedExperience()<=0)return;
++        if(!(e.getEntity() instanceof Mob mob)||mob.level().isClientSide)return;
++        var finisher=FINISHERS.remove(mob);
++        if(!(e.getAttackingPlayer() instanceof ServerPlayer p)
++            ||mob.getPersistentData().getBoolean(SPAWNER)||e.getDroppedExperience()<=0)return;
++        if(mob.isDeadOrDying()){
++            if(!p.getUUID().equals(finisher))return;
++        }else if(mob.getLastDamageSource()==null||mob.getLastDamageSource().getEntity()!=p)return;
+         int v=bonus(p,Skill.XP);if(v<=0)return;
+         double extra=e.getDroppedExperience()*v/100.0;

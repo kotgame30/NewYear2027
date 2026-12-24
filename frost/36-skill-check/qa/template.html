@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FROST WAR · Совместимость навыков</title>
+<style>
+:root{--ink:#0c1622;--bg:#0e1926;--panel:#142436;--hair:#304358;--muted:#a6bacf;--frost:#91daca;--brass:#f1bf79;--ice:#9fc6ff;--warning:#fcaa96;--text:#eef2f8;--radius:14px;color:var(--text);background:var(--bg);font:16px/1.53 'Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,dl,dd{margin:0}body{min-width:310px}button,input,select{font:inherit;color:inherit;background:var(--ink);border:1px solid var(--hair);border-radius:8px;max-width:100%;padding:10px 14px;min-height:44px}
+button,select,summary{cursor:pointer}button{font-weight:600;transition:background .12s,border .12s}button:enabled:hover,select:hover{border-color:var(--brass);background:#243649}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
+a{color:var(--ice);text-underline-offset:.2em}a:hover{color:var(--brass)}input::placeholder{color:#8fa4ba}
+button.chosen,.accent{background:var(--brass);border-color:var(--brass);color:#18202b}button.accent:hover,button.chosen:hover{background:#ffcf8e}
+header{background:#0b1521;border-bottom:1px solid var(--hair)}
+.wrap{max-width:1380px;margin:auto;padding-inline:clamp(16px,4.2vw,66px)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:78px}
+.brand{color:var(--text);display:flex;align-items:center;gap:14px;font-weight:800;letter-spacing:3px;font-size:19px}
+.brand svg{color:var(--brass);width:41px;height:41px}
+.brand small{border-left:1px solid var(--hair);padding-left:16px}
+.brand small,.sub,.note,footer,small{font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0}
+.source{display:flex;align-items:center;gap:16px;font-size:14px;color:var(--muted)}
+.source time{font-variant-numeric:tabular-nums}nav{display:flex;flex-wrap:wrap;gap:8px 26px}
+nav a{font-size:15px;display:inline-flex;align-items:center;gap:9px;min-height:48px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;padding:8px 2px 13px}
+nav a[aria-current]{color:var(--brass);border-color:var(--brass)}
+nav b{font-size:11px;color:inherit;font-weight:600;padding:1px 5px;background:#213244;border-radius:4px}
+main{min-height:78vh}section{margin-block:26px 42px}h1,h2,h3{font-weight:650;letter-spacing:-.03em;line-height:1.16;text-wrap:balance}
+h1{font-size:clamp(34px,3.8vw,58px)}h2{font-size:clamp(23px,2.1vw,32px)}h3{font-size:21px}
+h1+p,h2+p,h3+p,div+p,p+p{margin-top:12px}
+h1+p,.intro p{font-size:17px;max-width:820px;color:#c1d1e4}p{overflow-wrap:anywhere}code,kbd,.mono{font:14px/1.4 Consolas,'Courier New',monospace;color:#c2d8e9;overflow-wrap:anywhere}
+.kicker,.status{letter-spacing:.13em;text-transform:uppercase;font-size:12px;font-weight:700;color:var(--brass)}
+.kicker{margin-bottom:13px}.status{letter-spacing:.06em;font-size:11px;display:inline-block}
+.dot:before{display:inline-block;content:'';background:currentColor;vertical-align:2px;height:6px;width:6px;margin-right:8px;transform:rotate(45deg)}
+.positive,.B{color:var(--frost)}.moderate,.M{color:var(--brass)}.danger,.R{color:var(--warning)}.info,.C{color:var(--ice)}
+.banner{position:relative;overflow:hidden;isolation:isolate;border-radius:18px;border:1px solid #374961;background:linear-gradient(115deg,#20374e 0%,#15273b 57%,#152437 100%);display:grid;grid-template-columns:1fr minmax(390px,46%);align-items:center;gap:4%;padding:clamp(20px,3.3vw,48px)}
+.banner:before{position:absolute;content:'';z-index:-1;inset:0;background:repeating-linear-gradient(#a7cee20c 0 1px,transparent 1px 42px),repeating-linear-gradient(90deg,#a7cee20c 0 1px,transparent 1px 42px);mask-image:linear-gradient(130deg,transparent 12%,#000 85%)}
+.buttons,.row,.toolbar,.chips,.stat,.filters,.shelf,.heading{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.buttons{margin-top:22px}.row,.heading{justify-content:space-between;gap:12px}.row+*,.heading+*{margin-top:17px}
+.capture{width:100%;display:block;position:relative;padding:0;overflow:hidden;border:1px solid #526276;border-radius:11px;box-shadow:0 10px 30px #040d173d}
+.capture img{display:block;width:100%;height:auto}.capture span{position:absolute;top:10px;right:10px;display:grid;place-items:center;background:#0b1621d9;color:var(--brass);padding:4px;width:32px;height:32px;border-radius:6px;font-size:18px}
+figcaption{color:var(--muted);font-size:13px;margin-top:8px}.banner .note{font-size:13px;margin-top:18px}
+dialog{background:var(--ink);color:var(--text);width:min(1410px,97vw);max-width:97vw;padding:16px;border:1px solid var(--hair);border-radius:12px;max-height:95vh}
+dialog::backdrop{background:#060c14eb}dialog img{max-width:100%;display:block;max-height:72vh;margin:auto;object-fit:contain}
+.stats{border:1px solid var(--hair);border-radius:12px;display:grid;grid-template-columns:repeat(4,1fr);margin-top:16px;background:#122131}
+.stat{padding:18px clamp(14px,2.2vw,32px);align-items:center;color:#c1d0e0;line-height:1.3;font-size:15px;flex-wrap:nowrap;gap:15px}
+.stat+.stat{border-left:1px solid var(--hair)}.stat strong{font-size:clamp(25px,2.7vw,37px);letter-spacing:-.025em;color:var(--frost);font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.triple{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card,details,.notice,.tables,.well{border:1px solid var(--hair);border-radius:var(--radius);background:var(--panel);min-width:0}
+.well{background:#111f2f}.card,.notice,.well{padding:clamp(16px,1.8vw,26px)}
+.card h3+p,.card .sub,.notice p,.explain,li{color:#becde0;font-size:15px}
+.card h3{margin-top:8px}.card .row h3{margin:0}.card p+button,.card p+a{margin-top:17px}
+.card .path{color:var(--brass);font-size:14px;display:inline-block;font-weight:600;text-decoration:none}
+.heading{margin-top:34px}.notice{border-left:3px solid var(--brass);margin-top:16px}.intro{margin-top:36px;margin-bottom:22px}
+.toolbar{gap:6px}.chips{gap:8px}.toolbar button,.chips button,.small{min-height:38px;font-size:14px;padding:7px 13px}
+.filters{margin:18px 0 14px}.filters input{flex:1;min-width:190px}.filters select{max-width:min(100%,360px)}
+#count{min-height:26px;margin:12px 0;font-size:14px;color:var(--muted)}
+.tables{overflow:auto;max-width:100%;scrollbar-width:thin}table{width:100%;border-collapse:collapse;font-size:15px;text-align:left;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--muted);font-weight:600;background:#111e2c}td,th{padding:13px 15px;vertical-align:top;overflow-wrap:anywhere}
+td{border-top:1px solid #2c4054;color:#d9e3ed}tr:hover td{background:#1a2e42}td:first-child{font-weight:600;color:var(--text)}
+.tall td, .tall th{padding:16px}.tall td:first-child{width:22%}.tall td:last-child{width:46%}
+table small{display:block;margin-top:5px;font-size:13px}.pill{display:inline-block;border:1px solid currentColor;border-radius:5px;font-size:12px;font-weight:600;padding:2px 7px;line-height:1.4}
+.shelf{gap:12px;margin:15px 0}.shelf button{flex:1;min-width:125px;text-align:left}.shelf b{display:block;font-size:23px}
+details+details{margin-top:10px}summary{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:16px 21px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:after{content:'+';color:var(--brass);font-size:24px;line-height:1}details[open] summary:after{content:'−'}summary strong{font-size:18px;margin-right:auto}
+summary small{min-width:134px}.body{border-top:1px solid var(--hair);padding:20px;overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:minmax(135px,21%) 1fr;gap:14px 22px;font-size:15px}
+dt{color:var(--muted)}dd{min-width:0}dd p+p{margin-top:6px}
+hr{border:none;border-top:1px solid var(--hair);margin:18px 0}
+input[type=search]::-webkit-search-cancel-button{cursor:pointer}
+.empty{padding:26px;background:#172739;text-align:center;border-radius:10px}.empty button{margin-top:12px}
+.auto{margin-left:auto}.keyrow{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.keyrow button{font-family:Consolas,monospace;font-size:17px;border-radius:6px;min-width:0;min-height:0;width:8.7%;padding:10px 0;box-shadow:0 3px #09111c}
+.keyrow button:has(sup){position:relative}.keyrow sup{font:11px 'Segoe UI';position:absolute;right:5px;top:2px}
+.keyrow .used{background:#25394f}.keyrow .shared{color:#f3be88;background:#3a302f;border-color:#805940}
+.keyrow .free{color:var(--frost);background:#153633;border-color:#295950}.keyrow [aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+kbd{padding:1px 6px;border-radius:4px;box-shadow:0 2px #0b111b;border:1px solid #425873;background:#1a2d42}
+.legend{margin-top:18px;display:flex;gap:9px 18px;font-size:13px;flex-wrap:wrap;color:var(--muted)}.inputs label{display:flex;align-items:center;gap:10px;font-size:14px}
+.inputs select{min-width:86px}.inputs{margin:16px 0}.note+div,.note+button{margin-top:12px}
+.issue{font-size:14px;margin-top:14px;line-height:1.5}.pair{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:start}
+.technical{display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere}
+footer{padding:22px 0 36px;border-top:1px solid var(--hair);margin-top:48px}
+footer .row{align-items:flex-start}footer .note{max-width:650px}
+@media(max-width:980px){
+ .banner{grid-template-columns:1fr 43%;padding:24px;gap:18px}.banner h1{font-size:35px}.banner h1+p{font-size:16px}
+ .stat{flex-wrap:wrap;gap:2px 10px}.stat strong{width:100%}.triple{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}
+ nav{gap:4px 17px}.brand small{display:none}.source{font-size:13px}
+}
+@media(max-width:755px){
+ .banner,.grid{grid-template-columns:1fr}.banner{padding:20px}.banner h1{font-size:clamp(28px,6.6vw,36px)}h1{font-size:32px}.intro p{font-size:16px}
+ .head{min-height:66px}.brand{font-size:16px;gap:8px;letter-spacing:2px}.brand svg{width:31px;height:31px}
+ .source span{display:none}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0 7px;padding-bottom:5px}
+ nav a{justify-content:center;min-height:39px;font-size:14px;gap:4px;padding:8px 0}nav b{display:none}section{margin:18px 0 26px}
+ .stats{grid-template-columns:1fr 1fr}.stat{padding:12px 16px;font-size:14px}.stat:nth-child(odd){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--hair)}
+ .filters>*:not(button){width:100%;flex:1 1 190px}.filters select{max-width:100%}.shelf{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .shelf button{min-width:0;padding:8px 10px;font-size:14px}summary{padding:13px;gap:7px 10px}summary small{display:none}summary strong{font-size:16px}summary .pill{font-size:11px}
+ .body{padding:14px}dl{display:block}dd+dt{margin-top:12px}dt{font-size:13px;margin-bottom:4px}
+ .keyrow{gap:4px}.keyrow button{font-size:14px;padding:12px 0}.keyrow sup{display:none}.keyrow [aria-pressed=true]{outline-offset:0}
+ .tables table{font-size:14px;min-width:520px}.tables table.tall,.tables table.mobile{min-width:0}
+ .mobile thead,.tall thead{display:none}.mobile tbody,.mobile tr,.tall tbody,.tall tr{display:block}
+ .mobile tr,.tall tr{padding:10px 13px}.mobile tr+tr,.tall tr+tr{border-top:1px solid var(--hair)}
+ .tables .tall td,.tables .mobile td{display:block;width:auto;border:0;padding:5px 0}
+ .tall td:first-child,.mobile td:first-child{font-size:16px}.mobile td:before,.tall td:before{content:attr(data-col);color:var(--muted);display:block;font-size:12px}
+ .mobile td:first-child:before,.tall td:first-child:before{display:none}
+ .heading{margin-top:24px}.row{align-items:flex-start}.heading .note{font-size:13px}.toolbar{gap:5px}
+ .toolbar button{font-size:13px;padding:7px 9px}.note{font-size:13px}.auto{margin-left:0}.buttons{gap:8px}.buttons button{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="head">
+   <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M24 1v46M1 24h46M8 8l32 32M8 40L40 8" opacity=".8"/><path d="M24 3l5 14 12-10-10 12 14 5-14 5 10 12-12-10-5 14-5-14-12 10 10-12-14-5 14-5L7 7l12 10z" fill="#192d40"/><path d="M24 13l4 7 7 4-7 4-4 7-4-7-7-4 7-4z" fill="currentColor"/><circle cx="24" cy="24" r="2" fill="#122133" stroke="none"/></svg>FROST WAR<small>Северный атлас</small></div>
+   <div class="source"><span>Java 1.21.1 · NeoForge 21.1.268</span><time datetime="2026-12-24">24.12.2026</time></div>
+  </div>
+  <nav aria-label="Разделы отчёта" id="nav"></nav>
+ </div>
+</header>
+<main class="wrap" id="view"><noscript>Для фильтров и таблиц включите JavaScript или откройте README.md из архива.</noscript></main>
+<footer><div class="wrap row"><p class="note">P01 · Локальные испытания сборок 0.9.13 и W11. Результаты относятся к указанным версиям и тестовым условиям.</p><div class="toolbar"><button id="data">Скачать протокол JSON</button><button id="patch">Правка Create</button><button id="xpPatch">Правка опыта</button></div></div></footer>
+<dialog id="gallery" aria-labelledby="galleryTitle"><div class="row"><strong id="galleryTitle"></strong><button class="small" id="close">Закрыть ×</button></div><img id="frame" alt=""><div class="toolbar" id="film" style="margin-top:12px"></div></dialog>
+<script id="payload" type="application/json">/*__DATA__*/</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {data:D,mods,choices,coverage,legacy,special,shots,order,guard,xpPatch} = JSON.parse(el('payload').textContent);
+const profiles=D.profiles, names={orig:'Релиз 0.9.13',control:'W11 · повторные походы',guns:'TaCZ',melee:'Better Combat',spell:'Ars Nouveau',brew:'Better Brewing',guard:'SecurityCraft',veil:'KeepItSecret',sword:'Simply Swords',combat:'TaCZ + Better Combat + Ars Nouveau',dual:'Better Combat + Simply Swords',fix:'W11 с фильтром',fixorig:'0.9.13 с фильтром',tuned:'Better Combat с настройкой',pilot:'Настройка + KeepItSecret + фильтр',crossfix:'Боевой набор с фильтром'};
+const sections={summary:'Итоги',mods:'Сборка',choices:'Кандидаты',skills:'Навыки',checks:'Испытания',keys:'Клавиши'};
+const labels={mods:mods.length,choices:choices.length,skills:coverage.length,checks:order.length};
+const escapeMap={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const e = x => String(x).replace(/[&<>"']/g,v=>escapeMap[v]);
+const num = v => typeof v==='number'?v.toLocaleString('ru-RU',{maximumFractionDigits:3}):'—';
+const txt = t => String(t).toLowerCase().replaceAll('ё','е').trim();
+const search = (row,t) => txt(t).split(/\s+/).every(word => txt(Object.values(row).flat().join(' ')).includes(word));
+const title = (n,h,p) => `<div class="intro"><div class="kicker">P01 &nbsp; / &nbsp; ${n}</div><h1>${h}</h1><p>${p}</p></div>`;
+const tag = (text,c='info') => `<span class="pill ${c}">${e(text)}</span>`;
+const ext = (link,text) => /^https:\/\//.test(link)?`<a href="${e(link)}" target="_blank" rel="noopener noreferrer">${e(text)} ↗</a>`:e(text);
+const note = line => `<div class="notice"><div class="explain">${line}</div></div>`;
+const heading = (h,n='') => `<div class="heading"><h2>${h}</h2><span class="note">${n}</span></div>`;
+const wrap = html => { el('view').innerHTML=`<section>${html}</section>`; };
+const table = (heads,rows,kind='') => `<div class="tables" tabindex="0" role="region" aria-label="${e(heads.join(', '))}"><table class="${kind}"><thead><tr>${heads.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((v,i)=>`<td data-col="${e(heads[i])}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const opts = (entries,value) => entries.map(([k,v])=>`<option value="${e(k)}" ${k===value?'selected':''}>${e(v)}</option>`).join('');
+const profileList = value => opts(order.map(k=>[k,names[k]]),value);
+const find = (label,hint) => `<input type="search" autocomplete="off" id="q" aria-label="${e(label)}" placeholder="${e(hint)}">`;
+const reset = '<button id="reset">Сбросить</button>';
+const empty = '<div class="empty"><p>Совпадений нет. Попробуйте другое название или снимите фильтры.</p><button id="clear">Очистить фильтры</button></div>';
+const previewTitles=['Атлас · первая страница','Атлас · вторая страница','Атлас · третья страница','Атлас · четвёртая страница','Без скрытия · открытое место','Без скрытия · за стеной','Скрытие включено · за стеной','Скрытие включено · открытое место'];
+const frameBtns=['1','2','3','4','Видно','Стена','Стена + фильтр имён','Видно + фильтр имён'];
+let shot=0;
+function showFrame(n){
+ shot=n;el('galleryTitle').textContent=previewTitles[n];el('frame').src=shots[n];el('frame').alt=previewTitles[n];
+ el('film').innerHTML=frameBtns.map((v,i)=>`<button aria-label="${previewTitles[i]}" data-slide="${i}" class="${i===n?'chosen':''}">${v}</button>`).join('');
+ if(!el('gallery').open)el('gallery').showModal();
+}
+el('close').onclick=()=>el('gallery').close();
+el('gallery').onkeydown=ev=>{if(['ArrowLeft','ArrowRight'].includes(ev.key)){ev.preventDefault();showFrame((shot+(ev.key==='ArrowRight'?1:-1)+shots.length)%shots.length);el('film').children[shot].focus()}};
+document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-slide]');if(btn)showFrame(+btn.dataset.slide)});
+function download(name,content,type){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+el('data').onclick=()=>download('results.json',JSON.stringify(D,null,2)+'\n','application/json');
+el('patch').onclick=()=>download('skill-guard.patch',guard,'text/plain;charset=utf-8');
+
+el('xpPatch').onclick=()=>download('skill-xp.patch',xpPatch,'text/plain;charset=utf-8');
+function summary(){
+ const drills=Object.values(D.drills).reduce((s,v)=>s+v.outcomes.length,0);
+ const stats=[[mods.length,'файла модов в сборке'],[order.length,'профилей сервера'],[order.length*2+D.experience.ui.length,'запуска клиента'],[drills,'боевых сближения']];
+ wrap(`<div class="banner">
+  <div><div class="kicker">Этап 03 &nbsp; / &nbsp; Техническая проверка</div><h1>Совместимость навыков</h1>
+   <p>Все 16 навыков покупаются и сохраняются. Нашлись две ошибки в текущей сборке. Автономный активатор Create получает ранги владельца, а бонус опыта зависит от предыдущего удара. Обе правки проверены на копиях.</p>
+   <div class="buttons"><button class="accent" id="start">К результатам →</button><button id="openplan">Карта 127 узлов</button></div>
+   <div class="note">Отдельные копии 0.9.13 и W11 · Состав релиза не менялся</div>
+  </div>
+  <figure><button class="capture" data-slide="0" aria-label="Открыть восемь игровых кадров"><img src="${shots[0]}" width="1360" height="810" alt="Первая страница атласа после четырёх покупок"><span>⤢</span></button>
+  <figcaption class="row"><span>Северный атлас · клиент Demo</span><button class="small" data-slide="0">8 кадров ↗</button></figcaption></figure>
+ </div>
+ <div class="stats">${stats.map(([n,v])=>`<div class="stat"><strong>${n}</strong>${v}</div>`).join('')}</div>
+ ${heading('Что влияет на решение','Проверено в изолированных профилях')}
+ <div class="grid">
+  <div class="card"><span class="status danger dot">В текущей сборке</span><h3>«Охотник за опытом»</h3>
+   <p>На третьем ранге за убийство первым ударом выпадало 5 единиц опыта вместо 6. Если после удара моб разбивался при падении, игрок получал лишний бонус. В исправленной копии учитывается смертельный удар. Проверены и событие, и выпавшие сферы.</p><a class="path" href="#checks/xp">Сравнить начисления →</a></div>
+  <div class="card"><span class="status danger dot">В текущей сборке</span><h3>Автономный активатор Create</h3>
+   <p>Механизм видит все 16 рангов своего владельца. Тест скорости рубки дал 13 вместо 10. В копии с фильтром у активатора снова 10, у игрока осталось 13.</p><a class="path" href="#checks/guard">Сравнить до и после →</a></div>
+  <div class="card"><span class="status moderate dot">При добавлении мода</span><h3>«Точный замах»</h3>
+   <p>В исходном Better Combat урон союзнику сбоку равен нулю даже без навыка. Настройка вернула разницу 1 → 0, но изменила урон основной цели.</p><a class="path" href="#checks/melee">Посмотреть замеры →</a></div>
+  <div class="card"><span class="status positive dot">Перенос сохранения</span><h3>Очки и карта</h3>
+   <p>Ранги, разведка и задания сохранились. За каждый из трёх данжей начислено по одному очку. При повторном запросе и перезапуске баланс остался прежним.</p><a class="path" href="#checks/save">Проверить переход →</a></div>
+ </div>
+ ${heading('Что попробовать вместе')}
+ <div class="grid">
+  <div class="card"><h3>Сначала базовая сборка и два клинка</h3><p>Для сравнения хватило двух обычных мечей. Добавлять ещё один набор оружия пока незачем. Для скрытности проверить, устраивает ли двух игроков правило видимости имён за стеной.</p><div class="buttons"><button data-slide="5">Имя за стеной</button><button data-slide="6">С фильтром имён</button></div></div>
+  <div class="card"><h3>Магия и стрельба отдельно</h3><p>События позволяют различить выстрел, попадание и урон. У сковывания есть пограничный промах на 10 блоках. Буквы I, J, M и Y свободны в испытанных раскладках, у игроков важна возможность переназначения.</p><div class="buttons"><button onclick="location.hash='choices'">Сравнить моды</button><button onclick="location.hash='keys'">Подобрать кнопки</button></div></div>
+ </div>
+ ${note('<b>Границы проверки.</b> На выделенном сервере действовали тестовые персонажи. На клиенте Demo использован встроенный сервер. Игра шести человек, пинг и производительность не измерялись. Новые узлы и слоты пока существуют в ТЗ. Решение о составе и балансе предстоит принять Роме и Олегу.')}`);
+ el('start').onclick=()=>location.hash='checks'; el('openplan').onclick=()=>location.hash='skills';
+}
+function inventory(){
+ const depths=[...new Set(mods.map(m=>m.depth))];
+ wrap(`${title('01','Моды текущей сборки','Сверены 10 загружаемых и 14 встроенных файлов в каждом комплекте. Между 0.9.13 и W11 изменились 7 архивов. Все 15 проверенных файлов классов навыков совпали.')}
+ <div class="filters">${find('Поиск по сборке','Мод или файл…')}<select id="depth" aria-label="Тип проверки">${opts([['','Все проверки'],...depths.map(v=>[v,v])],'')}</select><select id="delta" aria-label="Версии архивов"><option value="">Все версии</option><option value="yes">Изменились в W11</option><option value="no">Совпали</option></select>${reset}</div>
+ <p id="count" aria-live="polite"></p><div id="list"></div>
+ ${note('«Механика» означает отдельную пробу игрового действия. «Связь» указывает на проверку взаимодействия или зависимости. «Журнал» обозначает выявленные сообщения, «Состав» — проверку файла и совместной загрузки. У каждого пункта указаны границы проверки. У ряда модов изменилось содержимое при одинаковом номере версии.')}`);
+ function refresh(){
+  const rows=mods.filter(m=>search({...m,version:Object.values(m.versions.control)},el('q').value)&&(!el('depth').value||m.depth===el('depth').value)&&(!el('delta').value||D.integrity.delta.includes(m.file)===(el('delta').value==='yes')));
+  el('count').textContent=`Показано ${rows.length} из ${mods.length}`;
+  el('list').innerHTML=rows.length?rows.map(m=>{
+   const changed=D.integrity.delta.includes(m.file);
+   const v=ver=>Object.entries(m.versions[ver]).map(([k,t])=>e(k)+' · '+e(t)).join('<br>');
+   return `<details><summary><strong>${e(m.title)}</strong>${changed?'<small>Изменён в W11</small>':''}${tag(m.depth,({Конфликт:'danger',Механика:'positive',Журнал:'moderate'})[m.depth])}</summary>
+   <div class="body"><dl><dt>Проверено</dt><dd>${e(m.evidence)}</dd><dt>Граница</dt><dd>${e(m.open)}</dd><dt>Релиз 0.9.13</dt><dd class="mono">${v('orig')}</dd><dt>W11</dt><dd class="mono">${v('control')}</dd><dt>Архив</dt><dd>${ext(m.source,m.file)} · ${m.source?'загрузка':'встроен'} · ${changed?'отличается':'совпадает'}</dd></dl></div></details>`
+  }).join(''):empty;
+  if(el('clear'))el('clear').onclick=inventory;
+ }
+ el('reset').onclick=inventory;el('q').oninput=el('depth').onchange=el('delta').onchange=refresh; refresh();
+}
+function candidates(selected){
+ wrap(`${title('02','Семь направлений','Восемь технических решений для обсуждения. Create уже установлен. Дополнительные моды проверялись только в тестовых копиях W11, отдельно и в выбранных сочетаниях.')}
+ <div class="row"><span class="note">Каждое решение основано на серверном опыте и двух запусках интерфейса.</span><button class="small" id="expand">Раскрыть все</button></div>
+ <div id="options">${choices.map((m,i)=>{
+  const pin=D.pins.profiles[m.profile], deps=[...pin.both,...pin.client].filter(id=>id!==m.pin).map(id=>{const p=D.pins.packages[id];return ext(p.source,p.file)+(pin.client.includes(id)?' · только клиент':'')});
+  return `<details ${(m.profile===selected||(!selected&&i===0))?'open':''}><summary><small>${e(m.section)}</small><strong>${e(m.title)}</strong>${tag(m.status,m.status==='Отложить'?'danger':m.status==='Уже в сборке'?'positive':'moderate')}</summary>
+   <div class="body"><dl><dt>Версия</dt><dd>${ext(m.source,m.version)} · <code>${m.profile}</code></dd>
+   <dt>Что проверено</dt><dd>${e(m.observed)}</dd><dt>Предложение</dt><dd class="positive">${e(m.decision)}</dd><dt>Риски</dt><dd>${e(m.risk)}</dd><dt>Настройки</dt><dd>${e(m.configuration)}</dd><dt>Зависимости</dt><dd>${e(m.dependencies)}</dd>
+   <dt>Освоение</dt><dd>${e(m.learning)}</dd><dt>Перевод</dt><dd>${m.language[0]} из ${m.language[1]} английских ключей есть в русском наборе</dd>
+   ${deps.length?`<dt>Другие файлы пробы</dt><dd class="technical">${deps.map(v=>`<div>${v}</div>`).join('')}</dd>`:''}</dl>
+   <div class="buttons"><button onclick="location.hash='checks/runs/${m.profile}'">Профиль испытания →</button>${m.profile==='veil'?'<button data-slide="5">Кадры проверки</button>':''}</div></div></details>`
+ }).join('')}</div>
+ ${note('Ссылки открывают страницы конкретных версий. Ключи локализации сопоставлены по идентификаторам, качество русского текста отдельно не оценивалось. Упоминание модов в этом списке не означает согласования установки.')}`);
+ el('expand').onclick=()=>{
+  const all=[...document.querySelectorAll('#options details')],open=all.some(d=>!d.open);
+  all.forEach(d=>d.open=open);el('expand').textContent=open?'Свернуть все':'Раскрыть все';
+ };
+}
+const types={П:'Пассивный',К:'Контекстный',А:'Атака',С:'Слот I–III'};
+const basis={B:'Есть основа',M:'Кандидат',C:'Своя логика',R:'Ограничение'};
+function skillTabs(mode){
+ return `<div class="toolbar">${[['plan','Проект · 127'],['legacy','В игре · 16'],['special','Особые правила · 16']].map(([key,label])=>`<button id="${key}" aria-pressed="${mode===key}" class="${mode===key?'chosen':''}">${label}</button>`).join('')}</div>`;
+}
+function advanceSkillTab(){
+ el('plan').onclick=()=>location.hash='skills';
+ el('legacy').onclick=()=>location.hash='skills/old';
+ el('special').onclick=()=>location.hash='skills/special';
+}
+function specialRules(){
+ wrap(`${title('03','Карта навыков','16 технических связей из раздела 5.2. Способности ещё не внедрены. Номера отсылают к ТЗ разработчиков. Условия открытия в таблицу не включены.')}
+ ${skillTabs('special')}
+ <p class="explain">Изучение фолианта W11 сохраняет личную запись. Ранги по-прежнему оплачиваются отдельно. <a class="path" href="#checks/save">Проверить передачу книг →</a></p>
+ <div class="filters">${find('Поиск по особым правилам','Система или мод…')}${reset}</div>
+ <p id="count" aria-live="polite"></p><div id="list"></div>
+ ${note('При планировании общего размера дерева специальные узлы входят в тот же бюджет 100–130. Каталог из 127 обычных узлов предстоит пересмотреть.') }`);
+ advanceSkillTab();
+ function refresh(){
+  const r=special.filter(v=>search(v,el('q').value));
+  el('count').textContent=`Показано ${r.length} из ${special.length}`;
+  el('list').innerHTML=!r.length?empty:table(['Правило и опора','Проверено на стенде','Что потребуется и как проверить'],r.map(v=>[`${e(v.area)}<small>${e(v.ref)} · ${e(v.component)}</small>`,e(v.evidence),`${e(v.required)}<small>${e(v.challenge)}</small>`]),'tall');
+  if(el('clear'))el('clear').onclick=()=>specialRules();
+ }
+ el('reset').onclick=specialRules;el('q').oninput=refresh;refresh();
+}
+function skills(mode){
+ if(mode==='special')return specialRules();
+ const old=mode==='old',src=old?legacy:coverage;
+ const branches=[...new Set(coverage.map(r=>r.branch))];
+ wrap(`${title('03','Карта навыков',old?'16 действующих навыков. Индекс указывает место в сохранении. При миграции его нужно связать с устойчивым ID или согласовать возврат очков.':'127 обычных узлов из раздела 4. Для каждого отмечены возможный способ реализации и условие проверки. Этот список служит для планирования будущей разработки.')}
+ ${skillTabs(old?'legacy':'plan')}
+ ${old?'':`<div class="shelf" id="basis">${Object.entries(basis).map(([v,n])=>`<button data-basis="${v}" aria-pressed="false" class="${v}"><b>${coverage.filter(m=>m.basis===v).length}</b>${n}</button>`).join('')}</div>`}
+ <div class="filters">${find('Поиск по навыкам',old?'Навык или код…':'Навык или мод…')}
+ ${old?'':`<select id="branch" aria-label="Ветка">${opts([['','Все ветки'],...branches.map(b=>[b,b])],'')}</select>
+ <select id="kind" aria-label="Тип навыка">${opts([['','Все типы'],...Object.entries(types)],'')}</select>`}${reset}</div>
+ <p id="count" aria-live="polite"></p><div id="list"></div>
+ ${note(old?'У прежнего «Следопыта» эффект связан с радиусом карты, у проектируемого — с чтением следов. Перенос по одному совпадению имени может исказить прогресс.':'Узлы со статусом «Есть основа» требуют реализации в новом дереве. Статус «Кандидат» требует решения по моду. Кнопки над поиском фильтруют способы реализации. Повторное нажатие снимает фильтр.')}`);
+ advanceSkillTab();
+ let group='';
+ function refresh(){
+  const r=src.filter(v=>search(v,el('q').value)&&(old||(!group||v.basis===group)&&(!el('branch').value||el('branch').value===v.branch)&&(!el('kind').value||el('kind').value===v.type)));
+  el('count').textContent=`Показано ${r.length} из ${src.length}`+(group?' · '+basis[group]:'');
+  el('list').innerHTML=!r.length?empty:old?table(['Индекс и навык','Проверка','Результат и границы'],r.map(v=>[`${legacy.indexOf(v).toString().padStart(2,'0')} · ${e(v.title)}<small>${e(v.code)} · макс. ${e(v.limit)}</small>`,e(v.test),`${e(v.result)}<small>${e(v.scope)}</small>`]),'tall'):
+  table(['Узел','Опора для разработки','Условие и риск'],r.map(v=>[`${e(v.name)}<small>${e(v.ref)} · ${e(v.branch)}<br>${types[v.type]}</small>`,`${tag(basis[v.basis],v.basis)}<small>${e(v.component)}</small>`,e(v.condition)]),'tall');
+  if(el('clear'))el('clear').onclick=()=>skills(mode);
+ }
+ if(!old){
+  el('branch').onchange=el('kind').onchange=refresh;
+  for(const btn of el('basis').children)btn.onclick=()=>{group=group===btn.dataset.basis?'':btn.dataset.basis;
+   for(const a of el('basis').children){const chosen=group===a.dataset.basis;a.classList.toggle('chosen',chosen);a.setAttribute('aria-pressed',String(chosen))}
+   refresh();
+  };
+ }
+ el('reset').onclick=()=>skills(mode);el('q').oninput=refresh;refresh();
+}
+
+const labs={runs:'15 профилей',xp:'Опыт за победу',actors:'Существа',guard:'Активатор Create',melee:'Два клинка',shots:'Снаряды',pairs:'Сближения',save:'Сохранение'};
+function checks(tab,point){
+ if(!Object.hasOwn(labs,tab))tab='runs';
+ wrap(`${title('04','Испытания','Каждый из 15 основных профилей проверен на выделенном сервере и в двух сеансах Demo. При размерах интерфейса 680 × 405 и 454 × 270 удалось купить первый ранг у всех 16 навыков.')}
+ <div class="chips" id="tabs">${Object.entries(labs).map(([k,v])=>`<button data-check="${k}" class="${tab===k?'chosen':''}">${v}</button>`).join('')}</div>
+ <div id="lab"></div>`);
+ for(const b of el('tabs').children)b.onclick=()=>location.hash='checks/'+b.dataset.check;
+ const area=el('lab');
+ if(tab==='runs'){
+  const selected=order.includes(point)?point:'control';
+  area.innerHTML=`${heading('Сводка прогонов','Одна копия на профиль')}
+  <div class="filters"><select id="labprofile" aria-label="Профиль испытания">${profileList(selected)}</select><button class="small" id="showkeys">Его клавиши →</button></div><div class="well" id="focus"></div>
+  ${heading('Как читать результаты')}
+  <p class="note">В графе «Замах» указан боковой урон союзнику без навыка и с ним. «Ранги активатора» показывают число доступных машине навыков. В каждом запуске клиент отправил повторный запрос и попытался купить ранг без атласа. Обе попытки отклонены. Стартовый баланс 64 выдан тестом. После остановки проверены файлы навыков всех 16 копий Demo, включая дополнительную с двумя исправлениями.</p>
+  <div style="margin-top:16px">${table(['Профиль','Замах, HP','Ранги активатора','Действия','Очки после двух сеансов'],order.map(k=>{
+    const v=profiles[k];return [`${e(names[k])}<small>${k}</small>`,v.sweep.map(x=>num(x.ally)).join(' → '),`<span class="${v.robot.active?'moderate':'positive'}">${v.owner.machine.filter(Boolean).length} / 16</span>`,v.ui[0].keys,v.ui.map(a=>a.remaining).join(' · ')]
+  }),'mobile')}</div>
+  ${note('В раннем сеансе TaCZ один раз обнаружен лишний ранг. Повторить его с контролем ввода не удалось. Сеанс с посторонними кликами исключён и проведён заново. Отдельная серверная серия crossfix проверяла только сближения.')}`;
+  function show(){
+    const k=el('labprofile').value,v=profiles[k],p=D.pins.profiles[k],messages=v.ui[0].issues;
+    const additions=[...p.both,...p.client].map(id=>{const m=D.pins.packages[id];return `<div>${ext(m.source,m.file)}${p.client.includes(id)?' · клиент':''}</div>`});
+    el('focus').innerHTML=`<div class="row"><h3>${e(names[k])}</h3>${tag(k)}</div><dl>
+     <dt>Основа</dt><dd>${names[p.base]}${p.guard?' · фильтр виртуальных игроков':''}${p.config?' · настройка взмаха':''}</dd>
+     <dt>Дополнения</dt><dd class="technical">${additions.join('')||'Без новых модов'}</dd>
+     <dt>Сервер</dt><dd>${e(v.server.label)} · ${v.server.rows} записей · покупка принята, повтор отклонён</dd>
+     <dt>Клиент Demo</dt><dd>${v.ui.map(t=>`<div>${t.scale.join(' × ')} · ${t.ranks.filter(Boolean).length} / 16 · осталось ${t.remaining} очков${t.serverRanks?' · сверены ранги на сервере':''}</div>`).join('')}</dd>
+     <dt>Журнал</dt><dd>${messages.recipes.length?`<p class="danger">Не загрузились рецепты ${messages.recipes.map(r=>e(r)).join(' и ')}</p>`:''}
+     <p>${messages.biomes.length} автоназначений текстур Antique Atlas${messages.biomes.includes('ars_nouveau:jar')?', в том числе ars_nouveau:jar':''}. ${messages.anemometer?'Есть сообщение анемометра Weather2. ':''}${messages.example?'Есть запись modid:example.':''}</p></dd>
+    </dl>`;
+  }
+  el('labprofile').onchange=show; el('showkeys').onclick=()=>location.hash='keys/'+el('labprofile').value;show();
+  }else if(tab==='xp'){
+  const xp=D.experience;
+  const cases={first:'Первый удар',repeat:'Второй удар того же игрока',assist:'Первым ударил другой игрок',arrow:'Источник урона стрелы',indirect:'Косвенная магия',fall:'Падение после удара'};
+  const used={bow:'Обычный лук',sword:'Удар Better Combat',glock:'TaCZ · Glock 17',harm:'Ars Nouveau · Harm'};
+  const get=(side,route,ranked=true,reason='COMMAND')=>xp[side].control.deaths.find(x=>x.case===route&&x.ranked===ranked&&x.reason===reason).orbs;
+  const real=(side,route,ranked=true,reason='COMMAND')=>xp.live[side].kills.find(x=>x.route===route&&x.ranked===ranked&&x.reason===reason).orbs;
+  area.innerHTML=`${heading('Кому достаётся бонус','288 проверок · обычный зомби · 5 опыта')}
+  <p class="explain">На третьем ранге бонус равен 20%. Когда игра создаёт сферы, в поле последнего урона ещё записан предыдущий удар. В тестовой копии для этого используется источник события смерти. Сумма сфер во всех строках соответствует серверной выдаче.</p>
+  <div style="margin-top:16px">${table(['Причина смерти','Без ранга','Ранг III','С правкой','Спавнер с правкой'],Object.entries(cases).map(([k,label])=>[label,get('before',k,false),get('before',k),`<span class="positive">${get('after',k)}</span>`,get('after',k,true,'SPAWNER')]),'mobile')}</div>
+  ${note('В таблице показан W11. Такой же результат получили на 0.9.13, с настроенным ближним боем и в сочетании трёх боевых модов. Исходный профиль и профиль с правкой проверены по 36 раз в каждом наборе, в том числе с обычным и испытательным спавнерами.')}
+  ${heading('Проверка настоящими атаками','Ещё 24 добивания · профиль combat')}
+  ${table(['Атака','Без ранга','Ранг III','С правкой','Спавнер с правкой'],Object.entries(used).map(([k,label])=>[label,real('before',k,false),real('before',k),real('after',k),real('after',k,true,'SPAWNER')]),'mobile')}
+  <div class="buttons"><button onclick="document.getElementById('xpPatch').click()">Скачать правку опыта</button><a href="#checks/actors">Как опыт работает в данжах →</a></div>
+  ${note('Повторно проверены все прежние навыки на четырёх серверных профилях с правкой. Обе правки вместе проверены на клиенте в двух масштабах. В основную сборку изменения не вносились.')}`;
+ }else if(tab==='actors'){
+  const data=D.mechanics.control.actor;
+  const types={frosttheatre:'Театр Сороки',frostlynx:'Рысь',frostlynxlab:'Мобы Синего дозора',fwnocturne:'Оранжерея',windswept:'Windswept',naturalist:'Naturalist',minecraft:'Зомби'};
+  area.innerHTML=`${heading('У 20 типов в данжах базовый опыт равен нулю')}
+   <p class="explain">Существующий навык умножает обычный опыт. При нулевой базе прибавки нет даже после исправления добивания. Очки навыков за первую победу над боссом выдаёт отдельная система.</p>
+   <div class="filters"><select id="where" aria-label="Группа мобов">${opts([['','Все 71 тип'],...Object.entries(types)],'')}</select>
+    <select id="spawn" aria-label="Причина появления">${opts([['COMMAND','Командное создание'],['SPAWNER','Спавнер'],['NATURAL','Естественный тип']],'COMMAND')}</select></div>
+   <p id="count" aria-live="polite"></p><div id="actors"></div>
+   ${note('Показан пример W11. В каждом из трёх профилей выполнено по 193 проверки. Тип появления задан при создании. В столбцах 10 и 0 использовано фиксированное входное значение обработчика. В столбце базы приведён отдельный вызов для конкретной особи. Активные битвы с боссами не запускались.')}`;
+  function actorList(){
+    const scope=el('where').value;
+    const items=data.filter(x=>x.reason===el('spawn').value&&(!scope||x.key.startsWith(scope+':')));
+    el('count').textContent=`Типов · ${items.length} · зачтено ударов · ${items.filter(x=>x.credited).length}`;
+    el('actors').innerHTML=items.length?table(['Существо','Удар','База','Вход 10','Вход 0','Другой игрок, 10'],items.map(x=>[`<code>${e(x.key)}</code>`,x.credited?'Зачтён':x.added?'Нет':'Не создано',x.added?x.native:'—',x.seed10,x.seed0,x.other]),'mobile'):'<p class="note">Для этой группы естественный тип появления не проверялся.</p>';
+  }
+  el('where').onchange=el('spawn').onchange=actorList;actorList();
+ }else if(tab==='guard'){
+  area.innerHTML=`${heading('Кого сервер считает игроком')}
+   <p class="explain">У автономного активатора Create с назначенным владельцем совпадает идентификатор игрока. Существующая проверка режима выживания, границ и здоровья не отличает такой механизм от человека. NeoForge сообщает об этом через <code>isFakePlayer()</code>.</p>
+   <div style="margin-top:16px">${table(['Профиль','Ранги активатора','Удача активатора','Рубка при входе 10','Ранги владельца','Удача владельца'],['orig','fixorig','control','fix','pilot'].map(k=>{
+    const v=profiles[k];return [names[k],v.owner.machine.filter(Boolean).length,v.owner.luck,num(v.robot.axeSpeed),v.owner.levels.filter(Boolean).length,v.owner.ownerLuck]
+   }),'mobile')}</div>
+   ${heading('Проверенная поправка')}
+   <div class="well"><code>p != null &amp;&amp; <strong class="positive">!p.isFakePlayer()</strong> &amp;&amp; !p.hasDisconnected() &amp;&amp; …</code><p>Фильтр в SkillData.active блокирует персональные бонусы и зависящие от этой проверки задания для всех виртуальных игроков. Он не меняет владельца механизма.</p><div class="buttons"><button onclick="document.getElementById('patch').click()">Скачать патч</button></div></div>
+   ${note('Проверен доступ к рангам и событие скорости рубки у настоящего DeployerFakePlayer. Из результатов нельзя вывести реальную скорость фермы. Патч применялся только на стенде. Список разрешённых действий автоматики следует согласовать отдельно.')}`;
+ }else if(tab==='melee'){
+  area.innerHTML=`${heading('«Точный замах» и две руки')}
+   ${table(['Настройки','Союзник сбоку, ранг 0 → 1','Цель, первый меч','Цель, второй меч'],['control','melee','tuned','pilot'].map(k=>{
+    const v=profiles[k];return [names[k],v.sweep.map(x=>num(x.ally)).join(' → '),num(v.dual?v.dual[0].target:v.sweep[0].primary),v.dual?num(v.dual[1].target):'Не проверялся']
+   }),'mobile')}
+   ${heading('Параметры для совместной пробы','config/bettercombat/server.json5')}
+   <div class="card"><dl>${Object.entries(D.pins.profiles.tuned.config).map(([k,v])=>`<dt>${String(v)}</dt><dd><code>${e(k)}</code></dd>`).join('')}</dl></div>
+   ${note('В серии с чередованием изнашивался только использованный меч. Прямой удар по союзнику остался 7 HP. При включении обычного взмаха меняется и основной урон. Перед выбором нужна проверка с двумя людьми и сверка анимаций рук.')}`;
+ }else if(tab==='shots'){
+  const v=profiles.combat;
+  const labels={first:'В голову',cancel:'Отмена на старте',miss:'Мимо',empty:'Нет ресурса',after:'После перезарядки',body:'В корпус',diamond:'Алмазная броня',shield:'Щит',wall:'Стена',denied:'Запрет урона',intercept:'Перехват',touch:'Касание',control:'Сковывание касанием',projectile:'Снаряд',veto:'Запрет урона'};
+  area.innerHTML=`${heading('Расход и урон заданной цели','Профиль combat')}
+  <div class="grid">
+  <div><h3>TaCZ · Glock 17</h3><div style="margin-top:12px">${table(['Проба','Патроны','Урон, HP'],v.tacz.map(r=>[labels[r.kind],r.initial-r.remaining,num(r.target)]),'mobile')}</div></div>
+  <div><h3>Ars Nouveau · книга новичка</h3><div style="margin-top:12px">${table(['Проба','Мана','Урон, HP'],v.ars.map(r=>[labels[r.kind],r.spent,num(r.target)]),'mobile')}</div></div></div>
+  ${note('Патрон или мана могут уйти при нулевом уроне. Подтверждать попадание нужно по фактическому получателю. Для сковывания проверять наложение эффекта. Отражение чужого снаряда не подтверждено. Безопаснее начать с ограниченного поглощения при лобовой защите.')}`;
+ }else if(tab==='pairs'){
+  const title={open:'Пистолет · без защиты',shield:'Пистолет · щит',diamond:'Пистолет · алмазная броня',cover:'Пистолет · укрытие',sorcery:'Два заклинания',snare:'Сковывание · 10,5 блока',gap:'Сковывание · 10 блоков',milk:'Сковывание и молоко',hybrid:'Смешанная атака'};
+  const all=Object.values(D.drills).flatMap(d=>d.outcomes);
+  const spread=a=>[...new Set(a)].sort((a,b)=>a-b).map(num).join(' / ');
+  area.innerHTML=`${heading('Движущаяся цель','4 серии по 18 сближений')}
+  ${table(['Сценарий','Подходов','Мин. HP','Погибло','Сковано','Достигли ближней дистанции, тик'],Object.entries(title).map(([kind,t])=>{
+   const rows=all.filter(r=>r.kind===kind);return [t,rows.length,spread(rows.map(r=>r.minimum)),rows.filter(r=>r.death>=0).length,rows.filter(r=>r.snared).length,spread(rows.filter(r=>r.close>=0).map(r=>r.close))||'—']
+  }),'mobile')}
+  ${note('На 10 блоках начало одного из отрезков траектории оказалось внутри расширенной области цели. Пересечение грани не зарегистрировалось. На 10,5 блока эффект сработал. Пробу повторили в обоих направлениях. Это воспроизведение граничного случая, из него нельзя рассчитать шанс попадания в игре.')}
+  ${heading('Подробности отдельных попыток')}
+  <div class="filters"><select id="series" aria-label="Серия сближений">${opts(Object.keys(D.drills).map(k=>[k,k]),'')}</select></div><div id="attempts"></div>`;
+  function renderAttempts(){
+   el('attempts').innerHTML=table(['Сценарий','Смена сторон','Дистанция','Мин. HP','Патроны','Мана','Гибель, тик'],D.drills[el('series').value].outcomes.map(r=>[title[r.kind],r.flip?'Да':'Нет',num(r.range),num(r.minimum),r.shots,r.mana,r.death>=0?r.death:'—']),'mobile');
+  }
+  el('series').onchange=renderAttempts;renderAttempts();
+ }else{
+  area.innerHTML=`${heading('Одна тестовая копия · четыре запуска')}
+  <p class="explain">Тестовый игрок потратил 41 очко на разные ранги всех 16 навыков. При второй загрузке сервер выдал три очка за подготовленные награды, хотя инвентарь игрока был полон. Боссы в этом опыте не участвовали.</p>
+  <div style="margin-top:16px">${table(['Загрузка','Остаток до → после','Сорока / Рысь / Стекольщик','Второй игрок'],D.transition.map((v,i)=>[['0.9.13','W11','W11 с фильтром','Перезапуск'][i],v.before+' → '+v.after,v.gains.join(' / ')||'—',v.otherAfter]),'mobile')}</div>
+  ${note('Сохранились уровни навыков, контрольные записи разведки и детализации, личная метка, стадии двух заданий и одна запись диалога. Повторной выдачи очков не было.')}
+  ${heading('Фолианты · передача через рюкзак','Три профиля × три данжа')}
+  <p class="explain">В каждом опыте три участника и две действующие книги. Первый передал книгу второму. У третьего была ещё одна книга. Второй участник уже знал её содержание и смог передать книгу первому.</p>
+  ${table(['Профиль','Книг изучено','Копии отклонены после рестарта','Лишние ранги и очки'],Object.entries(D.books).map(([k,v])=>[{'srv-control':'W11','srv-combat':'Боевая группа','xp-srv-pilot':'Пилот с двумя правками'}[k],v.readback.reduce((n,r)=>n+r.spent.filter(Boolean).length,0),v.readback.filter(r=>r.usedSeal==='FAIL').length+' из '+v.readback.length,v.readback.every(r=>r.noFreeRanks)?'Нет':'Проверить']),'mobile')}
+  ${note('В девяти сценариях после перезапуска у двух участников сохранилась запись, у третьего её не было. Выдача подготовлена на сервере. Проверены обработчик предмета, состояние паузы и сохранение. Бой, шанс выпадения и торговлю между людьми здесь не проверяли.')}
+  ${heading('Пауза и нулевое здоровье')}
+  ${table(['Профиль','Покупка на паузе','Покупка при 0 HP','Натяжение лука на паузе → в игре'],Object.entries(D.campaign).map(([k,v])=>[names[k],v.pauseBuy?'Принята':'Отказ',v.deadBuy?'Принята':'Отказ',v.pausedArrow+' → '+v.normalArrow]),'mobile')}
+  ${note('В четырёх профилях пауза и нулевое здоровье были заданы на время теста. Проверено серверное условие. Полный цикл смерти и возвращения в игру оставлен для живого прогона.')}`;
+ }
+}
+
+function keys(start){
+ const initial=order.includes(start)?start:'combat';
+ const letters='abcdefghijklmnopqrstuvwxyz'.split('');
+ const code=k=>'key.keyboard.'+k;
+ const context=v=>v.modifier==='NONE'?'Без модификатора':v.modifier;
+ const options=def=>opts([['','—'],...letters.map(k=>[k,k.toUpperCase()])],def);
+ wrap(`${title('05','Клавиши и активные слоты','В проекте один слот дополняет штатную атаку, три остальных можно назначить на любые свободные кнопки. Здесь можно проверить раскладку по реальным назначениям клиента, ничего не меняя в игре.')}
+ <div class="filters"><select id="profile" aria-label="Профиль клавиш">${profileList(initial)}</select><span class="note" id="keycount"></span></div>
+ <div class="pair"><div class="well"><div class="row"><h3>Занятость букв</h3><span class="sub">Физические кнопки</span></div>
+  <div id="board" aria-label="Буквенная клавиатура"></div>
+  <div class="legend"><span class="positive dot">Свободна</span><span class="info dot">Одно действие</span><span class="moderate dot">Несколько</span></div>
+  <hr><div id="mapping" aria-live="polite"></div></div>
+ <div class="card"><span class="status positive">Пробная раскладка</span><h3>Слоты I–III</h3>
+  <p>ЛКМ остаётся для удара и добычи. В тестовых профилях свободны <b>${D.unused.join(', ').toUpperCase()}</b>. Выберите свой вариант.</p>
+  <div class="toolbar inputs">${['I','II','III'].map((v,i)=>`<label>${v} <select id="slot${i}" aria-label="Слот ${v}">${options(D.unused[i])}</select></label>`).join('')}</div>
+  <div id="verdict" aria-live="polite"></div>
+  <div class="buttons"><button id="safekeys">Вернуть пример</button><button id="unbind">Очистить</button></div>
+ </div></div>
+ ${note('Одинаковые кнопки не всегда конфликтуют. У действий могут различаться модификаторы, требуемые предметы и открытые экраны. Игра конкретного участника может иметь собственные назначения, поэтому проверку нужно повторять при выборе слотов.')}
+ ${heading('Все назначения профиля')}
+ <div class="filters">${find('Поиск действий','Действие или кнопка…')}<select id="multi" aria-label="Фильтр по назначениям"><option value="">Все назначения</option><option value="yes">Несколько действий</option><option value="none">Без кнопки</option></select></div>
+ <p id="count" aria-live="polite"></p><div id="list"></div>`);
+ let letter='z';
+ const get=()=>D.keys[el('profile').value];
+ const readSlots=()=>[0,1,2].map(n=>el('slot'+n).value);
+ function verdict(){
+  const v=readSlots(),result=[];
+  for(const [i,l] of v.entries()){
+   const id=['I','II','III'][i];
+   if(!l){result.push(`<div class="issue sub">${id} · нет назначения</div>`);continue}
+   const pressed=code(l),actions=get()[pressed]||[],dup=v.filter(k=>l===k).length>1;
+   const others=order.filter(k=>D.keys[k][pressed]&&k!==el('profile').value);
+   result.push(`<div class="issue"><div class="${dup||actions.length?'danger':others.length?'moderate':'positive'}"><b>${id} · ${l.toUpperCase()}</b> ${dup?'Повтор между слотами. ':''}${actions.length?'Занята в профиле.':others.length?'Свободна только в части профилей.':'Свободна во всех профилях.'}</div>
+    ${actions.map(a=>`<div><code>${e(a.action)}</code> · ${e(context(a))}</div>`).join('')}
+    ${others.length?`<small>Также используется в других профилях (${others.length}).</small>`:''}</div>`);
+  }
+  el('verdict').innerHTML=result.join('');
+ }
+ function pick(l){
+  letter=l;
+  const a=get()[code(l)]||[];
+  el('mapping').innerHTML=`<div class="row"><h3>${l.toUpperCase()}</h3>${tag(a.length?'Действий · '+a.length:'Нет назначений',a.length>1?'moderate':a.length?'info':'positive')}</div>${a.map(v=>`<p><code>${e(v.action)}</code><br><span class="sub">${e(context(v))}</span></p>`).join('')}`;
+  for(const b of el('board').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.key===letter));
+ }
+ function bindings(){
+  const used=Object.entries(get()).filter(([k,a])=>(!el('multi').value||(el('multi').value==='none'?k==='key.keyboard.unknown':k!=='key.keyboard.unknown'&&a.length>1)));
+  const rows=used.flatMap(([k,a])=>a.filter(v=>search({...v,k},el('q').value)).map(v=>[
+   `<kbd>${e(k==='key.keyboard.unknown'?'Не задана':k.replace('key.keyboard.','').replace('key.mouse.','мышь · ').toUpperCase())}</kbd>`,`<code>${e(v.action)}</code>`,e(context(v)),k==='key.keyboard.unknown'?'—':a.length]));
+  el('count').textContent=`Показано действий · ${rows.length}`;el('list').innerHTML=rows.length?table(['Кнопка','Действие','Модификатор','На кнопке'],rows,'mobile'):empty;
+  if(el('clear'))el('clear').onclick=()=>{el('q').value=el('multi').value='';bindings()};
+ }
+ function refresh(){
+  const total=profiles[el('profile').value].ui[0].keys,free=(get()['key.keyboard.unknown']||[]).length;
+  el('keycount').textContent='Всего '+ total+' · с кнопкой '+(total-free)+' · без назначения '+free;
+  el('board').innerHTML=['qwertyuiop','asdfghjkl','zxcvbnm'].map(row=>`<div class="keyrow">${row.split('').map(k=>{
+    const n=(get()[code(k)]||[]).length;
+    return `<button class="${n>1?'shared':n?'used':'free'}" data-key="${k}" aria-label="${k.toUpperCase()}, действий ${n}">${k.toUpperCase()}${n>1?`<sup>${n}</sup>`:''}</button>`
+  }).join('')}</div>`).join('');
+  for(const b of el('board').querySelectorAll('button'))b.onclick=()=>pick(b.dataset.key);
+  pick(letter);verdict();bindings();
+ }
+ el('profile').onchange=refresh;el('q').oninput=el('multi').onchange=bindings;
+ function assign(v){for(const i of [0,1,2])el('slot'+i).value=v[i]||'';verdict()}
+ for(const n of [0,1,2])el('slot'+n).onchange=verdict;
+ el('safekeys').onclick=()=>assign(D.unused);el('unbind').onclick=()=>assign([]);refresh();
+}
+const views={summary,mods:inventory,choices:candidates,skills,checks,keys};
+function route(){
+ let [id,p,q]=location.hash.slice(1).split('/');
+ if(!Object.hasOwn(views,id))id='summary';
+ el('nav').innerHTML=Object.entries(sections).map(([v,n])=>`<a href="#${v}" ${v===id?'aria-current="page"':''}>${n}${labels[v]?`<b>${labels[v]}</b>`:''}</a>`).join('');
+ if(el('gallery').open)el('gallery').close();
+ views[id](p,q); document.title='FROST WAR · '+(id==='summary'?'Совместимость навыков':sections[id]);window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>
