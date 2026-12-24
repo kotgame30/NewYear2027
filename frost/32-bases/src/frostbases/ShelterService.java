@@ -71,7 +71,10 @@ final class ShelterService {
             LastSeal.at(world()).sleep();
             vaults.clear();
         } else {
-            if (!server.getPlayerList().getPlayers().isEmpty()) store.now++;
+            if (!server.getPlayerList().getPlayers().isEmpty()){
+                store.now++;
+                if(store.now%600==0)Impressions.at(world()).prune(store.now);
+            }
             if (store.now % 600 == 0 && store.now != 0 && !server.getPlayerList().getPlayers().isEmpty()) store.flush();
             vaults.tick();
             LastSeal.at(world()).tick(this);

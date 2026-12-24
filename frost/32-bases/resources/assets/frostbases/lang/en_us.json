@@ -716,5 +716,7 @@
   "power.frostbases.aim.nick": "%s  ·  Cut out",
   "power.frostbases.aim.lens": "%s  ·  Inspect device",
   "power.frostbases.aim.settings": "%s  ·  Settings",
-  "power.frostbases.aim.bleed": "%s  ·  Purge intake"
+  "power.frostbases.aim.bleed": "%s  ·  Purge intake",
+  "item.frostbases.impression": "Field print",
+  "field.frostbases.print": "Use in air to inspect. Fades over time."
 }

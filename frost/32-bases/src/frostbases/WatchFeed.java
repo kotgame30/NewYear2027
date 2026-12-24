@@ -29,6 +29,17 @@ final class WatchFeed {
     private int quality=1;
     private long next;
     private int seq;
+    private long madeUntil;
+
+    boolean print(Station desk,ServerPlayer p,CompoundTag shown){
+        long now=desk.level().getGameTime();
+        if(shown==null || !shown.getBoolean("paper") || !shown.contains("rgb") ||
+            now<madeUntil || now>next || shown.getInt("seq")!=seq || !desk.owner(p) ||
+            previous==null || choose(sources(desk))!=previous || !ready(desk,previous,p))return false;
+        if(!Impressions.expose(desk,p,shown))return false;
+        madeUntil=now+60;
+        return true;
+    }
     static List<Station> sources(Station viewer) {
         if(viewer.group==null)return List.of();
         var rows=new ArrayList<Station>();
@@ -145,6 +156,15 @@ final class WatchFeed {
         tag.putByteArray("rgb",image);
         tag.putInt("width",width);
         tag.putInt("seq",++seq);
+        if(f.owner(p)){
+            tag.putInt("printLife",Rules.PRINT_MINUTES.get());
+            if(time<madeUntil)tag.putString("sheet","Кадр готов");
+            else{
+                var offer=Impressions.status(p,f.clock());
+                if(!offer.label().isEmpty())tag.putString("sheet",offer.label());
+                tag.putBoolean("paper",offer.ready());
+            }
+        }
         previous=cam;
         cam.testUntil=time+interval()+2;
         f.testUntil=time+interval()+2;

@@ -603,7 +603,7 @@
   "block.frostbases.viewer.standard": "Видеопост",
   "block.frostbases.viewer.despicable": "Телевизор смены",
   "block.frostbases.viewer.phineas": "Глядинатор",
-  "power.frostbases.use.viewer": "Камеры на общей линии. Доступ даёт только просмотр. Штора, обрыв и помеха закроют вид.",
+  "power.frostbases.use.viewer": "Камеры на одной линии. Бумага во второй руке даёт снимок владельцу. Гость только смотрит.",
   "power.frostbases.port.viewer": "Контакты · сзади и снизу",
   "block.frostbases.moth": "Мотылёк",
   "block.frostbases.moth.standard": "Мотылёк",
@@ -716,5 +716,7 @@
   "power.frostbases.aim.nick": "%s  ·  Снять с дежурства",
   "power.frostbases.aim.lens": "%s  ·  Проверить прибор",
   "power.frostbases.aim.settings": "%s  ·  Настроить",
-  "power.frostbases.aim.bleed": "%s  ·  Слить остаток"
+  "power.frostbases.aim.bleed": "%s  ·  Слить остаток",
+  "item.frostbases.impression": "Полевой отпечаток",
+  "field.frostbases.print": "ПКМ в воздух · рассмотреть. Выцветает со временем."
 }

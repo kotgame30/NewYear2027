@@ -53,6 +53,7 @@ public final class FrostBases {
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
     static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
+    static final DeferredHolder<Item, Impressions.Sheet> IMPRESSION = ITEMS.register("impression",Impressions.Sheet::new);
     static final DeferredHolder<Item, Marks.Seal> MARK = ITEMS.register("mark",Marks.Seal::new);
     static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
     static final DeferredHolder<Item, FieldTools> WEDGE = ITEMS.register("wedge", () -> new FieldTools(false));
@@ -73,6 +74,8 @@ public final class FrostBases {
     public static final DeferredHolder<MenuType<?>, MenuType<PowerMenu>> INSTRUMENT =
         MENUS.register("instrument", () -> IMenuTypeExtension.create(PowerMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<PrintMenu>> PRINT_MENU =
+        MENUS.register("paper_print", () -> IMenuTypeExtension.create(PrintMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<StationMenu>> STATION =
         MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {

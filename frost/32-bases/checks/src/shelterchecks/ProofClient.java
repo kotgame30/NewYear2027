@@ -160,8 +160,18 @@ public final class ProofClient {
     }
 
     private static final Set<String> observations=new HashSet<>();
-    private static int focusTicks;
+    private static int focusTicks,paperTicks;
     private static void watch(Minecraft mc){
+        if(mc.screen instanceof AbstractContainerScreen<?> sheet && sheet.getMenu() instanceof frostbases.PrintMenu print){
+            if(print.image.length!=64*36*2 || print.seconds<=0 || print.seconds>1800)
+                throw new AssertionError("invalid physical frame");
+            if(++paperTicks==8 && observations.add("paper-view")){
+                System.out.println("FROSTBASES SEEN paper-view "+java.util.Arrays.hashCode(print.image));
+                Screenshot.grab(new File("."),"paper-view.png",mc.getMainRenderTarget(),msg->{});
+            }
+            return;
+        }
+        paperTicks=0;
         if(mc.player==null || !(mc.screen instanceof AbstractContainerScreen<?> s) ||
             !(s.getMenu() instanceof frostbases.StationMenu m)){
             focusTicks=0;return;
@@ -171,12 +181,13 @@ public final class ProofClient {
         String clue=null;
         if(state.getBoolean("choose") && state.getString("near").equals("LuckyLocal3"))
             clue=state.contains("order")?"order-"+m.type.id():"selected-name";
+        if(state.getBoolean("paper") && state.getBoolean("owner"))clue="paper-ready";
         if(!state.getBoolean("owner") && state.contains("rgb")){
             int pixels=state.getInt("width");
             if(pixels<64 || pixels>128 || pixels*pixels*9/8!=state.getByteArray("rgb").length)
                 throw new AssertionError("invalid guest frame");
             clue="guest-feed";
-            for(String key:List.of("by","near","guest","permits","ownerId","uuid","position","x","y","z","coords","serial","permitName"))
+            for(String key:List.of("by","near","guest","permits","ownerId","uuid","position","x","y","z","coords","serial","permitName","sheet","printLife","paper"))
                 if(state.contains(key)){clue="leaked";break;}
         }
         if(clue!=null && observations.add(clue)){

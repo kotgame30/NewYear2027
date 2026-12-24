@@ -23,7 +23,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private net.minecraft.client.renderer.texture.DynamicTexture live;
     private net.minecraft.resources.ResourceLocation image;
     private int pixels;
-    private boolean pan,stream;
+    private boolean pan,stream,sheet;
     private int keys;
     private boolean controls(){
         return menu.panel.getBoolean("owner") && menu.panel.getBoolean("pivot") && !menu.panel.getBoolean("incoming");
@@ -46,6 +46,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             image=minecraft.getTextureManager().register("frostbases_monitor",live);
         }
         sequence=t.getInt("seq");frameTick=age;
+        upload(live,raw,w,h);
+    }
+    static void upload(net.minecraft.client.renderer.texture.DynamicTexture live,byte[] raw,int w,int h){
         var map=live.getPixels();
         int i=0;
         for(int y=0;y<h;y++)for(int x=0;x<w;x++){
@@ -57,6 +60,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){
         e.register(FrostBases.STATION.get(),StationScreen::new);
+        e.register(FrostBases.PRINT_MENU.get(),PrintScreen::new);
     }
     StationScreen(StationMenu m,Inventory inv,Component c) {
         super(m,inv,c);imageWidth=282;imageHeight=206;
@@ -71,7 +75,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         built=menu.panel.getBoolean("owner");
         choosing=menu.panel.getBoolean("choose");
         if(choosing){
-            pan=stream=false;
+            pan=stream=sheet=false;
             if(menu.type.guard() || menu.type==DIFFUSER)key(ASSIGN,23,106,234);
             key(CYCLE,13,163,88);key(ISSUE,102,163,98);key(BACK,201,163,68);
             return;
@@ -85,6 +89,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         if(menu.type==VIEWER){
+            sheet=menu.panel.getBoolean("paper");
             pan=controls();stream=image!=null;keys=menu.panel.getInt("keys");
             key(NEXT,211,34,59);key(QUALITY,211,56,59);
             if(!pan)for(int i=0;i<keys;i++)key(CARD+i,211,78+22*i,59);
@@ -94,6 +99,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 key(TILT,211,100,59);key(ZOOM,211,122,59);key(DRIVE,211,144,59);
             }
             key(ON_CALL,13,145,98);
+            if(sheet)key(PRINT,113,145,94);
             key(SWITCH,13,170,75);key(CHANNEL,89,170,72);key(PERMIT,162,170,108);
             return;
         }
@@ -117,7 +123,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override protected void containerTick(){
         super.containerTick();age++;
         if(menu.type==VIEWER)receive();
-        if(choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
+        if(choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     private String caption(int id) {
@@ -139,6 +145,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CHANNEL -> "Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
+            case PRINT -> "Снять кадр";
             case ON_CALL -> t.getBoolean("incoming")?"✓ По сигналу":"По сигналу";
             case LEFT -> "‹";
             case RIGHT -> "›";
@@ -281,13 +288,18 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 g.fill(14,48,23+font.width(call),60,0xde54221a);
                 ink(g,call,18,50,94,0xffffd797);
             }
-            ink(g,valid?t.getString("video"):"Нет кадра",122,152,85,valid?GOOD:HAZARD);
+            if(!sheet){
+                String feedback=valid && t.contains("sheet")?t.getString("sheet"):valid?t.getString("video"):"Нет кадра";
+                ink(g,feedback,114,152,92,valid?GOOD:HAZARD);
+            }
             if(!built){
                 int left=t.getInt("remaining");
                 ink(g,"До конца допуска · "+(left/60)+" мин "+left%60+" с",17,172,244,BRASS);
             }
-            ink(g,footnote(!built?"Допуск · только просмотр":t.getBoolean("incoming")?
-                "Канал вернёт ручное управление":t.getString("zone")+" · связь по имени с бирки"),17,191,244,0xffcbd6c3);
+            String advice=!built?"Допуск · только просмотр":t.getBoolean("incoming")?
+                "Канал вернёт ручное управление":"Для снимка · бумага во второй руке";
+            if(sheet)advice="Один лист · выцветет за "+t.getInt("printLife")+" мин";
+            ink(g,sheet?advice:footnote(advice),17,191,244,0xffcbd6c3);
             g.pose().popPose();return;
         }
         g.fill(13,33,269,64,BLACK);
@@ -432,6 +444,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
                 case NEXT -> "Следующая камера. Возврат к ручному управлению.";
                 case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
+                case PRINT -> "Потратить лист на один снимок. Его сможет рассмотреть любой, кто получит отпечаток.";
                 case ON_CALL -> "Дайте датчику и камере одинаковое имя биркой. До закрытия пост переключается на вызовы за последние 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
@@ -446,6 +459,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
+            if(id==PRINT)active=menu.panel.getBoolean("paper") && image!=null &&
+                age-frameTick<=Math.max(25,2*menu.panel.getInt("interval"));
             if(id==ASSIGN)active=menu.panel.getBoolean("assignable");
             if(id==ISSUE && menu.panel.getBoolean("unavailable"))active=false;
             boolean card=id>=CARD && id<CARD+4;

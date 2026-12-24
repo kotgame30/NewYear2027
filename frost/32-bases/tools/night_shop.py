@@ -50,7 +50,7 @@ TEXT={
  "dispatch":("Передатчик","Вышка бригады","Доносинатор","Приёмник в режиме «Свой пост» слышит тревогу этой линии. Границы и стены ослабляют сигнал.","Alarm transmitter"),
  "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
  "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. Часы включат обход или поворот от боковых контактов.","Pan camera"),
- "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на общей линии. Доступ даёт только просмотр. Штора, обрыв и помеха закроют вид.","Camera monitor"),
+ "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на одной линии. Бумага во второй руке даёт снимок владельцу. Гость только смотрит.","Camera monitor"),
  "trip":("Концевик","Щёлк-клик","Двереслушинатор","К двери или люку. Импульс на 2,4 с или сигнал до закрытия. Ток не нужен.","Door contact"),
  "beam":("Световая нить","Луч-ловушка","Пересекатор","Напротив поставьте блок аметиста или полированного андезита. Медь покажет луч.","Light curtain"),
  "watch":("Сторожевой глаз","Круглый дежурный","Не-топай-инатор","Смотрит вперёд. Медленный шаг вдали обманет первый режим. Стена закроет обзор.","Watch sensor"),
@@ -632,6 +632,8 @@ SPECIAL.update({
  "power.frostbases.aim.sweep":("%s · осмотр","%s · inspect"),
  "power.frostbases.aim.wake":("%s · передать заряд","%s · arm"),
  "item.frostbases.finder":("Полевой приёмник","Field receiver"),
+ "item.frostbases.impression":("Полевой отпечаток","Field print"),
+ "field.frostbases.print":("ПКМ в воздух · рассмотреть. Выцветает со временем.","Use in air to inspect. Fades over time."),
  "item.frostbases.mark":("Предметный маячок","Object beacon"),
  "field.frostbases.bait":("Снятый маячок","Detached beacon"),
  "field.frostbases.mark":("Товар в другую руку · ПКМ в воздух. Ножницы снимут метку.","Place trade item in off hand. Use in air. Shears recover the beacon."),
@@ -643,6 +645,21 @@ SPECIAL.update({
 
 def portable():
     from make_tools import model,recipe
+    # Loose print. A hand cut snow ridge, copper sun and red wax corner.
+    # The picture itself only goes to the player opening the item.
+    m=Form("standard","impression")
+    b=m.box
+    b(1.38,1.58,7.89,14.61,14.46,8.27,"pale",south="tag")
+    b(2.16,4.14,7.7,13.87,13.62,7.94,"rubber")
+    b(2.48,4.45,7.59,13.53,13.32,7.75,"blue")
+    b(10.43,10.48,7.42,12.13,12.21,7.61,"accent")
+    for x,h in enumerate([2.31,3.8,5.08,6.6,5.28,3.67,4.74,5.6,4.3,2.95]):
+        left=2.61+x*1.07
+        b(left,4.54,7.4,left+1.068,4.54+h,7.62,"steel")
+        if h>4:b(left,3.69+h,7.31,left+1.068,4.54+h+.04,7.47,"edge")
+    b(2.26,2.65,7.78,7.1,3.31,7.94,"shell")
+    b(11.13,1.69,7.6,13.45,3.94,7.95,"hot",north="seal",angle=22.5)
+    model(m)
     m=Form("standard","builders_chalk")
     b=m.box
     b(6.36,1.26,6.51,9.64,11.51,9.49,"pale",north="rib")

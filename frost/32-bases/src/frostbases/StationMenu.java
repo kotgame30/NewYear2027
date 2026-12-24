@@ -25,7 +25,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private UUID candidate;
     private boolean choosing;
     private GuestRole assignment=GuestRole.VIEW;
-    public static final int ASSIGN=32, DELIVERY=33;
+    public static final int ASSIGN=32, DELIVERY=33, PRINT=43;
     private int confirm(){
         return assignment==GuestRole.VIEW?ISSUE:DELIVERY+assignment.ordinal();
     }
@@ -205,6 +205,7 @@ public final class StationMenu extends AbstractContainerMenu {
         nextAction=p.level().getGameTime()+2;
         Station f=post;
         if(choosing)return invitation(p,id);
+        if(type==VIEWER && id==PRINT)return feed.print(post,p,last);
         if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE || id==ON_CALL || id>=CARD && id<CARD+4)){
             if(!feed.action(post,p,id))return false;
             next=0;return true;

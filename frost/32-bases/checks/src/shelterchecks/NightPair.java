@@ -80,7 +80,62 @@ final class NightPair {
             !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
             "expected one shared raid receipt, 9 + 2");
     }
-    private static final int[] GUEST_ACTIONS={LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3,ASSIGN,DELIVERY+3};
+    private static final int[] GUEST_ACTIONS={PRINT,LEFT,DRIVE,SWITCH,PERMIT,TILT,ZOOM,ON_CALL,CARD+3,ASSIGN,DELIVERY+3};
+    private int exposure;
+    private static final int PAPER_SLOT=33;
+    private void inspect(ServerPlayer v){
+        var sheet=v.getInventory().getItem(PAPER_SLOT);
+        var ref=sheet.get(DataComponents.CUSTOM_DATA);
+        check(sheet.getCount()==1 && ref!=null && ref.getUnsafe().getAllKeys().equals(Set.of("frostbases_print")),
+            "the physical print should carry no payload or operator details");
+        check(v.getOffhandItem().isEmpty(),"empty hand for print");
+        v.setItemInHand(InteractionHand.OFF_HAND,v.getInventory().removeItemNoUpdate(PAPER_SLOT));
+        v.gameMode.useItem(v,w,sheet,InteractionHand.OFF_HAND);
+        check(v.containerMenu instanceof PrintMenu && v.containerMenu.stillValid(v),"buyer cannot examine paper");
+    }
+    private void fold(ServerPlayer v){
+        check(v.containerMenu instanceof PrintMenu,"expired early");
+        var open=v.containerMenu;
+        v.getInventory().setItem(PAPER_SLOT,v.getOffhandItem().split(1));
+        check(!open.stillValid(v),"examined after losing sheet");
+        v.closeContainer();
+    }
+    private boolean sellPrint(){
+        var v=visitor();var o=master();
+        q.delay=10;
+        switch(exposure++){
+            case 0->{
+                check(v.getOffhandItem().is(Items.PAPER),"guest consumed film");
+                v.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+                v.teleportTo(w,CAM.getX()+.2,10,CAM.getZ()-4.2,0,0);
+                o.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.PAPER));
+                near(o,TV);q.hand(o,ItemStack.EMPTY);q.use(o,TV);
+                station(o);q.delay=32;
+            }
+            case 1->{
+                button(o,PRINT);
+                check(!o.getOffhandItem().is(Items.PAPER) && o.getOffhandItem().getCount()==1,"physical print missing");
+            }
+            case 2->{
+                check(!station(o).clickMenuButton(o,PRINT),"same sheet printed twice");
+                o.closeContainer();
+                var item=o.drop(o.getOffhandItem().split(1),false);
+                check(item!=null,"missing loose sheet");
+                var target=item.getItem().getItem();
+                item.setNoPickUpDelay();item.setPos(v.position());item.playerTouch(v);
+                check(v.getInventory().countItem(target)==1 && o.getInventory().countItem(target)==0,"print transfer");
+                for(int i=0;i<36;i++)if(i!=PAPER_SLOT && v.getInventory().getItem(i).is(target)){
+                    check(v.getInventory().getItem(PAPER_SLOT).isEmpty(),"paper slot occupied");
+                    v.getInventory().setItem(PAPER_SLOT,v.getInventory().removeItemNoUpdate(i));break;
+                }
+                inspect(v);q.delay=35;
+            }
+            case 3->{
+                fold(v);pass("one physical exposure, guest denied printing, transfer without live access");return true;
+            }
+        }
+        return false;
+    }
     private int loading;
     private boolean delivery() throws Exception {
         var o=master();var v=visitor();
@@ -174,6 +229,13 @@ final class NightPair {
                 for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn","diffuser"))
                     part(CELL.east(x++),name);
                 w.setBlockAndUpdate(FLAP,Blocks.OAK_TRAPDOOR.defaultBlockState());
+                // A coloured test subject outside the movement detector's field.
+                for(int dx=-5;dx<=3;dx++)for(int dy=0;dy<5;dy++){
+                    var wall=dy==4?Blocks.SNOW_BLOCK:dx==-5 || dx==3?Blocks.SPRUCE_LOG:
+                        dx==-3 || dx==2?dy==2?Blocks.SHROOMLIGHT:Blocks.DEEPSLATE_TILES:
+                        dx==0 && dy<3?Blocks.DARK_OAK_PLANKS:dy==1?Blocks.RED_TERRACOTTA:Blocks.STONE_BRICKS;
+                    w.setBlockAndUpdate(CAM.north(7).offset(dx,dy,0),wall.defaultBlockState());
+                }
                 q.next(32);
             }
             case 3->{
@@ -194,7 +256,7 @@ final class NightPair {
                 near(v,CAM);q.next(7);
             }
             case 5->{
-                issued();near(o,DESK);watch();q.next(35);
+                issued();near(o,DESK);v.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.PAPER));watch();q.next(35);
             }
             case 6->{
                 if(!gated())return;
@@ -203,8 +265,9 @@ final class NightPair {
                 work(TV);button(o,PERMIT);o.closeContainer();q.next(9);
             }
             case 7->{
-                check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v) &&
+                if(exposure==0)check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v) &&
                     !stale.clickMenuButton(v,NEXT),"revoked subscription");
+                if(!sellPrint())return;
                 pass("stranger refused, named permit, read-only view, server invalidation and no safe rights");
                 near(v,FLAP);q.use(v,FLAP);q.next(6);
             }
@@ -360,7 +423,9 @@ final class NightPair {
             }
             case 4->{
                 check(signal(o).bars()==0,"muted decoy");
-                inventory();watch();
+                if(exposure++==0){inspect(v);q.delay=28;return;}
+                fold(v);inventory();watch();
+                pass("restart retained the same inspectable print");
                 pass("process restart, permit and loot bounds, exact charges, single physical marked pick recovered");
                 q.next(35);
             }

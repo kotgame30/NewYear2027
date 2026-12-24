@@ -126,6 +126,8 @@ final class Rules {
     static final ModConfigSpec.IntValue TAG_TIME=number("tagMinutes",25,2,90,"Duration in active campaign minutes. No retrospective readings.");
     static final ModConfigSpec.IntValue TAG_LIMIT=number("personalTags",2,1,4,"Simultaneous personal item markers.");
     static final ModConfigSpec.IntValue TAG_RANGE=number("markerRadius",36,6,56,"Local range of one selected item.");
+    static final ModConfigSpec.IntValue PRINT_MINUTES=number("printMinutes",30,2,120,"Active minutes before a paper exposure fades. No film history.");
+    static final ModConfigSpec.IntValue PRINT_LIMIT=number("printsPerPlayer",3,1,8,"Exposures per maker, including sold ones. Server limit 48.");
     static final ModConfigSpec.IntValue CAMERA_WIDTH=number("cameraWidth",128,64,128,"Maximum sampling width in multiples of 16. The viewer can reduce it.");
     static final ModConfigSpec.IntValue CAMERA_STEP=number("patrolStepTicks",18,10,60,"Ticks per 15 degree step of an independently sweeping periscope.");
     static final ModConfigSpec.IntValue CAMERA_PERIOD=number("cameraInterval",6,4,30,"Minimum server ticks between views.");
