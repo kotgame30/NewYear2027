@@ -22,6 +22,20 @@ final class Night {
   double u=Math.clamp((t-RUN)/(BRAKE-RUN),0,1);
   return range*u*u*(3-2*u);
  }
+ // Keep the original acceleration after locking on. A collision shortens only the
+ // remaining path, never past positions. The renderer and the return strike use it too.
+ record Charge(double range,double limit) {
+  double at(double tick){return Math.min(limit,distance(tick,range));}
+  boolean stopped(){return limit<range;}
+  boolean touches(int t,double x,double y,double z){
+   return Math.abs(x)<=HALF&&y>=-.25&&y<=1.55&&z>=Math.max(0,at(t-1)-.38)&&z<=at(t)+TIP;
+  }
+  double contact(int t,double x,double y,double z){
+   if(!touches(t,x,y,z))return limit;
+   return Math.clamp(z-1.40,at(t-1),limit);
+  }
+  boolean live(double t){return !stopped()||distance(t-1,range)<limit;}
+ }
  static String strike(String a,int t){
   if(rush(a)&&t>RUN&&t<=BRAKE)return "rush";
   if("retrace".equals(a)&&t==ECHO)return "echo";
@@ -33,7 +47,7 @@ final class Night {
   if(y<-.25||y>1.55)return false;
   double r=Math.hypot(x,z);
   return switch(part){
-   case "rush" -> Math.abs(x)<=HALF&&z>=Math.max(0,distance(t-1,length)-.38)&&z<=distance(t,length)+TIP;
+   case "rush" -> new Charge(length,length).touches(t,x,y,z);
    case "echo" -> z>=0&&z<=length+TIP&&Math.abs(x)<=RETURN;
    case "rim" -> r>=INNER&&r<=OUTER;
    case "core" -> r<=INNER;

@@ -24,7 +24,7 @@ CREATE = {
 JARS = ['BlueTrace.jar', 'FrostLynx.jar', 'FrostLynxLab.jar', 'FrostNorth.jar',
         'FrostTheatre.jar', 'FrostLastLightDecor.jar', 'Nocturne.jar', 'FrostTrials.jar']
 RUNTIME = 'runtime-three-trials'
-PORT = '59485'
+PORT = '39485'
 
 
 def digest(path):

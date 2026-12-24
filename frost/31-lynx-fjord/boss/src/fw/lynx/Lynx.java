@@ -38,10 +38,11 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
  private static final EntityDataAccessor<Integer> TICKS=field(EntityDataSerializers.INT);
  private static final EntityDataAccessor<Float> X=field(EntityDataSerializers.FLOAT),Y=field(EntityDataSerializers.FLOAT),Z=field(EntityDataSerializers.FLOAT),FACING=field(EntityDataSerializers.FLOAT);
  private static final EntityDataAccessor<Float> REACH=field(EntityDataSerializers.FLOAT);
+ private static final EntityDataAccessor<Float> BRAKE_AT=field(EntityDataSerializers.FLOAT);
  private int leapWait;
  private int rushWait,bellWait,braceWait,pressure,rhythm,chain,poise;
  private boolean punished;
- public float reach(){return entityData.get(REACH);}
+ Night.Charge charge(){return new Night.Charge(entityData.get(REACH),entityData.get(BRAKE_AT));}
  private final AnimatableInstanceCache cache=GeckoLibUtil.createInstanceCache(this);
  private final ServerBossEvent bar=new ServerBossEvent(Component.literal(Watch.TITLE),BossEvent.BossBarColor.BLUE,BossEvent.BossBarOverlay.PROGRESS);
  private final Set<UUID> struck=new HashSet<>();
@@ -266,7 +267,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   super(type,level);setNoAi(true);setNoGravity(true);setPersistenceRequired();xpReward=0;
  }
  @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-  super.defineSynchedData(b);b.define(IX,0f);b.define(IY,0f);b.define(IZ,0f);b.define(IT,-100L);b.define(TX,0f);b.define(TY,0f);b.define(TZ,0f);b.define(REACH,0f);b.define(ACTION,"idle");b.define(TICKS,0);b.define(X,0f);b.define(Y,0f);b.define(Z,0f);b.define(FACING,0f);
+  super.defineSynchedData(b);b.define(IX,0f);b.define(IY,0f);b.define(IZ,0f);b.define(IT,-100L);b.define(TX,0f);b.define(TY,0f);b.define(TZ,0f);b.define(REACH,0f);b.define(BRAKE_AT,0f);b.define(ACTION,"idle");b.define(TICKS,0);b.define(X,0f);b.define(Y,0f);b.define(Z,0f);b.define(FACING,0f);
  }
  public String clip(){return entityData.get(ACTION);}
  public int clipTicks(){return entityData.get(TICKS);}
@@ -279,6 +280,14 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    String a="animation.lynx_lamplighter."+id;
    return switch(id){case "idle","walk","run","stun" -> RawAnimation.begin().thenLoop(a);default -> RawAnimation.begin().thenPlayAndHold(a);};
   }))));
+ }
+ // Plant the body on both sides. A skidding player must not end up inside
+ // the coat during a counter. Travelling jumps and rushes keep their clear path.
+ @Override public boolean canBeCollidedWith(){
+  if(!isAlive())return false;
+  String a=clip();
+  if(Night.rush(a))return clipTicks()<=Night.RUN||clipTicks()>=Night.BRAKE||charge().stopped();
+  return !Hunt.flying(a)&&!a.equals("stalk")&&!a.equals("pounce")&&!a.equals("vault")&&!a.equals("bound");
  }
  @Override public boolean isPushable(){return false;}
  @Override protected void doPush(Entity other){}
@@ -382,12 +391,13 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   }
   len=(float)Night.stop(len,line.length(),post>=0);
   if(len<2.6||len+Night.TIP<line.length())return false;
-  aim(foe);entityData.set(REACH,len);
+  aim(foe);entityData.set(REACH,len);entityData.set(BRAKE_AT,len);
   rushWait=staggered?48:64;chain=0;begin(staggered?"retrace":"rush");
   return true;
  }
  private void night(ServerLevel l,List<ServerPlayer> players,String a,int t){
-  double length=reach();
+  Night.Charge path=charge();
+  boolean stopped=path.stopped();
   if(t==1){
    sound(switch(a){case "brace"->SoundEvents.SHIELD_BLOCK;case "bell"->SoundEvents.BELL_BLOCK;
     case "broken"->SoundEvents.CHAIN_BREAK;default->SoundEvents.CHAIN_PLACE;},
@@ -407,10 +417,24 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   if(Night.rush(a)){
    if(t==Night.RUN)sound(SoundEvents.PLAYER_ATTACK_SWEEP,.6f);
    if(t>Night.RUN&&t<=Night.BRAKE){
-    Vec3 q=world(new Vec3(0,0,Night.distance(t,length)));
+    if(!stopped){
+     // The aiming line was locked before the windup. A player can sprint
+     // several blocks towards us in that time. Brake at the first contact.
+     double limit=path.limit();
+     for(var p:players){
+      Vec3 v=p.position().subtract(attackOrigin()).yRot(entityData.get(FACING)*Mth.DEG_TO_RAD);
+      double end=path.contact(t,v.x,p.getY()-support(p.getX(),p.getZ(),.295),v.z);
+      if(end<limit&&hasLineOfSight(p))limit=end;
+     }
+     if(limit<path.limit()){
+      entityData.set(BRAKE_AT,(float)limit);path=charge();
+      if(Watch.debug)Watch.LOG.info("LYNX contact brake {} -> {} at {}",path.range(),path.limit(),t);
+     }
+    }
+    Vec3 q=world(new Vec3(0,0,path.at(t)));
     if(!clearDash(q)){begin("stop_run");grace=6;return;}
     setPos(q);
-    if(t%2==0)l.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.18,getZ(),4,.32,.11,.32,.025);
+    if(!stopped&&t%2==0)l.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.18,getZ(),4,.32,.11,.32,.025);
     if(t==Night.BRAKE){
      Vec3 d=world(new Vec3(0,0,1)).subtract(attackOrigin());
      int i=Night.lamp(getX(),getZ(),d.x,d.z);
@@ -429,7 +453,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    if(t%7==0)luster(l,3);
   }
   String part=Night.strike(a,t);
-  if(!part.isEmpty()){
+  if(!part.isEmpty()&&!(part.equals("rush")&&stopped)){
    if(!part.equals("rush")){
     struck.clear();
     sound(part.equals("spin")?SoundEvents.PLAYER_ATTACK_SWEEP:SoundEvents.IRON_GOLEM_ATTACK,part.equals("rim")?.7f:1.24f);
@@ -437,8 +461,9 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    }
    for(var p:players){
     Vec3 v=p.position().subtract(attackOrigin()).yRot(entityData.get(FACING)*Mth.DEG_TO_RAD);
-    if(!Night.inside(part,t,length,v.x,p.getY()-support(p.getX(),p.getZ(),.295),v.z)
-       ||!hasLineOfSight(p)||!struck.add(p.getUUID()))continue;
+    double y=p.getY()-support(p.getX(),p.getZ(),.295);
+    boolean inside=part.equals("rush")?path.touches(t,v.x,y,v.z):Night.inside(part,t,path.limit(),v.x,y,v.z);
+    if(!inside||!hasLineOfSight(p)||!struck.add(p.getUUID()))continue;
     float before=p.getHealth();
     boolean hit=p.hurt(damageSources().mobAttack(this),Night.damage(part));
     if(Watch.debug)Watch.LOG.info("LYNX hit={} applied={} tick={} hp={} -> {}",part,hit,t,before,p.getHealth());

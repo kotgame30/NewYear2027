@@ -90,13 +90,13 @@ public final class LynxClient {
                 }
                 if(!Hunt.active(clip)) HuntFX.draw(stack,source,entity,start,entity.destination(),ticks);
                 if (LynxClientMarks.visible(clip, ticks))
-                    LynxClientMarks.draw(stack, source.getBuffer(RenderType.debugQuads()), clip, facing, ticks, entity.level(), start,entity.reach());
+                    LynxClientMarks.draw(stack, source.getBuffer(RenderType.debugQuads()), clip, facing, ticks, entity.level(), start,entity.charge());
                 if("bound".equals(clip)){
                     Vec3 back=new Vec3(0,Night.lift(ticks),Night.back(ticks)).yRot(-facing*Mth.DEG_TO_RAD);
                     stack.translate(back.x,back.y,back.z);
                 }
                 if(Night.rush(clip)){
-                    Vec3 q=new Vec3(0,0,Night.distance(ticks,entity.reach())).yRot(-facing*Mth.DEG_TO_RAD);
+                    Vec3 q=new Vec3(0,0,entity.charge().at(ticks)).yRot(-facing*Mth.DEG_TO_RAD);
                     stack.translate(q.x,0,q.z);
                 }
                 if ("vault".equals(clip)) {

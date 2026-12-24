@@ -58,7 +58,7 @@ final class LynxClientMarks {
         };
     }
 
-    static void draw(PoseStack stack, VertexConsumer source, String clip, float yaw, double ticks, Level level, Vec3 start,double reach) {
+    static void draw(PoseStack stack, VertexConsumer source, String clip, float yaw, double ticks, Level level, Vec3 start,Night.Charge path) {
         stack.pushPose();
         try {
             stack.translate(0, Arena.Y-start.y+.026, 0);
@@ -67,7 +67,7 @@ final class LynxClientMarks {
                 case "arc" -> mark.sweep(ticks >= Combat.active(clip));
                 case "pendulum" -> mark.lane(ticks >= Combat.active(clip));
                 case "vault" -> mark.landing(ticks);
-                case "rush","retrace" -> mark.trail(ticks,reach,"retrace".equals(clip));
+                case "rush","retrace" -> mark.trail(ticks,path,"retrace".equals(clip));
                 case "bell" -> {
                     if(ticks<Night.BELL+1)mark.pulse(Night.INNER,Night.OUTER,ticks/Night.BELL);
                     else mark.pulse(0,Night.INNER,(ticks-Night.BELL-1)/(Night.CORE-Night.BELL-1.));
@@ -95,10 +95,11 @@ final class LynxClientMarks {
         if(to<=from)return;
         vertex(a,from,color);vertex(a,to,color);vertex(b,to,color);vertex(b,from,color);
     }
-    private void trail(double t,double range,boolean second){
+    private void trail(double t,Night.Charge path,boolean second){
         boolean echo=second&&t>=Night.BRAKE+1;
-        double w=echo?Night.RETURN:Night.HALF,far=range+Night.TIP;
-        double past=echo?0:Math.max(0,Night.distance(t-1,range)-.38);
+        if(!echo&&!path.live(t))return;
+        double w=echo?Night.RETURN:Night.HALF,far=path.limit()+Night.TIP;
+        double past=echo?0:Math.max(0,path.at(t-1)-.38);
         int color=echo?0xfff6b36a:COLD;
         rect(-w,w,past,far,echo?0x34ed9438:COOL_FILL);
         for(int i:new int[]{-1,1})rect(i*w-.04,i*w+.04,past,far,color);
@@ -108,7 +109,7 @@ final class LynxClientMarks {
             rect(-w,w,0,far*u,u>=1?WARM_FILL:0x46ffc679);
             rect(-w,w,far*u-.1,far*u,FLASH);
         }else if(t>=Night.RUN){
-            rect(-w,w,past,Math.min(far,Night.distance(t,range)+Night.TIP),WARM_FILL);
+            rect(-w,w,past,Math.min(far,path.at(t)+Night.TIP),WARM_FILL);
         }else{
             for(double z=far*t/Night.RUN;z<far-.3;z+=far+1)for(int i:new int[]{-1,1}){
                 vertex(0,z+.29,FLASH);vertex(i*.37,z,FLASH);
