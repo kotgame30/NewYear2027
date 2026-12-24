@@ -22,15 +22,18 @@ public class MothCombatSmoke {
    if(t==50)ok(o.clip().equals("pollen")&&o.frame()==0);
   }
   c.reset();long veil=0;
-  for(int t=0;t<=56;t++){
+  for(int t=0;t<=VEIL_CLEAR+1;t++){
    var o=c.tick(in(Move.VEIL,F));
    ok(o.launchVolley()==0);
    if(t==18)ok(o.fxFrame()==58);
    if(t==20){veil=o.plantVeil();ok(veil!=0&&o.fxFrame()==65);}
    else ok(o.plantVeil()==0);
-   if(t==51)ok(o.clearVeil()==veil&&o.fxFrame()==158);
+   if(t==51)ok(o.fxFrame()==158);
+   if(t==VEIL_CLEAR)ok(o.clearVeil()==veil);
    else ok(o.clearVeil()==0);
   }
+  ok(VEIL_LIFE==60&&inCurtain(.45,2.77,1.10,5.6));
+  ok(!inCurtain(.51,0,0,5.6)&&!inCurtain(0,1.3,0,2.4)&&!inCurtain(0,0,1.2,5.6));
   ok(c.reset()==0);c.tick(in(Move.POLLEN,F));
   c.tick(new Input(Move.POLLEN,F,true,true));
   for(int t=2;t<50;t++)ok(c.tick(in(Move.POLLEN,F)).launchVolley()==0);

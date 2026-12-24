@@ -16,7 +16,7 @@ final class Fjord {
         return s.setValue(p,p.getValue(value).orElseThrow());
     }
 
-    private static BlockState parse(String text) {
+    static BlockState parse(String text) {
         int i=text.indexOf('[');
         var block=BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(i<0?text:text.substring(0,i))).orElseThrow();
         var state=block.defaultBlockState();

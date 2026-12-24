@@ -150,46 +150,55 @@ final class Combat {
   Vec3 m=source.lerp(target.subtract(n.scale(2*b)),a/(a+b));
   return inGlass(i,m)?m:null;
  }
- static boolean openToMirror(Actor a,Vec3 p,Vec3 m){
-  Vec3 v=m.subtract(p);return v.length()>1&&visible(a,p,m.subtract(v.normalize().scale(1.1)));
+ static boolean openToMirror(Actor a,int i,Vec3 p,Vec3 m){
+  Vec3 v=p.subtract(m);
+  double thickness=Hunt.thickness(a,i,m,p);
+  return v.length()>max(1,thickness+.2)&&visible(a,p,m.add(v.normalize().scale(thickness)));
  }
  static boolean aim(Actor a,ServerLevel w,ServerPlayer p,String k){
+  return aimFrom(a,w,p,k,a.position(),true);
+ }
+ static boolean aimFrom(Actor a,ServerLevel w,ServerPlayer p,String k,Vec3 basePos,boolean commit){
   int frame=k.equals("delay")?55:36;
   for(int j=0;j<3;j++){
    int i=(j+a.cycle)%3;if(get(w,"llglass","silver"+i)>0||a.clip().equals(k)&&a.getEntityData().get(MIRROR)>=0&&a.getEntityData().get(MIRROR)!=i)continue;
    Vec3 end=p.position().add(0,1.56,0),n=normal(i),mirrored=end.subtract(n.scale(2*end.subtract(plane(i)).dot(n)));
-   Vec3 yaw=mirrored.subtract(a.position()).multiply(1,0,1).normalize().yRot((float)toRadians(25));
-   Vec3 origin=tip(k,frame,1,a.position(),yaw),m=reflect(i,origin,end);
-   if(m==null||!openToMirror(a,origin,m)||!openToMirror(a,end,m)||origin.distanceTo(m)+end.distanceTo(m)>43||!visible(a,a.position().add(0,2.44,0),origin))continue;
-   a.face(a.position().add(yaw));a.getEntityData().set(MIRROR,i);if(QA)System.out.println("NOCTURNE BOUNCE "+i+" "+origin+" > "+m+" > "+end);a.put(BOUNCE,m);a.put(END,end);return true;
+   Vec3 yaw=mirrored.subtract(basePos).multiply(1,0,1).normalize().yRot((float)toRadians(25));
+   Vec3 origin=tip(k,frame,1,basePos,yaw),m=reflect(i,origin,end);
+   if(m==null||!openToMirror(a,i,origin,m)||!openToMirror(a,i,end,m)||origin.distanceTo(m)+end.distanceTo(m)>43||!visible(a,basePos.add(0,2.44,0),origin))continue;
+   if(!commit)return true;
+   a.face(basePos.add(yaw));a.getEntityData().set(MIRROR,i);if(QA)System.out.println("NOCTURNE BOUNCE "+i+" "+origin+" > "+m+" > "+end);a.put(BOUNCE,m);a.put(END,end);return true;
   }
-  // Prefer the fixed silver surface. A small pivoting facet can redirect a narrow miss.
+  // Prefer the fixed silver surface. The articulated centre facet can also turn toward the perimeter.
   // Never switch mirrors during the wind-up or choose glass behind cover.
   int best=-1;double cost=Double.POSITIVE_INFINITY;Vec3 bestYaw=null,bestPoint=null;
   Vec3 end=p.position().add(0,1.56,0);
   for(int i=0;i<3;i++){
    if(get(w,"llglass","silver"+i)>0||a.clip().equals(k)&&a.getEntityData().get(MIRROR)>=0&&a.getEntityData().get(MIRROR)!=i)continue;
    Vec3 n=normal(i),base=plane(i),front=across(i);
-   if(end.subtract(base).dot(n)<.85||a.position().subtract(base).dot(n)<1.0)continue;
+   if(end.subtract(base).dot(n)<.85||basePos.subtract(base).dot(n)<1.0)continue;
    Vec3 side=new Vec3(front.z,0,-front.x);
    Vec3 middle=base.add(0,1.68,0).subtract(front.scale(1.68*tan(toRadians(12))));
    for(double lateral:new double[]{0,1.35,-1.35}){
     Vec3 m=middle.add(side.scale(lateral));
-    Vec3 yaw=m.subtract(a.position()).multiply(1,0,1).normalize().yRot((float)toRadians(25));
-    Vec3 origin=tip(k,frame,1,a.position(),yaw);
+    Vec3 yaw=m.subtract(basePos).multiply(1,0,1).normalize().yRot((float)toRadians(25));
+    Vec3 origin=tip(k,frame,1,basePos,yaw);
     Vec3 u=origin.subtract(m),v=end.subtract(m);
     double length=u.length()+v.length();
     if(length>43||u.dot(n)<.75||u.length()<1.25||v.length()<1.25)continue;
     double facing=u.normalize().add(v.normalize()).normalize().dot(n);
-    if(facing<.76)continue;
+    // Both rays must stay on the silvered side. The client draws a diamond
+    // tilted along this bisector, even for an oblique shot near the entrance.
+    if(facing<.47||v.normalize().dot(n)<.14||u.normalize().dot(n)<.14)continue;
     double score=length+18*(1-facing)+abs(lateral)*.65;
-    if(score>=cost||!openToMirror(a,origin,m)||!openToMirror(a,end,m)
-       ||!visible(a,a.position().add(0,2.44,0),origin))continue;
+    if(score>=cost||!openToMirror(a,i,origin,m)||!openToMirror(a,i,end,m)
+       ||!visible(a,basePos.add(0,2.44,0),origin))continue;
     cost=score;best=i;bestYaw=yaw;bestPoint=m;
    }
   }
   if(best<0)return false;
-  a.face(a.position().add(bestYaw));a.getEntityData().set(MIRROR,best);
+  if(!commit)return true;
+  a.face(basePos.add(bestYaw));a.getEntityData().set(MIRROR,best);
   a.put(BOUNCE,bestPoint);a.put(END,end);
   if(QA)System.out.println("NOCTURNE FACET "+best+" "+bestPoint+" > "+end);
   return true;
@@ -199,6 +208,15 @@ final class Combat {
   float hp=a.getHealth()/a.getMaxHealth();int ph=hp<=.3||intact==0?3:hp<=.66?2:1;
   if(a.phase<ph){a.phase=ph;a.bar.setName(Component.literal("Стекольщик · "+(ph==2?"Послесвет":"Последняя грань")));a.begin("phase");return;}
   if(a.tickCount<a.ready){Hunt.chase(a,p,d,sight);return;}
+  if(intact==0)a.pathToGlass=null;
+  if(a.pathToGlass!=null){
+   if(a.pathToGlass.advance(a,w,p))return;
+   a.pathToGlass=null;
+  }
+  if(intact>0&&sight&&d<3.65&&a.closeStrikes>=3&&a.tickCount>=a.nextArc&&a.tickCount>=a.restUntil){
+   a.nextArc=a.tickCount+46;
+   if(MirrorStep.start(a,w,p))return;
+  }
   double angle=net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(a.getX()-p.getX(),p.getZ()-a.getZ()))-a.angle());
   if(abs(angle)>120&&d<4.2&&a.tickCount>=a.turnReady){
    a.begin(angle>0?"turn_L":"turn_R");a.turnReady=a.tickCount+46;return;
@@ -221,6 +239,8 @@ final class Combat {
    }
   }
   if(k.isEmpty()){Hunt.chase(a,p,d,sight);return;}
+  if(k.equals("reflect")||k.equals("delay"))a.closeStrikes=0;
+  else if(d<3.65)a.closeStrikes++;
   a.cycle++;a.last=k;a.begin(k);a.sound(SoundEvents.AMETHYST_BLOCK_CHIME,k.equals("delay")?.57f:1.1f);
  }
  static void bossMotion(Actor a,ServerLevel w,String k,float f){
@@ -269,7 +289,7 @@ final class Combat {
     for(int h=0;h<3;h++){
      Vec3 x=tip(k,(int)a.oldFrame,h,from,v),y=tip(k,(int)f,h,from,v),n=normal(i);double sx=x.subtract(plane(i)).dot(n),sy=y.subtract(plane(i)).dot(n);
      if(sx>0&&sy<=0&&a.position().distanceTo(y)<4.4){
-      Vec3 m=x.lerp(y,sx/(sx-sy));if(!inGlass(i,m)||!openToMirror(a,a.position().add(0,2,0),m))continue;
+      Vec3 m=x.lerp(y,sx/(sx-sy));if(!inGlass(i,m)||!openToMirror(a,i,a.position().add(0,2,0),m))continue;
       glass(w,i,true);if(QA)System.out.println("NOCTURNE SHATTER "+i+" "+m);a.impact(m);a.getEntityData().set(MIRROR,i);a.change("breach");a.sound(SoundEvents.GLASS_BREAK,.62f);return;
      }
     }

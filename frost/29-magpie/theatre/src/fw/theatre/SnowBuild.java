@@ -38,10 +38,20 @@ final class SnowBuild {
     private static final Set<String> WINTER=Set.of("pinecone","dry_mossy_cobblestone","shale","icicles","icicle_block",
         "bluebells","red_rose","red_rose_bush","foxglove","pine_leaves","chestnut_leaves","holly_leaves",
         "pine_log","weathered_pine_log","chestnut_log","holly_log");
+    static boolean naturalCreate(String name){
+        return switch(name){
+            case "zinc_ore","deepslate_zinc_ore","limestone","asurine","crimsite",
+                 "ochrum","scoria","veridium" -> true;
+            default -> false;
+        };
+    }
     private static boolean terrain(Block block){
         var id=BuiltInRegistries.BLOCK.getKey(block);
         String n=id.getPath();
         if(id.getNamespace().equals("windswept"))return WINTER.contains(n);
+        // Only the two natural overworld features from the pinned Create build.
+        // Never allow a machine, placed casing, or container through the mask.
+        if(id.getNamespace().equals("create"))return naturalCreate(n);
         if(!id.getNamespace().equals("minecraft"))return false; // includes every real Lucky Block tier
         return STONE.contains(n) || n.endsWith("_ore") || n.endsWith("_leaves") || n.endsWith("_sapling")
                 || n.equals("birch_log") || n.equals("spruce_log") || n.equals("oak_log");

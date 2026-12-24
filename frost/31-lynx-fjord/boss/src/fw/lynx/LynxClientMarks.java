@@ -97,7 +97,7 @@ final class LynxClientMarks {
     }
     private void trail(double t,double range,boolean second){
         boolean echo=second&&t>=Night.BRAKE+1;
-        double w=echo?Night.RETURN:Night.HALF,far=range+.84;
+        double w=echo?Night.RETURN:Night.HALF,far=range+Night.TIP;
         double past=echo?0:Math.max(0,Night.distance(t-1,range)-.38);
         int color=echo?0xfff6b36a:COLD;
         rect(-w,w,past,far,echo?0x34ed9438:COOL_FILL);
@@ -108,7 +108,7 @@ final class LynxClientMarks {
             rect(-w,w,0,far*u,u>=1?WARM_FILL:0x46ffc679);
             rect(-w,w,far*u-.1,far*u,FLASH);
         }else if(t>=Night.RUN){
-            rect(-w,w,past,Math.min(far,Night.distance(t,range)+.84),WARM_FILL);
+            rect(-w,w,past,Math.min(far,Night.distance(t,range)+Night.TIP),WARM_FILL);
         }else{
             for(double z=far*t/Night.RUN;z<far-.3;z+=far+1)for(int i:new int[]{-1,1}){
                 vertex(0,z+.29,FLASH);vertex(i*.37,z,FLASH);

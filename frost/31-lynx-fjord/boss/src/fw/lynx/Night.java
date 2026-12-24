@@ -2,6 +2,13 @@ package fw.lynx;
 
 /** Common to the encounter, animation clock and telegraphs. +Z follows the locked ray. */
 final class Night {
+ // Reach of the leading lantern. Stop before the target on a direct attack,
+ // preserving an uninterrupted path past the player when lured into a lamp.
+ static final double TIP=1.48;
+ static double stop(double range,double gap,boolean lamp){
+  if(lamp||gap<4.02&&range>=gap+1.4)return range;
+  return Math.max(0,Math.min(range,gap-1.40));
+ }
  static final double MAX=7.2, HALF=1.02, RETURN=1.26, INNER=2.55, OUTER=5.75, SPIN=2.95;
  static final int RUN=15, BRAKE=26, ECHO=44, BELL=22, CORE=42, RIPOSTE=14;
  static boolean rush(String a){return "rush".equals(a)||"retrace".equals(a);}
@@ -26,18 +33,18 @@ final class Night {
   if(y<-.25||y>1.55)return false;
   double r=Math.hypot(x,z);
   return switch(part){
-   case "rush" -> Math.abs(x)<=HALF&&z>=Math.max(0,distance(t-1,length)-.38)&&z<=distance(t,length)+.84;
-   case "echo" -> z>=0&&z<=length+.84&&Math.abs(x)<=RETURN;
+   case "rush" -> Math.abs(x)<=HALF&&z>=Math.max(0,distance(t-1,length)-.38)&&z<=distance(t,length)+TIP;
+   case "echo" -> z>=0&&z<=length+TIP&&Math.abs(x)<=RETURN;
    case "rim" -> r>=INNER&&r<=OUTER;
    case "core" -> r<=INNER;
    case "spin" -> r<=SPIN;
    default -> false;};
  }
- static int damage(String part){return switch(part){case "rush"->10;case "echo"->8;case "rim"->9;case "core"->11;case "spin"->11;default->throw new IllegalArgumentException(part);};}
+ static int damage(String part){return switch(part){case "rush"->12;case "echo"->9;case "rim"->10;case "core"->12;case "spin"->12;default->throw new IllegalArgumentException(part);};}
  static boolean guarding(String a,int t){return a.equals("brace")&&t>=5&&t<18;}
  static boolean open(String a,int t){
   return switch(a){
-   case "exhaust"->t<38;case "brace"->t>=18&&t<36;case "broken"->t>=4&&t<31;
+   case "exhaust"->t<29;case "brace"->t>=18&&t<36;case "broken"->t>=4&&t<31;
    case "bell"->t>=CORE+1&&t<60;case "riposte"->t>=RIPOSTE+2&&t<34;
    case "rush"->t>BRAKE&&t<42;case "retrace"->t>ECHO&&t<60;
    case "snag"->t>=11&&t<42;case "stun"->true;

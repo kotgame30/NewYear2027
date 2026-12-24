@@ -153,25 +153,33 @@ final class Light{
  }
  void shock(){
   Vec3 center=Hunt.waveCenter(a,v);
-  if(f<19||f>68)return;
+  boolean echo=a.getEntityData().get(Actor.ECHO);
+  if(f<19||f>(echo?Resonance.END:68))return;
   if(f<36){
    double q=(f-19)/17;
-   for(int i=0;i<3;i++)star(socket(f,i),.09+.13*q,gold);
+   for(int i=0;i<3;i++){
+    Vec3 tip=socket(f,i);
+    star(tip,.09+.13*q,gold);
+    if(echo)star(tip.add(0,.29+.3*(1-q),0),.085+.04*q,cyan);
+   }
    return;
   }
   if(!visible(a,start.add(0,1.3,0),center))return;
-  double r=Hunt.radius(f),fade=1-ease((f-58)/10);
+  boolean back=echo&&f>=Resonance.RIM;
+  double r=Resonance.radius(echo,f),fade=1-ease((f-(echo?78:58))/(echo?5:10));
+  int trim=back?0xdbffbb52:0xc17acbff;
+  double facing=back?-1:1;
   int n=56;
   for(int i=0;i<n;i++){
    Vec3 normal=dir(360f*i/n);
    Vec3 x=center.add(normal.scale(r)),y=center.add(dir(360f*(i+1)/n).scale(r));
    if(!visible(a,center,x))continue;
    Vec3 mid=x.lerp(y,.5).add(0,(.06+.05*sin(i*3.1))*fade,0);
-   line(x,mid,.044*fade,0xc17acbff);line(mid,y,.044*fade,0xc17acbff);
+   line(x,mid,.044*fade,trim);line(mid,y,.044*fade,trim);
    line(x,mid,.015*fade,snow);
    if(i%2==0){
-    Vec3 tip=x.add(normal.scale(.19)).add(0,(.14+.09*cos(i*4.3))*fade,0);
-    line(x,tip,.037*fade,snow);line(tip,x.subtract(normal.scale(.27)),.024*fade,cyan);
+    Vec3 tip=x.add(normal.scale(.19*facing)).add(0,(.14+.09*cos(i*4.3))*fade,0);
+    line(x,tip,.037*fade,snow);line(tip,x.subtract(normal.scale(.27*facing)),.024*fade,back?gold:cyan);
     if(i%6==0)star(tip,.073*fade,snow);
    }
   }

@@ -48,6 +48,8 @@ public class Nocturne {
   Combat.load();
   NeoForge.EVENT_BUS.addListener(Nocturne::tick);
   Zone.register();
+  GlassThreshold.register();
+  SteamLine.register();
   ArenaRails.register(bus);
  }
  static int[] nums(String l){return Arrays.stream(l.split(" ")).mapToInt(Integer::parseInt).toArray();}

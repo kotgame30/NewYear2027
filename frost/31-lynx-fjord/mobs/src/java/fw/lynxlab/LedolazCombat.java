@@ -5,7 +5,7 @@ public final class LedolazCombat {
     public static final int CLAW_CONTACT_FRAME=49, CLAW_END_FRAME=114, CLAW_WINDUP=11, CLAW_TOTAL=23, CLAW_GAP=5;
     public static final int DROP_CUE_END_FRAME=38, DROP_CONTACT_FRAME=111, DROP_END_FRAME=168, DROP_CUE=12, DROP_TIMEOUT=35, LAND_RECOVERY=14, DROP_GAP=6;
     public static final float CLAW_HP=5f, DROP_HP=7.5f;
-    public static final double CLAW_REACH=2.28, CLAW_START_REACH=1.98, CLAW_FAN=49, LAND_REACH=1.65;
+    public static final double CLAW_REACH=2.28, CLAW_START_REACH=2.08, CLAW_FAN=49, LAND_REACH=1.65;
     public enum Phase { FREE, CLAW, HANG_CUE, FALLING, LAND }
     public enum Motion { FOLLOW, CREEP, HOLD_BEAM, GRAVITY, RECOVER }
     public record Aim(double x, double z) {
@@ -35,15 +35,28 @@ public final class LedolazCombat {
     private Aim aim;
     private long sequence=0;
     private boolean wasAir=false;
+    // A passing player must come under the beam. A visible player camping just
+    // outside the drop radius eventually alerts the climber to come down and hunt.
+    private int watch, watched=-1;
+    public static final int NOTICE=38;
     private double fallPose=DROP_CUE_END_FRAME;
+    // A shot cancels the prepared impact. Preserve the fall and landing animation.
+    public void knockedLoose(Aim facing){
+        phase=Phase.FALLING; age=0; wasAir=false; fallPose=DROP_CUE_END_FRAME;
+        id=-1; aim=facing;
+    }
     public int targetId(){return id;}
 
     public Output tick(Input in) {
         Target t=in.target;
         if(phase==Phase.FREE){
             if (gap>0) --gap;
-            if(gap==0 && in.beamHeld && in.dropPathClear && t!=null && t.valid() && t.y<=-1.6 && t.y>=-5.8 && t.dist2()<=2.10*2.10){
-                start(Phase.HANG_CUE,t,in.bodyAim);return output(Motion.HOLD_BEAM,0,true,"ambush",0,false,false,null);
+            boolean under=in.beamHeld && in.dropPathClear && t!=null && t.valid()
+                && t.y<=-1.6 && t.y>=-5.8 && t.dist2()<=6.5*6.5;
+            if(!under||t.id!=watched){watch=0;watched=under?t.id:-1;}
+            if(under)watch++;
+            if(gap==0 && under && (t.dist2()<=2.45*2.45||watch>=NOTICE)){
+                watch=0;start(Phase.HANG_CUE,t,in.bodyAim);return output(Motion.HOLD_BEAM,0,true,"ambush",0,false,false,null);
             }
             if(gap==0 && in.grounded && !in.beamHeld && clawTarget(t,in.bodyAim,CLAW_START_REACH)){
                 start(Phase.CLAW,t,in.bodyAim);return output(Motion.CREEP,.78,false,"claw",0,false,false,null);

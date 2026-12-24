@@ -105,15 +105,19 @@ public final class Supplies {
   if(active.getGameTime()%2!=0||active.players().isEmpty())return;
   for(Spot h:floes){
    var pos=h.pos;if(!active.hasChunkAt(pos))continue;
+   if(Trace.openWater(pos)){
+    if(score(h).get()!=0)flag(h,false);
+    continue;
+   }
    var timer=score(h);long t=active.getGameTime()-timer.get();
    boolean occupied=false;
-   for(var p:active.players())if(!p.isSpectator()&&p.isAlive()&&p.getBoundingBox().intersects(new AABB(pos).inflate(1.0,0,1.0).expandTowards(0,.23,0))&&p.getY()>=97){
+   for(var p:active.players())if(!p.isSpectator()&&!p.isCreative()&&p.isAlive()&&p.getBoundingBox().intersects(new AABB(pos).inflate(1.0,0,1.0).expandTowards(0,.23,0))&&p.getY()>=97){
     occupied=true;break;}
    if(timer.get()==0){
     if(occupied){flag(h,true);active.playSound(null,pos,SoundEvents.GLASS_HIT,SoundSource.BLOCKS,1,.6f);}
-   }else if(t>=22&&active.getBlockState(pos).is(Blocks.PACKED_ICE)){
+   }else if(t>=22&&(active.getBlockState(pos).is(Blocks.PACKED_ICE)||active.getBlockState(pos).is(Blocks.OCHRE_FROGLIGHT))){
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-      var cell=pos.offset(i,0,j);if(active.getBlockState(cell).is(Blocks.PACKED_ICE))active.removeBlock(cell,false);}
+      var cell=pos.offset(i,0,j);if(active.getBlockState(cell).is(Blocks.PACKED_ICE)||active.getBlockState(cell).is(Blocks.OCHRE_FROGLIGHT))active.removeBlock(cell,false);}
     active.playSound(null,pos,SoundEvents.GLASS_BREAK,SoundSource.BLOCKS,.55f,.5f);
    }else if(t>=118&&!occupied){
     // Include bodies straddling a seam, and jumping players above a still-open hole.

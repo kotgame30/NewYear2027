@@ -24,11 +24,16 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
  PatrolVisual(EntityRendererProvider.Context c,String name){
   super(c);kind=name;
   // Scale from the soles. Both the skinned mesh and lantern tracks use this transform.
-  float stature=name.equals("watchman") ? 1.20f : 1f;
+  float stature=name.equals("watchman") ? 1.20f : name.equals("ice") ? .79f : 1f;
   sx=stature*switch(name){case "ice"->.90f;case "toad"->.83f;case "moth"->.68f;default->1.08f;};
   sy=stature*switch(name){case "toad"->SluiceCombat.HEIGHT_SCALE;case "moth"->.73f;default->1f;};
   sz=stature*switch(name){case "moth"->.75f;default->1f;};
   texture=tex("entity/"+name);rig=new PackedRig(name);shadowRadius=name.equals("moth")?.34f:.57f*stature;
+ }
+ @Override public boolean shouldRender(Patrol e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){
+  if(super.shouldRender(e,f,x,y,z))return true;
+  if(e.moth==null||e.clock()-e.getEntityData().get(Patrol.ZONE)>=MothCombat.VEIL_LIFE)return false;
+  return f.isVisible(net.minecraft.world.phys.AABB.ofSize(e.vec(Patrol.AREA),6,2.6,6));
  }
  @Override public ResourceLocation getTextureLocation(Patrol e){return texture;}
  @Override protected boolean shouldShowName(Patrol e){return false;}
@@ -67,10 +72,14 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
   var mat=ps.last();
   float[] v=rig.mesh,p=rig.positions;
   int overlay=OverlayTexture.pack(0,e.hurtTime>0);
+  // Matte, cold shale under the beam. Its bright ice veins return during
+  // the warning, before the hooks release. Never make the model invisible.
+  float shade=kind.equals("ice")?(name.equals("hang_idle")?1:name.equals("ambush")?Mth.clamp(1-frame/21f,0f,1f):0):0;
+  int color=0xff000000|((255-Math.round(93*shade))<<16)|((255-Math.round(97*shade))<<8)|(255-Math.round(92*shade));
   for(int i:rig.quads){
    int k=i*6,u=i*11+6;
-   out.addVertex(mat.pose(),p[k],p[k+1],p[k+2]).setColor(-1).setUv(v[u],v[u+1])
-     .setOverlay(overlay).setLight(i>=rig.lit?LightTexture.FULL_BRIGHT:light).setNormal(mat,p[k+3],p[k+4],p[k+5]);
+   out.addVertex(mat.pose(),p[k],p[k+1],p[k+2]).setColor(color).setUv(v[u],v[u+1])
+     .setOverlay(overlay).setLight(i>=rig.lit&&shade<.5f?LightTexture.FULL_BRIGHT:light).setNormal(mat,p[k+3],p[k+4],p[k+5]);
   }
   ps.popPose();
   fx(e,ps,s,part,angle,name,frame);
@@ -99,6 +108,33 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
   float w=width/2,h=height/2;
   var b=ps.last();
   vtx(v,b,-w,-h,0,1,color);vtx(v,b,w,-h,1,1,color);vtx(v,b,w,h,1,0,color);vtx(v,b,-w,h,0,0,color);
+  ps.popPose();
+ }
+ // Continuous UVs across narrow strips. The crest ripples and the ends
+ // fray without widening the server's slowdown volume or covering the HUD.
+ private void curtain(PoseStack ps,MultiBufferSource s,Vec3 at,float yaw,float width,float height,float age,int layer,float alpha){
+  String key=layer==0?"veil":"roll";
+  var v=s.getBuffer(RenderType.entityTranslucent(sprites.computeIfAbsent(key,k->tex("fx/moth_"+k))));
+  ps.pushPose();
+  ps.translate(at.x,at.y,at.z);
+  ps.mulPose(Axis.YP.rotationDegrees(-yaw));
+  var b=ps.last();
+  float lastX=0,lastTop=0,lastBottom=0,lastU=0;
+  int lastColor=0;
+  for(int j=0;j<=32;j++){
+   float u=j/32f,x=width*(u-.5f);
+   float phase=age*.14f-layer*1.76f-u*8f;
+   float edge=Math.min(1,Math.min(u,1-u)*7);
+   float lo=-height*.48f+.055f*Mth.sin(phase*1.6f);
+   float hi=height*(.45f+.068f*Mth.sin(phase)+.046f*Mth.cos(phase*2.47f+layer))-.17f*(1-edge);
+   float a=alpha*edge*(.92f+.08f*Mth.sin(phase*2));
+   int col=0xffffff|(Math.round(255*a)<<24);
+   if(j>0){
+    vtx(v,b,lastX,lastBottom,lastU,1,lastColor);vtx(v,b,x,lo,u,1,col);
+    vtx(v,b,x,hi,u,0,col);vtx(v,b,lastX,lastTop,lastU,0,lastColor);
+   }
+   lastX=x;lastBottom=lo;lastTop=hi;lastColor=col;lastU=u;
+  }
   ps.popPose();
  }
  private void dot(PoseStack ps,MultiBufferSource s,String sprite,Vec3 at,float size,float alpha){
@@ -178,10 +214,21 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
    if(zone>=0){
     Vec3 pos=e.vec(Patrol.AREA).subtract(here);
     float a=data.get(Patrol.ZONEAZ);
-    if(kind.equals("moth")&&zone<31){
-     float fade=Math.min(1,Math.min((zone+1)/3,(31-zone)/6));
-     draw(ps,s,"veil",pos,4.8f,1.79f,.84f*fade,a,false);
-     draw(ps,s,"roll",pos.add(0,.32*Math.sin(zone*.18),.018),4.8f,1.23f,.47f*fade,a,false);
+    if(kind.equals("moth")&&zone<MothCombat.VEIL_LIFE){
+     float fade=Math.min(1,Math.min((zone+1)/4,(MothCombat.VEIL_LIFE-zone)/8));
+     Vec3 forward=Patrol.dir(a),side=new Vec3(forward.z,0,-forward.x);
+     float width=data.get(Patrol.LENGTH),height=(float)MothCombat.VEIL_HEIGHT;
+     for(int layer=-1;layer<=1;layer++){
+      double wave=zone*.16+layer*2.35;
+      Vec3 center=pos.add(forward.scale(.22*layer)).add(0,.10*Math.sin(wave),0);
+      curtain(ps,s,center,a,width,height,zone,layer,fade*(layer==0?1:.9f));
+     }
+     for(int j=0;j<22;j++){
+      double x=((j*.618033+zone*.016)%1-.5)*width;
+      double y=1.04-2.08*((zone*.022+j*.117)%1);
+      Vec3 flake=pos.add(side.scale(x)).add(forward.scale(.31*Math.sin(j+zone*.14))).add(0,y,0);
+      dot(ps,s,j%4==0?"flake":"dust",flake,.13f+.05f*(j%3),fade*.93f);
+     }
     }else if(kind.equals("toad")&&zone<42){
      draw(ps,s,"ice",pos,.96f,data.get(Patrol.LENGTH),Math.min(1,(42-zone)/8),a,true);
     }

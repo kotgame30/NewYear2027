@@ -60,7 +60,7 @@ public final class SnowHound extends PathfinderMob {
  static void register(IEventBus mod){
    TYPES.register(mod);
    mod.addListener((EntityAttributeCreationEvent e)->e.put(TYPE.get(),Mob.createMobAttributes()
-       .add(Attributes.MAX_HEALTH,12).add(Attributes.MOVEMENT_SPEED,.29)
+       .add(Attributes.MAX_HEALTH,15).add(Attributes.MOVEMENT_SPEED,.312)
        .add(Attributes.ATTACK_DAMAGE,HoundCombat.DASH.damage).add(Attributes.KNOCKBACK_RESISTANCE,.12)
        .add(Attributes.FOLLOW_RANGE,48).build()));
 
@@ -85,7 +85,11 @@ public final class SnowHound extends PathfinderMob {
    for(var p:w.players())if(alive(p)&&distanceToSqr(p)<d&&hasLineOfSight(p)){
      nearest=p;d=distanceToSqr(p);
    }
-   if(nearest!=null){focus=nearest.getUUID();ready=Math.max(ready,tickCount+6);}
+   if(nearest!=null){
+     focus=nearest.getUUID();
+     approachSide=(getId()&1)==0?1:-1;
+     ready=Math.max(ready,tickCount+6);
+   }
    return nearest;
  }
  private void aim(Vec3 v){
@@ -117,7 +121,12 @@ public final class SnowHound extends PathfinderMob {
    double range=d.horizontalDistance();
    if(tickCount>=ready&&onGround()&&Math.abs(d.y)<.9&&hasLineOfSight(p)){
      HoundCombat use=HoundCombat.choose(range);
-     if(use!=null){
+     // A second hound fans out instead of wasting both bites on the same
+     // invulnerability frame. A different target can still be attacked at once.
+     if(use!=null&&crossing(w,use)){
+       ready=tickCount+5;
+       nextPath=tickCount;
+     }else if(use!=null){
        arrest();aim(d);heading=forward();spent=false;wall=false;previousRise=0;
        entityData.set(HIT,-1);state(use.clip);
        ready=tickCount+use.missCooldown;return;
@@ -134,6 +143,16 @@ public final class SnowHound extends PathfinderMob {
    }
    if(!getNavigation().isDone()){aim(d);state(range>4.2?"run":"walk");}
    else state("idle");
+ }
+ private boolean crossing(ServerLevel w,HoundCombat next){
+   if(focus==null)return false;
+   for(var other:w.getEntitiesOfClass(SnowHound.class,getBoundingBox().inflate(9),m->m!=this&&m.isAlive()&&focus.equals(m.focus))){
+     var attack=HoundCombat.forClip(other.clip());
+     if(attack==null||other.clipAge()>attack.done)continue;
+     int until=attack.contact-other.clipAge();
+     if(Math.abs(until-next.contact)<10){approachSide=-other.approachSide;return true;}
+   }
+   return false;
  }
  private void attack(ServerLevel w,ServerPlayer p,Vec3 d,HoundCombat atk,int age){
    if(age<=atk.lock&&hasLineOfSight(p)){aim(d);heading=forward();}

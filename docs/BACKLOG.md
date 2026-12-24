@@ -125,7 +125,7 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| W16 | Проверка и доработка трёх действующих подземелий 0.9.12 | P1 | 0.9.12 | IN PROGRESS | Роман · 24.12.26 · gameplay/three-trials · frost/29-magpie, 31-lynx-fjord, 33-last-light, 34-three-trials, STATUS, CHANGELOG |
+| [W16](../frost/34-three-trials/README.md) | Три испытания. Бои и механизмы в трёх подземельях | P1 | 0.9.12 | REVIEW | Роман · 24.12.26 · gameplay/three-trials · локальная сборка. Нужен игровой прогон группой |
 | [W15](../frost/31-lynx-fjord/README.md) | Синий дозор в кампании Театра, два входа в Северном атласе | P1 | 0.9.10 | DONE | Роман · feature/lynx-fjord |
 | [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | READY | — |
 | [W02](specs/world.md#w02) | Таблицы добычи с модами | P1 | W01, W03, P08, E02 | BLOCKED | — |

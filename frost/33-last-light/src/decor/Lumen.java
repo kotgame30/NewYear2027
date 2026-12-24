@@ -1,6 +1,9 @@
 package fw.orangery;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -14,22 +17,37 @@ final class Lumen {
  static final Vec3[] path={new Vec3(2224,105.625,-2822),new Vec3(2234,105.625,-2822),new Vec3(2234,107.625,-2832),new Vec3(2255,109.625,-2832)};
  static final String[] flags={"heat","mirror1","mirror2","solved"};
  static final float[] phase=new float[4];
+ // Four mechanical stops, shared with the workshop datapack. Zero error faces the receiver.
+ static final int[][] stops={{},{-30,-15,0,15},{16,-30,-15,0}};
+ static final int[] detent={0,0,0};
+ static final float[] previous=new float[3],degrees=new float[3];
  static double last=-1,now,travel;
  static Vec3 eye;
  static boolean nearby;
  static float clamp(double x){return (float)max(0,min(1,x));}
  static float ease(double x){float u=clamp(x);return u*u*u*(10+u*(6*u-15));}
- static float angle(int i){return (float)toRadians(48+42*ease(phase[i]));}
+ static float angle(int i){return (float)toRadians(90+degrees[i]);}
  static void update(Scoreboard board,Objective ob,double clock,Vec3 pos){
   eye=pos;now=clock;nearby=pos.distanceToSqr(path[2])<65*65;
   double dt=last<0||clock<last?100:max(0,clock-last);last=clock;
   for(int i=0;i<4;i++){
    ReadOnlyScoreInfo s=ob==null?null:board.getPlayerScoreInfo(ScoreHolder.forNameOnly(flags[i]),ob);
-   phase[i]=clamp(phase[i]+(s!=null&&s.value()>0?1:-1)*dt/(i==0?6:i==3?8:13));
+   int value=s==null?0:s.value();
+   if(i==0||i==3){
+    phase[i]=clamp(phase[i]+(value>0?1:-1)*dt/(i==0?6:8));
+   }else{
+    int next=max(0,min(3,value));
+    if(next!=detent[i]||dt>=30){
+     previous[i]=degrees[i];
+     detent[i]=next;
+     phase[i]=0;
+    }
+    phase[i]=clamp(phase[i]+dt/9);
+    degrees[i]=previous[i]+(stops[i][next]-previous[i])*ease(phase[i]);
+   }
   }
   if(phase[3]>0)travel=1;
-  else if(phase[1]>=1 && phase[2]>=1)travel=clamp(travel+dt/8);
-  else travel=clamp(travel-dt/3);
+  else travel=clamp(travel+(abs(degrees[1])<.3&&phase[0]>=.99?dt/8:-dt/3));
  }
  static final ByteBufferBuilder buf=new ByteBufferBuilder(524288);
  static VertexConsumer out;
@@ -79,6 +97,15 @@ final class Lumen {
    col=mix(col,0xfff6d8,flash*max(0,1-abs(x-y*.4-2.25*t+1.12)*4));
    rect(k/14.,j/14.,(k+1)/14.,(j+1)/14.,z,0xff000000|col);
   }
+  // Recessed index marks. A fixed amber notch and a white moving tooth
+  // make the linkage readable even when this pane receives no light yet.
+  for(int j=0;j<4;j++){
+   double x=(j-1.5)*.167;
+   boolean selected=j==detent[i],goal=j==i+1;
+   double size=goal?.062:.046;
+   rect(x-size,-.675-size,x+size,-.675+size,z+side*.007,goal?0xffedb651:0xff243849);
+   if(selected)rect(x-.03,-.705,x+.03,-.645,z+side*.012,0xfffcf4da);
+  }
   shine(-.49,.47,z+side*.006,.10,.26+.46*pulse);
   shine(.53,-.42,z+side*.006,.07,.45-.25*pulse);
   shine(0,0,z+side*.012,.26+.08*pulse+.19*flash,power);
@@ -86,8 +113,20 @@ final class Lumen {
  static void ray(Matrix4f view,int i,double fraction){
   if(fraction<.001)return;
   Vec3 start=path[i],dir=path[i+1].subtract(start);
+  boolean stray=i>0&&abs(degrees[i])>.15f;
+  if(stray){
+   // Twice the mirror's angular error. Start outside the holder's own collision.
+   double target=dir.length(),length=min(target,7.25+max(0,target-7.25)*ease(1-abs(degrees[i])/9.));
+   dir=dir.normalize().yRot((float)toRadians(2*degrees[i])).scale(length);
+   var mc=Minecraft.getInstance();
+   if(mc.level!=null&&mc.player!=null){
+    var hit=mc.level.clip(new ClipContext(start.add(dir.normalize().scale(1.42)), start.add(dir),
+         ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mc.player));
+    if(hit.getType()==HitResult.Type.BLOCK)dir=hit.getLocation().subtract(start);
+   }
+  }
   Vec3 side=dir.cross(eye.subtract(start)).normalize();
-  double end=fraction*dir.length();
+  double distance=dir.length(),end=fraction*distance;
   at(view,start);
   dir=dir.normalize();
   for(int k=0;k<4;k++){
@@ -101,21 +140,26 @@ final class Lumen {
   for(int j=0;j<4;j++){
    double u=(now*.011+j*.25)%1;
    if(u>=fraction)continue;
-   Vec3 q=start.add(dir.scale(dirLength(i)*u));
+   Vec3 q=start.add(dir.scale(distance*u));
    at(view,q);mat.rotateY((float)atan2(eye.x-q.x,eye.z-q.z));
    shine(0,.07*sin(8*u+j),0,.064,.7*sin(PI*u));
   }
+  if(stray){
+   Vec3 tip=start.add(dir.scale(max(0,end-.035)));
+   at(view,tip);mat.rotateY((float)atan2(eye.x-tip.x,eye.z-tip.z));
+   shine(0,0,0,.135+.023*sin(now*.32),.86*fraction);
+  }
  }
- static double dirLength(int i){return path[i].distanceTo(path[i+1]);}
  static void draw(RenderLevelStageEvent e){
   if(!nearby)return;
   Matrix4f view=new Matrix4f();
-  double one=ease(phase[0]),two=one*ease((phase[1]-.65)*2.86),three=two*ease(travel);
+  double one=ease(phase[0]),two=one*ease(travel);
+  double three=two*ease(1-abs(degrees[2])/4.);
   {
    var source=MultiBufferSource.immediate(buf);
    out=source.getBuffer(RenderType.entityTranslucent(WHITE));
    glass(view,1,one); glass(view,2,two);
-   ray(view,0,one);ray(view,1,two);ray(view,2,three);
+   ray(view,0,one);ray(view,1,one);ray(view,2,two);
    at(view,path[3]);mat.rotateY(-1.5707964f);
    shine(0,0,.62,.48+.1*sin(now*.11),three*ease(phase[3]));
    source.endBatch();out=null;

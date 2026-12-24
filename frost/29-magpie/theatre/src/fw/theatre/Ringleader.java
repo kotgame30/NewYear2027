@@ -155,7 +155,7 @@ public final class Ringleader {
             endX = clampX(zoneX); endZ = clampZ(zoneZ);
             yaw = face(zoneX - x, zoneZ - z);
             dives++;
-            nextDive = duel.time() + (duel.phase2() ? 77 : 109) + (dives % 3) * 9;
+            nextDive = duel.time() + (duel.phase2() ? 68 : 96) + (dives % 3) * 9;
             enter("dive");
             return;
         }
@@ -242,7 +242,16 @@ public final class Ringleader {
         if (age >= (comboStep == 0 ? 6 : 3) && d <= (thrust ? 7.6 : 3.4)
                 && ray(board::visible, x, z, goal.x(), goal.z())) {
             fromX = x; fromZ = z;
+            // On the encore use the runner's line when committing to a thrust.
+            // Reversing after the floor cue evades it. Never drag a locked mark.
             zoneX = goal.x(); zoneZ = goal.z();
+            if(encore&&thrust&&d>2.25){
+                double tx=clampX(zoneX+Math.clamp(goal.vx()*4.5,-1.1,1.1));
+                double tz=clampZ(zoneZ+Math.clamp(goal.vz()*4.5,-1.1,1.1));
+                if(Math.hypot(tx-x,tz-z)<=7.6&&ray(board,x,z,tx,tz)){
+                    zoneX=tx;zoneZ=tz;dx=tx-x;dz=tz-z;d=Math.hypot(dx,dz);yaw=face(dx,dz);
+                }
+            }
             double travel = d < 1.15 ? 0 : (d - 1.15) / d;
             endX = clampX(x + dx * travel); endZ = clampZ(z + dz * travel);
             if (ray(board, x, z, endX, endZ)) {
@@ -266,7 +275,7 @@ public final class Ringleader {
             double dz = (detour == null ? tz : detour.z()) - z;
             double d = Math.hypot(dx, dz);
             if (d < .001) return;
-            double step = Math.min(1, .31 / d);
+            double step = Math.min(1, (encore ? .366 : .328) / d);
             if (ray(board, x, z, x + dx * step, z + dz * step)) {
                 x += dx * step; z += dz * step;
                 yaw = face(dx, dz);

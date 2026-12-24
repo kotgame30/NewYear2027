@@ -66,7 +66,10 @@ public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
     private float[] work=new float[0];
 
     @Override public int getViewDistance(){return 160;}
-    @Override public AABB getRenderBoundingBox(SnowDecor.Prop prop){return prop.bounds;}
+    @Override public AABB getRenderBoundingBox(SnowDecor.Prop prop){
+        return prop.rig!=null&&(prop.rig.code.equals("02_03")||prop.rig.code.equals("03_02"))
+            ?prop.bounds.inflate(3,1,2):prop.bounds;
+    }
     @Override public void render(SnowDecor.Prop prop,float partial,PoseStack ps,MultiBufferSource buffers,int light,int overlay){
         var rig=prop.rig;
         if(rig==null||prop.getLevel()==null)return;
@@ -76,6 +79,8 @@ public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
         ps.pushPose();
         try{
             ps.translate(.5,0,.5);
+            if(rig.code.equals("02_03")||rig.code.equals("03_02"))
+                KeyFaces.draw(this,prop,ps,buffers.getBuffer(RenderType.entityCutout(ATLAS)),light,overlay);
             if(prop.turn!=0)ps.mulPose(Axis.YP.rotationDegrees(-90*prop.turn));
             ps.scale(prop.scale,prop.scale,prop.scale);
             var pen=buffers.getBuffer(RenderType.entityCutout(ATLAS));
@@ -98,7 +103,7 @@ public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
     static float[][][] pack(SnowRig rig){
         return pack(rig.bones);
     }
-    private static float[][][] pack(SnowRig.Bone[] bones){
+    static float[][][] pack(SnowRig.Bone[] bones){
         var result=new float[bones.length][6][];
         for(int i=0;i<bones.length;i++){
             var cubes=bones[i].boxes();

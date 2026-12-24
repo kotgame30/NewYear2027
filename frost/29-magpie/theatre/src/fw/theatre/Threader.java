@@ -111,7 +111,7 @@ public final class Threader extends RoomActor {
   }
   if("hurt".equals(activeClip())&&clipAge()<7){halt();aim(d);return;}
   double r=d.horizontalDistanceSqr();
-  if(wait==0&&onGround()&&r<=ThreaderRules.REACH*ThreaderRules.REACH&&r>.08&&Math.abs(d.y)<.8&&hasLineOfSight(target)){
+  if(wait==0&&onGround()&&r<=ThreaderRules.REACH*ThreaderRules.REACH&&r>.08&&Math.abs(d.y)<.8&&hasLineOfSight(target)&&windup(target,ThreaderRules.CONTACT,true)){
    direction=new Vec3(d.x,0,d.z).normalize();halt();aim(d);state("string_line");
    l.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,.72f,.68f);return;
   }

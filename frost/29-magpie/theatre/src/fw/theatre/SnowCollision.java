@@ -49,11 +49,15 @@ final class SnowCollision {
             boolean moves=false;
             motion:for(var clip:rig.clips.values())for(var row:clip.frames())
                 for(int k=12*i;k<12*(i+1);k++)if(row[k]!=rig.rest[k]){moves=true;break motion;}
-            for(SnowRig.Box box:rig.bones[i].boxes())if(box.solid())
+            // The three sheets of the playbill are clickable even though the cloth
+            // has no collision. Use their broad faces, not a box around the chain.
+            for(SnowRig.Box box:rig.bones[i].boxes())if(box.solid()
+                    || rig.code.equals("03_05") && box.x1()-box.x0()>.65 && box.y1()-box.y0()>.8)
                 shapes.add(new Body(box.x0(),box.y0(),box.z0(),box.x1(),box.y1(),box.z1(),moves?i:-1));
         }
         return shapes.toArray(Body[]::new);
     }
+    final boolean outlineOnly;
     private final Body[] solids;
     private final int turn;
     private final float scale;
@@ -67,6 +71,7 @@ final class SnowCollision {
 
     SnowCollision(SnowRig rig,int turn,float scale) {
         this.turn=turn;this.scale=scale;
+        outlineOnly=rig.code.equals("03_05");
         solids=fixtures(rig);
         List<Integer> ids=new ArrayList<>();
         boolean animated=false;

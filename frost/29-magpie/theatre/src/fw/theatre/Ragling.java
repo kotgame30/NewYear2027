@@ -187,13 +187,13 @@ public final class Ragling extends RoomActor {
   }
   if("hurt".equals(activeClip())&&clipAge()<7){halt();aim(d);return;}
   var attack=RagRules.choose(d.horizontalDistanceSqr(),d.y,wait==0&&onGround(),wait==0&&hasLineOfSight(target));
-  if(attack==RagRules.Attack.CLAW){
+  if(attack==RagRules.Attack.CLAW&&windup(target,RagRules.CLAW_CONTACT,false)){
    var flat=new Vec3(d.x,0,d.z);
    heading=flat.lengthSqr()>.01?flat.normalize():Vec3.directionFromRotation(0,getYRot());
    halt();aim(d);state("claw");
    return;
   }
-  if(attack==RagRules.Attack.POUNCE){
+  if(attack==RagRules.Attack.POUNCE&&windup(target,RagRules.CONTACT,false)){
    heading=new Vec3(d.x,0,d.z).normalize();wallBlocked=false;travelRemaining=0;halt();aim(d);state("pounce");
    level.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,1f,.77f);
    Theatre.LOG.info("RAGLING_TRIAL_WINDUP");
