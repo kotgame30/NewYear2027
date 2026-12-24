@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.*;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Blocks;
@@ -26,6 +27,7 @@ final class NightPair {
     private static final BlockPos HUB=new BlockPos(96,10,96), SAFE=HUB.east(2);
     private static final BlockPos CELL=HUB.west(8).south(7),CAM=CELL.east(),TV=CAM.east(),DESK=TV.east(),
         EYE=DESK.east(),SNOW=EYE.east(),TRIP=SNOW.east(),FLAP=TRIP.north(),BELL=TRIP.east(),BREW=BELL.east();
+    private static final BlockPos STOP=HUB.east(8).south(8);
     private final Scenario q;
     private final ServerLevel w;
     private int charge;
@@ -249,6 +251,7 @@ final class NightPair {
                 q.use(o,SAFE);Scenario.click(o,"Закрепить");o.closeContainer();
                 q.hand(o,new ItemStack(Items.DIAMOND,11));q.use(o,SAFE);Scenario.click(o,"Вложить");o.closeContainer();
                 untouched();
+                part(STOP,"lock");
                 for(int x=0;x<=8;x++)part(CELL.south().east(x),"cable");
                 int x=0;
                 for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn","diffuser"))
@@ -272,6 +275,25 @@ final class NightPair {
                         check(!state.contains(key),"public "+key);
                 }
                 check((n(CAM).dial()>>19&15)==0,"floor camera should look up");
+                // The stop is mechanical. It must not depend on FE, move the
+                // inside exit, re-key the door or be adjustable by a visitor.
+                var initial=n(STOP).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+                near(o,STOP);q.hand(o,new ItemStack(Items.CLOCK));q.use(o,STOP);
+                check(n(STOP).mirrored() && !GateBlock.open(w.getBlockState(STOP)) &&
+                        n(STOP).front()==Direction.NORTH,"clock opening or turning unpowered door");
+                var tuned=n(STOP).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+                check(tuned.getBoolean("reverse"),"stop not persistent");
+                tuned.remove("reverse");
+                check(initial.equals(tuned),"re-key during change");
+                q.hand(o,ItemStack.EMPTY);near(o,HUB);
+                near(v,STOP);q.hand(v,new ItemStack(Items.CLOCK));q.use(v,STOP);
+                check(v.containerMenu==v.inventoryMenu && n(STOP).mirrored() &&
+                        !GateBlock.open(w.getBlockState(STOP)),"visitor changed door stop");
+                var shape=n(STOP).getUpdateTag(w.registryAccess());
+                check(shape.getBoolean("mirror") && !shape.contains("door") && !shape.contains("owner") &&
+                    !shape.contains("batch"),"stop leaks access");
+                q.hand(v,ItemStack.EMPTY);
+                pass("unpowered door stop: owner only, no re-key, no public credentials");
                 near(v,TV);q.use(v,TV);
                 check(v.containerMenu==v.inventoryMenu,"stranger watched without permit");
                 near(v,CAM);work(TV);button(o,PERMIT);q.next(33);
@@ -414,7 +436,19 @@ final class NightPair {
         check(e.isCanceled(),"mark intercept");
     }
     private static final BlockPos NEXT_HOME=HUB.east(33),EDGE=HUB.east(16),
-        FUSE=CELL.west(),LINK=FUSE.south();
+        FUSE=CELL.west(),LINK=FUSE.south(),LEDGE=EDGE.west(2).north(3);
+    private ItemEntity cutCable;
+    private void protectDrop() {
+        // The break rolls a random velocity. A cable touching the panel would
+        // correctly protect it. Use the actual drop as a repeatable support test.
+        var drops=w.getEntitiesOfClass(ItemEntity.class,new AABB(LINK).inflate(5),ItemEntity::isAlive);
+        var cable=q.recipe("cable_standard").getItem();
+        var wires=drops.stream().filter(e->e.getItem().is(cable)).toList();
+        check(wires.size()==1 && wires.getFirst().getItem().getCount()==1,"one cable from the cut");
+        cutCable=wires.getFirst();
+        cutCable.setPos(LEDGE.getX()+.5,LEDGE.getY()+1,LEDGE.getZ()+.5);
+        cutCable.setDeltaMovement(Vec3.ZERO);
+    }
     private void lay(ServerPlayer player,BlockPos at){
         near(player,at);q.hand(player,new ItemStack(Items.BRICKS));
         var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
@@ -428,6 +462,9 @@ final class NightPair {
         switch(q.phase){
             case 1->{
                 near(o,CAM);near(v,TV);
+                check(n(STOP).mirrored() && !GateBlock.open(w.getBlockState(STOP)) &&
+                    n(STOP).front()==Direction.NORTH,"reversed door after restart");
+                pass("direction retained on a closed lock across restart");
                 check((n(SNOW).dial()>>23)==1 && (n(SNOW).dial()&1)==0,"disabled equipment and paid magazine");
                 inventory();
                 check(signal(o).bars()>0 && signal(v).bars()==0,"saved mark");
@@ -484,7 +521,7 @@ final class NightPair {
                 v.closeContainer();
                 lay(v,EDGE.east()); // registered next door
                 lay(v,EDGE.west()); // visitor placement in the host's volume
-                near(v,NEXT_HOME);lay(o,EDGE);
+                near(v,NEXT_HOME);lay(o,EDGE);lay(o,LEDGE);
                 part(LINK,"cable");part(FUSE,"last_seal");
                 near(o,HUB);q.next(40);
             }
@@ -512,6 +549,7 @@ final class NightPair {
                     && o.getMainHandItem().getCount()==2 && RaidPolicy.permits(o,HUB,CONFIGURE),"outage did not abort cleanly");
                 inventory();
                 pass("paid countdown interrupted when raider cut a single cable; no refund or damage");
+                protectDrop();
                 var paid=o.getMainHandItem().copy();part(LINK,"cable");q.hand(o,paid);
                 near(o,FUSE);q.next(40);
             }
@@ -531,9 +569,14 @@ final class NightPair {
                 inventory();q.next(907);
             }
             case 14->{
-                check(w.getBlockState(EDGE).isAir() && w.getBlockState(FUSE).isAir()
-                    && w.getBlockState(EDGE.west()).is(Blocks.BRICKS) && w.getBlockState(EDGE.east()).is(Blocks.BRICKS),
-                    "ownership boundary or guest wall");
+                check(w.getBlockState(EDGE).isAir(),"owner wall survived without a support");
+                check(w.getBlockState(FUSE).isAir() && w.getBlockState(LINK).isAir(),"unoccupied seal or cable remained");
+                check(w.getBlockState(EDGE.west()).is(Blocks.BRICKS) && w.getBlockState(EDGE.east()).is(Blocks.BRICKS),
+                    "guest or neighbour wall lost");
+                check(w.getBlockState(LEDGE).is(Blocks.BRICKS) && cutCable.isAlive()
+                    && cutCable.blockPosition().equals(LEDGE.above()) && cutCable.getItem().getCount()==1,
+                    "support or single dropped cable lost");
+                pass("clear seal and cable dissolved, one real cable drop retained its support");
                 check(!RaidPolicy.permits(o,HUB,CONFIGURE) && RaidPolicy.held(w,HUB),"damaged host controller");
                 inventory();near(v,NEXT_HOME);near(o,SAFE);
                 check(RaidPolicy.permits(o,SAFE,WITHDRAW) && RaidPolicy.permits(v,NEXT_HOME,CONFIGURE)
