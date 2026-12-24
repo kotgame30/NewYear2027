@@ -186,7 +186,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
                     case DOORS -> "Замки, шлюзы и пульты";
                     case ALARM -> "Датчики, рупоры, реле и пост охраны";
                     case CAMERAS -> "Объективы, перископы и видеопосты";
-                    case DEFENCE -> "Снегомёты, распылители и печать";
+                    case DEFENCE -> "Снегомёт, колба, затвор и печать";
                     case WORKSHOP -> "Заряд ядра и внешние машины";
                 };
                 g.fill(21,y-1,243,y+9,select);

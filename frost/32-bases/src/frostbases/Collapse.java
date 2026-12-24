@@ -67,8 +67,9 @@ final class Collapse {
         if(!burst)return;
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayersNear(w,null,x,y,z,30,new Shock(pos,Rubble.material(old)));
         w.sendParticles(ParticleTypes.EXPLOSION,x,y+.24,z,1,0,0,0,0);
-        w.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,x,y,z,6,.47,.23,.47,.025);
-        w.sendParticles(ParticleTypes.CLOUD,x,y,z,12,.28,.35,.28,.089);
+        w.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,x,y,z,7,.47,.23,.47,.036);
+        w.sendParticles(ParticleTypes.CLOUD,x,y,z,14,.36,.33,.36,.123);
+        w.sendParticles(ParticleTypes.LARGE_SMOKE,x,y+.31,z,9,.48,.18,.48,.097);
         if(old.getBlock() instanceof PowerBlock)w.sendParticles(ParticleTypes.ELECTRIC_SPARK,x,y,z,14,.22,.21,.23,.16);
         else w.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST,mat),x,y,z,10,.63,.4,.63,.04);
         var tone=old.getBlock() instanceof PowerBlock?SoundEvents.IRON_GOLEM_DAMAGE:

@@ -527,8 +527,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,n==2?"Жми по печати пустой рукой.":"Берегись обломков!",91,125,176,0xff72221b);
             note=t.getString("reason");
         }else{
-            ink(g,n==0?"Потеряешь личные постройки.":"До "+t.getInt("walls")+" блоков · техники "+t.getInt("gear"),91,77,176,BLACK);
-            ink(g,"Сейф и общее уцелеют.",91,89,176,BLACK);
+            ink(g,n==0?"Потеряешь личные постройки.":"Стены "+t.getInt("walls")+" · приборы "+t.getInt("gear"),91,77,176,BLACK);
+            ink(g,"Сейф и чужое уцелеют.",91,89,176,BLACK);
             ink(g,"Ядро сломается. Без добычи.",91,101,176,BLACK);
             ink(g,"Око Эндера × "+t.getInt("price")+"   ·   "+run+" FE/т",91,113,176,0xff72221b);
             ink(g,"До обвала "+t.getInt("evacuate")+" с · отмена до нуля",91,125,176,0xff72221b);
@@ -536,10 +536,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 "Внутри опасно! Плату не вернуть.":n==4?"Для запуска возьми очи и повтори сверку.":
                 fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Для пуска нужны очи.";
         }
-        ink(g,n==0?"+ печать    ядро    сейф":"Оранжевое в зоне обвала",91,136,176,0xff634633);
-        if(n==0){
-            g.fill(142,137,147,143,0xff2b893a);g.fill(185,137,190,143,0xff208899);
-        }
+        ink(g,"+ печать",91,136,46,BLACK);
+        g.fill(140,137,146,143,0xff2b893a);ink(g,"ядро",149,136,29,BLACK);
+        g.fill(178,137,184,143,0xff208899);ink(g,"сейф",187,136,27,BLACK);
+        g.fill(217,137,223,143,0xffdc6340);ink(g,"обвал",226,136,40,BLACK);
         ink(g,note,15,184,253,n==1?HAZARD:PAPER);
     }
     private final class Lever extends Button {

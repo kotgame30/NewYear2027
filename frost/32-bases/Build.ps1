@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$ClientLibraries,
     [string]$PonderLibrary,
+    [string]$CreateJar,
     [switch]$IncludeSmoke,
     [switch]$IncludeChecks
 )
@@ -35,6 +36,21 @@ function Quote-JavaArgument([string]$value) {
 }
 $sources = @(Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Filter '*.java' -File -Recurse |
     Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+if ($CreateJar -and $PonderLibrary) { throw 'Choose either -CreateJar or -PonderLibrary.' }
+if ($CreateJar) {
+    # Never install a second copy, mix in assets or alter the supplied Create archive.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $create = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $CreateJar).Path)
+    try {
+        $entry = $create.GetEntry('META-INF/jarjar/ponder-neoforge-1.0.82+mc1.21.1.jar')
+        if (!$entry -or $entry.Length -gt 32MB) { throw 'Expected the Ponder library included in Create 6.0.10 for 1.21.1.' }
+        $PonderLibrary = Join-Path $out 'ponder-compile-only.jar'
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $PonderLibrary, $false)
+        if ((Get-FileHash -LiteralPath $PonderLibrary -Algorithm SHA256).Hash -ne '0CF4611AD853042B689AC386184C5BBE02950EFCFFDDB49E5F604E82BADDB0DC') {
+            throw 'Unexpected Ponder library. Use a verified Create 6.0.10 archive.'
+        }
+    } finally { $create.Dispose() }
+}
 if ($PonderLibrary) {
     $classpath += (Resolve-Path -LiteralPath $PonderLibrary -ErrorAction Stop).Path
     $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/ponder" -Filter '*.java' -File -Recurse |

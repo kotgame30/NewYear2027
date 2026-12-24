@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the candidate's three bills of materials and FE envelopes, using only the standard library."""
+"""Reproduce the candidate's example bills of materials and FE envelopes, using only the standard library."""
 from collections import Counter
 import json
 import math
@@ -13,6 +13,9 @@ rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s
 cases={
     "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
     "Землянка":dict(core=1,vault=1,hatch=1,trip=2,bell=1,cable=6,timber=8),
+    "Свет от рукоятки":dict(crank=1,battery=1,cable=6,lamp=1),
+    "Шлюз с водой и завесой":dict(generator=1,battery=1,cable=16,lock=1,sluice=1,
+        trip=1,horn=1,patrol=1,diffuser=1,escape=1),
     "Мастерская":dict(core=1,vault=1,lock=1,hatch=1,generator=1,battery=1,distributor=1,
         cable=23,lamp=2,beam=1,watch=1,patrol=1,horn=1,lens=1,viewer=1,masonry=8,armour_glass=6),
     "Бункер":dict(core=1,vault=1,lock=1,hatch=1,shutter=1,secret=1,remote=1,generator=1,bank=1,
@@ -104,10 +107,11 @@ def power(setup):
         geophone=rules["WATCH_COST"],patrol=rules["ALARM_COST"],horn=rules["ALARM_COST"],
         sequencer=rules["ALARM_COST"],dispatch=rules["ALARM_COST"]+1,lens=rules["CAMERA_FE"],
         viewer=rules["CAMERA_FE"],periscope=rules["CAMERA_FE"]+1,sentry=rules["GUARD_IDLE"],
-        diffuser=rules["MIST_IDLE"],last_seal=rules["SEAL_COST"])
+        diffuser=rules["MIST_IDLE"],sluice=1,last_seal=rules["SEAL_COST"])
     idle=sum(n[k]*rate for k,rate in fixed.items())
     # One live feed, not every camera. Alarm load is a transient upper bound.
     alarm=idle+2*min(n["lens"]+n["periscope"],n["viewer"])+n["dispatch"]+n["sentry"]*rules["GUARD_ACTIVE"]+n["diffuser"]*rules["MIST_FLOW"]
+    alarm+=n["sluice"]*(rules["FLOOD_RUN"]-1)
     peak=alarm+n["last_seal"]*(rules["SEAL_RUN"]-rules["SEAL_COST"])
     capacity=n["battery"]*rules["STORAGE"]+n["bank"]*rules["BANK_CAP"]
     out=n["battery"]*rules["DISCHARGE"]+n["bank"]*rules["BANK_OUT"]
