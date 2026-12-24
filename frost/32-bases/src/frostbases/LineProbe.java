@@ -16,7 +16,8 @@ public final class LineProbe {
     private static final Map<ServerPlayer,Long> NEXT=new WeakHashMap<>();
     private static BiConsumer<PowerNode,Integer> receive=(n,data)->{};
     private record Step(PowerNode node,int depth) {}
-    static boolean supports(PowerType type) { return type==CABLE || type==DISTRIBUTOR || type==METER; }
+    public static boolean selector(net.minecraft.world.item.ItemStack stack){return PhysicalPanel.selector(stack);}
+    public static boolean supports(PowerType type) { return type==CABLE || type==DISTRIBUTOR || type==METER; }
     public static void onDisplay(BiConsumer<PowerNode,Integer> listener) { receive=listener; }
     static boolean event(BlockEntity n,int id,int data) {
         if (id!=CUE || !(n instanceof PowerNode node) || !n.getLevel().isClientSide) return false;

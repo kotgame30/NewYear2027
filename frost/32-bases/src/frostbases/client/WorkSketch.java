@@ -17,13 +17,57 @@ import static frostbases.PowerType.*;
 final class WorkSketch {
     private static PowerKit.Fitting last;
     private static long first;
+    private static java.util.List<BlockPos> furniture=java.util.List.of();
+    private static long seen;
+    private static void placeShelter(Minecraft mc,RenderLevelStageEvent e,MultiBufferSource.BufferSource ink,BlockHitResult hit){
+        var ctx=new BlockPlaceContext(mc.player,InteractionHand.MAIN_HAND,mc.player.getMainHandItem(),hit);
+        var cells=Node.footprint(ctx);
+        long now=mc.level.getGameTime();
+        if(!cells.equals(furniture) || now<seen){furniture=cells;seen=now;}
+        if(cells.isEmpty())return;
+        var pose=e.getPoseStack();
+        var eye=e.getCamera().getPosition();
+        pose.pushPose();
+        pose.translate(-eye.x,-eye.y,-eye.z);
+        var buf=ink.getBuffer(RenderType.lines());
+        boolean clear=true;
+        boolean crowd=false;
+        for(var cell:cells){
+            boolean free=mc.level.hasChunkAt(cell) && !mc.level.isOutsideBuildHeight(cell)
+                && mc.level.getWorldBorder().isWithinBounds(cell) && mc.level.getFluidState(cell).isEmpty()
+                && (cell.equals(cells.getFirst()) || mc.level.getBlockState(cell).canBeReplaced());
+            var outline=new AABB(cell);
+            boolean blocks=outline.intersects(mc.player.getBoundingBox());
+            free&=!blocks;
+            crowd|=blocks;
+            clear&=free;
+            box(pose,buf,outline.inflate(free?-.035:.012),free,free?.75f:.98f);
+            if(!free)box(pose,buf,outline.inflate(.036),false,.97f);
+        }
+        var front=ctx.getHorizontalDirection().getOpposite();
+        var at=Vec3.atBottomCenterOf(cells.getFirst()).add(0,.15,0).relative(front,.51);
+        var r=front.getCounterClockWise();
+        for(int i=0;i<3;i++){
+            var mid=at.add(0,i*.085,0);
+            stroke(pose,buf,mid.relative(r,-.19),mid.relative(r,.19));
+        }
+        pose.popPose();
+        ink.endBatch();
+        if(now-seen<5 || now-seen>66)return;
+        String line=crowd?"Отступи на шаг":!clear?"Освободи красные клетки":
+            cells.size()==2?"Ядро · два блока в высоту":"Сейф · ставь с левого угла внутри дома";
+        WorkshopAim.legend(mc,e,hit.getLocation().subtract(eye),Component.literal(line),clear?0xffabfddd:0xffffac83);
+        ink.endBatch();
+    }
     private static final Direction[] SIDES=Direction.values();
 
     static void draw(Minecraft mc,RenderLevelStageEvent evt,MultiBufferSource.BufferSource ink){
         var player=mc.player;
         var hand=player.getMainHandItem();
-        if(!(hand.getItem() instanceof PowerKit) || !(mc.hitResult instanceof BlockHitResult hit)
-                || hit.getType()!=HitResult.Type.BLOCK){last=null;return;}
+        if(!(mc.hitResult instanceof BlockHitResult hit) || hit.getType()!=HitResult.Type.BLOCK ||
+            !(hand.getItem() instanceof PowerKit) && !Node.shelterKit(hand)){last=null;furniture=java.util.List.of();return;}
+        if(!(hand.getItem() instanceof PowerKit)){last=null;placeShelter(mc,evt,ink,hit);return;}
+        furniture=java.util.List.of();
         var kit=PowerKit.fitting(new BlockPlaceContext(player,InteractionHand.MAIN_HAND,hand,hit));
         if(kit==null){last=null;return;}
         long tick=mc.level.getGameTime();

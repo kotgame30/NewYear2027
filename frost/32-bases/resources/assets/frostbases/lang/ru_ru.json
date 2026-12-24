@@ -701,7 +701,7 @@
   "power.frostbases.aim.signpost": "%s  ·  Назвать зону",
   "power.frostbases.aim.see": "%s  ·  Смотреть камеры",
   "power.frostbases.aim.pan": "%s  ·  Повернуть объектив",
-  "power.frostbases.aim.patrol": "%s  ·  Журнал поста",
+  "power.frostbases.aim.patrol": "%s  ·  Журнал и связи",
   "power.frostbases.aim.ack": "%s  ·  Снять тревогу",
   "power.frostbases.aim.relay": "%s  ·  Сбросить реле",
   "power.frostbases.aim.order": "%s  ·  Поменять порядок",
@@ -820,5 +820,10 @@
   "frostbases.ponder.bench_seal.text_1": "Печать разрушает личные постройки после регистрации. Общие отметь мелом.",
   "frostbases.ponder.bench_seal.text_2": "Запитай печать. Возьми несколько очей Эндера. Сначала осмотри границы.",
   "frostbases.ponder.bench_seal.text_3": "При запуске потратишь все нужные очи. До нуля можно прервать отсчёт пустой рукой.",
-  "frostbases.ponder.bench_seal.text_4": "Уходи за пределы дома. После нуля отмены нет. Не доверяй укрытию внутри."
+  "frostbases.ponder.bench_seal.text_4": "Уходи за пределы дома. После нуля отмены нет. Не доверяй укрытию внутри.",
+  "power.frostbases.aim.splice": "%s  ·  Изолировать или вернуть стык",
+  "power.frostbases.aim.trace": "%s  ·  Найти разрыв линии",
+  "power.frostbases.aim.branch": "%s  ·  Нагрузка · медью ищи обрыв",
+  "power.frostbases.aim.takein": "%s  ·  Принимать ток от машины",
+  "power.frostbases.aim.sendout": "%s  ·  Подать ток на машину"
 }

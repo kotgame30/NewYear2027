@@ -61,7 +61,7 @@ public final class WorkshopAim {
         }
         if(sneak)return hand.isEmpty()?"settings":null;
         if(!hand.isEmpty()){
-            if(hand.is(Items.COPPER_INGOT))return type.detector() || type.guard() || type==DIFFUSER?"sector":"lens";
+            if(LineProbe.selector(hand))return type.detector() || type.guard() || type==DIFFUSER?"sector":"lens";
             if(hand.is(Items.REDSTONE) || hand.getItem() instanceof DyeItem)return "line";
             if(hand.is(Items.NAME_TAG) && hand.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return "signpost";
             if(hand.is(Items.CLOCK))return type==SEQUENCER?"order":type==PERISCOPE?"drive":null;
@@ -131,6 +131,12 @@ public final class WorkshopAim {
             if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
             return null;
         }
+        if (type==CABLE && hand.is(Items.SHEARS))return new Focus(n,"splice",null,end,null);
+        if (!p.isShiftKeyDown() && LineProbe.selector(hand)){
+            if(LineProbe.supports(type))return new Focus(n,"trace",null,end,null);
+            if(type==INLET)return new Focus(n,n.outbound()?"takein":"sendout",null,end,null);
+        }
+        if(type==CABLE && hand.isEmpty() && !p.isShiftKeyDown())return new Focus(n,"branch",null,end,null);
         if (type==CABLE || type.access()) return null;
         boolean fuel=type.engine() && PowerNode.fuel(hand);
         if (!ControlFace.acceptsHand(type,hand)) return null;
@@ -195,8 +201,10 @@ public final class WorkshopAim {
         var mc=Minecraft.getInstance();
         var current=find(mc);
         if (available(mc) && !mc.options.hideGui && !mc.isPaused() && !mc.options.keyUse.isDown()) {
-            if (current==null && !GateSketch.draw(mc,e,INK,null)) WorkSketch.draw(mc,e,INK);
-            else if (current.verb.equals("reverse")) GateSketch.draw(mc,e,INK,current.node);
+            if(current==null){
+                // A finished chalk drawing is not a focused installed mechanism.
+                if(!GateSketch.draw(mc,e,INK,null))WorkSketch.draw(mc,e,INK);
+            }else if(current.verb.equals("reverse")) GateSketch.draw(mc,e,INK,current.node);
         }
         if (current==null) { focus=null; return; }
         double tick=mc.level.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(true);
@@ -235,7 +243,7 @@ public final class WorkshopAim {
         if (delta.lengthSqr()<=.015) return;
         var pose=e.getPoseStack();
         // Keep the text in front of the nearby chalk lines. Preserve its angular size.
-        double factor=mc.player.getMainHandItem().getItem() instanceof PowerKit?.55:.84;
+        double factor=mc.player.getMainHandItem().getItem() instanceof BlockItem?.55:.84;
         float scale=(float)Math.clamp(delta.length()*.00345*factor/.84,.0014,.022);
         var pos=delta.scale(factor);
         pose.pushPose();

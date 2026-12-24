@@ -20,6 +20,14 @@ public final class Node extends BlockEntity {
     private int saved;
     private final Port port = new Port();
 
+    /** Placement-only geometry. No access to other devices, owners or the server ledger. */
+    public static boolean shelterKit(net.minecraft.world.item.ItemStack item){return item.getItem() instanceof Equipment.Kit;}
+    public static java.util.List<BlockPos> footprint(net.minecraft.world.item.context.BlockPlaceContext ctx){
+        if(!(ctx.getItemInHand().getItem() instanceof Equipment.Kit item) || !ctx.canPlace())return java.util.List.of();
+        return Assembly.cells(ctx.getClickedPos().immutable(),ctx.getHorizontalDirection().getOpposite(),
+            ((Equipment)item.getBlock()).core);
+    }
+
     // Only this coarse physical posture travels to nearby clients. No ACL, loot, owner or charge.
     public enum Display { NORMAL, OFF, DAMAGED, ALARM, OPEN, BREACHED, SEALED }
     private Display display = Display.NORMAL;

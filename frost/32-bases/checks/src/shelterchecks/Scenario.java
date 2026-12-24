@@ -1100,9 +1100,9 @@ public final class Scenario {
                 click(owner,"Применить");
                 check(panel(owner).view().radius()==10,"resize"); owner.closeContainer();
                 use(owner,CORE); click(owner,"Управление"); click(owner,"Отключить");
-                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Отмена");
+                click(owner,"Переезд"); click(owner,"Снять регистрацию"); click(owner,"Отмена");
                 check(RaidPolicy.held(w,CORE),"cancel prevents teardown");
-                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Да, снять защиту");
+                click(owner,"Переезд"); click(owner,"Снять регистрацию"); click(owner,"Да, снять защиту");
                 check(!RaidPolicy.held(w,CORE) && ledger().getList("bases",Tag.TAG_COMPOUND).isEmpty(),"voluntary release");
                 hand(owner,new ItemStack(Items.IRON_PICKAXE));
                 check(owner.gameMode.destroyBlock(CORE.above()) && w.isEmptyBlock(CORE) && w.isEmptyBlock(CORE.above()),"pack from top");

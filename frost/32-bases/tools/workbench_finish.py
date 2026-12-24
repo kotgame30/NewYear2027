@@ -47,3 +47,17 @@ for file in sorted(root.glob('*.json')):
         slots['R']=material('redstone','repeater')
     if style in styles or file.stem=='timber':
         file.write_text(json.dumps(recipe,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+
+for language in ('ru_ru','en_us'):
+    path=root.parents[2]/'assets/frostbases/lang'/(language+'.json')
+    strings=json.loads(path.read_text('utf8'))
+    for op,phrase in {
+        'splice':'Изолировать или вернуть стык',
+        'trace':'Найти разрыв линии',
+        'branch':'Нагрузка · медью ищи обрыв',
+        'takein':'Принимать ток от машины',
+        'sendout':'Подать ток на машину',
+        'patrol':'Журнал и связи',
+    }.items():
+        strings['power.frostbases.aim.'+op]='%s  ·  '+phrase
+    path.write_text(json.dumps(strings,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

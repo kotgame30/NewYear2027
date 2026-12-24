@@ -363,7 +363,11 @@ final class ShelterService {
         hint(p, vaultOnly ? "Крепление снято. Заберите сейф киркой." : "Регистрация снята. Оборудование можно забрать киркой.");
     }
     void disable(ServerPlayer p, Node n, Base b) {
-        if (!b.matches(n) || !n.core() || b.disabled() || !live(p, n, b)) return;
+        if (!b.matches(n) || !n.core() || !live(p, n, b)) return;
+        if (b.disabled()) {
+            if (b.owner().equals(p.getUUID())) hint(p,"Для переезда почини ядро · железо в руку и ПКМ");
+            return;
+        }
         if (b.owner().equals(p.getUUID())) {
             hint(p, "ПКМ по ядру → Управление → Переезд."); return;
         }
@@ -379,7 +383,7 @@ final class ShelterService {
         if (!live(p, n, b) || !n.core() || !b.matches(n) || !b.owner().equals(p.getUUID()) || !b.disabled()) return;
         var held = p.getMainHandItem();
         if (!held.is(Items.IRON_INGOT) || held.getCount() < Rules.REPAIR.get()) {
-            hint(p, "Возьмите слитки железа в основную руку"); return;
+            hint(p, "Для ремонта возьми железо в основную руку · нужно слитков " + Rules.REPAIR.get()); return;
         }
         var repaired = b.disabled(false);
         UUID op = store.transfer(p, p.getInventory().selected, held.copy(),

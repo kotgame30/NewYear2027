@@ -143,7 +143,7 @@ final class Console {
         if (!off && other != b.radius())
             page.option(SIZE, "Изменить границы", () -> resize(p, n, b, other));
         if (off && b.vault() != null) page.option(BOX, "Снять сейф", () -> release(p, n, b, true));
-        page.option(REPAIR, "Переезд и ликвидация", () -> release(p, n, b, false));
+        page.option(REPAIR, "Переезд", () -> release(p, n, b, false));
         if (!off) page.option(BACK, "Назад", () -> home(p, n, b));
         page.open();
     }
@@ -171,13 +171,13 @@ final class Console {
             !empty ? "Заберите содержимое у сейфа. Дистанционной выдачи нет." :
             !safe ? "Во время вскрытия и до конца окна добычи перенос закрыт." :
             vaultOnly ? "Пропуска сейфа перестанут действовать. Ядро останется на месте." :
-            "Для переезда снимите регистрацию, заберите приборы киркой и установите их на новом месте.";
-        var page = service(p, n, b, vaultOnly ? "Снять сейф" : "Переезд и ликвидация", reason, detail);
+            "Снимите регистрацию. Стены останутся. Приборы можно забрать киркой.";
+        var page = service(p, n, b, vaultOnly ? "Снять сейф" : "Переезд", reason, detail);
         if (!b.switchedOff()) page.option(SCOPE, "Отключить ядро", () -> s.switchPower(p, n, b));
-        else if (safe) page.option(REVOKE, vaultOnly ? "Снять крепления" : "Ликвидировать базу", () -> {
+        else if (safe) page.option(REVOKE, vaultOnly ? "Снять крепления" : "Снять регистрацию", () -> {
             var confirmation = service(p, n, b, "Подтверждение", vaultOnly ? "Снятие сейфа" : "Снятие регистрации",
                 vaultOnly ? "Пустой сейф можно будет забрать киркой." :
-                "Защита и все пропуска исчезнут. Постройки и приборы останутся!");
+                "Пропуска и защита исчезнут. Стены и техника останутся. Заберите их киркой.");
             confirmation.option(BACK, "Отмена", () -> manage(p, n, b));
             confirmation.option(REVOKE, vaultOnly ? "Да, снять сейф" : "Да, снять защиту", () -> s.release(p, n, b, vaultOnly));
             confirmation.open();

@@ -49,7 +49,15 @@ public final class Protection {
                 return;
             }
             if (n.core()) s.disable(p, n, s.store.at(pos));
-            else ShelterService.hint(p, "Сейф закреплён. Для вскрытия нажмите ПКМ с киркой.");
+            else {
+                var home=s.store.at(pos);
+                if(home!=null && home.owner().equals(p.getUUID()))
+                    ShelterService.hint(p,home.detached()?"Забери вещи из сейфа по ПКМ":
+                        home.disabled()?"Почини ядро железом, чтобы снять крепления":
+                        !home.switchedOff()?"Опустоши сейф · у ядра открой «Управление» и отключи его":
+                        "Опустоши сейф · на ядре выбери «Снять сейф»");
+                else ShelterService.hint(p, "Сейф закреплён. Для вскрытия нажмите ПКМ с киркой.");
+            }
         }
         e.setCanceled(true);
     }
