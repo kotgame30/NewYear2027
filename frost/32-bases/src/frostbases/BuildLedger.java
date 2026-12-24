@@ -136,6 +136,7 @@ public final class BuildLedger {
             if(s.getBlock() instanceof PowerBlock){
                 if(!(w.getBlockEntity(pos) instanceof PowerNode node) || !p.getUUID().equals(node.owner()) || !node.complete(w))continue;
                 var t=node.type();
+                if(t==PowerType.NOTICES)continue;
                 boolean full=true;
                 for(int i=1;i<t.cells();i++)if(!newly.containsKey(PowerFoot.other(s,pos,i)))full=false;
                 if(!full)continue;

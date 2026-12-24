@@ -657,7 +657,7 @@
   "block.frostbases.escape.despicable": "Вахта № 13",
   "block.frostbases.escape.phineas": "Бегствомотиватор",
   "power.frostbases.use.escape": "Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.",
-  "power.frostbases.port.escape": "Контакты · сзади и снизу",
+  "power.frostbases.port.escape": "Боковая тяга · без FE",
   "block.frostbases.last_seal": "Последняя печать",
   "block.frostbases.last_seal.standard": "Последняя печать",
   "block.frostbases.last_seal.despicable": "Чёрная смена · печать",
@@ -666,5 +666,11 @@
   "power.frostbases.port.last_seal": "Контакты · сзади и снизу",
   "item.frostbases.builders_chalk": "Мел смотрителя",
   "field.frostbases.chalk.hint": "ПКМ · проверить    Shift + ПКМ · оставить общим",
-  "field.frostbases.chalk.shared": "Во второй руке · строить без личной печати"
+  "field.frostbases.chalk.shared": "Во второй руке · строить без личной печати",
+  "block.frostbases.notices": "Доска объявлений",
+  "block.frostbases.notices.standard": "Доска объявлений",
+  "block.frostbases.notices.despicable": "Доска подработок",
+  "block.frostbases.notices.phineas": "Рекламинатор",
+  "power.frostbases.use.notices": "Дайте листу бумаги имя на наковальне и нажмите по доске. Подпись по желанию. Договоритесь лично.",
+  "power.frostbases.port.notices": "Бумага · без питания"
 }

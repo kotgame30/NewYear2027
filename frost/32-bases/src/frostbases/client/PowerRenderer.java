@@ -48,6 +48,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette","ember0","ember1","ember2","grate"));
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
+                if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if (type == DIFFUSER) for(int i=1;i<=4;i++)keys.add("count"+i);
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
@@ -320,6 +321,11 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case NOTICES -> {
+                    int notes=(bits>>23)&63;
+                    for(int i=1;i<=Math.min(3,notes);i++)r.model("count"+i,light);
+                    pose.translate(0,lit?motion*.028:0,0);
+                }
                 case LAST_SEAL -> {
                     if(lit){
                         double speed=((bits>>11)&7)==2?.95:.5;

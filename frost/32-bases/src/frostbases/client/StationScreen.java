@@ -65,6 +65,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     void build(){
         clearWidgets();
         built=menu.panel.getBoolean("owner");
+        if(menu.type==NOTICES){
+            key(CATEGORY,13,152,79);key(SIGN,93,152,120);key(PERIOD,214,152,55);
+            key(PIN,13,175,166);key(REMOVE,180,175,89);return;
+        }
         if(menu.type==LAST_SEAL){
             if(built){key(CENSUS,12,152,71);key(ACCEPT,84,152,112);key(ABORT,197,152,73);}
             return;
@@ -106,6 +110,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private String caption(int id) {
         var t=menu.panel;
         return switch(id){
+            case PERIOD -> t.getInt("page")+"/"+t.getInt("pages")+" ›";
+            case CATEGORY -> t.getString("head")+" ›";
+            case SIGN -> t.getBoolean("signed")?"✓ "+t.getString("author"):"Без подписи";
+            case REMOVE -> "Снять своё";
+            case PIN -> t.getInt("wait")>0?"Снова через "+t.getInt("wait")+" с":(t.getBoolean("mine")?"Заменить":"Приколоть")+" · "+t.getInt("minutes")+" мин";
             case CENSUS -> "Осмотр";
             case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Сверка · "+t.getInt("seconds")+" с":"Уничтожить базу";
             case ABORT -> "Отмена";
@@ -160,6 +169,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         var t=menu.panel;
         ink(g,title.getString(),17,14,192,PAPER);
+        if(menu.type==NOTICES){
+            ink(g,t.getInt("posted")+" / "+t.getInt("limit"),222,14,48,BRASS);
+            slips(g);g.pose().popPose();return;
+        }
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
         if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
@@ -221,6 +234,36 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,built?"Ближний гость · только этот прибор":"Настройки у установщика",17,191,248,0xffced7cf);
         g.pose().popPose();
     }
+    private void slips(GuiGraphics g){
+        var t=menu.panel;
+        if(t.getInt("pages")<1)return;
+        g.fill(12,31,270,131,0xff3d2c24);
+        for(int i=0;i<3;i++){
+            int y=33+33*i;
+            boolean paper=!t.getString("msg"+i).isEmpty();
+            g.fill(14,y,268,y+31,paper?i==1?0xffedd7a8:PAPER:0xff604534);
+            if(!paper){
+                ink(g,i==0?"Здесь может быть ваш первый заказ":"Свободное место",25,y+11,225,0xffb49473);
+                continue;
+            }
+            g.fill(17,y+3,21,y+7,0xff86482f);
+            ink(g,t.getString("who"+i),24,y+2,170,0xff783b24);
+            ink(g,t.getInt("left"+i)+" мин",218,y+2,46,0xff78472f);
+            int k=0;
+            for(var line:font.split(Component.literal(t.getString("msg"+i)),238)){
+                if(k>=2)break;
+                g.drawString(font,line,21,y+12+9*k,BLACK,false);k++;
+            }
+        }
+        String draft=t.getString("draft");
+        String hint=t.getString("tip");
+        String status=draft.isBlank()?hint.isBlank()?"Дайте бумаге имя на наковальне и возьмите её. О цене договаривайтесь лично.":hint:draft;
+        int lineY=132;
+        for(var line:font.split(Component.literal(status),251)){
+            g.drawString(font,line,15,lineY,PAPER,false);
+            if((lineY+=9)>143)break;
+        }
+    }
     private void irreversible(GuiGraphics g){
         var t=menu.panel;
         int n=t.getInt("stage"),seconds=t.getInt("seconds"),run=t.getInt("run");
@@ -237,7 +280,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,"Сейф, чужое и общее останутся.",20,91,241,BLACK);
             ink(g,"Цена · око Эндера × "+t.getInt("price")+"   /   "+run+" FE/т",20,104,241,BLACK);
             ink(g,"До распада "+t.getInt("evacuate")+" с. Плату не вернуть.",20,117,241,BLACK);
-            ink(g,t.getString("reason").isBlank()?(n==1?"Проверьте список потерь перед пуском":"Держите плату в основной руке"):t.getString("reason"),20,130,243,0xff7c291d);
+            ink(g,t.getString("reason").isBlank()?(n==1?"Сверьте число блоков и приборов":"Держите плату в основной руке"):t.getString("reason"),20,130,243,0xff7c291d);
         } else {
             ink(g,t.getString("reason"),20,65,240,0xff72221b);
             ink(g,"Осталось позиций · "+t.getInt("left")+" / "+t.getInt("all"),20,78,241,BLACK);
@@ -246,7 +289,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,n==2?"Можно прервать, пока идёт отсчёт.":"Назад дороги нет. Уходите.",20,117,241,0xff77211b);
             ink(g,n==2?"Отмена также пустой рукой по печати.":"Укрытие рядом небезопасно.",20,130,241,BLACK);
         }
-        ink(g,n==1 && seconds>0?"Сверка полномочий · "+seconds+" с":n<2?"Открытие панели не запускает распад":"Слышно только возле базы",16,187,248,0xffe6dbc5);
+        ink(g,n==1 && seconds>0?"Печать заряжается · "+seconds+" с":n<2?"Открытие панели не запускает распад":"Слышно только возле базы",16,187,248,0xffe6dbc5);
     }
     private final class Lever extends Button {
         final int id;
@@ -257,6 +300,16 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=id!=PERMIT || !menu.panel.getString("near").isBlank() || menu.panel.getInt("guest")>0;
+            if(menu.type==NOTICES){
+                var data=menu.panel;
+                active=switch(id){
+                    case PERIOD -> data.getInt("pages")>1;
+                    case PIN -> !data.getString("draft").isBlank() && data.getInt("wait")==0 &&
+                        (data.getBoolean("mine") || data.getInt("posted")<data.getInt("limit"));
+                    case REMOVE -> data.getBoolean("mine");
+                    default -> true;
+                };
+            }
             if(menu.type==LAST_SEAL){
                 int state=menu.panel.getInt("stage");
                 active=id==CENSUS?state==0:id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2;

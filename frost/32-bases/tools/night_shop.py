@@ -17,6 +17,7 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "notices": (["pYp","aWa","pIp"],1),
     "last_seal": (["MDM","OWO","rOr"],1),
     "escape": (["IPI","rWr","CtC"],1),
     "diffuser": (["VtV","CWC","rMC"],1),
@@ -38,6 +39,7 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "notices":("Доска объявлений","Доска подработок","Рекламинатор","Дайте листу бумаги имя на наковальне и нажмите по доске. Подпись по желанию. Договоритесь лично.","Notice board"),
  "last_seal":("Последняя печать","Чёрная смена · печать","Финал-инатор · печать","Настоящее самоуничтожение базы. Осмотр с оком Эндера. Только при подтверждении хозяина. Пустая рука отменяет отсчёт.","Last seal"),
  "escape":("Аварийный рычаг","Вахта № 13","Бегствомотиватор","Сбоку щиток и дверь. Снимет ветку, закроет свободный проход, даст импульс вперёд. Вернуть ток можно на щитке.","Escape lever"),
  "diffuser":("Колба тумана","Поливочная бригада","Пеленатор","Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.","Brew diffuser"),
@@ -120,6 +122,15 @@ def skin(series):
                 t.line(6,23,15,5,light);t.line(15,5,27,23,light)
                 t.rect(6,23,21,2,light);t.rect(14,11,3,7,pale);t.rect(14,19,3,2,pale)
             for x in (3,28):t.screw(x,3)
+        elif index==60:
+            for j in range(8):
+                t.plate(0,j*4,32,4,shift(0x865030,(j*17)%19-8))
+                for x in range(4):t.rect((x*13+j*23)%23,j*4+2,6,1,0x714531)
+        elif index in (61,62,63):
+            t.plate(0,0,32,32,(0xfdeac3,0xfdf6df,0xe8dfb5)[index-61])
+            t.rect(3,5,16,3,(0xaa382c,0x286689,0x375532)[index-61])
+            for yy in (11,14,17,20,23):t.rect(3,yy,15+(yy*index)%10,1,0x87664e)
+            t.disk(24,24,4,0xa63c26);t.disk(24,24,2,0xd66e39)
         else:
             t.plate(0,0,32,32,pale)
             t.rect(1,1,30,5,accent);power_paint.number(t,6,11,str(index//5%5)+str(index%5),black,3,2)
@@ -151,7 +162,7 @@ def mount(m,i):
 def fittings(m,i):
     b=m.box;d=m.disc
     lab=m.series=="phineas";crew=m.series=="despicable"
-    if m.kind not in ('snare','last_seal'):mount(m,i)
+    if m.kind not in ('snare','last_seal','notices'):mount(m,i)
     if m.kind=="trip":
         b(4.29,5.2,12.01,11.67,10.81,14.61,"shell",north="stripe" if not crew else "stitch")
         b(5,5.8,11.88,11,10.33,12.21,"rubber",north="clip")
@@ -470,6 +481,25 @@ def fittings(m,i):
         for k in (0,1):
             b(4.49,7.88,7.44,11.51,8.73,8.56,"copper",angle=45 if k else -45)
         m.part("body")
+    elif m.kind=="notices":
+        b(1.16,1.63,13.43,14.84,14.39,15.78,"steel",north="@60")
+        b(.91,13.31,12.85,15.09,14.64,15.86,"copper",north="stitch" if crew else "rib")
+        b(.91,1.61,12.76,15.09,2.97,15.83,"shell",north="rib")
+        for x in (1.09,13.85):
+            b(x,2.79,13.01,x+1.06,13.54,15.79,"pale" if lab else "steel",north="coil" if lab else "knob")
+        if lab:
+            d(8,13.63,1.84,12.08,13.19,"@11","lilac")
+        elif crew:
+            for x in (6.7,9.3):d(x,13.65,1.18,12.12,13.13,"pin","rubber")
+        else:
+            m.plaque(6.52,12.21,12.31,2.96,2.98,"@9")
+        m.status(12.37,1.64,12.46,1.63,1.09)
+        m.part("act");b(5.41,1.84,12.18,10.59,2.69,13.06,"copper",north="latch")
+        for j,(x,y) in enumerate(((2.69,7.36),(8.56,6.17),(5.63,3.54))):
+            m.part("count"+str(j+1));z=13.09-j*.32
+            m.plaque(x,y,z,4.59,4.96,"@"+str(61+j),"pale",.24)
+            b(x+1.94,y+4.01,z-.17,x+2.67,y+4.61,z+.12,"hot" if j==0 else "accent")
+        m.part("body")
     else:
         extra(m,i)
 
@@ -505,6 +535,8 @@ def localize(ru):
     P.write(path,data)
 
 SPECIAL={}
+SPECIAL["power.frostbases.port.notices"]=("Бумага · без питания","Paper · no power")
+SPECIAL["power.frostbases.port.escape"]=("Боковая тяга · без FE","Lateral linkage · no FE")
 SPECIAL["item.frostbases.builders_chalk"]=("Мел смотрителя","Builder's chalk")
 SPECIAL["field.frostbases.chalk.hint"]=("ПКМ · проверить    Shift + ПКМ · оставить общим","Use to inspect · sneak and use to exclude")
 SPECIAL["field.frostbases.chalk.shared"]=("Во второй руке · строить без личной печати","Off hand · keep new work communal")

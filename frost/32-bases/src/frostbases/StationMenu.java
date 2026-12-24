@@ -25,6 +25,8 @@ public final class StationMenu extends AbstractContainerMenu {
     private UUID candidate;
     private final WatchFeed feed=new WatchFeed();
     private final LastSeal.Draft draft;
+    private final NoticeBoard.Browse slips;
+    public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
     public static final int CENSUS=15,ACCEPT=16,ABORT=17;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
@@ -40,6 +42,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private StationMenu(int id,Inventory inv,Station f,PowerType kind,EquipmentSeries skin) {
         super(FrostBases.STATION.get(),id);
         viewer=inv.player;post=f;type=kind;series=skin;
+        slips=f!=null && f.board!=null?f.board.new Browse():null;
         draft=f!=null && type==LAST_SEAL?new LastSeal.Draft():null;
     }
     @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
@@ -65,6 +68,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag read(ServerPlayer p) {
         var f=post;
         CompoundTag tag=new CompoundTag();
+        if(slips!=null){slips.read(tag,p);return tag;}
         tag.putString("zone",f.line());
         tag.putString("status",f.status());
         tag.putBoolean("live",f.live);
@@ -130,6 +134,9 @@ public final class StationMenu extends AbstractContainerMenu {
         if(type==VIEWER && id>=NEXT && id<=ZOOM){
             if(!feed.action(post,p,id))return false;
             next=0;return true;
+        }
+        if(slips!=null){
+            boolean ok=slips.button(p,id);next=0;broadcastChanges();return ok;
         }
         if(!post.owner(p))return false;
         if(draft!=null){

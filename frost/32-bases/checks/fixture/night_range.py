@@ -185,7 +185,39 @@ def estate():
     note(45,62,38,['ОТМЕНА','до нуля','ПКМ по печати','пустой рукой'],'north','white')
     put(34,61,39,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:ender_eye",count:14},{Slot:1b,id:"frostbases:builders_chalk",count:1},{Slot:2b,id:"minecraft:iron_ingot",count:24}]}')
 
+def market():
+    # Synthetic adverts belong to fictitious local exhibit roles. There is no global feed.
+    fill(58,59,39,68,60,48,'polished_tuff')
+    fill(58,61,39,68,71,48,'air')
+    fill(59,60,40,67,60,47,'spruce_planks')
+    for x in (59,67):
+        for z in (40,47):
+            fill(x,61,z,x,65,z,'stripped_spruce_log')
+    for z in (40,47):fill(59,65,z,67,65,z,'dark_oak_log[axis=x]')
+    fill(58,66,39,68,66,48,'deepslate_tile_slab')
+    fill(59,66,40,67,66,47,'spruce_planks')
+    fill(60,67,41,66,67,46,'snow')
+    fill(60,61,47,66,64,47,'spruce_planks')
+    for x in (60,66):
+        fill(x,61,46,x,64,46,'stripped_dark_oak_log')
+        put(x,65,41,'spruce_planks')
+        put(x,64,41,'lantern[hanging=true]')
+    for x in (61,65):put(x,64,46,'lantern[hanging=true]')
+    put(61,61,46,'crafting_table')
+    put(65,61,46,'anvil[facing=east]')
+    put(66,61,43,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:paper",count:48},{Slot:1b,id:"minecraft:experience_bottle",count:16}]}')
+    notes='[{author:[I;7,18,123,4],kind:1,body:"Проверю рубежи. Оплата медью.",by:"Мастер",expires:108000L},{author:[I;7,18,123,5],kind:2,body:"Куплю копию плана руин. Встреча у стойки.",by:"",expires:108000L}]'
+    station(63,62,46,'notices',N,notices=notes)
+    station(60,62,45,'notices',B)
+    station(66,62,45,'notices',I)
+    note(63,64,46,['06  АРТЕЛЬ','имя на листе','ПКМ по доске'],'north','white')
+    for x in (62,64):put(x,61,46,'barrel[facing=north]')
+    put(62,62,46,'potted_cornflower')
+    put(64,62,46,'candle[candles=2,lit=true]')
+    road(62,37,64,40)
+
 def outpost():
+    market()
     estate()
     evacuation()
     stillroom()
@@ -259,5 +291,7 @@ def guide(title,link):
          "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
         ["",title("ПОСЛЕДНЯЯ ПЕЧАТЬ"),link("К учебному дому","tp @s 40.5 61 39.95 0 1"),
          "На отдельной копии мир можно потерять! Осмотр с оком Эндера. Держите мел во второй руке, чтобы строить общее.\n\nУ ядра проверьте границы."],
+        ["",title("ОБЪЯВЛЕНИЯ"),link("К стойке заказов","tp @s 63.5 61 42.64 0 0"),
+         "Переименуйте бумагу на наковальне. Возьмите её и откройте доску. Подпись по желанию.\n\nТовар и оплату передайте лично. Два объявления для примера."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

@@ -49,6 +49,10 @@ final class Dissolve {
             if(!other.getFluidState().isEmpty() || other.getBlock() instanceof FallingBlock)return false;
             if(BuildLedger.masonry(other) && !trim(other.getBlock()))continue;
             if(other.is(Blocks.SNOW) && direction!=Direction.UP)continue;
+            // Dry, player-placed vanilla foliage supports itself even if the last log goes.
+            // Avoid touching natural canopies, modded leaves or neighbor-dependent trim.
+            if(other.getBlock().getClass()==LeavesBlock.class && other.getValue(LeavesBlock.PERSISTENT) &&
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(other.getBlock()).getNamespace().equals("minecraft"))continue;
             if(other.getBlock() instanceof PowerBlock || other.getBlock() instanceof GateLeaf || other.getBlock() instanceof PowerFoot){
                 if(direction==Direction.UP && (other.getBlock() instanceof GateBlock || other.getBlock() instanceof GateLeaf))return false;
                 continue;

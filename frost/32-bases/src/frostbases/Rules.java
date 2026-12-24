@@ -106,6 +106,9 @@ final class Rules {
     static final ModConfigSpec.IntValue SEAL_RESUME=number("sealResumeSeconds",10,5,20,"Visible grace after pausing or restarting a live operation.");
     static final ModConfigSpec.IntValue SEAL_ALARM=number("sealNoticeRadius",12,6,24,"Additional evacuation warning distance beyond the shelter edge.");
     static final ModConfigSpec.IntValue SEAL_OUTAGE=number("sealOutageTicks",50,15,120,"Maximum unpowered ticks during countdown before cancellation.");
+    static final ModConfigSpec.IntValue BOARD_SLOTS=number("boardNotes",12,3,24,"Local spaces. A player can replace their own note only.");
+    static final ModConfigSpec.IntValue BOARD_TTL=number("boardMinutes",90,10,360,"Expiry in active minutes of play.");
+    static final ModConfigSpec.IntValue BOARD_COOL=number("boardPause",30,5,300,"Personal pause between publications on a board.");
     static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");

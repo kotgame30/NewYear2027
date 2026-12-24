@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "pYp",
+    "aWa",
+    "pIp"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": {
+      "item": "minecraft:purple_wool"
+    },
+    "Y": {
+      "item": "minecraft:string"
+    },
+    "a": {
+      "item": "minecraft:paper"
+    },
+    "p": {
+      "item": "minecraft:oak_planks"
+    }
+  },
+  "result": {
+    "id": "frostbases:notices",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  }
+}

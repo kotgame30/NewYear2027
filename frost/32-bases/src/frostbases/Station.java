@@ -21,6 +21,7 @@ final class Station {
     final Guard guard;
     final Still still;
     final Escape escape;
+    final NoticeBoard board;
     long staticUntil,sealActive;
     final PowerType type;
     final BlockPos at;
@@ -41,6 +42,7 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
         if(still!=null)enabled=false;
@@ -54,7 +56,7 @@ final class Station {
     static VoxelShape shape(PowerType t,Direction face) {
         if(t==SNARE)return Block.box(1,0,1,15,2.2,15);
         double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
-        double depth=switch(t) { case LENS,PERISCOPE -> 14; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
+        double depth=switch(t) { case LENS,PERISCOPE -> 14; case NOTICES -> 4; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
         double bottom=t.wall()?edge:0;
         return switch(face) {
             case NORTH -> Block.box(edge,bottom,16-depth,16-edge,16-edge,16);
@@ -69,6 +71,7 @@ final class Station {
     String zone(){return label.isBlank()?ZONES[channel]:label;}
     boolean owner(ServerPlayer p){return n.permitted(p);}
     boolean canRead(ServerPlayer p) {
+        if(board!=null)return board.nearby(p);
         return owner(p) || type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
             && guestEnd>clock() && n.editableFootprint() && n.inReach(p);
     }
@@ -238,6 +241,7 @@ final class Station {
         }
         if(!p.containerMenu.getCarried().isEmpty() || !canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
+        if(board!=null){StationMenu.open(this,p);return;}
         if(type==LAST_SEAL){LastSeal.use(this,p,held);return;}
         if(coil!=null){
             if(!owner(p))return;
@@ -299,6 +303,7 @@ final class Station {
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
         if(guard!=null)guard.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
@@ -317,6 +322,7 @@ final class Station {
         mode=Math.floorMod(t.getInt("mode"),choices().length);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        if(board!=null)board.load(t);
         if(escape!=null)escape.load(t);
         if(guard!=null)guard.load(t);
         if(coil!=null){
