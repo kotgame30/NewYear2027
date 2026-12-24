@@ -1,0 +1,619 @@
+{
+  "variants": {
+    "fracture=0,facing=east,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs"
+    },
+    "fracture=0,facing=south,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs"
+    },
+    "fracture=0,facing=west,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs"
+    },
+    "fracture=0,facing=south,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs"
+    },
+    "fracture=0,facing=west,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs"
+    },
+    "fracture=0,facing=south,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_0_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_0_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=east,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=0,facing=south,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=0,facing=west,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=0,facing=north,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_0_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs"
+    },
+    "fracture=1,facing=south,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs"
+    },
+    "fracture=1,facing=west,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs"
+    },
+    "fracture=1,facing=south,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs"
+    },
+    "fracture=1,facing=west,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs"
+    },
+    "fracture=1,facing=south,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_1_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_1_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=east,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=1,facing=south,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=1,facing=west,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=1,facing=north,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_1_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs"
+    },
+    "fracture=2,facing=south,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=bottom,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs"
+    },
+    "fracture=2,facing=west,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=bottom,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs"
+    },
+    "fracture=2,facing=south,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=bottom,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs"
+    },
+    "fracture=2,facing=west,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=bottom,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs"
+    },
+    "fracture=2,facing=south,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=bottom,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=top,shape=straight": {
+      "model": "frostbases:block/fort/composite_2_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=top,shape=inner_left": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=top,shape=inner_right": {
+      "model": "frostbases:block/fort/composite_2_inner_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=top,shape=outer_left": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=east,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 90,
+      "uvlock": true
+    },
+    "fracture=2,facing=south,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 180,
+      "uvlock": true
+    },
+    "fracture=2,facing=west,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "y": 270,
+      "uvlock": true
+    },
+    "fracture=2,facing=north,half=top,shape=outer_right": {
+      "model": "frostbases:block/fort/composite_2_outer_stairs",
+      "x": 180,
+      "uvlock": true
+    }
+  }
+}

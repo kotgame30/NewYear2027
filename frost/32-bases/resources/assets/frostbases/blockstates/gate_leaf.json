@@ -1,0 +1,69 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "0"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_0"
+      }
+    },
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "1"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_1"
+      }
+    },
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "2"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_2"
+      }
+    },
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "3"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_3"
+      }
+    },
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "4"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_4"
+      }
+    },
+    {
+      "when": {
+        "kind": "secret",
+        "open": "false",
+        "facade": "5"
+      },
+      "apply": {
+        "model": "frostbases:block/entrance/wall_0"
+      }
+    },
+    {
+      "apply": {
+        "model": "frostbases:block/power/foot"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "fracture=0": {
+      "model": "frostbases:block/fort/concrete_0"
+    },
+    "fracture=1": {
+      "model": "frostbases:block/fort/concrete_1"
+    },
+    "fracture=2": {
+      "model": "frostbases:block/fort/concrete_2"
+    }
+  }
+}

@@ -1,0 +1,194 @@
+package shelterchecks;
+
+import java.io.File;
+import java.util.HashSet;
+import frostbases.Panel;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+@EventBusSubscriber(modid="frostbases_checks", value=Dist.CLIENT)
+public final class ProofClient {
+    private static final HashSet<String> saved = new HashSet<>();
+    private static Panel last;
+    private static int time;
+    private static boolean joined;
+    private static int aimed;
+    private static String capture;
+    private static int captureTicks;
+    private static int steady;
+    private static String requested;
+    private static boolean capturing;
+    private static net.minecraft.client.resources.sounds.SoundInstance shopLoop;
+    @SubscribeEvent public static void sound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        if (!Boolean.getBoolean("frostbases.clientCheck") || !"photos".equals(System.getProperty("frostbases.check"))) return;
+        var cue=event.getSound();
+        if (cue==null || !cue.getLocation().getNamespace().equals("frostbases")) return;
+        var path=cue.getLocation().getPath();
+        if (cue.isLooping() && Math.abs(cue.getX()-67.5)<.2 && Math.abs(cue.getZ()-69.5)<.2) shopLoop=cue;
+        System.out.println("FROSTBASES AUDIO "+path+" loop="+cue.isLooping());
+    }
+    private static void workshop(Minecraft mc) {
+        if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")) || "mechanics".equals(System.getProperty("frostbases.check")) || "tour".equals(System.getProperty("frostbases.check")))
+            mc.options.keyUse.setDown(PowerTrial.useHeld);
+        if (PowerTrial.pointer) {
+            mc.options.keyUse.setDown(PowerTrial.useHeld);
+            if (PowerTrial.tap) {
+                if (mc.screen!=null || mc.hitResult==null) throw new AssertionError("no live crosshair");
+                var aim=mc.hitResult;
+                System.out.println("FROSTBASES EYE "+mc.player.getEyePosition());
+                System.out.println("FROSTBASES INPUT "+aim.getType()+" "+aim.getLocation()+
+                    (aim instanceof net.minecraft.world.phys.BlockHitResult h?" "+h.getBlockPos()+" "+h.getDirection():""));
+                KeyMapping.click(mc.options.keyUse.getKey());
+                PowerTrial.tap=false;
+            }
+        }
+        if (PowerTrial.press && mc.screen instanceof AbstractContainerScreen<?> gui &&
+                gui.getMenu() instanceof frostbases.PowerMenu m && m.type==frostbases.PowerType.GENERATOR) {
+            int x=gui.getGuiLeft()+198,y=gui.getGuiTop()+69;
+            if (!gui.mouseClicked(x,y,0)) throw new AssertionError("ignition click missed");
+            gui.mouseReleased(x,y,0);
+            PowerTrial.press=false;
+            System.out.println("FROSTBASES CLIENT IGNITION");
+        }
+        String id = PowerTrial.shot;
+        if (id == null) { steady = 0; requested = null; return; }
+        if (!id.equals(requested)) { requested = id; steady = 0; }
+        boolean menu = id.startsWith("ui-");
+        boolean kit = id.equals("inventory") || id.equals("guide");
+        if (id.equals("guide") && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen)) return;
+        if (id.equals("guide") && steady==0) {
+            var book = mc.player.getInventory().getItem(8);
+            var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            if (content==null) throw new AssertionError("guide missing");
+            var texts=content.getPages(false);
+            if (texts.size()!=17 && texts.size()!=16) throw new AssertionError("unexpected page count");
+            System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
+            if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
+            var manual=mc.player.getInventory().getItem(9).get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            if ("handles".equals(System.getProperty("frostbases.check"))) {
+                if (manual==null) throw new AssertionError("power handbook missing");
+                var tips=manual.getPages(false);
+                System.out.println("FROSTBASES GUIDE handbook lines "+tips.stream().map(t->mc.font.split(t,114).size()).toList());
+                if (tips.stream().anyMatch(t->mc.font.split(t,114).size()>14 || t.getString().contains("нижнюю планку")))
+                    throw new AssertionError("bad power instructions");
+            }
+        }
+        if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
+              !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
+        if (!menu && !kit && mc.screen != null) return;
+        mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
+        if (++steady < (id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
+        if ("night".equals(id) || "ui-reserve".equals(id))
+            System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
+        capturing = true;
+        Screenshot.grab(new File("."), id + ".png", mc.getMainRenderTarget(), msg -> mc.execute(() -> {
+            System.out.println("FROSTBASES SCREEN " + id);
+            if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
+                    mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
+                if (!guide.mouseClicked(guide.width/2.0-38,72,0)) throw new AssertionError("guide click");
+            } else if (kit) mc.setScreen(null);
+            capturing = false;
+            PowerTrial.shot = null;
+        }));
+    }
+    private static boolean lab() {
+        var mc = Minecraft.getInstance();
+        return Boolean.getBoolean("frostbases.clientCheck") && mc.player != null && mc.level != null &&
+            mc.getCurrentServer() != null && mc.getCurrentServer().ip.startsWith("127.0.0.1:");
+    }
+
+    @SubscribeEvent public static void scene(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System e) {
+        if (!lab() || !"design".equals(System.getProperty("frostbases.capture"))) return;
+        String input = e.getMessage().getString();
+        if (!input.matches("FB_FRAME [a-z0-9-]{1,42}")) return;
+        e.setCanceled(true);
+        var mc = Minecraft.getInstance();
+        capture = input.substring(9);
+        mc.options.hideGui = true;
+        if (capture.equals("pack")) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        if (capture.equals("hand")) mc.options.hideGui = false;
+        captureTicks = 0;
+    }
+    @SubscribeEvent public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (!lab() || capture == null || captureTicks < 12) return;
+        var mc = Minecraft.getInstance();
+        final String name = capture;
+        if (name.endsWith("-storage")) {
+            var inv = mc.player.getInventory();
+            if (inv.countItem(net.minecraft.world.item.Items.DIAMOND)!=2 ||
+                    !inv.getItem(9).isEmpty() || !inv.getItem(11).isEmpty() ||
+                    inv.countItem(net.minecraft.world.item.Items.DIRT) != 0)
+                throw new AssertionError("Client inventory after deposit does not match server");
+            System.out.println("FROSTBASES OK backpack synchronised " + name);
+        }
+        Screenshot.grab(new File("."), name + ".png", mc.getMainRenderTarget(),
+            msg -> System.out.println("FROSTBASES SCREEN " + name));
+        if (name.equals("pack")) mc.setScreen(null);
+        capture = null;
+    }
+
+    @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
+        if (!Boolean.getBoolean("frostbases.clientCheck")) return;
+        var mc = Minecraft.getInstance();
+        if (Scenario.soloMode(System.getProperty("frostbases.check", ""))) {
+            if (Scenario.soloDone) { mc.stop(); return; }
+            if (PowerTrial.mode(System.getProperty("frostbases.check", ""))) { workshop(mc); return; }
+            if (Scenario.takePhoto && mc.level != null && mc.player != null && mc.screen == null) {
+                time++;
+                mc.options.hideGui = time < 30;
+                if (time == 28) Screenshot.grab(new File("."), "workshop.png", mc.getMainRenderTarget(), msg -> {});
+                if (time >= 30 && time < 162) {
+                    int slot = (time - 30) / 22;
+                    mc.player.getInventory().selected = slot;
+                    if ((time-30)%22 == 20) Screenshot.grab(new File("."), "hand-"+slot+".png",
+                        mc.getMainRenderTarget(), msg -> { if (slot == 5) Scenario.takePhoto = false; });
+                }
+            }
+            return;
+        }
+        if (mc.screen instanceof DisconnectedScreen && joined) { mc.stop(); return; }
+        if (mc.player == null || mc.level == null || mc.getCurrentServer() == null ||
+            !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) return;
+        joined = true;
+        if ("frontierPair".equals(System.getProperty("frostbases.capture")) && mc.screen==null &&
+                mc.player.getMainHandItem().is(net.minecraft.world.item.Items.CLOCK) &&
+                mc.player.position().distanceToSqr(103.39,10,97.42)<.01 &&
+                mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult wall &&
+                wall.getBlockPos().equals(new net.minecraft.core.BlockPos(103,11,100)) &&
+                mc.level.getBlockEntity(wall.getBlockPos().west().below()) instanceof frostbases.PowerNode door &&
+                door.type()==frostbases.PowerType.LOCK && frostbases.GateBlock.open(door.getBlockState()) &&
+                door.openingTick()>0 && ++aimed==10) {
+            System.out.println("FROSTBASES CLIENT PARKED "+wall.getBlockPos()+" "+door.openingTick());
+            KeyMapping.click(mc.options.keyUse.getKey());
+        }
+        if ("design".equals(System.getProperty("frostbases.capture"))) {
+            if (capture != null) captureTicks++;
+            return;
+        }
+        if (!(mc.screen instanceof AbstractContainerScreen<?> gui) || !(gui.getMenu() instanceof Panel m)) {
+            last = null; return;
+        }
+        if (last != m) { last = m; time = 0; }
+        time++;
+        String title = m.view().title() + m.view().style();
+        if (time == 8 && saved.add(title)) {
+            Screenshot.grab(new File("."), "panel-" + saved.size() + ".png", mc.getMainRenderTarget(),
+                msg -> System.out.println("FROSTBASES SCREEN " + title));
+        }
+        if (time == 14 && m.view().title().equals("Новое убежище")) {
+            int index = -1;
+            for (int i=0; i<m.view().lines().size(); i++)
+                if (m.view().lines().get(i).text().startsWith("Закрепить")) index=i;
+            if (index < 0) throw new AssertionError("Registration action missing");
+            mc.gameMode.handleInventoryButtonClick(m.containerId, m.code(index));
+            System.out.println("FROSTBASES CLIENT CONFIRMED");
+        }
+    }
+}

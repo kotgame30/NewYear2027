@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "frostbases:block/power/standard",
+    "particle": "frostbases:block/power/chip_standard",
+    "print": "frostbases:block/power/print_standard"
+  },
+  "elements": [
+    {"from":[3.21,3.88,3.38],"to":[12.79,12.12,3.66],"faces":{"north":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]},"south":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]},"east":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]},"west":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]},"up":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]},"down":{"texture":"#skin","uv":[10.025,10.025,11.975,11.975]}},"shade":false,"neoforge_data":{"block_light":15,"ambient_occlusion":false}}
+  ]
+}

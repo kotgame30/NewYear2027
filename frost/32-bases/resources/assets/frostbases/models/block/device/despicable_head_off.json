@@ -1,0 +1,8 @@
+{
+  "parent": "frostbases:block/device/despicable_head",
+  "textures": {
+    "lamp": "frostbases:block/black",
+    "dial": "frostbases:block/core_despicable_off",
+    "reaction": "frostbases:block/despicable_sleep"
+  }
+}

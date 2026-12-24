@@ -1,0 +1,313 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_band"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "line": "cold"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_hub_cold"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "line": "live"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "line": "low"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_hub_low"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "north": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "south": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "west": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_band"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "line": "cold"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_hub_cold"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "line": "live"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "line": "low"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_hub_low"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "north": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "south": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "west": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_band"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "line": "cold"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_hub_cold"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "line": "live"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "line": "low"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_hub_low"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "north": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "south": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "west": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "x": 90
+      }
+    }
+  ]
+}

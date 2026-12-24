@@ -1,0 +1,6 @@
+{
+  "parent": "frostbases:block/device/phineas_case",
+  "textures": {
+    "lamp": "frostbases:block/green"
+  }
+}

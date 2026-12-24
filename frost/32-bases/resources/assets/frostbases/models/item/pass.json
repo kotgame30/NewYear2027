@@ -1,0 +1,26 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "frostbases:item/pass"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frostbases:item/pass_standard"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frostbases:item/pass_despicable"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frostbases:item/pass_phineas"
+    }
+  ]
+}

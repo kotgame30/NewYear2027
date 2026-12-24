@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "GCG",
+    "RQR",
+    "ICI"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_nugget"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "Q": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:comparator"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:tuner",
+    "count": 1
+  }
+}

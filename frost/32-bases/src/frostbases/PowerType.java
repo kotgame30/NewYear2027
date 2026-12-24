@@ -1,0 +1,86 @@
+package frostbases;
+
+import java.util.Locale;
+import net.minecraft.core.Direction;
+
+/** One family per function. All devices share their prices, ports and logic across finishes. */
+public enum PowerType {
+    GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
+    TURBO, SOLAR, WIND, CRANK, CELL, BANK,
+    HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL;
+
+    public String id() { return name().toLowerCase(Locale.ROOT); }
+    public boolean engine() { return this == GENERATOR || this == TURBO; }
+    public boolean ambient() { return this == SOLAR || this == WIND; }
+    public boolean source() { return engine() || ambient() || this == CRANK || this == INLET; }
+    public boolean storage() { return this == CELL || this == BATTERY || this == BANK; }
+    public boolean door() { return this == HATCH || this == LOCK || this == SHUTTER || this == SECRET; }
+    public boolean electric() { return this == LOCK || this == SHUTTER; }
+    public boolean access() { return door() || this == REMOTE; }
+    int upkeep() {
+        return switch (this) {
+            case LOCK -> Rules.LOCK.get();
+            case SHUTTER -> Rules.SHUTTER.get();
+            case REMOTE -> Rules.REMOTE.get();
+            default -> 0;
+        };
+    }
+    boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE || this == INLET; }
+    public boolean wide() { return engine() || this == BANK || this == SHUTTER; }
+    int cells() { return this == BANK || this == WIND || this == SHUTTER ? 4 : engine() || this == BATTERY || door() ? 2 : 1; }
+    boolean paired() { return cells() > 1; }
+    boolean switchable() { return source() || storage() || this == LAMP; }
+    int volume() {
+        return switch (this) {
+            case CELL -> Rules.CELL_CAP.get();
+            case BATTERY -> Rules.STORAGE.get();
+            case BANK -> Rules.BANK_CAP.get();
+            case CRANK -> Rules.HAND_CAP.get();
+            case CABLE, INLET -> Rules.LINE.get();
+            default -> 0;
+        };
+    }
+    int input() {
+        return switch (this) {
+            case CELL -> Rules.CELL_IN.get();
+            case BATTERY -> Rules.CHARGE.get();
+            case BANK -> Rules.BANK_IN.get();
+            case CABLE, INLET -> Rules.LINE.get();
+            default -> 0;
+        };
+    }
+    int output() {
+        return switch (this) {
+            case CELL -> Rules.CELL_OUT.get();
+            case BATTERY -> Rules.DISCHARGE.get();
+            case BANK -> Rules.BANK_OUT.get();
+            case CRANK -> Rules.HAND_OUT.get();
+            case GENERATOR -> Rules.GENERATION.get();
+            case TURBO -> Rules.TURBO.get();
+            case SOLAR -> Rules.SOLAR.get();
+            case WIND -> Rules.WIND.get();
+            default -> Rules.LINE.get();
+        };
+    }
+    boolean socket(Direction front, Direction side) {
+        return switch (this) {
+            case GENERATOR, TURBO, BANK -> side == Direction.DOWN && this == BANK || side == front.getOpposite() || side == front.getClockWise();
+            case BATTERY, CELL, WIND, SOLAR, CRANK -> side != front && side != Direction.UP;
+            case CABLE -> true;
+            case INLET -> side != front && side != front.getOpposite();
+            case CALL -> false;
+            case DISTRIBUTOR -> side != front && side != Direction.DOWN;
+            case LOCK, SHUTTER -> side == Direction.DOWN;
+            case HATCH, SECRET -> false;
+            case METER, LAMP, REMOTE -> side == front.getOpposite();
+        };
+    }
+
+    /** Viewed from the front of the cabinet. The rear bus has no switch. */
+    static int contact(Direction front, Direction side) {
+        if (side == front.getClockWise()) return 1;
+        if (side == Direction.UP) return 2;
+        if (side == front.getCounterClockWise()) return 4;
+        return 0;
+    }
+}

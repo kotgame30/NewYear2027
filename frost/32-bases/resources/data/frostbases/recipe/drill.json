@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "DIR",
+    "ICB",
+    " LH"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:diamond"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone_block"
+    },
+    "C": {
+      "item": "minecraft:copper_block"
+    },
+    "B": {
+      "item": "minecraft:piston"
+    },
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "H": {
+      "item": "minecraft:iron_bars"
+    }
+  },
+  "result": {
+    "id": "frostbases:drill",
+    "count": 1
+  }
+}

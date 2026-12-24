@@ -1,0 +1,10 @@
+execute unless score aurora_cache_01 llposts matches 1.. if loaded 2096 103 -2856 if block 2096 103 -2856 minecraft:barrel positioned 2096 103 -2856 run function aurora:cache/01
+execute unless score aurora_cache_02 llposts matches 1.. if loaded 2111 103 -2849 if block 2111 103 -2849 minecraft:barrel positioned 2111 103 -2849 run function aurora:cache/02
+execute unless score aurora_cache_03 llposts matches 1.. if loaded 2096 103 -2824 if block 2096 103 -2824 minecraft:barrel positioned 2096 103 -2824 run function aurora:cache/03
+execute unless score aurora_cache_04 llposts matches 1.. if loaded 2096 103 -2823 if block 2096 103 -2823 minecraft:barrel positioned 2096 103 -2823 run function aurora:cache/04
+execute unless score aurora_cache_05 llposts matches 1.. if loaded 2111 103 -2813 if block 2111 103 -2813 minecraft:barrel positioned 2111 103 -2813 run function aurora:cache/05
+execute unless score aurora_cache_06 llposts matches 1.. if loaded 2097 103 -2808 if block 2097 103 -2808 minecraft:barrel positioned 2097 103 -2808 run function aurora:cache/06
+execute unless score aurora_cache_07 llposts matches 1.. if loaded 2098 103 -2808 if block 2098 103 -2808 minecraft:barrel positioned 2098 103 -2808 run function aurora:cache/07
+execute unless score aurora_cache_08 llposts matches 1.. if loaded 2121 103 -2813 if block 2121 103 -2813 minecraft:barrel positioned 2121 103 -2813 run function aurora:cache/08
+execute unless score aurora_cache_09 llposts matches 1.. if loaded 2125 103 -2813 if block 2125 103 -2813 minecraft:barrel positioned 2125 103 -2813 run function aurora:cache/09
+execute unless score aurora_cache_10 llposts matches 1.. if loaded 2145 103 -2814 if block 2145 103 -2814 minecraft:barrel positioned 2145 103 -2814 run function aurora:cache/10

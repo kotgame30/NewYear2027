@@ -1,0 +1,73 @@
+{
+  "variants": {
+    "fracture=0,facing=north": {
+      "model": "frostbases:block/fort/baffle_0_panel"
+    },
+    "fracture=0,facing=east": {
+      "model": "frostbases:block/fort/baffle_0_panel",
+      "y": 90
+    },
+    "fracture=0,facing=south": {
+      "model": "frostbases:block/fort/baffle_0_panel",
+      "y": 180
+    },
+    "fracture=0,facing=west": {
+      "model": "frostbases:block/fort/baffle_0_panel",
+      "y": 270
+    },
+    "fracture=0,facing=up": {
+      "model": "frostbases:block/fort/baffle_0_panel",
+      "x": 270
+    },
+    "fracture=0,facing=down": {
+      "model": "frostbases:block/fort/baffle_0_panel",
+      "x": 90
+    },
+    "fracture=1,facing=north": {
+      "model": "frostbases:block/fort/baffle_1_panel"
+    },
+    "fracture=1,facing=east": {
+      "model": "frostbases:block/fort/baffle_1_panel",
+      "y": 90
+    },
+    "fracture=1,facing=south": {
+      "model": "frostbases:block/fort/baffle_1_panel",
+      "y": 180
+    },
+    "fracture=1,facing=west": {
+      "model": "frostbases:block/fort/baffle_1_panel",
+      "y": 270
+    },
+    "fracture=1,facing=up": {
+      "model": "frostbases:block/fort/baffle_1_panel",
+      "x": 270
+    },
+    "fracture=1,facing=down": {
+      "model": "frostbases:block/fort/baffle_1_panel",
+      "x": 90
+    },
+    "fracture=2,facing=north": {
+      "model": "frostbases:block/fort/baffle_2_panel"
+    },
+    "fracture=2,facing=east": {
+      "model": "frostbases:block/fort/baffle_2_panel",
+      "y": 90
+    },
+    "fracture=2,facing=south": {
+      "model": "frostbases:block/fort/baffle_2_panel",
+      "y": 180
+    },
+    "fracture=2,facing=west": {
+      "model": "frostbases:block/fort/baffle_2_panel",
+      "y": 270
+    },
+    "fracture=2,facing=up": {
+      "model": "frostbases:block/fort/baffle_2_panel",
+      "x": 270
+    },
+    "fracture=2,facing=down": {
+      "model": "frostbases:block/fort/baffle_2_panel",
+      "x": 90
+    }
+  }
+}

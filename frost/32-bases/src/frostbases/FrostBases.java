@@ -1,0 +1,118 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.capabilities.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.*;
+
+@Mod(FrostBases.ID)
+public final class FrostBases {
+    public static final String ID = "frostbases";
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
+    private static final DeferredRegister<BlockEntityType<?>> NODES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
+    static final DeferredHolder<Block, Equipment> CORE = BLOCKS.register("core", () -> new Equipment(true));
+    static final DeferredHolder<Block, Equipment> VAULT = BLOCKS.register("vault", () -> new Equipment(false));
+    static final DeferredHolder<Block, Assembly> FRAME = BLOCKS.register("frame", Assembly::new);
+    static final DeferredHolder<Item, Equipment.Kit> CORE_KIT = ITEMS.register("core", () -> new Equipment.Kit(CORE.get()));
+    static final DeferredHolder<Item, Equipment.Kit> VAULT_KIT = ITEMS.register("vault", () -> new Equipment.Kit(VAULT.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Node>> NODE =
+        NODES.register("node", () -> new BlockEntityType<>(Node::new, Set.of(CORE.get(), VAULT.get()), null));
+    public static final DeferredHolder<MenuType<?>, MenuType<Panel>> PANEL =
+        MENUS.register("panel", () -> IMenuTypeExtension.create(Panel::new));
+
+    private static final Map<PowerType, DeferredHolder<Block, PowerBlock>> MACHINES = new EnumMap<>(PowerType.class);
+    private static final Map<PowerType, DeferredHolder<Item, PowerKit>> KITS = new EnumMap<>(PowerType.class);
+    static {
+        Fort.register(BLOCKS, ITEMS);
+        for (PowerType type : PowerType.values()) {
+            var block = BLOCKS.register(type.id(), () -> PowerBlock.create(type));
+            MACHINES.put(type, block);
+            KITS.put(type, ITEMS.register(type.id(), () -> new PowerKit(block.get())));
+        }
+    }
+    static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
+    static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
+    static final DeferredHolder<Item, FieldTools> WEDGE = ITEMS.register("wedge", () -> new FieldTools(false));
+    static final DeferredHolder<Item, FieldItem> PASS = ITEMS.register("pass", () -> new FieldItem("pass"));
+    static final DeferredHolder<Item, FieldItem> TUNER = ITEMS.register("tuner", () -> new FieldItem("tuner"));
+    public static final DeferredHolder<MenuType<?>, MenuType<AccessMenu>> ACCESS =
+        MENUS.register("access", () -> IMenuTypeExtension.create(AccessMenu::new));
+    static final DeferredHolder<Block, PowerFoot> POWER_FOOT = BLOCKS.register("power_foot", PowerFoot::new);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> MACHINE =
+        NODES.register("machine", () -> {
+            Set<Block> all = new HashSet<>();
+            MACHINES.forEach((type, block) -> { if (type != PowerType.CABLE) all.add(block.get()); });
+            return new BlockEntityType<>(PowerNode::new, all, null);
+        });
+    // A long line has zero per-frame block entity renderers.
+    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> WIRE =
+        NODES.register("wire", () -> new BlockEntityType<>(PowerNode::new, Set.of(MACHINES.get(PowerType.CABLE).get()), null));
+    public static final DeferredHolder<MenuType<?>, MenuType<PowerMenu>> INSTRUMENT =
+        MENUS.register("instrument", () -> IMenuTypeExtension.create(PowerMenu::new));
+
+    public FrostBases(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
+        DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+        for (EquipmentSeries series : EquipmentSeries.values()) {
+            for (EquipmentSeries.Signal signal : EquipmentSeries.Signal.values()) {
+                String path = series.soundPath(signal);
+                sounds.register(path, () -> SoundEvent.createVariableRangeEvent(key(path)));
+            }
+        }
+        sounds.register(modBus);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        NODES.register(modBus);
+        MENUS.register(modBus);
+        modBus.addListener(Survey::register);
+        modBus.addListener(CloseLeaf::register);
+        modBus.addListener(this::ports);
+        modBus.addListener(this::tab);
+        NeoForge.EVENT_BUS.register(new ShelterService());
+        NeoForge.EVENT_BUS.register(new Protection());
+        NeoForge.EVENT_BUS.register(PowerGrid.class);
+    }
+
+    static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
+
+    private void tab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("building_blocks"))) {
+            Fort.tab(event);
+            return;
+        }
+        if (!event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("functional_blocks"))) return;
+        event.accept(PASS.get());
+        event.accept(TUNER.get());
+        event.accept(DRILL.get());
+        event.accept(WEDGE.get());
+        for (var series : EquipmentSeries.values()) {
+            event.accept(CORE_KIT.get().stack(series));
+            event.accept(VAULT_KIT.get().stack(series));
+            for (PowerType type : PowerType.values()) event.accept(kit(type).stack(series, 0));
+        }
+    }
+
+    private void ports(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE.get(),
+            (node, side) -> node.core() ? node.input() : null);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
+        // No item capability: a vault is never an automation inventory.
+    }
+}

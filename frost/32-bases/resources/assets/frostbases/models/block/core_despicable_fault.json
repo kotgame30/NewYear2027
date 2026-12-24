@@ -1,0 +1,8 @@
+{
+  "parent": "frostbases:block/core_despicable",
+  "textures": {
+    "dial": "frostbases:block/core_despicable_fault",
+    "lamp": "frostbases:block/red",
+    "reaction": "frostbases:block/despicable_react"
+  }
+}

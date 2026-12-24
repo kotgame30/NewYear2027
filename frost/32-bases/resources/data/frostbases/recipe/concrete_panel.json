@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "frostbases:concrete"
+    }
+  },
+  "result": {
+    "id": "frostbases:concrete_panel",
+    "count": 8
+  }
+}
