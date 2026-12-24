@@ -34,6 +34,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
+    public static final int FLOOD=45, HEIGHT=46, ROOM=47;
     public static final int CENSUS=15,ACCEPT=16,ABORT=17,BOUNDS=44;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
@@ -126,6 +127,7 @@ public final class StationMenu extends AbstractContainerMenu {
             tag.putBoolean("owner",f.owner(p));
             draft.read(tag,f,p);return tag;
         }
+        if(f.sluice!=null)f.sluice.read(tag);
         if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
         if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
@@ -218,7 +220,14 @@ public final class StationMenu extends AbstractContainerMenu {
             boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
         }
         switch(id) {
-            case PIPE -> {if(f.still==null)return false;f.still.togglePort();}
+            case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}
+            case HEIGHT -> {if(f.sluice==null)return false;f.sluice.height(p);}
+            case ROOM -> {if(f.sluice==null)return false;f.sluice.review(p,false);}
+            case PIPE -> {
+                if(f.sluice!=null)f.sluice.intake(p);
+                else if(f.still!=null)f.still.togglePort();
+                else return false;
+            }
             case DELAY -> {
                 if(f.escape!=null){f.escape.next();break;}
                 if(f.logic==null || !(f.logic.passage() || f.mode==Logic.HOLD || f.mode==Logic.TIMER))return false;

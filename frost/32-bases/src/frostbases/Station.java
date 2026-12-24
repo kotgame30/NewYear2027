@@ -20,6 +20,7 @@ final class Station {
     final Logic logic;
     final Guard guard;
     final Still still;
+    final Sluice sluice;
     final Escape escape;
     final NoticeBoard board;
     long staticUntil,sealActive,calledAt=-1;
@@ -49,6 +50,7 @@ final class Station {
         board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
+        sluice=type==SLUICE?new Sluice(this):null;
         if(still!=null)enabled=false;
         guard=type.guard()?new Guard(this):null;
         if(guard!=null){enabled=false;guard.clear();}
@@ -99,6 +101,7 @@ final class Station {
     int cost() {
         if (!enabled && still!=null && still.connected())return Rules.MIST_IDLE.get();
         if (!enabled || type.mechanical()) return 0;
+        if(sluice!=null)return sluice.busy() && !sluice.draining()?Rules.FLOOD_RUN.get():1;
         if(type==LAST_SEAL)return sealActive>clock()?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
         if(still!=null)return Rules.MIST_IDLE.get()+(lit?Rules.MIST_FLOW.get():0);
         if(guard!=null)return Rules.GUARD_IDLE.get()+(started>=0?Rules.GUARD_ACTIVE.get():0);
@@ -126,6 +129,7 @@ final class Station {
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
         if(still!=null)still.idle();
+        if(sluice!=null)sluice.suspend();
         if(escape!=null)escape.idle();
         nextSample=nextTurn=0;
         publish(0);
@@ -197,7 +201,7 @@ final class Station {
     String[] choices() {
         return switch(type) {
             case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала"};
-            case DIFFUSER -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
+            case DIFFUSER,SLUICE -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
             case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
             case SEQUENCER -> Logic.MODES;
             case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
@@ -258,6 +262,7 @@ final class Station {
         if(type==TRIP || type==BEAM)reset();
         if(escape!=null)escape.idle();
         if(still!=null)still.closePort();
+        if(sluice!=null)sluice.suspend();
         if(guard!=null || still!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
@@ -271,6 +276,7 @@ final class Station {
     }
     String status() {
         if(coil!=null)return coil.status();
+        if(sluice!=null)return sluice.status();
         if(!enabled && still!=null && still.connected())return live?"Заправка · без взвода":"Нужен ток для подачи";
         if(!enabled)return "Выключено";
         if(!live)return "Нет тока · проверь контакты";
@@ -290,7 +296,17 @@ final class Station {
         return lit?"Сигнал":"Дежурство";
     }
     void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
+    boolean cuttable(ServerPlayer p,ItemStack shears){
+        var s=service();
+        return shears.is(Items.SHEARS) && s!=null && s.player(p) && !s.protectedPlayer(p) && !s.reserved(at) &&
+            p.containerMenu.getCarried().isEmpty() && n.inReach(p) && n.livePort();
+    }
+    void cut(ServerPlayer p,ItemStack shears){
+        shears.hurtAndBreak(1,p,shears==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+        n.sound(SPLIT);n.persist();
+    }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
+        if(sluice!=null && held.is(Items.SHEARS) && sluice.relief(p,held))return;
         if((coil!=null || type==SNARE) && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
             && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
@@ -329,6 +345,7 @@ final class Station {
             if(held.isEmpty() && enabled){escape.pull(p);return;}
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }
+        if(sluice!=null && sluice.bucket(p,held))return;
         if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
         if(logic!=null && held.is(Items.CLOCK)){
@@ -345,6 +362,7 @@ final class Station {
             changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;
         }
         if(PhysicalPanel.selector(held)){
+            if(sluice!=null){sluice.review(p,false);return;}
             if(still!=null){
                 still.survey(p);hint(p,status()+" · "+still.stock()+" · заденет всех");return;
             }
@@ -356,6 +374,11 @@ final class Station {
         }
         if(held.is(Items.REDSTONE)){
             changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
+        }
+        if(sluice!=null){
+            if(held.isEmpty() && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)sluice.review(p,true);
+            else StationMenu.open(this,p);
+            return;
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
         if(still!=null){
@@ -384,6 +407,11 @@ final class Station {
     // Only the spent-for material moves with a salvaged kit. Never copy a post:
     // no owner, settings, bindings, security journal, target or remote permission.
     void pack(ItemStack kit){
+        if(sluice!=null){
+            int water=sluice.stored();
+            if(water>0)net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.putInt("tank",water));
+            return;
+        }
         if(guard==null && still==null)return;
         var bag=new CompoundTag();
         if(guard!=null){
@@ -398,6 +426,11 @@ final class Station {
         net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.put("supply",bag));
     }
     void unpack(ItemStack kit){
+        if(sluice!=null){
+            var fill=kit.get(DataComponents.CUSTOM_DATA);
+            if(fill!=null)sluice.restore(fill.copyTag().getInt("tank"));
+            return;
+        }
         if(guard==null && still==null)return;
         var data=kit.get(DataComponents.CUSTOM_DATA);
         if(data==null)return;
@@ -417,6 +450,7 @@ final class Station {
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
         if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
+        if(sluice!=null)sluice.save(t);
         if(guard!=null)guard.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
@@ -440,6 +474,7 @@ final class Station {
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
         if(board!=null)board.load(t);
         if(escape!=null)escape.load(t);
+        if(sluice!=null)sluice.load(t);
         if(guard!=null)guard.load(t);
         if(coil!=null){
             coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);

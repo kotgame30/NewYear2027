@@ -65,6 +65,14 @@ public final class WorkshopLessons implements PonderPlugin {
                     s.hasProperty(BlockStateProperties.OPEN)?s.setValue(BlockStateProperties.OPEN,true):s,false);
                 case "cut" -> scene.world().modifyBlock(at.above(2),s->s.hasProperty(BlockStateProperties.LIT)?
                     s.setValue(BlockStateProperties.LIT,false):s,false);
+                case "prime","drain" -> {
+                    if(step.effect.equals("drain"))scene.world().hideSection(util.select().fromTo(at.north().west(),at.north(2).east()),Direction.DOWN);
+                    scene.world().modifyBlockEntity(at,PowerNode.class,n->{
+                        CompoundTag tag=new CompoundTag();
+                        tag.putInt("instrument",3 | 9<<14 | 6<<23);
+                        n.handleUpdateTag(tag,n.getLevel().registryAccess());
+                    });
+                }
                 case "signal","run","stop" -> scene.world().modifyBlockEntity(at,PowerNode.class,n->{
                     CompoundTag tag=new CompoundTag();
                     tag.putInt("dials",step.effect.equals("stop")?0:1|24|448|512|1024);

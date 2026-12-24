@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","learn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","learn","flood","floodReturn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -53,6 +53,7 @@ final class PowerTrial {
         else if(mode.equals("sealTrial"))sealTrial();
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
+        else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -985,6 +986,135 @@ final class PowerTrial {
         run(()->{
             check((node(loop).dial()&1)==0 && (node(loop).dial()>>23&63)==2,"snare disarmed by shears");
             pass("mechanical plate actually tensioned, triggered, reloaded and cut");
+        });
+    }
+
+    private void flood(boolean returned){
+        var pump=new BlockPos(39,61,49);
+        var feed=pump.south(2);
+        var breach=pump.north(3).east(2);
+        var glass=net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
+        var air=net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var high=pump.north(2).above();
+        var cap=Capabilities.FluidHandler.BLOCK;
+        var how=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var flow=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,23000);
+        Runnable panel=()->{
+            hand(ItemStack.EMPTY);facing(pump);
+            p.setShiftKeyDown(true);try{use(pump);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"sluice panel");
+        };
+        Runnable dry=()->{
+            for(var pos:BlockPos.betweenClosed(pump.offset(-3,0,-6),pump.offset(3,2,0)))
+                check(w.getFluidState(pos).isEmpty(),"leak "+pos);
+            check(node(pump).dial()>>23==24,"reclaim exactly 24 buckets "+node(pump).dial());
+        };
+        run(()->{select(0);p.setGameMode(GameType.SURVIVAL);hand(ItemStack.EMPTY);facing(pump);delay=69;});
+        if(returned){
+            run(()->{
+                dry.run();
+                check((node(pump).dial()&4)==0,"no spontaneous restart");
+                hand(new ItemStack(Items.BUCKET));use(pump);delay=9;
+            });
+            run(()->{
+                check(p.getMainHandItem().is(Items.WATER_BUCKET) && node(pump).dial()>>23==23,"recovered bucket on return");
+                pass("saved pressure discharged exactly once, no repeating edge, bucket recovered");
+            });
+            return;
+        }
+        run(()->{
+            for(int x=-2;x<=2;x++)for(int z=-5;z<=0;z++){
+                var a=pump.offset(x,0,z);
+                w.setBlockAndUpdate(a.below(),net.minecraft.world.level.block.Blocks.DARK_PRISMARINE.defaultBlockState());
+                for(int y=0;y<3;y++)w.setBlockAndUpdate(a.above(y),y<2 && (x*x==4 || z==0 || z==-5)?glass:air);
+            }
+            w.setBlockAndUpdate(pump,air);
+            w.setBlockAndUpdate(pump.above(),air);
+            w.setBlockAndUpdate(feed,air);
+            w.setBlockAndUpdate(feed.above(),air);
+            w.setBlockAndUpdate(feed.below(),glass);
+            // Fill the rear accumulator on placement. No direct writes into either water store.
+            var stock=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                stock,t->t.putInt("remaining_fe",382000));
+            view(39.5,61,54.46,39.5,61.5,51.5);hand(stock);
+            var hit=new BlockHitResult(Vec3.atCenterOf(feed.below()).add(0,.5,0),Direction.UP,feed.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            check(node(feed).front()==Direction.SOUTH,"battery placement");
+            w.setBlockAndUpdate(feed.north(),air);
+            w.setBlockAndUpdate(feed.north().below(),glass);
+            place(feed.north(),"cable_standard");
+            place(pump,"sluice_phineas");
+            w.setBlockAndUpdate(pump.above(),glass);
+            hand(ItemStack.EMPTY);delay=25;
+        });
+        run(()->{
+            var side=w.getCapability(cap,pump,Direction.NORTH);
+            var top=w.getCapability(cap,pump,Direction.UP);
+            check(side==null && top!=null && top.fill(flow,how)==0,"closed top");
+            hand(new ItemStack(Items.WATER_BUCKET));use(pump);delay=7;
+        });
+        run(()->{
+            check(p.getMainHandItem().is(Items.BUCKET) && node(pump).dial()>>23==1,"one bucket in");
+            panel.run();
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"consent for supply");});
+        run(()->{
+            var top=w.getCapability(cap,pump,Direction.UP);
+            check(top.fill(flow,how)==23000 && top.drain(1000,how).isEmpty(),"closed circuit");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.HEIGHT),"two levels");delay=9;
+        });
+        run(()->{shot="ui-sluice";});
+        run(()->{
+            w.setBlockAndUpdate(breach,air);
+            check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"reject breach");delay=10;
+        });
+        run(()->{
+            dry.run();
+            check((node(pump).dial()&4)==0,"air leak blocks arming");
+            w.setBlockAndUpdate(breach,glass);
+            p.closeContainer();use(pump);delay=11;
+        });
+        run(()->{
+            check((node(pump).dial()&4)!=0 && w.getFluidState(high.below()).isEmpty(),"wheel starts forewarning");
+            view(43.19,62.12,43.72,39.46,61.93,47.41);
+            delay=127;
+        });
+        run(()->{
+            check(w.getFluidState(high).is(net.minecraft.tags.FluidTags.WATER) && !w.getFluidState(high).isSource(),"contained pressure head");
+            check(node(pump).dial()>>23==0 && w.getFluidState(breach.east()).isEmpty(),"spent exactly one tank");
+            shot="field-water";
+        });
+        run(()->{w.setBlockAndUpdate(breach,air);delay=61;});
+        run(()->{
+            dry.run();
+            check(w.getBlockState(breach).isAir(),"no rebuilding the opening");
+            w.setBlockAndUpdate(breach,glass);
+            pass("sealed 3x4x2, 1 manual + 23 from pipe, no flow through breach, return");
+            panel.run();
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.MODE),"redstone");p.closeContainer();delay=8;});
+        run(()->{w.setBlockAndUpdate(pump.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());delay=71;});
+        run(()->{
+            check(!w.getFluidState(high.below()).isEmpty(),"redstone rising edge "+node(pump).dial());
+            w.setBlockAndUpdate(feed,air);delay=62;
+        });
+        run(()->{
+            dry.run();
+            pass("passive recovery on cut");
+            w.setBlockAndUpdate(pump.above(),glass);
+            var stock=kit("cell_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                stock,t->t.putInt("remaining_fe",65000));
+            view(39.5,61,54.46,39.5,61.5,51.5);hand(stock);
+            var hit=new BlockHitResult(Vec3.atCenterOf(feed.below()).add(0,.5,0),Direction.UP,feed.below(),false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            hand(ItemStack.EMPTY);delay=25;
+        });
+        run(()->{w.setBlockAndUpdate(pump.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());delay=60;});
+        run(()->{
+            check(!w.getFluidState(pump.north()).isEmpty(),"partial fill before exit");
+            pass("leaving during flood with redstone still on");
         });
     }
 
@@ -2793,7 +2923,7 @@ final class PowerTrial {
                 }
             }
         }
-        check(pieces==152 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
+        check(pieces==155 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
         pass("all "+pieces+" recipes loaded, "+alternatives+" accessible component slots");
     }
     private void showBases() {

@@ -138,7 +138,7 @@ final class PowerCircuit {
             shortfall+=need-n.allocated;
             count(switch(n.type()) {
                 case VIEWER,LENS,PERISCOPE->PowerMenu.Load.CAMERAS;
-                case SENTRY,DIFFUSER,LAST_SEAL->PowerMenu.Load.DEFENCE;
+                case SENTRY,DIFFUSER,SLUICE,LAST_SEAL->PowerMenu.Load.DEFENCE;
                 default->PowerMenu.Load.ALARM;
             },need,n.allocated);
             field.power(n.allocated==need);

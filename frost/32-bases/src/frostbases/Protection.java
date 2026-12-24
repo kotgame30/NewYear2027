@@ -155,6 +155,7 @@ public final class Protection {
         if (b == null || !b.anchor(pos) && s.online(b)) return false;
         if (!w.hasChunkAt(pos)) return true;
         BlockState old = w.getBlockState(pos);
+        if(!b.anchor(pos) && FloodWater.returning(w,pos,old,next))return false;
         if (old == next) return false;
         if (DoorControl.sealing(w,pos,old,next)) return false;
         if (b.anchor(pos)) {

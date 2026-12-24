@@ -172,6 +172,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this)) {
             boolean seal=Dissolve.erasing(w,pos);
+            if(type==PowerType.SLUICE && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode node)node.station.sluice.failSafe();
             if (!seal && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);

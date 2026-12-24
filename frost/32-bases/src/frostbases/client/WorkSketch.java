@@ -55,7 +55,7 @@ final class WorkSketch {
                 var dir=Vec3.atLowerCornerOf(kit.facing().getNormal());
                 var side=Vec3.atLowerCornerOf((kit.facing().getAxis().isVertical()?Direction.EAST:kit.facing().getClockWise()).getNormal());
                 // Arrow points out of the working side, not at the supply side.
-                double len=type==BEAM || type.camera() || type==DIFFUSER || type==SENTRY || type==WATCH?1.26:.73;
+                double len=type==BEAM || type.camera() || type==SLUICE || type==DIFFUSER || type==SENTRY || type==WATCH?1.26:.73;
                 var end=center.add(dir.scale(len));
                 var v=end.subtract(dir.scale(.21));
                 stroke(pose,buf,center.add(dir.scale(.24)),end);
@@ -80,6 +80,7 @@ final class WorkSketch {
         else if(contact)line=Component.literal("Гнездо подходит");
         else if(type==BEAM)line=Component.literal("Направь луч на аметист");
         else if(type==TRIP)line=Component.literal("Язычок должен смотреть на дверь");
+        else if(type==SLUICE)line=Component.literal("У пола · вентиль внутрь сухой комнаты");
         else if(type==DIFFUSER)line=Component.literal("Здесь пройдёт облако · берегись сам");
         else if(type==SENTRY || type==WATCH || type.camera())line=Component.literal("Стрелка показывает направление обзора");
         else if(type==SNARE)line=Component.literal("На пол поперёк прохода · затем нить");

@@ -11,6 +11,8 @@ public final class WorkshopClient {
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(()->{
             BenchNotes.expanded=Screen::hasShiftDown;
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(FrostBases.FLOW.get(),
+                net.minecraft.client.renderer.RenderType.translucent());
             if(net.neoforged.fml.ModList.get().isLoaded("ponder"))installLessons();
         });
     }

@@ -96,6 +96,10 @@ final class Rules {
     static final ModConfigSpec.IntValue MIST_CAP=number("diffuserCapacity",9,4,24,"Total available servings per vessel.");
     static final ModConfigSpec.IntValue MIST_DOSE=number("diffuserYield",3,1,4,"Servings per 250 mB of recognised brew.");
     static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
+    static final ModConfigSpec.IntValue FLOOD_CAP=number("sluiceBuckets",24,4,48,"Prototype. One bucket per closed air cell, max 8 blocks to a wall.");
+    static final ModConfigSpec.IntValue FLOOD_RUN=number("sluiceRunningFE",6,1,16,"Total pump FE per tick while pressurised. Return is passive.");
+    static final ModConfigSpec.IntValue FLOOD_HOLD=number("sluiceHold",22,4,60,"Shallow hold in seconds. Two-deep chambers always drain after five seconds.");
+    static final ModConfigSpec.IntValue FLOOD_WARN=number("sluiceWarning",32,24,80,"Warning ticks before a metered release.");
     static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
     static final ModConfigSpec.IntValue SHRED=number("shredSeconds",10,6,60,"Uninterrupted seconds before an owner can confirm sacrificing a personally signed original.");
     static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");

@@ -104,6 +104,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         if(!built)return;
+        if(menu.type==SLUICE){
+            key(FLOOD,13,136,68);key(ROOM,82,136,70);key(HEIGHT,153,136,53);key(PIPE,207,136,62);
+            key(SWITCH,13,161,68);key(MODE,82,161,84);key(CHANNEL,167,161,49);key(PERMIT,217,161,52);
+            return;
+        }
         key(SWITCH,13,141,72);key(MODE,86,141,109);key(CHANNEL,196,141,73);
         if(menu.type==SEQUENCER){
             key(DELAY,13,165,73);key(RESET,87,165,76);key(PERMIT,164,165,105);return;
@@ -143,7 +148,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Жди "+t.getInt("seconds")+" с":"Запустить";
             case ABORT -> "Отмена";
             case SWITCH -> t.getBoolean("on")?"Выключить":"Включить";
-            case CHANNEL -> "Линия  ›";
+            case CHANNEL -> menu.type==SLUICE?"Линия":"Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
             case PRINT -> "Снять кадр";
@@ -156,9 +161,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ZOOM -> "Оптика";
             case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
-            case PIPE -> t.getBoolean("pipe")?"Вход открыт":"Вход закр.";
+            case FLOOD -> t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
+            case ROOM -> "Проверка";
+            case HEIGHT -> t.getInt("height")==2?"2 слоя":"1 слой";
+            case PIPE -> menu.type==SLUICE?(t.getBoolean("pipe")?"Труба ✓":"Труба ×"):t.getBoolean("pipe")?"Вход открыт":"Вход закр.";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
-            case PERMIT -> t.getInt("guest")>0?"Отозвать":"Допуск…";
+            case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
             case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
             case ASSIGN -> !t.getBoolean("assignable")?"Только просмотр":
@@ -189,6 +197,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case VIEWER -> "Обзор всех камер этой линии без управления объективом.";
             case PATROL -> "Только показания поста и его недавний журнал.";
             case SNARE,SENTRY -> "Показания прибора. Именно этот прибор пощадит гостя.";
+            case SLUICE -> "Уровень воды и состояние клапана. Только чтение.";
             case DIFFUSER -> "Показания колбы. Смесь подействует и на гостя!";
             case WATCH -> "Показания. В режиме «Чужой шаг» глаз пропустит гостя.";
             default -> "Только показания этого прибора. Дверь и сейф останутся закрыты.";
@@ -261,6 +270,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             slips(g);g.pose().popPose();return;
         }
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
+        if(menu.type==SLUICE){sluice(g);g.pose().popPose();return;}
         if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
             g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
@@ -407,6 +417,36 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if((lineY+=9)>143)break;
         }
     }
+    private void sluice(GuiGraphics g){
+        var t=menu.panel;
+        int wet=t.getInt("wet"),wanted=t.getInt("planned"),water=t.getInt("water");
+        boolean busy=t.getBoolean("flood"),high=t.getInt("height")==2;
+        g.fill(12,33,270,99,BLACK);
+        g.fill(16,37,266,95,0xff192b32);
+        g.fill(21,42,45,90,0xff091d25);
+        int y=88-water*44/Math.max(1,t.getInt("tank"));
+        g.fill(23,y,43,88,0xff2583a3);
+        if(water>0)g.fill(23,y,43,y+1,0xff98f9fe);
+        for(int i=0;i<9;i++)g.fill(23,45+i*5,i%2==0?31:27,46+i*5,0xffbbd2c2);
+        ink(g,"Бак · "+t.getString("stock"),53,43,207,0xffa4e7ef);
+        ink(g,t.getString("status"),53,57,207,t.getBoolean("live")?PAPER:HAZARD);
+        String action=busy?"В комнате · "+wet+" / "+wanted:high?"2 слоя · слив через 5 с":
+            "1 слой · слив через "+t.getInt("hold")+" с";
+        ink(g,action+" · "+t.getInt("power")+" FE/т",53,70,207,BRASS);
+        ink(g,"Линия "+t.getString("zone"),53,83,207,edge);
+        String tip=t.getString("result");
+        if(tip.isBlank())tip=busy?"Открой дверь или срежь тягу ножницами":
+            water==0?"Ведро воды в корпус или труба сверху":switch(t.getInt("function")){
+                case 1->"Дай сигнал для пуска, убери для слива";
+                case 2->"Начнёт при тревоге на этой линии";
+                case 3->"Нужны два датчика на этой линии";
+                default->"Медь покажет щель. Вентиль вернёт воду";
+            };
+        ink(g,tip,16,104,252,PAPER);
+        ink(g,footnote(busy?"Повторный пуск после осушения":"Оставь воздух над водой и закрой шлюз"),16,118,252,
+            high?HAZARD:GOOD);
+        if(!built)ink(g,"Только просмотр",16,152,246,edge);
+    }
     private void irreversible(GuiGraphics g){
         var t=menu.panel;
         int n=t.getInt("stage"),seconds=t.getInt("seconds"),run=t.getInt("run");
@@ -481,12 +521,16 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ON_CALL -> "Дайте датчику и камере одинаковое имя биркой. До закрытия пост переключается на вызовы за последние 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
-                case PIPE -> "Кран над стеклом · подача сверху. Нужен ток. Можно заправить без взвода.";
+                case FLOOD -> "Открой вентиль после осмотра. Второй нажим осушит комнату даже без питания.";
+                case ROOM -> "Сухой осмотр. Брызги отметят пол, красная метка укажет на щель. Воды нужно по ведру на клетку.";
+                case HEIGHT -> "В глубоком режиме оставь три блока высоты и два ряда стен. Слив через пять секунд.";
+                case PIPE -> menu.type==SLUICE?"Принимай воду по трубе сверху, когда бак в покое. Нужен ток. Вывести воду можно только ведром.":"Кран над стеклом · подача сверху. Нужен ток. Можно заправить без взвода.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
                 case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
                 default -> "";
             };
+            if(menu.type==SLUICE && id==MODE)help="Вентиль работает всегда. В автоматическом режиме добавь сигнал по проводу или редстоун.";
             if(!help.isBlank())setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(help)));
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
@@ -517,6 +561,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 active=id==BOUNDS?state!=2 && state!=3:id==CENSUS?state==0:
                     id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2 || state==4;
             }
+            if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
+                active=id==PERMIT || id==SWITCH || id==FLOOD && !menu.panel.getBoolean("drain");
             boolean hot=active && isHoveredOrFocused();
             boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1;
             int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;

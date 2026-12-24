@@ -64,6 +64,8 @@ public final class PowerKit extends BlockItem {
             !type.station() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         var data=stack.get(DataComponents.CUSTOM_DATA);
+        if(type==PowerType.SLUICE && data!=null && data.copyTag().getInt("tank")>0)
+            out.add(Component.literal("В баке · "+data.copyTag().getInt("tank")/1000+" полных вёдер").withStyle(ChatFormatting.AQUA));
         if(data!=null && (type.guard() || type==PowerType.DIFFUSER)){
             var bag=data.copyTag().getCompound("supply");
             if(bag.contains("stock")){

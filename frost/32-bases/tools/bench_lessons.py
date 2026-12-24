@@ -62,7 +62,7 @@ def stage(id,title,items,blocks,steps):
     assert set(blocks)==shown,(id,set(blocks)-shown)
     LESSONS.append(dict(id=id,title=title,parts=items.split(),steps=script))
 
-WIRED=set('cable crank generator battery cell bank wind turbo solar inlet distributor lamp meter trip bell watch beam geophone horn patrol lens periscope viewer escape sequencer diffuser sentry lock shutter remote last_seal'.split())
+WIRED=set('cable crank generator battery cell bank wind turbo solar inlet distributor lamp meter trip bell watch beam geophone horn patrol lens periscope viewer escape sequencer diffuser sentry lock shutter remote last_seal sluice'.split())
 def row(*indexes):return dict.fromkeys(indexes,'cable')
 def wood(*indexes):return dict.fromkeys(indexes,'minecraft:stripped_spruce_wood')
 def floor(*indexes):return dict.fromkeys(indexes,'minecraft:polished_andesite')
@@ -136,6 +136,15 @@ stage('guard','Два рубежа вместо стены','beam snare sentry d
     step(424,[314,414,424],'Снегомёт заряди снежками. Сначала прикрой вход от чудовищ.','snowball','run'),
     step(524,[514,524],'В колбу налей мёд. Выбери выпуск по тревоге. Поставь на взвод.','honey_bottle','run'),
     step(524,[],'Проверь сектор и оставь себе выход за угол. Облако заденет своих.','copper_ingot','risk')])
+stage('sluice','Налить воду и вернуть её в бак','sluice',{
+    115:'cell',**row(215,315),314:'sluice series=phineas',
+    **dict.fromkeys([111,211,311,411,511,112,113,114,214,414,512,513,514],'minecraft:glass'),
+    **dict.fromkeys([212,312,412,213,313,413],'minecraft:water')},[
+    step(314,[115,215,315,314],'Поставь затвор у пола. Вентиль смотрит в тамбур. С тыла подключи питание.'),
+    step(314,[112,113,114,214,414,512,513,514,511,411,311,211,111],'Замкни стены и оставь воздух над водой. Медь покажет щель или объём в вёдрах.','copper_ingot'),
+    step(314,[],'Шесть клеток — шесть вёдер. Долей вручную или открой приём из трубы сверху.','water_bucket','prime'),
+    step(314,[313,213,413,312,212,412],'Поверни вентиль. В режиме «Редстоун» подай сигнал. Если ток пропадёт, вода уйдёт.','hand','run'),
+    step(314,[],'Снова нажми, чтобы осушить тамбур. Противник может срезать тягу ножницами.','shears','drain')])
 stage('seal','Покинуть убежище','last_seal builders_chalk',{
     113:'battery',**row(213,313),323:'last_seal',413:'core',**wood(215,315,415,225,325,425,235,335,435)},[
     step(413,[413,215,315,415,225,325,425,235,335,435],'Печать разрушает личные постройки после регистрации. Общие отметь мелом.','frostbases:builders_chalk'),

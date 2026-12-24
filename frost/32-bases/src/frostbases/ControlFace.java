@@ -101,10 +101,13 @@ public final class ControlFace {
     public static final int TAP_OPEN=1<<19, PARTIAL=1<<20, COOLING=1<<21;
     public static final double TAP_X=4.84, TAP_Y=12.78;
     private static final Target TAP=pad(FILL,TAP_X,TAP_Y,1.63,4.76,4.76);
+    public static final double WHEEL_X=9.95, WHEEL_Y=7.65;
+    private static final Target WHEEL=pad(FILL,WHEEL_X,WHEEL_Y,1.14,6.8,6.8);
     public static Target pick(PowerNode n,Vec3 eye,BlockHitResult hit) {
         if (hit.getDirection()!=n.front()) return null;
         var type=n.type();
         boolean armed=n.getLevel().isClientSide?n.armed():n.enabled();
+        if (type==SLUICE) return on(WHEEL,n,eye,hit)?WHEEL:null;
         if (type==DIFFUSER) return on(TAP,n,eye,hit)?TAP:null;
         if (type.engine()) return engine(n,armed,eye,hit);
         if (type==DISTRIBUTOR) return breaker(n,eye,hit);

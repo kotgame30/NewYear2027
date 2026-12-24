@@ -22,6 +22,8 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 @Mod(FrostBases.ID)
 public final class FrostBases {
     public static final String ID = "frostbases";
+    private static final DeferredRegister<net.minecraft.world.level.material.Fluid> FLUIDS=DeferredRegister.create(Registries.FLUID, ID);
+    static final DeferredHolder<net.minecraft.world.level.material.Fluid,FloodWater.Flow> FLOW=FLUIDS.register("headwater",FloodWater.Flow::new);
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS=DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES,ID);
     static final DeferredHolder<AttachmentType<?>,AttachmentType<BuildLedger>> BUILD_BOOK=ATTACHMENTS.register("build_ledger",
@@ -51,6 +53,9 @@ public final class FrostBases {
         }
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    static final DeferredHolder<Block,FloodWater> BASIN=BLOCKS.register("basin",FloodWater::new);
+    static final DeferredHolder<BlockEntityType<?>,BlockEntityType<FloodWater.Cell>> PRESSURE=NODES.register("pressure",
+        ()->new BlockEntityType<>(FloodWater.Cell::new,Set.of(BASIN.get()),null));
     static final DeferredHolder<Block,Rubble> RUBBLE=BLOCKS.register("rubble",Rubble::new);
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
@@ -96,6 +101,7 @@ public final class FrostBases {
             }
         }
         sounds.register(modBus);
+        FLUIDS.register(modBus);
         BLOCKS.register(modBus);
         ATTACHMENTS.register(modBus);
         ITEMS.register(modBus);
@@ -149,7 +155,7 @@ public final class FrostBases {
             show(event,series,PowerType.WATCH,PowerType.BEAM,PowerType.GEOPHONE,PowerType.PATROL,PowerType.HORN,
                 PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
             show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
-                PowerType.LAST_SEAL,PowerType.MOTH);
+                PowerType.SLUICE,PowerType.LAST_SEAL,PowerType.MOTH);
             if(first){event.accept(FINDER.get());event.accept(MARK.get());}
             show(event,series,PowerType.NOTICES);
             if(first){
@@ -165,7 +171,8 @@ public final class FrostBases {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE.get(),
             (node, side) -> node.core() ? node.input() : null);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,MACHINE.get(),
-            (n,side)->side==net.minecraft.core.Direction.UP && n.station!=null?n.station.still:null);
+            (n,side)->side==net.minecraft.core.Direction.UP && n.station!=null?
+                (n.station.sluice!=null?n.station.sluice:n.station.still):null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
         // No item capability: a vault is never an automation inventory.

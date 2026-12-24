@@ -42,6 +42,13 @@ public final class WorkshopAim {
         var type=n.type();int bits=n.dial(),mode=bits>>7&15;
         boolean armed=(bits&1)!=0,live=(bits&2)!=0,lit=(bits&4)!=0;
         if(type==NOTICES)return hand.is(Items.PAPER)?"post":hand.isEmpty()?"notice":null;
+        if(type==SLUICE && !sneak){
+            if(hand.is(Items.WATER_BUCKET))return "bucket_in";
+            if(hand.is(Items.BUCKET))return "bucket_out";
+            if(hand.is(Items.COPPER_INGOT))return "basin";
+            if(hand.is(Items.SHEARS) && lit)return "spill";
+            if(hand.isEmpty())return "tank";
+        }
         if(type==LAST_SEAL){
             if(!sneak && hand.isEmpty() && lit && (bits>>11&7)==2 && (bits>>14&31)>0)return "cancel";
             return hand.isEmpty() || hand.is(Items.ENDER_EYE)?"checkseal":null;
@@ -97,6 +104,10 @@ public final class WorkshopAim {
         var type=n.type();
         var hand=p.getMainHandItem();
         if (type.station()){
+            if(type==SLUICE && !p.isShiftKeyDown() && hand.isEmpty()){
+                var wheel=ControlFace.pick(n,eye,hit);
+                if(wheel!=null)return new Focus(n,(n.dial()&4)!=0?"return_water":"flood",wheel,end,null);
+            }
             if(type==DIFFUSER && !p.isShiftKeyDown() && hand.isEmpty()){
                 var tap=ControlFace.pick(n,eye,hit);
                 if(tap!=null)return new Focus(n,(n.dial()&ControlFace.TAP_OPEN)==0?"tap":"tapseal",tap,end,null);

@@ -50,6 +50,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
+                if (type == SLUICE) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
@@ -341,6 +342,21 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     float ease=m.last<0?1:1-(float)Math.exp(-.6*Math.max(0,t-m.last));m.last=t;
                     m.aim+=((lit?-2.21:2.21)-m.aim)*ease;
                     pose.translate(0,m.aim/16,0);
+                }
+                case SLUICE -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.32*Math.max(0,t-m.last));m.last=t;
+                    int phase=bits>>11&7;
+                    int fill=bits>>14&31;
+                    m.aim+=((lit && phase!=4?224:0)-m.aim)*ease;
+                    if(fill>0){
+                        pose.pushPose();
+                        pose.translate(0,3./16,0);pose.scale(1,fill/31f,1);pose.translate(0,-3./16,0);
+                        r.model("count1",(bits&2)!=0?LightTexture.FULL_BRIGHT:light);
+                        pose.popPose();
+                    }
+                    if((bits&(4<<19))!=0)r.model("tap",LightTexture.FULL_BRIGHT);
+                    r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+motion*1.8f);
                 }
                 case DIFFUSER -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());
