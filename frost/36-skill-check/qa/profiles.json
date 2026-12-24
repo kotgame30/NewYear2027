@@ -1,0 +1,324 @@
+{
+  "mc": "1.21.1",
+  "neoforge": "21.1.268",
+  "java": 21,
+  "packages": {
+    "8lywiRts": {
+      "source": "https://modrinth.com/mod/curios/version/8lywiRts",
+      "project": "vvuO3ImH",
+      "version": "9.6.1+1.21.1",
+      "file": "curios-neoforge-9.6.1+1.21.1.jar",
+      "sha512": "da2b98fac6c9c01cddbc37e35392f9ba4ef430b580549297bfbff2f04632d31b63da66f5db281e28bc7828f7a0f31672c0a71008ac8f2f530fe43e78ae0c4bc0",
+      "declared": "client_and_server",
+      "published": "2026-11-25",
+      "channel": "release",
+      "projectLicense": "LGPL-3.0-or-later"
+    },
+    "9ZlVvei8": {
+      "source": "https://modrinth.com/mod/ordsPcFz/version/9ZlVvei8",
+      "project": "ordsPcFz",
+      "version": "5.13.0",
+      "file": "kotlinforforge-5.13.0-all.jar",
+      "sha512": "64a26f73e3299ad09b350d3421e3f97a5ccd158d1936fb50fc57f3c88bf6fd33814568bf43a0886f79ada4be65d65d232d9e20a901833150ec5b89a01c46d459",
+      "declared": "client_or_server_prefers_both",
+      "published": "2026-11-16",
+      "channel": "release",
+      "projectLicense": "LGPL-2.1-only"
+    },
+    "HJZB6bmA": {
+      "source": "https://modrinth.com/mod/playeranimator/version/HJZB6bmA",
+      "project": "gedNE4y2",
+      "version": "2.0.4+1.21.1-forge",
+      "file": "player-animation-lib-forge-2.0.4+1.21.1.jar",
+      "sha512": "fc00450fb6c95ec1779021bdc726122dacb5915c6baddaacc981cd221b01b8db35f2a0dfde5d6fa6766d877266dc82f58854f571ea53cc5c4d468b80e1548a5f",
+      "declared": "client_and_server",
+      "published": "2025-12-28",
+      "channel": "beta",
+      "projectLicense": "MIT"
+    },
+    "PJjgzyOy": {
+      "source": "https://modrinth.com/mod/keepitsecret/version/PJjgzyOy",
+      "project": "G9KoeIJt",
+      "version": "1.0.3",
+      "file": "keepitsecret-1.0.3.jar",
+      "sha512": "0bd8bce8546424fe5a31bf36053e77d3f26f72668ec8f75e1a0b4d98a64574c956ba740168c2906ab4a2fafc86b0b45cc89cda10f8ac99925e1fcc5ba0ebac12",
+      "declared": "client_or_server_prefers_both",
+      "published": "2026-11-05",
+      "channel": "release",
+      "projectLicense": "MIT"
+    },
+    "QdnXYimH": {
+      "source": "https://modrinth.com/mod/ars-nouveau/version/QdnXYimH",
+      "project": "TKB6INcv",
+      "version": "5.14.0",
+      "file": "ars_nouveau-1.21.1-5.14.0.jar",
+      "sha512": "b0b378a1178cd339f0278cce2352a950300738510efb3070b9c91cd3df420948fd35f7c6a0dfec5937cb1f39680bf744b1936928054e130cb99ec670c73bf62a",
+      "declared": "client_and_server",
+      "published": "2026-11-30",
+      "channel": "release",
+      "projectLicense": "LicenseRef-All-Rights-Reserved"
+    },
+    "VhIOvcXP": {
+      "source": "https://modrinth.com/mod/better-combat/version/VhIOvcXP",
+      "project": "5sy6g3kz",
+      "version": "2.4.0+1.21.1-neoforge",
+      "file": "bettercombat-neoforge-2.4.0+1.21.1.jar",
+      "sha512": "db24730a42ae7e2dd546ee031d2f5e0dd6f9896418417a529fa21a44121761ebb29c8b8299db8f20500f7497f7b60a7d793b66c93abf37a8ea0aa3edafd80eb6",
+      "declared": "client_and_server",
+      "published": "2026-07-14",
+      "channel": "release",
+      "projectLicense": "LicenseRef-All-Rights-Reserved"
+    },
+    "X9nq0PvS": {
+      "source": "https://modrinth.com/mod/security-craft/version/X9nq0PvS",
+      "project": "v8jzRtAt",
+      "version": "v1.10.2.1",
+      "file": "[1.21.1] SecurityCraft v1.10.2.1.jar",
+      "sha512": "5dcd5a43fd3086d15e1d00cdcdd6e305aece216d769466a809ca77044ec22a799a519504845ffd6fdfd95e632b050e9dbc5e32c918fd88ce3e0e240b587a6b4f",
+      "declared": "client_and_server",
+      "published": "2026-06-28",
+      "channel": "release",
+      "projectLicense": "MIT"
+    },
+    "Zb6dytvm": {
+      "source": "https://modrinth.com/mod/simply-tooltips/version/Zb6dytvm",
+      "project": "6avVoBVB",
+      "version": "0.1.5",
+      "file": "SimplyTooltips-neoforge-0.1.5.jar",
+      "sha512": "7be6beb5f72c03b7c9f44568c11577f2ba50aec8d16af34d860294718cd2ab550691a8e82756d96c6f0bdd1111e2de8aa68db970c5762be659ad4aec69940ebd",
+      "declared": "client_only",
+      "published": "2026-08-23",
+      "channel": "release",
+      "projectLicense": "LicenseRef-Timefall-Development-License-1.2"
+    },
+    "hKRoaPL6": {
+      "source": "https://modrinth.com/mod/cloth-config/version/hKRoaPL6",
+      "project": "9s6osm5g",
+      "version": "15.0.166+neoforge",
+      "file": "cloth-config-15.0.166-neoforge.jar",
+      "sha512": "4060291c22073df88e5f79e5f458dc9f3b98ac70d4ea4f13f18bf774a8b18edba7e4c2cb7d9a6ecde28e688164fac9d4e61296f1fc1df28ac80576337392e1ac",
+      "declared": "client_or_server_prefers_both",
+      "published": "2026-12-13",
+      "channel": "release",
+      "projectLicense": "LGPL-3.0-only"
+    },
+    "jRuOkBAG": {
+      "source": "https://modrinth.com/mod/fzzy-config/version/jRuOkBAG",
+      "project": "hYykXjDp",
+      "version": "0.7.7+fix1+1.21+neoforge",
+      "file": "fzzy_config-0.7.7+fix1+1.21+neoforge.jar",
+      "sha512": "7ea074ac2bee3471a213ed6e55d3beafded16631ea517ecbc6711324f6af82b697c9d391aaadcefff67eda13d5dcc2bfb5011373c73a7015761060b6d89cf15c",
+      "declared": "client_and_server",
+      "published": "2026-10-26",
+      "channel": "release",
+      "projectLicense": "LicenseRef-TDL-M"
+    },
+    "nS0Yahr5": {
+      "source": "https://modrinth.com/mod/simply-swords/version/nS0Yahr5",
+      "project": "bK3Ubu9p",
+      "version": "1.70.2-1.21.1",
+      "file": "simplyswords-neoforge-1.70.2-1.21.1.jar",
+      "sha512": "9a231c0068318e7f62e3d5dfd81660b3f8efdcae9bcf83cfc3637c897fed29aac1941ef8007e8b29f0badfdce0c8047cfb73cd1ea486f25c69197384adfc8dcd",
+      "declared": "client_and_server",
+      "published": "2026-08-27",
+      "channel": "release",
+      "projectLicense": "LicenseRef-Custom"
+    },
+    "o8Df6ZVU": {
+      "source": "https://modrinth.com/mod/betterbrewing/version/o8Df6ZVU",
+      "project": "LJztcOfT",
+      "version": "1.0.0",
+      "file": "betterbrewing-1.0.0.jar",
+      "sha512": "bed237ea2ad3be9264b1ba3ac0dac7e59cb074c6d9d2102ca7ab4333c06b084ded8034bdeb5424cd236d7bbda58ff092196600b0fb2a1f25de29ecaad2e4bb33",
+      "declared": "client_and_server",
+      "published": "2026-05-05",
+      "channel": "release",
+      "projectLicense": "MIT"
+    },
+    "xGfBrBzj": {
+      "source": "https://modrinth.com/mod/architectury-api/version/xGfBrBzj",
+      "project": "lhGA9TYQ",
+      "version": "13.0.12+neoforge",
+      "file": "architectury-13.0.12-neoforge.jar",
+      "sha512": "286127f99708d1e2723e1dcc9104ebcab258f04db92040fc2394e5b7faf36d731ef3b84e592d94ec0d0f7f899eca84f806b1e012223da4894d4d8af5030ffe0f",
+      "declared": "client_and_server",
+      "published": "2026-11-14",
+      "channel": "release",
+      "projectLicense": "LGPL-3.0-only"
+    },
+    "ynVt8gti": {
+      "source": "https://modrinth.com/mod/timeless-and-classics-zero/version/ynVt8gti",
+      "project": "SzzJttH8",
+      "version": "1.2.0-hotfix2",
+      "file": "tacz-neoforge-1.21.1-1.2.0-hotfix2.jar",
+      "sha512": "f234fc10d5b36f32a0b3aabbfeb0d3e0e749cebf558e5115356d009622274d6a558933e3d386005cb251ac637eb103a0c072a952dec5399ed1a1d554ada1bf40",
+      "declared": "client_and_server",
+      "published": "2026-12-07",
+      "channel": "release",
+      "projectLicense": "GPL-3.0-only"
+    }
+  },
+  "profiles": {
+    "orig": {
+      "base": "orig",
+      "guard": false,
+      "both": [],
+      "client": []
+    },
+    "control": {
+      "base": "control",
+      "guard": false,
+      "both": [],
+      "client": []
+    },
+    "guns": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "ynVt8gti"
+      ],
+      "client": []
+    },
+    "melee": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6"
+      ],
+      "client": []
+    },
+    "spell": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "QdnXYimH",
+        "8lywiRts"
+      ],
+      "client": []
+    },
+    "brew": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "o8Df6ZVU"
+      ],
+      "client": []
+    },
+    "guard": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "X9nq0PvS"
+      ],
+      "client": []
+    },
+    "veil": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "PJjgzyOy"
+      ],
+      "client": []
+    },
+    "sword": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "nS0Yahr5",
+        "jRuOkBAG",
+        "xGfBrBzj",
+        "9ZlVvei8"
+      ],
+      "client": [
+        "Zb6dytvm"
+      ]
+    },
+    "combat": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "ynVt8gti",
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6",
+        "QdnXYimH",
+        "8lywiRts"
+      ],
+      "client": []
+    },
+    "dual": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "nS0Yahr5",
+        "jRuOkBAG",
+        "xGfBrBzj",
+        "9ZlVvei8",
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6"
+      ],
+      "client": [
+        "Zb6dytvm"
+      ]
+    },
+    "fix": {
+      "base": "control",
+      "guard": true,
+      "both": [],
+      "client": []
+    },
+    "fixorig": {
+      "base": "orig",
+      "guard": true,
+      "both": [],
+      "client": []
+    },
+    "crossfix": {
+      "base": "control",
+      "guard": true,
+      "both": [
+        "ynVt8gti",
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6",
+        "QdnXYimH",
+        "8lywiRts"
+      ],
+      "client": []
+    },
+    "tuned": {
+      "base": "control",
+      "guard": false,
+      "both": [
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6"
+      ],
+      "client": [],
+      "config": {
+        "allow_vanilla_sweeping": true,
+        "allow_reworked_sweeping": false,
+        "server_target_range_validation": true
+      }
+    },
+    "pilot": {
+      "base": "control",
+      "guard": true,
+      "both": [
+        "VhIOvcXP",
+        "HJZB6bmA",
+        "hKRoaPL6",
+        "PJjgzyOy"
+      ],
+      "client": [],
+      "config": {
+        "allow_vanilla_sweeping": true,
+        "allow_reworked_sweeping": false,
+        "server_target_range_validation": true
+      }
+    }
+  }
+}

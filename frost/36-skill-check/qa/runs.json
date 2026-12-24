@@ -1,0 +1,121 @@
+{
+  "orig": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ],
+    "cold": "p2"
+  },
+  "control": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ],
+    "cold": "p2"
+  },
+  "guns": {
+    "server": "p9",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "melee": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "spell": {
+    "server": "p9",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "brew": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "guard": {
+    "server": "p7",
+    "client": [
+      "local-v4",
+      "compact"
+    ]
+  },
+  "veil": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact-2"
+    ]
+  },
+  "sword": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "combat": {
+    "server": "p9",
+    "client": [
+      "local-v3",
+      "compact-2"
+    ],
+    "pairs": [
+      "pairs-4",
+      "pairs-5"
+    ]
+  },
+  "dual": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ]
+  },
+  "fix": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ],
+    "cold": "p2"
+  },
+  "fixorig": {
+    "server": "p7",
+    "client": [
+      "local-v3",
+      "compact"
+    ],
+    "cold": "p2"
+  },
+  "crossfix": {
+    "pairs": [
+      "pairs-4",
+      "pairs-5"
+    ]
+  },
+  "tuned": {
+    "server": "p7",
+    "client": [
+      "ui7",
+      "compact-2"
+    ]
+  },
+  "pilot": {
+    "server": "p7",
+    "client": [
+      "ui7",
+      "compact-2"
+    ]
+  }
+}
