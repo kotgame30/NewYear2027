@@ -301,7 +301,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
 
     @Override public void render(PowerNode n, float partial, PoseStack pose, MultiBufferSource buf, int light, int overlay) {
         if (n.getLevel() == null || n.isRemoved()) return;
-        InatorRenderer.draw(n,partial,pose,buf,light,overlay);
+        if(!n.type().station()) InatorRenderer.draw(n,partial,pose,buf,light,overlay);
         if (n.type().access()) { GateRenderer.draw(n,partial,pose,buf,light,overlay); return; }
         pose.pushPose();
         pose.translate(.5, .5, .5);
@@ -309,6 +309,31 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         else pose.mulPose(Axis.YP.rotationDegrees(180f - n.front().toYRot()));
         pose.translate(n.type().wide() ? -1.5 : -.5, -.5, -.5);
         Draw r = new Draw(n, PARTS.get(n.type()).get(n.series()), pose, buf, light, overlay);
+        if(n.type().station()) {
+            double t=n.getLevel().getGameTime()+partial;
+            int bits=n.dial();
+            boolean lit=(bits&4)!=0;
+            boolean bad=(bits&8)!=0;
+            String lamp=(bits&1)==0?"off":bad?"low":(bits&2)==0?"dark":lit && ((int)t/5%2)==0?"low":"live";
+            r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
+            float motion=lit?(float)Math.sin(t*1.25):0;
+            switch(n.type()) {
+                case TRIP -> pose.translate(0,0,lit?.052:0);
+                case BEAM -> pose.translate(0,0,lit?-.019:.018);
+                case GEOPHONE -> pose.translate(0,.086*motion,0);
+                case BELL -> r.pivot(8,2,26*motion);
+                case HORN -> pose.translate(0,0,-.021*motion);
+                case PATROL -> pose.translate(((bits&1)==0?-2.8:lit?1.4:0)/16d,0,0);
+                case WATCH -> {
+                    pose.translate(.5,.57,.60);
+                    pose.mulPose(Axis.YP.rotationDegrees(16*motion));
+                    pose.translate(-.5,-.57,-.60);
+                }
+                default -> {}
+            }
+            r.model("act");
+            pose.popPose();return;
+        }
         String sign = switch (n.face()) {
             case DARK -> n.disconnected() ? "sign_dark" : "sign_off";
             case LIVE -> "sign_live";

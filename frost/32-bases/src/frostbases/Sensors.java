@@ -1,0 +1,155 @@
+package frostbases;
+
+import net.minecraft.core.*;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import static frostbases.PowerType.*;
+
+/** Contact reads a neighbour. Optics cross a line. Presence uses a cone and sight.
+ * The last pickup receives discrete Minecraft events, never microphone data. */
+final class Sensors {
+    private Sensors(){}
+    static Vec3 front(Station f){return Vec3.atLowerCornerOf(f.n.front().getNormal());}
+    static Vec3 origin(Station f){return Vec3.atCenterOf(f.at).add(front(f).scale(.51));}
+    static boolean clear(Station f,Vec3 source,Vec3 end) {
+        BlockPos a=BlockPos.containing(source), b=BlockPos.containing(end);
+        for(int x=Math.min(a.getX(),b.getX())>>4;x<=Math.max(a.getX(),b.getX())>>4;x++)
+            for(int z=Math.min(a.getZ(),b.getZ())>>4;z<=Math.max(a.getZ(),b.getZ())>>4;z++)
+                if(!f.here(new BlockPos(x<<4,a.getY(),z<<4)))return false;
+        return f.level().clip(new ClipContext(source,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,
+            net.minecraft.world.phys.shapes.CollisionContext.empty())).getType()==HitResult.Type.MISS;
+    }
+    static boolean valid(Station f,Entity e) {
+        if(!e.isAlive() || e.isSpectator() || e.isRemoved() || !f.here(e.blockPosition()))return false;
+        if(e instanceof ServerPlayer p && !f.service().player(p))return false;
+        return !RaidPolicy.frozen(f.level(),e.blockPosition()) && !f.service().reserved(e.blockPosition());
+    }
+    static boolean trusted(Station f,Entity e) {
+        return e.getUUID().equals(f.n.owner()) || e.getUUID().equals(f.guest) && f.guestEnd>f.clock();
+    }
+    static boolean sector(Station f,LivingEntity e,int distance,double threshold) {
+        if(!valid(f,e))return false;
+        var start=origin(f);
+        var target=e.getBoundingBox().getCenter();
+        var delta=target.subtract(start);
+        return delta.lengthSqr()<=distance*distance && delta.normalize().dot(front(f))>=threshold &&
+            clear(f,start,target);
+    }
+    private static boolean presence(Station f) {
+        int reach=Rules.VIEW_RANGE.get();
+        var eye=origin(f);
+        for(var e:f.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,eye).inflate(reach))) {
+            if(f.mode!=1 && !(e instanceof ServerPlayer) || f.mode!=1 && trusted(f,e)) continue;
+            if(f.mode==0 && e.isShiftKeyDown() && e.position().distanceToSqr(eye)>6.25)continue;
+            if(f.mode==0 && e.getX()==e.xo && e.getZ()==e.zo && Math.abs(e.getY()-e.yo)<.02)continue;
+            if(sector(f,e,reach,.73))return true;
+        }
+        return false;
+    }
+    static int reflector(Station f){
+        for(int i=1;i<=Rules.BEAM_RANGE.get();i++){
+            var p=f.at.relative(f.n.front(),i);
+            if(!f.here(p) || RaidPolicy.frozen(f.level(),p))return 0;
+            var state=f.level().getBlockState(p);
+            if(state.is(Blocks.AMETHYST_BLOCK) || state.is(Blocks.POLISHED_ANDESITE))return i>1?i:0;
+            if(!state.getCollisionShape(f.level(),p).isEmpty())return 0;
+        }
+        return 0;
+    }
+    private static boolean ray(Station f,long t) {
+        int distance=reflector(f);
+        f.damaged=distance==0;f.message="Луч · нет отражателя";
+        if(f.damaged){f.started=-1;return false;}
+        Vec3 a=origin(f), b=a.add(front(f).scale(distance-1.02));
+        var volume=new AABB(a,b).inflate(.045);
+        for(var e:f.level().getEntities((Entity)null,volume)) {
+            if(f.mode==1 && !(e instanceof ServerPlayer) || !(e instanceof LivingEntity || e instanceof ItemEntity))continue;
+            if(!valid(f,e))continue;
+            if(f.started<0)f.started=t;
+            return f.mode!=2 || t-f.started>=6;
+        }
+        f.started=-1;return false;
+    }
+    private static boolean contact(Station f) {
+        var p=f.at.relative(f.n.front());
+        if(!f.here(p) || RaidPolicy.frozen(f.level(),p)){f.damaged=true;return false;}
+        var s=f.level().getBlockState(p);
+        var prop=BlockStateProperties.OPEN;
+        f.damaged=!s.hasProperty(prop);
+        f.message="Перед язычком нет двери";
+        if(f.damaged){f.started=-1;return false;}
+        int next=s.getValue(prop)?1:0;
+        boolean edge=f.started!=-1 && f.started!=next;
+        f.started=next;
+        return edge && (f.mode==2 || next==(f.mode==0?1:0));
+    }
+    static void event(Station f,VanillaGameEvent e) {
+        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
+        var k=e.getVanillaEvent();
+        if(!(k==GameEvent.BLOCK_DESTROY || f.mode>=1 && k==GameEvent.BLOCK_PLACE ||
+            f.mode==2 && (k==GameEvent.STEP || k==GameEvent.HIT_GROUND)))return;
+        if(e.getCause() instanceof LivingEntity entity && entity.isShiftKeyDown() && k==GameEvent.STEP)return;
+        Vec3 start=Vec3.atCenterOf(f.at),end=e.getEventPosition();
+        if(start.distanceToSqr(end)>36 || !f.here(BlockPos.containing(end)) ||
+            RaidPolicy.frozen(f.level(),BlockPos.containing(end)) || f.service().reserved(BlockPos.containing(end)))return;
+        // A wool lining muffles vibration; avoid resolving any cell outside a loaded border.
+        for(int i=1;i<=12;i++) {
+            var p=BlockPos.containing(start.lerp(end,i/12d));
+            if(!f.here(p) || f.level().getBlockState(p).is(net.minecraft.tags.BlockTags.DAMPENS_VIBRATIONS))return;
+        }
+        pulse(f,f.level().getGameTime(),"Удар · кладка");
+    }
+    static void pulse(Station f,long t,String text) {
+        if(t>=f.until) SignalLine.report(f,text);
+        f.until=t+48;
+    }
+    static void sample(Station f,long t) {
+        if(f.jam){f.lit=false;f.output(0);return;}
+        if(f.nextSample==0 && f.type!=TRIP)f.nextSample=t+Math.floorMod(f.at.hashCode(),f.type==BEAM?2:5);
+        if(f.type==TRIP || f.type!=GEOPHONE && t>=f.nextSample){
+            boolean hit=switch(f.type){
+                case TRIP -> contact(f);
+                case BEAM -> ray(f,t);
+                case WATCH -> presence(f);
+                default -> false;
+            };
+            f.nextSample=t+(f.type==BEAM?2:5);
+            if(hit)pulse(f,t,switch(f.type){
+                case TRIP -> f.started==1?"Дверь открыта":"Дверь закрыта";
+                case BEAM -> "Пересечение луча";
+                default -> "Движение в секторе";
+            });
+        }
+        f.lit=t<f.until && !f.damaged;
+        f.output(f.lit?15:0);
+    }
+    static void survey(Station f,ServerPlayer p){
+        int len=f.type==BEAM?reflector(f)-1:f.type==TRIP?1:f.type==GEOPHONE?6:Rules.VIEW_RANGE.get();
+        var dir=front(f);var side=new Vec3(-dir.z,0,dir.x);var base=Vec3.atCenterOf(f.at);
+        if(f.type==GEOPHONE) {
+            for(int i=0;i<24;i++)mark(f,p,base.add(Math.cos(i*Math.PI/12)*len,0,Math.sin(i*Math.PI/12)*len));
+        } else {
+            for(int i=1;i<=len;i++) {
+                Vec3 middle=base.add(dir.scale(i));
+                if(f.type==WATCH) {
+                    for(int j=-1;j<=1;j++){
+                        Vec3 pt=middle.add(side.scale(j*i*.92));
+                        if(pt.distanceToSqr(base)<=len*len && clear(f,origin(f),pt))mark(f,p,pt);
+                    }
+                } else mark(f,p,middle);
+            }
+        }
+    }
+    static void mark(Station f,ServerPlayer p,Vec3 point){
+        f.level().sendParticles(p,ParticleTypes.END_ROD,false,point.x,point.y,point.z,1,0,0,0,0);
+    }
+}

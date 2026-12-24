@@ -1,0 +1,141 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.*;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.*;
+import net.minecraft.world.inventory.*;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import static frostbases.PowerType.*;
+
+/** Local faceplate. The client can select a displayed action, never an address, UUID or item. */
+public final class StationMenu extends AbstractContainerMenu {
+    public final PowerType type;
+    public final EquipmentSeries series;
+    private final Station post;
+    private final Player viewer;
+    public CompoundTag panel=new CompoundTag();
+    private CompoundTag last;
+    private UUID candidate;
+    private long next, nextAction;
+    public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
+    static void open(Station f,ServerPlayer p) {
+        if(!f.canRead(p))return;
+        p.openMenu(new SimpleMenuProvider((id,inv,user)->new StationMenu(id,inv,f,f.type,f.n.series()),
+            f.n.kit(false).getHoverName()),buf->{buf.writeEnum(f.type);buf.writeEnum(f.n.series());});
+    }
+    public StationMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf) {
+        this(id,inv,null,buf.readEnum(PowerType.class),buf.readEnum(EquipmentSeries.class));
+    }
+    private StationMenu(int id,Inventory inv,Station f,PowerType kind,EquipmentSeries skin) {
+        super(FrostBases.STATION.get(),id);
+        viewer=inv.player;post=f;type=kind;series=skin;
+    }
+    @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}
+    @Override public void clicked(int id,int button,ClickType type,Player p){}
+    @Override public boolean stillValid(Player p) {
+        return viewer==p && (post==null || p instanceof ServerPlayer sp && post.canRead(sp));
+    }
+    record Report(int window,CompoundTag state) implements CustomPacketPayload {
+        static final Type<Report> TYPE=new Type<>(FrostBases.key("indicators"));
+        static final StreamCodec<io.netty.buffer.ByteBuf,Report> CODEC=StreamCodec.composite(
+            ByteBufCodecs.VAR_INT,Report::window,ByteBufCodecs.COMPOUND_TAG,Report::state,Report::new);
+        @Override public Type<Report> type(){return TYPE;}
+    }
+    static void register(RegisterPayloadHandlersEvent e){
+        e.registrar("1").playToClient(Report.TYPE,Report.CODEC,(r,ctx)->{
+            if(ctx.player().containerMenu instanceof StationMenu m && m.containerId==r.window)m.panel=r.state;
+        });
+    }
+    private ServerPlayer nearest(ServerPlayer p) {
+        return post.level().players().stream().filter(q->q!=p && q.distanceToSqr(p)<25 &&
+            post.service().player(q) && p.hasLineOfSight(q)).min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+    }
+    private CompoundTag read(ServerPlayer p) {
+        var f=post;
+        CompoundTag tag=new CompoundTag();
+        tag.putString("zone",f.line());
+        tag.putString("status",f.status());
+        tag.putBoolean("live",f.live);
+        tag.putBoolean("on",f.enabled);
+        tag.putBoolean("warn",f.fault());
+        tag.putInt("signal",f.severity);
+        tag.putInt("cost",f.cost());
+        tag.putInt("charge",f.charge);
+        tag.putString("mode",f.choices()[f.mode]);
+        tag.putInt("range",f.delay);
+        tag.putBoolean("owner",f.owner(p));
+        if(f.owner(p)){
+            var q=nearest(p);
+            candidate=q==null?null:q.getUUID();
+            if(q!=null)tag.putString("near",q.getGameProfile().getName());
+            if(f.guest!=null && f.guestEnd>f.clock())tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
+        }
+        f.trim();
+        int i=0;
+        for(var e:f.journal){
+            long seconds=Math.max(0,(f.clock()-e.time())/20);
+            tag.putString("row"+i++,(seconds<60?seconds+" с":seconds/60+" мин")+"   "+e.text());
+            if(i==5)break;
+        }
+        tag.putInt("nodes",SignalLine.count(f,true));
+        tag.putInt("total",Math.max(f.expected,SignalLine.count(f,false)));
+        return tag;
+    }
+    @Override public void broadcastChanges(){
+        super.broadcastChanges();
+        if(!(viewer instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p))return;
+        long now=p.level().getGameTime();
+        if(now>=next) {
+            next=now+5;
+            var state=read(p);
+            if(!state.equals(last)){
+                last=state;
+                PacketDistributor.sendToPlayer(p,new Report(containerId,state));
+            }
+        }
+    }
+    @Override public boolean clickMenuButton(Player player,int id){
+        if(!(player instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p) ||
+            !getCarried().isEmpty() || !post.owner(p) || p.level().getGameTime()<nextAction)return false;
+        nextAction=p.level().getGameTime()+2;
+        Station f=post;
+        switch(id) {
+            case SWITCH -> f.toggle();
+            case MODE -> f.mode(f.mode+1);
+            case CHANNEL -> f.changeChannel((f.channel+1)%8);
+            case TEST -> {
+                if(type.detector())Sensors.survey(f,p);
+                else if(type==PATROL && f.live && f.clock()>=f.lastStatus) {
+                    f.lastStatus=f.clock()+100;
+                    f.log("Учебный сигнал");
+                    f.testUntil=f.level().getGameTime()+40;
+                    f.n.sound(EquipmentSeries.Signal.INSTALL);
+                } else return false;
+            }
+            case RESET -> {
+                if(type!=PATROL)return false;
+                f.expected=SignalLine.count(f,false);f.reset();f.log("Линия принята");
+            }
+            case PERMIT -> {
+                if(f.guest!=null && f.guestEnd>f.clock())f.guest=null;
+                else {
+                    var q=nearest(p);
+                    if(q==null || !q.getUUID().equals(candidate))return false;
+                    f.guest=q.getUUID();f.guestEnd=f.clock()+Rules.SHORT.get()*1200L;
+                }
+                f.n.sound(EquipmentSeries.Signal.LINK);
+            }
+            default -> {return false;}
+        }
+        f.n.persist();next=0;
+        broadcastChanges();
+        return true;
+    }
+}

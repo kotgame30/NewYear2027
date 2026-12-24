@@ -70,6 +70,15 @@ final class Rules {
     static final ModConfigSpec.IntValue SECTIONS = number("specialistImpacts", 8, 1, 128, "Shared specialist impacts per registered shelter per window.");
     static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
     static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
+    static { B.pop(); B.push("night"); }
+    static final ModConfigSpec.IntValue WATCH_COST=number("detectorFE",1,1,16,"Beam, motion and vibration input FE/t.");
+    static final ModConfigSpec.IntValue ALARM_COST=number("alarmFE",2,1,32,"Guard desk and mechanical siren driver FE/t.");
+    static final ModConfigSpec.IntValue BEAM_RANGE=number("opticalPath",14,3,24,"Maximum distance to the reflector.");
+    static final ModConfigSpec.IntValue VIEW_RANGE=number("watchRange",8,3,14,"Presence sensor reach in blocks.");
+    static final ModConfigSpec.IntValue ALARM_HOLD=number("alarmSeconds",8,3,30,"Alarm hold per rising edge.");
+    static final ModConfigSpec.IntValue LOG=number("logMinutes",20,1,120,"Maximum event history, active minutes.");
+    static final ModConfigSpec.IntValue LINK=number("signalRange",36,6,64,"Maximum separation in the same wired group.");
+    static final ModConfigSpec.IntValue PARTICLES=number("localParticles",1,0,2,"Local cosmetic particle density. Zero disables optional effects.");
     static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 

@@ -1,0 +1,232 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.*;
+import net.minecraft.server.level.*;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.*;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import static frostbases.PowerType.*;
+import static frostbases.EquipmentSeries.Signal.*;
+
+/** One end of a physical line. Only the appearance of the instrument is public.
+ * Attribution, history, rights and wiring never travel in a chunk's update tag. */
+final class Station {
+    final PowerNode n;
+    final PowerType type;
+    final BlockPos at;
+    UUID serial=UUID.randomUUID();
+    boolean enabled=true, live, lit, damaged, jam, previous;
+    int channel, mode, dial, output, charge, angle, pitch, delay=2;
+    String label="";
+    UUID guest;
+    long guestEnd;
+    long until, lastRing, serviceEnd, alarmUntil, testUntil;
+    long lastStatus, started=-1, nextSample;
+    int faultTicks, expected, severity, lastReading;
+    String message="";
+    SignalLine.Group group;
+    final ArrayDeque<Entry> journal=new ArrayDeque<>();
+    record Entry(long time,String text) {}
+    static final String[] ZONES={"Вход","Двор","Мастерская","Тамбур","Гараж","Склад","Подвал","Крыша"};
+
+    Station(PowerNode node) {
+        n=node;type=n.type();at=n.getBlockPos();
+    }
+    static VoxelShape shape(PowerType t,Direction face) {
+        double edge=t==TRIP?3:t==BEAM?4:1;
+        double depth=switch(t) { case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
+        double bottom=t.wall()?edge:0;
+        return switch(face) {
+            case NORTH -> Block.box(edge,bottom,16-depth,16-edge,16-edge,16);
+            case SOUTH -> Block.box(edge,bottom,0,16-edge,16-edge,depth);
+            case WEST -> Block.box(16-depth,bottom,edge,16,16-edge,16-edge);
+            default -> Block.box(0,bottom,edge,depth,16-edge,16-edge);
+        };
+    }
+    ServerLevel level(){return (ServerLevel)n.getLevel();}
+    ShelterService service(){return ShelterService.forLevel(n.getLevel());}
+    long clock(){return service().store.now;}
+    String zone(){return label.isBlank()?ZONES[channel]:label;}
+    boolean owner(ServerPlayer p){return n.permitted(p);}
+    boolean canRead(ServerPlayer p) {
+        return owner(p) || guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
+            && guestEnd>clock() && n.editableFootprint() && n.inReach(p);
+    }
+    boolean here(BlockPos pos) {
+        return level().hasChunkAt(pos) && level().shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos));
+    }
+    boolean linked(Station other) {
+        return other!=null && group!=null && group==other.group && n.active && other.n.active &&
+            n.circuit!=null && n.circuit==other.n.circuit && !n.circuit.oversize && at.closerThan(other.at,Rules.LINK.get()+.01);
+    }
+    int cost() {
+        if (!enabled || type.mechanical()) return 0;
+        return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
+    }
+    void power(boolean supplied) {
+        boolean next=enabled && supplied && n.owner()!=null;
+        if(live && !next) {
+            if(type==PATROL) log("Питание пропало");
+            if(enabled) n.sound(POWER_LOST);
+            stop();
+        }
+        live=next;
+    }
+    void stop() {
+        live=lit=jam=previous=damaged=false;
+        severity=faultTicks=0;
+        until=alarmUntil=testUntil=0;
+        started=-1;
+        output(0);
+        dial=0;
+    }
+    boolean busy(){return lit;}
+    boolean fault(){return jam || damaged;}
+    int gauge(){return live?(lit?10:1):0;}
+    void output(int value) {
+        if(!type.sourceSignal() || value==output) return;
+        output=value;
+        if(n.getLevel() instanceof ServerLevel w && !n.isRemoved() && w.hasChunkAt(at))
+            w.scheduleTick(at,n.getBlockState().getBlock(),1);
+    }
+    boolean input() {
+        for(Direction d:PowerGrid.SIDES) {
+            BlockPos p=at.relative(d);
+            if(!here(p) || RaidPolicy.frozen(level(),p)) continue;
+            var state=level().getBlockState(p);
+            if(state.getSignal(level(),p,d)>0) return true;
+        }
+        return false;
+    }
+    void finish() {
+        int next=(enabled?1:0) | (live?2:0) | (lit?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
+            (severity&7)<<11 | (angle&31)<<14 | (pitch&15)<<19 | Math.min(63,charge)<<23;
+        if(next==dial) return;
+        dial=next;
+        var state=n.getBlockState();
+        level().sendBlockUpdated(at,state,state,Block.UPDATE_CLIENTS);
+    }
+    void log(String text) {
+        long now=clock();
+        if(!journal.isEmpty() && journal.peekFirst().text.equals(text) && now-journal.peekFirst().time<80) return;
+        journal.addFirst(new Entry(now,text));
+        while(journal.size()>10)journal.removeLast();
+        n.persist();
+    }
+    void trim(){
+        long min=clock()-1200L*Rules.LOG.get();
+        while(!journal.isEmpty() && journal.peekLast().time<min)journal.removeLast();
+    }
+    void changeChannel(int c) {
+        if(c==channel)return;
+        channel=c; expected=0; group=null; label="";guest=null;
+        stop();
+        if(n.grid!=null)n.grid.dirty();
+        n.persist();
+    }
+    void toggle() {
+        enabled=!enabled;
+        if(!enabled)stop();
+        n.persist();
+        n.sound(enabled?ON:OFF);
+    }
+    String[] choices() {
+        return switch(type) {
+            case TRIP -> new String[]{"Открытие","Закрытие","Оба края"};
+            case BEAM -> new String[]{"Любая цель","Только люди","Выдержка"};
+            case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
+            case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
+            case PATROL -> new String[]{"Дежурный","Дома · два","Тихий","Сервис 60 с"};
+            case HORN -> new String[]{"Сирена","Только свет","Два сигнала"};
+            case BELL -> new String[]{"Звонок","Тихий удар"};
+            default -> new String[]{"Основной"};
+        };
+    }
+    void mode(int value) {
+        mode=Math.floorMod(value,choices().length);
+        previous=false;
+        started=-1;
+        if(type==PATROL){
+            if(mode==3) serviceEnd=clock()+1200;
+            reset();
+        }
+        n.persist();n.sound(CONTACT);
+    }
+    void reset() {
+        lit=false;severity=0;alarmUntil=0;until=0;
+        output(0);
+    }
+    String status() {
+        if(!enabled)return "Выключено";
+        if(!live)return "Нет питания";
+        if(jam)return "Помеха";
+        if(damaged)return message.isEmpty()?"Обрыв линии":message;
+        if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
+        if(severity==4)return "Учебный сигнал";
+        if(severity==3)return "Неисправность";
+        if(severity==2)return "Подтверждено";
+        return lit?"Сигнал":"Дежурство";
+    }
+    void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
+    void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
+        if(!p.containerMenu.getCarried().isEmpty() || !canRead(p)){hint(p,"Пульт закрыт");return;}
+        if(PhysicalPanel.repeating(n,p,61))return;
+        if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
+        if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
+            label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
+        }
+        if(held.getItem() instanceof DyeItem dye){
+            changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;
+        }
+        if(PhysicalPanel.selector(held)){
+            if(type.detector())Sensors.survey(this,p);
+            hint(p,line()+"  ·  "+status()+"  ·  "+cost()+" FE/т");return;
+        }
+        if(held.is(Items.REDSTONE)){
+            changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
+        }
+        if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
+        if(type==PATROL) {
+            if(lit && enabled){reset();log("Снят сигнал");n.sound(OFF);return;}
+            StationMenu.open(this,p);return;
+        }
+        toggle();
+        hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
+    }
+    String line(){return (channel+1)+" · "+zone();}
+    static String clean(String value,int limit) {
+        String s=value.replaceAll("[^\\p{L}\\p{N} .,!+?()/#=—–-]","").strip();
+        return s.substring(0,Math.min(limit,s.length()));
+    }
+    void save(CompoundTag root) {
+        var t=new CompoundTag();root.put("post",t);
+        t.putUUID("serial",serial);t.putBoolean("on",enabled);
+        t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
+        t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        t.putInt("wires",expected);t.putLong("back",serviceEnd);
+        if(!label.isEmpty())t.putString("zone",label);
+        if(guest!=null){t.putUUID("permit",guest);t.putLong("until",guestEnd);}
+        var list=new ListTag();
+        for(Entry e:journal){var tag=new CompoundTag();tag.putLong("time",e.time);tag.putString("line",e.text);list.add(tag);}
+        t.put("log",list);
+    }
+    void load(CompoundTag root) {
+        if(!root.contains("post"))return;
+        var t=root.getCompound("post");
+        if(t.hasUUID("serial"))serial=t.getUUID("serial");
+        enabled=t.getBoolean("on");channel=t.getInt("line")&7;
+        mode=Math.floorMod(t.getInt("mode"),choices().length);
+        delay=Math.clamp(t.getInt("t"),1,15);angle=t.getInt("angle")&31;pitch=t.getInt("pitch")&15;
+        charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        serviceEnd=t.getLong("back");label=clean(t.getString("zone"),18);
+        if(t.hasUUID("permit")){guest=t.getUUID("permit");guestEnd=t.getLong("until");}
+        var list=t.getList("log",Tag.TAG_COMPOUND);journal.clear();
+        for(int i=0;i<Math.min(10,list.size());i++) {
+            var r=list.getCompound(i);journal.addLast(new Entry(r.getLong("time"),clean(r.getString("line"),48)));
+        }
+    }
+}

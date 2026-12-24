@@ -1,0 +1,262 @@
+"""Source for the night workshop. Reuses FrostBases UVs and the face overlap pass."""
+from pathlib import Path
+import math
+import json
+from copy import deepcopy
+from pixels import Sprite, shift, grain, mix
+import power_paint
+from power_forms import Form
+import make_power as P
+
+# Components are common. The only finish token is wool.
+P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shard",
+                   U="spyglass",J="gold_ingot",Y="string",Z="clock",V="glass_bottle",O="obsidian",
+                   X="crossbow",W="white_wool",b="book",h="honeycomb",a="paper",p="oak_planks",
+                   r="repeater",q="quartz",s="slime_ball",g="glowstone_dust",t="iron_trapdoor",
+                   f="fermented_spider_eye",m="magma_cream",i="iron_nugget",l="lightning_rod",
+                   n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
+P.MATERIALS.pop("W")
+REC={
+    "trip": ([" T ","CWC"," R "],2),
+    "beam": (["GMG","CWC"," R "],1),
+    "watch": (["UMI","CWC"," R "],1),
+    "geophone": ([" S ","MWM","CRC"],1),
+    "bell": ([" C ","CWC"," K "],1),
+    "horn": (["INI","CWC"," R "],1),
+    "patrol": (["GZG","rWr","ICI"],1),
+}
+# Short descriptions double as contextual help on the local panel.
+TEXT={
+ "trip":("Концевик","Щёлк-клик","Двереслушинатор","Язычком к двери или люку. Редстоун на 2,4 с. Питание не нужно.","Door contact"),
+ "beam":("Световая нить","Луч-ловушка","Пересекатор","Напротив поставьте блок аметиста или полированного андезита. Медь покажет луч.","Light curtain"),
+ "watch":("Сторожевой глаз","Круглый дежурный","Не-топай-инатор","Смотрит вперёд. Медленный шаг вдали обманет первый режим. Стена закроет обзор.","Watch sensor"),
+ "geophone":("Сейсмоконтакт","Ухогайка","Шумоподозреватор","Слышит ломку блоков в шести шагах. Шерсть глушит вибрации. Режимы добавляют шум.","Vibration pickup"),
+ "bell":("Пружинный звонок","Дзынь-бокс","Дверезвонинатор","Поставьте к контакту или протяните пыль. Звонит один раз на фронт сигнала без FE.","Spring bell"),
+ "horn":("Рупор тревоги","Мегафон бригады","Переполохинатор","На общей линии с датчиком или пультом. Вход от красной пыли работает отдельно.","Alarm horn"),
+ "patrol":("Пост охраны","Будка бригадира","Паникопульт","Подключите датчики под полом. Одна линия, один сектор. ПКМ снимет тревогу.","Watch desk")
+}
+
+def skin(series):
+    if series=="standard":
+        # Cold pressed steel replaces the olive motor paint on the outdoor devices.
+        power_paint.FINISHES[series]=(0x526e80,0x293d4d,0xc0d2cf,0x222938,0x79ffdb,0xd58432,0x80939c)
+    power_paint.atlas(series).png(P.ART/"textures/block/power"/("night_"+series+".png"))
+    sheet=Sprite(256,256,0x202731)
+    main,steel,pale,black,light,accent,edge=power_paint.FINISHES[series]
+    # Original lens, curved horn baffles, oscilloscope, scratched nameplates.
+    for index in range(64):
+        t=Sprite(32,32,black)
+        t.plate(0,0,32,32,steel)
+        if index in (0,1,2,3):
+            col=(0x33b8c2,0xff682e,0x6eabec,0xe4ce98)[index]
+            for j in range(15,-1,-1):
+                c=shift(edge,-16*j+221) if j>=12 else mix(0x0b121d,col,.09+.74*(j/12)**2)
+                if j==13:c=black
+                t.disk(16,16,j,c)
+            t.disk(15,16,5,0x0c1724)
+            t.rect(8,8,7,3,0xf5ffff,1);t.rect(8,10,3,4,0xa7fbff,1)
+            t.rect(20,21,4,2,col)
+            if series=="despicable": t.rect(3,3,26,4,main,1)
+            if series=="phineas": t.rect(22,6,3,4,light)
+        elif index==4:
+            for j in range(15,-1,-1):
+                t.disk(16,16,j,edge if j>=14 else mix(black,pale,.28*j/14))
+            for x in range(7,28,4):
+                h=round(math.sqrt(134-(x-16)**2))
+                t.rect(x,16-h,2,h*2,0x0c131d)
+            t.disk(16,16,5,steel);t.disk(16,16,3,accent)
+        elif 5<=index<=8:
+            t.rect(2,2,28,28,0x13292d,3)
+            for x in range(5,30,4):
+                t.rect(x,4,1,24,0x204441);t.rect(4,x,24,1,0x204441)
+            if index==5:
+                for x,y in [(6,16),(15,8),(21,20),(11,24)]:
+                    t.rect(x,y,4,4,light)
+                t.line(8,17,17,10,light);t.line(17,10,23,22,light)
+            elif index==6:
+                for i in range(25):
+                    t.rect(i+4,round(16-9*math.sin(i*1.6)*math.exp(-.018*(i-11)**2)),1,2,light)
+            elif index==7:
+                t.stripes(4,5,24,4,0xe8a33c);t.stripes(4,23,24,4,0xe8a33c)
+                t.rect(13,10,5,7,0xff6239);t.rect(13,18,5,3,0xff6239)
+            else:
+                for r in (3,7,11):
+                    for i in range(-10,11):
+                        a=i*math.pi/28
+                        t.rect(round(15+r*math.cos(a)),round(16+r*math.sin(a)),2,2,light)
+                t.rect(9,8,3,17,pale)
+        elif index in (9,10,11):
+            t.plate(0,0,32,32,main)
+            if series=="standard":
+                t.mountains(4,22,1,pale)
+                t.rect(4,25,24,2,accent)
+            elif series=="despicable":
+                t.plate(5,7,22,18,steel,4)
+                for x in (11,20):t.disk(x,14,4,pale);t.disk(x+index%3-1,15,2,black)
+                t.rect(12,21,8,2,black)
+            else:
+                t.line(6,23,15,5,light);t.line(15,5,27,23,light)
+                t.rect(6,23,21,2,light);t.rect(14,11,3,7,pale);t.rect(14,19,3,2,pale)
+            for x in (3,28):t.screw(x,3)
+        else:
+            t.plate(0,0,32,32,pale)
+            t.rect(1,1,30,5,accent);power_paint.number(t,6,11,str(index//5%5)+str(index%5),black,3,2)
+            for x in range(4,29,3):t.rect(x,25,1+(x%2),4,black)
+        sheet.paste(t,index%8*32,index//8*32)
+    sheet.png(P.ART/"textures/block/power"/("night_marks_"+series+".png"))
+
+
+def mount(m,i):
+    b=m.box
+    s=m.series
+    f=s=="phineas"; y=s=="despicable"
+    thin=m.kind in ("trip","beam")
+    e=4.15 if thin else 1.7
+    m.chamfer(e,e,14.55,16-e,16-e,15.99,"steel",.74,"rib")
+    if not thin:
+        b(5.3,1.53,14.31,10.7,5.02,16,"rubber",south="inlet")
+        for u in (2.9,12.9):
+            b(u,2.4,14.17,u+.61,3.2,14.6,"copper")
+    if y:
+        for xx in (e+.16,15.26-e):
+            b(xx,e+.77,13.98,xx+.59,15.32-e,14.54,"accent",north="stitch")
+    if f:
+        x=15.23-e
+        b(x,e+.48,13.65,x+.73,16-e,14.56,"copper",north="coil")
+    if not thin:m.plaque(2.15,10.93,14.01,2.74,2.96,"@9")
+
+
+def fittings(m,i):
+    b=m.box;d=m.disc
+    lab=m.series=="phineas";crew=m.series=="despicable"
+    mount(m,i)
+    if m.kind=="trip":
+        b(4.29,5.2,12.01,11.67,10.81,14.61,"shell",north="stripe" if not crew else "stitch")
+        b(5,5.8,11.88,11,10.33,12.21,"rubber",north="clip")
+        m.part("act");b(5.72,7.06,10.85,10.2,8.94,12.3,"copper",north="edge")
+        if lab:b(6.7,8.81,11.1,9.34,11.48,11.82,"pale",north="warning")
+        if crew:d(7.7,8,1.43,10.32,10.83,"pin")
+        m.part("body");m.status(7.28,5.4,11.43,1.38)
+    elif m.kind=="beam":
+        if crew:d(8,8,3.95,11,14.72,"yellow","shell")
+        else:m.chamfer(4.39,4.35,11.2,11.67,11.65,14.65,"shell",.55,"hatch")
+        d(8,8,2.91,10.22,11.42,"bevel","edge",7)
+        m.part("act");d(8,8,2.25,9.45,10.24,"@1","copper",7)
+        m.part("body")
+        if lab:
+            for x in (4.11,11.13): b(x,6.2,10.22,x+.7,11.88,11.99,"pale",north="coil")
+        m.status(6.79,4.51,10.03,2.29,.89)
+    elif m.kind=="watch":
+        if crew:
+            d(8,8.4,5.43,10.2,14.71,"shell","accent")
+            b(3.21,6.5,10,12.76,10.32,11.74,"rubber")
+        else:
+            m.chamfer(2.29,4.81,10.03,13.76,13.79,14.7,"shell",1.3,"vents")
+        if lab:
+            b(11.9,4.15,9.1,13.62,14.54,10.2,"copper",north="coil")
+            b(12.12,14.47,9.18,13.41,15.63,10.1,"cyan",bright=8)
+        m.part("act")
+        d(8,9.1,3.7,7.81,10.1,"bevel","rubber")
+        d(8,9.1,3.04,7.12,7.86,"@0" if not lab else "@2","pale")
+        m.part("body")
+        if not crew:b(2.19,13.13,7.22,12.98,14.19,10.8,"edge",north="accent")
+        m.status(6.6,3.43,9.33,2.8,1.48)
+    elif m.kind=="geophone":
+        m.chamfer(2.76,3.3,11.35,13.18,12.83,14.71,"shell",1.13,"rib")
+        if crew:
+            for x in (3.4,12.6):d(x,11.7,2.14,10.5,13.45,"pin","rubber",7)
+        if lab:
+            for y in (4,7,10):b(1.11,y,10.34,3.02,y+1.6,12.75,"copper",north="coil")
+        m.plaque(4.51,5.4,10.8,6.98,6.51,"@6",bright=3)
+        m.part("act");b(4.69,7.54,10.18,11.29,8.3,10.69,"pale")
+        b(7.32,6.93,9.83,8.69,9.17,10.24,"copper")
+        m.part("body");m.status(6.46,3.23,10.66,3.11,1.32)
+    elif m.kind=="bell":
+        b(3.61,2.17,11.37,12.39,12.01,14.63,"shell",north="stitch" if crew else "mesh")
+        d(8,9.44,4.82,9.69,11.84,"copper" if not lab else "pale","steel")
+        d(8,9.44,4.23,8.34,9.74,"edge" if not crew else "shell","copper")
+        d(8,9.44,3.12,7.65,8.53,"@9" if crew else "copper","pale")
+        d(8,9.44,.95,7.29,7.7,"pin","steel",5)
+        if lab:
+            for u in (2.88,13.12): d(u,12.8,1.71,9.89,12.45,"bevel","pale",7)
+        m.part("act");b(7.62,1.65,8.2,8.4,5.5,9.17,"steel")
+        b(6.29,4.01,7.67,9.71,5.38,9.34,"rubber")
+        m.part("body");m.status(4.04,2.54,10.6,1.7)
+    elif m.kind=="horn":
+        b(5.16,2.71,11.13,11.21,12.26,14.69,"steel",north="vents")
+        if crew:
+            d(8,9,5.97,6.2,11.96,"shell","accent")
+            b(1.72,8.22,6.1,14.24,9.85,7.7,"rubber")
+        elif lab:
+            for j in range(3): d(8,9,3+j*1.17,9.26-j*2,11.46-j*2,"pale","shell",7)
+            b(13.36,5.82,7,14.9,14.87,10.12,"copper",north="coil")
+        else:
+            for j in range(3):m.chamfer(4.52-j,5.57-j,9.75-j*2.35,11.48+j,12.44+j,12.4-j*2.35,"steel" if j==1 else "shell",.77)
+        m.part("act");d(8,9,4.26,4.72,6.5,"@4","edge")
+        m.part("body");m.status(6.33,1.82,9.84,3.39,1.94)
+    elif m.kind=="patrol":
+        m.chamfer(1,0,2.81,15,14.41,14.9,"shell",1.09,"hatch")
+        b(1.91,5,2.08,14.17,13.69,3.03,"steel",north="rubber")
+        m.plaque(2.49,5.72,1.63,7.24,7.25,"@5",bright=4)
+        for j in range(3): b(10.3,6.57+j*1.94,1.74,13.36,7.78+j*1.94,2.47,"edge",north="pad")
+        b(1.03,1.08,1.45,14.87,4.81,3.06,"rubber",north="mesh")
+        m.part("act");b(5.24,2.28,.75,9.71,3.47,1.7,"knob",north="stripe")
+        m.part("body");m.status(11.14,2.03,1.06,2.15)
+        if crew:
+            for u in (3.15,11.95): d(u,13.14,1.88,1.66,5.93,"pin","shell",7)
+            b(3,.19,2.1,13,1.65,10.1,"accent",north="stitch")
+        elif lab:
+            for y in (0,1):d(13,12.2+y*.7,2.16,1.05-y*.5,2.56-y*.5,"dial","pale")
+            b(1.06,4.85,3.4,2.19,15.75,8.12,"copper",west="coil")
+        else:
+            b(2.1,14.08,4.49,13.67,15.24,10.46,"steel",north="stripe")
+    else:
+        extra(m,i)
+
+
+def bake(m):
+    name=m.series+"_"+m.kind
+    home=P.ART/"models/block/power"
+    textures={"skin":"frostbases:block/power/night_"+m.series,
+              "print":"frostbases:block/power/night_marks_"+m.series,
+              "particle":"frostbases:block/power/chip_"+m.series}
+    for key,parts in m.parts.items():
+        P.write(home/(name+"_"+key+".json"),dict(ambientocclusion=False,textures=textures,elements=parts))
+    view=P.display(m.kind)
+    if m.kind in ("trip","beam","geophone","watch","bell","horn"):
+        view["gui"]["scale"]=[1.06 if m.kind in ("trip","beam") else .82]*3
+        view["gui"]["translation"]=[-1.6,1.3,0]
+    P.write(home/(name+"_kit.json"),dict(ambientocclusion=False,textures=textures,display=view,elements=P.closed(m)))
+
+
+def localize(ru):
+    path=P.ART/"lang"/("ru_ru.json" if ru else "en_us.json")
+    data=json.loads(path.read_text(encoding="utf-8"))
+    data["power.frostbases.action.station"]="ПКМ · действие   Shift + ПКМ · настройка" if ru else "Use · operate   Sneak + use · settings"
+    for kind,(name,crew,lab,tip,english) in TEXT.items():
+        base="block.frostbases."+kind
+        data[base]=name if ru else english
+        for i,series in enumerate(P.SERIES):
+            data[base+"."+series]=(name,crew,lab)[i] if ru else english+(" · North"," · Banana"," · Lab")[i]
+        data["power.frostbases.use."+kind]=tip if ru else "Copper · survey    Redstone dust · channel"
+        data["power.frostbases.port."+kind]=("Контакты · сзади и снизу" if ru else "Sockets · rear and bottom")
+    for key,value in SPECIAL.items():
+        data[key]=value[0 if ru else 1]
+    P.write(path,data)
+
+SPECIAL={}
+def main():
+    for s in P.SERIES:skin(s)
+    P.RECIPES.update(REC)
+    for i,kind in enumerate(REC):
+        for series in P.SERIES:
+            m=Form(series,kind)
+            fittings(m,i)
+            assert all(x in m.parts for x in ("body","act","sign_live","sign_dark","sign_low","sign_off")),kind
+            bake(m)
+        P.states(kind)
+        P.recipe(kind)
+    localize(True)
+    localize(False)
+    print("Baked",len(REC),"working instruments in",len(P.SERIES),"finishes")
+if __name__=="__main__":main()

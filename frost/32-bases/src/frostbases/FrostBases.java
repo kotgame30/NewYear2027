@@ -66,6 +66,8 @@ public final class FrostBases {
     public static final DeferredHolder<MenuType<?>, MenuType<PowerMenu>> INSTRUMENT =
         MENUS.register("instrument", () -> IMenuTypeExtension.create(PowerMenu::new));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<StationMenu>> STATION =
+        MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
         DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID);
@@ -80,6 +82,7 @@ public final class FrostBases {
         ITEMS.register(modBus);
         NODES.register(modBus);
         MENUS.register(modBus);
+        modBus.addListener(StationMenu::register);
         modBus.addListener(Survey::register);
         modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);

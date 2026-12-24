@@ -12,6 +12,7 @@ final class PowerCircuit {
     record Tap(PowerNode node, Node core, int side) {}
     private final List<PowerNode> cells = new ArrayList<>();
     final List<PowerNode> entrances = new ArrayList<>();
+    final SignalLine line=new SignalLine();
     private final List<PowerNode> lamps = new ArrayList<>();
     private final List<PowerNode> outlets = new ArrayList<>();
     private final List<PowerNode> batteries = new ArrayList<>();
@@ -25,6 +26,7 @@ final class PowerCircuit {
 
     void add(PowerNode n) {
         cells.add(n);
+        if(n.station!=null) line.add(n.station);
         if (n.type() == LAMP) lamps.add(n);
         if (n.access != null) entrances.add(n);
         if (n.type().storage()) batteries.add(n);
@@ -49,6 +51,7 @@ final class PowerCircuit {
         flow = new PowerFlow(cells.size());
         // Stable load order under a brownout. No flashing between competing lamps every game tick.
         entrances.sort(Comparator.comparing((PowerNode n)->n.type()==REMOTE).thenComparing(PowerNode::getBlockPos));
+        line.connect();
         lamps.sort(Comparator.comparing(PowerNode::getBlockPos));
     }
 
@@ -95,6 +98,7 @@ final class PowerCircuit {
         if (oversize) {
             for (var n : entrances) n.access.power(false, true);
             for (var n : cells) if (n.panel != null) n.panel.sleep();
+            line.stop();
             for (int i = 0; i < cells.size(); i++) cells.get(i).show(OVERSIZE, LOW, 0, false, 0, now);
             return;
         }
@@ -108,6 +112,16 @@ final class PowerCircuit {
             demand+=need;
             consumed+=n.allocated;
             shortfall+=need-n.allocated;
+        }
+        // Deterministic service classes. The same allocation and debit path as the locks.
+        for (var field:line.posts) {
+            PowerNode n=field.n;
+            int need=field.cost();
+            n.allocated=need==0?0:flow.deliver(n.point,need,true,true);
+            demand+=need;
+            consumed+=n.allocated;
+            shortfall+=need-n.allocated;
+            field.power(n.allocated==need);
         }
         int cost = Rules.LIGHT.get();
         for (int i = 0; i < lamps.size(); i++) {
@@ -169,6 +183,7 @@ final class PowerCircuit {
             } else produced += sent;
         }
         available = flow.primary();
+        line.tick(now);
         for (int i = 0; i < cells.size(); i++) indicate(cells.get(i), now);
     }
 
@@ -284,6 +299,14 @@ final class PowerCircuit {
                 if (!energized && (state == NO_FUEL || state == SOURCE_OFF || state == EMPTY)) state = NO_SOURCE;
                 steps = 0;
             }
+        }
+        if (n.station!=null) {
+            Station f=n.station;
+            run=f.live && f.busy();
+            face=f.fault()?LOW:f.live?LIVE:DARK;
+            state=!f.enabled?OFF:!f.live?noPower(n):f.fault()?JAMMED:run?RUNNING:READY;
+            steps=f.gauge();
+            local=n.allocated;
         }
         n.show(state, face, steps, run, local, now);
     }

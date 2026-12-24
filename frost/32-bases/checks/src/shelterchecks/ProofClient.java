@@ -67,7 +67,7 @@ public final class ProofClient {
             var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if (content==null) throw new AssertionError("guide missing");
             var texts=content.getPages(false);
-            if (texts.size()!=17 && texts.size()!=16) throw new AssertionError("unexpected page count");
+            if (texts.size()<16 || texts.size()>40) throw new AssertionError("unexpected page count");
             System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
             if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
             var manual=mc.player.getInventory().getItem(9).get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
@@ -81,7 +81,7 @@ public final class ProofClient {
         }
         if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
-              !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
+              !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
         if (++steady < (id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;

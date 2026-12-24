@@ -11,7 +11,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import frostbases.api.ShelterEvents;
 
-/** Only the 0.9.11 bridge knows the pre-API class names. No coordinates are copied or sent. */
+/** Only the 0.9.13 bridge knows the pre-API class names. No coordinates are copied or sent. */
 final class Campaign {
     private final Method frozen, available, common;
     private final List<Method> landmarks = new ArrayList<>();
@@ -23,6 +23,7 @@ final class Campaign {
         } else {
             frozen = available = common = null;
         }
+        if (loaded("fwnocturne")) landmarks.add(method("fw.ll.Zone", "in", BlockPos.class));
         if (loaded("bluetrace")) landmarks.add(method("trace.Trace", "inside", BlockPos.class));
         if (loaded("frosttheatre")) landmarks.add(method("fw.theatre.SnowPlay", "inside", BlockPos.class));
     }

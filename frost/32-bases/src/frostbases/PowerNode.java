@@ -34,6 +34,8 @@ public final class PowerNode extends BlockEntity {
     final PowerBank bank;
     final DoorControl access;
     final PhysicalPanel panel;
+    final Station station;
+    public int dial() { return station==null?0:station.dial; }
     private boolean enabled;
     private int switches = 7;
     private int sleeves;
@@ -55,6 +57,7 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
+        station=type.station()?new Station(this):null;
         access = type.access() ? new DoorControl(this) : null;
         enabled = !type.engine();
         panel = type == INLET || type == METER || type == CALL ? new PhysicalPanel(this) : null;
@@ -253,7 +256,7 @@ public final class PowerNode extends BlockEntity {
             if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
             aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
         }
-        if (type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
+        if (type.wall() || type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -276,6 +279,7 @@ public final class PowerNode extends BlockEntity {
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
+        if (station!=null) { station.use(p,p.getMainHandItem(),null);return; }
         if (access != null) { access.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); return; }
         if (type == CABLE) {
             if (!(level instanceof ServerLevel w) || !complete(w) || !withinReach(p, worldPosition)) return;
@@ -331,6 +335,7 @@ public final class PowerNode extends BlockEntity {
     /** A loaded but protected machine is electrically absent. Keep inventory, switches and
      * contacts untouched. One cosmetic update turns off the lamp or the cable indicator. */
     void suspend() {
+        if (station!=null) station.stop();
         if (access != null) access.power(false,true);
         if (panel != null) panel.sleep();
         if (sleeping) return;
@@ -398,6 +403,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.save(data, lookup);
         if (panel != null) panel.save(data);
         if (access != null) access.save(data);
+        if (station!=null) station.save(data);
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
@@ -408,6 +414,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.load(data, lookup);
         if (panel != null) panel.load(data);
         if (access != null) access.load(data);
+        if (station!=null) station.load(data);
     }
     private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
     public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
@@ -419,6 +426,7 @@ public final class PowerNode extends BlockEntity {
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
+        if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
         if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
@@ -431,6 +439,7 @@ public final class PowerNode extends BlockEntity {
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
+        if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
         if (type==SECRET) {
             access.mirrored=data.getBoolean("mirror");

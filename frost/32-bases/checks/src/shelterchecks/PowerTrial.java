@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -41,7 +41,8 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
+        if(mode.equals("night"))night();
+        else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
             pointer=true;
             run(()->{select(0); p.setGameMode(GameType.SURVIVAL); hand(ItemStack.EMPTY); delay=15;});
@@ -518,6 +519,64 @@ final class PowerTrial {
     private void look(double x,double y,double z,double tx,double ty,double tz) {
         run(()->{view(x,y,z,tx,ty,tz); delay=8;});
     }
+    private void night(){
+        var desk=new BlockPos(126,62,50);
+        var beam=new BlockPos(121,62,47);
+        var horn=new BlockPos(124,63,50);
+        var geo=new BlockPos(122,62,50);
+        var watch=new BlockPos(128,63,50);
+        var door=new BlockPos(130,61,50);
+        var bell=new BlockPos(131,62,51);
+        var trip=new BlockPos(130,62,51);
+        run(()->{select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
+            view(126.5,61,41.45,126.5,62.2,50);delay=55;});
+        run(()->{
+            for(var pos:List.of(desk,beam,horn,geo,watch,trip,bell)) {
+                var n=node(pos);
+                System.out.println("FROSTBASES STATION "+n.type()+" "+n.face()+" "+n.localRate()+" "+n.dial());
+                check(n.face()==PowerNode.Face.LIVE,"power or reflector "+pos);
+            }
+            check(!node(desk).moving(),"quiet sector before crossing");
+        });
+        photo("outpost",124.75,61,44,126,62.7,50);
+        look(126.5,61,47.5,126.5,62.5,50.4);
+        run(()->{
+            check(node(beam).moving() && node(watch).moving() && node(desk).moving() && node(horn).moving(),"beam watch desk horn");
+            check((node(desk).dial()>>11&7)==2,"dual confirmation");
+            check(w.getSignal(desk,Direction.NORTH)==15,"desk redstone");
+            pass("light path, sight sector, dual confirmation and actual redstone");
+        });
+        photo("watch-line",126.5,61,47.5,126.5,62.69,50.4);
+        run(()->{
+            p.setShiftKeyDown(true);try {use(desk);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"desk opens");
+            shot="ui-watch";
+        });
+        run(()->{
+            var m=(StationMenu)p.containerMenu;
+            check(m.clickMenuButton(p,StationMenu.RESET),"acknowledge alert");
+            p.closeContainer();
+            view(123.3,61,48.45,122.4,62.64,50);
+            w.gameEvent(p,net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY,new BlockPos(123,61,49));
+        });
+        run(()->{
+            check(node(geo).moving(),"vibration input");
+            w.removeBlock(beam.below(),false);delay=33;
+        });
+        run(()->{
+            check(!node(beam).moving() && node(beam).face()==PowerNode.Face.DARK,"local cut");
+            check((node(desk).dial()&8)!=0,"missing receiver on powered sector");
+            pass("geophone, signal lost and isolated reserve");
+            view(130.5,61,48.3,130.44,62.49,50.5);delay=8;
+        });
+        run(()->{use(door);delay=3;});
+        run(()->{
+            check(node(trip).moving() && node(bell).moving() && node(bell).localRate()==0,"contact and passive bell");
+            pass("wooden door and mechanical bell");
+        });
+        photo("rear-door",130.07,61,53.42,131,62.4,51);
+    }
+
     private void panels() {
         var motor=new BlockPos(110,62,89);
         var lamp=motor.south().above();

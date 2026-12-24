@@ -761,6 +761,8 @@ def landscape(industrial=False):
     starter_bay()
     joinery()
     recovery_bay()
+    import night_range
+    night_range.outpost()
     if industrial:
         dynamos()
         press_room()
@@ -786,7 +788,7 @@ def fieldpack(industrial=False):
          link("08  Пора крутить","tp @s 121.5 61 88 0 2"),
          "\nЕщё места  →"],
         ["",title("ДВОР МЕХАНИКА"),
-         link("Пусковой стенд","tp @s 114 61 89 90 2"),
+         link("Пусковой стенд","tp @s 126.5 61 44.1 0 2"),
          link("Ремонт депо","tp @s 134 61 101.5 0 1"),
          link("Рукоять","tp @s 118.5 61 89 0 4"),
          link("Три кнопки","tp @s 132.4 61 88 0 0"),
@@ -835,6 +837,8 @@ def fieldpack(industrial=False):
         pages[1].insert(6,link("Пресс Create","tp @s 26.1 61 101.9 0 -3"))
         pages.insert(6,["",title("ПРОКАТНЫЙ ЦЕХ"),link("К прессу","tp @s 26.1 61 101.9 0 -3"),
              "ПКМ слитком по столу под прессом. Снимите пластину.\n\nКлючом или медным слитком по преобразователю можно развернуть поток FE."])
+    import night_range
+    pages=night_range.guide(title,link)+pages
     content=','.join("'"+json.dumps(s,ensure_ascii=False).replace('\\','\\\\')+"'" for s in pages)
     book='minecraft:written_book[minecraft:written_book_content={title:"Путеводитель по базам",author:"Frost War",pages:['+content+']}]'
     result=['tag @s add frostbases_playground','gamemode creative @s','tp @s 114 61 89 90 2',

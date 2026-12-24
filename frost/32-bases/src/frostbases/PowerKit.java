@@ -49,14 +49,15 @@ final class PowerKit extends BlockItem {
             out.add(Component.translatable("item.frostbases.phineas.studio").withStyle(ChatFormatting.AQUA));
         out.add(Component.translatable("power.frostbases.use." + type.id()).withStyle(ChatFormatting.GRAY));
         out.add(Component.translatable("power.frostbases.port." + type.id()).withStyle(ChatFormatting.DARK_AQUA));
-        if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
+        if (type.station()) out.add(Component.translatable("power.frostbases.action.station").withStyle(ChatFormatting.DARK_GRAY));
+        else if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
             out.add(Component.translatable("power.frostbases.action." + (type.door() ? "manage" : "inspect"))
                 .withStyle(ChatFormatting.DARK_GRAY));
         if (LineProbe.supports(type))
             out.add(Component.translatable("power.frostbases.action.trace").withStyle(ChatFormatting.AQUA));
         if (type==PowerType.SECRET)
             out.add(Component.translatable("door.frostbases.feather_tip").withStyle(ChatFormatting.GOLD));
-        if (finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
+        if (!type.station() && finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.translatable("power.frostbases.action.red_key").withStyle(ChatFormatting.RED));
         int left = carried(stack, type);
         if (left > 0) out.add(Component.translatable("power.frostbases.carried", left).withStyle(ChatFormatting.GREEN));
@@ -77,7 +78,7 @@ final class PowerKit extends BlockItem {
         var s = ShelterService.forLevel(w);
         if (w.isClientSide) return true;
         if (s == null || !(player instanceof ServerPlayer sp) || !s.mayWire(sp,p)) return false;
-        if (!type.access()) return true;
+        if (!type.access() && !type.station()) return true;
         Base here = s.store.at(p);
         return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
     }
@@ -92,7 +93,7 @@ final class PowerKit extends BlockItem {
     @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
         var w = ctx.getLevel();
         var root = ctx.getClickedPos();
-        if (type.access() && !free(ctx,root)) {
+        if ((type.access() || type.station()) && !free(ctx,root)) {
             if (ctx.getPlayer() instanceof ServerPlayer p)
                 ShelterService.hint(p, "Для монтажа нужен свободный участок или своё убежище.");
             return false;

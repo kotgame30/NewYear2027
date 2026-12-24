@@ -140,6 +140,7 @@ final class PhysicalPanel {
     private void ring() {
         long now = n.getLevel().getGameTime();
         if (now < nextCall || !n.livePort()) return;
+        if(n.grid!=null)n.grid.drill(n);
         start = now;
         nextCall = now+100;
         n.sound(EquipmentSeries.Signal.CONTACT);

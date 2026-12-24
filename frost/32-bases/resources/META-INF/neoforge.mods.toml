@@ -7,7 +7,7 @@ config="frostbases.mixins.json"
 
 [[mods]]
 modId="frostbases"
-version="0.6.1"
+version="0.7.0"
 displayName="FrostBases"
 description="Physical shelters, FE power and reserves, fortifications, door permits and limited raids."
 

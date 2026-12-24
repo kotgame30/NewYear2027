@@ -1,0 +1,114 @@
+package frostbases;
+
+import java.util.*;
+import static frostbases.PowerType.*;
+import static frostbases.EquipmentSeries.Signal.*;
+
+/** One bus per connected FE component. Channel and installer form an additional partition.
+ * No global labels, no feedback from outputs into the detector phase. */
+final class SignalLine {
+    final List<Station> posts=new ArrayList<>();
+    private record Route(UUID owner,int channel) {}
+    static final class Group {
+        final List<Station> posts=new ArrayList<>(), detectors=new ArrayList<>(), desks=new ArrayList<>();
+        void add(Station f) {
+            posts.add(f);f.group=this;
+            if(f.type.detector())detectors.add(f);
+            if(f.type==PATROL)desks.add(f);
+        }
+        Station desk(Station f) {
+            for(var p:desks)if(f.linked(p))return p;
+            return null;
+        }
+    }
+    void add(Station f){posts.add(f);}
+    void connect() {
+        if(posts.isEmpty())return;
+        posts.sort(Comparator.comparingInt((Station p)->p.type.priority()).thenComparing(p->p.at));
+        var groups=new HashMap<Route,Group>();
+        for(var f:posts) {
+            f.group=null;
+            if(f.n.owner()!=null)groups.computeIfAbsent(new Route(f.n.owner(),f.channel),k->new Group()).add(f);
+        }
+    }
+    void stop(){for(var p:posts)p.stop();}
+    void tick(long time) {
+        if(posts.isEmpty())return;
+        // Order is fixed by connect. Each phase reads only the preceding one.
+        for(var f:posts)if(f.live && f.group!=null && f.type.detector()) Sensors.sample(f,time);
+        for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
+        for(var f:posts) {
+            if(f.live && f.group!=null) {
+                if(f.type==HORN || f.type==BELL) bell(f,time);
+            }
+            f.finish();
+        }
+    }
+    static int count(Station f,boolean healthy) {
+        if(f.group==null)return 0;
+        int n=0;
+        for(var detector:f.group.detectors)
+            if(f.linked(detector) && (!healthy || detector.live && !detector.fault()))n++;
+        return n;
+    }
+    static int hits(Station f) {
+        int count=0;
+        if(f.group!=null)for(var d:f.group.detectors)
+            if(d.live && d.lit && !d.fault() && f.linked(d))count++;
+        return count;
+    }
+    static void report(Station f,String cause) {
+        if(f.group==null)return;
+        for(var d:f.group.desks)if(d.live && f.linked(d))d.log(cause);
+    }
+    private void desk(Station f,long t) {
+        if (f.mode==3 && f.serviceEnd<=f.clock()){f.mode(0);f.log("Сервис завершён");}
+        boolean service=f.mode==3;
+        int good=count(f,true), count=count(f,false);
+        if(count>f.expected){f.expected=count;f.n.persist();}
+        if(!service && good<f.expected)f.faultTicks=Math.min(60,f.faultTicks+1);
+        else f.faultTicks=0;
+        boolean fault=f.faultTicks>=24;
+        if(fault!=f.damaged){f.log(fault?"Нет связи с прибором":"Связь восстановлена");f.n.sound(fault?LOAD_LOST:LINK);}
+        f.damaged=fault;f.message="Линия · "+good+" из "+f.expected;
+        int hits=hits(f);
+        boolean single=hits==1, confirmed=hits>=2;
+        boolean trigger=!service && (confirmed || single && f.mode!=1);
+        if(confirmed && f.lastReading<2) f.log("Два независимых сигнала");
+        f.lastReading=hits;
+        if(trigger && !f.previous) {
+            f.alarmUntil=t+Rules.ALARM_HOLD.get()*20L;
+            f.severity=confirmed?2:1;
+            f.n.sound(SENSOR_TRIP);
+        } else if(confirmed && f.alarmUntil>t) f.severity=2;
+        f.previous=trigger;
+        f.lit=f.alarmUntil>t && !service;
+        if(!f.lit)f.severity=fault?3:f.testUntil>t?4:single?1:0;
+        f.output(f.lit && f.mode!=2?15:0);
+    }
+    static boolean request(Station f) {
+        Station d=f.group.desk(f);
+        if(d!=null) return d.live && d.mode!=3 && d.mode!=2 && d.lit;
+        return hits(f)>0;
+    }
+    private void bell(Station f,long t) {
+        boolean input=f.input(), alert=false, drill=false;
+        if(f.type==HORN){
+            var d=f.group.desk(f);
+            if(d!=null) {
+                drill=d.live && d.testUntil>t && !d.lit;
+                alert=d.live && d.mode!=2 && d.mode!=3 && d.lit && (f.mode!=2 || d.severity==2);
+            } else alert=hits(f)>=(f.mode==2?2:1);
+        }
+        boolean on=input||alert||drill;
+        if(on && !f.previous && t>=f.lastRing){
+            f.until=t+(f.type==BELL?13:44);
+            f.lastRing=t+(f.type==BELL?22:64);
+            if(f.type==BELL)f.n.sound(f.mode==0?LATCH:CONTACT);
+            else if(f.mode!=1) f.n.sound(drill?INSTALL:ALARM);
+        }
+        f.previous=on;
+        f.lit=on || t<f.until;
+        f.severity=drill?4:alert?2:input?1:0;
+    }
+}

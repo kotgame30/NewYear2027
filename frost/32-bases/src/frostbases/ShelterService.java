@@ -189,6 +189,7 @@ final class ShelterService {
         return b.vault() != null && b.vault().pos().equals(root) && b.vault().facing() == state.getValue(Equipment.FACING);
     }
 
+    boolean reserved(BlockPos pos) { return campaign.reserved(world(), pos); }
     boolean mayWire(ServerPlayer p, BlockPos pos) {
         return player(p) && !campaign.reserved(world(), pos) && !RaidPolicy.held(world(), pos);
     }

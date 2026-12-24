@@ -32,6 +32,29 @@ final class PowerGrid {
         var grid=LEVELS.get(p.serverLevel());
         if (grid!=null) grid.pulls.changed(p,event);
     }
+    @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void vibrations(net.neoforged.neoforge.event.VanillaGameEvent e) {
+        var k=e.getVanillaEvent();
+        if(k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY && k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE &&
+            k!=net.minecraft.world.level.gameevent.GameEvent.STEP && k!=net.minecraft.world.level.gameevent.GameEvent.HIT_GROUND)return;
+        var grid=LEVELS.get(e.getLevel());
+        if(grid==null)return;
+        var p=BlockPos.containing(e.getEventPosition());
+        for(int x=(p.getX()-6)>>4;x<=(p.getX()+6)>>4;x++)
+            for(int z=(p.getZ()-6)>>4;z<=(p.getZ()+6)>>4;z++){
+                var nodes=grid.chunks.get(ChunkPos.asLong(x,z));
+                if(nodes!=null)for(var n:nodes)if(n.type()==GEOPHONE)Sensors.event(n.station,e);
+            }
+    }
+    void drill(PowerNode button) {
+        for(var d:SIDES) {
+            var n=nodes.get(button.getBlockPos().relative(d));
+            if(n!=null && n.type()==PATROL && n.station.live && Objects.equals(n.owner(),button.owner())){
+                n.station.testUntil=level.getGameTime()+40;
+                n.station.log("Учебная кнопка");
+            }
+        }
+    }
     private final List<PowerNode> outlets = new ArrayList<>();
     private final Map<BlockPos, PowerNode> nodes = new LinkedHashMap<>();
     private final Map<Long, Set<PowerNode>> chunks = new LinkedHashMap<>();
@@ -227,7 +250,7 @@ final class PowerGrid {
                     }
                 } else if (level.hasChunkAt(at)) {
                     var state = level.getBlockState(at);
-                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER && !n.type().access() &&
+                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER && !n.type().access() && !n.type().station() &&
                             level.getBlockEntity(at) instanceof Node core) {
                         mask |= flag;
                         if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core, side.ordinal()));
