@@ -219,7 +219,7 @@ public final class Marks extends SavedData {
             return InteractionResultHolder.sidedSuccess(kit,w.isClientSide);
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
-            lines.add(Component.translatable(id(s)==null?"field.frostbases.mark":"field.frostbases.loose").withStyle(ChatFormatting.GOLD));
+            BenchNotes.detail(lines,id(s)==null?"mark":"loose",null);
         }
     }
 }

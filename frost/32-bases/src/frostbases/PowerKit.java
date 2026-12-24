@@ -40,27 +40,9 @@ final class PowerKit extends BlockItem {
     }
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> out, TooltipFlag flag) {
         EquipmentSeries finish = Equipment.Kit.series(stack);
-        out.add(Component.translatable("power.frostbases.brand." + finish.getSerializedName()).withStyle(switch (finish) {
-            case STANDARD -> ChatFormatting.GOLD;
-            case DESPICABLE -> ChatFormatting.YELLOW;
-            case PHINEAS -> ChatFormatting.LIGHT_PURPLE;
-        }));
-        if (finish == EquipmentSeries.PHINEAS)
-            out.add(Component.translatable("item.frostbases.phineas.studio").withStyle(ChatFormatting.AQUA));
-        out.add(Component.translatable("power.frostbases.use." + type.id()).withStyle(ChatFormatting.GRAY));
-        out.add(Component.translatable("power.frostbases.port." + type.id()).withStyle(ChatFormatting.DARK_AQUA));
-        if (type.station()) out.add(Component.translatable("power.frostbases.action.station").withStyle(ChatFormatting.DARK_GRAY));
-        else if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
-            out.add(Component.translatable("power.frostbases.action." + (type.door() ? "manage" : "inspect"))
-                .withStyle(ChatFormatting.DARK_GRAY));
-        if (LineProbe.supports(type))
-            out.add(Component.translatable("power.frostbases.action.trace").withStyle(ChatFormatting.AQUA));
-        if (type==PowerType.LOCK)
-            out.add(Component.translatable("power.frostbases.action.clock_stop").withStyle(ChatFormatting.GOLD));
-        if (type==PowerType.SECRET)
-            out.add(Component.translatable("door.frostbases.feather_tip").withStyle(ChatFormatting.GOLD));
-        if (!type.station() && finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
-            out.add(Component.translatable("power.frostbases.action.red_key").withStyle(ChatFormatting.RED));
+        if(BenchNotes.detail(out,type.id(),finish) && finish==EquipmentSeries.PHINEAS &&
+            !type.station() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
+            out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         int left = carried(stack, type);
         if (left > 0) out.add(Component.translatable("power.frostbases.carried", left).withStyle(ChatFormatting.GREEN));
     }

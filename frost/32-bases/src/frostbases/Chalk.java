@@ -13,8 +13,7 @@ import net.minecraft.world.item.context.UseOnContext;
 final class Chalk extends Item {
     Chalk(){super(new Properties().stacksTo(1));}
     @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
-        lines.add(Component.translatable("field.frostbases.chalk.hint").withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("field.frostbases.chalk.shared").withStyle(ChatFormatting.GRAY));
+        BenchNotes.detail(lines,"builders_chalk",null);
     }
     @Override public InteractionResult onItemUseFirst(ItemStack item,UseOnContext ctx){
         if(ctx.getHand()!=net.minecraft.world.InteractionHand.MAIN_HAND)return InteractionResult.PASS;

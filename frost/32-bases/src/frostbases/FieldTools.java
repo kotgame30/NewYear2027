@@ -46,8 +46,7 @@ final class FieldTools extends Item {
     }
     @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
         if (drill) lines.add(Component.literal(stored(s)+" FE").withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("door.frostbases."+(drill?"drill_use":"wedge_use")).withStyle(ChatFormatting.GOLD));
-        if (drill) lines.add(Component.translatable("door.frostbases.drill_fill").withStyle(ChatFormatting.GRAY));
+        BenchNotes.detail(lines,drill?"drill":"wedge",null);
     }
 
     private record Target(BlockPos hit,BlockPos root,BlockState initial,PowerNode node,boolean charging,UUID base) {

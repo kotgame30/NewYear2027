@@ -23,6 +23,6 @@ class FieldItem extends Item {
 
     @Override public void appendHoverText(ItemStack s, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         String mode=key.equals("pass") && s.has(DataComponents.CUSTOM_DATA)?"issued":key;
-        lines.add(Component.translatable("door.frostbases."+mode+"_hint").withStyle(ChatFormatting.GOLD));
+        BenchNotes.detail(lines,mode,null);
     }
 }

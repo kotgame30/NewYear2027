@@ -7,9 +7,9 @@ config="frostbases.mixins.json"
 
 [[mods]]
 modId="frostbases"
-version="0.7.0"
+version="0.8.0"
 displayName="FrostBases"
-description="Physical shelters, FE power and reserves, fortifications, door permits and limited raids."
+description="Соберите убежище из того, что нашли. Первый звонок работает даже без электричества."
 
 [[dependencies.frostbases]]
 modId="neoforge"
@@ -24,3 +24,10 @@ type="required"
 versionRange="[1.21.1,1.21.2)"
 ordering="NONE"
 side="BOTH"
+
+[[dependencies.frostbases]]
+modId="ponder"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="CLIENT"

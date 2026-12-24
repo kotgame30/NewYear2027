@@ -41,9 +41,7 @@ public final class Finder extends Item {
     @Override public int getBarWidth(ItemStack s){return Math.clamp(Math.round(13f*value(s,"fe")/Math.max(1,value(s,"capacity"))),0,13);}
     @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
         lines.add(Component.literal(value(s,"fe")+" FE · "+band(value(s,"band"))).withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("field.frostbases.band").withStyle(ChatFormatting.GOLD));
-        lines.add(Component.translatable("field.frostbases.charge").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("field.frostbases.inspect").withStyle(ChatFormatting.GRAY));
+        BenchNotes.detail(lines,"finder",null);
     }
     private static PowerNode power(ServerPlayer p,BlockPos pos){
         var w=p.serverLevel();

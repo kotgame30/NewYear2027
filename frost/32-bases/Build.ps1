@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$NeoLibraries,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$ClientLibraries,
+    [string]$PonderLibrary,
     [switch]$IncludeSmoke,
     [switch]$IncludeChecks
 )
@@ -34,6 +35,11 @@ function Quote-JavaArgument([string]$value) {
 }
 $sources = @(Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Filter '*.java' -File -Recurse |
     Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+if ($PonderLibrary) {
+    $classpath += (Resolve-Path -LiteralPath $PonderLibrary -ErrorAction Stop).Path
+    $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/ponder" -Filter '*.java' -File -Recurse |
+        Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+}
 $argsFile = Join-Path $out 'javac.args'
 [IO.File]::WriteAllLines($argsFile, @(
     '--release', '21', '-encoding', 'UTF-8', '-proc:none', '-cp',
@@ -42,7 +48,7 @@ $argsFile = Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
-$jar = Join-Path $out 'FrostBases-0.7.0.jar'
+$jar = Join-Path $out 'FrostBases-0.8.0.jar'
 & "$jdk/jar.exe" --create --date=2026-12-23T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 Get-FileHash -LiteralPath $jar

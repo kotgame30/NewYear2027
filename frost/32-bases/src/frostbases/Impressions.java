@@ -109,7 +109,7 @@ final class Impressions extends SavedData {
     static final class Sheet extends Item {
         Sheet(){super(new Properties().stacksTo(1));}
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
-            lines.add(Component.translatable("field.frostbases.print").withStyle(ChatFormatting.GOLD));
+            BenchNotes.detail(lines,"impression",null);
         }
         @Override public InteractionResultHolder<ItemStack> use(Level w,Player p,InteractionHand hand){
             var held=p.getItemInHand(hand);

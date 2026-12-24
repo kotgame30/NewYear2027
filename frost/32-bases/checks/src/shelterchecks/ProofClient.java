@@ -73,7 +73,18 @@ public final class ProofClient {
         if (!id.equals(requested)) { requested = id; steady = 0; }
         boolean menu = id.startsWith("ui-");
         boolean manualBook=id.startsWith("journal");
-        boolean kit = id.equals("inventory") || id.equals("guide") || manualBook;
+        boolean lesson=id.startsWith("lesson-");
+        boolean kit = id.equals("inventory") || id.equals("guide") || manualBook || lesson;
+        if(lesson && steady==0){
+            String key=id.substring(7);
+            var item=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frostbases",key);
+            try{
+                var ui=Class.forName("net.createmod.ponder.foundation.ui.PonderUI");
+                var visual=(net.minecraft.client.gui.screens.Screen)ui.getMethod("of",item.getClass()).invoke(null,item);
+                if(visual==null)throw new AssertionError("missing lesson "+key);
+                mc.setScreen(visual);
+            }catch(ReflectiveOperationException x){throw new AssertionError(x);}
+        }
         if(manualBook && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen))return;
         if(id.equals("journal-duty") && steady==0){
             var ticket=mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
@@ -112,7 +123,7 @@ public final class ProofClient {
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
-        if (++steady < (id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
+        if (++steady < (lesson?(id.equals("lesson-crank")?350:222):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
         capturing = true;
