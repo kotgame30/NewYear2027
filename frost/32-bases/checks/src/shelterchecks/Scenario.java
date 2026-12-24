@@ -37,7 +37,9 @@ public final class Scenario {
     private static final BlockPos CHEST = CORE.west(2), WALL = CORE.south(2), EDGE = CORE.east(4).below(5);
     private static Path snapshotRoot, actorFile;
     private final String mode = System.getProperty("frostbases.check", "");
-    private final boolean nightRun=mode.equals("nightPair") || mode.equals("nightReturn");
+    private final boolean deliveryRun=mode.equals("cargo");
+    private CargoTrip cargo;
+    private final boolean nightRun=deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
     private NightPair night;
     private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
@@ -225,7 +227,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -236,7 +238,10 @@ public final class Scenario {
                 position(guest, SAFE);
                 next(115); return;
             }
-            if(nightRun){
+            if(deliveryRun){
+                if(cargo==null)cargo=new CargoTrip(this,w);
+                cargo.step();
+            } else if(nightRun){
                 if(night==null)night=new NightPair(this,w);
                 if(mode.equals("nightReturn"))night.afterRestart();
                 else night.step();

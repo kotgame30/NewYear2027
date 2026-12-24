@@ -22,7 +22,13 @@ import static frostbases.RaidPolicy.*;
 public final class Protection {
     private record Use(Level world, BlockPos pos, int tick, AbstractContainerMenu opened) {}
     private static final Map<ServerPlayer, Use> USES = new WeakHashMap<>();
-    static void forget(ServerPlayer p) { USES.remove(p); }
+    private record Journey(Entity carrier,AbstractContainerMenu menu){}
+    private static final Map<ServerPlayer,Journey> TRAVEL=new WeakHashMap<>();
+    static void forget(ServerPlayer p) { USES.remove(p);TRAVEL.remove(p); }
+    public static void boarding(Player who,Entity carrier){
+        if(who instanceof ServerPlayer p && p.containerMenu!=p.inventoryMenu && ShelterService.forLevel(p.level())!=null)
+            TRAVEL.put(p,new Journey(carrier,p.containerMenu));
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void left(PlayerInteractEvent.LeftClickBlock e) {
@@ -32,7 +38,7 @@ public final class Protection {
     public void breaking(BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof Level w)) return;
         BlockPos pos = e.getPos();
-        if (frozen(w, pos) || closedDouble(w, pos)) { e.setCanceled(true); return; }
+        if (frozen(w, pos) || closedDouble(w, pos) || CreateBridge.locked(w,pos)) { e.setCanceled(true); return; }
         ShelterService s = ShelterService.forLevel(w);
         if (s == null || !held(w, pos)) return;
         if (e.getPlayer() instanceof ServerPlayer p && Assembly.resolve(w, pos) != null) {
@@ -84,6 +90,8 @@ public final class Protection {
             USES.put(p, new Use(u.world, u.pos, u.tick, e.getContainer()));
     }
     @SubscribeEvent public void closed(PlayerContainerEvent.Close e) {
+        if(e.getEntity() instanceof ServerPlayer user && TRAVEL.get(user) instanceof Journey trip &&
+            trip.menu==e.getContainer())TRAVEL.remove(user);
         if (e.getEntity() instanceof ServerPlayer p && USES.get(p) instanceof Use u && u.opened == e.getContainer())
             forget(p);
     }
@@ -91,6 +99,9 @@ public final class Protection {
     public static boolean stale(Player who) {
         if (!(who instanceof ServerPlayer p) || p.containerMenu == p.inventoryMenu || p.containerMenu instanceof Panel)
             return false;
+        var trip=TRAVEL.get(p);
+        if(trip!=null && trip.menu==p.containerMenu && (!trip.carrier.isAlive() || trip.carrier.level()!=p.level()
+            || CreateBridge.protectedCargo(trip.carrier)))return true;
         Use u = USES.get(p);
         if (u != null && u.opened == p.containerMenu &&
             (frozen(u.world, u.pos) || closedDouble(u.world, u.pos))) return true;
@@ -110,7 +121,7 @@ public final class Protection {
         for (var pos : resolver.getToDestroy()) if (held(w, pos)) { e.setCanceled(true); return; }
     }
     @SubscribeEvent public void explosion(ExplosionEvent.Detonate e) {
-        e.getAffectedBlocks().removeIf(pos -> held(e.getLevel(), pos) || closedDouble(e.getLevel(), pos));
+        e.getAffectedBlocks().removeIf(pos -> held(e.getLevel(), pos) || closedDouble(e.getLevel(), pos) || CreateBridge.locked(e.getLevel(),pos));
         e.getAffectedEntities().removeIf(Protection::protectedObject);
     }
     @SubscribeEvent public void fluid(BlockEvent.FluidPlaceBlockEvent e) {

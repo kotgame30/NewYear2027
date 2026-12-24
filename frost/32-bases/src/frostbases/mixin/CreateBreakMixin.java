@@ -16,6 +16,6 @@ abstract class CreateBreakMixin {
     @Inject(method="destroyBlockAs", at=@At("HEAD"), cancellable=true)
     private static void frostbases$beforeToolDrops(Level w, BlockPos pos, Player p, ItemStack tool, float chance,
                                                    Consumer<ItemStack> drops, CallbackInfo ci) {
-        if (RaidPolicy.held(w, pos) || RaidPolicy.closedInventory(w, pos)) ci.cancel();
+        if (RaidPolicy.held(w, pos) || RaidPolicy.closedInventory(w, pos) || frostbases.CreateBridge.locked(w,pos)) ci.cancel();
     }
 }
