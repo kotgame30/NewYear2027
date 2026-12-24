@@ -23,6 +23,17 @@ final class PowerCircuit {
     boolean oversize;
     int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount, discharge;
     private int turn, outletTurn;
+    // Readings come from the actual allocation, never a second simulation. The
+    // last row includes direct FE extraction, controller charging and outlets.
+    private final int[] needByLoad=new int[PowerMenu.Load.values().length];
+    private final int[] paidByLoad=new int[needByLoad.length];
+    int load(PowerMenu.Load load,boolean paid) {
+        return (paid?paidByLoad:needByLoad)[load.ordinal()];
+    }
+    private void count(PowerMenu.Load load,int need,int paid){
+        needByLoad[load.ordinal()]+=need;
+        paidByLoad[load.ordinal()]+=paid;
+    }
 
     void add(PowerNode n) {
         cells.add(n);
@@ -91,6 +102,9 @@ final class PowerCircuit {
                 give, n.type().storage());
             flow.add(n.point);
         }
+        Arrays.fill(needByLoad,0);
+        Arrays.fill(paidByLoad,0);
+        count(PowerMenu.Load.WORKSHOP,consumed,consumed);
         energized = flow.supply() || produced > 0 || consumed > 0;
     }
 
@@ -112,6 +126,7 @@ final class PowerCircuit {
             demand+=need;
             consumed+=n.allocated;
             shortfall+=need-n.allocated;
+            count(PowerMenu.Load.DOORS,need,n.allocated);
         }
         // Deterministic service classes. The same allocation and debit path as the locks.
         for (var field:line.posts) {
@@ -121,6 +136,11 @@ final class PowerCircuit {
             demand+=need;
             consumed+=n.allocated;
             shortfall+=need-n.allocated;
+            count(switch(n.type()) {
+                case VIEWER,LENS,PERISCOPE->PowerMenu.Load.CAMERAS;
+                case SENTRY,DIFFUSER,LAST_SEAL->PowerMenu.Load.DEFENCE;
+                default->PowerMenu.Load.ALARM;
+            },need,n.allocated);
             field.power(n.allocated==need);
         }
         int cost = Rules.LIGHT.get();
@@ -130,6 +150,7 @@ final class PowerCircuit {
             loads++;
             demand += cost;
             n.allocated = flow.deliver(n.point, cost, true, true);
+            count(PowerMenu.Load.LIGHTS,cost,n.allocated);
             if (n.allocated > 0) lit++;
             else shortfall += cost;
             consumed += n.allocated;
@@ -144,6 +165,7 @@ final class PowerCircuit {
             if (sent != 0) {
                 if (port.receiveEnergy(sent, false) != sent) throw new IllegalStateException("Controller credit changed within a tick");
                 tap.node().point.tap(tap.side(), sent);
+                count(PowerMenu.Load.WORKSHOP,sent,sent);
                 consumed += sent;
             }
         }
@@ -156,6 +178,7 @@ final class PowerCircuit {
             // unmet demand must never cut the supply to security devices or lights.
             demand+=n.panel.request;
             n.allocated=flow.deliver(n.point,n.panel.request,true,false);
+            count(PowerMenu.Load.WORKSHOP,n.panel.request,n.allocated);
             consumed+=n.allocated;
         }
         int count = batteries.size();

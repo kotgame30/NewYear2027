@@ -13,12 +13,22 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    },
-    "S": {
-      "item": "minecraft:smooth_stone"
-    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ],
+    "S": [
+      {
+        "item": "minecraft:stone"
+      },
+      {
+        "item": "minecraft:smooth_stone"
+      }
+    ],
     "R": {
       "item": "minecraft:redstone"
     }
@@ -32,5 +42,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:core"
 }

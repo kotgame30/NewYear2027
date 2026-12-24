@@ -10,15 +10,28 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
+    "R": [
+      {
+        "item": "minecraft:stick"
+      },
+      {
+        "item": "minecraft:redstone"
+      }
+    ],
     "T": {
       "item": "minecraft:tripwire_hook"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:trip",
@@ -29,5 +42,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:trip"
 }

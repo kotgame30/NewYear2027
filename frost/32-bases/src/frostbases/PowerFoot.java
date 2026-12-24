@@ -67,7 +67,7 @@ final class PowerFoot extends Block {
             if (p instanceof ServerPlayer sp) PhysicalPanel.feedOrSwitch(n,sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
-        if (PowerBlock.attachment(stack) && hit.getDirection() != s.getValue(Equipment.FACING))
+        if (PowerBlock.attachment(stack) && !p.isShiftKeyDown())
             return PowerBlock.guide(resolve(w,s,pos) instanceof PowerNode n ? n.type() : PowerType.BATTERY, p, w);
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }

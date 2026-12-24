@@ -22,9 +22,14 @@
     "R": {
       "item": "minecraft:repeater"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:remote",
@@ -35,5 +40,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:remote"
 }

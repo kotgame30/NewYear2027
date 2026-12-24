@@ -87,6 +87,24 @@ public final class PowerNode extends BlockEntity {
     public boolean disconnected() { return (visual & 2048) != 0; }
     public int connectedBranches() { return (visual >> 12) & 7; }
     public State status() { return state; }
+    // Private fault readout. A guest may see that the local device has stopped
+    // but never gets another owner's fuel or battery readings.
+    String diagnosis() {
+        if(!active || grid==null || !grid.current())return "Проверяю контакты";
+        if(circuit!=null && circuit.oversize)return "Линия велика · раздели её";
+        if(physical==0)return "Нет контакта · провод сзади или снизу";
+        if(circuit==null || !circuit.readable(this))return "Нет тока · проверь свою ветку";
+        return switch(state){
+            case ISOLATED,CLOSED -> "Проверь рычаг и муфту на проводе";
+            case NO_SOURCE -> "Нет источника · проверь линию медью";
+            case SOURCE_OFF -> "Включи источник или резерв";
+            case NO_FUEL -> "В моторе нет угля";
+            case EMPTY -> "Запас пуст · включи генератор";
+            case INSUFFICIENT,LOW -> "Не хватает тока · отключи часть нагрузки";
+            case OFF -> "Прибор выключен";
+            default -> "Нет тока · коснись провода медью";
+        };
+    }
     public int localRate() { return rate; }
     public int charge() { return bank == null ? 0 : bank.stored(); }
 
@@ -101,7 +119,7 @@ public final class PowerNode extends BlockEntity {
             if ((physical & (1 << side.ordinal())) != 0) linked |= PowerType.contact(front(), side);
         return linked;
     }
-    boolean socket(Direction side) { return type.socket(front(), side); }
+    public boolean socket(Direction side) { return type.socket(front(), side); }
     boolean conducts(Direction side) {
         if (type != DISTRIBUTOR) return true;
         int contact = PowerType.contact(front(), side);
@@ -186,7 +204,9 @@ public final class PowerNode extends BlockEntity {
         if (type != CABLE) sound(INSTALL);
     }
     ItemStack kit(boolean transfer) {
-        return FrostBases.kit(type).stack(series(), transfer && bank != null ? bank.stored() : 0);
+        var result=FrostBases.kit(type).stack(series(),transfer && bank!=null?bank.stored():0);
+        if(transfer && station!=null)station.pack(result);
+        return result;
     }
     void releaseFuel() {
         if (type.engine()) bank.dropFuel();

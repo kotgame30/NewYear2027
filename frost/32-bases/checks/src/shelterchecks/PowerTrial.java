@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","learn","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","learn","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -53,6 +53,23 @@ final class PowerTrial {
         else if(mode.equals("sealTrial"))sealTrial();
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
+        else if(mode.equals("wiring")){
+            run(()->{
+                p.setGameMode(GameType.SURVIVAL);
+                hand(kit("cable_standard"));
+                facing(STORE);shot="field-socket";
+            });
+            run(()->{hand(kit("generator_standard"));view(70,61,64,69.7,61,66.65);shot="field-layout";});
+            run(()->{
+                var m=open(METER);
+                int sum=0;
+                for(var load:PowerMenu.LOADS_SHOWN)sum+=m.load(load,true);
+                System.out.println("FROSTBASES METER "+sum+"/"+m.read(USED)+" net "+m.read(BALANCE));
+                check(m.read(PRIVATE)==0 && sum==m.read(USED) && sum>0,"visible charges match actual debit");
+                shot="ui-ledger";
+            });
+            run(()->{p.closeContainer();});
+        }
         else if(mode.equals("learn")){
             run(()->{shot="lesson-crank";});
             run(()->{shot="lesson-core";});

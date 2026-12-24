@@ -16,9 +16,14 @@
     "N": {
       "item": "minecraft:note_block"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:call",
@@ -29,5 +34,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:call"
 }

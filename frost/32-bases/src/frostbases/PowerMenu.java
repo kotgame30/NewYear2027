@@ -16,7 +16,24 @@ public final class PowerMenu extends AbstractContainerMenu {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
         PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
     }
-    private final int[] data = new int[Reading.values().length * 2];
+    public enum Load {
+        DOORS("Входы"), ALARM("Сигнализация"), CAMERAS("Наблюдение"),
+        DEFENCE("Оборона"), LIGHTS("Освещение"), WORKSHOP("Ядро и машины");
+        public final String label;
+        Load(String label){this.label=label;}
+    }
+    public static final java.util.List<Load> LOADS_SHOWN=java.util.List.of(Load.values());
+    private static final int OFFSET=Reading.values().length*2;
+    private final int[] data = new int[OFFSET + LOADS_SHOWN.size()*4];
+    public int load(Load load,boolean paid){
+        int i=OFFSET+4*load.ordinal()+(paid?2:0);
+        return (data[i]&65535) | data[i+1]<<16;
+    }
+    private void report(Load load,boolean paid,int value){
+        int i=OFFSET+4*load.ordinal()+(paid?2:0);
+        data[i]=value&65535;
+        data[i+1]=value>>>16;
+    }
     private final PowerNode node;
     private final Player viewer;
     public final PowerType type;
@@ -91,7 +108,11 @@ public final class PowerMenu extends AbstractContainerMenu {
         }
         write(COST, Rules.LIGHT.get());
         var c = node.circuit;
-        boolean shared = c != null && c.readable(node);
+        boolean shared = node.active && node.grid!=null && node.grid.current() && c!=null && c.readable(node);
+        for (var load:LOADS_SHOWN) {
+            report(load,false,shared?c.load(load,false):0);
+            report(load,true,shared?c.load(load,true):0);
+        }
         write(DISCHARGE, shared ? c.discharge : 0);
         write(PRIVATE, shared ? 0 : 1);
         write(MADE, shared ? c.produced : 0);

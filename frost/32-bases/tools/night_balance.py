@@ -11,6 +11,7 @@ recipes={p.stem:json.loads(p.read_bytes()) for p in (ROOT/"resources/data/frostb
 text=(ROOT/"src/frostbases/Rules.java").read_text(encoding="utf-8")
 rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s*number\("[^"]+",\s*(\d+)',text)}
 cases={
+    "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
     "Землянка":dict(core=1,vault=1,hatch=1,trip=2,bell=1,cable=6,timber=8),
     "Мастерская":dict(core=1,vault=1,lock=1,hatch=1,generator=1,battery=1,distributor=1,
         cable=23,lamp=2,beam=1,watch=1,patrol=1,horn=1,lens=1,viewer=1,masonry=8,armour_glass=6),
@@ -59,10 +60,12 @@ def check():
         if not name.endswith("_standard"):continue
         for skin,color in (("despicable","yellow_wool"),("phineas","purple_wool")):
             alt=recipes[name[:-8]+skin]
-            assert normalized(alt)==tuple(tuple(tuple(i.replace("green_wool",color) for i in unit)
-                                   for unit in row) for row in shape),(name,skin)
+            delta=[(x,y) for row,peer in zip(shape,normalized(alt),strict=True)
+                for x,y in zip(row,peer,strict=True) if x!=y]
+            assert len(delta)==1 and delta[0][0][0]=="minecraft:green_wool" and delta[0][1][0]=="minecraft:"+color,(name,skin)
+            assert not set(delta[0][0]) & set(delta[0][1]),(name,skin)
             assert alt["result"]["id"]==value["result"]["id"] and alt["result"]["count"]==value["result"]["count"]
-            assert sum(unit==("minecraft:green_wool",) for row in shape for unit in row)==1
+            assert alt["group"]==value["group"]
         count+=1
     return count
 

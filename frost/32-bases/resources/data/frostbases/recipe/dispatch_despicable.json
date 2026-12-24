@@ -13,9 +13,14 @@
     "M": {
       "item": "minecraft:amethyst_shard"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ],
     "l": {
       "item": "minecraft:lightning_rod"
     },
@@ -32,5 +37,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:dispatch"
 }

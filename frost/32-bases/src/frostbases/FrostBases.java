@@ -29,6 +29,7 @@ public final class FrostBases {
     private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, ID);
     private static final DeferredRegister<BlockEntityType<?>> NODES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
+    private static final DeferredRegister<CreativeModeTab> TABS=DeferredRegister.create(Registries.CREATIVE_MODE_TAB,ID);
     static final DeferredHolder<Block, Equipment> CORE = BLOCKS.register("core", () -> new Equipment(true));
     static final DeferredHolder<Block, Equipment> VAULT = BLOCKS.register("vault", () -> new Equipment(false));
     static final DeferredHolder<Block, Assembly> FRAME = BLOCKS.register("frame", Assembly::new);
@@ -80,6 +81,11 @@ public final class FrostBases {
         MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
+        TABS.register("workshop",()->CreativeModeTab.builder()
+            .icon(()->CORE_KIT.get().stack(EquipmentSeries.STANDARD))
+            .title(net.minecraft.network.chat.Component.literal("Мастерская убежища"))
+            .build());
+        TABS.register(modBus);
         DeferredRegister<SoundEvent> sounds = DeferredRegister.create(Registries.SOUND_EVENT, ID);
         for (EquipmentSeries series : EquipmentSeries.values()) {
             for (EquipmentSeries.Signal signal : EquipmentSeries.Signal.values()) {
@@ -114,19 +120,43 @@ public final class FrostBases {
             Fort.tab(event);
             return;
         }
-        if (!event.getTabKey().location().equals(ResourceLocation.withDefaultNamespace("functional_blocks"))) return;
-        event.accept(PASS.get());
-        event.accept(TUNER.get());
-        event.accept(DRILL.get());
-        event.accept(WEDGE.get());
-        event.accept(FINDER.get());
-        event.accept(MARK.get());
-        event.accept(CHALK.get());
-        for (var series : EquipmentSeries.values()) {
+        var tab=event.getTabKey().location();
+        if(tab.equals(ResourceLocation.withDefaultNamespace("functional_blocks"))){
+            // Preserve a small entry point in vanilla. All three finishes and all
+            // tools are offered together in the workshop below.
+            event.accept(CORE_KIT.get().stack(EquipmentSeries.STANDARD));
+            event.accept(VAULT_KIT.get().stack(EquipmentSeries.STANDARD));
+            for(var t:List.of(PowerType.HATCH,PowerType.TRIP,PowerType.BELL,PowerType.CABLE,
+                    PowerType.CRANK,PowerType.LAMP))event.accept(kit(t).stack(EquipmentSeries.STANDARD,0));
+            return;
+        }
+        if(!tab.equals(key("workshop")))return;
+        for(var series:EquipmentSeries.values()){
+            boolean first=series==EquipmentSeries.STANDARD;
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));
-            for (PowerType type : PowerType.values()) event.accept(kit(type).stack(series, 0));
+            if(first)event.accept(CHALK.get());
+            show(event,series,PowerType.HATCH,PowerType.TRIP,PowerType.BELL,PowerType.CABLE,PowerType.CRANK,PowerType.LAMP);
+            show(event,series,PowerType.GENERATOR,PowerType.CELL,PowerType.BATTERY,PowerType.DISTRIBUTOR,
+                PowerType.METER,PowerType.SOLAR,PowerType.WIND,PowerType.TURBO,PowerType.BANK);
+            show(event,series,PowerType.LOCK);
+            if(first)event.accept(PASS.get());
+            show(event,series,PowerType.REMOTE,PowerType.SHUTTER,PowerType.SECRET);
+            if(first)event.accept(TUNER.get());
+            show(event,series,PowerType.INLET,PowerType.ESCAPE,PowerType.CALL);
+            show(event,series,PowerType.WATCH,PowerType.BEAM,PowerType.GEOPHONE,PowerType.PATROL,PowerType.HORN,
+                PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
+            show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
+                PowerType.LAST_SEAL,PowerType.MOTH);
+            if(first){event.accept(FINDER.get());event.accept(MARK.get());}
+            show(event,series,PowerType.NOTICES);
+            if(first){
+                event.accept(DRILL.get());event.accept(WEDGE.get());Fort.tab(event);
+            }
         }
+    }
+    private static void show(BuildCreativeModeTabContentsEvent event,EquipmentSeries series,PowerType... types){
+        for(var type:types)event.accept(kit(type).stack(series,0));
     }
 
     private void ports(RegisterCapabilitiesEvent event) {

@@ -16,9 +16,17 @@
     "M": {
       "item": "minecraft:amethyst_shard"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
     "X": {
       "item": "minecraft:crossbow"
     },
@@ -35,5 +43,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:sentry"
 }

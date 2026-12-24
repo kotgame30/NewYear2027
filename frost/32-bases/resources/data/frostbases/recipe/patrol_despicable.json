@@ -16,9 +16,14 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ],
     "Z": {
       "item": "minecraft:clock"
     },
@@ -35,5 +40,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:patrol"
 }

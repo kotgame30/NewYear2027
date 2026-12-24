@@ -115,7 +115,7 @@ public final class StationMenu extends AbstractContainerMenu {
         CompoundTag tag=new CompoundTag();
         if(slips!=null){slips.read(tag,p);return tag;}
         tag.putString("zone",f.line());
-        tag.putString("status",f.status());
+        tag.putString("status",!f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
         tag.putBoolean("live",f.live);
         tag.putBoolean("on",f.enabled);
         tag.putBoolean("warn",f.fault());

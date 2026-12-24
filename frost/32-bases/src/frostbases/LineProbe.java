@@ -42,6 +42,7 @@ public final class LineProbe {
         seen.add(root.getBlockPos());
         boolean metered=root.circuit.readable(root);
         boolean interrupted=false;
+        String fault=null;
         while (!queue.isEmpty()) {
             var step=queue.remove();
             var n=step.node();
@@ -52,12 +53,40 @@ public final class LineProbe {
                 if (!n.socket(side)) continue;
                 var at=pos.relative(side);
                 if (seen.contains(at) || !level.hasChunkAt(at) || store.at(at)!=zone ||
-                    !(level.getBlockEntity(at) instanceof PowerNode next) || next.type().access() ||
-                    !next.active || !p.getUUID().equals(next.owner()) || !next.socket(side.getOpposite()) ||
-                    !next.livePort()) continue;
+                        at.distToCenterSqr(p.position())>16*16) continue;
+                // Only suggest a one-block gap between two visible, aligned ends of
+                // the player's own line. Never step across the gap or inspect doors.
+                if (n.type()==CABLE && Integer.bitCount(n.physical())<=1 && level.isEmptyBlock(at) &&
+                        !n.insulated(side) && (n.physical()==0 || (n.physical() & 1<<side.getOpposite().ordinal())!=0)) {
+                    var beyond=at.relative(side);
+                    if (gap==null && !seen.contains(beyond) && level.hasChunkAt(beyond) && store.at(beyond)==zone &&
+                            beyond.distToCenterSqr(p.position())<=16*16 && level.getBlockEntity(beyond) instanceof PowerNode end &&
+                            !end.type().access() && end.active && p.getUUID().equals(end.owner()) &&
+                            end.socket(side.getOpposite()) && !end.insulated(side.getOpposite()) &&
+                            end.livePort() && end.circuit!=root.circuit) {
+                        gap=side;
+                        if(fault==null)fault="Красные искры · между концами не хватает одного провода";
+                        type=8+side.ordinal();
+                    }
+                    continue;
+                }
+                if (!(level.getBlockEntity(at) instanceof PowerNode next) || next.type().access() ||
+                        !next.active || !p.getUUID().equals(next.owner()) || !next.livePort())continue;
+                if(!next.socket(side.getOpposite())){
+                    if(gap==null && n.type()==CABLE && next.circuit!=root.circuit &&
+                        Integer.bitCount(n.physical())<=1 && next.type()!=MOTH && next.type()!=NOTICES && next.type()!=CALL){
+                        gap=side;
+                        if(fault==null)fault="Красные искры · у прибора с этой стороны нет гнезда";
+                    }
+                    continue;
+                }
                 if (n.insulated(side) || next.insulated(side.getOpposite()) ||
                     !n.conducts(side) || !next.conducts(side.getOpposite())) {
-                    if (gap==null) gap=side;
+                    if (gap==null) {
+                        gap=side;
+                        if(fault==null)fault=n.insulated(side) || next.insulated(side.getOpposite())?
+                            "Красные искры · соедини муфту ножницами":"Красные искры · включи рычаг на щитке";
+                    }
                     continue;
                 }
                 if (step.depth()>=15 || seen.size()>=48 || at.distToCenterSqr(p.position())>16*16 ||
@@ -65,11 +94,14 @@ public final class LineProbe {
                 seen.add(at);
                 queue.add(new Step(next,step.depth()+1));
             }
-            if (gap!=null) { type=2+gap.ordinal(); interrupted=true; }
+            if (gap!=null) { if(type<8)type=2+gap.ordinal(); interrupted=true; }
             p.connection.send(new ClientboundBlockEventPacket(pos,n.getBlockState().getBlock(),
                 CUE,(type<<4)|step.depth()));
         }
         p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.BLOCKS,.38f,interrupted?.72f:1.45f);
-        PhysicalPanel.hint(p,interrupted?"probe_gap":metered?"probe_load":"probe_own");
+        if (fault!=null)p.displayClientMessage(net.minecraft.network.chat.Component.literal(fault),true);
+        else if (metered && (root.face()==PowerNode.Face.DARK || root.circuit.shortfall>0) && root.circuit.consumed==0)
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("Линия · "+root.diagnosis()),true);
+        else PhysicalPanel.hint(p,metered?"probe_load":"probe_own");
     }
 }

@@ -16,9 +16,14 @@
     "V": {
       "item": "minecraft:glass_bottle"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ],
     "r": {
       "item": "minecraft:repeater"
     },
@@ -35,5 +40,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:diffuser"
 }

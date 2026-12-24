@@ -13,12 +13,22 @@
     "L": {
       "item": "minecraft:lever"
     },
-    "S": {
-      "item": "minecraft:stone"
-    },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    }
+    "S": [
+      {
+        "item": "minecraft:cobblestone"
+      },
+      {
+        "item": "minecraft:stone"
+      }
+    ],
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:crank",
@@ -29,5 +39,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:crank"
 }

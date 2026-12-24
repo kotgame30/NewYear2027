@@ -34,11 +34,16 @@ final class ProbeRenderer {
             var at=Vec3.atCenterOf(node.getBlockPos());
             var dust=broken?BREAK:cue.kind()==1?LIVE:COLD;
             if (broken) {
-                var toward=Direction.from3DDataValue(cue.kind()-2);
+                boolean missing=cue.kind()>=8;
+                var toward=Direction.from3DDataValue(cue.kind()-(missing?8:2));
                 var axis=Vec3.atLowerCornerOf(toward.getNormal());
                 var across=Vec3.atLowerCornerOf((toward.getAxis().isVertical()?Direction.EAST:toward.getClockWise()).getNormal());
                 var up=axis.cross(across);
-                var end=at.add(axis.scale(.495));
+                var end=at.add(axis.scale(missing?1:.495));
+                if(missing){
+                    var mark=end.add(across.scale((t%8-3)*.1)).add(up.scale((t%8-3)*.1));
+                    level.addParticle(dust,mark.x,mark.y,mark.z,0,0,0);
+                }
                 for (int sign=-1;sign<=1;sign+=2) {
                     var q=end.add(across.scale(sign*.29)).add(up.scale((t%6-2)*.083));
                     level.addParticle(dust,q.x,q.y,q.z,0,0,0);

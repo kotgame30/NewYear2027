@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "rWr",
+    "rWR",
     "ICI"
   ],
   "key": {
@@ -16,12 +16,25 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ],
     "r": {
       "item": "minecraft:repeater"
-    }
+    },
+    "R": [
+      {
+        "item": "minecraft:redstone"
+      },
+      {
+        "item": "minecraft:repeater"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:viewer",
@@ -32,5 +45,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:viewer"
 }

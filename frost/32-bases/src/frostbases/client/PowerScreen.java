@@ -25,6 +25,13 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private final ResourceLocation panel;
     private static final ResourceLocation SIGNALS=art("signals");
     private final int accent, select, casing;
+    private boolean readingLoads;
+    private boolean hasLedger(){ return !menu.type.engine(); }
+    private void page(boolean second) {
+        readingLoads=second && hasLedger();
+        for (var w:children()) if (w instanceof Switch button && button.index>=0)
+            button.active=button.visible=!readingLoads;
+    }
     private static ResourceLocation art(String stem) {
         return ResourceLocation.fromNamespaceAndPath(FrostBases.ID,"textures/gui/power/"+stem+".png");
     }
@@ -116,6 +123,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     @Override protected void init() {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
+        if(hasLedger()) addRenderableWidget(new Switch(-2,159,11,62,19));
         if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
         if (menu.type==INLET) {
             addRenderableWidget(new Switch(5,27,134,119,22));
@@ -125,6 +133,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP || menu.type==INLET) addRenderableWidget(new Switch(0,155,134,79,22));
         if (menu.type==DISTRIBUTOR)
             for (int i=0;i<3;i++) addRenderableWidget(new Switch(i+1,21+76*i,60,70,43));
+        page(readingLoads);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my) {}
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
@@ -132,16 +141,17 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         renderTooltip(g,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
-        if (menu.type==METER && isHovering(20,103,219,16,mx,my))
-            g.renderTooltip(font,Component.literal(t("lamp_time")),mx,my);
+        if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
+            g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my) {
         g.pose().pushPose();
         g.pose().translate(leftPos,topPos,0);
         g.blit(panel,0,0,0f,0f,imageWidth,imageHeight,imageWidth,imageHeight);
-        label(g,title.getString(),52,12,158,PAPER);
-        label(g,t("head."+menu.type.id()),52,22,157,accent);
-        switch (menu.type) {
+        label(g,readingLoads?"Моя линия":title.getString(),52,12,hasLedger()?103:158,PAPER);
+        label(g,readingLoads?"Баланс питания":t("head."+menu.type.id()),52,22,hasLedger()?103:157,accent);
+        if (readingLoads) ledger(g,mx-leftPos,my-topPos);
+        else switch (menu.type) {
             case GENERATOR, TURBO -> generator(g);
             case CELL, BATTERY, BANK -> battery(g);
             case DISTRIBUTOR -> distributor(g);
@@ -152,6 +162,48 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             default -> {}
         }
         g.pose().popPose();
+    }
+    private void ledger(GuiGraphics g,int mx,int my) {
+        if (!shared()) {
+            middle(g,t("private"),132,62,215,PAPER);
+            middle(g,"Отдели свой провод от чужой сети.",132,81,215,MUTED);
+            middle(g,"Медный слиток покажет свои контакты.",132,103,215,accent);
+            middle(g,"Чужие показания закрыты.",132,141,215,MUTED);
+            return;
+        }
+        label(g,"Куда уходит ток",23,43,105,accent);
+        label(g,"Есть / нужно · FE за такт",119,43,121,MUTED);
+        int peak=1;
+        String help=null;
+        for(var group:PowerMenu.LOADS_SHOWN)peak=Math.max(peak,menu.load(group,false));
+        for(var group:PowerMenu.LOADS_SHOWN){
+            int need=menu.load(group,false),paid=menu.load(group,true);
+            int k=group.ordinal(),y=55+k*11;
+            int color=need==0?MUTED:paid<need?RED:ON;
+            if(mx>=21 && mx<243 && my>=y-1 && my<y+10){
+                help=switch(group){
+                    case LIGHTS -> "Включённые лампы";
+                    case DOORS -> "Замки, шлюзы и пульты";
+                    case ALARM -> "Датчики, рупоры, реле и пост охраны";
+                    case CAMERAS -> "Объективы, перископы и видеопосты";
+                    case DEFENCE -> "Снегомёты, распылители и печать";
+                    case WORKSHOP -> "Заряд ядра и внешние машины";
+                };
+                g.fill(21,y-1,243,y+9,select);
+            } else if((k&1)==0)g.fill(21,y-1,243,y+9,0x14e3e1cb);
+            label(g,group.label,24,y,78,need==0?MUTED:PAPER);
+            g.fill(105,y+1,174,y+7,INK);
+            int request=(int)Math.ceil(67d*need/peak);
+            if(request>0)g.fill(106,y+2,106+request,y+6,0xffa43e2f);
+            int delivered=(int)Math.ceil(67d*paid/peak);
+            if(delivered>0)g.fill(106,y+2,106+delivered,y+6,paid<need?GOLD:ON);
+            middle(g,num(paid)+" / "+num(need),209,y,61,color);
+        }
+        label(g,"Приход "+num(v(MADE))+"  ·  расход "+num(v(USED)),23,133,129,PAPER);
+        label(g,"Запас "+signed(v(BALANCE)),159,133,82,v(BALANCE)<0?GOLD:ON);
+        if(help!=null){middle(g,help,132,147,218,accent);return;}
+        middle(g,v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т · отключи часть приборов":
+            v(TOTAL)==0?"Без источника эта линия погаснет":estimate(),132,147,218,v(DEFICIT)>0?RED:accent);
     }
     private void generator(GuiGraphics g) {
         int output=v(FLOW), level=v(LEVEL);
@@ -256,6 +308,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         middle(g,estimate(),89,141,121,accent);
     }
     private String caption(int id) {
+        if (id==-2) return readingLoads?"К прибору":"Расход";
         if (id<0) return t("close");
         if (id==6) return t(v(EXPORT)==1?"flow_out":"flow_in");
         if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : t(v(AUTOMATIC)==1?"auto":"manual");
@@ -270,7 +323,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         final int index;
         Switch(int id,int x,int y,int w,int h) {
             super(leftPos+x,topPos+y,w,h,Component.literal(caption(id)),button->{
-                if (id==-1) onClose();
+                if (id==-2) page(!readingLoads);
+                else if (id==-1) onClose();
                 else if (minecraft!=null && minecraft.gameMode!=null && menu.getCarried().isEmpty())
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id);
             },DEFAULT_NARRATION);
@@ -296,6 +350,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             }
             String label=caption(index);
             if (!label.equals(getMessage().getString())) setMessage(Component.literal(label));
+            if(index==-2){
+                middle(g,label,x+w/2,y+h/2-4,w-8,hot?PAPER:accent);
+                return;
+            }
             if (index==5 || index==6) {
                 middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
                 return;

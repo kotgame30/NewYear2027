@@ -16,9 +16,17 @@
     "R": {
       "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:battery",
@@ -29,5 +37,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:battery"
 }

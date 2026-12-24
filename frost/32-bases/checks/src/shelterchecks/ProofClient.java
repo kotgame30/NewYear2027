@@ -122,6 +122,11 @@ public final class ProofClient {
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu))) return;
         if (!menu && !kit && mc.screen != null) return;
+        if(id.equals("ui-ledger") && steady==4 && mc.screen instanceof AbstractContainerScreen<?> gui) {
+            double x=gui.getGuiLeft()+182,y=gui.getGuiTop()+22;
+            if(!gui.mouseClicked(x,y,0))throw new AssertionError("no load chart switch");
+            gui.mouseReleased(x,y,0);
+        }
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
         if (++steady < (lesson?(id.equals("lesson-crank")?350:222):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))

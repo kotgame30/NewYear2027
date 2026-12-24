@@ -15,7 +15,27 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Moving a machine in survival carries its exact remaining FE, never its owner or switches. */
-final class PowerKit extends BlockItem {
+public final class PowerKit extends BlockItem {
+    /** Construction geometry only. Do not query ownership or claim boundaries when aiming. */
+    public record Fitting(PowerType type,net.minecraft.core.Direction facing,List<BlockPos> cells,boolean clear) {}
+    public static Fitting fitting(BlockPlaceContext ctx){
+        if(!(ctx.getItemInHand().getItem() instanceof PowerKit kit) || !ctx.canPlace() || kit.type.door())return null;
+        var state=kit.getBlock().getStateForPlacement(ctx);
+        if(state==null)return null;
+        var dir=kit.type==PowerType.CABLE?net.minecraft.core.Direction.NORTH:
+            state.getValue(((PowerBlock)kit.getBlock()).facingKey());
+        var root=ctx.getClickedPos().immutable();
+        var cells=new java.util.ArrayList<BlockPos>(4);
+        var w=ctx.getLevel();
+        boolean clear=true;
+        for(int i=0;i<kit.type.cells();i++){
+            var at=i==0?root:PowerFoot.other(state,root,i);
+            cells.add(at);
+            clear&=w.hasChunkAt(at) && !w.isOutsideBuildHeight(at) && w.getWorldBorder().isWithinBounds(at) &&
+                w.getFluidState(at).isEmpty() && (i==0 || w.getBlockState(at).canBeReplaced());
+        }
+        return new Fitting(kit.type,dir,cells,clear);
+    }
     final PowerType type;
 
     PowerKit(PowerBlock block) {
@@ -43,6 +63,19 @@ final class PowerKit extends BlockItem {
         if(BenchNotes.detail(out,type.id(),finish) && finish==EquipmentSeries.PHINEAS &&
             !type.station() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
+        var data=stack.get(DataComponents.CUSTOM_DATA);
+        if(data!=null && (type.guard() || type==PowerType.DIFFUSER)){
+            var bag=data.copyTag().getCompound("supply");
+            if(bag.contains("stock")){
+                String title=switch(type){
+                    case SNARE->"Нити";
+                    case SENTRY->"Снежки";
+                    default->Still.name(bag.getInt("brew"));
+                };
+                out.add(Component.literal(title+" · "+bag.getInt("stock")+(bag.contains("measure")?" + остаток":"")+
+                        " · без взвода").withStyle(ChatFormatting.GREEN));
+            }
+        }
         int left = carried(stack, type);
         if (left > 0) out.add(Component.translatable("power.frostbases.carried", left).withStyle(ChatFormatting.GREEN));
     }

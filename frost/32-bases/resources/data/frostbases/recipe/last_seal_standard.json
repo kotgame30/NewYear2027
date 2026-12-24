@@ -16,9 +16,17 @@
     "O": {
       "item": "minecraft:obsidian"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
     "r": {
       "item": "minecraft:repeater"
     }
@@ -32,5 +40,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:last_seal"
 }

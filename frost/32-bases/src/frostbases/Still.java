@@ -36,6 +36,7 @@ final class Still implements IFluidHandler {
     private int kind;
     private final Set<UUID> treated=new HashSet<>();
     Still(Station f){this.f=f;}
+    static String name(int kind){return NAMES[Math.clamp(kind,0,NAMES.length-1)];}
     private static int brew(PotionContents contents){
         if(contents==null)return EMPTY;
         int kind=EMPTY;

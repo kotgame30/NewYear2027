@@ -10,9 +10,14 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ],
     "Y": {
       "item": "minecraft:string"
     },
@@ -32,5 +37,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:notices"
 }

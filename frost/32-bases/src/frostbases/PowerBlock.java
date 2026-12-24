@@ -74,8 +74,10 @@ class PowerBlock extends Block implements EntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PowerNode(pos, state); }
 
     @Override public void setPlacedBy(Level w, BlockPos pos, BlockState state, LivingEntity who, ItemStack stack) {
-        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n)
+        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) {
             n.install(p, PowerKit.carried(stack, type));
+            if(n.station!=null)n.station.unpack(stack);
+        }
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
@@ -123,7 +125,7 @@ class PowerBlock extends Block implements EntityBlock {
                 hit.getDirection().getAxis().isHorizontal()) {
             Direction face = hit.getDirection(), front = s.getValue(facingKey());
             if (type.socket(front, face)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-            if (face != front) return guide(type,p,w);
+            if (type!=PowerType.SECRET && (face!=front || !p.isShiftKeyDown())) return guide(type,p,w);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }

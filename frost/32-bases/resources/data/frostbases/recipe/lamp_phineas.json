@@ -13,9 +13,14 @@
     "G": {
       "item": "minecraft:glass"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:lamp",
@@ -26,5 +31,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:lamp"
 }

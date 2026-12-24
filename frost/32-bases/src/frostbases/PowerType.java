@@ -72,7 +72,7 @@ public enum PowerType {
             default -> Rules.LINE.get();
         };
     }
-    boolean socket(Direction front, Direction side) {
+    public boolean socket(Direction front, Direction side) {
         if (this==MOTH || this==NOTICES)return false;
         if (station()) return side==Direction.DOWN || side==front.getOpposite();
         return switch (this) {

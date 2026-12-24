@@ -19,9 +19,14 @@
     "R": {
       "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:turbo",
@@ -32,5 +37,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:turbo"
 }

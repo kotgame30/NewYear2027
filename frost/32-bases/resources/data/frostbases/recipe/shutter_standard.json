@@ -27,9 +27,17 @@
     "R": {
       "item": "minecraft:redstone_block"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:shutter",
@@ -40,5 +48,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:shutter"
 }

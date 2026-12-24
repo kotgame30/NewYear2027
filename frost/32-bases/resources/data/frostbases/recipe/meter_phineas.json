@@ -16,9 +16,14 @@
     "R": {
       "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:meter",
@@ -29,5 +34,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:meter"
 }

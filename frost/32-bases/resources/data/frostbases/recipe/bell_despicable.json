@@ -10,12 +10,28 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "K": {
-      "item": "minecraft:stone_button"
-    },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    }
+    "K": [
+      {
+        "item": "minecraft:stone_button"
+      },
+      {
+        "item": "minecraft:oak_button"
+      },
+      {
+        "item": "minecraft:spruce_button"
+      },
+      {
+        "item": "minecraft:birch_button"
+      }
+    ],
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:bell",
@@ -26,5 +42,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:bell"
 }

@@ -22,9 +22,17 @@
     "U": {
       "item": "minecraft:spyglass"
     },
-    "W": {
-      "item": "minecraft:green_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:periscope",
@@ -35,5 +43,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:periscope"
 }

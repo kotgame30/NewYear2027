@@ -273,7 +273,7 @@ final class Station {
         if(coil!=null)return coil.status();
         if(!enabled && still!=null && still.connected())return live?"Заправка · без взвода":"Нужен ток для подачи";
         if(!enabled)return "Выключено";
-        if(!live)return "Нет питания";
+        if(!live)return "Нет тока · проверь контакты";
         if(jam)return "Помеха";
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
         if(escape!=null)return escape.status();
@@ -379,6 +379,34 @@ final class Station {
     static String clean(String value,int limit) {
         String s=value.replaceAll("[^\\p{L}\\p{N} _.,!+?()/#=—–-]","").strip();
         return s.substring(0,Math.min(limit,s.length()));
+    }
+    // Only the spent-for material moves with a salvaged kit. Never copy a post:
+    // no owner, settings, bindings, security journal, target or remote permission.
+    void pack(ItemStack kit){
+        if(guard==null && still==null)return;
+        var bag=new CompoundTag();
+        if(guard!=null){
+            guard.save(bag);
+            bag.remove("bound");
+        }else{
+            still.save(bag,n.getLevel().registryAccess());
+            bag.remove("pipe");
+        }
+        if(charge==0 && !bag.contains("measure"))return;
+        bag.putInt("stock",charge);
+        net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.put("supply",bag));
+    }
+    void unpack(ItemStack kit){
+        if(guard==null && still==null)return;
+        var data=kit.get(DataComponents.CUSTOM_DATA);
+        if(data==null)return;
+        var bag=data.copyTag().getCompound("supply");
+        bag.remove("pipe");bag.remove("bound");
+        charge=Math.clamp(bag.getInt("stock"),0,64);
+        enabled=false;
+        if(guard!=null)guard.load(bag);
+        else still.load(bag,n.getLevel().registryAccess());
+        n.persist();
     }
     void save(CompoundTag root) {
         var t=new CompoundTag();root.put("post",t);

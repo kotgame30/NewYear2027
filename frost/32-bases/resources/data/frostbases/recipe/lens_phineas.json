@@ -3,7 +3,7 @@
   "category": "redstone",
   "pattern": [
     " I ",
-    "UWU",
+    "UWG",
     "CRC"
   ],
   "key": {
@@ -19,9 +19,22 @@
     "U": {
       "item": "minecraft:spyglass"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      }
+    ],
+    "G": [
+      {
+        "item": "minecraft:glass"
+      },
+      {
+        "item": "minecraft:spyglass"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:lens",
@@ -32,5 +45,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:lens"
 }

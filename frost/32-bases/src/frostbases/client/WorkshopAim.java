@@ -183,7 +183,7 @@ public final class WorkshopAim {
         var mc=Minecraft.getInstance();
         var current=find(mc);
         if (available(mc) && !mc.options.hideGui && !mc.isPaused() && !mc.options.keyUse.isDown()) {
-            if (current==null) GateSketch.draw(mc,e,INK,null);
+            if (current==null && !GateSketch.draw(mc,e,INK,null)) WorkSketch.draw(mc,e,INK);
             else if (current.verb.equals("reverse")) GateSketch.draw(mc,e,INK,current.node);
         }
         if (current==null) { focus=null; return; }
@@ -222,8 +222,10 @@ public final class WorkshopAim {
         // Normal depth testing keeps the label on this side of the wall.
         if (delta.lengthSqr()<=.015) return;
         var pose=e.getPoseStack();
-        float scale=(float)Math.clamp(delta.length()*.00345,.002,.022);
-        var pos=delta.scale(.84);
+        // Keep the text in front of the nearby chalk lines. Preserve its angular size.
+        double factor=mc.player.getMainHandItem().getItem() instanceof PowerKit?.55:.84;
+        float scale=(float)Math.clamp(delta.length()*.00345*factor/.84,.0014,.022);
+        var pos=delta.scale(factor);
         pose.pushPose();
         pose.translate(pos.x,pos.y,pos.z);
         pose.mulPose(e.getCamera().rotation());
