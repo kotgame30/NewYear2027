@@ -189,6 +189,14 @@ final class ShelterService {
         return b.vault() != null && b.vault().pos().equals(root) && b.vault().facing() == state.getValue(Equipment.FACING);
     }
 
+    private static final String GRACE="frostbases_snow_grace";
+    @SubscribeEvent public void protection(PlayerEvent.PlayerRespawnEvent event){
+        if(current==this && event.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer) && !event.isEndConquered())
+            p.getPersistentData().putLong(GRACE,store.until(Rules.GRACE.get()*20L));
+    }
+    boolean protectedPlayer(ServerPlayer p){
+        return p.getPersistentData().getLong(GRACE)>store.now || campaign.recovering(p);
+    }
     boolean reserved(BlockPos pos) { return campaign.reserved(world(), pos); }
     boolean mayWire(ServerPlayer p, BlockPos pos) {
         return player(p) && !campaign.reserved(world(), pos) && !RaidPolicy.held(world(), pos);

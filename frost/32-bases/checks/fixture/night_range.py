@@ -30,7 +30,59 @@ def shed(x,z,X,Z):
         fill(i,65,z+2,i,65,Z-1,'stripped_spruce_log[axis=z]')
         put(i,64,z+2,'lantern[hanging=true]')
 
+def arena():
+    shed(139,41,160,54)
+    fill(139,61,44,139,64,53,'spruce_planks')
+    fill(160,61,44,160,64,53,'spruce_planks')
+    fill(140,61,52,159,64,52,'dark_oak_planks')
+    fill(140,61,51,149,61,51,'stone_bricks')
+    for x in (140,144,148,152,156,159):
+        fill(x,61,52,x,64,52,'stripped_spruce_log')
+        put(x,64,51,'soul_wall_torch[facing=north]')
+    fill(151,60,43,151,60,50,'chiseled_tuff_bricks')
+    fill(155,60,43,157,60,50,'polished_tuff')
+    for x in (154,158):
+        fill(x,61,44,x,63,51,'stone_bricks')
+        fill(x,62,45,x,62,49,'glass')
+        fill(x,64,44,x,64,51,'dark_oak_slab')
+    for z in (44,48,50):
+        put(156,60,z,'chiseled_tuff_bricks')
+    station(151,61,46,'snare',B,mode=3,stock=2)
+    station(156,62,51,'sentry',I,mode=3,stock=4)
+    for x in range(143,157):cable(x,60,51)
+    for x in (145,156):cable(x,61,51)
+    device(143,61,51,'battery',N,'north',422000)
+    station(145,62,51,'sequencer',N,mode=2)
+    for x in (144,146):
+        put(x,62,51,'lever[face=wall,facing=north]')
+    put(145,61,50,'stone_bricks')
+    put(145,62,50,'redstone_wire')
+    # Keep both input handles visible from the path.
+    fill(142,61,49,145,61,49,'stripped_spruce_log[axis=x]')
+    put(142,62,49,'redstone_lamp')
+    for x in range(143,146):put(x,62,49,'redstone_wire')
+    # A separate, deliberately low cell. The upper spur is shed, the side lamp stays on.
+    device(140,62,46,'cell',B,'north',2900)
+    cable(140,61,46)
+    cable(140,61,47)
+    cable(141,61,47)
+    station(141,62,47,'sequencer',B,mode=7)
+    device(141,62,46,'distributor',B)
+    cable(141,63,46)
+    device(142,63,46,'lamp',B,'east')
+    device(142,62,46,'lamp',B,'east')
+    fill(140,60,46,142,60,47,'polished_tuff')
+    fill(141,61,46,142,61,46,'polished_deepslate')
+    note(141,64,51,['02  РЕЗЕРВ','заряд мал','снят верх'],'north','white')
+    note(145,64,51,['ДВА РЫЧАГА','И · ИЛИ','таймер'],'north','white')
+    note(151,64,51,['ПЕТЛЯ','манекен','нить'],'north','white')
+    note(156,63,51,['ЗАХВАТ','манекен','снежки'],'north','white')
+    road(139,37,158,40)
+    for x in (142,150,156):
+        road(x-1,39,x+1,41)
+
 def outpost():
+    arena()
     x,z,X,Z=120,41,134,54
     shed(x,z,X,Z)
     fill(120,61,44,120,64,53,'stone_bricks')
@@ -92,5 +144,7 @@ def guide(title,link):
     return [
         ["",title("НОЧНОЙ КАРАУЛ"),link("К посту охраны","tp @s 126.5 61 44.1 0 2"),
          "Пройдите до пульта. Откройте журнал.\n\nЗайдите через деревянную дверь. За ней звонок без питания.\n\n",link("Во двор","tp @s 114 61 89 90 2")],
+        ["",title("ДВА РЫЧАГА"),link("К схеме и рубежу","tp @s 146.48 61 46.32 12 3"),
+         "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

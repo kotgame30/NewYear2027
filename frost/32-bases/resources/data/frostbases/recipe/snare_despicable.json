@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TYT",
+    "YWI",
+    "pCp"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "W": {
+      "item": "minecraft:yellow_wool"
+    },
+    "Y": {
+      "item": "minecraft:string"
+    },
+    "p": {
+      "item": "minecraft:oak_planks"
+    }
+  },
+  "result": {
+    "id": "frostbases:snare",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  }
+}

@@ -80,7 +80,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (type.station() && (stack.is(net.minecraft.world.item.Items.REDSTONE) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
+        if (type.station() && (stack.is(net.minecraft.world.item.Items.REDSTONE) || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.station.use(sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
@@ -149,7 +149,8 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER || type.sourceSignal(); }
     @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
-        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING).getOpposite())return 0;
+        if(type==PowerType.SEQUENCER && dir!=state.getValue(Equipment.FACING).getOpposite())return 0;
+        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING))return 0;
         if(type.sourceSignal() && level.getBlockEntity(pos) instanceof PowerNode unit)
             return unit.active && unit.station!=null ? unit.station.output : 0;
         return type == PowerType.METER && dir != state.getValue(Equipment.FACING) &&
@@ -160,7 +161,9 @@ class PowerBlock extends Block implements EntityBlock {
         if (type == PowerType.METER || type.sourceSignal()) level.updateNeighborsAt(pos,this);
     }
     @Override protected void neighborChanged(BlockState s, Level w, BlockPos p, Block neighbor, BlockPos from, boolean moving) {
-        if (w.getBlockEntity(p) instanceof PowerNode n) n.neighbor(from);
+        if (w.getBlockEntity(p) instanceof PowerNode n) {
+            n.neighbor(from);
+        }
     }
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this)) {

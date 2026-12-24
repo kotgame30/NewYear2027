@@ -78,7 +78,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(!built)return;
         key(SWITCH,13,141,72);key(MODE,86,141,109);key(CHANNEL,196,141,73);
-        if(menu.type.detector() || menu.type==PATROL)key(TEST,13,165,73);
+        if(menu.type==SEQUENCER){
+            key(DELAY,13,165,73);key(RESET,87,165,76);key(PERMIT,164,165,105);return;
+        }
+        if(menu.type.detector() || menu.type.guard() || menu.type==PATROL)key(TEST,13,165,73);
         if(menu.type.camera()){
             key(TILT,13,165,73);
             if(menu.type==PERISCOPE){key(LEFT,87,165,37);key(RIGHT,125,165,37);}
@@ -106,7 +109,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
             case TILT -> "Наклон";
             case ZOOM -> "Оптика";
-            case RESET -> "Принять";
+            case DELAY -> "Время "+t.getInt("range")+" с";
+            case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> t.getInt("guest")>0?"Отозвать · "+t.getInt("guest")+"с":t.getString("near").isBlank()?"Нет гостя":"Допуск · "+t.getString("near");
             default -> "";
@@ -116,6 +120,17 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
     private String tip(){
+        if(menu.type==SEQUENCER)return switch(menu.panel.getInt("function")){
+            case 1->"Два активных датчика на этой линии. Обрыв и одиночный сигнал не подходят.";
+            case 2->"На левом И правом боку есть ток. Выход редстоуна спереди.";
+            case 3->"Левый ИЛИ правый вход под током. Выход редстоуна спереди.";
+            case 4->"Сигнал сбоку или с поста запустит отсчёт. На выходе один импульс.";
+            case 5->"Сигнал сбоку или с поста. Отпустит через выбранное время.";
+            case 6->"Запомнит импульс сбоку или с поста. Пустая рука сбросит память.";
+            case 7->"При "+menu.panel.getInt("threshold")+"% или ниже сбросит верхний рычаг своего щитка прямо впереди.";
+            case 8->"Пост сообщил о неисправности или потерял питание на общей ветке.";
+            default->"Дублирует активную тревогу. Без поста достаточно одного датчика.";
+        };
         return Component.translatable("power.frostbases.use."+menu.type.id()).getString();
     }
     private void ink(GuiGraphics g,String text,int x,int y,int width,int color){
@@ -175,8 +190,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 g.drawString(font,part,23,y,BLACK,false);y+=12;
                 if(y>102)break;
             }
+            if(menu.type.guard()){
+                ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
+                ink(g,"Допуск бережёт от этого прибора",23,123,238,0xff5d3b2b);
+            } else {
             ink(g,"Редстоун · смена линии",23,111,230,0xff5d3b2b);
             ink(g,"Бирка с именем · название зоны",23,123,230,0xff5d3b2b);
+            }
         }
         if(!built)ink(g,"Гостевой доступ  /  только показания",20,151,240,PAPER);
         ink(g,built?"Ближний гость · только этот прибор":"Настройки у установщика",17,191,248,0xffced7cf);

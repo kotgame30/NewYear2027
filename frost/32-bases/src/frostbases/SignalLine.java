@@ -37,8 +37,10 @@ final class SignalLine {
         // Order is fixed by connect. Each phase reads only the preceding one.
         for(var f:posts)if(f.live && f.group!=null && f.type.detector()) Sensors.sample(f,time);
         for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
+        for(var f:posts)if(f.live && f.group!=null && f.logic!=null)f.logic.step(time);
         for(var f:posts) {
             if(f.live && f.group!=null) {
+                if(f.guard!=null)f.guard.step(time);
                 if(f.type==DISPATCH)Radio.send(f,time);
                 if(f.type.camera() || f.type==VIEWER) f.lit=f.testUntil>time && !f.jam;
                 if(f.type==HORN || f.type==BELL) bell(f,time);

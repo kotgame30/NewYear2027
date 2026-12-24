@@ -41,6 +41,32 @@ final class Campaign {
         try { return (boolean) m.invoke(null, args); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Campaign predicate failed", e); }
     }
+    /** Read-only bridge to the actual paused survival clock, not a second wall-clock timer.
+     * Unknown campaign versions fail closed only for targets carrying this protection. */
+    private static final class Recovery {
+        static final java.lang.reflect.Field ACTIVE, RULES;
+        static final Method SECONDS;
+        static {
+            java.lang.reflect.Field a=null,r=null;Method time=null;
+            try {
+                var cls=Class.forName("groundwork.Integrated",false,Campaign.class.getClassLoader());
+                a=cls.getDeclaredField("current");r=cls.getDeclaredField("recovery");
+                time=r.getType().getDeclaredMethod("survivalSeconds");
+                if(!a.trySetAccessible() || !r.trySetAccessible() || !time.trySetAccessible())time=null;
+            }catch(ReflectiveOperationException | LinkageError | SecurityException ex){time=null;}
+            ACTIVE=a;RULES=r;SECONDS=time;
+        }
+    }
+    boolean recovering(ServerPlayer p){
+        long until=p.getPersistentData().getLong("lucky_shield");
+        if(until<=0)return false;
+        if(available==null || Recovery.SECONDS==null)return true;
+        try {
+            var active=Recovery.ACTIVE.get(null);
+            if(active==null)return true;
+            return until>(long)Recovery.SECONDS.invoke(Recovery.RULES.get(active));
+        }catch(ReflectiveOperationException | RuntimeException ex){return true;}
+    }
     boolean frozen(ServerLevel w) {
         return w.getServer().isPaused() || w.getServer().tickRateManager().isFrozen() ||
             (frozen != null && test(frozen, w));

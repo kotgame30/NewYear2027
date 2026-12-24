@@ -256,6 +256,7 @@ public final class PowerNode extends BlockEntity {
             if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
             aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
         }
+        if(type==SNARE)aim=aim.add(0,-.45,0);
         if (type.wall() || type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));

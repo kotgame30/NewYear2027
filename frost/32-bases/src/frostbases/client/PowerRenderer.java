@@ -319,6 +319,19 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case SNARE -> pose.translate(0,lit?(bits>>11&7)==2?.16:.051:0,0);
+                case SENTRY -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float ease=m.last<0?1:1-(float)Math.exp(-.4*Math.max(0,t-m.last));m.last=t;
+                    boolean aimed=lit && (bits>>11&7)==1;
+                    m.aim+=((aimed?((bits>>14&31)-12)*3:0)-m.aim)*ease;
+                    m.tilt+=((aimed?((bits>>19&15)-6)*5:0)-m.tilt)*ease;
+                    pose.translate(.5,8.35/16,.493);
+                    pose.mulPose(Axis.YP.rotationDegrees(-m.aim));
+                    pose.mulPose(Axis.XP.rotationDegrees(-m.tilt));
+                    pose.translate(-.5,-8.35/16,-.493+(lit && !aimed?.072:0));
+                }
+                case SEQUENCER -> pose.translate(0,(lit?1.31:-1.3)/16,0);
                 case MOTH -> r.pivot(8,8.29f,(bits>>7&3)*90+motion*21);
                 case DISPATCH -> r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
                 case TRIP -> pose.translate(0,0,lit?.052:0);

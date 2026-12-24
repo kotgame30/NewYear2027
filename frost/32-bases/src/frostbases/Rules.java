@@ -71,6 +71,21 @@ final class Rules {
     static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
     static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
     static { B.pop(); B.push("night"); }
+    static final ModConfigSpec.IntValue GUARD_IDLE=number("guardIdleFE",2,1,16,"Snow sentinel background FE per tick.");
+    static final ModConfigSpec.IntValue GUARD_ACTIVE=number("guardAimingFE",6,1,32,"Extra FE per tick while the marker follows a target.");
+    static final ModConfigSpec.IntValue GUARD_RANGE=number("guardRange",8,3,12,"Direct line of sight only.");
+    static final ModConfigSpec.IntValue GUARD_WARNING=number("guardWindup",24,12,60,"Goal must remain valid in the cone for this many ticks.");
+    static final ModConfigSpec.IntValue GUARD_COOL=number("guardRecovery",110,60,400,"Local snow sentinel recovery in active ticks.");
+    static final ModConfigSpec.IntValue GUARD_SEATS=number("guardMagazine",6,1,16,"Hand-loaded snowballs.");
+    static final ModConfigSpec.IntValue GUARD_SLOW=number("guardSlowTicks",38,12,70,"Short dusting of snow. Never direct player damage.");
+    static final ModConfigSpec.IntValue GUARD_MOB=number("guardMobDamage",3,0,6,"Half-heart points against ordinary hostile mobs only.");
+    static final ModConfigSpec.IntValue NET_SEATS=number("snareLoops",3,1,6,"Number of string loops in one footplate.");
+    static final ModConfigSpec.IntValue NET_WARNING=number("snareWindup",7,4,24,"Time in contact before a snare tightens.");
+    static final ModConfigSpec.IntValue NET_COOL=number("snareRecovery",160,80,480,"Minimum ticks between loops.");
+    static final ModConfigSpec.IntValue NET_SLOW=number("snareSlowTicks",46,15,75,"Limited slowing effect before another chance to move.");
+    static final ModConfigSpec.IntValue GAP=number("controlGap",115,90,360,"Shared window against chained immobilisation by different devices.");
+    static final ModConfigSpec.IntValue GRACE=number("respawnGrace",25,5,120,"Fallback protection in active seconds after a real respawn.");
+    static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");
     static final ModConfigSpec.IntValue RADIO_MEMORY=number("transmitterHold",32,4,90,"Last alarm retained in a powered transmitter in seconds.");

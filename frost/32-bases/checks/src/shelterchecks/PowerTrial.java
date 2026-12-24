@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,6 +43,7 @@ final class PowerTrial {
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
+        else if(mode.equals("logic"))logic();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -727,6 +728,99 @@ final class PowerTrial {
         run(()->{listenEnd(true);hand(new ItemStack(Items.SHEARS));shear();hand(tracker[0]);});
         run(this::listen);
         run(()->{listenEnd(false);pass("one receiver frequency through inventory, container, drop, decoy and disposal");});
+    }
+
+    private void logic(){
+        var logic=new BlockPos(145,62,51);
+        var left=logic.west();
+        var right=logic.east();
+        var light=new BlockPos(142,62,49);
+        var breaker=new BlockPos(141,62,46);
+        var high=new BlockPos(142,63,46);
+        var low=high.below();
+        var gun=new BlockPos(156,62,51);
+        var loop=new BlockPos(151,61,46);
+        var dummy=new net.minecraft.world.entity.decoration.ArmorStand[2];
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);view(143.37,61,48.72,144.5,62.52,51.49);delay=76;
+        });
+        run(()->{
+            System.out.println("FROSTBASES SPUR "+node(breaker).contacts()+" "+lit(high)+" "+lit(low)+" reserve "+node(breaker.south()).dial()+" "+node(breaker.south()).face()+" "+node(breaker.west()).charge());
+            check((node(breaker).contacts()&2)==0 && !lit(high) && lit(low),"low reserve must shed top, retain right");
+            use(left);delay=5;
+        });
+        run(()->{check(!lit(light),"single input lit AND");view(146.7,61,48.23,146.5,62.5,51.5);delay=7;});
+        run(()->{use(right);delay=16;});
+        run(()->{
+            System.out.println("FROSTBASES LOGIC "+node(logic).dial()+" front "+w.getSignal(logic,Direction.SOUTH)+" rear "+w.getSignal(logic,Direction.NORTH)+" wire "+w.getBlockState(logic.north())+" lamp "+lit(light));
+            check(lit(light) && node(logic).moving() && w.getSignal(logic,Direction.SOUTH)==15 && w.getSignal(logic,Direction.NORTH)==0,"two levers and vanilla lamp");
+            pass("programmable AND to real redstone and top breaker while side lamp remains live");
+        });
+        photo("logic",145.45,62.04,46.18,144.68,62.09,50.25);
+        run(()->{
+            view(146.35,61,50.22,145.55,62.58,51.21);delay=6;
+        });
+        run(()->{
+            p.setShiftKeyDown(true);try {use(logic);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"relay menu");delay=6;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.MODE),"OR");delay=5;});
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.MODE),"TIMER");delay=6;});
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.DELAY),"duration");shot="ui-logic";});
+        run(()->{
+            p.closeContainer();view(156.5,61,46.6,156.4,62.5,51.23);
+            delay=12;
+        });
+        run(()->{
+            check(node(gun).face()==PowerNode.Face.LIVE,"sentinel idle");
+            view(155.12,61,44.76,156.4,62.4,50.9);
+            dummy[0]=new net.minecraft.world.entity.decoration.ArmorStand(w,156.5,61,47.55);
+            w.addFreshEntity(dummy[0]);delay=10;
+        });
+        run(()->{
+            check(node(gun).moving() && (node(gun).dial()>>23&63)==4,"telegraph "+node(gun).dial());
+            w.setBlockAndUpdate(new BlockPos(156,62,49),net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState());
+            delay=32;
+        });
+        run(()->{
+            check(!node(gun).moving() && (node(gun).dial()>>23&63)==4,"cover cancels without spending");
+            w.removeBlock(new BlockPos(156,62,49),false);delay=7;
+        });
+        photo("sentry",155.33,61.27,48.67,156.5,62.55,51.25);
+        run(()->{delay=37;});
+        run(()->{
+            check((node(gun).dial()>>23&63)==3,"only one shot");
+            dummy[0].discard();hand(new ItemStack(Items.SNOWBALL));use(gun);delay=9;
+        });
+        run(()->{
+            check(p.getMainHandItem().isEmpty() && (node(gun).dial()>>23&63)==4,"manual magazine");
+            w.removeBlock(gun.below(),false);delay=8;
+        });
+        run(()->{
+            check(node(gun).face()==PowerNode.Face.DARK,"unpowered turret");
+            pass("aim, blocked ray, finite shot, visible recoil, reload, local outage");
+            view(150.31,61,45,151.53,61.1,46.63);delay=5;
+        });
+        run(()->{
+            dummy[1]=new net.minecraft.world.entity.decoration.ArmorStand(w,151.51,61.24,46.51);
+            w.addFreshEntity(dummy[1]);delay=14;
+        });
+        run(()->{
+            check((node(loop).dial()>>23&63)==1 && node(loop).localRate()==0,"single loop");
+            shot="snare";
+        });
+        run(()->{
+            dummy[1].discard();hand(new ItemStack(Items.STRING,2));use(loop);delay=9;
+        });
+        run(()->{
+            check((node(loop).dial()>>23&63)==3 && p.getMainHandItem().isEmpty(),"load two real strings");
+            hand(new ItemStack(Items.SHEARS));use(loop);delay=7;
+        });
+        run(()->{
+            check((node(loop).dial()&1)==0 && (node(loop).dial()>>23&63)==2,"snare disarmed by shears");
+            pass("mechanical plate actually tensioned, triggered, reloaded and cut");
+        });
     }
 
     private void night(){

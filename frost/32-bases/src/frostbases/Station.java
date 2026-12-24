@@ -17,6 +17,8 @@ import static frostbases.EquipmentSeries.Signal.*;
 final class Station {
     final PowerNode n;
     final Radio.Coil coil;
+    final Logic logic;
+    final Guard guard;
     long staticUntil;
     final PowerType type;
     final BlockPos at;
@@ -37,11 +39,15 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        guard=type.guard()?new Guard(this):null;
+        if(guard!=null){enabled=false;guard.clear();}
+        logic=type==SEQUENCER?new Logic(this):null;
         coil=type==MOTH?new Radio.Coil(this):null;
         if(coil!=null)enabled=false;
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
+        if(t==SNARE)return Block.box(1,0,1,15,2.2,15);
         double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
         double depth=switch(t) { case LENS,PERISCOPE -> 14; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
         double bottom=t.wall()?edge:0;
@@ -70,6 +76,7 @@ final class Station {
     }
     int cost() {
         if (!enabled || type.mechanical()) return 0;
+        if(guard!=null)return Rules.GUARD_IDLE.get()+(started>=0?Rules.GUARD_ACTIVE.get():0);
         if(type==DISPATCH)return Rules.ALARM_COST.get()+(lit?2:1);
         if(type.camera() || type==VIEWER)return Rules.CAMERA_FE.get()+(type==PERISCOPE?1:0)+(lit?1:0);
         return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
@@ -78,7 +85,7 @@ final class Station {
         boolean next=enabled && supplied && n.owner()!=null;
         if(live && !next) {
             if(type==PATROL) log("Питание пропало");
-            if(enabled) n.sound(POWER_LOST);
+            if(enabled && !type.mechanical()) n.sound(POWER_LOST);
             stop();
         }
         live=next;
@@ -90,6 +97,8 @@ final class Station {
         until=alarmUntil=testUntil=0;
         started=-1;lastReading=0;
         output(0);
+        if(logic!=null)logic.clear();
+        if(guard!=null)guard.clear();
         dial=0;
     }
     boolean busy(){return lit;}
@@ -136,6 +145,11 @@ final class Station {
         if(n.grid!=null)n.grid.dirty();
         n.persist();
     }
+    boolean switchBy(ServerPlayer p){
+        if(!enabled && guard!=null && !guard.arm(p))return false;
+        toggle();
+        return true;
+    }
     void toggle() {
         enabled=!enabled;
         if(!enabled)stop();
@@ -144,6 +158,8 @@ final class Station {
     }
     String[] choices() {
         return switch(type) {
+            case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
+            case SEQUENCER -> Logic.MODES;
             case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
             case DISPATCH -> new String[]{"В эфире"};
             case VIEWER -> new String[]{"Монитор"};
@@ -169,6 +185,8 @@ final class Station {
         mode=Math.floorMod(value,choices().length);
         previous=false;
         started=-1;
+        if(logic!=null)logic.clear();
+        if(guard!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
             reset();
@@ -185,6 +203,8 @@ final class Station {
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
+        if(guard!=null)return guard.status();
+        if(logic!=null)return logic.status();
         if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
         if(severity==4)return "Учебный сигнал";
@@ -194,10 +214,11 @@ final class Station {
     }
     void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
-        if(coil!=null && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
+        if((coil!=null || type==SNARE) && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
             && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
-            coil.expire();n.sound(OFF);
+            if(coil!=null){coil.expire();n.sound(OFF);}
+            else {charge=Math.max(0,charge-1);toggle();}
             held.hurtAndBreak(1,p,held==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
             hint(p,"Обмотка разомкнута");return;
         }
@@ -211,6 +232,7 @@ final class Station {
             return;
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
+        if(guard!=null && guard.refill(p,held))return;
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
         }
@@ -218,6 +240,9 @@ final class Station {
             changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;
         }
         if(PhysicalPanel.selector(held)){
+            if(guard!=null){
+                guard.survey(p);hint(p,status()+" · "+guard.stock()+" · "+choices()[mode]);return;
+            }
             if(type.detector())Sensors.survey(this,p);
             hint(p,line()+"  ·  "+status()+"  ·  "+cost()+" FE/т");return;
         }
@@ -225,13 +250,17 @@ final class Station {
             changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
+        if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD)){
+            logic.reset();hint(p,"Память сброшена");return;
+        }
         if(type==VIEWER){StationMenu.open(this,p);return;}
         if(type==PERISCOPE && live){turn(1);hint(p,"Поворот · "+(int)Optics.yaw(this)+"°");return;}
         if(type==PATROL) {
             if(lit && enabled){reset();log("Снят сигнал");n.sound(OFF);return;}
             StationMenu.open(this,p);return;
         }
-        toggle();
+        if(!switchBy(p))return;
+        if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }
     String line(){return (channel+1)+" · "+zone();}
@@ -244,6 +273,7 @@ final class Station {
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        if(guard!=null)guard.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
@@ -260,6 +290,7 @@ final class Station {
         mode=Math.floorMod(t.getInt("mode"),choices().length);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        if(guard!=null)guard.load(t);
         if(coil!=null){
             coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);
             charge=(coil.ticks+19)/20;enabled=enabled && charge>0;

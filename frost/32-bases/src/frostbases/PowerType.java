@@ -8,15 +8,16 @@ public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
     HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL,
-    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH;
+    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY;
 
+    public boolean guard(){return this==SNARE || this==SENTRY;}
     public boolean camera() { return this==LENS || this==PERISCOPE; }
     public boolean station() { return ordinal()>=TRIP.ordinal(); }
     public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }
-    public boolean mechanical() { return this==TRIP || this==BELL || this==MOTH; }
-    public boolean sourceSignal() { return detector() || this==PATROL; }
-    public boolean wall() { return station() && this!=PATROL && this!=VIEWER; }
-    int priority() { return this==PATROL ? 0 : detector() ? 1 : this==HORN ? 2 : 3; }
+    public boolean mechanical() { return this==TRIP || this==BELL || this==MOTH || this==SNARE; }
+    public boolean sourceSignal() { return detector() || this==PATROL || this==SEQUENCER; }
+    public boolean wall() { return station() && this!=PATROL && this!=VIEWER && this!=SNARE; }
+    int priority() { return this==PATROL ? 0 : detector() ? 1 : this==HORN || this==SEQUENCER || this==DISPATCH ? 2 : 3; }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public boolean engine() { return this == GENERATOR || this == TURBO; }

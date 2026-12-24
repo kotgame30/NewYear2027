@@ -10,6 +10,18 @@ import net.neoforged.bus.api.ICancellableEvent;
 /** Logical server events only. Never mirror this stream to a client or grant XP merely for polling. */
 public final class ShelterEvents {
     private ShelterEvents() {}
+    /** Vetoable per-target transaction. A positive event is not a kill or reward.
+     * Each operation has one attempt and at most one committed effect. No client mirror. */
+    public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY }
+    public static final class Defence extends Event implements ICancellableEvent {
+        public final UUID operation, owner, shelter, device, target;
+        public final Hazard cause;
+        public final boolean applied;
+        public Defence(UUID operation, UUID owner, UUID shelter, UUID device, UUID target, Hazard cause, boolean applied) {
+            this.operation=operation; this.owner=owner; this.shelter=shelter; this.device=device;
+            this.target=target; this.cause=cause; this.applied=applied;
+        }
+    }
     public enum Stage { REGISTERED, VAULT_INSTALLED, DISABLED, REPAIRED, BREACH_STARTED, BREACH_ABORTED, BREACHED,
                         DEPOSITED, WITHDRAWN, RAID_TAKEN, ACCESS_CHANGED, CORE_REMOVED, VAULT_REMOVED, SWITCHED_OFF, SWITCHED_ON, RESIZED }
     public static final class Action extends Event {

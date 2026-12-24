@@ -17,6 +17,9 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "snare": (["TYT","YWI","pCp"],1),
+    "sentry": (["IXI","rWr","CMC"],1),
+    "sequencer": (["rZr","CWC","IRI"],1),
     "moth": ([" M ","CWC","iRi"],1),
     "dispatch": ([" l ","rWr","CMC"],1),
     "lens": ([" I ","UWU","CRC"],1),
@@ -32,6 +35,9 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "snare":("Северная петля","Ловушка для ботинок","Запутывинатор","Нить рукой. Перепрыгните напольную петлю или перережьте ножницами. Против игроков — внутри своей базы.","Foot snare"),
+ "sentry":("Снегомёт","Бригадный снежкомёт","Снежкострелинатор","Вставьте снежки. Есть время уйти за угол, прикрыться щитом или сбить оптику. Люди — только в своей базе.","Snow sentinel"),
+ "sequencer":("Шаговое реле","Сменный бригадир","Если-то-инатор","Входы по бокам и с поста. Сигнал выходит вперёд. Режим «Резерв» сбросит верх щитка за лицевой стороной.","Logic relay"),
  "moth":("Мотылёк","Карманный шпион","Жучкинатор","Пустой рукой смените режим. Приёмником зарядите. Ножницы гасят сигнал.","Field moth"),
  "dispatch":("Передатчик","Вышка бригады","Доносинатор","Приёмник в режиме «Свой пост» слышит тревогу этой линии. Границы и стены ослабляют сигнал.","Alarm transmitter"),
  "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
@@ -139,7 +145,7 @@ def mount(m,i):
 def fittings(m,i):
     b=m.box;d=m.disc
     lab=m.series=="phineas";crew=m.series=="despicable"
-    mount(m,i)
+    if m.kind!='snare':mount(m,i)
     if m.kind=="trip":
         b(4.29,5.2,12.01,11.67,10.81,14.61,"shell",north="stripe" if not crew else "stitch")
         b(5,5.8,11.88,11,10.33,12.21,"rubber",north="clip")
@@ -299,6 +305,67 @@ def fittings(m,i):
         d(5.33,5.99,2.34,8.69,9.54,"dial","edge",7)
         b(5.1,5.08,8.27,5.59,7.92,8.76,"knob")
         m.part("body")
+    elif m.kind=="sequencer":
+        m.chamfer(1.71,1.97,4.2,14.29,14.28,14.63,"pale" if lab else "shell",1.24 if crew else .74,"hatch")
+        b(.4,4.08,7.6,2.4,11.86,11.9,"copper",west="inlet")
+        b(13.6,4.08,7.6,15.6,11.86,11.9,"copper",east="inlet")
+        b(2.42,3.54,3.77,13.58,13.41,4.32,"rubber",north="grille")
+        if lab:
+            for x in (2.24,12.58):b(x,5.21,3.41,x+1.14,15.4,5.25,"copper",north="coil")
+            m.plaque(5.78,10.05,3.39,4.44,3.09,"@11")
+        if crew:
+            for x in (5.52,10.48):d(x,11.64,2.21,3.31,4.72,"pin","pale")
+        if not (lab or crew):
+            m.plaque(3.43,10.54,3.51,9.14,2.32,"tag")
+        b(4.46,4.23,3.32,11.54,9.57,3.94,"steel",north="mesh")
+        for a in (5.51,9.76):b(a,4.24,3.06,a+.76,9.16,3.53,"copper")
+        m.status(6.11,2.34,3.47,3.78,1.31)
+        m.part("act");b(5.02,6.17,2.47,10.98,7.46,3.37,"pale",north="hazard")
+        d(8,6.89,1.02,2.19,2.84,"pin","knob")
+        m.part("body")
+    elif m.kind=="snare":
+        # No invisible trip point. A raised bail and a mechanical return path span the walkway.
+        b(1.02,.04,1.26,14.98,.49,14.74,"steel",up="grille")
+        b(1.19,.44,1.64,14.81,1.09,3.54,"shell",up="stripe")
+        b(1.23,.42,12.41,14.77,1.22,14.51,"edge",up="rib")
+        for a in (1.22,12.35):
+            b(a,.42,3.47,a+2.43,1.65,12.68,"shell",up="coil" if lab else "clip")
+            for z in (4.11,10.26):b(a+.3,1.52,z,a+2.12,2.14,z+1.53,"copper",up="pin")
+        if crew:
+            for x in (4.59,8.34):b(x,.45,8.12,x+3.1,.78,11.44,"yellow",up="pin")
+        else:b(4.41,.4,4.64,11.59,.78,11.37,"steel",up="warning" if lab else "tread")
+        m.status(6.32,.37,1.27,3.36,.74)
+        m.part("act")
+        for z in (5.64,9.69):
+            b(3.21,1.07,z,12.79,1.71,z+.67,"pale",up="tread" if lab else "knob" if crew else "pale")
+        for x in (3.91,11.37):b(x,1.21,5.97,x+.72,1.96,9.97,"accent")
+        m.part("body")
+    elif m.kind=="sentry":
+        m.chamfer(1.72,1.78,10.89,14.28,13.33,14.77,"shell",1.07,"hatch")
+        b(4.3,1.92,5.85,11.7,3.16,11.44,"steel",north="grille")
+        m.status(6.33,1.62,5.32,3.34,1.47)
+        for x in (1.78,12.58):b(x,2.38,6.35,x+1.64,10.53,11.32,"edge",north="rib")
+        m.part("act")
+        if crew:
+            d(8,8.46,4.92,5.78,11.09,"shell","rubber")
+            b(3.09,8.72,5.33,12.91,10.76,8.01,"rubber")
+            for x in (5.79,10.21):d(x,10.21,2.13,4.59,6.09,"pin","pale")
+            b(5.18,3.96,6.57,10.82,5.32,10.51,"steel",north="stitch")
+        elif lab:
+            b(4.18,5.31,5.3,11.82,10.73,11.29,"pale",north="vents")
+            for x in (3.64,10.83):
+                b(x,7.53,7.11,x+1.53,13.65,9.31,"copper",north="coil")
+                d(x+.77,13.32,1.32,6.69,9.76,"gem","lilac",7)
+            m.plaque(6.12,9.8,5.2,3.76,3.08,"@11")
+        else:
+            m.chamfer(3.89,4.48,5.3,12.11,12.29,11.34,"shell",.93,"vents")
+            b(5.25,10.11,4.98,10.75,11.54,8.41,"steel",north="hot")
+            b(4.11,11.49,4.61,11.89,12.67,9.8,"edge")
+            b(4.62,4.33,4.47,11.38,5.64,6.2,"copper",north="hazard")
+        d(8,7.29,2.63,3.18,6.79,"coil" if lab else "bevel","steel",7)
+        d(8,7.29,2.18,2.17,3.65,"bevel","pale",7)
+        d(8,7.29,1.57,1.83,2.49,"@3","rubber",6)
+        m.part("body")
     else:
         extra(m,i)
 
@@ -334,6 +401,7 @@ def localize(ru):
     P.write(path,data)
 
 SPECIAL={}
+SPECIAL["power.frostbases.port.snare"]=("Натяжная петля · работает без FE","Floor mount · no FE")
 SPECIAL.update({
  "power.frostbases.port.moth":("Без провода · один развёрнутый модуль","Cordless · one active module"),
  "power.frostbases.aim.coil":("%s · сменить режим","%s · change band"),
