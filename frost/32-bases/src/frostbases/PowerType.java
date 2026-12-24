@@ -8,12 +8,12 @@ public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
     HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL,
-    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER;
+    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH;
 
     public boolean camera() { return this==LENS || this==PERISCOPE; }
     public boolean station() { return ordinal()>=TRIP.ordinal(); }
     public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }
-    public boolean mechanical() { return this==TRIP || this==BELL; }
+    public boolean mechanical() { return this==TRIP || this==BELL || this==MOTH; }
     public boolean sourceSignal() { return detector() || this==PATROL; }
     public boolean wall() { return station() && this!=PATROL && this!=VIEWER; }
     int priority() { return this==PATROL ? 0 : detector() ? 1 : this==HORN ? 2 : 3; }
@@ -72,6 +72,7 @@ public enum PowerType {
         };
     }
     boolean socket(Direction front, Direction side) {
+        if (this==MOTH)return false;
         if (station()) return side==Direction.DOWN || side==front.getOpposite();
         return switch (this) {
             default -> false;

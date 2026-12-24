@@ -319,6 +319,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case MOTH -> r.pivot(8,8.29f,(bits>>7&3)*90+motion*21);
+                case DISPATCH -> r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
                 case TRIP -> pose.translate(0,0,lit?.052:0);
                 case BEAM -> pose.translate(0,0,lit?-.019:.018);
                 case GEOPHONE -> pose.translate(0,.086*motion,0);

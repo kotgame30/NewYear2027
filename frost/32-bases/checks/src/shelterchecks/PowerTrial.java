@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,6 +42,7 @@ final class PowerTrial {
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if(mode.equals("optics"))optics();
+        else if(mode.equals("wireless"))wireless();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -580,6 +581,152 @@ final class PowerTrial {
             pass("two live feeds, yaw, fixed lens, opaque obstruction, broken local branch and expiry");
         });
         photo("periscope",123.42,61.37,47.28,121.3,63.4,48.47);
+    }
+
+    static volatile FieldPing ping;
+    private void air(){
+        p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
+    }
+    private void tune(){
+        p.setShiftKeyDown(true);try {air();} finally{p.setShiftKeyDown(false);}
+        delay=8;
+    }
+    private void listen(){
+        ping=null;useHeld=true;air();
+        check(p.isUsingItem(),"receiver must enter hold");
+        delay=33;
+    }
+    private void listenEnd(boolean active){
+        useHeld=false;p.releaseUsingItem();
+        System.out.println("FROSTBASES RECEIVER "+ping);
+        check(ping!=null && (ping.bars()>0)==active,"bad reception "+ping);
+        delay=8;
+    }
+    private static int charge(ItemStack s){
+        var d=s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        return d==null?0:d.copyTag().getInt("fe");
+    }
+    private void shear(){
+        p.setShiftKeyDown(true);
+        var e=new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p,InteractionHand.MAIN_HAND);
+        try {net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);}
+        finally {p.setShiftKeyDown(false);}
+        check(e.isCanceled(),"mark intercept");
+    }
+    private void wireless(){
+        var bank=new BlockPos(121,61,50);
+        var glass=new BlockPos(128,63,50);
+        var coil=new BlockPos(127,63,48);
+        var driver=new BlockPos(123,63,50);
+        var target=new BlockPos(130,61,50);
+        var tracker=new ItemStack[3];
+        run(()->{
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(kit("finder"));p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            facing(bank);delay=31;
+        });
+        run(()->{
+            check(node(driver).face()==PowerNode.Face.LIVE,"transmitter");
+            air();check(!p.isUsingItem(),"empty receiver");
+            useHeld=true;use(bank);check(p.isUsingItem(),"charge at bank");delay=54;
+        });
+        run(()->{
+            useHeld=false;p.releaseUsingItem();
+            tracker[0]=p.getMainHandItem();
+            check(charge(tracker[0])>=550,"charge amount "+charge(tracker[0]));
+            hand(kit("moth_standard"));facing(coil);delay=9;
+        });
+        run(()->{
+            // Fit a post into the cone, not immediately under the detector's blind side.
+            w.setBlockAndUpdate(coil.south(),net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState());
+            use(coil.south());
+            check(node(coil).front()==Direction.NORTH,"orientation");
+            hand(tracker[0]);delay=11;
+        });
+        run(()->{
+            energyBefore=charge(tracker[0]);use(coil);delay=11;
+        });
+        run(()->{
+            check(charge(tracker[0])==energyBefore-400,"debit for limited operation");
+            check((node(glass).dial()&8)!=0 && node(coil).moving(),"optics lost");
+            check(node(new BlockPos(121,62,47)).face()==PowerNode.Face.LIVE,"light beam intact");
+            pass("portable charge, local interference spares independent beam");
+            view(127.76,61,46.94,127.55,63.4,48.94);delay=10;
+        });
+        run(()->{shot="coil";});
+        run(()->{hand(new ItemStack(Items.SHEARS));use(coil);delay=10;});
+        run(()->{
+            check((node(glass).dial()&8)==0 && !node(coil).moving(),"sheared");
+            // Only the moving target band should fire after the tester steps aside.
+            hand(ItemStack.EMPTY);use(coil);delay=8;
+        });
+        run(()->{
+            check((node(coil).dial()>>7&15)==1,"lure mode");
+            hand(tracker[0]);use(coil);
+            view(121.71,61,43.24,127.65,63.2,49.6);delay=112;
+        });
+        run(()->{
+            System.out.println("FROSTBASES LURE "+node(coil).dial()+" eye "+node(glass).dial()+" FE "+charge(tracker[0]));
+            check(node(glass).moving(),"genuine decoy pulse");
+            pass("defender can disarm and lure can stimulate a second watch");
+            listen();
+        });
+        run(()->{shot="field-scan";});
+        run(()->listenEnd(true));
+        run(this::tune);
+        run(this::listen);
+        run(()->{shot="field-radio";});
+        run(()->{listenEnd(true);check(ping.sector()==-1,"no wireless bearing");});
+        run(()->{
+            tracker[0]=p.getMainHandItem();
+            facing(coil);hand(new ItemStack(Items.SHEARS));delay=6;
+        });
+        run(()->{
+            use(coil);
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.PAPER,3));
+            hand(kit("mark"));air();check(!p.getMainHandItem().isEmpty(),"tagged stack");
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.DIAMOND_PICKAXE));
+            air();check(p.getMainHandItem().isEmpty(),"tag consumed once");
+            tracker[1]=p.getOffhandItem();
+            hand(tracker[0]);delay=15;
+        });
+        run(()->{
+            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+            p.getInventory().setItem(22,tracker[1]);tune();
+        });
+        run(this::listen);
+        run(()->{listenEnd(true);check(ping.sector()==8,"local gear");});
+        run(()->{
+            var at=new BlockPos(130,61,44);
+            w.setBlockAndUpdate(at,net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState());
+            ((Container)w.getBlockEntity(at)).setItem(0,p.getInventory().removeItemNoUpdate(22));delay=3;
+        });
+        run(this::listen);
+        run(()->listenEnd(false));
+        run(()->{
+            var shelf=(Container)w.getBlockEntity(new BlockPos(130,61,44));
+            var item=new net.minecraft.world.entity.item.ItemEntity(w,130.3,61,46.7,shelf.removeItemNoUpdate(0));
+            item.setDeltaMovement(Vec3.ZERO);w.addFreshEntity(item);delay=5;
+        });
+        run(this::listen);
+        run(()->{shot="field-target";});
+        run(()->{listenEnd(true);check(ping.sector()<8,"loose bearing");});
+        run(()->{
+            var it=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,p.getBoundingBox().inflate(9),i->i.getItem().is(Items.DIAMOND_PICKAXE));
+            check(it.size()==1,"one physical object");
+            var drop=it.getFirst();p.setItemInHand(InteractionHand.OFF_HAND,drop.getItem());drop.discard();
+            tracker[0]=p.getMainHandItem();hand(new ItemStack(Items.SHEARS));shear();
+            check(p.getOffhandItem().is(Items.DIAMOND_PICKAXE) && !p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"only beacon removed");
+            for(int i=0;i<36;i++)if(p.getInventory().getItem(i).is(kit("mark").getItem())){
+                tracker[2]=p.getInventory().removeItemNoUpdate(i);break;
+            }
+            check(tracker[2]!=null,"lure recovered");
+            p.setItemInHand(InteractionHand.OFF_HAND,tracker[2]);hand(tracker[0]);delay=10;
+        });
+        run(this::listen);
+        run(()->{listenEnd(true);hand(new ItemStack(Items.SHEARS));shear();hand(tracker[0]);});
+        run(this::listen);
+        run(()->{listenEnd(false);pass("one receiver frequency through inventory, container, drop, decoy and disposal");});
     }
 
     private void night(){

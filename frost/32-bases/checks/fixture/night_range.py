@@ -57,6 +57,8 @@ def outpost():
         put(i,60,47,'chiseled_tuff_bricks' if i%2 else 'polished_tuff')
     station(122,62,50,'geophone',I)
     station(124,63,50,'horn',B)
+    for y in range(60,64):cable(123,y,51)
+    station(123,63,50,'dispatch',I,zone='"Караул"')
     cable(125,61,50)
     station(125,62,50,'viewer',I)
     for y in range(60,64):cable(120,y,48)

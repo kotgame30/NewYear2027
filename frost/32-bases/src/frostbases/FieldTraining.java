@@ -7,7 +7,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /** Optional skill integration. Posted after physical validation. Never grants ownership or access. */
 public final class FieldTraining extends Event {
-    public enum Task { RELAY, DRILL }
+    public enum Task { RELAY, DRILL, SURVEY, EVADE }
     public final Task task;
     public final ServerPlayer player;
     public final BlockPos target;
@@ -15,7 +15,7 @@ public final class FieldTraining extends Event {
     FieldTraining(Task task,ServerPlayer player,BlockPos target) {
         this.task=task; this.player=player; this.target=target.immutable();
     }
-    /** One point adds a puzzle move or reduces drilling time by five percent. */
+    /** One point adds a puzzle move, saves 5% time/scan FE or softens distant motion detection by 5%. */
     public void add(int amount) { bonus=(int)Math.clamp((long)bonus+amount,0,5); }
     static int points(Task task,ServerPlayer p,BlockPos pos) {
         return NeoForge.EVENT_BUS.post(new FieldTraining(task,p,pos)).bonus;

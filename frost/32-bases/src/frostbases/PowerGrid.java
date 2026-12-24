@@ -64,6 +64,28 @@ final class PowerGrid {
     private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
     private boolean changed = true;
     private int size;
+    private final Set<Station> coils=new LinkedHashSet<>();
+    private final Map<UUID,Station> onAir=new HashMap<>();
+    static PowerGrid existing(ServerLevel w){return LEVELS.get(w);}
+    boolean occupied(Station f){
+        var old=onAir.get(f.n.owner());
+        if(old!=null && old!=f && old.enabled && old.n.active && !old.n.isRemoved())return true;
+        onAir.put(f.n.owner(),f);
+        return false;
+    }
+    void local(BlockPos center,int r,int limit,java.util.function.Consumer<PowerNode> action){
+        for(int x=(center.getX()-r)>>4;x<=(center.getX()+r)>>4;x++)
+            for(int z=(center.getZ()-r)>>4;z<=(center.getZ()+r)>>4;z++){
+                long key=ChunkPos.asLong(x,z);
+                var group=chunks.get(key);
+                if(group==null || !level.shouldTickBlocksAt(key))continue;
+                for(var n:group) {
+                    if(!n.active || n.type()==CABLE || n.isRemoved() || !center.closerThan(n.getBlockPos(),r+.5))continue;
+                    if(--limit<0)return;
+                    action.accept(n);
+                }
+            }
+    }
     private final Map<WatchFeed,Long> watchers=new IdentityHashMap<>();
     private long opticsTick=Long.MIN_VALUE, opticsNanos;
     boolean allowFrame(net.minecraft.server.level.ServerPlayer player,long now,WatchFeed view){
@@ -83,6 +105,7 @@ final class PowerGrid {
         var previous = grid.nodes.put(n.getBlockPos(), n);
         if (previous != null && previous != n) grid.detach(previous);
         n.grid = grid;
+        if(n.type()==MOTH)grid.coils.add(n.station);
         grid.pulls.index(n.access);
         grid.chunks.computeIfAbsent(ChunkPos.asLong(n.getBlockPos()), k -> new LinkedHashSet<>()).add(n);
         grid.dirty();
@@ -90,6 +113,7 @@ final class PowerGrid {
 
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
+        if(n.type()==MOTH){coils.remove(n.station);onAir.remove(n.owner(),n.station);}
         neighbors.remove(n);
         pulls.remove(n.access);
         long key = ChunkPos.asLong(n.getBlockPos());
@@ -178,6 +202,7 @@ final class PowerGrid {
             if (cap!=null) n.bank.feed(cap);
             if (changed) return;
         }
+        for(var f:coils)if(f.n.active && f.enabled)f.coil.step(time);
         for (int i = 0; i < circuits.size(); i++) circuits.get(i).step(time);
     }
 

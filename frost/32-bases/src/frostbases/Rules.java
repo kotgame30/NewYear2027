@@ -71,6 +71,22 @@ final class Rules {
     static final ModConfigSpec.IntValue IMPACT_TIME = number("impactMinutes", 30, 1, 1440, "Window in loaded server minutes since first successful strike.");
     static final ModConfigSpec.IntValue WEDGE = number("splitterRecovery", 8, 1, 180, "Seconds before using another single-target splitter.");
     static { B.pop(); B.push("night"); }
+    static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
+    static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");
+    static final ModConfigSpec.IntValue RADIO_MEMORY=number("transmitterHold",32,4,90,"Last alarm retained in a powered transmitter in seconds.");
+    static final ModConfigSpec.IntValue HAZE_PRICE=number("interferenceCharge",400,40,4000,"Prepaid FE. No direct disabling of power or access control.");
+    static final ModConfigSpec.IntValue LURE_PRICE=number("decoyCharge",120,20,4000,"FE cost of a physical lure.");
+    static final ModConfigSpec.IntValue BUG_PRICE=number("doorProbeCharge",240,30,4000,"FE cost of the temporary door probe.");
+    static final ModConfigSpec.IntValue HAZE_SECONDS=number("interferenceSeconds",16,3,60,"Active time of one optical jammer.");
+    static final ModConfigSpec.IntValue LURE_SECONDS=number("decoySeconds",25,5,60,"One pulse per five seconds.");
+    static final ModConfigSpec.IntValue BUG_SECONDS=number("doorProbeSeconds",180,20,600,"Active time of one door contact.");
+    static final ModConfigSpec.IntValue HAZE_RADIUS=number("interferenceRadius",4,2,7,"Coil range before attenuation by cover.");
+    static final ModConfigSpec.IntValue HAZE_TARGETS=number("interferenceLimit",3,1,6,"Maximum number of optical targets per pulse.");
+    static final ModConfigSpec.IntValue FINDER_CAP=number("receiverCapacity",1600,400,16000,"Handheld storage in FE.");
+    static final ModConfigSpec.IntValue SCAN_COST=number("surveyCharge",8,1,100,"One sample, including negative readings.");
+    static final ModConfigSpec.IntValue TAG_TIME=number("tagMinutes",25,2,90,"Duration in active campaign minutes. No retrospective readings.");
+    static final ModConfigSpec.IntValue TAG_LIMIT=number("personalTags",2,1,4,"Simultaneous personal item markers.");
+    static final ModConfigSpec.IntValue TAG_RANGE=number("markerRadius",36,6,56,"Local range of one selected item.");
     static final ModConfigSpec.IntValue CAMERA_WIDTH=number("cameraWidth",128,64,128,"Maximum sampling width in multiples of 16. The viewer can reduce it.");
     static final ModConfigSpec.IntValue CAMERA_PERIOD=number("cameraInterval",6,4,30,"Minimum server ticks between views.");
     static final ModConfigSpec.IntValue CAMERA_DISTANCE=number("cameraRange",16,6,22,"Loaded cells only.");

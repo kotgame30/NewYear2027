@@ -16,6 +16,8 @@ import static frostbases.EquipmentSeries.Signal.*;
  * Attribution, history, rights and wiring never travel in a chunk's update tag. */
 final class Station {
     final PowerNode n;
+    final Radio.Coil coil;
+    long staticUntil;
     final PowerType type;
     final BlockPos at;
     UUID serial=UUID.randomUUID();
@@ -35,11 +37,13 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        coil=type==MOTH?new Radio.Coil(this):null;
+        if(coil!=null)enabled=false;
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
-        double edge=t==TRIP?3:t==BEAM?4:1;
-        double depth=switch(t) { case LENS,PERISCOPE -> 14; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
+        double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
+        double depth=switch(t) { case LENS,PERISCOPE -> 14; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
         double bottom=t.wall()?edge:0;
         return switch(face) {
             case NORTH -> Block.box(edge,bottom,16-depth,16-edge,16-edge,16);
@@ -66,6 +70,7 @@ final class Station {
     }
     int cost() {
         if (!enabled || type.mechanical()) return 0;
+        if(type==DISPATCH)return Rules.ALARM_COST.get()+(lit?2:1);
         if(type.camera() || type==VIEWER)return Rules.CAMERA_FE.get()+(type==PERISCOPE?1:0)+(lit?1:0);
         return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
     }
@@ -77,12 +82,13 @@ final class Station {
             stop();
         }
         live=next;
+        jam=live && staticUntil>level().getGameTime();
     }
     void stop() {
         live=lit=jam=previous=damaged=false;
         severity=faultTicks=0;
         until=alarmUntil=testUntil=0;
-        started=-1;
+        started=-1;lastReading=0;
         output(0);
         dial=0;
     }
@@ -138,6 +144,8 @@ final class Station {
     }
     String[] choices() {
         return switch(type) {
+            case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
+            case DISPATCH -> new String[]{"В эфире"};
             case VIEWER -> new String[]{"Монитор"};
             case LENS -> new String[]{"Широкий угол"};
             case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
@@ -172,6 +180,7 @@ final class Station {
         output(0);
     }
     String status() {
+        if(coil!=null)return coil.status();
         if(!enabled)return "Выключено";
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
@@ -185,8 +194,22 @@ final class Station {
     }
     void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
+        if(coil!=null && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
+            && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
+            if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
+            coil.expire();n.sound(OFF);
+            held.hurtAndBreak(1,p,held==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+            hint(p,"Обмотка разомкнута");return;
+        }
         if(!p.containerMenu.getCarried().isEmpty() || !canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
+        if(coil!=null){
+            if(!owner(p))return;
+            if(held.isEmpty() && !p.isShiftKeyDown())coil.modeOrStop(p);
+            else {hint(p,status()+" · пустая рука меняет режим");
+                if(PhysicalPanel.selector(held))Sensors.ring(this,p,coil.range());}
+            return;
+        }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
@@ -221,6 +244,7 @@ final class Station {
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
         if(guest!=null){t.putUUID("permit",guest);t.putLong("until",guestEnd);}
@@ -236,6 +260,10 @@ final class Station {
         mode=Math.floorMod(t.getInt("mode"),choices().length);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        if(coil!=null){
+            coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);
+            charge=(coil.ticks+19)/20;enabled=enabled && charge>0;
+        }
         serviceEnd=t.getLong("back");label=clean(t.getString("zone"),18);
         if(t.hasUUID("permit")){guest=t.getUUID("permit");guestEnd=t.getLong("until");}
         var list=t.getList("log",Tag.TAG_COMPOUND);journal.clear();

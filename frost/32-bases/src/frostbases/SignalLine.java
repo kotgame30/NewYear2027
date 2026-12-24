@@ -39,6 +39,7 @@ final class SignalLine {
         for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
         for(var f:posts) {
             if(f.live && f.group!=null) {
+                if(f.type==DISPATCH)Radio.send(f,time);
                 if(f.type.camera() || f.type==VIEWER) f.lit=f.testUntil>time && !f.jam;
                 if(f.type==HORN || f.type==BELL) bell(f,time);
             }
@@ -69,9 +70,11 @@ final class SignalLine {
         if(count>f.expected){f.expected=count;f.n.persist();}
         if(!service && good<f.expected)f.faultTicks=Math.min(60,f.faultTicks+1);
         else f.faultTicks=0;
-        boolean fault=f.faultTicks>=24;
-        if(fault!=f.damaged){f.log(fault?"Нет связи с прибором":"Связь восстановлена");f.n.sound(fault?LOAD_LOST:LINK);}
-        f.damaged=fault;f.message="Линия · "+good+" из "+f.expected;
+        boolean jam=false;
+        for(var n:f.group.posts)if(n.jam && f.linked(n)){jam=true;break;}
+        boolean fault=f.faultTicks>=24 || jam;
+        if(fault!=f.damaged){f.log(jam?"Помеха на линии":fault?"Нет связи с прибором":"Связь восстановлена");f.n.sound(fault?LOAD_LOST:LINK);}
+        f.damaged=fault;f.message=jam?"Помеха на линии":"Линия · "+good+" из "+f.expected;
         int hits=hits(f);
         boolean single=hits==1, confirmed=hits>=2;
         boolean trigger=!service && (confirmed || single && f.mode!=1);

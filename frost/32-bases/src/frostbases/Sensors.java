@@ -51,7 +51,10 @@ final class Sensors {
             if(f.mode!=1 && !(e instanceof ServerPlayer) || f.mode!=1 && trusted(f,e)) continue;
             if(f.mode==0 && e.isShiftKeyDown() && e.position().distanceToSqr(eye)>6.25)continue;
             if(f.mode==0 && e.getX()==e.xo && e.getZ()==e.zo && Math.abs(e.getY()-e.yo)<.02)continue;
-            if(sector(f,e,reach,.73))return true;
+            if(!sector(f,e,reach,.73))continue;
+            if(f.mode==0 && e instanceof ServerPlayer p && e.position().distanceToSqr(eye)>9 &&
+                f.level().random.nextInt(20)<FieldTraining.points(FieldTraining.Task.EVADE,p,f.at))continue;
+            return true;
         }
         return false;
     }
@@ -131,6 +134,13 @@ final class Sensors {
         }
         f.lit=t<f.until && !f.damaged;
         f.output(f.lit?15:0);
+    }
+    static void ring(Station f,ServerPlayer p,int radius){
+        for(int i=0;i<36;i++){
+            double a=Math.PI*i/18;
+            var point=Vec3.atCenterOf(f.at).add(radius*Math.cos(a),0,radius*Math.sin(a));
+            if(f.here(BlockPos.containing(point)))mark(f,p,point);
+        }
     }
     static void survey(Station f,ServerPlayer p){
         int len=f.type==BEAM?reflector(f)-1:f.type==TRIP?1:f.type==GEOPHONE?6:Rules.VIEW_RANGE.get();

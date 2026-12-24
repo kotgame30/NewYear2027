@@ -47,6 +47,8 @@ public final class FrostBases {
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
+    static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
+    static final DeferredHolder<Item, Marks.Seal> MARK = ITEMS.register("mark",Marks.Seal::new);
     static final DeferredHolder<Item, FieldTools> DRILL = ITEMS.register("drill", () -> new FieldTools(true));
     static final DeferredHolder<Item, FieldTools> WEDGE = ITEMS.register("wedge", () -> new FieldTools(false));
     static final DeferredHolder<Item, FieldItem> PASS = ITEMS.register("pass", () -> new FieldItem("pass"));
@@ -84,12 +86,14 @@ public final class FrostBases {
         MENUS.register(modBus);
         modBus.addListener(StationMenu::register);
         modBus.addListener(Survey::register);
+        modBus.addListener(FieldPing::register);
         modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());
         NeoForge.EVENT_BUS.register(new Protection());
         NeoForge.EVENT_BUS.register(PowerGrid.class);
+        NeoForge.EVENT_BUS.register(Marks.class);
     }
 
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
@@ -104,6 +108,8 @@ public final class FrostBases {
         event.accept(TUNER.get());
         event.accept(DRILL.get());
         event.accept(WEDGE.get());
+        event.accept(FINDER.get());
+        event.accept(MARK.get());
         for (var series : EquipmentSeries.values()) {
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));

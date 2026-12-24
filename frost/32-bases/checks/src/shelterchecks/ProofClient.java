@@ -34,6 +34,14 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("wireless".equals(System.getProperty("frostbases.check"))){
+            mc.options.keyUse.setDown(PowerTrial.useHeld);
+            if(PowerTrial.useHeld)try {
+                var field=frostbases.client.FieldDial.class.getDeclaredField("sample");
+                field.setAccessible(true);
+                if(field.get(null) instanceof frostbases.FieldPing ping)PowerTrial.ping=ping;
+            } catch(ReflectiveOperationException error){throw new AssertionError(error);}
+        }
         if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")) || "mechanics".equals(System.getProperty("frostbases.check")) || "tour".equals(System.getProperty("frostbases.check")))
             mc.options.keyUse.setDown(PowerTrial.useHeld);
         if (PowerTrial.pointer) {

@@ -64,6 +64,11 @@ public final class WorkshopAim {
             if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
             return null;
         }
+        if(type==MOTH){
+            if(hand.getItem() instanceof Finder)return new Focus(n,"wake",null,end,null);
+            if(!hand.isEmpty())return null;
+            return new Focus(n,p.isShiftKeyDown()?"sweep":(n.dial()&1)==0?"coil":"off",null,end,null);
+        }
         if (type.station()) {
             if(p.isShiftKeyDown())return new Focus(n,"inspect",null,end,null);
             String key=type==PATROL || type==VIEWER || type==PERISCOPE?"inspect":(n.dial()&1)==0?"on":"off";

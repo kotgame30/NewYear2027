@@ -21,7 +21,7 @@ final class VaultActions {
     private final Map<UUID, Attempt> attempts = new HashMap<>();
     VaultActions(ShelterService s) { this.s = s; }
 
-    private static boolean depositable(ItemStack stack) {
+    static boolean depositable(ItemStack stack) {
         if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft") ||
             stack.getCount() > stack.getMaxStackSize() || stack.is(Items.FILLED_MAP) || stack.is(Items.BUNDLE) ||
             stack.is(Items.WRITTEN_BOOK) || stack.is(Items.WRITABLE_BOOK) ||

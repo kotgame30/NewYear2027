@@ -78,7 +78,8 @@ final class PowerKit extends BlockItem {
         var s = ShelterService.forLevel(w);
         if (w.isClientSide) return true;
         if (s == null || !(player instanceof ServerPlayer sp) || !s.mayWire(sp,p)) return false;
-        if (!type.access() && !type.station()) return true;
+        // The field coil is mechanically separate. It has no FE socket or path into a foreign bus.
+        if (type==PowerType.MOTH || !type.access() && !type.station()) return true;
         Base here = s.store.at(p);
         return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
     }

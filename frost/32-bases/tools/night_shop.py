@@ -17,6 +17,8 @@ P.MATERIALS.update(T="tripwire_hook",P="piston",E="ender_pearl",M="amethyst_shar
                    n="snowball",d="diamond_pickaxe",v="slime_block",k="compass",y="chain",u="hopper")
 P.MATERIALS.pop("W")
 REC={
+    "moth": ([" M ","CWC","iRi"],1),
+    "dispatch": ([" l ","rWr","CMC"],1),
     "lens": ([" I ","UWU","CRC"],1),
     "periscope": (["PIP","UWU","CJC"],1),
     "viewer": (["GGG","rWr","ICI"],1),
@@ -30,6 +32,8 @@ REC={
 }
 # Short descriptions double as contextual help on the local panel.
 TEXT={
+ "moth":("Мотылёк","Карманный шпион","Жучкинатор","Пустой рукой смените режим. Приёмником зарядите. Ножницы гасят сигнал.","Field moth"),
+ "dispatch":("Передатчик","Вышка бригады","Доносинатор","Приёмник в режиме «Свой пост» слышит тревогу этой линии. Границы и стены ослабляют сигнал.","Alarm transmitter"),
  "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
  "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. На мониторе доступны наклон, сумерки и увеличение.","Pan camera"),
  "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на общей линии. Доступ даёт только просмотр. Штора, обрыв и помеха закроют вид.","Camera monitor"),
@@ -116,7 +120,7 @@ def mount(m,i):
     b=m.box
     s=m.series
     f=s=="phineas"; y=s=="despicable"
-    thin=m.kind in ("trip","beam")
+    thin=m.kind in ("moth","trip","beam")
     e=4.15 if thin else 1.7
     m.chamfer(e,e,14.55,16-e,16-e,15.99,"steel",.74,"rib")
     if not thin:
@@ -263,6 +267,38 @@ def fittings(m,i):
         m.part("act");d(11.35,3.67,1.39,1.02,2.49,"pin","edge",7)
         b(10.21,3.43,.78,12.49,3.89,1.35,"pale")
         m.part("body")
+    elif m.kind=="moth":
+        # The folded antenna is still findable in profile. The front wheel turns only on a pulse.
+        m.chamfer(4.49,4.6,12.12,11.51,11.53,14.61,"shell",.84,"vents")
+        for x,t in ((4.92,1),(10.53,-1)):
+            b(x,9.3,12.4,x+.65,12.92,13.13,"copper" if lab else "steel",angle=t*22.5)
+            if lab:b(x-.21,12.48,12.18,x+.88,13.35,13.26,"lilac",bright=6)
+        b(4.92,7.36,11.67,11.17,10.31,12.14,"rubber",north="grille")
+        if crew:d(7.96,9.11,2.38,11.49,12.4,"pale","steel")
+        m.part("act");d(8,8.29,1.94,10.95,11.8,"pin" if crew else "dial","edge" if not lab else "pale",7)
+        b(7.78,8.11,10.74,8.24,9.81,10.98,"accent")
+        m.part("body")
+        m.status(6.94,5.08,11.39,2.21,.95)
+    elif m.kind=="dispatch":
+        m.chamfer(2.15,1.8,9.54,13.85,9.6,14.71,"shell",.85 if crew else .51,"rib")
+        b(3.21,4.31,9.3,12.79,8.85,9.87,"rubber",north="grille")
+        b(3.38,9.51,10.9,12.62,10.18,13.6,"edge",north="stitch" if crew else "stripe")
+        if lab:
+            for x in (4.38,10.41):
+                b(x,9.83,11.8,x+1.24,14.77,13.2,"copper",north="coil")
+                b(x-.35,14.24,11.45,x+1.59,15.72,13.55,"pale",north="gem",bright=9)
+        elif crew:
+            for x in (5,10.75):d(x,10.7,2.98,9.01,13.9,"pin","pale")
+        else:
+            for x,a in ((4.81,22.5),(10.31,-22.5)):
+                b(x,9.37,11.37,x+.9,15.67,12.64,"edge",angle=a)
+                b(x-.25,9.72,11.15,x+1.15,11.46,12.91,"copper",north="coil")
+        m.plaque(7.41,4.53,8.91,4.89,4.09,"@8","rubber",.38,3)
+        m.status(8.13,2.34,9.23,3.8,1.25)
+        m.part("act")
+        d(5.33,5.99,2.34,8.69,9.54,"dial","edge",7)
+        b(5.1,5.08,8.27,5.59,7.92,8.76,"knob")
+        m.part("body")
     else:
         extra(m,i)
 
@@ -276,8 +312,8 @@ def bake(m):
     for key,parts in m.parts.items():
         P.write(home/(name+"_"+key+".json"),dict(ambientocclusion=False,textures=textures,elements=parts))
     view=P.display(m.kind)
-    if m.kind in ("trip","beam","geophone","watch","bell","horn"):
-        view["gui"]["scale"]=[1.06 if m.kind in ("trip","beam") else .82]*3
+    if m.kind in ("moth","trip","beam","geophone","watch","bell","horn"):
+        view["gui"]["scale"]=[1.06 if m.kind in ("moth","trip","beam") else .82]*3
         view["gui"]["translation"]=[-1.6,1.3,0]
     P.write(home/(name+"_kit.json"),dict(ambientocclusion=False,textures=textures,display=view,elements=P.closed(m)))
 
@@ -298,7 +334,48 @@ def localize(ru):
     P.write(path,data)
 
 SPECIAL={}
+SPECIAL.update({
+ "power.frostbases.port.moth":("Без провода · один развёрнутый модуль","Cordless · one active module"),
+ "power.frostbases.aim.coil":("%s · сменить режим","%s · change band"),
+ "power.frostbases.aim.sweep":("%s · осмотр","%s · inspect"),
+ "power.frostbases.aim.wake":("%s · передать заряд","%s · arm"),
+ "item.frostbases.finder":("Полевой приёмник","Field receiver"),
+ "item.frostbases.mark":("Предметный маячок","Object beacon"),
+ "field.frostbases.bait":("Снятый маячок","Detached beacon"),
+ "field.frostbases.mark":("Товар в другую руку · ПКМ в воздух. Ножницы снимут метку.","Place trade item in off hand. Use in air. Shears recover the beacon."),
+ "field.frostbases.loose":("Может передавать сигнал · ножницы в основной руке и Shift + ПКМ, чтобы погасить","Can still broadcast · hold shears and sneak-use in air to silence"),
+ "field.frostbases.charge":("Заряд · удерживайте ПКМ на своём накопителе","Hold use on your own battery to recharge"),
+ "field.frostbases.band":("Удержание · слушать    Shift + ПКМ · режим","Hold to listen · sneak-use to tune"),
+ "field.frostbases.inspect":("Проверить вещь · во вторую руку и Shift + ПКМ","Inspect the offhand item with sneak-use")
+})
+
+def portable():
+    from make_tools import model,recipe
+    m=Form("standard","finder")
+    b=m.box
+    m.chamfer(3.7,1.31,5.86,12.3,12.92,10.37,"shell",1.01,"vents")
+    b(4.33,1.03,5.56,11.67,3.75,10.59,"steel",north="grille",south="dial")
+    b(4.1,12.63,6.45,5.16,15.91,7.53,"copper",north="rib")
+    b(8.8,12.73,7.15,11.16,13.68,9.42,"edge",north="knob")
+    b(3.46,4.14,6.5,4.11,6.53,8.73,"knob")
+    b(4.36,4.03,5.13,11.64,11.94,6.12,"rubber",north="mesh")
+    m.disc(8,8.31,3.1,4.77,5.6,"dial","copper")
+    b(7.74,8,4.5,8.26,10.53,4.83,"cyan",angle=-22.5)
+    b(4.43,6.55,10.2,11.61,11.94,10.83,"pale",south="dial")
+    for x in range(5,11,2):b(x,4.53,10.36,x+1.2,5.8,10.75,"cyan" if x==5 else "copper")
+    model(m)
+    recipe("finder",[" LM","CKC","IRI"],dict(L="lightning_rod",M="amethyst_shard",C="copper_ingot",K="compass",I="iron_ingot",R="redstone"),1)
+    m=Form("standard","mark")
+    b=m.box
+    b(6.1,1.99,7,9.9,13.6,9.21,"steel",north="rib")
+    m.disc(8,9.3,4.58,5.77,8.01,"pin","copper",7)
+    m.disc(8,9.3,2.82,5.15,5.95,"gem","rubber",7)
+    b(7.23,12.35,6.52,8.77,15.26,8.78,"edge")
+    b(6.5,3.32,6.69,9.5,5.61,7.29,"cyan",north="cell")
+    model(m)
+    recipe("mark",[" M ","JDJ","CRC"],dict(M="amethyst_shard",D="diamond",J="gold_ingot",C="copper_ingot",R="redstone"),1)
 def main():
+    portable()
     for s in P.SERIES:skin(s)
     P.RECIPES.update(REC)
     for i,kind in enumerate(REC):
