@@ -48,6 +48,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette","ember0","ember1","ember2","grate"));
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
+                if (type == DIFFUSER) for(int i=1;i<=4;i++)keys.add("count"+i);
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
                 if (type == INLET) keys.addAll(List.of("selector","knife","to_grid","to_motor"));
@@ -319,6 +320,18 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
+                case DIFFUSER -> {
+                    int kind=(bits>>14)&31, servings=(bits>>23)&63;
+                    if(kind>0 && kind<=4 && servings>0){
+                        pose.pushPose();
+                        pose.translate(0,3.55/16,0);
+                        pose.scale(1,Math.min(.99f,.09f+servings/10f),1);
+                        pose.translate(0,-3.55/16,0);
+                        r.model("count"+kind,lit?LightTexture.FULL_BRIGHT:light);
+                        pose.popPose();
+                    }
+                    r.pivot(10.95f,8.2f,lit?55+motion*11:(bits&1)!=0?0:-45);
+                }
                 case SNARE -> pose.translate(0,lit?(bits>>11&7)==2?.16:.051:0,0);
                 case SENTRY -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());

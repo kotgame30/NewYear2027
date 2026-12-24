@@ -1,0 +1,263 @@
+package frostbases;
+
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.world.*;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import org.joml.Vector3f;
+import frostbases.api.ShelterEvents.Hazard;
+import static frostbases.EquipmentSeries.Signal.*;
+
+/** Converts recognised Minecraft brews to a fixed local effect. An outside potion
+ * never sets the amplifier, duration, area or a custom callback on another player. */
+final class Still implements IFluidHandler {
+    static final int EMPTY=0, SNOW=1, AMBER=2, FRAIL=3, WHITE=4;
+    static final int MEASURE=250;
+    private static final String[] NAMES={"Пусто","Иней","Янтарь","Хрупкость","Пелена"};
+    private static final Hazard[] CAUSES={null,Hazard.MIST,Hazard.FATIGUE,Hazard.FRAILTY,Hazard.GLIMMER};
+    private final Station f;
+    private boolean pipe,manual,initialized;
+    private FluidStack vial=FluidStack.EMPTY;
+    private long ready,until,previous=-1;
+    private int kind;
+    private final Set<UUID> treated=new HashSet<>();
+    Still(Station f){this.f=f;}
+    private static int brew(PotionContents contents){
+        if(contents==null)return EMPTY;
+        int kind=EMPTY;
+        for(var effect:contents.getAllEffects()){
+            if(kind!=EMPTY || effect.getDuration()<=0)return EMPTY;
+            var id=effect.getEffect();
+            if(id==MobEffects.MOVEMENT_SLOWDOWN)kind=SNOW;
+            else if(id==MobEffects.DIG_SLOWDOWN)kind=AMBER;
+            else if(id==MobEffects.WEAKNESS)kind=FRAIL;
+            else if(id==MobEffects.NIGHT_VISION || id==MobEffects.BLINDNESS || id==MobEffects.DARKNESS)kind=WHITE;
+            else return EMPTY;
+        }
+        return kind;
+    }
+    private static int fluid(FluidStack s){
+        if(s.isEmpty())return EMPTY;
+        String id=BuiltInRegistries.FLUID.getKey(s.getFluid()).toString();
+        if(id.equals("create:honey"))return AMBER;
+        return id.equals("create:potion")?brew(s.get(DataComponents.POTION_CONTENTS)):EMPTY;
+    }
+    private boolean canFill(int id,int amount){
+        return id!=EMPTY && (kind==id || kind==EMPTY || f.charge==0 && !f.lit && vial.isEmpty()) &&
+            f.charge+amount<=Rules.MIST_CAP.get() && !f.lit;
+    }
+    private void loadDose(int id,int yieldCount){
+        kind=id;f.charge+=yieldCount;f.angle=kind;
+        f.n.persist();f.n.sound(FUEL);
+    }
+    private boolean flask(ServerPlayer p,ItemStack held){
+        // Optional Aspect Alchemy hand input. Drain a private copy and exchange it
+        // only after the actual dose and the replacement container have been checked.
+        var key=BuiltInRegistries.ITEM.getKey(held.getItem());
+        if(!"aspectalchemy".equals(key.getNamespace()) || held.getCount()!=1 ||
+            !key.getPath().matches("(potion|honey_bottle)_(small|medium|large)"))return false;
+        var vessel=held.copy().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+        if(vessel==null)return false;
+        FluidStack amount=vessel.drain(MEASURE,FluidAction.SIMULATE);
+        int id=fluid(amount),count=Rules.MIST_DOSE.get();
+        if(id==EMPTY || amount.getAmount()!=MEASURE || !vial.isEmpty() || !canFill(id,count)){
+            f.hint(p,"Нужна совместимая порция · "+stock());return true;
+        }
+        if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
+        FluidStack actual=vessel.drain(MEASURE,FluidAction.EXECUTE);
+        var out=vessel.getContainer();
+        if(actual.getAmount()!=MEASURE || !FluidStack.isSameFluidSameComponents(actual,amount) || out.getCount()!=1 ||
+            ItemStack.matches(out,held) || !canFill(id,count))return true;
+        if(!p.hasInfiniteMaterials())p.setItemInHand(p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND,out);
+        loadDose(id,count);f.hint(p,stock());return true;
+    }
+    boolean pour(ServerPlayer p,ItemStack held){
+        if(!held.isEmpty() && flask(p,held))return true;
+        if(!held.is(Items.HONEY_BOTTLE) && !held.is(Items.POTION))return false;
+        int id=held.is(Items.HONEY_BOTTLE)?AMBER:brew(held.get(DataComponents.POTION_CONTENTS));
+        if(id==EMPTY){
+            f.hint(p,"Нужны мёд, замедление, слабость или ночное зрение");return true;
+        }
+        int count=Rules.MIST_DOSE.get();
+        if(!vial.isEmpty() || !canFill(id,count)){
+            f.hint(p,"Сначала освободите колбу · "+stock());return true;
+        }
+        if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
+        var hand=p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
+        p.setItemInHand(hand,ItemUtils.createFilledResult(held,p,new ItemStack(Items.GLASS_BOTTLE)));
+        loadDose(id,count);f.hint(p,stock());return true;
+    }
+    // Only the top accepts fluid. Partial packets are preserved as a single sealed 250 mB measure.
+    // Once converted there is no extraction API for either the liquid or completed servings.
+    private boolean port() {
+        return pipe && f.live && f.n.active && f.n.livePort() && f.n.owner()!=null &&
+            !f.service().reserved(f.at) && !f.service().reserved(f.at.above()) &&
+            f.here(f.at.above()) && !RaidPolicy.held(f.level(),f.at.above()) &&
+            f.service().store.at(f.at)==f.service().store.at(f.at.above());
+    }
+    @Override public int getTanks(){return 1;}
+    @Override public int getTankCapacity(int tank){return tank==0?MEASURE:0;}
+    @Override public FluidStack getFluidInTank(int tank){return tank==0 && port()?vial.copy():FluidStack.EMPTY;}
+    @Override public boolean isFluidValid(int tank,FluidStack input){return tank==0 && fluid(input)!=EMPTY;}
+    @Override public int fill(FluidStack input,FluidAction action){
+        if(!port() || !isFluidValid(0,input) || !vial.isEmpty() && !FluidStack.isSameFluidSameComponents(vial,input))return 0;
+        int id=fluid(input),yieldCount=Rules.MIST_DOSE.get();
+        if(!canFill(id,yieldCount))return 0;
+        int accepted=Math.min(input.getAmount(),MEASURE-vial.getAmount());
+        if(accepted<=0 || !action.execute())return Math.max(0,accepted);
+        int amount=accepted+vial.getAmount();
+        if(amount==MEASURE){vial=FluidStack.EMPTY;loadDose(id,yieldCount);}
+        else {vial=input.copyWithAmount(amount);f.n.persist();}
+        return accepted;
+    }
+    @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
+    @Override public FluidStack drain(FluidStack input,FluidAction action){return FluidStack.EMPTY;}
+    void togglePort(){pipe=!pipe;f.n.persist();f.n.sound(CONTACT);}
+    boolean connected(){return pipe;}
+    boolean flush(ServerPlayer p){
+        if(vial.isEmpty())return false;
+        vial=FluidStack.EMPTY;pipe=false;f.n.persist();f.n.sound(OFF);f.hint(p,"Мерник опустошён, подача закрыта");return true;
+    }
+    void save(CompoundTag root,HolderLookup.Provider lookup){
+        root.putInt("brew",kind);root.putBoolean("pipe",pipe);root.putLong("settles",ready);
+        if(!vial.isEmpty())root.put("measure",vial.save(lookup));
+    }
+    void load(CompoundTag root,HolderLookup.Provider lookup){
+        kind=Math.clamp(root.getInt("brew"),0,WHITE);
+        f.charge=kind==EMPTY?0:Math.min(f.charge,Rules.MIST_CAP.get());
+        f.angle=kind;ready=root.getLong("settles");pipe=root.getBoolean("pipe");
+        vial=FluidStack.parseOptional(lookup,root.getCompound("measure"));
+        if(fluid(vial)==EMPTY || vial.getAmount()>=MEASURE)vial=FluidStack.EMPTY;
+    }
+    String stock(){
+        return (f.charge>0?NAMES[kind]+" · "+f.charge+" порц.":"Колба пуста")+
+            (vial.isEmpty()?"":" + "+vial.getAmount()+" mB");
+    }
+    String status(){
+        if(f.started>=0)return "Отойдите!";
+        if(f.lit)return "Идёт выпуск";
+        if(f.clock()<ready)return "Ожидание · "+((ready-f.clock()+19)/20)+" с";
+        return f.charge>0?NAMES[kind]:"Нужна заправка";
+    }
+    boolean busy(){return f.lit || f.started>=0;}
+    void idle(){
+        if(f.n.grid!=null)f.n.grid.clouds.remove(this);
+        manual=false;initialized=false;until=0;
+        treated.clear();f.started=-1;f.lit=false;f.severity=0;
+    }
+    boolean press(ServerPlayer p){
+        if(!f.enabled || f.mode!=0 && !busy())return false;
+        if(busy() || !f.live){f.toggle();f.hint(p,"Клапан закрыт");return true;}
+        if(f.charge==0 || f.clock()<ready){f.hint(p,status());return true;}
+        manual=true;f.hint(p,"Отойдите или нажмите ещё раз");return true;
+    }
+    private boolean target(Vec3 pos){
+        var start=Sensors.origin(f);var v=pos.subtract(start);
+        int range=Rules.MIST_RADIUS.get();
+        if(v.lengthSqr()>range*range || v.dot(Sensors.front(f))<-.05)return false;
+        BlockPos at=BlockPos.containing(pos);
+        return f.here(at) && f.service().store.at(at)==f.service().store.at(f.at) && !f.service().reserved(at) &&
+            !RaidPolicy.held(f.level(),at) && Sensors.open(f,start,pos);
+    }
+    boolean veil(BlockPos pos) {
+        return kind==WHITE && f.lit && f.started<0 && f.live && f.n.active && !f.n.isRemoved() &&
+            f.at.closerThan(pos,Rules.MIST_RADIUS.get()+1.5) && target(pos.getCenter());
+    }
+    void survey(ServerPlayer p){
+        var facing=Sensors.front(f);var side=new Vec3(-facing.z,0,facing.x);
+        int range=Rules.MIST_RADIUS.get();
+        for(int i=1;i<=range;i++)for(int j=-range;j<=range;j++){
+            Vec3 v=Sensors.origin(f).add(facing.scale(i-.25)).add(side.scale(j));
+            if(target(v))Sensors.mark(f,p,v);
+        }
+    }
+    private void sweep(){
+        // A maximum of twelve distinct recipients. Doors and distance are checked at
+        // contact, not at arming. A sealed room cannot spill through a shared wall.
+        if(kind==WHITE || treated.size()>=12)return;
+        var home=f.service().store.at(f.at);
+        List<LivingEntity> candidates=new ArrayList<>(12);
+        f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(f.at).inflate(Rules.MIST_RADIUS.get()+1),
+            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) && target(e.getBoundingBox().getCenter()),
+            candidates,12);
+        for(var e:candidates){
+            if(treated.size()>=12)break;
+            if(Guard.resting(f,e) || !Guard.boundary(f,home,e,true))continue;
+            treated.add(e.getUUID());
+            UUID op=UUID.randomUUID();
+            if(!Guard.allowed(f,e,CAUSES[kind],op,false) || !Guard.boundary(f,home,e,true) || !f.lit)continue;
+            var effect=kind==AMBER?MobEffects.DIG_SLOWDOWN:kind==FRAIL?MobEffects.WEAKNESS:MobEffects.MOVEMENT_SLOWDOWN;
+            if(e.addEffect(new MobEffectInstance(effect,Rules.MIST_TIME.get(),0,false,true))){
+                Guard.protect(f,e);Guard.allowed(f,e,CAUSES[kind],op,true);
+            }
+        }
+    }
+    private void show(){
+        var w=f.level();var rng=w.random;
+        ParticleOptions powder=switch(kind) {
+            case SNOW -> ParticleTypes.SNOWFLAKE;
+            case AMBER -> new DustParticleOptions(new Vector3f(1,.57f,.11f),1.6f);
+            case FRAIL -> new DustParticleOptions(new Vector3f(.7f,.36f,.88f),1.7f);
+            default -> ParticleTypes.CLOUD;
+        };
+        int extent=Rules.MIST_RADIUS.get();
+        for(int k=0;k<8+3*Rules.PARTICLES.get();k++){
+            var point=Sensors.origin(f).add((rng.nextDouble()*2-1)*extent,(rng.nextDouble()*2-1)*1.5,(rng.nextDouble()*2-1)*extent);
+            if(target(point))w.sendParticles(powder,point.x,point.y,point.z,kind==WHITE?7:4,.22,.21,.22,.035);
+        }
+    }
+    void step(long t){
+        if(previous+1!=t){boolean press=manual;idle();manual=press;}
+        previous=t;
+        if(busy() && !f.n.grid.clouds.contains(this)){idle();return;}
+        if(f.started>=0){
+            if((t-f.started)%6==0){
+                Vec3 mouth=Sensors.origin(f);
+                f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,mouth.x,mouth.y,mouth.z,6,.12,.15,.12,.05);
+            }
+            if(t-f.started>=Rules.MIST_WARN.get()){
+                if(f.charge==0){idle();return;}
+                f.charge--;f.started=-1;until=t+Rules.MIST_LIFE.get();
+                ready=f.service().store.until(Rules.MIST_COOL.get());
+                f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
+                f.level().playSound(null,f.at,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,.58f,1.24f);
+            }
+            return;
+        }
+        if(f.lit){
+            if(t>=until){idle();return;}
+            if((until-t)%4==0)show();
+            if((until-t)%6==0)sweep();
+            return;
+        }
+        boolean signal=switch(f.mode){
+            case 1->f.input();
+            case 2->SignalLine.request(f);
+            case 3->SignalLine.hits(f)>=2;
+            default->false;
+        };
+        var desk=f.group.desk(f);
+        if(desk!=null && (!desk.live || desk.mode==3))signal=false;
+        boolean edge=manual || initialized && signal && !f.previous;
+        manual=false;f.previous=signal;initialized=true;
+        if(!edge || f.charge<=0 || f.clock()<ready || f.service().reserved(f.at) ||
+            f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get())return;
+        f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
+        f.n.sound(SENSOR_TRIP);
+        f.level().playSound(null,f.at,SoundEvents.BREWING_STAND_BREW,SoundSource.BLOCKS,.85f,.88f);
+    }
+}

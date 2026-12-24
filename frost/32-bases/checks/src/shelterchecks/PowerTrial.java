@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -44,6 +44,7 @@ final class PowerTrial {
         if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
         else if(mode.equals("logic"))logic();
+        else if(mode.equals("alchemy"))alchemy();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -823,6 +824,103 @@ final class PowerTrial {
         });
     }
 
+    private void alchemy(){
+        var weakness=new BlockPos(110,62,51);
+        var amber=new BlockPos(103,62,51);
+        var fog=new BlockPos(107,62,51);
+        var port=new net.neoforged.neoforge.fluids.capability.IFluidHandler[1];
+        var how=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var simulate=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var potion=net.minecraft.core.component.DataComponents.POTION_CONTENTS;
+        var bottle=new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("aspectalchemy:potion_small")));
+        var subjects=new net.minecraft.world.entity.monster.Husk[2];
+        run(()->{
+            w.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
+            select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);facing(weakness);delay=73;
+        });
+        run(()->{
+            check(!bottle.isEmpty(),"optional Aspect Alchemy profile");
+            bottle.set(potion,new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.WEAKNESS));
+            var item=bottle.getCapability(Capabilities.FluidHandler.ITEM);
+            check(item!=null && item.getFluidInTank(0).getAmount()==500,"two-level bottle");
+            port[0]=w.getCapability(Capabilities.FluidHandler.BLOCK,weakness,Direction.UP);
+            check(port[0]!=null && w.getCapability(Capabilities.FluidHandler.BLOCK,weakness,Direction.NORTH)==null,"top cap only");
+            check(port[0].fill(item.drain(250,simulate),how)==0,"factory closed");
+            hand(bottle.copy());use(weakness);delay=8;
+        });
+        run(()->{
+            var rest=p.getMainHandItem().getCapability(Capabilities.FluidHandler.ITEM);
+            System.out.println("FROSTBASES SIPS "+(rest==null?-1:rest.getFluidInTank(0).getAmount())+" dial "+node(weakness).dial());
+            check(rest!=null && rest.getFluidInTank(0).getAmount()==250 && node(weakness).dial()>>23==3,"one sip converted by hand");
+            hand(ItemStack.EMPTY);
+            p.setShiftKeyDown(true);try {use(weakness);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"fill menu");delay=6;
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"consent for pipe");delay=5;});
+        run(()->{
+            var item=bottle.copy().getCapability(Capabilities.FluidHandler.ITEM);
+            var contents=item.drain(250,how);
+            var tank=port[0];
+            check(tank.fill(contents,simulate)==250 && tank.getFluidInTank(0).isEmpty(),"simulation mutated tank");
+            check(tank.fill(contents.copyWithAmount(79),how)==79 && tank.getFluidInTank(0).getAmount()==79,"partial");
+            check(tank.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,250),how)==0,"water mixing");
+            check(tank.fill(contents,how)==171 && tank.drain(250,how).isEmpty() && tank.getFluidInTank(0).isEmpty(),"measure 250");
+            check(tank.fill(contents,how)==250 && tank.fill(contents,how)==0,"maximum servings");delay=10;
+        });
+        run(()->{
+            check(node(weakness).dial()>>23==9,"3x250 -> 9");
+            pass("Aspect Alchemy two-sip hand exchange + Create fluid 79/171/250, no backflow");
+            shot="ui-brew";
+        });
+        photo("still",109.13,61,49.29,110.5,62.47,51.25);
+        run(()->{
+            p.closeContainer();view(109.34,61,49.55,110.5,62.5,51.32);
+            use(weakness);delay=12;
+        });
+        run(()->{
+            check((node(weakness).dial()&4)!=0 && node(weakness).dial()>>23==9,"warning before consumption");
+            use(weakness);delay=32;
+        });
+        run(()->{
+            check((node(weakness).dial()&7)==0 && node(weakness).dial()>>23==9,"aborted before release");
+            facing(amber);hand(new ItemStack(Items.HONEY_BOTTLE));delay=6;
+        });
+        run(()->{use(amber);delay=7;});
+        run(()->{
+            check(p.getMainHandItem().is(Items.GLASS_BOTTLE) && node(amber).dial()>>23==3,"survival bottle exchange");
+            hand(ItemStack.EMPTY);
+            for(int i=0;i<2;i++){
+                var test=net.minecraft.world.entity.EntityType.HUSK.create(w);
+                test.moveTo(i==0?103.86:100.68,61,49.6,0,0);
+                test.setNoAi(true);test.setPersistenceRequired();subjects[i]=test;w.addFreshEntity(test);
+            }
+            use(amber);delay=39;
+        });
+        run(()->{
+            var effect=net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN;
+            check(subjects[0].hasEffect(effect) && !subjects[1].hasEffect(effect),"amber behind wall");
+            check(node(amber).dial()>>23==2 && (node(amber).dial()&4)!=0,"one serving");
+            pass("cancel before release; finite amber through open air only");
+        });
+        photo("amber",102.11,61,47.02,103.53,62.53,51.4);
+        run(()->{
+            for(var h:subjects)h.discard();
+            facing(fog);
+            var vial=new ItemStack(Items.POTION);
+            vial.set(potion,new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.NIGHT_VISION));
+            hand(vial);delay=7;
+        });
+        run(()->{use(fog);hand(ItemStack.EMPTY);delay=7;});
+        run(()->{use(fog);delay=38;});
+        run(()->{check(node(fog).dial()>>23==2 && (node(fog).dial()>>14&31)==4,"veil from night vision");});
+        photo("veil",105.48,61,47.51,107.67,62.33,51.3);
+        run(()->{delay=95;});
+        run(()->{
+            check((node(fog).dial()&4)==0 && node(fog).dial()>>23==2,"no automatic retrigger");
+            pass("veil expires at two servings left");
+        });
+    }
     private void night(){
         var desk=new BlockPos(126,62,50);
         var beam=new BlockPos(121,62,47);

@@ -120,6 +120,8 @@ public final class FrostBases {
     private void ports(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, NODE.get(),
             (node, side) -> node.core() ? node.input() : null);
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,MACHINE.get(),
+            (n,side)->side==net.minecraft.core.Direction.UP && n.station!=null?n.station.still:null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
         // No item capability: a vault is never an automation inventory.

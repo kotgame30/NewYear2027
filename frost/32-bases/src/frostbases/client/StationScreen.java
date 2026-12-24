@@ -81,6 +81,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(menu.type==SEQUENCER){
             key(DELAY,13,165,73);key(RESET,87,165,76);key(PERMIT,164,165,105);return;
         }
+        if(menu.type==DIFFUSER){key(TEST,13,165,73);key(PIPE,87,165,76);key(PERMIT,164,165,105);return;}
         if(menu.type.detector() || menu.type.guard() || menu.type==PATROL)key(TEST,13,165,73);
         if(menu.type.camera()){
             key(TILT,13,165,73);
@@ -111,6 +112,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ZOOM -> "Оптика";
             case DELAY -> "Время "+t.getInt("range")+" с";
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
+            case PIPE -> t.getBoolean("pipe")?"Вход открыт":"Вход закр.";
             case TEST -> menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> t.getInt("guest")>0?"Отозвать · "+t.getInt("guest")+"с":t.getString("near").isBlank()?"Нет гостя":"Допуск · "+t.getString("near");
             default -> "";
@@ -120,6 +122,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
     private String tip(){
+        if(menu.type==DIFFUSER && menu.panel.getInt("function")==0)
+            return "Включите. Пустая рука — выпуск, ещё раз — стоп. Колба принимает мёд, замедление, слабость и ночное зрение.";
         if(menu.type==SEQUENCER)return switch(menu.panel.getInt("function")){
             case 1->"Два активных датчика на этой линии. Обрыв и одиночный сигнал не подходят.";
             case 2->"На левом И правом боку есть ток. Выход редстоуна спереди.";
@@ -190,7 +194,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 g.drawString(font,part,23,y,BLACK,false);y+=12;
                 if(y>102)break;
             }
-            if(menu.type.guard()){
+            if(menu.type==DIFFUSER){
+                ink(g,t.getString("stock")+"  ·  Сверху 250 mB",23,111,238,0xff673a2c);
+                ink(g,"Заденет и своих! За дверь или назад.",23,123,238,0xff742a20);
+            } else if(menu.type.guard()){
                 ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
                 ink(g,"Допуск бережёт от этого прибора",23,123,238,0xff5d3b2b);
             } else {

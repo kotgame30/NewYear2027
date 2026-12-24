@@ -24,7 +24,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag last;
     private UUID candidate;
     private final WatchFeed feed=new WatchFeed();
-    public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13;
+    public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
     static void open(Station f,ServerPlayer p) {
@@ -70,11 +70,12 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());
         tag.putInt("charge",f.charge);
+        if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
         tag.putString("mode",f.choices()[f.mode]);
         tag.putInt("range",f.delay);
+        tag.putInt("function",f.mode);
         if(f.logic!=null){
-            tag.putInt("function",f.mode);
             tag.putInt("threshold",Rules.RESERVE.get());
         }
         tag.putBoolean("owner",f.owner(p));
@@ -124,6 +125,7 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         if(!post.owner(p))return false;
         switch(id) {
+            case PIPE -> {if(f.still==null)return false;f.still.togglePort();}
             case DELAY -> {
                 if(f.logic==null)return false;
                 f.delay=switch(f.delay){case 1->2;case 2->3;case 3->5;case 5->8;case 8->15;default->1;};
@@ -135,7 +137,8 @@ public final class StationMenu extends AbstractContainerMenu {
             case MODE -> f.mode(f.mode+1);
             case CHANNEL -> f.changeChannel((f.channel+1)%8);
             case TEST -> {
-                if(f.guard!=null)f.guard.survey(p);
+                if(f.still!=null)f.still.survey(p);
+                else if(f.guard!=null)f.guard.survey(p);
                 else if(type.detector())Sensors.survey(f,p);
                 else if(type==PATROL && f.live && f.clock()>=f.lastStatus) {
                     f.lastStatus=f.clock()+100;

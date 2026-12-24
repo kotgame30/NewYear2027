@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "VtV",
+    "CWC",
+    "rMC"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "M": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "V": {
+      "item": "minecraft:glass_bottle"
+    },
+    "W": {
+      "item": "minecraft:yellow_wool"
+    },
+    "r": {
+      "item": "minecraft:repeater"
+    },
+    "t": {
+      "item": "minecraft:iron_trapdoor"
+    }
+  },
+  "result": {
+    "id": "frostbases:diffuser",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  }
+}

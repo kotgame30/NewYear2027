@@ -85,6 +85,16 @@ final class Rules {
     static final ModConfigSpec.IntValue NET_SLOW=number("snareSlowTicks",46,15,75,"Limited slowing effect before another chance to move.");
     static final ModConfigSpec.IntValue GAP=number("controlGap",115,90,360,"Shared window against chained immobilisation by different devices.");
     static final ModConfigSpec.IntValue GRACE=number("respawnGrace",25,5,120,"Fallback protection in active seconds after a real respawn.");
+    static final ModConfigSpec.IntValue MIST_IDLE=number("diffuserIdleFE",2,1,16,"Idle or charging valve, FE per tick.");
+    static final ModConfigSpec.IntValue MIST_FLOW=number("diffuserActiveFE",5,1,24,"Additional atomiser FE per tick while the valve is open.");
+    static final ModConfigSpec.IntValue MIST_RADIUS=number("diffuserRadius",4,2,5,"Forward radius in loaded cells. Never ignores walls.");
+    static final ModConfigSpec.IntValue MIST_WARN=number("diffuserWarning",28,16,80,"Warning ticks, abortable until release.");
+    static final ModConfigSpec.IntValue MIST_LIFE=number("diffuserTicks",90,42,130,"Lifetime of one cloud in active ticks.");
+    static final ModConfigSpec.IntValue MIST_TIME=number("diffuserEffect",65,20,85,"Maximum ticks of a single level-one effect.");
+    static final ModConfigSpec.IntValue MIST_COOL=number("diffuserRecovery",200,140,600,"Minimum delay between two releases.");
+    static final ModConfigSpec.IntValue MIST_CAP=number("diffuserCapacity",9,4,24,"Total available servings per vessel.");
+    static final ModConfigSpec.IntValue MIST_DOSE=number("diffuserYield",3,1,4,"Servings per 250 mB of recognised brew.");
+    static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
     static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");

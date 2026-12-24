@@ -71,6 +71,7 @@ final class Optics {
             border=true;return map[i]=NO_DATA;
         }
         pos.set(x,y,z);
+        if(lens.n.grid.veil(pos))return map[i]=new Surface(0xd0ece7,4,null);
         var state=w.getBlockState(pos);
         if(state.isAir() || pos.equals(lens.at))return map[i]=EMPTY;
         Block block=state.getBlock();

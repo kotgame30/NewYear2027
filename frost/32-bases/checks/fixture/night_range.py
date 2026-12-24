@@ -81,7 +81,49 @@ def arena():
     for x in (142,150,156):
         road(x-1,39,x+1,41)
 
+def stillroom():
+    shed(93,41,113,54)
+    road(92,37,120,40)
+    for x in (93,113):
+        fill(x,61,44,x,64,53,'bricks')
+        fill(x,62,46,x,63,51,'light_blue_stained_glass')
+    fill(94,61,52,112,64,52,'dark_oak_planks')
+    fill(94,61,51,112,61,51,'polished_granite')
+    for x in (96,101,106,111):
+        fill(x,61,52,x,64,52,'stripped_spruce_log')
+        put(x,64,51,'lantern[hanging=true]')
+    for x in range(97,111):cable(x,60,51)
+    device(97,61,51,'battery',N,'north',422000)
+    for x,s,title,flavour in [(99,N,'ИНЕЙ','замедление'),(103,B,'ЯНТАРЬ','мёд'),(107,I,'ПЕЛЕНА','ночное зрение'),(110,N,'ХРУПКОСТЬ','слабость')]:
+        cable(x,61,51)
+        station(x,62,51,'diffuser',s)
+        note(x,64,51,[title,flavour,'пустая рука','выпуск / стоп'],'north','white')
+    for x in (95,96,98):
+        put(x,62,51,'brewing_stand' if x!=96 else 'water_cauldron[level=3]')
+    fill(101,61,45,101,64,50,'stone_bricks')
+    fill(101,62,45,101,63,50,'light_blue_stained_glass')
+    fill(97,61,45,97,64,50,'stone_bricks')
+    fill(97,62,45,97,63,50,'light_blue_stained_glass')
+    for x in (98,100):
+        fill(x,61,47,x,63,47,'stone_bricks')
+    put(99,63,47,'stone_bricks')
+    put(99,61,47,'spruce_door[half=lower,facing=north]')
+    put(99,62,47,'spruce_door[half=upper,facing=north]')
+    put(99,60,46,'chiseled_tuff_bricks')
+    note(100,62,46,['03  КОЛБА','закройте','дверь за','собой'],'north','white')
+    # Supply bar, only in the synthetic world.
+    potions=['slowness','night_vision','weakness']
+    vials=['{Slot:'+str(3*i+j)+'b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:'+v+'"}}}' for i,v in enumerate(potions) for j in range(3)]
+    vials.append('{Slot:10b,id:"minecraft:honey_bottle",count:12}')
+    put(95,61,49,'barrel[facing=up]{Items:['+','.join(vials)+']}')
+    put(95,61,48,'crafting_table')
+    fill(94,61,50,96,61,50,'spruce_trapdoor[half=top]')
+    put(94,62,50,'potted_fern')
+    put(96,62,50,'candle[candles=3,lit=true]')
+    for z in (44,48,50):put(112,61,z,'azalea')
+
 def outpost():
+    stillroom()
     arena()
     x,z,X,Z=120,41,134,54
     shed(x,z,X,Z)
@@ -146,5 +188,7 @@ def guide(title,link):
          "Пройдите до пульта. Откройте журнал.\n\nЗайдите через деревянную дверь. За ней звонок без питания.\n\n",link("Во двор","tp @s 114 61 89 90 2")],
         ["",title("ДВА РЫЧАГА"),link("К схеме и рубежу","tp @s 146.48 61 46.32 12 3"),
          "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
+        ["",title("ЧЕТЫРЕ КОЛБЫ"),link("К варочной стойке","tp @s 104.48 61 46.32 12 3"),
+         "В бочке у котла есть зелья. Залейте рукой. ПКМ на рабочей колбе запускает выпуск. Ещё раз — стоп.\n\nЗаденет и своих! За дверью безопаснее."],
         ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

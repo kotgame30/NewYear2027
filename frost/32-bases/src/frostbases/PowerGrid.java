@@ -64,6 +64,11 @@ final class PowerGrid {
     private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
     private boolean changed = true;
     private int size;
+    final Set<Still> clouds=new LinkedHashSet<>();
+    boolean veil(BlockPos pos){
+        if(!clouds.isEmpty())for(var c:clouds)if(c.veil(pos))return true;
+        return false;
+    }
     private final Set<Station> coils=new LinkedHashSet<>();
     private final Map<UUID,Station> onAir=new HashMap<>();
     static PowerGrid existing(ServerLevel w){return LEVELS.get(w);}
@@ -113,6 +118,7 @@ final class PowerGrid {
 
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
+        if(n.type()==DIFFUSER)clouds.remove(n.station.still);
         if(n.type()==MOTH){coils.remove(n.station);onAir.remove(n.owner(),n.station);}
         neighbors.remove(n);
         pulls.remove(n.access);

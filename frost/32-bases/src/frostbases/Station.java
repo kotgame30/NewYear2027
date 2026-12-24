@@ -19,6 +19,7 @@ final class Station {
     final Radio.Coil coil;
     final Logic logic;
     final Guard guard;
+    final Still still;
     long staticUntil;
     final PowerType type;
     final BlockPos at;
@@ -39,6 +40,8 @@ final class Station {
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        still=type==DIFFUSER?new Still(this):null;
+        if(still!=null)enabled=false;
         guard=type.guard()?new Guard(this):null;
         if(guard!=null){enabled=false;guard.clear();}
         logic=type==SEQUENCER?new Logic(this):null;
@@ -76,6 +79,7 @@ final class Station {
     }
     int cost() {
         if (!enabled || type.mechanical()) return 0;
+        if(still!=null)return Rules.MIST_IDLE.get()+(lit?Rules.MIST_FLOW.get():0);
         if(guard!=null)return Rules.GUARD_IDLE.get()+(started>=0?Rules.GUARD_ACTIVE.get():0);
         if(type==DISPATCH)return Rules.ALARM_COST.get()+(lit?2:1);
         if(type.camera() || type==VIEWER)return Rules.CAMERA_FE.get()+(type==PERISCOPE?1:0)+(lit?1:0);
@@ -99,6 +103,7 @@ final class Station {
         output(0);
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
+        if(still!=null)still.idle();
         dial=0;
     }
     boolean busy(){return lit;}
@@ -158,6 +163,7 @@ final class Station {
     }
     String[] choices() {
         return switch(type) {
+            case DIFFUSER -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
             case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
             case SEQUENCER -> Logic.MODES;
             case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
@@ -186,7 +192,7 @@ final class Station {
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
-        if(guard!=null){enabled=false;stop();}
+        if(guard!=null || still!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
             reset();
@@ -203,6 +209,7 @@ final class Station {
         if(!live)return "Нет питания";
         if(jam)return "Помеха";
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
+        if(still!=null)return still.status();
         if(guard!=null)return guard.status();
         if(logic!=null)return logic.status();
         if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
@@ -232,6 +239,7 @@ final class Station {
             return;
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
+        if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
@@ -240,6 +248,9 @@ final class Station {
             changeChannel(dye.getDyeColor().getId()&7);n.sound(CONTACT);hint(p,line());return;
         }
         if(PhysicalPanel.selector(held)){
+            if(still!=null){
+                still.survey(p);hint(p,status()+" · "+still.stock()+" · заденет всех");return;
+            }
             if(guard!=null){
                 guard.survey(p);hint(p,status()+" · "+guard.stock()+" · "+choices()[mode]);return;
             }
@@ -250,6 +261,7 @@ final class Station {
             changeChannel((channel+1)%8);n.sound(CONTACT);hint(p,line());return;
         }
         if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
+        if(still!=null && still.press(p))return;
         if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD)){
             logic.reset();hint(p,"Память сброшена");return;
         }
@@ -260,6 +272,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
+        if(still!=null && enabled){hint(p,mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

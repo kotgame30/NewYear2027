@@ -41,6 +41,7 @@ final class SignalLine {
         for(var f:posts) {
             if(f.live && f.group!=null) {
                 if(f.guard!=null)f.guard.step(time);
+                if(f.still!=null)f.still.step(time);
                 if(f.type==DISPATCH)Radio.send(f,time);
                 if(f.type.camera() || f.type==VIEWER) f.lit=f.testUntil>time && !f.jam;
                 if(f.type==HORN || f.type==BELL) bell(f,time);

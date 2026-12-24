@@ -645,5 +645,11 @@
   "block.frostbases.sentry.despicable": "Бригадный снежкомёт",
   "block.frostbases.sentry.phineas": "Снежкострелинатор",
   "power.frostbases.use.sentry": "Вставьте снежки. Есть время уйти за угол, прикрыться щитом или сбить оптику. Люди — только в своей базе.",
-  "power.frostbases.port.sentry": "Контакты · сзади и снизу"
+  "power.frostbases.port.sentry": "Контакты · сзади и снизу",
+  "block.frostbases.diffuser": "Колба тумана",
+  "block.frostbases.diffuser.standard": "Колба тумана",
+  "block.frostbases.diffuser.despicable": "Поливочная бригада",
+  "block.frostbases.diffuser.phineas": "Пеленатор",
+  "power.frostbases.use.diffuser": "Мёд, замедление, слабость, ночное зрение. Залейте рукой или подайте сверху при открытом входе. Режим сбросит взвод.",
+  "power.frostbases.port.diffuser": "Контакты · сзади и снизу"
 }

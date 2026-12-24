@@ -645,5 +645,11 @@
   "block.frostbases.sentry.despicable": "Snow sentinel · Banana",
   "block.frostbases.sentry.phineas": "Snow sentinel · Lab",
   "power.frostbases.use.sentry": "Copper · survey    Redstone dust · channel",
-  "power.frostbases.port.sentry": "Sockets · rear and bottom"
+  "power.frostbases.port.sentry": "Sockets · rear and bottom",
+  "block.frostbases.diffuser": "Brew diffuser",
+  "block.frostbases.diffuser.standard": "Brew diffuser · North",
+  "block.frostbases.diffuser.despicable": "Brew diffuser · Banana",
+  "block.frostbases.diffuser.phineas": "Brew diffuser · Lab",
+  "power.frostbases.use.diffuser": "Copper · survey    Redstone dust · channel",
+  "power.frostbases.port.diffuser": "Sockets · rear and bottom"
 }

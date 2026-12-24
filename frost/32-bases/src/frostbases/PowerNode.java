@@ -404,7 +404,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.save(data, lookup);
         if (panel != null) panel.save(data);
         if (access != null) access.save(data);
-        if (station!=null) station.save(data);
+        if (station!=null) {station.save(data);if(station.still!=null)station.still.save(data,lookup);}
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
@@ -415,7 +415,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.load(data, lookup);
         if (panel != null) panel.load(data);
         if (access != null) access.load(data);
-        if (station!=null) station.load(data);
+        if (station!=null) {station.load(data);if(station.still!=null)station.still.load(data,lookup);}
     }
     private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
     public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
