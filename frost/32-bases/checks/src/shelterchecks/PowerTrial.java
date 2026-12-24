@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","workload","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -51,6 +51,8 @@ final class PowerTrial {
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
         else if(mode.equals("journal"))journal();
+        else if(mode.equals("homes"))homes();
+        else if(mode.equals("workload"))workload();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -135,10 +137,8 @@ final class PowerTrial {
     }
     private PowerMenu open(BlockPos pos) {
         facing(pos);
-        if (p.getInventory().getItem(7).is(Items.IRON_PICKAXE) && p.isCreative()) {
-            p.getInventory().selected=7;
-            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(7));
-        } else hand(ItemStack.EMPTY);
+        // Vanilla suppresses the block's secondary use while sneaking with a pickaxe.
+        hand(ItemStack.EMPTY);
         p.setShiftKeyDown(true);
         try {use(pos);} finally {p.setShiftKeyDown(false);}
         check(p.containerMenu instanceof PowerMenu, "cannot access " + pos + " from " + p.position());
@@ -560,6 +560,28 @@ final class PowerTrial {
         });
         run(()->{
             viewCheck(1,true);check(reading.getInt("angle")==15,"pivot turns");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.DRIVE),"start patrol");
+            delay=12;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("drive")==1 && reading.getInt("angle")>15,"motor sweeps");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.DRIVE),"follow two contacts");
+            w.setBlockAndUpdate(pivot.south(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+            delay=26;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("drive")==2 && reading.getInt("angle")==60,"right contact");
+            w.removeBlock(pivot.south(),false); delay=26;
+        });
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("angle")==0,"motor returns to centre");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.LEFT),"manual override");delay=14;
+        });
+        run(()->{
+            check(reading.getInt("angle")==-15 && reading.getInt("drive")==0,"manual override holds");
             check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"change camera");
             delay=17;
         });
@@ -586,7 +608,7 @@ final class PowerTrial {
             viewCheck(0,false);
             check(!p.containerMenu.clickMenuButton(p,StationMenu.RIGHT),"lost camera cannot steer");
             p.closeContainer();
-            pass("two live feeds, yaw, fixed lens, opaque obstruction, broken local branch and expiry");
+            pass("two live feeds, sweep, follow contacts, override, fixed lens, opaque obstruction, broken local branch and expiry");
         });
         photo("periscope",123.42,61.37,47.28,121.3,63.4,48.47);
     }
@@ -1269,6 +1291,99 @@ final class PowerTrial {
         run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="journal";});
         run(()->pass("mechanic journal crafted in a 1 by 2 grid, read, and navigated"));
     }
+    private void homes(){
+        var door=new BlockPos(26,62,154);
+        var bell=new BlockPos(22,62,156);
+        var beam=new BlockPos(74,62,159);
+        var desk=new BlockPos(81,62,166);
+        var screen=desk.east();
+        var outer=new BlockPos(141,61,151);
+        var inner=new BlockPos(141,61,162);
+        var firstDesk=new BlockPos(142,62,156);
+        var lastDesk=firstDesk.east(2);
+        run(()->{select(0);hand(ItemStack.EMPTY);view(26.5,62,151.8,26.5,63,154.5);delay=78;});
+        run(()->{use(door.above());delay=7;});
+        run(()->{
+            check(GateBlock.open(w.getBlockState(door)) && (node(bell).dial()&4)!=0 && node(bell).localRate()==0,
+                "passive cabin circuit "+node(bell).dial()+" trip="+node(door.west()).dial());
+            pass("a mechanical door over an unpowered cable rang the distant entry bell");
+        });
+        photo("scout",25.42,62,158.89,22.26,62.71,155.95);
+        run(()->{view(30.46,62,166.4,30.5,63,164.5);use(new BlockPos(30,62,164));delay=20;});
+        run(()->{
+            check(GateBlock.open(w.getBlockState(new BlockPos(30,62,164))),"rear escape");
+            view(78.5,61,159.42,78.5,62,164);delay=80;
+        });
+        run(()->{
+            check((node(beam).dial()&6)==6 && (node(desk).dial()&4)!=0 && node(desk).localRate()>0,
+                "powered crossing "+node(beam).dial()+" -> "+node(desk).dial());
+            pass("solar workshop caught a crossing on the silent circuit");
+            facing(screen);use(screen);delay=16;
+        });
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && ((StationMenu)p.containerMenu).type==PowerType.VIEWER,"actual monitor");
+            shot="ui-mountain";
+        });
+        photo("studio",78.87,61,162.83,81.97,62.49,166.48);
+        run(()->{view(141.51,61,148.58,141.51,62,151.5);delay=75;});
+        run(()->{use(outer);delay=14;});
+        run(()->{
+            check(GateBlock.open(w.getBlockState(outer)) && (node(firstDesk).dial()&4)!=0 &&
+                (node(lastDesk).dial()&4)==0,"front alarm, second line quiet "+node(firstDesk).dial()+" "+node(lastDesk).dial());
+            view(141.48,61,159.43,141.5,62,162.4);use(inner);delay=12;
+        });
+        run(()->{
+            check(GateBlock.open(w.getBlockState(inner)) && (node(lastDesk).dial()&4)!=0,"second alarm");
+            pass("outer and inner doors drove distinct desks");
+        });
+        photo("dual",143.54,61,152.61,143.84,62.55,156.5);
+        run(()->{
+            var at=new BlockPos(145,62,171);
+            view(145.41,61,169.14,145.5,62.5,171.5);
+            check(node(at.west().above()).localRate()>0,"exit lamp");
+            use(at);delay=16;
+        });
+        run(()->{
+            var post=new BlockPos(144,63,171);
+            check(node(post).localRate()==0 && node(post.east().south()).localRate()>0,"independent emergency circuit");
+            pass("rear emergency isolation without losing its reserve");
+            select(8);delay=12;
+        });
+        run(()->{
+            check(p.getInventory().getItem(12).get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT)!=null,"survival book in welcome kit");
+            p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";
+        });
+    }
+    private void workload(){
+        var desk=new BlockPos(125,62,50);
+        var lab=new NightLoad[1];
+        run(()->{
+            select(0);hand(ItemStack.EMPTY);p.setGameMode(GameType.SURVIVAL);
+            view(125.5,61,47.73,125.5,62.52,50.35);delay=68;
+        });
+        run(()->{
+            lab[0]=new NightLoad(w);
+            use(desk);check(p.containerMenu instanceof StationMenu,"monitor");delay=155;
+        });
+        run(()->{
+            viewCheck(1,true);
+            lab[0].measure("shop",reading.getInt("seq"));
+            reserveBefore=reading.getInt("seq");
+        });
+        for(int i=0;i<20;i++){int index=i;run(()->lab[0].row(index));}
+        run(()->delay=148);
+        run(()->{
+            viewCheck(1,true);
+            check(reading.getInt("seq")>reserveBefore+8,"camera starved");
+            lab[0].measure("20-circuits",reading.getInt("seq"));
+            p.closeContainer();delay=15;
+        });
+        run(()->{
+            lab[0].verifyClosed();
+            pass("240 live sensors, 240 cables, 20 accumulators, feed and clean release");
+        });
+    }
+
     private void notices(){
         var board=new BlockPos(63,62,46);
         var paper=new ItemStack(Items.PAPER,3);

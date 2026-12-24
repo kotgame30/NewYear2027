@@ -34,6 +34,8 @@ final class Station {
     long guestEnd;
     long until, lastRing, serviceEnd, alarmUntil, testUntil;
     long lastStatus, started=-1, nextSample;
+    int drive,direction=1;
+    long nextTurn;
     int faultTicks, expected, severity, lastReading;
     String message="";
     SignalLine.Group group;
@@ -113,7 +115,7 @@ final class Station {
         if(guard!=null)guard.clear();
         if(still!=null)still.idle();
         if(escape!=null)escape.idle();
-        nextSample=0;
+        nextSample=nextTurn=0;
         publish(0);
     }
     boolean busy(){return lit;}
@@ -197,9 +199,37 @@ final class Station {
             default -> new String[]{"Основной"};
         };
     }
+    private boolean sideSignal(Direction side){
+        var atPin=at.relative(side);
+        if(!here(atPin) || RaidPolicy.held(level(),atPin) || service().reserved(atPin))return false;
+        // A direct dust, lever or repeater contact, not quasi-connectivity.
+        return level().getBlockState(atPin).getSignal(level(),atPin,side)>0;
+    }
+    void drive(){
+        if(type!=PERISCOPE)return;
+        drive=(drive+1)%3;nextTurn=0;
+        n.sound(CONTACT);n.persist();
+    }
+    // A real motor with physical stops. It can watch a predetermined sector or
+    // follow a pair of dry contacts. It never searches for players or their homes.
+    void advance(long t){
+        if(drive==0 || jam || t<nextTurn)return;
+        if(drive==1){
+            if(angle==0)direction=1;
+            if(angle==8)direction=-1;
+            angle+=direction;
+            nextTurn=t+Rules.CAMERA_STEP.get()*(angle==0 || angle==8?2:1);
+        } else {
+            var side=n.front().getClockWise();
+            boolean right=sideSignal(side),left=sideSignal(side.getOpposite());
+            int aim=left==right?4:right?8:0;
+            angle+=Integer.compare(aim,angle);
+            nextTurn=t+4;
+        }
+    }
     void turn(int by) {
         if(type!=PERISCOPE)return;
-        angle=Math.floorMod(angle+by,9);
+        drive=0;angle=Math.floorMod(angle+by,9);
         n.persist();n.sound(ROTOR);
     }
     void tilt(){pitch=(pitch+1)%5;n.persist();n.sound(CONTACT);}
@@ -266,6 +296,9 @@ final class Station {
         }
         if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
+        if(type==PERISCOPE && held.is(Items.CLOCK)){
+            drive();hint(p,switch(drive){case 1->"Обход · от упора до упора";case 2->"Наведение · редстоун с боков";default->"Ручной поворот";});return;
+        }
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
         }
@@ -310,6 +343,7 @@ final class Station {
         var t=new CompoundTag();root.put("post",t);
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
+        if(type==PERISCOPE)t.putInt("drive",drive);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
         if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
@@ -328,6 +362,7 @@ final class Station {
         if(t.hasUUID("serial"))serial=t.getUUID("serial");
         enabled=t.getBoolean("on");channel=t.getInt("line")&7;
         mode=Math.floorMod(t.getInt("mode"),choices().length);
+        if(type==PERISCOPE)drive=Math.clamp(t.getInt("drive"),0,2);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
         if(board!=null)board.load(t);

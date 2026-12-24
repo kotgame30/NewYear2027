@@ -82,6 +82,7 @@ final class NightPair {
     }
     private void gated(){
         check(!station(visitor()).clickMenuButton(visitor(),LEFT) &&
+            !station(visitor()).clickMenuButton(visitor(),DRIVE) &&
             !station(visitor()).clickMenuButton(visitor(),SWITCH) &&
             !station(visitor()).clickMenuButton(visitor(),PERMIT),"guest cannot move camera, cut power or issue a permit");
     }

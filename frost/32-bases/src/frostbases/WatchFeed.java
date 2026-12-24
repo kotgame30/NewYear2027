@@ -47,6 +47,7 @@ final class WatchFeed {
         switch(id) {
             case LEFT,RIGHT -> camera.turn(id==RIGHT?1:-1);
             case TILT -> camera.tilt();
+            case DRIVE -> camera.drive();
             case ZOOM -> camera.mode(camera.mode+1);
             default -> {return false;}
         }
@@ -79,6 +80,7 @@ final class WatchFeed {
         tag.putInt("source",rows.indexOf(cam)+1);
         tag.putString("name",cam.zone());
         tag.putBoolean("pivot",cam.type==PERISCOPE);
+        if(cam.type==PERISCOPE)tag.putInt("drive",cam.drive);
         tag.putString("lens",cam.choices()[cam.mode]);
         tag.putInt("angle",(int)Optics.yaw(cam));
         tag.putInt("tilt",(int)Optics.tilt(cam));

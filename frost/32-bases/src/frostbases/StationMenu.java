@@ -24,7 +24,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private CompoundTag last;
     private UUID candidate;
     private boolean choosing;
-    public static final int CYCLE=23,BACK=24,ISSUE=25;
+    public static final int CYCLE=23,BACK=24,ISSUE=25,DRIVE=26;
     private final WatchFeed feed=new WatchFeed();
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
@@ -123,6 +123,7 @@ public final class StationMenu extends AbstractContainerMenu {
         if(f.still!=null){tag.putString("stock",f.still.stock());tag.putBoolean("pipe",f.still.connected());}
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
         tag.putString("mode",f.choices()[f.mode]);
+        if(type==PERISCOPE)tag.putInt("drive",f.drive);
         tag.putInt("range",f.delay);
         tag.putInt("function",f.mode);
         if(f.logic!=null){
@@ -189,7 +190,7 @@ public final class StationMenu extends AbstractContainerMenu {
         nextAction=p.level().getGameTime()+2;
         Station f=post;
         if(choosing)return invitation(p,id);
-        if(type==VIEWER && id>=NEXT && id<=ZOOM){
+        if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE)){
             if(!feed.action(post,p,id))return false;
             next=0;return true;
         }
@@ -208,6 +209,7 @@ public final class StationMenu extends AbstractContainerMenu {
                 f.delay=switch(f.delay){case 1->2;case 2->3;case 3->5;case 5->8;case 8->15;default->1;};
                 f.n.sound(EquipmentSeries.Signal.CONTACT);
             }
+            case DRIVE -> {if(type!=PERISCOPE)return false;f.drive();}
             case TILT -> {if(!type.camera())return false;f.tilt();}
             case LEFT,RIGHT -> {if(type!=PERISCOPE)return false;f.turn(id==LEFT?-1:1);}
             case SWITCH -> {if(!f.switchBy(p))return false;}

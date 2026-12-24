@@ -81,11 +81,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(menu.type==VIEWER){
             pan=menu.panel.getBoolean("pivot");stream=image!=null;
-            key(NEXT,211,37,59);key(QUALITY,211,60,59);
+            key(NEXT,211,34,59);key(QUALITY,211,56,59);
             if(!built)return;
             if(pan) {
-                key(LEFT,211,84,29);key(RIGHT,241,84,29);
-                key(TILT,211,107,59);key(ZOOM,211,130,59);
+                key(LEFT,211,78,29);key(RIGHT,241,78,29);
+                key(TILT,211,100,59);key(ZOOM,211,122,59);key(DRIVE,211,144,59);
             }
             key(SWITCH,13,170,75);key(CHANNEL,89,170,72);key(PERMIT,162,170,108);
             return;
@@ -100,7 +100,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(menu.type.detector() || menu.type.guard() || menu.type==PATROL)key(TEST,13,165,73);
         if(menu.type.camera()){
             key(TILT,13,165,73);
-            if(menu.type==PERISCOPE){key(LEFT,87,165,37);key(RIGHT,125,165,37);}
+            if(menu.type==PERISCOPE){key(DRIVE,166,108,92);key(LEFT,87,165,37);key(RIGHT,125,165,37);}
             key(PERMIT,163,165,106);return;
         }
         if(menu.type==PATROL)key(RESET,87,165,76);
@@ -131,6 +131,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case LEFT -> "‹";
             case RIGHT -> "›";
             case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
+            case DRIVE -> switch(t.getInt("drive")){case 1->"Обход";case 2->"Входы";default->"Вручную";};
             case TILT -> "Наклон";
             case ZOOM -> "Оптика";
             case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
@@ -180,6 +181,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
     }
     private String tip(){
+        if(menu.type==PERISCOPE)return switch(menu.panel.getInt("drive")){
+            case 1->"Мотор осматривает сектор. На крайних отметках он ждёт. Стрелка вернёт ручное управление.";
+            case 2->"Пыль или повторитель с одного бока повернёт объектив в его сторону. Оба или ни одного — центр.";
+            default->"Стрелки для поворота. Часами по прибору можно включить обход или управление редстоуном.";
+        };
         if(menu.type==DIFFUSER && menu.panel.getInt("function")==0)
             return "Включите. Пустая рука — выпуск, ещё раз — стоп. Колба принимает мёд, замедление, слабость и ночное зрение.";
         if(menu.type==SEQUENCER)return switch(menu.panel.getInt("function")){
@@ -233,8 +239,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 for(int y=40;y<140;y+=4)g.fill(15,y,205,y+1,0xff1a2529);
                 ink(g,image!=null?"Сигнал устарел":t.getString("video"),25,86,174,HAZARD);
             }
-            ink(g,t.getString("zone"),16,152,134,PAPER);
-            ink(g,valid?t.getString("video"):"Нет кадра",152,152,117,valid?GOOD:HAZARD);
+            ink(g,t.getString("zone"),16,152,103,PAPER);
+            ink(g,valid?t.getString("video"):"Нет кадра",122,152,85,valid?GOOD:HAZARD);
             if(!built){
                 int left=t.getInt("remaining");
                 ink(g,"До конца допуска · "+(left/60)+" мин "+left%60+" с",17,172,244,BRASS);
@@ -281,6 +287,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if(menu.type==ESCAPE){
                 ink(g,t.getString("stock"),23,111,238,0xff673a2c);
                 ink(g,"Пустая рука · спустить или взвести",23,123,238,0xff5d3b2b);
+            } else if(menu.type==PERISCOPE){
+                ink(g,"Поворот до 60° вбок",23,111,138,0xff673a2c);
+                ink(g,"Привод объектива   ›",23,123,136,0xff5d3b2b);
             } else if(menu.type==DIFFUSER){
                 ink(g,t.getString("stock")+"  ·  Сверху 250 mB",23,111,238,0xff673a2c);
                 ink(g,"Заденет и своих! За дверь или назад.",23,123,238,0xff742a20);
@@ -367,6 +376,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case PERMIT -> "Выбор гостя или отзыв текущего допуска.";
                 case CHANNEL -> "Меняет линию. Название и допуск сбросятся.";
                 case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Показать область только вам.";
+                case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
                 case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";

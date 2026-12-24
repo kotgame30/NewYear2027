@@ -216,7 +216,130 @@ def market():
     put(64,62,46,'candle[candles=2,lit=true]')
     road(62,37,64,40)
 
+def homesteads():
+    """Three small networks in the existing furnished bases. Nothing on a timer or command loop."""
+    # The scout cabin has a mechanical loop under its raised floor. Even the
+    # hand crank at the other end of the room is on a different physical circuit.
+    station(25,62,154,'trip',N,'east',zone='"Крыльцо"')
+    put(25,62,153,'spruce_planks')
+    put(25,63,153,'lantern')
+    for x in range(22,26):cable(x,60,156)
+    for z in range(154,156):cable(25,60,z)
+    cable(25,61,154)
+    cable(22,60,155)
+    cable(22,61,155)
+    cable(22,62,155)
+    station(22,62,156,'bell',N,'south',zone='"В сенях"')
+    fill(21,63,155,22,63,155,'spruce_slab[type=top]')
+    put(21,63,156,'spruce_slab[type=top]')
+    put(21,64,156,'potted_fern')
+    put(22,64,155,'lantern')
+    put(23,62,155,'crafting_table')
+    # A quiet, secondary way out. Keep the hot flue to its right.
+    fill(28,62,164,31,64,164,'spruce_planks')
+    fill(30,62,162,30,63,163,'air')
+    device(30,62,164,'secret',N,'south',skin=5,
+           extra='door:{lower:"minecraft:spruce_planks",upper:"minecraft:spruce_planks"}')
+    fill(29,61,165,31,61,165,'mossy_stone_bricks')
+    for x in (29,30,31):put(x,61,166,'stone_brick_stairs[facing=north]')
+    put(21,62,155,'barrel[facing=south]{Items:[{Slot:0b,id:"minecraft:map",count:2},{Slot:1b,id:"minecraft:compass",count:1},{Slot:2b,id:"minecraft:shears",count:1}]}')
+    # The mountain workshop watches the approach, using its roof solar and rotor
+    # circuit. Follow the copper inlay to the instrument bench.
+    for z in range(155,170):cable(80,59,z,I)
+    for y in range(60,62):cable(80,y,169,I)
+    for x in range(74,81):cable(x,59,159,I)
+    for y in range(60,62):cable(74,y,159,I)
+    put(83,63,159,'polished_andesite')
+    for x in range(75,83):put(x,60,159,'chiseled_tuff_bricks')
+    # Place the beam at torso height. The upper block stays as a lintel.
+    put(74,63,159,'polished_deepslate_slab')
+    station(74,62,159,'beam',I,'east',line=2,zone='"Галерея"')
+    put(83,62,159,'amethyst_block')
+    put(83,61,159,'polished_blackstone')
+    for y in range(60,65):cable(80,y,155,I)
+    station(80,64,154,'periscope',N,'north',line=2,zone='"Ущелье"',angle=3,pitch=2)
+    # A visible timber bridge, a pedestrian dummy and a loaded handcart give the
+    # player something concrete to aim at. Both flanks remain traversable.
+    for z in range(141,152):
+        mid=76+(z-141)//4
+        fill(mid-1,60,z,mid+1,60,z,'spruce_planks')
+        if z%4==1:
+            for x in (mid-2,mid+2):
+                fill(x,60,z,x,61,z,'stripped_spruce_log')
+                put(x,62,z,'lantern')
+    for x in (72,83):
+        fill(x,61,144,x,64,144,'stripped_spruce_log')
+        put(x,65,144,'snow')
+        for z in (142,146):
+            fill(x,60,z,x,61,z,'cobblestone_wall')
+    for x in (75,76):put(x,61,147,'barrel[facing=up]')
+    put(75,62,147,'red_carpet')
+    put(76,62,147,'red_carpet')
+    for x in (73,82):
+        for y in (61,62,63,64):
+            r=1 if y<64 else 0
+            fill(x-r,y,141-r,x+r,y,141+r,'spruce_leaves[persistent=true]')
+        fill(x,61,141,x,63,141,'spruce_log')
+        put(x,65,141,'snow')
+    workshop.commands.append('summon minecraft:armor_stand 78.45 61 147.45 {NoGravity:1b,ShowArms:1b,Rotation:[-10f,0f],ArmorItems:[{},{},{id:"minecraft:leather_chestplate",count:1},{}]}')
+    put(80,63,154,'stone_brick_stairs[facing=south,half=top]')
+    for x in (80,81,82):
+        cable(x,59,167,I)
+        for y in range(60,63):cable(x,y,167,I)
+        put(x,61,166,'polished_deepslate')
+        put(x,63,167,'dark_oak_planks')
+    fill(80,65,166,82,65,166,'stripped_dark_oak_log[axis=x]')
+    put(82,64,166,'chain')
+    put(81,64,166,'soul_lantern')
+    for x in (80,82):put(x,64,167,'chiseled_polished_blackstone')
+    station(81,62,166,'patrol',I,line=2,mode=2,zone='"Тихая смена"')
+    station(82,62,166,'viewer',I,line=2,zone='"Мастерская"')
+    station(80,62,166,'dispatch',I,line=2,zone='"Галерея"')
+    for x in (80,81,82):
+        put(x,63,166,'dark_oak_slab[type=top]')
+    put(80,64,166,'chain')
+    put(83,61,165,'barrel[facing=north]{Items:[{Slot:0b,id:"minecraft:copper_ingot",count:8},{Slot:1b,id:"minecraft:redstone",count:8},{Slot:2b,id:"frostbases:moth",count:2},{Slot:3b,id:"minecraft:shears",count:1}]}')
+    put(83,62,165,'potted_red_mushroom')
+    # Bank room. Two warning sectors, a cold store monitored separately, and
+    # two rear circuits: a shed-able lamp and an independent blue pilot.
+    for z,line,zone in ((151,1,"Крыльцо"),(162,3,"Внутри")):
+        cable(142,60,z,B)
+        cable(142,61,z,B)
+        station(142,62,z,'trip',B,'west',line=line,zone='"'+zone+'"')
+    for x in (142,143,144,145):
+        for y in range(60,63):cable(x,y,157,B)
+        put(x,61,156,'waxed_cut_copper')
+        put(x,63,156,'waxed_cut_copper_slab[type=top]')
+    station(142,62,156,'patrol',B,line=1,zone='"Шлюз"')
+    station(143,62,156,'horn',B,line=1)
+    station(144,62,156,'patrol',N,line=3,mode=2,zone='"Склад"')
+    station(145,62,156,'dispatch',N,line=3,zone='"Задняя линия"')
+    for x in (142,145):
+        put(x,64,156,'chain')
+        put(x,65,156,'polished_blackstone')
+    for x in (143,144):put(x,64,156,'lantern')
+    for x in (146,148):
+        put(x,61,156,'polished_deepslate')
+        put(x,63,156,'polished_blackstone_slab[type=top]')
+    cable(142,63,157,B)
+    station(142,63,158,'sentry',B,'south',line=3,mode=3,stock=4,zone='"Калитка"')
+    put(143,61,161,'barrel[facing=up]{Items:[{Slot:0b,id:"minecraft:snowball",count:16},{Slot:1b,id:"minecraft:armor_stand",count:4},{Slot:2b,id:"minecraft:string",count:8}]}')
+    # Real hardware beside the rear exit. The only bridge is the battery line.
+    for z in range(167,173):cable(143,59,z,B)
+    for x in range(141,144):cable(x,59,166,B)
+    for x in (144,145):cable(x,59,172,B)
+    for y in range(60,63):cable(144,y,172,B)
+    for y in range(60,63):cable(145,y,172,B)
+    device(144,62,171,'distributor',B)
+    station(145,62,171,'escape',B,line=3,zone='"Технический"')
+    device(144,63,171,'lamp',B,'up')
+    device(145,63,172,'lamp',N,'up')
+    fill(144,64,172,145,64,172,'polished_deepslate_slab')
+    for x in (144,145):put(x,61,171,'polished_deepslate')
+    note(145,64,170,["ОТСЕЧКА","справа дверь","щиток слева"],'north','white')
+
 def outpost():
+    homesteads()
     market()
     estate()
     evacuation()
@@ -281,6 +404,19 @@ def outpost():
 
 def guide(title,link):
     return [
+        ["",title("НОЧНАЯ СМЕНА"),
+         link("01  Караул","tp @s 126.5 61 44.1 0 2"),
+         link("02  Снегомёт","tp @s 146.48 61 46.32 12 3"),
+         link("03  Колбы","tp @s 104.48 61 46.32 12 3"),
+         link("04  Эвакуация","tp @s 77.5 61 47.32 0 3"),
+         link("05  Печать","tp @s 40.5 61 39.95 0 1"),
+         link("06  Рынок","tp @s 63.5 61 42.64 0 0"),
+         link("07  Зимовье","tp @s 26.5 62 151.36 0 3"),
+         link("08  В скале","tp @s 79.5 61 162.28 -20 2"),
+         link("09  Бункер","tp @s 141.5 61 153.5 -29 3"),
+         "Дальше — задания"],
+        ["",title("ТРИ УБЕЖИЩА"),
+         "В зимовье звонок работает даже без тока. В скале ищите эфир в режиме «Свой пост».\n\nВ бункере откройте шлюз, а затем внутреннюю дверь. Сверьте журналы."],
         ["",title("НОЧНОЙ КАРАУЛ"),link("К посту охраны","tp @s 126.5 61 44.1 0 2"),
          "Пройдите до пульта. Откройте журнал.\n\nЗайдите через деревянную дверь. За ней звонок без питания.\n\n",link("Во двор","tp @s 114 61 89 90 2")],
         ["",title("ДВА РЫЧАГА"),link("К схеме и рубежу","tp @s 146.48 61 46.32 12 3"),
@@ -290,8 +426,8 @@ def guide(title,link):
         ["",title("ПОСЛЕДНИЙ ВЫХОД"),link("К рубильнику","tp @s 77.5 61 47.32 0 3"),
          "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
         ["",title("ПОСЛЕДНЯЯ ПЕЧАТЬ"),link("К учебному дому","tp @s 40.5 61 39.95 0 1"),
-         "На отдельной копии мир можно потерять! Осмотр с оком Эндера. Держите мел во второй руке, чтобы строить общее.\n\nУ ядра проверьте границы."],
+         "Проверьте смету с оком. Плата сгорит! Пока идёт отсчёт, отмена пустой рукой.\n\nОбщее стройте с мелом во второй руке."],
         ["",title("ОБЪЯВЛЕНИЯ"),link("К стойке заказов","tp @s 63.5 61 42.64 0 0"),
          "Переименуйте бумагу на наковальне. Возьмите её и откройте доску. Подпись по желанию.\n\nТовар и оплату передайте лично. Два объявления для примера."],
-        ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Красная пыль сменит линию. Бирка даст ей имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
+        ["",title("ПЕРВЫЙ РУБЕЖ"),"Медь покажет зону. Пыль сменит линию. Бирка даст имя.\n\nНа одном кабеле и номере работают датчик и сирена. Добавьте пульт для журнала и режимов."]
     ]

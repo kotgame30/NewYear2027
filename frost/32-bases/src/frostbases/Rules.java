@@ -127,6 +127,7 @@ final class Rules {
     static final ModConfigSpec.IntValue TAG_LIMIT=number("personalTags",2,1,4,"Simultaneous personal item markers.");
     static final ModConfigSpec.IntValue TAG_RANGE=number("markerRadius",36,6,56,"Local range of one selected item.");
     static final ModConfigSpec.IntValue CAMERA_WIDTH=number("cameraWidth",128,64,128,"Maximum sampling width in multiples of 16. The viewer can reduce it.");
+    static final ModConfigSpec.IntValue CAMERA_STEP=number("patrolStepTicks",18,10,60,"Ticks per 15 degree step of an independently sweeping periscope.");
     static final ModConfigSpec.IntValue CAMERA_PERIOD=number("cameraInterval",6,4,30,"Minimum server ticks between views.");
     static final ModConfigSpec.IntValue CAMERA_DISTANCE=number("cameraRange",16,6,22,"Loaded cells only.");
     static final ModConfigSpec.IntValue CAMERAS=number("liveScreens",3,1,6,"Concurrent live monitors per level.");

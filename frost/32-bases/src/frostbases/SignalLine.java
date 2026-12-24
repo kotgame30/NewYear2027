@@ -46,6 +46,7 @@ final class SignalLine {
                 if(f.escape!=null)f.escape.step(time);
                 if(f.still!=null)f.still.step(time);
                 if(f.type==DISPATCH)Radio.send(f,time);
+                if(f.type==PERISCOPE)f.advance(time);
                 if(f.type.camera() || f.type==VIEWER) f.lit=f.testUntil>time && !f.jam;
                 if(f.type==HORN || f.type==BELL) bell(f,time);
             }

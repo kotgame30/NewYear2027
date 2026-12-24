@@ -772,6 +772,10 @@ def landscape(industrial=False):
 def fieldpack(industrial=False):
     """These travel links and pre-filled batteries exist only in this prepared save."""
     from workshop import instructions
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[2]
+    written=json.loads((root/'resources/data/frostbases/recipe/mechanics_journal.json').read_bytes())['result']['components']['minecraft:written_book_content']
+    fieldbook='minecraft:written_book[minecraft:written_book_content='+json.dumps(written,ensure_ascii=False)+']'
     def title(s): return {"text":s+"\n\n","bold":True,"color":"dark_red"}
     def link(label,action):
         return {"text":label+"\n","color":"dark_blue","underlined":True,
@@ -846,8 +850,8 @@ def fieldpack(industrial=False):
     for slot,item in enumerate((None,'frostbases:tuner','frostbases:drill[minecraft:custom_data={charge:6000,capacity:6000}]',
             'frostbases:wedge 8','minecraft:iron_ingot 18','minecraft:coal 32','frostbases:pass','minecraft:iron_pickaxe',book)):
         if item: result.append(f'item replace entity @s hotbar.{slot} with '+item)
-    for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe','frostbases:pass',
-            'frostbases:tuner','minecraft:brush','minecraft:copper_ingot 8','frostbases:inlet','frostbases:call')):
+    for slot,item in enumerate((instructions(),'minecraft:shears','minecraft:diamond_pickaxe',fieldbook,
+            'frostbases:finder[minecraft:custom_data={fe:1600}]','minecraft:brush','minecraft:copper_ingot 8','frostbases:inlet','frostbases:call')):
         result.append(f'item replace entity @s inventory.{slot} with '+item)
     for i,kind in enumerate(('cable','cell','generator','lamp','crank','wind','solar','distributor','meter',
                            'hatch','secret','lock','shutter','remote','battery','bank','turbo','cable')):
