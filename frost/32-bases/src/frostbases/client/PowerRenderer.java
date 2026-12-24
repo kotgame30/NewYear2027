@@ -45,6 +45,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 finishes.put(series, files);
                 var keys = new ArrayList<>(List.of("sign_live","sign_dark","sign_low","sign_off"));
                 if (type.engine() || type == LAMP) keys.add("fire");
+                if (type==LAMP)keys.add("alarm");
                 if (type.engine()) keys.addAll(List.of("rotor","starter","mark_on","mark_off","flap","briquette","ember0","ember1","ember2","grate"));
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
@@ -416,7 +417,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         };
         r.model(sign, n.face() == PowerNode.Face.DARK ? light : LightTexture.FULL_BRIGHT);
         if (n.type() == LAMP) {
-            if (n.moving()) r.model("fire", LightTexture.FULL_BRIGHT);
+            if (n.moving()) {
+                int level=n.evacuation();
+                int period=level==1?36:level==2?21:13;
+                boolean warn=level>0 && n.getLevel().getGameTime()%period<period*.58;
+                // Switch only the illuminated insert, never blackout the escape route.
+                r.model(warn?"alarm":"fire", LightTexture.FULL_BRIGHT);
+            }
         } else {
             var motion = animations.computeIfAbsent(n, ignored -> new Motion());
             double time = n.getLevel().getGameTime() + (double)partial;

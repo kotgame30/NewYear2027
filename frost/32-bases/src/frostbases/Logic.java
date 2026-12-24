@@ -7,8 +7,8 @@ import static frostbases.EquipmentSeries.Signal.*;
 /** The dial has two physical inputs, one directional output and a read-only wired
  * input from the local group. It has no target addresses and no door commands. */
 final class Logic {
-    static final int ANY=0, TWO=1, AND=2, OR=3, TIMER=4, HOLD=5, LATCHED=6, LOW_POWER=7, LOSS=8, A_FIRST=9, B_FIRST=10;
-    static final String[] MODES={"С поста","Два датчика","А и Б","А или Б","Задержка","Продление","Память","Резерв","Обрыв","А → Б","Б → А"};
+    static final int ANY=0, TWO=1, AND=2, OR=3, TIMER=4, HOLD=5, LATCHED=6, LOW_POWER=7, LOSS=8, A_FIRST=9, B_FIRST=10, EVACUATE=11;
+    static final String[] MODES={"С поста","Два датчика","А и Б","А или Б","Задержка","Продление","Память","Резерв","Обрыв","А → Б","Б → А","Эвакуация"};
     final Station f;
     int inputs;
     long nextSound;
@@ -78,6 +78,7 @@ final class Logic {
             f.message="Нет своего резерва";
         }
         switch(f.mode){
+            case EVACUATE -> active=f.n.circuit.line.alarm(f.n)>0;
             case ANY -> active=signal;
             case TWO -> active=!silent && hits>=2;
             case AND -> active=a && b;
@@ -111,6 +112,7 @@ final class Logic {
         f.lit=active;f.output(active?15:0);f.previous=trigger;
     }
     String status(){
+        if(f.mode==EVACUATE)return f.lit?"Эвакуация · выход 15":"Жду отсчёт своей печати";
         if(passage()){
             if(f.lit)return MODES[f.mode]+" · проход 15";
             if(blocked)return "Отпустите оба входа";

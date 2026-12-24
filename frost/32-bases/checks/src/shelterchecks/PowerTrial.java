@@ -1765,12 +1765,39 @@ final class PowerTrial {
             for(var item:w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(SEAL).inflate(15)))
                 existing.put(item.getUUID(),item.getItem().copy());
             pass("remaining countdown survived a real save and reopen");
-            delay=939;
+            view(40.44,61,46.6,41.45,61.63,48.5);
+            p.getFoodData().setFoodLevel(13);
+            p.setHealth(p.getMaxHealth());
+            delay=120;
         });
         run(()->{
+            steps.addFirst(new Runnable(){
+                int age;
+                public void run(){
+                    if(p.getHealth()<p.getMaxHealth()){
+                        check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-8.01f,"impact capped");
+                        pass("owner exposed inside took "+(p.getMaxHealth()-p.getHealth())+" damage");
+                        view(43.27,61,34.63,39.12,63.4,47.26);delay=10;
+                        return;
+                    }
+                    check(age++<260,"no impact before end");
+                    steps.addFirst(this);delay=3;
+                }
+            });
+        });
+        run(()->{shot="collapse";});
+        run(()->{delay=164;});
+        run(()->{
+            var wreck=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:rubble"));
+            int heaps=0;
+            for(var v:BlockPos.betweenClosed(new BlockPos(32,61,43),new BlockPos(45,68,53)))
+                if(w.getBlockState(v).is(wreck))heaps++;
+            check(heaps>=10,"visible ruins after actual losses");
+            pass("ruin sites "+heaps+" health after all impacts "+p.getHealth());
+            check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-8.01f,"one wave per player");
             for(var there:List.of(SEAL,POWER,POWER.above(),MASON,SEAL.west(),new BlockPos(38,61,43),
                     new BlockPos(38,62,43),new BlockPos(37,64,43),new BlockPos(42,68,48),new BlockPos(32,64,50)))
-                check(w.getBlockState(there).isAir(),"survivor "+there+" "+w.getBlockState(there));
+                check(w.getBlockState(there).isAir() || w.getBlockState(there).is(wreck),"undamaged survivor "+there+" "+w.getBlockState(there));
             for(var there:List.of(FRIEND,COMMON,REMADE,BOX,HUB,new BlockPos(31,64,50),new BlockPos(49,61,44),new BlockPos(51,63,52)))
                 check(!w.getBlockState(there).isAir(),"unrelated block "+there);
             var container=(Container)w.getBlockEntity(new BlockPos(50,61,44));
@@ -1782,7 +1809,7 @@ final class PowerTrial {
             System.out.println("FROSTBASES ITEMS pre-existing "+existing.size()+" now "+stray.size());
             pass("actual home, armour, multis, wiring, alarm and controller consumed. Shared, replaced, new, older, safe, barrel and inventory intact");
         });
-        photo("ashes",45.11,63.41,31.72,39.12,63.93,47.26);
+        photo("ashes",44.77,61,37.28,39.12,61.94,47.26);
         run(()->{
             facing(BOX);hand(ItemStack.EMPTY);use(BOX);
             check(p.containerMenu instanceof Panel,"safe still anchored");

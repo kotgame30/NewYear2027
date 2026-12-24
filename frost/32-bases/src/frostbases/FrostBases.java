@@ -51,6 +51,7 @@ public final class FrostBases {
         }
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    static final DeferredHolder<Block,Rubble> RUBBLE=BLOCKS.register("rubble",Rubble::new);
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
     static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
@@ -102,6 +103,7 @@ public final class FrostBases {
         MENUS.register(modBus);
         modBus.addListener(StationMenu::register);
         modBus.addListener(Survey::register);
+        modBus.addListener(Shock::register);
         modBus.addListener(FieldPing::register);
         modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);

@@ -283,6 +283,7 @@ final class Station {
         if(type==TRIP && mode==3)return output==0?"Закрыто · выход 0":"Открыто · выход 15";
         if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
+        if(severity==5)return "Покинь убежище!";
         if(severity==4)return "Учебный сигнал";
         if(severity==3)return "Неисправность";
         if(severity==2)return "Подтверждено";

@@ -331,6 +331,7 @@ final class PowerCircuit {
             steps=f.gauge();
             local=n.allocated;
         }
+        if(n.type()==LAMP)n.warning=run?line.alarm(n):0;
         n.show(state, face, steps, run, local, now);
     }
 }

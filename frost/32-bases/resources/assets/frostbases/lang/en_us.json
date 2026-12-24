@@ -788,5 +788,9 @@
   "frostbases.ponder.bench_seal.text_1": "Печать разрушает личные постройки после регистрации. Общие отметь мелом.",
   "frostbases.ponder.bench_seal.text_2": "Запитай печать. Возьми несколько очей Эндера. Сначала осмотри границы.",
   "frostbases.ponder.bench_seal.text_3": "При запуске потратишь все нужные очи. До нуля можно прервать отсчёт пустой рукой.",
-  "frostbases.ponder.bench_seal.text_4": "Уходи за пределы дома. После нуля отмены нет. Не доверяй укрытию внутри."
+  "frostbases.ponder.bench_seal.text_4": "Уходи за пределы дома. После нуля отмены нет. Не доверяй укрытию внутри.",
+  "block.frostbases.rubble": "Обломки убежища",
+  "death.attack.frostbases.collapse": "%1$s не успел покинуть рушащееся убежище",
+  "death.attack.frostbases.collapse.player": "%1$s остался под обломками убежища",
+  "death.attack.frostbases.collapse.item": "%1$s остался под обломками убежища"
 }

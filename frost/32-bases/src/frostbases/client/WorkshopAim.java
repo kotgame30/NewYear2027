@@ -72,7 +72,7 @@ public final class WorkshopAim {
             case PATROL -> lit && armed?"ack":"patrol";
             case ESCAPE -> !armed?flip:lit?"restore":"pull";
             case PERISCOPE -> live?"pan":flip;
-            case SEQUENCER -> lit && (mode>=4 && mode<=6 || mode>=9)?"relay":flip;
+            case SEQUENCER -> lit && (mode>=4 && mode<=6 || mode==9 || mode==10)?"relay":flip;
             case SENTRY,SNARE -> armed?"standby":"arm";
             case DIFFUSER -> !armed?"arm":lit?"stop":mode!=0 || !live?flip:
                 (bits>>23&63)==0 || (bits&ControlFace.COOLING)!=0?"cool":"puff";

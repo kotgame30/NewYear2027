@@ -21,7 +21,7 @@ public final class ShelterEvents {
         }
     }
     /** Vetoable per-target transaction. No client mirror. */
-    public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY }
+    public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY, COLLAPSE }
     public static final class Defence extends Event implements ICancellableEvent {
         public final UUID operation, owner, shelter, device, target;
         public final Hazard cause;

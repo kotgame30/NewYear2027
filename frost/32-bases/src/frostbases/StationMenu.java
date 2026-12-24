@@ -34,7 +34,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
-    public static final int CENSUS=15,ACCEPT=16,ABORT=17;
+    public static final int CENSUS=15,ACCEPT=16,ABORT=17,BOUNDS=44;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;

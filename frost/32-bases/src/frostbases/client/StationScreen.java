@@ -85,7 +85,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             key(PIN,13,175,166);key(REMOVE,180,175,89);return;
         }
         if(menu.type==LAST_SEAL){
-            if(built){key(CENSUS,12,152,71);key(ACCEPT,84,152,112);key(ABORT,197,152,73);}
+            if(built){key(BOUNDS,12,152,55);key(CENSUS,68,152,58);key(ACCEPT,127,152,88);key(ABORT,216,152,54);}
             return;
         }
         if(menu.type==VIEWER){
@@ -138,8 +138,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case SIGN -> t.getBoolean("signed")?"✓ "+t.getString("author"):"Без подписи";
             case REMOVE -> "Снять своё";
             case PIN -> t.getInt("wait")>0?"Снова через "+t.getInt("wait")+" с":(t.getBoolean("mine")?"Заменить":"Приколоть")+" · "+t.getInt("minutes")+" мин";
-            case CENSUS -> "Осмотр";
-            case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Сверка · "+t.getInt("seconds")+" с":"Уничтожить базу";
+            case BOUNDS -> "Границы";
+            case CENSUS -> t.getBoolean("fee")?"Сверка":"Осмотр";
+            case ACCEPT -> t.getInt("stage")==1 && t.getInt("seconds")>0?"Жди "+t.getInt("seconds")+" с":"Запустить";
             case ABORT -> "Отмена";
             case SWITCH -> t.getBoolean("on")?"Выключить":"Включить";
             case CHANNEL -> "Линия  ›";
@@ -233,6 +234,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case 7->"При "+menu.panel.getInt("threshold")+"% или ниже сбросит верхний рычаг своего щитка прямо впереди.";
             case 9->"Сначала левый вход, затем правый за отведённое время. Обратно — тихо.";
             case 10->"Сначала правый вход, затем левый за отведённое время. Обратно — тихо.";
+            case 11->"Пока идёт отсчёт своей печати на этой линии, впереди есть сигнал.";
             case 8->"Пост сообщил о неисправности или потерял питание на общей ветке.";
             default->"Дублирует активную тревогу. Без поста достаточно одного датчика.";
         };
@@ -408,29 +410,60 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private void irreversible(GuiGraphics g){
         var t=menu.panel;
         int n=t.getInt("stage"),seconds=t.getInt("seconds"),run=t.getInt("run");
+        boolean fee=t.getBoolean("fee");
         g.fill(12,33,270,57,0xff2e1a20);
         for(int i=14;i<266;i+=10){
             g.fill(i,34,i+5,37,0xffd18e42);g.fill(i+4,53,i+9,56,0xffd18e42);
         }
-        ink(g,n<2?"САМОУНИЧТОЖЕНИЕ БАЗЫ":n==2?"ЭВАКУАЦИЯ · "+seconds+" с":"НЕОБРАТИМО · ИДЁТ РАСПАД",21,41,240,HAZARD);
-        g.fill(12,61,270,144,PAPER);
-        for(int i=74;i<143;i+=13)g.fill(13,i,269,i+1,0x34524023);
-        if(n<2){
-            ink(g,n==1?"Блоков · "+t.getInt("walls")+"     Техники · "+t.getInt("gear"):"Утрата личных построек и техники.",20,65,241,0xff72221b);
-            ink(g,"Без возврата вещей. Ядро повредится.",20,78,242,BLACK);
-            ink(g,"Сейф, чужое и общее останутся.",20,91,241,BLACK);
-            ink(g,"Цена · око Эндера × "+t.getInt("price")+"   /   "+run+" FE/т",20,104,241,BLACK);
-            ink(g,"До распада "+t.getInt("evacuate")+" с. Плату не вернуть.",20,117,241,BLACK);
-            ink(g,t.getString("reason").isBlank()?(n==1?"Сверьте число блоков и приборов":"Держите плату в основной руке"):t.getString("reason"),20,130,243,0xff7c291d);
-        } else {
-            ink(g,t.getString("reason"),20,65,240,0xff72221b);
-            ink(g,"Осталось позиций · "+t.getInt("left")+" / "+t.getInt("all"),20,78,241,BLACK);
-            ink(g,"Ядро потребует ремонта.",20,91,241,BLACK);
-            ink(g,"Сейф и добыча сохраняются.",20,104,241,BLACK);
-            ink(g,n==2?"Можно прервать, пока идёт отсчёт.":"Назад дороги нет. Уходите.",20,117,241,0xff77211b);
-            ink(g,n==2?"Отмена также пустой рукой по печати.":"Укрытие рядом небезопасно.",20,130,241,BLACK);
+        String title=switch(n){
+            case 4->"ОСМОТР · БЕЗ ЗАПУСКА";
+            case 1->"САМОУНИЧТОЖЕНИЕ · СВЕРЬ ПЛАН";
+            case 2->"ЭВАКУАЦИЯ · "+seconds+" с";
+            case 3->"НЕОБРАТИМО · ИДЁТ ОБВАЛ";
+            default->"САМОУНИЧТОЖЕНИЕ УБЕЖИЩА";
+        };
+        ink(g,title,21,41,240,HAZARD);
+        g.fill(12,61,270,146,PAPER);
+        for(int i=74;i<145;i+=12)g.fill(13,i,269,i+1,0x34524023);
+        int span=t.getInt("span");
+        byte[] counts=t.getByteArray("map");
+        g.fill(17,65,84,132,BLACK);
+        for(int i=0;i<81;i++){
+            int x=19+i%9*7,y=67+i/9*7;
+            int k=counts.length==81?counts[i]:0;
+            g.fill(x,y,x+6,y+6,k<=0?0xff485050:k<3?0xffb05d41:k<6?0xffdc6340:0xffffab60);
+            if(i==t.getInt("safe"))g.fill(x+1,y+1,x+5,y+5,0xff76efff);
+            if(i==t.getInt("core"))g.fill(x+1,y+1,x+5,y+5,0xff94ff90);
+            if(i==t.getInt("here")){
+                g.fill(x,y+2,x+6,y+4,0xffffffff);
+                g.fill(x+2,y,x+4,y+6,0xffffffff);
+            }
         }
-        ink(g,n==1 && seconds>0?"Печать заряжается · "+seconds+" с":n<2?"Открытие панели не запускает распад":"Слышно только возле базы",16,187,248,0xffe6dbc5);
+        ink(g,"Север ↑",18,135,68,BLACK);
+        ink(g,"Мой дом · "+span+" × "+span+" · высота "+t.getInt("depth"),91,65,177,0xff72221b);
+        String note;
+        if(n==2 || n==3){
+            ink(g,n==2?"Уходи от стен!":"Ещё мест · "+t.getInt("left")+" / "+t.getInt("all"),91,77,176,0xff8e2114);
+            ink(g,"Сейф останется на месте.",91,89,176,BLACK);
+            ink(g,"Ядро потребует ремонта.",91,101,176,BLACK);
+            ink(g,n==2?"Отменить можно до нуля.":"Повреждения необратимы.",91,113,176,BLACK);
+            ink(g,n==2?"Жми по печати пустой рукой.":"Берегись обломков!",91,125,176,0xff72221b);
+            note=t.getString("reason");
+        }else{
+            ink(g,n==0?"Потеряешь личные постройки.":"До "+t.getInt("walls")+" блоков · техники "+t.getInt("gear"),91,77,176,BLACK);
+            ink(g,"Сейф и общее уцелеют.",91,89,176,BLACK);
+            ink(g,"Ядро сломается. Без добычи.",91,101,176,BLACK);
+            ink(g,"Око Эндера × "+t.getInt("price")+"   ·   "+run+" FE/т",91,113,176,0xff72221b);
+            ink(g,"До обвала "+t.getInt("evacuate")+" с · отмена до нуля",91,125,176,0xff72221b);
+            note=!t.getString("reason").isBlank()?t.getString("reason"):n==1?
+                "Внутри опасно! Плату не вернуть.":n==4?"Для запуска возьми очи и повтори сверку.":
+                fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Для пуска нужны очи.";
+        }
+        ink(g,n==0?"+ печать    ядро    сейф":"Оранжевое в зоне обвала",91,136,176,0xff634633);
+        if(n==0){
+            g.fill(142,137,147,143,0xff2b893a);g.fill(185,137,190,143,0xff208899);
+        }
+        ink(g,note,15,184,253,n==1?HAZARD:PAPER);
     }
     private final class Lever extends Button {
         final int id;
@@ -481,7 +514,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             if(menu.type==LAST_SEAL){
                 int state=menu.panel.getInt("stage");
-                active=id==CENSUS?state==0:id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2;
+                active=id==BOUNDS?state!=2 && state!=3:id==CENSUS?state==0:
+                    id==ACCEPT?state==1 && menu.panel.getInt("seconds")==0:state==1 || state==2 || state==4;
             }
             boolean hot=active && isHoveredOrFocused();
             boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1;

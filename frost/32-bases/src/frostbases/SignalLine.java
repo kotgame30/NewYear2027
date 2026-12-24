@@ -22,7 +22,24 @@ final class SignalLine {
             return null;
         }
     }
-    void add(Station f){posts.add(f);}
+    private final List<Station> seals=new ArrayList<>();
+    private Station ringing;
+    private Base home;
+    private int intensity;
+    void add(Station f){posts.add(f);if(f.type==LAST_SEAL)seals.add(f);}
+    int alarm(PowerNode n){
+        if(ringing==null || !ringing.n.owner().equals(n.owner()) || !home.contains(n.getBlockPos()))return 0;
+        if(n.station!=null && !n.station.linked(ringing))return 0;
+        return intensity;
+    }
+    private void safety(){
+        ringing=null;home=null;intensity=0;
+        for(var f:seals)if(f.live && f.group!=null){
+            LastSeal.step(f);
+            int level=LastSeal.alert(f);
+            if(level>0){ringing=f;intensity=level;home=f.service().store.at(f.at);}
+        }
+    }
     void connect() {
         if(posts.isEmpty())return;
         posts.sort(Comparator.comparingInt((Station p)->p.type.priority()).thenComparing(p->p.at));
@@ -35,6 +52,7 @@ final class SignalLine {
     void stop(){for(var p:posts)p.stop();}
     void tick(long time) {
         if(posts.isEmpty())return;
+        if(!seals.isEmpty())safety();
         // Order is fixed by connect. Each phase reads only the preceding one.
         for(var f:posts)if(f.live && f.group!=null && f.type.detector()) Sensors.sample(f,time);
         for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
@@ -43,7 +61,6 @@ final class SignalLine {
             if(f.live && f.group!=null) {
                 if(f.guard!=null)f.guard.step(time);
                 if(f.board!=null)f.board.step(time);
-                if(f.type==LAST_SEAL)LastSeal.step(f);
                 if(f.escape!=null)f.escape.step(time);
                 if(f.still!=null)f.still.step(time);
                 if(f.type==DISPATCH)Radio.send(f,time);
@@ -115,6 +132,15 @@ final class SignalLine {
         return hits(f)>0;
     }
     private void bell(Station f,long t) {
+        int emergency=f.type==HORN?alarm(f.n):0;
+        if(emergency>0){
+            if(t>=f.lastRing && f.mode!=1){
+                f.n.sound(EVACUATION);
+                f.lastRing=t+(emergency==1?62:emergency==2?38:22);
+            }
+            f.lit=true;f.severity=5;f.previous=false;f.until=0;
+            return;
+        }
         boolean input=f.input(), alert=false, drill=false;
         if(f.type==BELL){
             // Passive door loop. It has no FE requirement or radio receiver.

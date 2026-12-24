@@ -2,7 +2,6 @@ package frostbases;
 
 import java.util.*;
 import net.minecraft.core.*;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,7 +44,7 @@ final class Dissolve {
             if(assembly.contains(near))continue;
             if(!loaded(w,near))return false;
             BlockState other=w.getBlockState(near);
-            if(other.isAir())continue;
+            if(other.isAir() || other.getBlock() instanceof Rubble)continue;
             if(!other.getFluidState().isEmpty() || other.getBlock() instanceof FallingBlock)return false;
             if(BuildLedger.masonry(other) && !trim(other.getBlock()))continue;
             if(other.is(Blocks.SNOW) && direction!=Direction.UP)continue;
@@ -91,7 +90,7 @@ final class Dissolve {
         }
         return unit;
     }
-    static int take(ShelterService s,Base b,Work work,UUID operation){
+    static int take(ShelterService s,Base b,Work work,UUID operation,boolean debris,boolean burst){
         if(!s.online(b) || CURRENT.get()!=null)return 0;
         var w=s.world();
         var unit=inspect(s,b,work);
@@ -99,11 +98,15 @@ final class Dissolve {
         for(var p:unit)if(NeoForge.EVENT_BUS.post(new ShelterEvents.Dissolve(operation,b.id(),b.owner(),w,p)).isCanceled())return 0;
         if(!s.online(b) || !unit.equals(inspect(s,b,work)))return 0;
         var pos=work.at();
+        var old=w.getBlockState(pos);
+        var remains=Rubble.wreck(w,pos,old,operation);
         CURRENT.set(new Writing(w,pos));
         try {
-            if(!w.setBlock(pos,Blocks.AIR.defaultBlockState(),FLAGS))return 0;
+            if(!w.setBlock(pos,remains,FLAGS))return 0;
         } finally {CURRENT.remove();}
-        w.sendParticles(ParticleTypes.REVERSE_PORTAL,pos.getX()+.5,pos.getY()+.48,pos.getZ()+.5,4,.27,.25,.27,.035);
+        if(!remains.isAir() && remains.getValue(Rubble.HOT))
+            w.scheduleTick(pos,remains.getBlock(),180+w.random.nextInt(240));
+        if(debris)Collapse.dust(w,pos,old,burst);
         return unit.size();
     }
 }

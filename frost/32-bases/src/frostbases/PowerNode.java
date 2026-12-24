@@ -72,6 +72,8 @@ public final class PowerNode extends BlockEntity {
             getBlockState().getValue(((PowerBlock)getBlockState().getBlock()).facingKey());
     }
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
+    int warning;
+    public int evacuation(){return (visual>>>21)&3;}
     public int segments() { return (visual >> 2) & 15; }
     public int contacts() { return (visual >> 6) & 7; }
     public boolean automatic() { return (visual & 65536) != 0; }
@@ -412,7 +414,7 @@ public final class PowerNode extends BlockEntity {
         visual = face.ordinal() | (Math.clamp(steps, 0, 10) << 2) | (switches << 6) | (run ? 512 : 0) |
             (enabled ? 1024 : 0) | (next == State.UNPLUGGED || next == State.ISOLATED || next == State.NO_SOURCE ? 2048 : 0) |
             (branchMask() << 12) | (access!=null && access.closing()?32768:0) |
-            (panel == null ? 0 : panel.dials());
+            (panel == null ? 0 : panel.dials()) | ((type==LAMP && run?warning:0)<<21);
         if (current != update) level.setBlock(worldPosition, update, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         else if (type != CABLE && previous != visual) level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
     }
