@@ -68,7 +68,7 @@ final class Escape {
         }
         clear();
         down=true;f.lit=true;release=f.service().store.until(Rules.TRIP_TICKS.get());
-        f.output(15);f.n.sound(SEAL);
+        f.output(15);f.n.sound(ESCAPE_TRIP);
         PowerNode door=adjacent(true);
         latch="Нет двери";
         if(door!=null){

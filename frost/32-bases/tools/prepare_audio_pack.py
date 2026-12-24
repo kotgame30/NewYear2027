@@ -10,7 +10,13 @@ SERIES = ("despicable", "phineas")
 CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost",
         "install", "open", "close", "breached", "on", "off",
         "engine_start", "engine_work", "engine_stop", "contact", "fuel", "reserve", "low", "load_lost",
-        "crank", "rotor", "latch", "seal", "link", "drill", "split")
+        "crank", "rotor", "latch", "seal", "link", "drill", "split",
+        "watch_alarm", "contact_bell", "quiet_tap", "drill_call", "line_fault", "line_live",
+        "black_out", "trip_ready", "trip_warning", "reload", "mist_prime", "interference",
+        "escape_trip", "evacuation", "paper_pin")
+
+
+RANGE={"watch_alarm":23,"contact_bell":13,"quiet_tap":5,"drill_call":12,"line_fault":10,"line_live":9,"black_out":9,"trip_ready":8,"trip_warning":12,"reload":9,"mist_prime":10,"interference":8,"escape_trip":14,"evacuation":24,"paper_pin":7}
 
 
 def main():
@@ -41,7 +47,7 @@ def main():
             sounds[f"device.{series}.{cue}"] = {
                 "replace": True,
                 "subtitle": f"subtitles.frostbases.{cue}",
-                "sounds": [f"frostbases:local/{name}"],
+                "sounds": [dict(name=f"frostbases:local/{name}",attenuation_distance=RANGE.get(cue,16))],
             }
             files[f"assets/frostbases/sounds/local/{name}.ogg"] = clip
 

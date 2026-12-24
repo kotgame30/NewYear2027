@@ -180,7 +180,7 @@ final class LastSeal extends SavedData {
             ledger.setDirty();
             p.getMainHandItem().shrink(Rules.SEAL_PRICE.get());
             p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
-            reset();fail="";job.signal(f.level(),b);f.n.sound(EquipmentSeries.Signal.ALARM);
+            reset();fail="";job.signal(f.level(),b);f.n.sound(EquipmentSeries.Signal.EVACUATION);
             f.hint(p,"Отсчёт начался · отмена по печати до нуля");
             return true;
         }

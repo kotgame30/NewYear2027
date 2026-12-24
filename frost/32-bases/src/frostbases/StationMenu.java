@@ -23,6 +23,8 @@ public final class StationMenu extends AbstractContainerMenu {
     public CompoundTag panel=new CompoundTag();
     private CompoundTag last;
     private UUID candidate;
+    private boolean choosing;
+    public static final int CYCLE=23,BACK=24,ISSUE=25;
     private final WatchFeed feed=new WatchFeed();
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
@@ -61,9 +63,45 @@ public final class StationMenu extends AbstractContainerMenu {
             if(ctx.player().containerMenu instanceof StationMenu m && m.containerId==r.window)m.panel=r.state;
         });
     }
-    private ServerPlayer nearest(ServerPlayer p) {
-        return post.level().players().stream().filter(q->q!=p && q.distanceToSqr(p)<25 &&
-            post.service().player(q) && p.hasLineOfSight(q)).min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+    // Never auto-reassign a selected permit when someone walks closer or leaves.
+    // The client receives one visible name; no UUID, inventory or remote roster.
+    private boolean eligible(ServerPlayer p,ServerPlayer q){
+        return q!=null && p!=q && q.distanceToSqr(p)<25 && post.service().player(q) &&
+            !q.isInvisibleTo(p) && p.hasLineOfSight(q);
+    }
+    private ServerPlayer chosen(ServerPlayer p) {
+        if(candidate==null)return null;
+        var q=p.getServer().getPlayerList().getPlayer(candidate);
+        return eligible(p,q)?q:null;
+    }
+    private void choose(ServerPlayer p) {
+        var visible=post.level().players().stream().filter(q->eligible(p,q))
+            .sorted(Comparator.comparingDouble((ServerPlayer q)->p.distanceToSqr(q))
+                .thenComparing(ServerPlayer::getUUID)).map(ServerPlayer::getUUID).toList();
+        if(visible.isEmpty())candidate=null;
+        else candidate=visible.get(candidate==null?0:(visible.indexOf(candidate)+1)%visible.size());
+    }
+    private boolean present(Station f){return f.guest!=null && f.guestEnd>f.clock();}
+    private boolean invitation(ServerPlayer p,int id) {
+        if(!post.owner(p))return false;
+        switch(id) {
+            case CYCLE -> choose(p);
+            case BACK -> {choosing=false;candidate=null;}
+            case ISSUE -> {
+                var q=chosen(p);
+                if(q==null || present(post))return false;
+                post.guest=q.getUUID();
+                post.guestName=Station.clean(q.getGameProfile().getName(),16);
+                post.guestEnd=post.service().store.until(Rules.SHORT.get()*1200L);
+                post.n.sound(EquipmentSeries.Signal.LINK);
+                post.n.persist();
+                q.displayClientMessage(net.minecraft.network.chat.Component.literal("Допуск · ")
+                    .append(post.n.kit(false).getHoverName()).append(" · "+Rules.SHORT.get()+" мин"),true);
+                choosing=false;candidate=null;
+            }
+            default -> {return false;}
+        }
+        next=0;broadcastChanges();return true;
     }
     private CompoundTag read(ServerPlayer p) {
         var f=post;
@@ -92,11 +130,19 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         tag.putBoolean("owner",f.owner(p));
         if(f.owner(p)){
-            var q=nearest(p);
-            candidate=q==null?null:q.getUUID();
-            if(q!=null)tag.putString("near",q.getGameProfile().getName());
-            if(f.guest!=null && f.guestEnd>f.clock())tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
+            if(choosing) {
+                tag.putBoolean("choose",true);
+                tag.putInt("term",Rules.SHORT.get());
+                var q=chosen(p);
+                if(q!=null)tag.putString("near",q.getGameProfile().getName());
+                return tag;
+            }
+            if(present(f)){
+                tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
+                tag.putString("by",f.guestName);
+            }
         }
+        if(!tag.getBoolean("owner"))tag.putInt("remaining",(int)Math.max(0,(f.guestEnd-f.clock()+19)/20));
         if(type==VIEWER)feed.read(f,p,tag);
         f.trim();
         int i=0;
@@ -105,15 +151,26 @@ public final class StationMenu extends AbstractContainerMenu {
             tag.putString("row"+i++,(seconds<60?seconds+" с":seconds/60+" мин")+"   "+e.text());
             if(i==5)break;
         }
-        tag.putInt("nodes",SignalLine.count(f,true));
-        tag.putInt("total",Math.max(f.expected,SignalLine.count(f,false)));
+        if(f.guard!=null || f.still!=null){
+            tag.putInt("capacity",f.guard==null?Rules.MIST_CAP.get():f.guard.capacity());
+        } else if(type.camera()){
+            int connected=0,live=0;
+            if(f.group!=null)for(var d:f.group.posts)if(d.type==VIEWER && f.linked(d)){
+                connected++;if(d.live && !d.fault())live++;
+            }
+            tag.putInt("nodes",live);tag.putInt("total",connected);
+        } else {
+            tag.putInt("nodes",SignalLine.count(f,true));
+            tag.putInt("total",Math.max(f.expected,SignalLine.count(f,false)));
+        }
+        tag.putInt("output",f.output);
         return tag;
     }
     @Override public void broadcastChanges(){
         super.broadcastChanges();
         if(!(viewer instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p))return;
         long now=p.level().getGameTime();
-        if(type==VIEWER?feed.due(post,p,now):now>=next) {
+        if(type==VIEWER && !choosing?feed.due(post,p,now):now>=next) {
             next=now+5;
             var state=read(p);
             if(!state.equals(last)){
@@ -131,6 +188,7 @@ public final class StationMenu extends AbstractContainerMenu {
             !getCarried().isEmpty() || p.level().getGameTime()<nextAction)return false;
         nextAction=p.level().getGameTime()+2;
         Station f=post;
+        if(choosing)return invitation(p,id);
         if(type==VIEWER && id>=NEXT && id<=ZOOM){
             if(!feed.action(post,p,id))return false;
             next=0;return true;
@@ -163,7 +221,7 @@ public final class StationMenu extends AbstractContainerMenu {
                     f.lastStatus=f.clock()+100;
                     f.log("Учебный сигнал");
                     f.testUntil=f.level().getGameTime()+40;
-                    f.n.sound(EquipmentSeries.Signal.INSTALL);
+                    f.n.sound(EquipmentSeries.Signal.DRILL_CALL);
                 } else return false;
             }
             case RESET -> {
@@ -172,13 +230,13 @@ public final class StationMenu extends AbstractContainerMenu {
                 f.expected=SignalLine.count(f,false);f.reset();f.log("Линия принята");
             }
             case PERMIT -> {
-                if(f.guest!=null && f.guestEnd>f.clock())f.guest=null;
-                else {
-                    var q=nearest(p);
-                    if(q==null || !q.getUUID().equals(candidate))return false;
-                    f.guest=q.getUUID();f.guestEnd=f.service().store.until(Rules.SHORT.get()*1200L);
+                if(!present(f)){
+                    if(type==VIEWER)feed.close(f);
+                    choosing=true;candidate=null;choose(p);
+                    next=0;broadcastChanges();return true;
                 }
-                f.n.sound(EquipmentSeries.Signal.LINK);
+                f.guest=null;f.guestName="";f.guestEnd=0;
+                f.n.sound(EquipmentSeries.Signal.OFF);
             }
             default -> {return false;}
         }

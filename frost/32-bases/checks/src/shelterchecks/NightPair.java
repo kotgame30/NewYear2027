@@ -1,0 +1,314 @@
+package shelterchecks;
+
+import java.util.*;
+import frostbases.*;
+import static frostbases.StationMenu.*;
+import static frostbases.RaidPolicy.Action.*;
+import static shelterchecks.Scenario.*;
+import net.minecraft.core.*;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+/** Dedicated loopback only. Scenario owns the empty-world, path and network guards.
+ * All interactive endpoints are real blocks built from recipe output by the first client.
+ * Two menus can view the monitor, but a guest never gains the operator controls. */
+final class NightPair {
+    private static final BlockPos HUB=new BlockPos(96,10,96), SAFE=HUB.east(2);
+    private static final BlockPos CELL=HUB.west(8).south(7),CAM=CELL.east(),TV=CAM.east(),DESK=TV.east(),
+        EYE=DESK.east(),SNOW=EYE.east(),TRIP=SNOW.east(),FLAP=TRIP.north(),BELL=TRIP.east();
+    private final Scenario q;
+    private final ServerLevel w;
+    private int charge;
+    private StationMenu stale;
+    NightPair(Scenario trial,ServerLevel world){q=trial;w=world;}
+    private ServerPlayer master(){return q.owner;}
+    private ServerPlayer visitor(){return q.guest;}
+    private PowerNode n(BlockPos at){return (PowerNode)Objects.requireNonNull(w.getBlockEntity(at));}
+    private StationMenu station(ServerPlayer p){
+        check(p.containerMenu instanceof StationMenu,"no instrument for "+p.getScoreboardName());
+        return (StationMenu)p.containerMenu;
+    }
+    private void button(ServerPlayer p,int key){
+        check(station(p).clickMenuButton(p,key),"button "+key+" at "+q.phase);
+    }
+    private void near(ServerPlayer p,BlockPos at){
+        if(p.containerMenu!=p.inventoryMenu)p.closeContainer();
+        q.position(p,at);
+    }
+    private void work(BlockPos at){
+        var p=master();
+        near(p,at);q.hand(p,ItemStack.EMPTY);p.setShiftKeyDown(true);
+        try {q.use(p,at);} finally {p.setShiftKeyDown(false);}
+        station(p);
+    }
+    private void part(BlockPos at,String name){
+        var p=master();near(p,at);
+        var item=q.recipe(name+"_standard").copyWithCount(1);
+        if(at.equals(CELL))CustomData.update(DataComponents.CUSTOM_DATA,item,t->t.putInt("remaining_fe",382000));
+        q.hand(p,item);
+        var hit=new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);
+        var action=p.gameMode.useItemOn(p,w,item,InteractionHand.MAIN_HAND,hit);
+        check(action.consumesAction() && item.isEmpty() && n(at).type().id().equals(name),"install "+name+" "+at);
+    }
+    private void holdAndListen(ServerPlayer p){
+        var finder=q.recipe("finder");
+        CustomData.update(DataComponents.CUSTOM_DATA,finder,t->{t.putInt("fe",800);t.putInt("band",2);});
+        q.hand(p,finder);
+        p.gameMode.useItem(p,w,finder,InteractionHand.MAIN_HAND);
+    }
+    // Read the same payload the finite receiver samples. No production test hooks.
+    private FieldPing signal(ServerPlayer p) throws Exception {
+        var test=Class.forName("frostbases.Marks").getDeclaredMethod("listen",ServerPlayer.class,int.class);
+        test.setAccessible(true);
+        return (FieldPing)test.invoke(null,p,0);
+    }
+    private void untouched() throws Exception {
+        check(q.countInVault()==11 && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),"vault access leaked");
+    }
+    private void inventory() throws Exception {
+        check(q.countInVault()==9 && q.diamonds(visitor())==2 &&
+            !RaidPolicy.permits(visitor(),SAFE,BREACH) && !RaidPolicy.permits(visitor(),SAFE,WITHDRAW),
+            "expected one shared raid receipt, 9 + 2");
+    }
+    private void gated(){
+        check(!station(visitor()).clickMenuButton(visitor(),LEFT) &&
+            !station(visitor()).clickMenuButton(visitor(),SWITCH) &&
+            !station(visitor()).clickMenuButton(visitor(),PERMIT),"guest cannot move camera, cut power or issue a permit");
+    }
+    private void faceSnow(ServerPlayer p){
+        p.teleportTo(w,SNOW.getX()+.5,10,SNOW.getZ()-4.5,0,8);
+    }
+    private void watch(){
+        var v=visitor();
+        near(v,TV);q.hand(v,ItemStack.EMPTY);q.use(v,TV);
+        stale=station(v);
+    }
+    private void issued(){
+        button(master(),ISSUE);master().closeContainer();
+    }
+    void step() throws Exception {
+        var o=master();var v=visitor();
+        switch(q.phase){
+            case 1->{
+                q.place(o,HUB,"core_standard");q.use(o,HUB);
+                check(panel(o).view().title().equals("Новое убежище"),"registration");
+                q.next(1);
+            }
+            case 2->{
+                if(!RaidPolicy.permits(o,HUB,READ_CONTROLLER))return;
+                near(v,HUB.east(7));near(o,SAFE);q.place(o,SAFE,"vault_phineas");
+                q.use(o,SAFE);Scenario.click(o,"Закрепить");o.closeContainer();
+                q.hand(o,new ItemStack(Items.DIAMOND,11));q.use(o,SAFE);Scenario.click(o,"Вложить");o.closeContainer();
+                untouched();
+                for(int x=0;x<=7;x++)part(CELL.south().east(x),"cable");
+                int x=0;
+                for(String name:List.of("battery","periscope","viewer","patrol","watch","sentry","trip","horn"))
+                    part(CELL.east(x++),name);
+                w.setBlockAndUpdate(FLAP,Blocks.OAK_TRAPDOOR.defaultBlockState());
+                q.next(32);
+            }
+            case 3->{
+                for(var at:List.of(TV,CAM,DESK,EYE,TRIP,BELL))
+                    check((n(at).dial()&2)!=0 && n(at).front()==Direction.NORTH,"unpowered or backwards "+at+" dial="+n(at).dial()+" fe="+n(CELL).charge());
+                for(var at:List.of(TV,CAM,DESK)){
+                    var state=n(at).getUpdateTag(w.registryAccess());
+                    for(var key:List.of("post","permit","owner","rgb","journal","label","serial"))
+                        check(!state.contains(key),"public "+key);
+                }
+                near(v,TV);q.use(v,TV);
+                check(v.containerMenu==v.inventoryMenu,"stranger watched without permit");
+                near(v,CAM);work(TV);button(o,PERMIT);q.next(33);
+            }
+            case 4->{
+                near(v,HUB.east(6));
+                check(!station(o).clickMenuButton(o,ISSUE),"guest left during confirmation");
+                near(v,CAM);q.next(7);
+            }
+            case 5->{
+                issued();near(o,DESK);watch();q.next(35);
+            }
+            case 6->{
+                gated();untouched();
+                check(!RaidPolicy.permits(v,HUB,CONFIGURE),"guest touched core");
+                work(TV);button(o,PERMIT);o.closeContainer();q.next(9);
+            }
+            case 7->{
+                check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v) &&
+                    !stale.clickMenuButton(v,NEXT),"revoked subscription");
+                pass("stranger refused, named permit, read-only view, server invalidation and no safe rights");
+                near(v,FLAP);q.use(v,FLAP);q.next(6);
+            }
+            case 8->{
+                check(w.getBlockState(FLAP).getValue(BlockStateProperties.OPEN) &&
+                    (n(TRIP).dial()&4)!=0 && (n(DESK).dial()&4)!=0 && (n(BELL).dial()&4)!=0,
+                    "real contact "+n(TRIP).dial()+" desk "+n(DESK).dial()+" siren "+n(BELL).dial());
+                pass("guest opened actual trapdoor, contact, desk and siren responded");
+                near(o,SNOW);q.hand(o,new ItemStack(Items.SNOWBALL,3));q.use(o,SNOW);q.next(8);
+            }
+            case 9->{work(SNOW);button(o,MODE);q.next(5);}
+            case 10->{button(o,MODE);q.next(5);}
+            case 11->{button(o,PERMIT);q.next(6);}
+            case 12->{issued();q.next(4);}
+            case 13->{work(SNOW);button(o,SWITCH);faceSnow(v);q.next(50);}
+            case 14->{
+                check(n(SNOW).dial()>>23==3 && (n(SNOW).dial()&3)==3,"local friend protected");
+                button(o,PERMIT);o.closeContainer();near(o,DESK);q.next(9);
+            }
+            case 15->{q.pause=true;q.next(34);}
+            case 16->{
+                check(RaidPolicy.frozen(w,SNOW) && n(SNOW).dial()==0,"pause defense");
+                charge=n(CELL).charge();q.next(15);
+            }
+            case 17->{
+                check(n(CELL).charge()==charge,"pause consumed FE");
+                q.pause=false;q.next(46);
+            }
+            case 18->{
+                check(n(SNOW).dial()>>23==2 && v.getHealth()==v.getMaxHealth(),"one nonlethal shot "+n(SNOW).dial());
+                near(v,CAM);near(o,SNOW);q.use(o,SNOW);q.next(10);
+            }
+            case 19->{
+                check((n(SNOW).dial()&1)==0,"manual disarm");
+                pass("friend gate is local, pause holds FE and snow, one nonlethal discharge after return");
+                work(TV);button(o,PERMIT);q.next(5);
+            }
+            case 20->{issued();near(o,CAM);watch();q.next(20);}
+            case 21->{q.pause=true;q.next(7);}
+            case 22->{
+                check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v),"pause stops subscription");
+                q.pause=false;q.next(16);
+            }
+            case 23->{watch();q.next(30);}
+            case 24->{
+                gated();System.out.println("FROSTBASES SWITCH");
+                o.connection.disconnect(Component.literal("End of local shift"));q.next(25);
+            }
+            case 25->{
+                check(v.containerMenu==v.inventoryMenu && !stale.stillValid(v) && RaidPolicy.frozen(w,TV) &&
+                    !w.destroyBlock(CAM,true) && !w.destroyBlock(SAFE,true),"offline privacy and ownership");
+                charge=n(CELL).charge();untouched();q.next(32);
+            }
+            case 26->{
+                check(n(CELL).charge()==charge,"offline power");
+                v.teleportTo(w,512.5,w.getMinBuildHeight()+4,512.5,0,0);q.next(65);
+            }
+            case 27->{
+                if(w.hasChunkAt(TV) || w.hasChunkAt(HUB))return;
+                pass("owner logout revoked the feed, no offline drain or forced chunks");
+                near(v,TV);q.next(36);
+            }
+            case 28->{
+                check(RaidPolicy.frozen(w,TV) && charge==n(CELL).charge(),"reload while owner away");
+                System.out.println("FROSTBASES EXPECT REJOIN");q.next(20);
+            }
+            case 29->{
+                q.owner=w.getServer().getPlayerList().getPlayerByName("LuckyLocal1");
+                if(q.owner==null || q.owner.tickCount<22)return;
+                near(q.owner,CAM);watch();q.next(13);
+            }
+            case 30->{
+                gated();v.closeContainer();near(v,SAFE);q.hand(v,new ItemStack(Items.IRON_PICKAXE));q.begin();q.next(2);
+            }
+            case 31->{
+                if(!(v.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID)return;
+                Scenario.click(v,0);Scenario.click(v,0);v.closeContainer();
+                inventory();near(o,TV);near(v,DESK);
+                o.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.DIAMOND_PICKAXE));
+                var pin=q.recipe("mark");q.hand(o,pin);o.gameMode.useItem(o,w,pin,InteractionHand.MAIN_HAND);
+                check(pin.isEmpty(),"physical mark");
+                var item=o.drop(o.getOffhandItem().split(1),false);
+                check(item!=null,"real item drop");
+                item.setNoPickUpDelay();item.setPos(v.position());item.playerTouch(v);
+                check(v.getInventory().countItem(Items.DIAMOND_PICKAXE)==1 && o.getInventory().countItem(Items.DIAMOND_PICKAXE)==0,"physical transfer");
+                q.next(19);
+            }
+            case 32->{
+                check(signal(o).bars()>0 && signal(v).bars()==0,"tag attribution");
+                holdAndListen(o);q.next(24);
+            }
+            case 33->{
+                o.releaseUsingItem();inventory();v.teleportTo(w,512.5,w.getMinBuildHeight()+4,512.5,0,0);q.next(25);
+            }
+            case 34->{
+                check(signal(o).bars()==0,"distant signal leaked");near(v,DESK);q.next(16);
+            }
+            case 35->{
+                check(signal(o).bars()>0,"signal did not resume");inventory();
+                pass("limited raid 9 + 2, physical marked tool, receiver-bound signal and finite radius");
+                // Record a fresh, explicit permit just before the process boundary.
+                work(TV);button(o,PERMIT);q.next(5);
+            }
+            case 36->{button(o,PERMIT);q.next(5);}
+            case 37->{
+                issued();q.finish();
+            }
+            default->throw new AssertionError("unrecognized step");
+        }
+    }
+    private void shear(ServerPlayer v){
+        v.setShiftKeyDown(true);
+        var e=new PlayerInteractEvent.RightClickItem(v,InteractionHand.MAIN_HAND);
+        try {NeoForge.EVENT_BUS.post(e);}
+        finally {v.setShiftKeyDown(false);}
+        check(e.isCanceled(),"mark intercept");
+    }
+    void afterRestart() throws Exception {
+        var o=master();var v=visitor();
+        switch(q.phase){
+            case 1->{
+                near(o,CAM);near(v,TV);
+                check((n(SNOW).dial()>>23)==2 && (n(SNOW).dial()&1)==0,"disabled equipment and paid magazine");
+                inventory();
+                check(signal(o).bars()>0 && signal(v).bars()==0,"saved mark");
+                watch();q.next(34);
+            }
+            case 2->{
+                gated();v.closeContainer();
+                int slot=-1;
+                for(int i=0;i<36;i++)if(v.getInventory().getItem(i).is(Items.DIAMOND_PICKAXE)){slot=i;break;}
+                check(slot>=0,"one saved pickaxe");
+                v.setItemInHand(InteractionHand.OFF_HAND,v.getInventory().removeItemNoUpdate(slot));
+                q.hand(v,new ItemStack(Items.SHEARS));shear(v);
+                check(v.getOffhandItem().is(Items.DIAMOND_PICKAXE),"clean equipment saved");
+                q.next(18);
+            }
+            case 3->{
+                check(signal(o).bars()>0,"removed housing can serve as decoy");
+                var pin=q.recipe("mark").getItem();
+                int slot=-1;
+                for(int i=0;i<36;i++)if(v.getInventory().getItem(i).is(pin)){slot=i;break;}
+                check(slot>=0 && v.getInventory().countItem(pin)==1,"one receiver decoy");
+                var tool=v.getOffhandItem();
+                v.setItemInHand(InteractionHand.OFF_HAND,v.getInventory().removeItemNoUpdate(slot));
+                v.getInventory().setItem(slot,tool);shear(v);
+                check(v.getOffhandItem().isEmpty() && v.getInventory().countItem(Items.DIAMOND_PICKAXE)==1 &&
+                    v.getInventory().countItem(pin)==0,"second cut");
+                q.next(16);
+            }
+            case 4->{
+                check(signal(o).bars()==0,"muted decoy");
+                inventory();watch();
+                pass("process restart, permit and loot bounds, exact charges, single physical marked pick recovered");
+                q.next(35);
+            }
+            case 5->{
+                if(v.containerMenu==stale)return;
+                check(!stale.stillValid(v) && !stale.clickMenuButton(v,QUALITY),"no post-expiry menu replays");
+                near(v,TV);q.use(v,TV);
+                check(v.containerMenu==v.inventoryMenu,"expiry refused new feed");
+                inventory();pass("one-minute permit expired with the screen open");q.finish();
+            }
+            default->throw new AssertionError("unrecognized return step");
+        }
+    }
+}

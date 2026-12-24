@@ -81,7 +81,8 @@ public final class FrostBases {
         for (EquipmentSeries series : EquipmentSeries.values()) {
             for (EquipmentSeries.Signal signal : EquipmentSeries.Signal.values()) {
                 String path = series.soundPath(signal);
-                sounds.register(path, () -> SoundEvent.createVariableRangeEvent(key(path)));
+                sounds.register(path, () -> signal.range>0?SoundEvent.createFixedRangeEvent(key(path),signal.range):
+                    SoundEvent.createVariableRangeEvent(key(path)));
             }
         }
         sounds.register(modBus);

@@ -70,7 +70,7 @@ final class Radio {
             else if(f.mode==2 && ticks%4==0)contact(now);
             if(ticks%20==0){
                 f.charge=(ticks+19)/20;
-                if(f.mode==0 && ticks%60==0) f.n.sound(ROTOR);
+                if(f.mode==0 && ticks%80==0) f.n.sound(INTERFERENCE);
                 if(Rules.PARTICLES.get()>0 && (f.mode!=2 || f.lit)){
                     var v=Sensors.origin(f);
                     f.level().sendParticles(f.mode==1?ParticleTypes.WAX_OFF:ParticleTypes.ELECTRIC_SPARK,

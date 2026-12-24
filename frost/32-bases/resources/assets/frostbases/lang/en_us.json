@@ -672,5 +672,20 @@
   "block.frostbases.notices.despicable": "Notice board · Banana",
   "block.frostbases.notices.phineas": "Notice board · Lab",
   "power.frostbases.use.notices": "Copper · survey    Redstone dust · channel",
-  "power.frostbases.port.notices": "Paper · no power"
+  "power.frostbases.port.notices": "Paper · no power",
+  "subtitles.frostbases.watch_alarm": "Intrusion horn sounds",
+  "subtitles.frostbases.contact_bell": "Contact bell rings",
+  "subtitles.frostbases.quiet_tap": "Panel clicks quietly",
+  "subtitles.frostbases.drill_call": "Siren test",
+  "subtitles.frostbases.line_fault": "Connection lost",
+  "subtitles.frostbases.line_live": "Connection restored",
+  "subtitles.frostbases.black_out": "Instrument loses power",
+  "subtitles.frostbases.trip_ready": "Latch armed",
+  "subtitles.frostbases.trip_warning": "Trap locks on",
+  "subtitles.frostbases.reload": "Magazine loaded",
+  "subtitles.frostbases.mist_prime": "Valve primes",
+  "subtitles.frostbases.interference": "Coil rattles",
+  "subtitles.frostbases.escape_trip": "Emergency lever trips",
+  "subtitles.frostbases.evacuation": "Final seal begins",
+  "subtitles.frostbases.paper_pin": "Notice pinned"
 }

@@ -49,7 +49,7 @@ final class Guard {
         if(f.started>=0){f.hint(p,"Сначала остановите механизм");return true;}
         int supplied=Math.min(item.getCount(),capacity()-f.charge);
         item.consume(supplied,p);f.charge+=supplied;
-        f.n.persist();f.n.sound(FUEL);f.hint(p,stock());return true;
+        f.n.persist();f.n.sound(RELOAD);f.hint(p,stock());return true;
     }
     String stock(){return (plate?"Петли · ":"Снежки · ")+f.charge+" / "+capacity();}
     String status(){
@@ -186,7 +186,7 @@ final class Guard {
             var e=select(home);
             if(e==null)return;
             f.started=t;id=e.getId();f.lit=true;f.severity=1;
-            f.n.sound(plate?CONTACT:SENSOR_TRIP);
+            f.n.sound(TRIP_WARNING);
         }
         if(!(f.level().getEntity(id) instanceof LivingEntity e) || !candidate(e,home)){
             clear();return;

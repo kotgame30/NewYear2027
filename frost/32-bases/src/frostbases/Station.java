@@ -30,6 +30,7 @@ final class Station {
     int channel, mode, dial, output, charge, angle, pitch, delay=2;
     String label="";
     UUID guest;
+    String guestName="";
     long guestEnd;
     long until, lastRing, serviceEnd, alarmUntil, testUntil;
     long lastStatus, started=-1, nextSample;
@@ -73,7 +74,8 @@ final class Station {
     boolean canRead(ServerPlayer p) {
         if(board!=null)return board.nearby(p);
         return owner(p) || type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
-            && guestEnd>clock() && n.editableFootprint() && n.inReach(p);
+            && guestEnd>clock() && n.livePort() && !service().reserved(at) && n.inReach(p)
+            && n.owner()!=null && level().getServer().getPlayerList().getPlayer(n.owner())!=null;
     }
     boolean here(BlockPos pos) {
         return level().hasChunkAt(pos) && level().shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos));
@@ -95,7 +97,7 @@ final class Station {
         boolean next=enabled && supplied && n.owner()!=null;
         if(live && !next) {
             if(type==PATROL) log("Питание пропало");
-            if(enabled && !type.mechanical()) n.sound(POWER_LOST);
+            if(enabled && !type.mechanical() && n.grid!=null && n.grid.outage(at))n.sound(BLACK_OUT);
             stop();
         }
         live=next;
@@ -111,7 +113,8 @@ final class Station {
         if(guard!=null)guard.clear();
         if(still!=null)still.idle();
         if(escape!=null)escape.idle();
-        dial=0;
+        nextSample=0;
+        publish(0);
     }
     boolean busy(){return lit;}
     boolean fault(){return jam || damaged;}
@@ -134,8 +137,13 @@ final class Station {
     void finish() {
         int next=(enabled?1:0) | (live?2:0) | (lit?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 | (pitch&15)<<19 | Math.min(63,charge)<<23;
-        if(next==dial) return;
+        publish(next);
+    }
+    private void publish(int next){
+        if(next==dial)return;
         dial=next;
+        if(n.isRemoved() || !(n.getLevel() instanceof ServerLevel w) ||
+            w.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)==null)return;
         var state=n.getBlockState();
         level().sendBlockUpdated(at,state,state,Block.UPDATE_CLIENTS);
     }
@@ -152,7 +160,7 @@ final class Station {
     }
     void changeChannel(int c) {
         if(c==channel)return;
-        channel=c; expected=0; group=null; label="";guest=null;
+        channel=c; expected=0; group=null; label="";guest=null;guestName="";guestEnd=0;
         stop();
         if(n.grid!=null)n.grid.dirty();
         n.persist();
@@ -166,7 +174,7 @@ final class Station {
         enabled=!enabled;
         if(!enabled)stop();
         n.persist();
-        n.sound(enabled?ON:OFF);
+        n.sound(!enabled?OFF:guard!=null || still!=null?TRIP_READY:ON);
     }
     String[] choices() {
         return switch(type) {
@@ -295,7 +303,7 @@ final class Station {
     }
     String line(){return (channel+1)+" · "+zone();}
     static String clean(String value,int limit) {
-        String s=value.replaceAll("[^\\p{L}\\p{N} .,!+?()/#=—–-]","").strip();
+        String s=value.replaceAll("[^\\p{L}\\p{N} _.,!+?()/#=—–-]","").strip();
         return s.substring(0,Math.min(limit,s.length()));
     }
     void save(CompoundTag root) {
@@ -309,7 +317,7 @@ final class Station {
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
-        if(guest!=null){t.putUUID("permit",guest);t.putLong("until",guestEnd);}
+        if(guest!=null){t.putUUID("permit",guest);t.putString("permitName",guestName);t.putLong("until",guestEnd);}
         var list=new ListTag();
         for(Entry e:journal){var tag=new CompoundTag();tag.putLong("time",e.time);tag.putString("line",e.text);list.add(tag);}
         t.put("log",list);
@@ -330,7 +338,7 @@ final class Station {
             charge=(coil.ticks+19)/20;enabled=enabled && charge>0;
         }
         serviceEnd=t.getLong("back");label=clean(t.getString("zone"),18);
-        if(t.hasUUID("permit")){guest=t.getUUID("permit");guestEnd=t.getLong("until");}
+        if(t.hasUUID("permit")){guest=t.getUUID("permit");guestName=clean(t.getString("permitName"),16);guestEnd=t.getLong("until");}
         var list=t.getList("log",Tag.TAG_COMPOUND);journal.clear();
         for(int i=0;i<Math.min(10,list.size());i++) {
             var r=list.getCompound(i);journal.addLast(new Entry(r.getLong("time"),clean(r.getString("line"),48)));

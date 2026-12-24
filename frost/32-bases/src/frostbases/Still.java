@@ -257,7 +257,7 @@ final class Still implements IFluidHandler {
         if(!edge || f.charge<=0 || f.clock()<ready || f.service().reserved(f.at) ||
             f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get())return;
         f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
-        f.n.sound(SENSOR_TRIP);
+        f.n.sound(MIST_PRIME);
         f.level().playSound(null,f.at,SoundEvents.BREWING_STAND_BREW,SoundSource.BLOCKS,.85f,.88f);
     }
 }

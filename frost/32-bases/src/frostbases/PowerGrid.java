@@ -62,7 +62,16 @@ final class PowerGrid {
     private final Map<Base, Boolean> online = new IdentityHashMap<>();
     private final Set<Long> borders = new HashSet<>();
     private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
-    private boolean changed = true;
+    private boolean changed = true, resting;
+    // A blown main fuse should not play fifty simultaneous shutdown sounds.
+    private final Map<Long,Long> outages=new HashMap<>();
+    boolean outage(BlockPos at) {
+        long chunk=ChunkPos.asLong(at),time=level.getGameTime();
+        if(outages.getOrDefault(chunk,0L)>time)return false;
+        if(outages.size()>=256)outages.values().removeIf(t->t<=time);
+        if(outages.size()>=256)return false;
+        outages.put(chunk,time+38);return true;
+    }
     private int size;
     final Set<Still> clouds=new LinkedHashSet<>();
     boolean veil(BlockPos pos){
@@ -159,8 +168,20 @@ final class PowerGrid {
         if (!(event.getLevel() instanceof ServerLevel w)) return;
         PowerGrid grid = LEVELS.get(w);
         var service = ShelterService.forLevel(w);
-        if (grid == null || service == null || service.paused() || w.getServer().getPlayerList().getPlayers().isEmpty()) return;
+        if (grid == null || service == null) return;
+        if (service.paused() || w.getServer().getPlayerList().getPlayers().isEmpty()){
+            grid.pausePosts();return;
+        }
+        grid.resting=false;
         grid.step(service);
+    }
+    private void pausePosts(){
+        if(resting)return;
+        resting=true;
+        // Vanilla game time may continue during a campaign pause. Discard unfinished
+        // targeting and active effects once, without changing charges, access or FE.
+        watchers.clear();
+        for(var n:nodes.values())if(n.station!=null && n.active && !n.isRemoved())n.station.stop();
     }
     private boolean allowed(ShelterService service, BlockPos pos) {
         Base b = service.store.at(pos);
@@ -187,6 +208,7 @@ final class PowerGrid {
                 if (n.active != ok) {
                     changed = true;
                     n.active = ok;
+                    if(!ok && !ticking && n.station!=null)n.station.stop();
                 }
                 if (!ok && ticking && !n.isRemoved()) n.suspend();
             }

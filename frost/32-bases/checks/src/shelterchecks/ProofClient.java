@@ -2,6 +2,8 @@ package shelterchecks;
 
 import java.io.File;
 import java.util.HashSet;
+import java.util.Set;
+import java.util.List;
 import frostbases.Panel;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -70,7 +72,16 @@ public final class ProofClient {
         if (id == null) { steady = 0; requested = null; return; }
         if (!id.equals(requested)) { requested = id; steady = 0; }
         boolean menu = id.startsWith("ui-");
-        boolean kit = id.equals("inventory") || id.equals("guide");
+        boolean manualBook=id.startsWith("journal");
+        boolean kit = id.equals("inventory") || id.equals("guide") || manualBook;
+        if(manualBook && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen))return;
+        if(id.equals("journal") && steady==0){
+            var book=mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            if(book==null)throw new AssertionError("recipe handbook missing");
+            var lines=book.getPages(false).stream().map(t->mc.font.split(t,114).size()).toList();
+            System.out.println("FROSTBASES GUIDE crafted page lengths "+lines);
+            if(lines.stream().anyMatch(x->x>14))throw new AssertionError("journal overflow");
+        }
         if (id.equals("guide") && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen)) return;
         if (id.equals("guide") && steady==0) {
             var book = mc.player.getInventory().getItem(8);
@@ -100,7 +111,11 @@ public final class ProofClient {
         capturing = true;
         Screenshot.grab(new File("."), id + ".png", mc.getMainRenderTarget(), msg -> mc.execute(() -> {
             System.out.println("FROSTBASES SCREEN " + id);
-            if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
+            if(id.equals("journal") && mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen spread){
+                if(!spread.mouseClicked(spread.width/2.0-38,53,0))throw new AssertionError("no content link");
+                // The integrated server is paused while this vanilla book is open.
+                capturing=false;PowerTrial.shot="journal-light";return;
+            } else if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
                     mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
                 if (!guide.mouseClicked(guide.width/2.0-38,72,0)) throw new AssertionError("guide click");
             } else if (kit) mc.setScreen(null);
@@ -144,6 +159,30 @@ public final class ProofClient {
         capture = null;
     }
 
+    private static final Set<String> observations=new HashSet<>();
+    private static int focusTicks;
+    private static void watch(Minecraft mc){
+        if(mc.player==null || !(mc.screen instanceof AbstractContainerScreen<?> s) ||
+            !(s.getMenu() instanceof frostbases.StationMenu m)){
+            focusTicks=0;return;
+        }
+        var state=m.panel;
+        if(++focusTicks<5)return;
+        String clue=null;
+        if(state.getBoolean("choose") && state.getString("near").equals("LuckyLocal3"))clue="selected-name";
+        if(!state.getBoolean("owner") && state.contains("rgb")){
+            int pixels=state.getInt("width");
+            if(pixels<64 || pixels>128 || pixels*pixels*9/8!=state.getByteArray("rgb").length)
+                throw new AssertionError("invalid guest frame");
+            clue="guest-feed";
+            for(String key:List.of("by","near","guest","permits","ownerId","uuid","position","x","y","z","coords","serial","permitName"))
+                if(state.contains(key)){clue="leaked";break;}
+        }
+        if(clue!=null && observations.add(clue)){
+            System.out.println("FROSTBASES SEEN "+clue);
+            Screenshot.grab(new File("."),clue+".png",mc.getMainRenderTarget(),msg->{});
+        }
+    }
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
         if (!Boolean.getBoolean("frostbases.clientCheck")) return;
         var mc = Minecraft.getInstance();
@@ -167,6 +206,7 @@ public final class ProofClient {
         if (mc.player == null || mc.level == null || mc.getCurrentServer() == null ||
             !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) return;
         joined = true;
+        if(System.getProperty("frostbases.capture","").startsWith("night"))watch(mc);
         if ("frontierPair".equals(System.getProperty("frostbases.capture")) && mc.screen==null &&
                 mc.player.getMainHandItem().is(net.minecraft.world.item.Items.CLOCK) &&
                 mc.player.position().distanceToSqr(103.39,10,97.42)<.01 &&

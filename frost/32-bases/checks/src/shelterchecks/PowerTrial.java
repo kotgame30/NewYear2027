@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -50,6 +50,7 @@ final class PowerTrial {
         else if(mode.equals("sealTrial"))sealTrial();
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
+        else if(mode.equals("journal"))journal();
         else if(mode.equals("night"))night();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -1255,6 +1256,19 @@ final class PowerTrial {
             pass("same physical safe returned its exact deposit while core damaged");
         });
     }
+    private void journal(){
+        run(()->{
+            siteRecipes();select(0);
+            var input=net.minecraft.world.item.crafting.CraftingInput.of(1,2,
+                List.of(new ItemStack(Items.COPPER_INGOT),new ItemStack(Items.BOOK)));
+            var r=w.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,input,w).orElseThrow();
+            check(r.id().equals(ResourceLocation.fromNamespaceAndPath("frostbases","mechanics_journal")),"journal recipes collide");
+            var product=r.value().assemble(input,w.registryAccess());
+            check(product.is(Items.WRITTEN_BOOK),"ordinary book");hand(product);delay=10;
+        });
+        run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="journal";});
+        run(()->pass("mechanic journal crafted in a 1 by 2 grid, read, and navigated"));
+    }
     private void notices(){
         var board=new BlockPos(63,62,46);
         var paper=new ItemStack(Items.PAPER,3);
@@ -1913,7 +1927,7 @@ final class PowerTrial {
                 }
             }
         }
-        check(pieces==91 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
+        check(pieces==152 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
         pass("all "+pieces+" recipes loaded, "+alternatives+" accessible component slots");
     }
     private void showBases() {

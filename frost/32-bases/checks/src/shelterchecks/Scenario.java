@@ -37,29 +37,31 @@ public final class Scenario {
     private static final BlockPos CHEST = CORE.west(2), WALL = CORE.south(2), EDGE = CORE.east(4).below(5);
     private static Path snapshotRoot, actorFile;
     private final String mode = System.getProperty("frostbases.check", "");
+    private final boolean nightRun=mode.equals("nightPair") || mode.equals("nightReturn");
+    private NightPair night;
     private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
     private ServerLevel w;
-    private ServerPlayer owner, guest;
-    private int phase, delay, ticks;
-    private boolean done, pause;
+    ServerPlayer owner, guest;
+    int phase, delay, ticks;
+    boolean done, pause;
     private Panel old;
     private IItemHandler pipe;
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (soloMode(mode) || Set.of("frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
     }
     private void pause(ShelterEvents.Session e) { if (pause && e.server == server) e.setCanceled(true); }
-    private static void check(boolean condition, String label) {
+    static void check(boolean condition, String label) {
         if (!condition) throw new AssertionError(label);
     }
-    private static void pass(String what) { System.out.println("FROSTBASES OK " + what); }
-    private void next(int wait) { phase++; delay = wait; System.out.println("FROSTBASES STEP " + phase); }
-    private void finish() {
+    static void pass(String what) { System.out.println("FROSTBASES OK " + what); }
+    void next(int wait) { phase++; delay = wait; System.out.println("FROSTBASES STEP " + phase); }
+    void finish() {
         done = true;
         System.out.println("FROSTBASES PASS " + mode);
     }
@@ -80,7 +82,7 @@ public final class Scenario {
     private CompoundTag vault() throws Exception {
         return ledger().getList("bases", Tag.TAG_COMPOUND).getCompound(0).getCompound("vault");
     }
-    private int countInVault() throws Exception {
+    int countInVault() throws Exception {
         int total = 0;
         for (Tag t : vault().getList("slots", Tag.TAG_COMPOUND)) {
             var item = ItemStack.parseOptional(w.registryAccess(), (CompoundTag)t);
@@ -215,7 +217,7 @@ public final class Scenario {
                 if (mode.equals("before") || mode.equals("after")) { recover(); return; }
                 if (mode.equals("create")) { create(); return; }
             }
-            check(++ticks < (frontier?5700:3600), "timeout at phase " + phase);
+            check(++ticks < (nightRun?6900:frontier?5700:3600), "timeout at phase " + phase);
             if (delay-- > 0) return;
             if (phase == 0) {
                 owner = server.getPlayerList().getPlayerByName("LuckyLocal1");
@@ -223,7 +225,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -234,7 +236,12 @@ public final class Scenario {
                 position(guest, SAFE);
                 next(115); return;
             }
-            if (mode.equals("design")) design();
+            if(nightRun){
+                if(night==null)night=new NightPair(this,w);
+                if(mode.equals("nightReturn"))night.afterRestart();
+                else night.step();
+            }
+            else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
             else pair();
@@ -245,35 +252,35 @@ public final class Scenario {
             if (soloMode(mode)) soloDone = true;
         }
     }
-    private void position(ServerPlayer p, BlockPos at) {
+    void position(ServerPlayer p, BlockPos at) {
         p.teleportTo(w, at.getX() + 0.5, at.getY(), at.getZ() - 2.4, 0, 23);
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(at));
     }
-    private ItemStack recipe(String path) {
+    ItemStack recipe(String path) {
         return w.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("frostbases", path)).orElseThrow()
             .value().getResultItem(w.registryAccess()).copy();
     }
-    private void hand(ServerPlayer p, ItemStack stack) {
+    void hand(ServerPlayer p, ItemStack stack) {
         p.getInventory().setItem(p.getInventory().selected, stack);
         p.inventoryMenu.broadcastChanges();
     }
-    private void place(ServerPlayer actor, BlockPos pos, String path) {
+    void place(ServerPlayer actor, BlockPos pos, String path) {
         hand(actor, recipe(path));
         BlockPos foot = pos.below();
         var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
         var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         check(r.consumesAction() && w.getBlockEntity(pos) != null && (actor.isCreative() || actor.getMainHandItem().isEmpty()), "placement " + path+" result="+r+" "+pos+" "+w.getBlockState(pos));
     }
-    private void use(ServerPlayer p, BlockPos pos) {
+    void use(ServerPlayer p, BlockPos pos) {
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(pos));
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -.5), Direction.NORTH, pos, false);
         p.gameMode.useItemOn(p, w, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
     }
-    private static Panel panel(ServerPlayer p) {
+    static Panel panel(ServerPlayer p) {
         if (!(p.containerMenu instanceof Panel m)) throw new AssertionError("Expected panel, got " + p.containerMenu);
         return m;
     }
-    private static void click(ServerPlayer p, int i) {
+    static void click(ServerPlayer p, int i) {
         Panel m = panel(p);
         check(m.clickMenuButton(p, m.code(i)), "button " + i + " on " + m.view().title() + " / " + m.view().lines());
     }
@@ -293,8 +300,8 @@ public final class Scenario {
         owner.closeContainer(); use(owner, CORE);
         click(owner, "Пропуска"); click(owner, "LuckyLocal3"); owner.closeContainer();
     }
-    private int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
-    private void begin() {
+    int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
+    void begin() {
         use(guest, SAFE); click(guest, "Начать");
     }
     private net.neoforged.neoforge.energy.IEnergyStorage energyPort;

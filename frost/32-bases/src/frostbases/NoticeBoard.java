@@ -127,7 +127,7 @@ final class NoticeBoard {
                     notes.add(0,new Note(p.getUUID(),kind,author(p),expected,f.service().store.until(1200L*Rules.BOARD_TTL.get())));
                     cooldown.put(p.getUUID(),f.service().store.until(20L*Rules.BOARD_COOL.get()));
                     sheet.consume(1,p);p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
-                    signed=false;page=0;flap=f.clock()+16;f.n.persist();f.n.sound(EquipmentSeries.Signal.CONTACT);
+                    signed=false;page=0;flap=f.clock()+16;f.n.persist();f.n.sound(EquipmentSeries.Signal.PAPER_PIN);
                     feedback="Приколото · одна записка на человека";
                 }
                 default -> {return false;}

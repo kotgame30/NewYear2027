@@ -79,7 +79,7 @@ final class SignalLine {
         boolean jam=false;
         for(var n:f.group.posts)if(n.jam && f.linked(n)){jam=true;break;}
         boolean fault=f.faultTicks>=24 || jam;
-        if(fault!=f.damaged){f.log(jam?"Помеха на линии":fault?"Нет связи с прибором":"Связь восстановлена");f.n.sound(fault?LOAD_LOST:LINK);}
+        if(fault!=f.damaged){f.log(jam?"Помеха на линии":fault?"Нет связи с прибором":"Связь восстановлена");f.n.sound(fault?LINE_FAULT:LINE_LIVE);}
         f.damaged=fault;f.message=jam?"Помеха на линии":"Линия · "+good+" из "+f.expected;
         int hits=hits(f);
         boolean single=hits==1, confirmed=hits>=2;
@@ -89,7 +89,7 @@ final class SignalLine {
         if(trigger && !f.previous) {
             f.alarmUntil=t+Rules.ALARM_HOLD.get()*20L;
             f.severity=confirmed?2:1;
-            f.n.sound(SENSOR_TRIP);
+            f.n.sound(f.mode==2?QUIET_TAP:SENSOR_TRIP);
         } else if(confirmed && f.alarmUntil>t) f.severity=2;
         f.previous=trigger;
         f.lit=f.alarmUntil>t && !service;
@@ -103,7 +103,13 @@ final class SignalLine {
     }
     private void bell(Station f,long t) {
         boolean input=f.input(), alert=false, drill=false;
-        if(f.type==HORN){
+        if(f.type==BELL){
+            // Passive door loop. It has no FE requirement or radio receiver.
+            for(var sensor:f.group.detectors)
+                if(sensor.type==TRIP && sensor.live && sensor.lit && !sensor.fault() && f.linked(sensor)){
+                    alert=true;break;
+                }
+        } else if(f.type==HORN){
             var d=f.group.desk(f);
             if(d!=null) {
                 drill=d.live && d.testUntil>t && !d.lit;
@@ -114,8 +120,8 @@ final class SignalLine {
         if(on && !f.previous && t>=f.lastRing){
             f.until=t+(f.type==BELL?13:44);
             f.lastRing=t+(f.type==BELL?22:64);
-            if(f.type==BELL)f.n.sound(f.mode==0?LATCH:CONTACT);
-            else if(f.mode!=1) f.n.sound(drill?INSTALL:ALARM);
+            if(f.type==BELL)f.n.sound(f.mode==0?CONTACT_BELL:QUIET_TAP);
+            else if(f.mode!=1) f.n.sound(drill?DRILL_CALL:WATCH_ALARM);
         }
         f.previous=on;
         f.lit=on || t<f.until;
