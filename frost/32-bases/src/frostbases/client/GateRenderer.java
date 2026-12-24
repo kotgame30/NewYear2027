@@ -56,7 +56,7 @@ final class GateRenderer {
         }
         void leaf(String key,int light,float stroke,boolean left) {
             pose.pushPose();
-            var t=GateTravel.transform(node.type(),false,!left,stroke);
+            var t=GateTravel.transform(node.type(),node.mirrored(),!left,stroke);
             if (node.type()==HATCH) {
                 pose.translate(GateTravel.AXLE_X,0,GateTravel.AXLE_Z);
                 pose.mulPose(Axis.YP.rotationDegrees(t.angle()));

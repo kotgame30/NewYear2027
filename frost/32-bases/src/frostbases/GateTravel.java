@@ -28,7 +28,8 @@ public final class GateTravel {
         if (type==HATCH) return new Transform(0,0,(float)(88*ease(t)));
         if (type==SECRET) return new Transform((mirror?-.86:.86)*ease((t-.18)/.82),
             (second?.159:-.159)*ease(t/.29),0);
-        return new Transform((second?-.899:.899)*ease((t-.19)/.81),-.808*ease(t/.32),0);
+        boolean toRight=second || type==LOCK && mirror;
+        return new Transform((toRight?-.899:.899)*ease((t-.19)/.81),-.808*ease(t/.32),0);
     }
 
     private static final AABB SINGLE=new AABB(.069,.024,.293,.931,1.9,.682);
@@ -41,6 +42,11 @@ public final class GateTravel {
         new AABB(.01,.70,-.139,.209,1.22,0), new AABB(.01,.70,1,.209,1.22,1.139),
         new AABB(.791,.70,-.139,.99,1.22,0), new AABB(.791,.70,1,.99,1.22,1.139)
     };
+    /** Untransformed solid used by the fitting guide and the actual close action. */
+    public static AABB outline(PowerType type,boolean second) {
+        if (type==SECRET) return second?BACK:FACE;
+        return type==SHUTTER?(second?RIGHT:LEFT):SINGLE;
+    }
     private static Vec3 local(Vec3 p,BlockPos origin,Direction front) {
         double x=p.x-origin.getX()-.5,z=p.z-origin.getZ()-.5;
         return new Vec3(.5-x*front.getStepZ()+z*front.getStepX(),p.y-origin.getY(),
@@ -67,12 +73,8 @@ public final class GateTravel {
         for (int i=0;i<count;i++) {
             Transform t=transform(type,n.mirrored(),i!=0,progress);
             Vec3 a=unpose(start,t),b=unpose(stop,t);
-            if (type==SECRET) {
-                best=intersect(i==0?FACE:BACK,a,b,best);
-                best=intersect(PULLS[(n.mirrored()?2:0)+i],a,b,best);
-            } else {
-                best=intersect(type==SHUTTER?(i==0?LEFT:RIGHT):SINGLE,a,b,best);
-            }
+            best=intersect(outline(type,i!=0),a,b,best);
+            if (type==SECRET) best=intersect(PULLS[(n.mirrored()?2:0)+i],a,b,best);
         }
         if (type.electric()) {
             double top=PULL_TOP-drop(progress);

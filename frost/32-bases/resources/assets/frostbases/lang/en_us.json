@@ -719,5 +719,13 @@
   "power.frostbases.aim.bleed": "%s  ·  Purge intake",
   "item.frostbases.impression": "Field print",
   "field.frostbases.print": "Use in air to inspect. Fades over time.",
-  "subtitles.frostbases.paper_print": "Monitor prints a sheet"
+  "subtitles.frostbases.paper_print": "Monitor prints a sheet",
+  "power.frostbases.action.clock_stop": "Use a clock on the closed door to reverse travel",
+  "power.frostbases.aim.reverse": "%s  ·  Reverse the travel",
+  "power.frostbases.plan.sweep": "Leave room for the swing",
+  "power.frostbases.plan.slide": "Sliding panel · use a clock to reverse",
+  "power.frostbases.plan.double": "Keep both sides clear",
+  "power.frostbases.plan.secret": "Panel chooses a clear side",
+  "power.frostbases.plan.floor": "Support the threshold",
+  "power.frostbases.plan.tight": "Clear the doorway"
 }

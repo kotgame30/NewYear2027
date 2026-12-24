@@ -111,6 +111,8 @@ public final class WorkshopAim {
                 f.size()*4.1,f.size()*4.1,0),end,null);
         }
         if (type.door()) {
+            if (type==LOCK && hand.is(Items.CLOCK) && !GateBlock.open(n.getBlockState()))
+                return new Focus(n,"reverse",null,end,null);
             if (GateBlock.open(n.getBlockState()))
                 return !n.closing() && CloseLeaf.accepts(p)?new Focus(n,"shut",null,end,null):null;
             // Do not identify a hidden door, a knock, a visitor or a frame.
@@ -180,6 +182,10 @@ public final class WorkshopAim {
         if (e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
         var mc=Minecraft.getInstance();
         var current=find(mc);
+        if (available(mc) && !mc.options.hideGui && !mc.isPaused() && !mc.options.keyUse.isDown()) {
+            if (current==null) GateSketch.draw(mc,e,INK,null);
+            else if (current.verb.equals("reverse")) GateSketch.draw(mc,e,INK,current.node);
+        }
         if (current==null) { focus=null; return; }
         double tick=mc.level.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(true);
         if (focus==null || current.node!=focus.node || !current.verb.equals(focus.verb) ||
@@ -203,33 +209,40 @@ public final class WorkshopAim {
         }
         double age=tick-since;
         if (age>=5 && age<54) {
-            // Normal depth testing keeps the label on this side of the wall.
-            Vec3 delta=current.point.subtract(camera);
-            if (delta.lengthSqr()>.015) {
-                var key=mc.options.keyUse.isDefault()?Component.translatable("power.frostbases.aim.rmb"):
-                    mc.options.keyUse.getTranslatedKeyMessage();
-                var message=Component.translatable("power.frostbases.aim."+current.verb,key);
-                float scale=(float)Math.clamp(delta.length()*.00345,.002,.022);
-                var pos=delta.scale(.84);
-                int tint=current.verb.equals("danger")?0xffffa781:current.control!=null?0xffffd990:0xfff3e5bf;
-                pose.pushPose();
-                pose.translate(pos.x,pos.y,pos.z);
-                pose.mulPose(e.getCamera().rotation());
-                pose.scale(scale,-scale,scale);
-                // The built-in font plate is drawn after glyphs. In world space
-                // that can tint the lettering. Draw the backing first, further away.
-                float half=mc.font.width(message)*.5f;
-                var backing=INK.getBuffer(RenderType.textBackground());
-                strip(pose.last(),backing,-half-5,23,half+5,36,0xd7161515);
-                strip(pose.last(),backing,-half-5,25,-half-4,34,tint);
-                strip(pose.last(),backing,half+4,25,half+5,34,tint);
-                INK.endBatch();
-                mc.font.drawInBatch(message,-half,25,tint,false,pose.last().pose(),
-                    INK,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
-                pose.popPose();
-            }
+            var key=mc.options.keyUse.isDefault()?Component.translatable("power.frostbases.aim.rmb"):
+                mc.options.keyUse.getTranslatedKeyMessage();
+            var message=Component.translatable("power.frostbases.aim."+current.verb,key);
+            int tint=current.verb.equals("danger")?0xffffa781:current.control!=null?0xffffd990:0xfff3e5bf;
+            legend(mc,e,current.point.subtract(camera),message,tint);
         }
         INK.endBatch();
+    }
+
+    static void legend(Minecraft mc,RenderLevelStageEvent e,Vec3 delta,Component message,int tint) {
+        // Normal depth testing keeps the label on this side of the wall.
+        if (delta.lengthSqr()<=.015) return;
+        var pose=e.getPoseStack();
+        float scale=(float)Math.clamp(delta.length()*.00345,.002,.022);
+        var pos=delta.scale(.84);
+        pose.pushPose();
+        pose.translate(pos.x,pos.y,pos.z);
+        pose.mulPose(e.getCamera().rotation());
+        pose.scale(scale,-scale,scale);
+        // A label below a floor hit would be buried underneath the opaque
+        // surface. Draw it on the free side, retaining normal depth testing.
+        if (mc.hitResult instanceof BlockHitResult hit && hit.getDirection()==net.minecraft.core.Direction.UP)
+            pose.translate(0,-60,0);
+        // The built-in font plate is drawn after glyphs. In world space
+        // that can tint the lettering. Draw the backing first, further away.
+        float half=mc.font.width(message)*.5f;
+        var backing=INK.getBuffer(RenderType.textBackground());
+        strip(pose.last(),backing,-half-5,23,half+5,36,0xd7161515);
+        strip(pose.last(),backing,-half-5,25,-half-4,34,tint);
+        strip(pose.last(),backing,half+4,25,half+5,34,tint);
+        INK.endBatch();
+        mc.font.drawInBatch(message,-half,25,tint,false,pose.last().pose(),
+            INK,Font.DisplayMode.NORMAL,0,LightTexture.FULL_BRIGHT);
+        pose.popPose();
     }
     private static void strip(PoseStack.Pose pose,VertexConsumer pen,float l,float t,float r,float b,int argb) {
         pen.addVertex(pose,l,t,-1).setColor(argb).setLight(LightTexture.FULL_BRIGHT);

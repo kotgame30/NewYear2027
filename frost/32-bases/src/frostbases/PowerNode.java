@@ -433,7 +433,7 @@ public final class PowerNode extends BlockEntity {
         if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
-        if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
+        if ((type==SECRET || type==LOCK) && mirrored()) tag.putBoolean("mirror",true);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
@@ -445,8 +445,8 @@ public final class PowerNode extends BlockEntity {
         visual = data.getInt("dials");
         if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
+        if (type==SECRET || type==LOCK) access.mirrored=data.getBoolean("mirror");
         if (type==SECRET) {
-            access.mirrored=data.getBoolean("mirror");
             var next=WallCover.read(data);
             if (!next.equals(access.swatches)) {
                 access.swatches=next;

@@ -176,7 +176,7 @@ def evacuation():
         put(x,64,50,'soul_wall_torch[facing=north]')
     for x in range(73,80):cable(x,60,51)
     device(73,61,51,'battery',N,'north',422000)
-    device(76,61,51,'lock',N)
+    device(76,61,51,'lock',N,extra='door:{reverse:1b}')
     cable(77,61,51)
     station(77,62,51,'escape')
     device(78,62,51,'distributor',N)
@@ -185,8 +185,12 @@ def evacuation():
     cable(78,60,52)
     device(78,63,51,'lamp',I,'up')
     device(79,62,51,'lamp',N,'east')
-    note(77,64,50,['04  ВЫХОД','рычаг у двери','сбросит верх'],'north','white')
+    note(77,64,50,['04  ВЫХОД','рычаг у двери','сбросит верх','↓'],'north','white')
     note(79,64,50,['РЕЗЕРВ','верните ток','на щитке'],'north')
+    # A clock indexes the stop on the installed door. Keep practice kits
+    # outside the opening so the player can lay out a second threshold.
+    put(74,61,50,'barrel[facing=north]{Items:[{Slot:0b,id:"minecraft:clock",count:1},{Slot:1b,id:"frostbases:lock",count:1},{Slot:2b,id:"frostbases:hatch",count:1},{Slot:3b,id:"frostbases:shutter",count:1},{Slot:4b,id:"frostbases:secret",count:1}]}')
+    note(74,62,50,['ЧАСЫ','по закрытой','двери','сменят ход'],'north','yellow')
     # A single ordinary dispenser, one water bucket. No new fluid rules.
     fill(83,60,43,88,61,47,'polished_deepslate')
     fill(84,61,44,87,61,46,'air')
@@ -433,7 +437,7 @@ def homesteads():
     device(145,63,172,'lamp',N,'up')
     fill(144,64,172,145,64,172,'polished_deepslate_slab')
     for x in (144,145):put(x,61,171,'polished_deepslate')
-    note(145,64,170,["ОТСЕЧКА","справа дверь","щиток слева"],'north','white')
+    note(145,64,170,["ОТСЕЧКА","слева дверь","щиток справа"],'north','white')
 
 def outpost():
     import night_post
@@ -567,8 +571,10 @@ def guide(title,link):
          "Включите оба рычага. Шаговое реле можно перенастроить.\n\nМанекен на плите или в каменном проходе покажет, как сработает оборона."],
         ["",title("ЧЕТЫРЕ КОЛБЫ"),link("К варочной стойке","tp @s 104.48 61 46.32 12 3"),
          "В бочке у котла есть зелья. Залейте рукой. ПКМ на рабочей колбе запускает выпуск. Ещё раз — стоп.\n\nЗаденет и своих! За дверью безопаснее."],
+        ["",title("ХОД СТВОРКИ"),link("К двери","tp @s 76.9 61 47.39 3 2"),
+         "В бочке часы. Наведите их на закрытую дверь. Скроется рычаг?\n\nПКМ сменит ход. Уберите часы и проверьте проход."],
         ["",title("ПОСЛЕДНИЙ ВЫХОД"),link("К рубильнику","tp @s 77.5 61 47.32 0 3"),
-         "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Правую оставит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
+         "Откройте дверь и потяните рычаг. Верхняя лампа погаснет. Слева горит резерв.\n\nУ бассейна нажмите на кнопку. Второе нажатие сливает воду."],
         ["",title("БУДКА МАСТЕРА"),link("К будке","tp @s 37.85 61 38.5 90 -2"),
          "Справа провод. Верните его под ручку. Крутите 8 секунд. За дверью набор.\n\nМало тока? Выключите лампу."],
         ["",title("ПЕРВЫЙ ДОМ"),link("К фундаменту","tp @s 40.5 61 41 0 7"),

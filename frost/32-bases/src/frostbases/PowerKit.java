@@ -55,6 +55,8 @@ final class PowerKit extends BlockItem {
                 .withStyle(ChatFormatting.DARK_GRAY));
         if (LineProbe.supports(type))
             out.add(Component.translatable("power.frostbases.action.trace").withStyle(ChatFormatting.AQUA));
+        if (type==PowerType.LOCK)
+            out.add(Component.translatable("power.frostbases.action.clock_stop").withStyle(ChatFormatting.GOLD));
         if (type==PowerType.SECRET)
             out.add(Component.translatable("door.frostbases.feather_tip").withStyle(ChatFormatting.GOLD));
         if (!type.station() && finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
@@ -83,7 +85,7 @@ final class PowerKit extends BlockItem {
         Base here = s.store.at(p);
         return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
     }
-    private boolean supported(BlockPlaceContext ctx,BlockPos at) {
+    boolean supported(BlockPlaceContext ctx,BlockPos at) {
         var w=ctx.getLevel();
         var floor=at.below();
         if (!w.hasChunkAt(floor)) return false;

@@ -1073,19 +1073,58 @@ final class PowerTrial {
         var original=authored(p.getGameProfile().getName(),0);
         var fake=authored("NotTheOwner",0);
         var copy=authored(p.getGameProfile().getName(),1);
+        final net.minecraft.nbt.CompoundTag[] originalLock={null};
         run(()->{
-            select(0);p.setGameMode(GameType.SURVIVAL);
-            hand(ItemStack.EMPTY);facing(lock);delay=77;
+            pointer=true;select(0);p.setGameMode(GameType.SURVIVAL);
+            hand(ItemStack.EMPTY);
+            view(74.5,61,46.94,74.5,61.51,50.4);delay=87;
         });
+        click(11);
         run(()->{
+            check(p.containerMenu instanceof ChestMenu && p.containerMenu.getSlot(0).getItem().is(Items.CLOCK),
+                "clock at the fitting bench");
+            p.containerMenu.clicked(0,0,ClickType.SWAP,p);
+            p.containerMenu.clicked(1,1,ClickType.SWAP,p);
+            p.closeContainer();
+            check(p.getMainHandItem().is(Items.CLOCK),"clock missing");
             check(lit(upper) && lit(reserve),"live escape spurs");
-            use(lock);check(GateBlock.open(w.getBlockState(lock)),"open chamber gate");delay=6;
+            select(1);
+            view(75.52,61,45.48,75.51,60.98,49.58);delay=14;
+        });
+        run(()->{shot="field-fitting";});
+        run(()->{
+            originalLock[0]=node(lock).saveWithoutMetadata(w.registryAccess()).getCompound("door");
+            check(originalLock[0].getBoolean("reverse") && node(lock).mirrored(),"stop persisted on loaded lock");
+            select(0);
+            view(76.83,61,47.41,76.45,62.01,51.42);delay=10;
+        });
+        click(11);
+        run(()->{
+            check(!node(lock).mirrored() && !GateBlock.open(w.getBlockState(lock)),"clock leaves door shut");
+            shot="field-blocked";
+        });
+        click(14);
+        run(()->{
+            check(node(lock).mirrored() && originalLock[0].equals(node(lock).saveWithoutMetadata(w.registryAccess())
+                .getCompound("door")),"two adjustments changed credentials");
+            check(p.getMainHandItem().is(Items.CLOCK),"clock lost");
+            shot="field-stop";
         });
         run(()->{
-            facing(handle);use(handle);delay=24;
+            p.getInventory().setItem(22,p.getInventory().removeItemNoUpdate(0));
+            p.inventoryMenu.broadcastChanges();delay=8;
         });
+        click(15);
         run(()->{
-            check(!GateBlock.open(w.getBlockState(lock)) && !lit(upper) && lit(reserve),"shutter closed, emergency lamp still lit");
+            check(GateBlock.open(w.getBlockState(lock)) && node(lock).mirrored(),"reversed chamber gate");
+            view(76.97,61,47.98,77.5,62.47,51.48);delay=8;
+        });
+        run(()->{shot="field-clear";});
+        click(24);
+        run(()->{
+            pointer=false;
+            check(!GateBlock.open(w.getBlockState(lock)) && node(lock).mirrored() && !lit(upper) && lit(reserve),
+                "real click past open panel must isolate lamp and shut door");
             check((node(handle).dial()&4)!=0 && w.getSignal(handle,Direction.SOUTH)==0,"pulse is finite");
             pass("manual escape trips chosen branch, reserve remains, gate closes");
         });
@@ -1298,6 +1337,13 @@ final class PowerTrial {
             check(!((Container)car(81)).getItem(0).is(Items.HONEY_BOTTLE) &&
                 p.getInventory().getItem(1).getCount()==2,"no duplicate after return");
             pointer=false;pass("physical counter, returned decoy and post, changed loads, reset without free rewards");
+            view(75.52,61,45.48,75.51,60.98,49.58);delay=19;
+        });
+        run(()->{
+            hand(new ItemStack(w.getBlockState(new BlockPos(76,61,51)).getBlock()));delay=44;
+        });
+        run(()->{shot="field-plan";});
+        run(()->{
             select(8);delay=7;
         });
         run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});

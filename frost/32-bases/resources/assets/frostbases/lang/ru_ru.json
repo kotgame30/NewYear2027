@@ -644,7 +644,7 @@
   "block.frostbases.sentry.standard": "Снегомёт",
   "block.frostbases.sentry.despicable": "Бригадный снежкомёт",
   "block.frostbases.sentry.phineas": "Снежкострелинатор",
-  "power.frostbases.use.sentry": "Вставьте снежки. Есть время уйти за угол, прикрыться щитом или сбить оптику. Люди — только в своей базе.",
+  "power.frostbases.use.sentry": "Вставьте снежки. После хлопка шагните вбок или поднимите щит. Против игроков — только в своей базе.",
   "power.frostbases.port.sentry": "Контакты · сзади и снизу",
   "block.frostbases.diffuser": "Колба тумана",
   "block.frostbases.diffuser.standard": "Колба тумана",
@@ -719,5 +719,13 @@
   "power.frostbases.aim.bleed": "%s  ·  Слить остаток",
   "item.frostbases.impression": "Полевой отпечаток",
   "field.frostbases.print": "ПКМ в воздух · рассмотреть. Выцветает со временем.",
-  "subtitles.frostbases.paper_print": "Пост выдаёт снимок"
+  "subtitles.frostbases.paper_print": "Пост выдаёт снимок",
+  "power.frostbases.action.clock_stop": "Часами по закрытой двери · сменить сторону хода",
+  "power.frostbases.aim.reverse": "%s  ·  Сменить сторону хода",
+  "power.frostbases.plan.sweep": "Оставьте место для створки",
+  "power.frostbases.plan.slide": "Ход створки · сменить часами",
+  "power.frostbases.plan.double": "Оставьте оба края свободными",
+  "power.frostbases.plan.secret": "Панель сама выберет сторону",
+  "power.frostbases.plan.floor": "Нужна опора под порогом",
+  "power.frostbases.plan.tight": "Освободите проём"
 }

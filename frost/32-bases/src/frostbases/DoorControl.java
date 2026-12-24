@@ -166,8 +166,10 @@ final class DoorControl {
         }
         sliding=0;
         openedTick=open ? level().getGameTime() : 0;
-        mirrored=open && node.type()==PowerType.SECRET &&
-            parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
+        // A powered single door keeps its stop even while it is closed. A
+        // concealed facade chooses the covered side afresh on each opening.
+        if (node.type()==PowerType.SECRET)
+            mirrored=open && parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
         var target=state.setValue(OPEN,open);
         for (int i=node.type().cells()-1;i>=0;i--) {
             BlockPos pos=cell(state,i);
@@ -375,6 +377,19 @@ final class DoorControl {
             else if (node.grid!=null) node.grid.pulls.arm(this,p);
             return;
         }
+        // A clock indexes the mechanical travel stop. This never changes the
+        // facing (inside escape), key series, current power state or guest list.
+        if (node.type()==PowerType.LOCK && hand==InteractionHand.MAIN_HAND && p.getMainHandItem().is(Items.CLOCK)
+                && !isOpen() && !closing()) {
+            if (!owner(p)) {hint(p,"denied");return;}
+            if (!node.complete(level()) || PhysicalPanel.repeating(node,p,62)) return;
+            mirrored=!mirrored;
+            changed();
+            var state=node.getBlockState();
+            level().sendBlockUpdated(node.getBlockPos(),state,state,Block.UPDATE_CLIENTS);
+            node.sound(CONTACT);
+            return;
+        }
         boolean invited=invited(p);
         if (invited && live()) {
             if (knock!=null && !isOpen() && !inside(p)) {
@@ -401,6 +416,7 @@ final class DoorControl {
         t.putUUID("batch",series);
         t.putInt("ink",stamp);
         t.putInt("label",label);
+        if (node.type()==PowerType.LOCK && mirrored) t.putBoolean("reverse",true);
         if (node.type()==PowerType.SECRET && GateBlock.skin(node.getBlockState())==WallCover.CUSTOM) swatches.write(t);
         if (pull!=null) pull.write(t);
         else if (knock!=null && knock.index()!=0) t.putInt("knock",knock.index());
@@ -420,6 +436,7 @@ final class DoorControl {
     void load(CompoundTag root) {
         if (!root.contains("door")) return;
         var t=root.getCompound("door");
+        if (node.type()==PowerType.LOCK) mirrored=t.getBoolean("reverse");
         if (node.type()==PowerType.SECRET) {
             swatches=WallCover.read(t);
             if (node.grid!=null) node.grid.pulls.remove(this);
