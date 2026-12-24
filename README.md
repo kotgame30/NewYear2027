@@ -1,23 +1,18 @@
 # FROST WAR · NewYear2027
 
-## [0.9.11 · Синий дозор и Театр под снегом](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.11) · Pre-release
+## [0.9.12 · Оранжерея последнего света](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.12) · Pre-release
 
-[Скачать клиент Guest](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.11/FrostWar-0.9.11-Fjord-Guest.mrpack) · [Скачать сервер Server Setup](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.11/FrostWar-0.9.11-Fjord-Server-Setup.zip) · [Контрольные суммы](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.11/SHA256SUMS.txt)
+[Клиент Guest](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/FrostWar-0.9.12-Guest.mrpack) · [Сервер](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/FrostWar-0.9.12-Server-Setup.zip) · [Контрольные суммы](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.12/SHA256SUMS.txt)
 
-Рысь и Сорока теперь живут в одном мире. В **Северном атласе** нажмите «Рысь» или «Сорока», чтобы найти вход.
+[Установка и маршрут](frost/33-last-light/README.md) · [Полевой атлас](frost/30-field-atlas/README.md) · [Базы](frost/32-bases/README.md) · [ТЗ прогрессии](docs/specs/FROST-WAR-PROGRESSION-ROMA.md)
 
-| Подземелье | Как добраться |
+На новой карте кампании три подземелья. Ищите их входы в Северном атласе. Полевой атлас ведёт отдельный журнал разведки. Для теста используйте чистый профиль и новую папку сервера.
+
+| Подземелье | Вход |
 | --- | --- |
-| Синий дозор · Рысь | От `3863 114 22` идите на север по освещённой тропе к воротам крепости на `3856 124 -64`. Через заставу, казармы, водосброс и овраг вы выйдете к арене. |
-| Театр под снегом · Сорока | Найдите кассу у спавна на `1662 68 -1597`. Оттуда начинается спуск через пять этажей театра. |
-
-### Как запустить 0.9.11
-
-1. **Игроку** — импортируйте Guest `.mrpack` в совместимый лаунчер и войдите с аккаунтом Minecraft Java. Версии игры и NeoForge — 1.21.1 и 21.1.268.
-2. **Организатору** — установите Java 21, распакуйте Server Setup в новую папку и запустите `Start-DeepWinter.cmd` или `.\Start-DeepWinter.ps1 -Magpie`. Сервер создаст мир в `runtime-fjord`. Сохранения прошлых версий автоматически не переносятся.
-3. **Перед входом** дождитесь обеих строк в журнале — `BLUE TRACE E2 ready` и `SNOW THEATRE READY`. При первом запуске строительство продолжается после сообщения `Done`.
-
-[Локальный запуск и проверка сборки](frost/31-lynx-fjord/README.md)
+| Стекольщик · Оранжерея последнего света | От 2168 69 −2676 по лестнице на север к 2168 141 −2783 |
+| Рысь · Синий дозор | 3856 124 −64 |
+| Сорока · Театр под снегом | 1662 68 −1597 |
 
 ## Документация проекта
 
@@ -28,6 +23,8 @@
 **[Скачать лаунчер Windows x64](https://github.com/kotgame30/NewYear2027/releases/download/launcher-v1.0.0/FrostWarLauncher.exe)** · [Установка и проверка](launcher/README.md). При первом запуске введи ник и полученный от организатора адрес. Для серверов с обязательной авторизацией используй профиль с аккаунтом.
 
 ## Предыдущие версии
+
+[0.9.11 · Синий дозор](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.11)
 
 **[0.9.10 · Театр под снегом](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.10)** · [Как зайти](frost/29-magpie/PLAY.md). Пятиэтажный данж и одноразовый бой с Сорокой. Для этой сборки используйте авторизованный Minecraft Java профиль.
 
