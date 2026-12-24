@@ -75,6 +75,13 @@ public final class ProofClient {
         boolean manualBook=id.startsWith("journal");
         boolean kit = id.equals("inventory") || id.equals("guide") || manualBook;
         if(manualBook && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen))return;
+        if(id.equals("journal-duty") && steady==0){
+            var ticket=mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+            if(ticket==null || ticket.getPages(false).size()!=8)throw new AssertionError("shift instructions");
+            var lines=ticket.getPages(false).stream().map(t->mc.font.split(t,114).size()).toList();
+            System.out.println("FROSTBASES GUIDE duty "+lines);
+            if(lines.stream().anyMatch(x->x>14))throw new AssertionError("duty overflow");
+        }
         if(id.equals("journal") && steady==0){
             var book=mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if(book==null)throw new AssertionError("recipe handbook missing");

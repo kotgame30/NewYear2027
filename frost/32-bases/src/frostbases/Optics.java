@@ -5,6 +5,9 @@ import net.minecraft.core.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.Sheep;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.entity.vehicle.ChestBoat;
@@ -185,16 +188,64 @@ final class Optics {
         }
         if(stand)body.box(0,0,0,.62,.067,.62,0x959694);
     }
+    // Recognisable silhouettes at 64–128 pixels. Use only visible colour, size
+    // and posture. No animal's equipment, owner, custom name or passengers.
+    private void foxShape(Pose pose,double h,double b,Fox fox){
+        boolean snow=fox.getVariant()==Fox.Type.SNOW;
+        int coat=snow?0xeaf0ee:0xd67430,shade=snow?0xb7c9da:0xa94a18;
+        int chest=snow?0xffffff:0xffe6be, ends=snow?0x8597ae:0x49312c;
+        double low=fox.isSleeping()?.07:fox.isCrouching()?.24:.32;
+        double shoulder=fox.isSleeping()?.47:fox.isSitting()?.81:.75;
+        pose.box(0,low*h,0,b*.66,(shoulder-low)*h,b*.98,coat);
+        if(fox.isSleeping()){
+            pose.box(0,.1*h,b*.43,b*.66,.32*h,b*.43,chest);
+            pose.box(-.34*b,.13*h,-.09*b,b*.3,h*.26,.85*b,shade);
+            return;
+        }
+        double chin=fox.isSitting()?.61:fox.isCrouching()?.33:.43,face=fox.isSitting()?.245:.51;
+        pose.box(0,h*chin,face*b,.74*b,h*.41,.55*b,coat);
+        pose.box(0,h*chin,(face+.31)*b,.43*b,h*.19,.28*b,chest);
+        pose.box(0,h*(chin+.092),(face+.455)*b,.2*b,h*.11,.08*b,0x292639);
+        // A seated animal curls its brush around its paws. Keep every low
+        // segment inside the body radius so a tip cannot pierce a cart wall.
+        if(fox.isSitting() || fox.isPassenger()){
+            pose.box(.24*b,.10*h,-.23*b,.33*b,h*.28,.40*b,shade);
+            pose.box(.31*b,.11*h,.11*b,.25*b,h*.25,.33*b,chest);
+        } else {
+            pose.box(0,.4*h,-.586*b,b*.35,h*.32,.46*b,shade);
+            pose.box(0,.48*h,-.845*b,b*.35,h*.29,.21*b,chest);
+        }
+        for(int i=-1;i<=1;i+=2){
+            pose.box(i*.244*b,h*(chin+.395),(face-.088)*b,.176*b,h*.21,.156*b,ends);
+            pose.box(i*.244*b,h*(chin+.395),(face-.02)*b,.153*b,h*.176,.052*b,coat);
+            pose.box(i*.226*b,h*(chin+.21),(face+.28)*b,.117*b,h*.076,.04*b,0x241e24);
+            pose.box(i*.21*b,0,.33*b,b*.17,(low+.05)*h,.194*b,ends);
+            pose.box(i*.21*b,0,-.335*b,b*.17,(low+.05)*h,.194*b,ends);
+        }
+    }
     private void animal(LivingEntity e,double lum) {
         var pose=new Pose(e,e.yBodyRot,lum);
         var box=e.getBoundingBox();
         double h=box.getYsize(),b=box.getXsize();
+        if(e instanceof Fox fox){foxShape(pose,h,b,fox);return;}
+        if(e instanceof Chicken){
+            pose.box(0,.27*h,0,b*.93,h*.45,b*1.04,0xe2dfd8);
+            pose.box(0,.57*h,.42*b,b*.68,h*.43,b*.65,0xfffbec);
+            pose.box(0,.71*h,.85*b,b*.68,h*.14,b*.34,0xeaaa30);
+            pose.box(0,.55*h,.79*b,b*.31,h*.16,b*.185,0xcd3432);
+            for(int i=-1;i<2;i+=2)pose.box(i*.19*b,0,0,b*.15,.28*h,.19*b,0xc7994e);
+            return;
+        }
         boolean creeper=e instanceof net.minecraft.world.entity.monster.Creeper;
-        int fur=creeper?0x6da84f:e instanceof net.minecraft.world.entity.animal.Sheep?0xd9d3bb:
+        boolean wool=e instanceof Sheep sheep && !sheep.isSheared();
+        int fur=creeper?0x6da84f:e instanceof Sheep sheep?(wool?sheep.getColor().getTextureDiffuseColor():0xddb9a2):
             e instanceof net.minecraft.world.entity.animal.Pig?0xd88c7a:0x8c785f;
-        double hoof=creeper?.23:.39;
-        pose.box(0,h*hoof,0,b*.82,h*((creeper?.68:.88)-hoof),b*(creeper?.58:1.26),fur);
+        double hoof=creeper?.23:wool?.32:.39;
+        pose.box(0,h*hoof,0,b*(wool?.98:.82),h*((creeper?.68:.88)-hoof),b*(creeper?.58:1.26),fur);
         pose.box(0,h*.64,creeper?0:b*.63,b*.64,h*.36,b*.6,fur);
+        if(wool)pose.box(0,h*.648,b*.844,b*.48,h*.258,b*.25,0xe6c6b3);
+        if(e instanceof net.minecraft.world.entity.animal.Pig)
+            pose.box(0,h*.67,b*.956,b*.31,h*.157,b*.159,0xe7a398);
         for(int i=-1;i<2;i+=2)for(int j=-1;j<2;j+=2){
             pose.box(b*i*.236,0,b*j*(creeper?.25:.41),b*.26,h*hoof,b*.3,creeper?0x447142:0x705a48);
         }

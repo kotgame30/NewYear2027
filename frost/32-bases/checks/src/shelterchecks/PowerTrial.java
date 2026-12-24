@@ -21,7 +21,7 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","lot","post","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -47,6 +47,7 @@ final class PowerTrial {
         else if(mode.equals("alchemy"))alchemy();
         else if(mode.equals("evacuation"))evacuation();
         else if(mode.equals("post"))post();
+        else if(mode.equals("duty") || mode.equals("detour"))duty(mode.equals("detour"));
         else if(mode.equals("lot"))lot();
         else if(mode.equals("estate"))estate();
         else if(mode.equals("sealTrial"))sealTrial();
@@ -1239,6 +1240,126 @@ final class PowerTrial {
             System.out.println("FROSTBASES POST car "+x+" at "+car(x).getZ()+" start "+timer.dial()+
                 " beam "+beam.dial()+" station "+node(new BlockPos(85,62,189)).dial());
         }
+    }
+    // Duty 17 shares the real postal yard. Only the single-player briefing,
+    // cargo order and receipt come from the disposable copy's datapack.
+    private void sendHome(int x){
+        run(()->{select(0);view(x+.5,61,188.75,x+.5,61.5,190.99);delay=10;});
+        click(63);
+        run(()->check(car(x).getZ()>201,"wagon did not reach the buffers on "+x));
+    }
+    private void duty(boolean detour){
+        int van=detour?89:81,fox=detour?81:89;
+        var gate=new BlockPos(van+1,61,192);
+        var lamp=new BlockPos(van+1,63,194);
+        var reserve=new BlockPos(85,62,182);
+        var cable=new BlockPos(84,61,182);
+        var book=new BlockPos(87,61,182);
+        run(()->{pointer=true;view(85.5,61,185.55,85.5,62.66,189.5);delay=90;});
+        run(()->{
+            check(p.getTags().contains("duty17_ready") && !p.isCreative() && p.getOffhandItem().is(Items.PAPER),"missing independent night shift");
+            check(w.getBlockState(cable).isAir() && !lit(reserve) && lit(lamp),"reserve must start dark");
+            check(car(fox).getFirstPassenger() instanceof net.minecraft.world.entity.animal.Fox &&
+                car(van) instanceof Container stock && stock.getItem(0).getCount()==1,"a passenger and a finite shipment");
+            select(8);delay=10;
+        });
+        run(()->{p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="journal-duty";});
+        run(()->{select(0);delay=15;});
+        run(()->{shot="night-desk";});
+        run(()->{view(87.49,61,186.28,87.5,62.48,188.93);delay=9;});
+        click(8);
+        run(()->{view(84.52,61,186.5,84.5,62.5,189.5);delay=8;});
+        click(12);
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ON_CALL),"crew calls");
+            delay=90;
+        });
+        run(()->{
+            railReport();viewCheck(0,true);
+            check(car(89).getZ()<193 && car(81).getZ()>202 && reading.contains("callAge") &&
+                reading.getString("name").equals("Морской"),"first arrival");
+            shot=detour?"ui-shipment":"ui-passenger";
+        });
+        run(()->{
+            if(!detour)check(p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && p.getOffhandItem().getCount()==1 &&
+                !p.getOffhandItem().is(Items.PAPER),"single exposure spent");
+            delay=160;
+        });
+        run(()->{
+            railReport();viewCheck(0,true);
+            check(car(81).getZ()<193 && car(89).getZ()<193 && reading.contains("callAge") &&
+                reading.getString("name").equals("Медный"),"second arrival");
+            shot=detour?"ui-passenger":"ui-shipment";
+        });
+        run(()->{view(fox+2.64,61,192.5,fox+1.48,61.77,192.5);delay=10;});
+        click(15);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(new BlockPos(fox+1,61,192))),"passenger side safe to inspect");
+            view(fox+2.88,61,192.73,fox+.53,61.8,car(fox).getZ());shot="passenger";
+        });
+        if(detour){
+            sendHome(van);
+            sendHome(fox);
+            run(()->{
+                check(((Container)car(van)).getItem(0).getCount()==1 && !p.getTags().contains("duty17_done"),"wrong return must keep the original coil");
+                view(87.49,61,186.28,87.5,62.48,188.93);delay=10;
+            });
+            click(310);
+            run(()->{
+                railReport();
+                check(car(van).getZ()<193 && car(fox).getZ()<193 && ((Container)car(van)).getItem(0).getCount()==1,"second round");
+            });
+        }
+        sendHome(fox);
+        run(()->{
+            view(van+3.26,61,192.52,van+1.54,61.73,192.52);delay=10;
+        });
+        click(14);
+        run(()->{
+            check(GateBlock.open(w.getBlockState(gate)),"crew hatch");
+            view(van+2.43,61,192.55,van+.54,61.43,car(van).getZ());delay=8;
+        });
+        click(9);
+        run(()->{
+            check(p.containerMenu instanceof ChestMenu && p.containerMenu.getSlot(0).getItem().getItem()==kit("cable_standard").getItem(),"recover real cable");
+            p.containerMenu.clicked(0,1,ClickType.SWAP,p);p.closeContainer();
+            view(van+3.12,61,193.52,van+1.57,62.49,193.5);delay=8;
+        });
+        click(27);
+        run(()->{
+            check(!lit(lamp) && !GateBlock.open(w.getBlockState(gate)) && node(gate).localRate()>0,"only lighting should drop");
+            check(!p.getTags().contains("duty17_done") && !lit(reserve),"not already finished");
+        });
+        sendHome(van);
+        run(()->{view(86.5,61,184.72,86.5,61.53,182.97);delay=8;});
+        if(!detour){
+            click(8);
+            run(()->{
+                check(p.containerMenu instanceof ChestMenu,"report barrel");
+                p.containerMenu.clicked(0,40,ClickType.SWAP,p);
+                check(p.getOffhandItem().isEmpty() && p.containerMenu.getSlot(0).hasItem(),"print physically filed");
+                p.closeContainer();delay=8;
+            });
+        }
+        run(()->{select(1);view(84.55,61,184.88,84.5,61.01,182.5);delay=10;});
+        run(()->{shot="field-coil";});
+        click(34);
+        run(()->{
+            check(p.getMainHandItem().isEmpty() && w.getBlockEntity(cable) instanceof PowerNode && lit(reserve),"delivery connected a working FE circuit");
+            check(((Container)car(van)).getItem(0).isEmpty() && car(fox).getFirstPassenger() instanceof net.minecraft.world.entity.animal.Fox,"no replacement freight or animal");
+            check(p.getTags().contains("duty17_done"),"missing delivery report");
+            var log=(net.minecraft.world.level.block.entity.LecternBlockEntity)w.getBlockEntity(book);
+            var leaves=log.getBook().get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT).getPages(false);
+            check(leaves.size()==3 && leaves.getFirst().getString().contains(detour?"ЛИШНИЙ":"ПЕРВЫМ") &&
+                leaves.get(1).getString().contains(detour?"не достался":"принят"),"wrong receipt");
+            pass("duty17: "+(detour?"reroute and private sheet":"fox first and receipt")+", same shipment, isolation, reserve lamp, lectern");
+            select(0);view(85.34,61,185.53,85.5,62.31,182.45);delay=70;
+        });
+        run(()->{shot="night-reserve";});
+        run(()->{view(87.44,61,184.8,87.5,61.63,182.73);delay=9;});
+        click(8);
+        run(()->{shot="journal-answer";});
+        run(()->{pointer=false;});
     }
     private void post(){
         var monitor=new BlockPos(84,62,189);
