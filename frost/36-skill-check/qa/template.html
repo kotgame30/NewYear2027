@@ -170,7 +170,7 @@ function summary(){
  const stats=[[mods.length,'файла модов в сборке'],[order.length,'профилей сервера'],[order.length*2+D.experience.ui.length,'запуска клиента'],[drills,'боевых сближения']];
  wrap(`<div class="banner">
   <div><div class="kicker">Этап 03 &nbsp; / &nbsp; Техническая проверка</div><h1>Совместимость навыков</h1>
-   <p>Все 16 навыков покупаются и сохраняются. Нашлись две ошибки в текущей сборке. Рука Create получает ранги владельца, а бонус опыта зависит от предыдущего удара. Обе правки проверены на копиях.</p>
+   <p>Все 16 навыков покупаются и сохраняются. Нашлись две ошибки в текущей сборке. Автономный активатор Create получает ранги владельца, а бонус опыта зависит от предыдущего удара. Обе правки проверены на копиях.</p>
    <div class="buttons"><button class="accent" id="start">К результатам →</button><button id="openplan">Карта 127 узлов</button></div>
    <div class="note">Отдельные копии 0.9.13 и W11 · Состав релиза не менялся</div>
   </div>
@@ -182,8 +182,8 @@ function summary(){
  <div class="grid">
   <div class="card"><span class="status danger dot">В текущей сборке</span><h3>«Охотник за опытом»</h3>
    <p>На третьем ранге за убийство первым ударом выпадало 5 единиц опыта вместо 6. Если после удара моб разбивался при падении, игрок получал лишний бонус. В исправленной копии учитывается смертельный удар. Проверены и событие, и выпавшие сферы.</p><a class="path" href="#checks/xp">Сравнить начисления →</a></div>
-  <div class="card"><span class="status danger dot">В текущей сборке</span><h3>Рука Create</h3>
-   <p>Механизм видит все 16 рангов своего владельца. Тест скорости рубки дал 13 вместо 10. В копии с фильтром у руки снова 10, у игрока осталось 13.</p><a class="path" href="#checks/guard">Сравнить до и после →</a></div>
+  <div class="card"><span class="status danger dot">В текущей сборке</span><h3>Автономный активатор Create</h3>
+   <p>Механизм видит все 16 рангов своего владельца. Тест скорости рубки дал 13 вместо 10. В копии с фильтром у активатора снова 10, у игрока осталось 13.</p><a class="path" href="#checks/guard">Сравнить до и после →</a></div>
   <div class="card"><span class="status moderate dot">При добавлении мода</span><h3>«Точный замах»</h3>
    <p>В исходном Better Combat урон союзнику сбоку равен нулю даже без навыка. Настройка вернула разницу 1 → 0, но изменила урон основной цели.</p><a class="path" href="#checks/melee">Посмотреть замеры →</a></div>
   <div class="card"><span class="status positive dot">Перенос сохранения</span><h3>Очки и карта</h3>
@@ -291,7 +291,7 @@ function skills(mode){
  el('reset').onclick=()=>skills(mode);el('q').oninput=refresh;refresh();
 }
 
-const labs={runs:'15 профилей',xp:'Опыт за победу',actors:'Существа',guard:'Рука Create',melee:'Два клинка',shots:'Снаряды',pairs:'Сближения',save:'Сохранение'};
+const labs={runs:'15 профилей',xp:'Опыт за победу',actors:'Существа',guard:'Активатор Create',melee:'Два клинка',shots:'Снаряды',pairs:'Сближения',save:'Сохранение'};
 function checks(tab,point){
  if(!Object.hasOwn(labs,tab))tab='runs';
  wrap(`${title('04','Испытания','Каждый из 15 основных профилей проверен на выделенном сервере и в двух сеансах Demo. При размерах интерфейса 680 × 405 и 454 × 270 удалось купить первый ранг у всех 16 навыков.')}
@@ -304,8 +304,8 @@ function checks(tab,point){
   area.innerHTML=`${heading('Сводка прогонов','Одна копия на профиль')}
   <div class="filters"><select id="labprofile" aria-label="Профиль испытания">${profileList(selected)}</select><button class="small" id="showkeys">Его клавиши →</button></div><div class="well" id="focus"></div>
   ${heading('Как читать результаты')}
-  <p class="note">В графе «Замах» указан боковой урон союзнику без навыка и с ним. «Ранги руки» показывают число доступных машине навыков. В каждом запуске клиент отправил повторный запрос и попытался купить ранг без атласа. Обе попытки отклонены. Стартовый баланс 64 выдан тестом. После остановки проверены файлы навыков всех 16 копий Demo, включая дополнительную с двумя исправлениями.</p>
-  <div style="margin-top:16px">${table(['Профиль','Замах, HP','Ранги руки','Действия','Очки после двух сеансов'],order.map(k=>{
+  <p class="note">В графе «Замах» указан боковой урон союзнику без навыка и с ним. «Ранги активатора» показывают число доступных машине навыков. В каждом запуске клиент отправил повторный запрос и попытался купить ранг без атласа. Обе попытки отклонены. Стартовый баланс 64 выдан тестом. После остановки проверены файлы навыков всех 16 копий Demo, включая дополнительную с двумя исправлениями.</p>
+  <div style="margin-top:16px">${table(['Профиль','Замах, HP','Ранги активатора','Действия','Очки после двух сеансов'],order.map(k=>{
     const v=profiles[k];return [`${e(names[k])}<small>${k}</small>`,v.sweep.map(x=>num(x.ally)).join(' → '),`<span class="${v.robot.active?'moderate':'positive'}">${v.owner.machine.filter(Boolean).length} / 16</span>`,v.ui[0].keys,v.ui.map(a=>a.remaining).join(' · ')]
   }),'mobile')}</div>
   ${note('В раннем сеансе TaCZ один раз обнаружен лишний ранг. Повторить его с контролем ввода не удалось. Сеанс с посторонними кликами исключён и проведён заново. Отдельная серверная серия crossfix проверяла только сближения.')}`;
@@ -354,8 +354,8 @@ function checks(tab,point){
   el('where').onchange=el('spawn').onchange=actorList;actorList();
  }else if(tab==='guard'){
   area.innerHTML=`${heading('Кого сервер считает игроком')}
-   <p class="explain">У руки Create с назначенным владельцем совпадает идентификатор игрока. Существующая проверка режима выживания, границ и здоровья не отличает такой механизм от человека. NeoForge сообщает об этом через <code>isFakePlayer()</code>.</p>
-   <div style="margin-top:16px">${table(['Профиль','Ранги руки','Удача руки','Рубка при входе 10','Ранги владельца','Удача владельца'],['orig','fixorig','control','fix','pilot'].map(k=>{
+   <p class="explain">У автономного активатора Create с назначенным владельцем совпадает идентификатор игрока. Существующая проверка режима выживания, границ и здоровья не отличает такой механизм от человека. NeoForge сообщает об этом через <code>isFakePlayer()</code>.</p>
+   <div style="margin-top:16px">${table(['Профиль','Ранги активатора','Удача активатора','Рубка при входе 10','Ранги владельца','Удача владельца'],['orig','fixorig','control','fix','pilot'].map(k=>{
     const v=profiles[k];return [names[k],v.owner.machine.filter(Boolean).length,v.owner.luck,num(v.robot.axeSpeed),v.owner.levels.filter(Boolean).length,v.owner.ownerLuck]
    }),'mobile')}</div>
    ${heading('Проверенная поправка')}
