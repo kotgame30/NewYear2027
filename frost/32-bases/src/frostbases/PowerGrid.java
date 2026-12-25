@@ -248,6 +248,10 @@ final class PowerGrid {
         }
         for(var f:coils)if(f.n.active && f.enabled)f.coil.step(time);
         for (int i = 0; i < circuits.size(); i++) circuits.get(i).step(time);
+        for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.prepare(time);
+        for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.sense(time);
+        for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.alert(time);
+        for(var c:circuits)if(!c.oversize)c.display(time);
     }
 
     /** A cache observes adjacent FE ports only. It never polls for FE, nor loads the adjacent chunk. */
@@ -359,6 +363,7 @@ final class PowerGrid {
             }
             circuit.finish(size);
         }
+        LocalRadio.link(circuits);
         // A physically open switch can still have an alternate path through neighboring cables.
         for (var n : nodes.values()) if (n.active && n.type() == DISTRIBUTOR) {
             n.bypass = 0;

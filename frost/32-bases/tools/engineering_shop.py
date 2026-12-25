@@ -314,6 +314,47 @@ def booster(m):
     b(7.68,11.19,1.59,8.32,12.41,2.14,"yellow" if crew else "cyan")
     m.part("body")
 
+def field_fittings():
+    # The two detachable pods clip to the fixed rear support, not to the
+    # moving optic. Even the inset versions keep both lamps in the opening.
+    from night_shop import fittings, REC
+    # left edge, foot, front depth, connection depth, tip
+    bases={"watch":(2.41,3.8,7.19,10.64,12.41),
+           "geophone":(2.7,3.49,8.85,11.86,12.15),
+           "beam":(3.86,4.2,8.48,11.78,11.66),
+           "horn":(1.37,2.38,4.37,11.81,10.25),
+           "lens":(2.04,1.58,5.75,7.58,7.08)}
+    for series in P.SERIES:
+        for kind,(x,y,z,back,top) in bases.items():
+            m=Form(series,kind)
+            fittings(m,list(REC).index(kind))
+            b=m.box
+            bridge=6.92 if kind in ("horn","lens") else 5.34
+            m.part("count1")
+            b(x+.31,y+.51,z+.93,bridge,y+1.35,back,"steel",north="clip")
+            b(x,y,z,x+1.91,y+3.46,z+1.65,"rubber",north="vents")
+            b(x-.08,y+2.52,z-.17,x+1.97,y+3.12,z+1.58,"copper")
+            b(x+.32,y+3.32,z+.33,x+1.54,y+4.03,z+1.36,"edge")
+            b(x+.7,y+3.8,z+.62,x+1.17,top,z+1.1,"steel")
+            if series=="phineas":
+                m.disc(x+.93,top,.72,z+.22,z+1.42,"gem","lilac",5)
+            elif series=="despicable":
+                b(x+.29,top-1.11,z+.23,x+1.57,top+.23,z+1.39,"yellow",north="hazard")
+            else:
+                b(x+.59,top-.9,z+.46,x+1.25,top+.16,z+1.23,"copper")
+            m.part("count3")
+            b(x+.29,y+.67,z-.14,x+1.62,y+1.6,z+.08,"cyan",bright=12)
+            m.part("count2")
+            left=16-x-2.04
+            b(16-bridge,y+.55,z+1.14,left+1.87,y+1.22,back+.12,"steel",north="clip")
+            b(left,y-.07,z+.21,left+2.07,y+3.91,z+2.26,"steel",north="cell")
+            b(left+.17,y+3.8,z+.39,left+1.91,y+4.24,z+1.95,"copper")
+            b(left-.11,y+2.81,z+.07,left+2.18,y+3.31,z+2.33,"edge")
+            b(left-.06,y+.06,z+.04,left+2.13,y+.56,z+2.28,"rubber")
+            m.part("count4")
+            b(left+.56,y+.92,z+.03,left+1.46,y+2.46,z+.32,"yellow",bright=12)
+            bake(m)
+
 def aerial_fitting():
     # The folded dipole fits inside the reveal even when the post is flush.
     from night_shop import fittings, REC
@@ -349,6 +390,7 @@ def charge_latch():
         bake(m)
 
 def generate():
+    field_fittings()
     aerial_fitting()
     charge_latch()
     tools()

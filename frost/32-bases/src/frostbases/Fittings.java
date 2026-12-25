@@ -29,13 +29,20 @@ final class Fittings {
         if(n.type().portable() && Part.PACK.is(s) && s.getCount()==1){
             ItemStack old=pack;
             pack=s.copy();p.getInventory().setItem(slot,old);
+        }else if(n.type().portable() && Part.RADIO.clean(s) && !n.station.wireless()){
+            s.shrink(1);n.station.radio.install();signal();
         }else if(n.type()==DISPATCH && Part.AERIAL.clean(s) && !aerial){
             s.shrink(1);aerial=true;signal();
         }else return false;
         p.getInventory().setChanged();n.sound(LATCH);n.persist();return true;
     }
     private void signal(){
+        if(n.type()==DISPATCH && n.grid!=null)n.grid.dirty();
         n.getLevel().sendBlockUpdated(n.getBlockPos(),n.getBlockState(),n.getBlockState(),Block.UPDATE_CLIENTS);
+    }
+    boolean removeRadio(ServerPlayer p){
+        if(n.station==null || !n.station.wireless())return false;
+        n.station.radio.remove();signal();give(p,Part.RADIO.stack());n.sound(CONTACT);return true;
     }
     boolean remove(ServerPlayer p,boolean antenna){
         if(antenna){
@@ -52,15 +59,18 @@ final class Fittings {
     void release(){
         if(!pack.isEmpty()){var old=pack;pack=ItemStack.EMPTY;drop(old);}
         if(aerial){aerial=false;drop(Part.AERIAL.stack());}
+        if(n.station!=null && n.station.wireless()){n.station.radio.remove();drop(Part.RADIO.stack());}
         if(wallPaid && n.lined()){wallPaid=false;drop(new ItemStack(n.lining.getBlock()));}
     }
     void save(CompoundTag t,HolderLookup.Provider lookup){
         if(!pack.isEmpty())t.put("fieldBattery",pack.save(lookup));
+        if(n.type().portable())n.station.radio.save(t);
         if(aerial)t.putBoolean("aerial",true);
         if(wallPaid && n.lined())t.putBoolean("wallPaid",true);
     }
     void load(CompoundTag t,HolderLookup.Provider lookup){
         if(n.type().portable()){
+            n.station.radio.load(t);
             var old=ItemStack.parseOptional(lookup,t.getCompound("fieldBattery"));
             pack=Part.PACK.is(old) && old.getCount()==1?old:ItemStack.EMPTY;
         }

@@ -120,6 +120,10 @@ final class Rules {
     static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",192,8,1024,"Post and contact radius with stock antennas.");
     static final ModConfigSpec.IntValue RADIO_CHOICE=number("aerialRadius",640,48,2048,"Post range with the receiver antenna.");
     static final ModConfigSpec.IntValue RADIO_MAST=number("mastRadius",1024,64,4096,"Transmitter antenna range. Two upgraded ends double this value.");
+    static final ModConfigSpec.IntValue LOCAL_RANGE=number("localRadius",36,6,64,"Local data link to a specific dispatch.");
+    static final ModConfigSpec.IntValue LOCAL_BOOST=number("localMastBonus",24,0,48,"Local data link extension at the mast.");
+    static final ModConfigSpec.IntValue LOCAL_PORTS=number("localSubscribers",8,1,16,"Maximum field radios per dispatch.");
+    static final ModConfigSpec.IntValue LOCAL_FE=number("localBoardCost",1,1,8,"Extra cost per field radio in FE/t.");
     static final ModConfigSpec.IntValue MAST_FE=number("mastCost",4,1,16,"Extra load of the high-gain mast in FE/t.");
     static final ModConfigSpec.IntValue RADIO_MEMORY=number("transmitterHold",32,4,90,"Last alarm retained in a powered transmitter in seconds.");
     static final ModConfigSpec.IntValue HAZE_PRICE=number("interferenceCharge",400,40,4000,"Prepaid FE. No direct disabling of power or access control.");
@@ -153,7 +157,7 @@ final class Rules {
     static final ModConfigSpec.IntValue LINK=number("signalRange",36,6,64,"Maximum separation in the same wired group.");
     static final ModConfigSpec.IntValue PARTICLES=number("localParticles",1,0,2,"Local cosmetic particle density. Zero disables optional effects.");
     static { B.pop(); B.push("engineering"); }
-    static final ModConfigSpec.IntValue PACK=number("portableCapacity",24000,800,400000,"Removable field battery in FE.");
+    static final ModConfigSpec.IntValue PACK=number("portableCapacity",72000,800,400000,"Removable field battery in FE.");
     static final ModConfigSpec.IntValue DOCK_RATE=number("chargeRate",96,1,1024,"Maximum workbench charging FE/t.");
     static final ModConfigSpec.IntValue SOLDER_RATE=number("benchRate",32,1,256,"Soldering current in FE/t. Smaller supplies take longer.");
     static { B.pop(); }

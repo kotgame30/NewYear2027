@@ -97,7 +97,7 @@ final class Radio {
             if(ticks%4!=0 && ticks!=1)return;
             int[] targets={0};
             f.n.grid.local(f.at,range(),128,n->{
-                if(targets[0]>=Rules.HAZE_TARGETS.get() || !(n.type().camera() || n.type()==WATCH || n.type()==SENTRY) || !n.station.live ||
+                if(targets[0]>=Rules.HAZE_TARGETS.get() || !(n.type().camera() || n.type()==WATCH || n.type()==SENTRY || n.type()==DISPATCH || n.station!=null && n.station.wireless()) || !n.station.live ||
                     !n.livePort() || f.service().reserved(n.getBlockPos()))return;
                 if(loss(f.level(),Sensors.origin(f),Vec3.atCenterOf(n.getBlockPos()),range())>=range()+.5)return;
                 n.station.staticUntil=now+5;

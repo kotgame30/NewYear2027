@@ -42,12 +42,16 @@ final class Station {
     int faultTicks, expected, severity, lastReading;
     String message="";
     SignalLine.Group group;
+    final LocalRadio radio;
+    int subscribers;
+    boolean wireless(){return radio!=null && radio.fitted();}
     final ArrayDeque<Entry> journal=new ArrayDeque<>();
     record Entry(long time,String text) {}
     static final String[] ZONES={"Вход","Двор","Мастерская","Тамбур","Гараж","Склад","Подвал","Крыша"};
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
+        radio=type.portable()?new LocalRadio(this):null;
         board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
@@ -98,13 +102,15 @@ final class Station {
         return level().hasChunkAt(pos) && level().shouldTickBlocksAt(net.minecraft.world.level.ChunkPos.asLong(pos));
     }
     boolean linked(Station other) {
-        return other!=null && group!=null && group==other.group && n.active && other.n.active &&
-            n.circuit!=null && n.circuit==other.n.circuit && !n.circuit.oversize && at.closerThan(other.at,Rules.LINK.get()+.01);
+        if(other==null || group==null || group!=other.group || !n.active || !other.n.active ||
+            n.circuit==null || n.circuit.oversize || channel!=other.channel || n.owner()==null || !n.owner().equals(other.n.owner()))return false;
+        if(wireless() || other.wireless())return LocalRadio.linked(this,other);
+        return n.circuit==other.n.circuit && at.closerThan(other.at,Rules.LINK.get()+.01);
     }
     int cost() {
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
         if(type==DISPATCH)return type.operatingDraw(lit)+(n.mast()?Rules.MAST_FE.get():0);
-        return type.operatingDraw(switch(type){
+        return (wireless()?Rules.LOCAL_FE.get():0)+type.operatingDraw(switch(type){
             case SLUICE -> sluice.pumping();
             case BOOSTER -> water.running();
             case LAST_SEAL -> sealActive>clock();
@@ -161,6 +167,14 @@ final class Station {
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
         if(type==LAST_SEAL && cassette)next|=1<<22;
+        if(type.portable()){
+            if(wireless()){next|=1<<26;if(radio.ready())next|=1<<27;}
+            if(!n.fittings.pack.isEmpty()){
+                next|=1<<28;
+                if(n.fittings.backup)next|=1<<29;
+                if(n.fittings.stored()<Rules.PACK.get()/10)next|=1<<30;
+            }
+        }
         publish(next);
     }
     private void publish(int next){
@@ -299,6 +313,8 @@ final class Station {
         if(!enabled)return "Выключено";
         if(!live)return "Нет тока · проверь контакты";
         if(jam)return "Помеха";
+        if(wireless() && !radio.ready())return "Нет связи · проверь радиомодуль";
+        if(type==DISPATCH && subscribers>0 && severity==0)return "В эфире · узлов "+subscribers;
         if(damaged)return message.isEmpty()?"Обрыв линии":message;
         if(escape!=null)return escape.status();
         if(still!=null)return still.status();

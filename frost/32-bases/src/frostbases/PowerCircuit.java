@@ -221,6 +221,8 @@ final class PowerCircuit {
             } else produced += sent;
         }
         available = flow.primary();
+    }
+    void display(long now){
         line.tick(now);
         for (int i = 0; i < cells.size(); i++) indicate(cells.get(i), now);
     }

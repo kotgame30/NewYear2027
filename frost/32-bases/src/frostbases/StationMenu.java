@@ -142,7 +142,7 @@ public final class StationMenu extends AbstractContainerMenu {
         var f=post;
         CompoundTag tag=new CompoundTag();
         if(slips!=null){slips.read(tag,p);return tag;}
-        tag.putString("zone",f.line());
+        tag.putString("zone",type==DISPATCH && f.owner(p)?f.line()+" · №"+LocalRadio.plate(f.serial):f.line());
         tag.putString("status",!type.hydraulic() && !f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
         tag.putBoolean("live",f.live);
         tag.putBoolean("on",f.enabled);

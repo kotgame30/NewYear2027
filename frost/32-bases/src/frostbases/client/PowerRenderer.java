@@ -50,7 +50,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
-                if (type==CHARGER) keys.addAll(List.of("count1","count2"));
+                if(type.portable())keys.addAll(List.of("count1","count2","count3","count4"));
+            if (type==CHARGER) keys.addAll(List.of("count1","count2"));
                 if (type==FABRICATOR || type==LAST_SEAL || type==DISPATCH) keys.add("count1");
                 if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
@@ -358,6 +359,16 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             boolean tap=n.type()==DIFFUSER && (bits&ControlFace.TAP_OPEN)!=0;
             String lamp=(bits&1)==0 && !tap?"off":bad?"low":(bits&2)==0?"dark":lit && ((int)t/5%2)==0?"low":"live";
             r.model("sign_"+lamp,(bits&2)!=0 ? LightTexture.FULL_BRIGHT:light);
+            if(n.type().portable()){
+                if((bits&(1<<26))!=0){
+                    r.model("count1");
+                    if((bits&(1<<27))!=0 && (int)t%40<27)r.model("count3",LightTexture.FULL_BRIGHT);
+                }
+                if((bits&(1<<28))!=0){
+                    r.model("count2");
+                    if((bits&(1<<29))!=0 && ((bits&(1<<30))==0 || (int)t%10<5))r.model("count4",LightTexture.FULL_BRIGHT);
+                }
+            }
             float motion=lit?(float)Math.sin(t*1.25):0;
             switch(n.type()) {
                 case NOTICES -> {

@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","forge","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","forge","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -45,6 +45,7 @@ final class PowerTrial {
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
+        else if(mode.equals("linkage"))linkageTrial();
         else if(mode.equals("lab"))mixtureTrial();
         else if(mode.equals("forge"))productionTrial();
         else if(mode.startsWith("reservoir"))reservoir(mode.equals("reservoirReturn"));
@@ -2076,6 +2077,91 @@ final class PowerTrial {
         }
         System.out.println("FROSTBASES BASIN "+pos+" "+all);
         return ItemStack.EMPTY;
+    }
+    private void radioUnit(BlockPos pos,int slot){
+        above(pos);
+        ItemStack pack=Part.PACK.stack();
+        var storage=pack.getCapability(Capabilities.EnergyStorage.ITEM);
+        check(storage!=null,"battery");
+        for(int i=0;i<100 && storage.receiveEnergy(100000,false)>0;i++){}
+        check(storage.getEnergyStored()>65536,"high FE word");
+        p.getInventory().setItem(slot,pack);
+        hand(Part.RADIO.stack());use(pos);
+        check(p.containerMenu instanceof FittingMenu,"radio opens bay");
+        labButton(FittingMenu.INSERT+slot);labButton(FittingMenu.INSERT);
+        check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(slot).isEmpty(),"real bay payment");
+    }
+    private void linkageTrial(){
+        var tx=new BlockPos(68,75,65);
+        var patrol=tx.east();var screen=tx.east(2);
+        var eye=tx.east(14);var watch=eye.west(2);
+        var inv=p.getInventory();
+        run(()->{workshopFloor();delay=18;});
+        run(()->{
+            var supply=tx.south().west();
+            var charged=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                charged,t->t.putInt("remaining_fe",382000));
+            above(supply);hand(charged);
+            p.gameMode.useItemOn(p,w,charged,InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(supply.below()).add(0,.5,0),Direction.UP,supply.below(),false));
+            for(var pos:new BlockPos[]{tx,patrol,screen})installBench(pos.south(),"cable_standard");
+            installBench(tx,"dispatch_standard");installBench(patrol,"patrol_standard");installBench(screen,"viewer_standard");
+            installBench(eye,"lens_phineas");installBench(watch,"watch_standard");
+            inv.setItem(20,new ItemStack(Items.PAPER,3));
+            delay=12;
+        });
+        run(()->{radioUnit(eye,10);delay=10;});
+        run(()->{
+            var m=(FittingMenu)p.containerMenu;
+            check(m.charge()>65536 && m.reception() && m.using(),"autonomous camera "+m.air()+" "+m.charge());
+            p.closeContainer();radioUnit(watch,12);delay=14;
+        });
+        run(()->{
+            var m=(FittingMenu)p.containerMenu;
+            check(m.charge()>65536 && m.reception() && m.using(),"autonomous detector "+m.air()+" "+m.charge());
+            shot="ui-linkage";
+        });
+        run(()->{labButton(FittingMenu.SETTINGS);delay=8;});
+        run(()->{labButton(StationMenu.MODE);p.closeContainer();delay=16;});
+        photo("remote-watch",80.8,75,61.76,81.64,75.61,65.43);
+        run(()->{
+            check((node(watch).dial()&4)!=0 && (node(patrol).dial()&4)!=0,"desk received motion over air "+
+                node(watch).dial()+" "+node(patrol).dial());
+            above(screen);hand(ItemStack.EMPTY);use(screen);
+            check(p.containerMenu instanceof StationMenu,"monitor");delay=22;
+        });
+        run(()->{shot="ui-remote-film";});
+        run(()->{
+            labButton(StationMenu.PRINT);
+            check(inv.getItem(20).getCount()==2,"one sheet from bag");
+            p.closeContainer();above(tx);hand(ItemStack.EMPTY);use(tx);delay=32;
+        });
+        run(()->{
+            check((node(eye).dial()&(1<<27))==0 && (node(eye).dial()&2)!=0 && (node(patrol).dial()&8)!=0,
+                "loss of transmitter interrupts RF but retains local supply "+node(eye).dial()+" "+node(patrol).dial());
+            above(screen);use(screen);delay=15;
+        });
+        run(()->{
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.PRINT) && inv.getItem(20).getCount()==2,"no image after loss");
+            p.closeContainer();above(tx);use(tx);delay=14;
+        });
+        run(()->{
+            check((node(eye).dial()&(1<<27))!=0,"same transmitter restored");
+            above(eye);hand(Part.SPANNER.stack());use(eye);delay=10;
+        });
+        run(()->{
+            labButton(FittingMenu.REMOVE_RADIO);labButton(FittingMenu.REMOVE_PACK);
+            check(!p.containerMenu.clickMenuButton(p,FittingMenu.REMOVE_RADIO)
+                && !p.containerMenu.clickMenuButton(p,FittingMenu.REMOVE_PACK),"no double collection");
+            int packs=0,boards=0;
+            for(var stack:inv.items){
+                if(Part.PACK.is(stack))packs+=stack.getCount();
+                if(Part.RADIO.is(stack))boards+=stack.getCount();
+            }
+            check(packs==1 && boards==1,"one board and one battery "+boards+" / "+packs);
+            p.closeContainer();delay=5;
+        });
     }
     private void labButton(int action){
         check(p.containerMenu.clickMenuButton(p,action),"laboratory action "+action+" on "+p.containerMenu);

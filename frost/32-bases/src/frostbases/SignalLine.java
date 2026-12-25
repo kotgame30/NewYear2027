@@ -46,16 +46,25 @@ final class SignalLine {
         var groups=new HashMap<Route,Group>();
         for(var f:posts) {
             f.group=null;
+            if(f.wireless()){new Group().add(f);continue;}
             if(f.n.owner()!=null)groups.computeIfAbsent(new Route(f.n.owner(),f.channel),k->new Group()).add(f);
         }
     }
     void stop(){for(var p:posts)p.stop();}
+    // A wireless endpoint stays on its own power circuit. Sample all
+    // endpoints before dispatching alarms, independent of chunk order.
+    void prepare(long time){
+        if(!seals.isEmpty())safety();
+        for(var f:posts)if(f.wireless())f.radio.sample(time);
+    }
+    void sense(long time){
+        for(var f:posts)if(f.live && f.group!=null && f.type.detector())Sensors.sample(f,time);
+    }
+    void alert(long time){
+        for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
+    }
     void tick(long time) {
         if(posts.isEmpty())return;
-        if(!seals.isEmpty())safety();
-        // Order is fixed by connect. Each phase reads only the preceding one.
-        for(var f:posts)if(f.live && f.group!=null && f.type.detector()) Sensors.sample(f,time);
-        for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
         for(var f:posts)if(f.live && f.group!=null && f.logic!=null)f.logic.step(time);
         for(var f:posts) {
             if(f.water!=null)f.water.tick();
@@ -144,7 +153,7 @@ final class SignalLine {
         return hits(f)>0;
     }
     private void bell(Station f,long t) {
-        int emergency=f.type==HORN?alarm(f.n):0;
+        int emergency=f.type==HORN?(f.wireless()?LocalRadio.emergency(f):alarm(f.n)):0;
         if(emergency>0){
             if(t>=f.lastRing && f.mode!=1){
                 f.n.sound(EVACUATION);

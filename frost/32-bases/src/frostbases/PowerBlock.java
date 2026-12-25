@@ -87,7 +87,7 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
-        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && Part.PACK.is(stack) ||
+        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
                 type==PowerType.DISPATCH && Part.AERIAL.is(stack))){
             if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node){
                 if(node.fittings!=null && (node.lined() || type.embedded() || type.portable()))FittingMenu.open(node,sp);
