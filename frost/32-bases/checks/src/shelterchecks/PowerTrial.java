@@ -2407,7 +2407,7 @@ final class PowerTrial {
                 int age;
                 public void run(){
                     if(p.getHealth()<p.getMaxHealth()){
-                        check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-8.01f,"impact capped");
+                        check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-16.01f && p.getHealth()<=p.getMaxHealth()-6,"exposed impact substantial and capped");
                         pass("owner exposed inside took "+(p.getMaxHealth()-p.getHealth())+" damage");
                         view(43.27,61,34.63,39.12,63.4,47.26);delay=10;
                         return;
@@ -2426,7 +2426,7 @@ final class PowerTrial {
                 if(w.getBlockState(v).is(wreck))heaps++;
             check(heaps>=10,"visible ruins after actual losses");
             pass("ruin sites "+heaps+" health after all impacts "+p.getHealth());
-            check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-8.01f,"one wave per player");
+            check(p.isAlive() && p.getHealth()>=p.getMaxHealth()-16.01f,"one wave per player");
             for(var there:List.of(SEAL,POWER,POWER.above(),MASON,SEAL.west(),new BlockPos(38,61,43),
                     new BlockPos(38,62,43),new BlockPos(37,64,43),new BlockPos(42,68,48),new BlockPos(32,64,50)))
                 check(w.getBlockState(there).isAir() || w.getBlockState(there).is(wreck),"undamaged survivor "+there+" "+w.getBlockState(there));

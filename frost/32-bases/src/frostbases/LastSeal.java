@@ -32,6 +32,8 @@ final class LastSeal extends SavedData {
         boolean irreversible,asleep,impact;
         int elapsed,frameEnd,nextBurst,emitted;
         final Set<UUID> struck=new HashSet<>();
+        final Collapse collapse=new Collapse();
+        int ceiling;
         final byte[] map=new byte[81];
         int alarm(){
             if(asleep || irreversible || wake>0)return 0;
@@ -50,6 +52,7 @@ final class LastSeal extends SavedData {
         int notice=-1;
         boolean ready;
         void sleep(){
+            collapse.reset();
             if(!asleep){beacon.removeAllPlayers();asleep=true;notice=-1;}
         }
         void signal(ServerLevel w,Base b){
@@ -104,6 +107,8 @@ final class LastSeal extends SavedData {
             job.elapsed=Math.clamp(tag.getInt("elapsed"),0,12000);
             // Old already-paid operations keep their original no-damage contract.
             job.impact=tag.getBoolean("impact");
+            // Legacy paid jobs used the old, lower ceiling. A server may always reduce it.
+            job.ceiling=tag.contains("ceiling")?Math.clamp(tag.getInt("ceiling"),0,18):8;
             for(Tag entry:tag.getList("struck",Tag.TAG_INT_ARRAY))
                 if(entry instanceof IntArrayTag a && a.getAsIntArray().length==4)job.struck.add(NbtUtils.loadUUID(entry));
             byte[] map=tag.getByteArray("map");
@@ -121,7 +126,7 @@ final class LastSeal extends SavedData {
             t.putLong("point",job.at.asLong());t.putInt("wide",job.radius);t.putInt("high",job.height);t.putInt("size",job.total);
             t.putInt("gone",job.removed);t.putInt("saved",job.skipped);t.putBoolean("committed",job.irreversible);
             t.putInt("notice",job.remain);t.putInt("outage",job.loss);
-            t.putInt("elapsed",job.elapsed);t.putBoolean("impact",job.impact);
+            t.putInt("elapsed",job.elapsed);t.putBoolean("impact",job.impact);t.putInt("ceiling",job.ceiling);
             var hits=new ListTag();
             for(var id:job.struck)hits.add(NbtUtils.createUUID(id));
             t.put("struck",hits);t.putByteArray("map",job.map);
@@ -243,7 +248,7 @@ final class LastSeal extends SavedData {
             var job=new Job();
             job.id=UUID.randomUUID();job.at=f.at;job.originId=b.id();job.owner=b.owner();job.seal=f.serial;
             job.radius=radius;job.height=height;job.queue.addAll(list);job.total=list.size();
-            job.remain=Rules.SEAL_WAIT.get()*20;job.impact=true;
+            job.remain=Rules.SEAL_WAIT.get()*20;job.impact=true;job.ceiling=Rules.SEAL_IMPACT.get();
             System.arraycopy(map,0,job.map,0,map.length);
             if(ledger.jobs.putIfAbsent(base,job)!=null)return false;
             ledger.setDirty();
@@ -280,6 +285,7 @@ final class LastSeal extends SavedData {
             out.putString("reason",fail);
             out.putBoolean("fee",p.getMainHandItem().is(Items.ENDER_EYE) &&
                 p.getMainHandItem().getCount()>=Rules.SEAL_PRICE.get());
+            out.putInt("impact",Rules.SEAL_IMPACT.get());
             out.putBoolean("risk",Rules.SEAL_IMPACT.get()>0);
             out.putInt("price",Rules.SEAL_PRICE.get());out.putInt("evacuate",Rules.SEAL_WAIT.get());
             out.putInt("run",Rules.SEAL_RUN.get());
@@ -345,6 +351,7 @@ final class LastSeal extends SavedData {
                 job.notice=-1;
                 job.signal(w,b);
             }
+            job.collapse.resolve(service,service.store.at(job.at),job.id,job.seal,job.struck,job.ceiling,false);
             if(job.frame()){job.ready=true;ready.add(job);}
             setDirty();
         }
@@ -367,12 +374,12 @@ final class LastSeal extends SavedData {
             else{
                 job.emitted++;job.removed+=removed;
                 if(burst)job.nextBurst=job.elapsed+7;
-                if(job.impact)
-                    Collapse.strike(service,b,job.id,job.seal,job.struck,work.at());
+                if(job.impact && job.ceiling>0)job.collapse.sample(service,b,job.struck,work.at());
             }
             if(job.total-job.queue.size()>=job.frameEnd)ready.remove(job);
             setDirty();
             if(job.queue.isEmpty()){
+                job.collapse.resolve(service,b,job.id,job.seal,job.struck,job.ceiling,true);
                 ready.remove(job);
                 end(service,job,"Разрушено · "+job.removed+"   Ядро повреждено · сейф сохранён");
             }

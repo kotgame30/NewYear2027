@@ -107,7 +107,7 @@ final class Rules {
     static final ModConfigSpec.IntValue SEAL_PRICE=number("sealEyes",2,1,16,"Eyes of Ender consumed once on personal confirmation, also after cancellation.");
     static final ModConfigSpec.IntValue SEAL_ARM=number("sealArmSeconds",8,5,45,"Hold the authorization panel and eyes through this preparation.");
     static final ModConfigSpec.IntValue SEAL_WAIT=number("sealEvacuationSeconds",45,20,180,"Local countdown in active seconds. Power cut before the end prevents execution.");
-    static final ModConfigSpec.IntValue SEAL_IMPACT=number("sealImpact",8,0,12,"Prototype. Maximum health points per exposed player per operation. Zero disables impact damage.");
+    static final ModConfigSpec.IntValue SEAL_IMPACT=number("sealImpact",16,0,18,"Prototype. Maximum health points per exposed player per operation. Zero disables impact damage.");
     static final ModConfigSpec.IntValue SEAL_SCENE=number("sealCollapseSeconds",8,4,30,"Prototype. Target duration of the falling structure. Root budget and pauses still apply.");
     static final ModConfigSpec.IntValue SEAL_BUDGET=number("sealBudget",12,1,32,"Upper limit on checked roots per server tick across all bases. Four cells max per root.");
     static final ModConfigSpec.IntValue SEAL_RESUME=number("sealResumeSeconds",10,5,20,"Visible grace after pausing or restarting a live operation.");

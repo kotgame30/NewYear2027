@@ -643,7 +643,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,"Око Эндера × "+t.getInt("price")+"   ·   "+run+" FE/т",91,113,176,0xff72221b);
             ink(g,"До обвала "+t.getInt("evacuate")+" с · отмена до нуля",91,125,176,0xff72221b);
             note=!t.getString("reason").isBlank()?t.getString("reason"):n==1?
-                "Внутри опасно! Плату не вернуть.":n==4?"Око Эндера × "+t.getInt("price")+" в руку. Повтори сверку.":
+                (t.getInt("impact")>0?"Удар до "+(t.getInt("impact")/2)+(t.getInt("impact")%2!=0?",5":"")+" ♥. Плату не вернуть.":"Плату за запуск не вернуть."):n==4?"Око Эндера × "+t.getInt("price")+" в руку. Повтори сверку.":
                 fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Цену спишем при пуске.";
         }
         ink(g,"+ печать",91,136,46,BLACK);
