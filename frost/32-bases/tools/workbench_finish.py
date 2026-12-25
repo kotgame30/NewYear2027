@@ -22,14 +22,15 @@ def tinted(*prefix,sort):
 def write(file,data):
     file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 def consumable(name,pattern,count,**ingredients):
-    key={s:one(item) for s,item in ingredients.items()}
+    key={s:material(*item) if isinstance(item,tuple) else one(item) for s,item in ingredients.items()}
     write(root/(name+'.json'),dict(type='minecraft:crafting_shaped',category='misc',pattern=pattern,
         key=key,result=dict(id='frostbases:'+name,count=count)))
     trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items='minecraft:charcoal')]))
     write(root.parent/'advancement/recipes'/(name+'.json'),dict(parent='minecraft:recipes/root',
         criteria=dict(material=trigger),rewards=dict(recipes=['frostbases:'+name])))
 consumable('mist_dose',[' S ','SCS',' S '],1,C='charcoal',S='snowball')
-consumable('resin_dose',['LSL',' C '],2,L='spruce_log',S='spruce_sapling',C='charcoal')
+consumable('resin_dose',['LSL',' C '],2,L=('spruce_log','birch_log'),
+           S=('spruce_sapling','birch_sapling'),C='charcoal')
 
 for file in sorted(root.glob('*.json')):
     part,_,style=file.stem.rpartition('_')
@@ -68,14 +69,14 @@ for file in sorted(root.glob('*.json')):
     if part in ('snare','notices'):
         slots['p']=planks
     if part=='notices':
-        slots['a']=material('paper','spruce_sign')
+        slots['a']=material('paper','spruce_sign','birch_sign')
     if file.stem=='cladding':slots['P']=planks
     if file.stem=='baffle':
         slots['P']=material(*(tree+'_slab' for tree in wood))
         slots['W']=tinted(sort='wool')
     if file.stem=='pass':slots['P']=material('paper','spruce_slab','birch_slab')
     if file.stem=='builders_chalk':slots['P']=material('paper','string')
-    if file.stem=='mechanics_journal':slots['B']=material('book','spruce_sign')
+    if file.stem=='mechanics_journal':slots['B']=material('book','spruce_sign','birch_sign')
     if part=='wind':slots['A']=tinted(sort='banner')
     if part=='escape':
         recipe['pattern']=[' L ','CWC','BRB']
@@ -142,7 +143,10 @@ unlocks={
 for name,item in unlocks.items():
     file=root.parent/'advancement/recipes'/(name+'.json')
     data=json.loads(file.read_text('utf8'))
-    trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items='minecraft:'+item)]))
+    sources={'notices':('spruce_planks','birch_planks'),
+             'wind':tuple(hue+'_wool' for hue in dyes),'baffle':tuple(hue+'_wool' for hue in dyes)}.get(name,(item,))
+    ids=['minecraft:'+v for v in sources]
+    trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items=ids[0] if len(ids)==1 else ids)]))
     data['criteria']=dict(material=trigger)
     write(file,data)
 

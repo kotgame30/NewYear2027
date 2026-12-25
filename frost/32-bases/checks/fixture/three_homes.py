@@ -22,6 +22,9 @@ def fill(x,y,z,a,b,c,block):
     ranges.fill(X+x,y,z,X+a,b,c,block)
 def sign(x,y,z,rows,side='north',color='white'):
     workshop.note(X+x,y,z,rows,side,color)
+    # Aiming a tool at a tutorial placard must not open the sign editor.
+    assert '{front_text:' in cmd[-1]
+    cmd[-1]=cmd[-1].replace('{front_text:', '{is_waxed:1b,front_text:',1)
 def crate(x,y,z,goods,side='north'):
     rows=[]
     for i,good in enumerate(goods):
@@ -647,6 +650,7 @@ def lodge():
     sign(-26,62,10,['3  ПРИМАНКА','Брось маячок','Отойди. 5','Зажми ПКМ'],'east','white')
     put(-26,60,11,'honeycomb_block')
     put(-27,63,11,'lantern')
+    sign(-26,61,12,['Метка села?', 'Сними. В бочке','есть запасная','ПКМ с трубой'],'east','white')
     sign(-21,64,13,['В приёмнике','Shift + ПКМ','смена волны','Слушай пост'])
 
 

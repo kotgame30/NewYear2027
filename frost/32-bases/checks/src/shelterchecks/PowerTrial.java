@@ -19,10 +19,10 @@ import static frostbases.PowerMenu.Reading.*;
 /** Runs only under Scenario's unpublished integrated-server and disposable-save guards.
  * Coordinates refer solely to the synthetic power shop fixture. Not included in FrostBases.jar. */
 final class PowerTrial {
-    static volatile String shot;
+    static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","bees","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -62,6 +62,7 @@ final class PowerTrial {
         else if(mode.equals("plume"))plume();
         else if(mode.equals("stores"))stores();
         else if(mode.equals("bees"))beeTrial();
+        else if(mode.equals("garden"))garden();
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -145,6 +146,7 @@ final class PowerTrial {
     private static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
     private void run(Runnable task) { steps.add(task); }
     boolean tick() {
+        if(blocked!=null)throw new AssertionError("unexpected screen during field test "+blocked);
         if (shot!=null || press || tap || delay-- > 0) return false;
         if (steps.isEmpty()) return true;
         System.out.println("FROSTBASES TASK "+(++phase));
@@ -1473,6 +1475,61 @@ final class PowerTrial {
     }
 
 
+    // Load only the optional, export-only structure pack on a disposable save.
+    private void garden(){
+        var anchor=yard(35,60,8);
+        var hive=anchor.offset(3,1,3);
+        var second=anchor.offset(7,1,3);
+        var level=net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL;
+        var bees=new AABB(anchor).expandTowards(10,6,8);
+        run(()->{
+            p.setGameMode(GameType.SURVIVAL);
+            select(0);view(184.5,65,3,184.5,62.2,9);
+            delay=54;
+        });
+        run(()->{
+            var plan=w.getServer().getStructureManager().get(ResourceLocation.parse("frostbases:winter_apiary")).orElseThrow();
+            check(plan.getSize().equals(new Vec3i(11,7,9)),"template footprint");
+            var snow=net.minecraft.world.level.block.Blocks.SNOW_BLOCK.defaultBlockState();
+            for(var pt:BlockPos.betweenClosed(anchor.offset(-2,0,-6),anchor.offset(12,0,-1)))w.setBlock(pt,snow,2);
+            check(plan.placeInWorld(w,anchor,anchor,new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                w.getRandom(),2),"paste optional structure");
+            for(var pt:List.of(hive,second)){
+                int num=((net.minecraft.world.level.block.entity.BeehiveBlockEntity)w.getBlockEntity(pt)).getOccupantCount();
+                check(num==(pt.equals(hive)?1:2),"live residents of "+pt+" got "+num);
+                check(net.minecraft.world.level.block.CampfireBlock.isSmokeyPos(w,pt),"protected smoke path");
+            }
+            check(w.getBlockState(hive).getValue(level)==4,"not pre-harvested");
+            var sign=(net.minecraft.world.level.block.entity.SignBlockEntity)w.getBlockEntity(hive.above().north());
+            check(sign!=null && sign.isWaxed() && sign.getFrontText().getMessage(0,false).getString().equals("ПАСЕКА"),"template sign");
+            view(184.58,61,3.54,184.5,62.85,10.44);delay=148;
+        });
+        run(()->{
+            check(w.getBlockState(hive).getValue(level)==5,"one real nectar delivery");
+            shot="garden-front";
+        });
+        photo("garden-window",184.3,61,9.21,182.64,62.48,13.63);
+        run(()->{
+            hand(new ItemStack(Items.GLASS_BOTTLE));
+            view(182.47,61,9.24,182.51,61.42,11.05);delay=8;
+        });
+        run(()->{
+            use(hive);
+            check(p.getMainHandItem().is(Items.HONEY_BOTTLE) && w.getBlockState(hive).getValue(level)==0 &&
+                w.getBlockState(second).getValue(level)==0,"vanilla harvest, no bonus");
+            delay=287;
+        });
+        run(()->{
+            var workers=w.getEntitiesOfClass(net.minecraft.world.entity.animal.Bee.class,bees);
+            int pop=workers.size();
+            for(var pt:List.of(hive,second))
+                pop+=((net.minecraft.world.level.block.entity.BeehiveBlockEntity)w.getBlockEntity(pt)).getOccupantCount();
+            check(pop==3 && !workers.isEmpty(),"all confined and living, free "+workers.size()+" total "+pop);
+            check(workers.stream().allMatch(b->b.getZ()>11.8 && b.isAlive() && !b.isAngry()),"separate public service porch");
+            pass("standalone apiary, loaded from zip with living workers, first nectar, safe real harvest");
+        });
+    }
+
     private void beeTrial(){
         var hive=yard(15,61,19);var second=yard(19,61,19);
         var honey=net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL;
@@ -1515,9 +1572,17 @@ final class PowerTrial {
             hand(ItemStack.EMPTY);select(4);
             view(121.35,61,11.50,117.49,62.23,11.47);delay=14;
         });
-        run(()->{shot="protocol";});
+        run(()->{
+            var placard=(net.minecraft.world.level.block.entity.SignBlockEntity)w.getBlockEntity(yard(-26,62,11));
+            check(placard!=null && placard.isWaxed(),"no edit screen over the field notes");
+            shot="protocol";
+        });
+        run(()->{view(121.35,61,11.50,117.49,63.92,11.47);delay=10;});
         run(this::listen);
-        run(()->{listenEnd(false);check(ping.band().startsWith("Метка 1"),"starter band set");});
+        run(()->{
+            listenEnd(false);
+            check(ping.band().startsWith("Метка 1 ·") && ping.text().contains("нет связи"),"wait for actual silent reading");
+        });
         run(()->{
             var bin=(net.minecraft.world.Container)w.getBlockEntity(counter);
             p.setItemInHand(InteractionHand.OFF_HAND,bin.removeItemNoUpdate(8));bin.setChanged();
@@ -1542,7 +1607,7 @@ final class PowerTrial {
         run(()->{shot="field-receiver";});
         run(()->{
             listenEnd(true);
-            check(ping.sector()>=0 && ping.sector()<8,"bearing to lure only");
+            check(ping.sector()>=0 && ping.sector()<8 && ping.text().equals("item.minecraft.spyglass"),"bearing to lure only");
             pass("quiet barrel, inspection, removed tag picked up as a decoy with an eight-way bearing");delay=22;
         });
     }

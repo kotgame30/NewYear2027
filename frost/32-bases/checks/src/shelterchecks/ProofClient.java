@@ -78,6 +78,10 @@ public final class ProofClient {
         String id = PowerTrial.shot;
         if (id == null) { steady = 0; requested = null; return; }
         if (!id.equals(requested)) { requested = id; steady = 0; }
+        if(id.equals("field-inspect") && mc.screen!=null && steady==0){
+            PowerTrial.blocked=mc.screen.getClass().getName();
+            return;
+        }
         boolean menu = id.startsWith("ui-");
         boolean manualBook=id.startsWith("journal");
         boolean lesson=id.startsWith("lesson-");

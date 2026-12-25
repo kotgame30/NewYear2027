@@ -6,12 +6,22 @@
     " C "
   ],
   "key": {
-    "L": {
-      "item": "minecraft:spruce_log"
-    },
-    "S": {
-      "item": "minecraft:spruce_sapling"
-    },
+    "L": [
+      {
+        "item": "minecraft:spruce_log"
+      },
+      {
+        "item": "minecraft:birch_log"
+      }
+    ],
+    "S": [
+      {
+        "item": "minecraft:spruce_sapling"
+      },
+      {
+        "item": "minecraft:birch_sapling"
+      }
+    ],
     "C": {
       "item": "minecraft:charcoal"
     }
