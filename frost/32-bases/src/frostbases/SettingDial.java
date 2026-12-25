@@ -76,6 +76,8 @@ public final class SettingDial {
             .limit(4).map(java.util.Map.Entry::getKey).toList();
         for(int i=0;i<closest.size();i++)out.putString("match"+i,closest.get(i));
         if(f.wireless())out.putString("rf",f.radio.ready()?"Радиосвязь с постом":"Нет связи с постом");
+        var hint=PatrolPlan.feedback(f,meters);
+        if(!hint.isBlank())out.putString("lineHint",hint);
         out.putByteArray("dialPeers",meters);
     }
     // Called only after StationMenu has rechecked owner, reach and active view.

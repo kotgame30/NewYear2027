@@ -487,6 +487,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(action==TEST && menu.type!=PATROL)onClose();
     }
     private String tip(){
+        if(menu.type==ESCAPE){
+            if(menu.panel.contains("lineHint"))return menu.panel.getString("lineHint")+". Рукоять работает и вручную.";
+            return "Потяни рукоять, чтобы закрыть соседнюю дверь и отключить выбранную ветку щитка.";
+        }
         if(menu.type==TRIP)return menu.panel.getInt("function")==3?
             "Сзади и сбоку есть сигнал, пока открыто. Пост услышит только открытие. Своя дверь не запитывается.":
             "Язычком к двери или люку. Выход со свободных сторон. В режиме «Пока открыто» можно остановить муфту.";
@@ -618,7 +622,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             if(menu.type==ESCAPE){
                 ink(g,t.getString("stock"),23,111,238,0xff673a2c);
-                ink(g,"Пустая рука · спустить или взвести",23,123,238,0xff5d3b2b);
+                ink(g,"Рукоять · спуск и возврат",23,123,238,0xff5d3b2b);
             } else if(menu.type==PERISCOPE){
                 ink(g,"Поворот до 60° вбок",23,111,138,0xff673a2c);
                 ink(g,"Привод объектива   ›",23,123,136,0xff5d3b2b);
@@ -663,7 +667,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             int left=t.getInt("remaining");
             ink(g,"До конца · "+left/60+" мин "+left%60+" с",20,169,240,BRASS);
         }
-        ink(g,footnote(built?"Допуск · по имени, на один прибор":"Настройки у установщика"),17,191,248,0xffced7cf);
+        boolean warn=t.contains("lineHint") && menu.type!=ESCAPE;
+        ink(g,footnote(warn?t.getString("lineHint"):built?"Допуск · по имени, на один прибор":"Настройки у установщика"),17,191,248,warn?HAZARD:0xffced7cf);
         g.pose().popPose();
     }
     private void slips(GuiGraphics g){
@@ -761,6 +766,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         String tip=t.getString("result");
+        if(!busy && tip.isBlank() && t.contains("lineHint"))tip=t.getString("lineHint");
         if(tip.isBlank())tip=t.getBoolean("survey")?"Измеряем объём свободного пространства":
             t.getBoolean("full")?t.getBoolean("refill")?"Проверь стены и долей до "+depth+" бл.":
                 "Кнопки − и + меняют уровень на один ряд":

@@ -130,6 +130,7 @@ public final class ControlFace {
         bind(SENTRY,6.33,1.62,5.32,3.34,1.47);
         bind(LENS,7.04,2.19,4.76,1.87,1.74);
     }
+    public static float handleOffset(boolean down){return down?-2.21f:2.21f;}
     public static boolean pilot(PowerType type){return READY[type.ordinal()]!=null;}
     private static Target button(PowerNode n){
         return (n.lined()?RECESSED:READY)[n.type().ordinal()];
@@ -145,6 +146,11 @@ public final class ControlFace {
         if (pilot(type)){
             var switchCap=button(n);
             return on(switchCap,n,eye,hit)?switchCap:null;
+        }
+        if (type==ESCAPE){
+            // The grab bar follows the two mechanical stops, shared with the renderer.
+            var bar=pad(11,8,8+handleOffset((n.dial()&4)!=0),1.36,12.25,3.8);
+            return on(bar,n,eye,hit)?bar:null;
         }
         if (type==FABRICATOR){
             var tray=pad(8,8,3.54,.23,8.64,3.31);

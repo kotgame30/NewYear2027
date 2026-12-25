@@ -39,6 +39,33 @@ final class PatrolPlan {
         if(f.mode==single+1 && sensors<2)return "Нужны два датчика";
         return "";
     }
+    // Only the owner on a readable circuit gets guidance about other
+    // endpoints. Use the same contacts and radio group as the real alarm.
+    static String feedback(Station f,byte[] lines){
+        if(!f.enabled || !f.live || f.jam || f.group==null)return "";
+        boolean red=f.type==SLUICE || f.type==DIFFUSER;
+        if(f.type!=ESCAPE && f.type!=HORN && !red)return "";
+        if(red && f.mode<2 || f.type==ESCAPE && (f.mode==0 || f.lit))return "";
+        if(!f.wireless() && f.n.physical()==0)return "Для тревоги подведи кабель снизу или сзади";
+        if(f.wireless() && !f.radio.ready())return "Проверь связь с радиопостом";
+        var desk=f.group.desk(f);
+        if(desk!=null){
+            if(!desk.live)return "Верни питание посту охраны";
+            if(desk.mode==3)return "На посту идёт обслуживание";
+            if(desk.mode==2)return "Тихий пост · автоматика отключена";
+        }
+        boolean direct=(f.type==ESCAPE && f.mode==2) || red && f.mode==3;
+        boolean two=direct || f.type==HORN && f.mode==2 || desk!=null && desk.mode==1;
+        var source=direct || desk==null?f:desk;
+        int available=SignalLine.count(source,true);
+        if(available<(two?2:1)){
+            if(SignalLine.count(source,false)>available)return "Проверь датчик и его питание";
+            if(available>0)return "Для подтверждения нужен второй датчик";
+            for(int i=0;i<8;i++)if(i!=f.channel && lines[i*4+1]>0)return "На линии "+(i+1)+" есть датчик · сверь номер";
+            return "Подключи датчик на эту же линию";
+        }
+        return "";
+    }
     static void read(Station post,CompoundTag t){
         t.putBoolean("plan",true);t.putInt("routeId",post.channel);
         var group=post.group;
@@ -78,7 +105,7 @@ final class PatrolPlan {
         }
         sense.put(t,0,"Подключи датчик");
         horn.put(t,1,"Добавь рупор");
-        gates.put(t,2,"Рычаг сбоку двери");
+        gates.put(t,2,"Подключи рычаг");
         mist.put(t,3,"Можно добавить колбу");
         water.put(t,4,"Нет затвора на линии");
         Row.put(t,5,lenses==0 && screens==0?EMPTY:lenses==0 || screens==0 || paired==0?CHECK:READY,

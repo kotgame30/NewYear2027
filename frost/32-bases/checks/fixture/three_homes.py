@@ -578,7 +578,9 @@ def laboratory():
     put(19,61,9,'polished_blackstone');put(19,62,9,'amethyst_block')
     for x in (16,17,18):put(x,60,9,'yellow_concrete')
     # No command timers. The owner can change or separate every channel.
-    for x in (15,16,18,19):fill(x,61,12,x,64,12,'polished_blackstone_bricks')
+    for x in (15,16,18,19):
+        # The lever sits on a lined riser. Keep the 61-level signal cable.
+        fill(x,62 if x==18 else 61,12,x,64,12,'polished_blackstone_bricks')
     fill(16,63,12,18,63,12,'waxed_cut_copper')
     fill(17,63,12,17,64,12,'purple_terracotta')
     kit(17,61,12,'lock',I,skin=1)

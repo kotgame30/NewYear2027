@@ -371,7 +371,11 @@ final class Station {
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
         if(escape!=null){
-            if(held.isEmpty() && enabled){escape.pull(p);return;}
+            if(held.isEmpty()){
+                if(enabled && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)escape.pull(p);
+                else StationMenu.open(this,p);
+                return;
+            }
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }
         if(water!=null && water.bucket(p,held))return;

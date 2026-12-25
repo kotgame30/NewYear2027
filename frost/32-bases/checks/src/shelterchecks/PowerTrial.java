@@ -1260,6 +1260,7 @@ final class PowerTrial {
                 new BlockHitResult(Vec3.atCenterOf(furnace.below()).add(0,.5,0),Direction.UP,furnace.below(),false));
             check(p.getMainHandItem().isEmpty() && !w.isEmptyBlock(furnace),"burner installed");
             check(node(HOME.below()).type()==PowerType.CABLE,"emergency lead");
+            check(node(yard(18,61,12)).type()==PowerType.CABLE,"latch signal lead under the lab interlock");
             facing(HOME);hand(kit("core_standard"));
             var hit=new BlockHitResult(Vec3.atCenterOf(HOME.below()).add(0,.5,0),Direction.UP,HOME.below(),false);
             p.setShiftKeyDown(true);
@@ -1884,7 +1885,10 @@ final class PowerTrial {
             delay=8;
         });
         run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ROUTE),"line survey");delay=10;});
-        run(()->{shot="ui-route";});
+        run(()->{
+            check(reading.getInt("led2")==1,"latch must be connected and ready "+reading.getString("part2"));
+            shot="ui-route";
+        });
         run(()->{
             p.closeContainer();
             view(161.38,61,10.47,161.5,61.9,12.45);use(lock);
@@ -1909,7 +1913,23 @@ final class PowerTrial {
         run(()->{view(161.38,61,5.34,163.44,62.47,5.44);use(viewer);delay=6;});
         run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ON_CALL),"follow alarm");delay=9;});
         run(()->{shot="ui-alarm";});
-        run(()->{p.closeContainer();view(122.43,61,-6.84,121.55,64.7,5.14);delay=8;});
+        run(()->{
+            p.closeContainer();view(162.6,61,10.33,162.49,62.9,12.1);
+            touch(stop,Direction.NORTH,.5,.87,.01);delay=9;
+        });
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && (node(stop).dial()&4)!=0 &&
+                !reading.contains("lineHint"),"housing leaves emergency handle in place");
+            shot="ui-latch";
+        });
+        run(()->{p.closeContainer();view(162.45,61,10.18,162.5,62.36,12.09);delay=15;});
+        run(()->{shot="field-release";});
+        run(()->{touch(stop,Direction.NORTH,.5,.37,.01);delay=6;});
+        run(()->{
+            check((node(stop).dial()&4)==0 && !GateBlock.open(w.getBlockState(lock)),"reset physical bar, keep gate shut");
+            pass("grab bar and housing differ on the same emergency switch, shed load not rearmed");
+            view(122.43,61,-6.84,121.55,64.7,5.14);delay=8;
+        });
         run(()->{shot="bookshop";});
         photo("feather",121.99,61,5.35,120.46,62.47,8.7);
         run(()->{
