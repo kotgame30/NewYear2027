@@ -25,6 +25,11 @@ final class Sluice {
     private List<BlockPos> plan=new ArrayList<>();
     private final Set<BlockPos> issued=new HashSet<>();
     private int rows=1,phase,placed,check,drained,lost;
+    // Private reading of the last dry measurement. Never used as permission
+    // to flood. The real valve probes again, even if the display is fresh.
+    private int lastMeasure,pressure;
+    private long measuredUntil;
+    private String faultRow="";
     private UUID cycle;
     private boolean sampled,previous,complete;
     private long next,lock,report;
@@ -38,6 +43,7 @@ final class Sluice {
     boolean pipe(){return f.water.pipe();}
     boolean busy(){return phase!=IDLE;}
     boolean draining(){return phase==DRAIN;}
+    boolean canReturn(){return pumping() || phase==FULL;}
     boolean pumping(){return phase==PRIME || phase==FILL;}
     boolean flowing(){return (phase==FILL && f.live || phase==DRAIN && placed>0) && stall.isEmpty();}
     boolean claims(UUID token){return token!=null && token.equals(cycle);}
@@ -77,7 +83,7 @@ final class Sluice {
     String stock(){return f.water.stock();}
     String status(){
         if(draining())return !stall.isBlank()?stall:"Возврат · в зале "+placed;
-        if(phase==SURVEY)return "Замер · "+probe.result.size();
+        if(phase==SURVEY)return "Замер · "+volume(probe.result.size());
         if(phase==FULL){
             if(leak!=null)return "Пролом · уходит вода";
             return complete?"Уровень держится":"Неполный залив · слив вручную";
@@ -91,7 +97,7 @@ final class Sluice {
         if(phase==FILL)return "Залив · "+placed+" из "+plan.size();
         return f.mode==0?"Готов · вентиль":f.mode==1?"Жду редстоун":"Жду тревогу";
     }
-    void read(CompoundTag tag){
+    void read(CompoundTag tag,boolean owner){
         f.water.read(tag);
         tag.putInt("height",rows);
         tag.putBoolean("flood",busy());tag.putBoolean("drain",draining());
@@ -100,6 +106,25 @@ final class Sluice {
         tag.putInt("wet",placed);tag.putInt("planned",plan.size());
         tag.putString("result",report>f.clock()?note:"");
         tag.putInt("power",Rules.FLOOD_RUN.get());
+        if(!owner)return;
+        if(!busy() && report>f.clock() && !faultRow.isBlank())tag.putString("rim",faultRow);
+        if(phase==SURVEY)tag.putInt("surveyed",probe.result.size());
+        int count=busy()?plan.size():lastMeasure;
+        if(count>0 && (busy() || measuredUntil>f.clock())){
+            int units=Math.min(MAX_PUMPS,tag.getInt("boosters"));
+            int rate=Rules.PUMP_RATE.get()*(units+1);
+            // Throughput is an installed maximum. Include the cold start
+            // warning and the additional full probe rather than instant fill.
+            int ticks=Rules.FLOOD_WARN.get()+count/PROBES+(count-1)/rate*3+2;
+            tag.putInt("measure",count);
+            tag.putInt("seconds",(ticks+19)/20);
+            tag.putInt("peak",Rules.FLOOD_RUN.get()+units*Rules.PUMP_RUN.get());
+            tag.putInt("delivery",pressure);
+            if(!busy() && count>tag.getInt("volume")){
+                int extra=count-tag.getInt("volume");
+                tag.putInt("shortTanks",1+(extra-1)/Rules.CISTERN_CAP.get());
+            }
+        }
     }
     private void report(String text,ServerPlayer p){
         note=text;report=f.clock()+140;
@@ -194,7 +219,14 @@ final class Sluice {
         }
         void reject(BlockPos pos,String reason){
             var p=audience();
-            if(pos!=null)mark(p,pos,false);
+            if(pos!=null){
+                mark(p,pos,false);
+                if(p!=null){
+                    int y=pos.getY()-f.at.getY();
+                    faultRow=y<0?"Проверь пол у нижнего ряда":y>=rows?"Проверь потолок над водой":
+                        "Проверь ряд "+(y+1)+" от пола";
+                }
+            }
             probe=null;phase=IDLE;
             report(reason,p);
         }
@@ -251,6 +283,7 @@ final class Sluice {
             if(p!=null)for(int i=0;i<result.size();i+=Math.max(1,(result.size()+35)/36))mark(p,result.get(i),true);
             phase=IDLE;probe=null;
             int need=result.size();
+            lastMeasure=need;measuredUntil=f.clock()+1200;
             var rack=new Hydraulics.Rack(f);
             if(rows>rack.head()){report("Добавь насос для верхнего ряда",p);return;}
             if(need>rack.volume()){
@@ -265,7 +298,7 @@ final class Sluice {
             plan=result;cycle=UUID.randomUUID();placed=lost=drained=check=0;phase=PRIME;
             complete=false;leak=null;stall="";next=f.clock()+Rules.FLOOD_WARN.get();
             f.n.sound(TRIP_WARNING);f.n.persist();
-            report("Пуск · вентиль закроет подачу и осушит зал",p);
+            report("Подача открыта · возврат с любого вентиля",p);
             SignalLine.report(f,"Затвор · "+f.zone());
         }
     }
@@ -284,6 +317,7 @@ final class Sluice {
             if(why!=null){report(why,p);return;}
             if(f.clock()<lock){report("Идёт сброс · "+((lock-f.clock()+19)/20)+" с",p);return;}
         }
+        faultRow="";lastMeasure=pressure=0;
         var rack=new Hydraulics.Rack(f);
         if(rows>rack.head()){report("Нужен насос · напор до "+rack.head()+" бл.",p);return;}
         phase=SURVEY;
@@ -349,6 +383,7 @@ final class Sluice {
         if(phase==DRAIN || leak!=null)
             report("Возврат · "+volume(drained)+(lost>0?" · утечка "+lost:""),null);
         phase=IDLE;plan=new ArrayList<>();issued.clear();cycle=null;placed=0;probe=null;leak=null;stall="";complete=false;
+        lastMeasure=pressure=0;faultRow="";
         f.lit=false;f.severity=0;
         f.n.persist();
     }
@@ -405,7 +440,7 @@ final class Sluice {
         if(reason!=null){stall=reason;return;}
         if(f.n.allocated<Rules.FLOOD_RUN.get()){stall="Не хватает тока под нагрузкой";return;}
         var rack=new Hydraulics.Rack(f);
-        int pressure=rack.run(cycle);stall="";
+        pressure=rack.run(cycle);stall="";
         if(rows>3+pressure){stall="Включи ещё насосов · "+(rows-3-pressure);return;}
         if(t<next)return;
         if(phase==PRIME){phase=FILL;f.n.sound(VALVE);}

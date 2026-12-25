@@ -126,7 +126,13 @@ public final class WorkshopAim {
         if (type.station()){
             if(type==SLUICE && !p.isShiftKeyDown() && hand.isEmpty()){
                 var wheel=ControlFace.pick(n,eye,hit);
-                if(wheel!=null)return new Focus(n,(n.dial()&4)!=0?"return_water":"flood",wheel,end,null);
+                if(wheel!=null){
+                    int phase=n.dial()>>11&7;
+                    boolean rear=wheel.button()==ControlFace.RETURN;
+                    String action=phase==4 || rear && (phase==0 || phase==5)?"tank":
+                        rear?"recover":phase==0?"flood":phase==5?"cancel":"return_water";
+                    return new Focus(n,action,wheel,end,null);
+                }
             }
             if(type==DIFFUSER && !p.isShiftKeyDown() && hand.isEmpty()){
                 var tap=ControlFace.pick(n,eye,hit);
@@ -300,12 +306,13 @@ public final class WorkshopAim {
     }
     private static void corners(PowerNode n,ControlFace.Target t,PoseStack pose,Vec3 eye,float pulse) {
         Vec3 origin=Vec3.atCenterOf(n.getBlockPos()).subtract(eye);
-        if (n.front().getAxis().isHorizontal() &&
-                origin.x*n.front().getStepX()+origin.z*n.front().getStepZ()>0) return;
+        var face=t.button()==ControlFace.RETURN?n.front().getOpposite():n.front();
+        if (face.getAxis().isHorizontal() &&
+                origin.x*face.getStepX()+origin.z*face.getStepZ()>0) return;
         pose.pushPose();
         pose.translate(origin.x,origin.y,origin.z);
-        if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(90*n.front().getStepY()));
-        else pose.mulPose(Axis.YP.rotationDegrees(180-n.front().toYRot()));
+        if (face.getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(90*face.getStepY()));
+        else pose.mulPose(Axis.YP.rotationDegrees(180-face.toYRot()));
         pose.translate((8-t.x())/16,(t.y()-8)/16,(t.z()-8-.41)/16);
         pose.mulPose(Axis.ZP.rotationDegrees(t.rotation()));
         VertexConsumer pen=INK.getBuffer(RenderType.lines());

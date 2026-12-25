@@ -235,7 +235,7 @@ def bulkhead(m):
     # A structural tailpiece fills the wall all the way to the adjoining
     # block. The machinery sits proud of the gasket, with real rear sockets.
     b=m.box
-    b(0,0,12.88,16,16,15.92,"steel",south="hatch",north="tread")
+    b(0,0,12.88,16,16,15.6 if m.kind=="sluice" else 15.92,"steel",south="hatch",north="tread")
     b(.21,.19,12.57,15.79,15.81,13.07,"rubber",north="rib")
     for x in (.29,14.61):
         for y in (.22,14.65):b(x,y,12.36,x+1.1,y+1.07,12.75,"copper",north="knob")
@@ -244,6 +244,51 @@ def headgate(m):
     from hydraulics import form
     form(m)
     bulkhead(m)
+    # Dry face. The return stem can open the bypass, never the supply.
+    # Leave the lower contact accessible. Use a dark throat behind the rim.
+    m.part("body")
+    b=m.box
+    x,y=8,11.38
+    rim="yellow" if m.series=="despicable" else "lilac" if m.series=="phineas" else "copper"
+    b(4.09,7.53,15.38,11.91,15.23,15.68,"edge",south="mesh")
+    b(5.23,8.52,15.42,10.77,14.18,15.69,"shadow",south="drumcap")
+    b(7.38,10.75,15.47,8.62,12.01,15.85,"steel")
+    # Graduated pressure glass at the left of the wheel.
+    b(12.44,2.52,15.28,15.11,14.88,15.71,"rubber",south="glass")
+    b(12.94,3.71,15.65,14.55,13.69,15.74,"shadow")
+    for j in range(10):
+        u=4.02+j*.99
+        b(14.06 if j%2==0 else 14.37,u,15.72,14.88,u+.17,15.94,"pale")
+    for u in (2.43,13.77):b(12.28,u,15.44,15.24,u+.81,15.89,rim,south="rib")
+    m.part("count1")
+    b(12.97,3,15.74,14.52,13.61,15.78,"cyan")
+    b(12.97,13.37,15.78,14.52,13.62,15.85,"pale")
+    m.part("body")
+    b(1.05,3,15.32,3.68,14.75,15.72,"edge",south="rib")
+    for u in (3.45,13.21):
+        b(1.87,u,15.68,2.84,u+1.12,15.84,"steel",south="knob")
+    # An arrow on the right follows the state of the return spring.
+    for lit in (False,True):
+        m.part("count3" if lit else "body")
+        z=15.82 if lit else 15.73
+        ink="cyan" if lit else "pale"
+        b(2.03,7.83,z,2.75,11.97,z+.08,ink,bright=13 if lit else 0)
+        for k in range(3):
+            u,v=6.55+.45*k,.37+.34*k
+            b(2.39-v,u,z,2.39+v,u+.46,z+.06,ink,bright=13 if lit else 0)
+    # Profiled eight-piece wheel, centred on ControlFace.RETURN. Kept in
+    # the last half-unit of the block so a rear cable still meets its socket.
+    m.part("count2")
+    b(x-3.1,y-.32,15.74,x+3.1,y+.32,15.85,"steel")
+    b(x-.32,y-3.1,15.75,x+.32,y+3.1,15.86,"steel")
+    for side in (-1,1):
+        a,bx=x+2.99*side,y+2.99*side
+        b(x-1.42,bx-.43,15.76,x+1.42,bx+.43,15.91,rim)
+        for angle in (-45,0,45):
+            b(a-.43,y-1.42,15.75,a+.43,y+1.42,15.93+angle/3000,rim,angle=angle,pivot=(x,y,15.81))
+    b(x-1.09,y-1.1,15.83,x+1.09,y+1.1,15.95,"edge",south="knob")
+    b(x-.34,y+2.53,15.89,x+.34,y+3.45,15.98,"pale")
+    m.part("body")
 
 def sideflanges(m,y):
     # A continuous coupling between adjacent iron cabinets.
@@ -448,6 +493,7 @@ def handbook(d,i):
         "power.frostbases.action.turn_frame": ("Поверни предмет в соседней рамке в течение 20 секунд.", "Turn a nearby framed item within 20 seconds."),
         "door.frostbases.feather_tip": ("«Связать с рамкой» · поверни предмет рядом.", "Choose a frame, then turn the item in it."),
         "power.frostbases.action.trace": ("Нажми тестером по кабелю и проследи линию.", "Use the line tester to trace this cable."),
+        "power.frostbases.aim.recover": ("%s  ·  Вернуть воду в баки", "%s  ·  Return water to tanks"),
         "power.frostbases.aim.inspect": ("%s  ·  Открыть панель", "%s  ·  Open panel"),
         "power.frostbases.use.beam": ("Тестер покажет луч. Напротив поставь блок аметиста или полированного андезита.", "Trace the beam with a tester. Face it towards amethyst or polished andesite."),
         "power.frostbases.use.periscope": ("Нажми для поворота. Настрой обход или управление от боковых контактов на видеопосте.", "Use to turn. Set patrol or side inputs at the monitor."),
@@ -466,7 +512,7 @@ def handbook(d,i):
         "power.frostbases.aim.checkseal": ("%s  ·  План подрыва", "%s  ·  Demolition plan"),
         "power.frostbases.action.clock_stop": ("«Петли» меняют ход закрытой створки.", "Select hinges to reverse the closed door."),
         "power.frostbases.plan.slide": ("Ход створки · «Петли» на замке", "Change swing under Hinges"),
-        "power.frostbases.use.sluice": ("Наполни баки водой. Тестер проверит помещение. Корпус задаёт глубину, вентиль запускает залив и возврат.", "Fill the tanks. Survey with a tester, set depth on the housing and use the wheel to flood or drain."),
+        "power.frostbases.use.sluice": ("Тестер измерит зал. Задай глубину на корпусе. Передний вентиль заливает и осушает, задний только возвращает воду.", "Check the room with a tester. Set depth on the case. Front wheel floods or drains, rear wheel only drains."),
         "power.frostbases.aim.branch": ("%s  ·  Нагрузка на провод", "%s  ·  Check line load"),
         "power.frostbases.aim.sheathe": ("%s  ·  Установить обшивку", "%s  ·  Fit a cover"),
         "power.frostbases.aim.melt": ("%s  ·  Снег плавится в смесителе", "%s  ·  Melt snow in a mixer"),

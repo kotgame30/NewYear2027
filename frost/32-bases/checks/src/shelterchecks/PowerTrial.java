@@ -1496,7 +1496,7 @@ final class PowerTrial {
             check(!p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"start with the player");
             view(164.04,61,.03,163.6,63.26,-7.12);delay=31;
         });
-        photo("mill",163.14,61,-.63,163.72,63.1,-8.51);
+        photo("mill",162.13,61,.95,161.99,63.69,-8.54);
         photo("shaft",156.42,62,-4.89,159.54,64.03,-8.17);
         photo("feed-line",170.32,61,-2.61,168.61,62.94,-7.23);
         run(()->{
@@ -1709,11 +1709,15 @@ final class PowerTrial {
             view(164.46,62,7.16,166.15,64.04,9.46);shot="pipebench";
         });
         run(()->{
-            view(157.4,61,10.38,157.5,61.45,8.68);touch(valve,Direction.SOUTH,.5,.5,.98);delay=14;
+            view(157.5,61,10.93,157.5,61.71,8.99);touch(valve,Direction.SOUTH,.5,.71,.99);delay=14;
         });
         run(()->{
             check(p.containerMenu instanceof StationMenu && reading.getInt("boosters")==1 &&
                 reading.getInt("cisterns")==2 && reading.getInt("reserve")==72,"one gallery including branch "+reading);
+            labButton(StationMenu.ROOM);delay=10;
+        });
+        run(()->{
+            check(reading.getInt("measure")==60 && reading.getInt("peak")==16 && reading.getInt("seconds")==4 && !reading.getBoolean("flood"),"dry return wheel opens the housing, full-pressure estimate "+reading);
             shot="ui-manifold";
         });
         run(()->{
@@ -1723,11 +1727,11 @@ final class PowerTrial {
         });
         run(()->{
             check(!w.getFluidState(inside).isEmpty() && w.getFluidState(inside.above(2)).isEmpty(),"lower layer fills first");
-            view(156.57,61,11.86,156.93,62.15,7.44);shot="water-rise";delay=80;
+            view(156.9,61,.63,155.5,62.45,5.55);shot="water-rise";delay=80;
         });
         run(()->{
             check(!w.getFluidState(inside.above(2)).isEmpty() && w.getFluidState(inside.above(3)).isEmpty(),"sixty cells and a dry breathing course");
-            view(158.74,61,10.96,156.22,62.46,6.41);shot="well";
+            view(157.83,61,11.62,156.34,61.97,9.17);shot="well";
         });
         run(()->{
             view(151.67,61,6.48,153.48,61.82,6.48);use(yard(9,61,6));delay=77;
@@ -1735,17 +1739,26 @@ final class PowerTrial {
         run(()->{
             check(w.getBlockState(yard(9,61,6)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN) &&
                 !w.getFluidState(inside.above(2)).isEmpty(),"leaving through the door is not a drain");
-            shot="threshold";
+            view(152.41,61,5.91,154.84,62.06,6.52);shot="threshold";
         });
         run(()->{
             view(157.45,61,10.67,157.5,61.45,8.56);use(plate);delay=96;
         });
-        run(()->{touch(valve,Direction.SOUTH,.5,.5,.98);delay=14;});
+        run(()->{view(157.5,61,11.08,157.5,61.71,8.99);delay=13;});
+        run(()->{shot="field-backflow";});
+        run(()->{touch(valve,Direction.SOUTH,.18,.51,.98);delay=14;});
         run(()->{
             check(reading.getInt("wet")==60 && reading.getInt("reserve")==12 && reading.getBoolean("full"),"manual return only "+reading);
             shot="ui-flooded";
         });
-        run(()->{labButton(StationMenu.FLOOD);delay=111;});
+        run(()->{
+            p.closeContainer();
+            touch(valve,Direction.SOUTH,.5,.71,.99);delay=109;
+        });
+        run(()->{
+            check(p.containerMenu==p.inventoryMenu,"mechanical return without a second UI");
+            touch(valve,Direction.SOUTH,.5,.71,.99);delay=14;
+        });
         run(()->{
             check(w.getFluidState(inside).isEmpty() && reading.getInt("reserve")==72,"all connected water recovered "+reading);
             p.closeContainer();
@@ -1795,7 +1808,7 @@ final class PowerTrial {
             pass("one real turn of feather reveals the study");delay=11;
         });
         photo("study-door",121.58,61,5.78,121.1,61.97,9.92);
-        photo("studio",122.55,61,10.03,121.39,62.3,14.54);
+        photo("studio",122.55,61,11.34,121.39,62.3,14.54);
         run(()->{facing(yard(-23,62,14));use(yard(-23,62,14));delay=13;});
         run(()->{check(p.containerMenu instanceof StationMenu,"spy console");shot="ui-watch";});
         run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.NEXT),"porch camera");delay=18;});

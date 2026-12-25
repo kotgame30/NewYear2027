@@ -175,7 +175,7 @@ public final class StationMenu extends AbstractContainerMenu {
             tag.putBoolean("owner",f.owner(p));
             draft.read(tag,f,p);return tag;
         }
-        if(f.sluice!=null)f.sluice.read(tag);
+        if(f.sluice!=null)f.sluice.read(tag,f.owner(p));
         else if(f.water!=null)f.water.read(tag);
         if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
         if(f.still!=null){

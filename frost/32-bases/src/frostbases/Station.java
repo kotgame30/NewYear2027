@@ -394,8 +394,10 @@ final class Station {
             hint(p,line()+"  ·  "+status()+"  ·  "+cost()+" FE/т");return;
         }
         if(sluice!=null){
-            if(held.isEmpty() && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)sluice.review(p,true);
-            else StationMenu.open(this,p);
+            var wheel=held.isEmpty() && hit!=null?ControlFace.pick(n,p.getEyePosition(),hit):null;
+            if(wheel==null || sluice.draining() || wheel.button()==ControlFace.RETURN && !sluice.canReturn())
+                StationMenu.open(this,p);
+            else sluice.review(p,true);
             return;
         }
         if(!held.isEmpty()){StationMenu.open(this,p);return;}

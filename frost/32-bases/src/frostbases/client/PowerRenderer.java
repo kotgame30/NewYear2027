@@ -55,6 +55,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type==FABRICATOR) keys.addAll(List.of("count1","count2","count3","count4","count5"));
                 if (type==LAST_SEAL || type==DISPATCH) keys.add("count1");
                 if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
+        if (type==SLUICE) keys.addAll(List.of("count2","count3"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
@@ -424,6 +425,12 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                         pose.popPose();
                     }
                     if((bits&(4<<19))!=0)r.model("tap",LightTexture.FULL_BRIGHT);
+                    if(phase==2 || phase==3 || phase==4)r.model("count3",LightTexture.FULL_BRIGHT);
+                    pose.pushPose();
+                    float bypass=phase==4 && (bits&PowerNode.FLOWING)!=0?motion*1.35f:0;
+                    r.pivot(ControlFace.REAR_X,ControlFace.REAR_Y,m.aim*.8f+bypass);
+                    r.model("count2");
+                    pose.popPose();
                     r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+((bits&PowerNode.FLOWING)!=0?motion*(phase==2?1.8f:-1.35f):0));
                 }
                 case DIFFUSER -> {

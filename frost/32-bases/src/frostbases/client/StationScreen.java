@@ -747,9 +747,18 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,motor?"Подведи ток сзади или снизу":"Для возврата оставь бак подключённым",16,134,252,PAPER);
             return;
         }
+        int measured=t.getInt("measure");
+        if(!busy && measured>0){
+            int deficit=measured-t.getInt("reserve"),tanks=t.getInt("shortTanks");
+            String need=tanks>0?"добавь баков · "+tanks:deficit>0?"долей "+deficit+" вёд.":"запас есть";
+            ink(g,"Замер · "+measured+" вёд. / "+need,16,104,252,deficit>0?HAZARD:GOOD);
+            ink(g,footnote(depth>t.getInt("depth")?"Нужен дополнительный насос":
+                "При "+t.getInt("peak")+" FE/т залив ≈ "+t.getInt("seconds")+" с"),16,118,252,PAPER);
+            return;
+        }
         String tip=t.getString("result");
         if(tip.isBlank())tip=t.getBoolean("survey")?"Измеряем объём свободного пространства":
-            busy?"Двери держат воду. Вентиль вернёт её в бак":
+            busy?"Дверь держит воду · слив с любой стороны":
             t.getInt("reserve")==0?"Наполни баки из ведра или трубы сверху":switch(t.getInt("function")){
                 case 1->"Импульс начнёт залив. Слив вручную";
                 case 2->"Начнёт при тревоге на этой линии";
@@ -757,8 +766,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 default->"Сначала измерь, сколько воды войдёт";
             };
         ink(g,tip,16,104,252,PAPER);
-        ink(g,footnote(busy?"При пробоине вода уходит до края пролома":
-            "Нужен воздух сверху · высота от "+(depth+1)+" бл."),16,118,252,depth>1?HAZARD:GOOD);
+        String sub=t.contains("rim")?t.getString("rim"):t.getBoolean("survey")?"Проверка пола и стен, слой за слоем":
+            t.getBoolean("drain")?"Вода возвращается самотёком":
+            t.getBoolean("full")?"Задний вентиль только осушает":
+            busy?"Под нагрузкой насосов · "+t.getInt("delivery")+" из "+units:
+            "Нужен ряд воздуха · высота от "+(depth+1)+" бл.";
+        ink(g,footnote(sub),16,118,252,t.contains("rim")?HAZARD:GOOD);
         if(!built)ink(g,"Только просмотр",16,152,246,edge);
     }
     private void irreversible(GuiGraphics g){
@@ -842,8 +855,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ON_CALL -> "Для одной камеры достаточно линии. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
-                case FLOOD -> "Наполнить отсек. Второй нажим вернёт воду в баки даже без питания.";
-                case ROOM -> "Брызги отметят объём. Красная метка укажет на щель. Воды нужно по ведру на клетку.";
+                case FLOOD -> "Подать воду или вернуть её в баки. Для возврата хватит заднего вентиля. Ток не нужен.";
+                case ROOM -> "Замер покажет объём, запас и время при полной мощности. Брызги отметят воду, красная метка — препятствие.";
                 case LOWER -> "Снизить уровень на один блок.";
                 case HEIGHT -> "Поднять уровень. Приставь дополнительный насос к затвору или баку, подведи питание. Каждый добавит один блок напора.";
                 case PIPE -> menu.type.hydraulic()?"Впуск сверху для трубы с водой. Место для возврата остаётся свободным.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";

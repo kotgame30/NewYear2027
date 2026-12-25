@@ -103,6 +103,9 @@ public final class ControlFace {
     public static final double TAP_X=4.84, TAP_Y=12.78;
     private static final Target TAP=pad(FILL,TAP_X,TAP_Y,1.63,4.76,4.76);
     public static final double WHEEL_X=9.95, WHEEL_Y=7.65;
+    public static final int RETURN=10;
+    public static final double REAR_X=8,REAR_Y=11.38;
+    private static final Target BYPASS=pad(RETURN,REAR_X,REAR_Y,.07,6.91,6.91);
     private static final Target WHEEL=pad(FILL,WHEEL_X,WHEEL_Y,1.14,6.8,6.8);
     // The pilot is a physically separate pushbutton. Coordinates also drive
     // the generator for all three finishes in tools/engineering_shop.py.
@@ -132,6 +135,10 @@ public final class ControlFace {
         return (n.lined()?RECESSED:READY)[n.type().ordinal()];
     }
     public static Target pick(PowerNode n,Vec3 eye,BlockHitResult hit) {
+        if(n.type()==SLUICE && hit.getDirection()==n.front().getOpposite()){
+            var pt=project(n.getBlockPos(),hit.getDirection(),eye,hit.getLocation(),BYPASS.z);
+            return pt.disc(REAR_X,REAR_Y,3.83)?BYPASS:null;
+        }
         if (hit.getDirection()!=n.front()) return null;
         var type=n.type();
         boolean armed=n.getLevel().isClientSide?n.armed():n.enabled();
