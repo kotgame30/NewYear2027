@@ -60,6 +60,12 @@ final class PowerCircuit {
     }
     boolean readable(PowerNode n) { return !mixed && !oversize && owner != null && owner.equals(n.owner()); }
 
+    /** The portable line tester must not expose readings from foreign cables,
+     * even if all actual consumers belong to the tester owner. */
+    boolean privateReading(PowerNode n){
+        return readable(n) && cells.stream().allMatch(cell -> n.owner().equals(cell.owner()));
+    }
+
     void finish(int max) {
         oversize = cells.size() > max;
         if (oversize) return;

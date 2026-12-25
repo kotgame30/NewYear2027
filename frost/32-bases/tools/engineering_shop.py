@@ -487,7 +487,7 @@ def charge_latch():
 def handbook(d,i):
     patches={
         "power.frostbases.port.cable": ("Тестер покажет цепь. Кусачки разомкнут стык.", "Use a line tester to trace the wire or cutters to open a joint."),
-        "power.frostbases.aim_arm": ("Наведи кусачки на стык двух кабелей.", "Aim the cutters at a cable joint."),
+        "power.frostbases.aim_arm": ("Наведи кусачки на край обшитого кабеля или стык двух кабелей.", "Aim at the edge of a lined cable or a cable joint."),
         "power.frostbases.insulated": ("Контакт разомкнут. Нажми кусачками на полосатую муфту для соединения.", "Use the cutters on the striped collar to reconnect this joint."),
         "power.frostbases.bridge_tip": ("Кусачки разъединяют соседние кабели.", "Cutters isolate neighbouring cables."),
         "power.frostbases.use.hatch": ("Нажми по створке. Для отделки приложи блок к закрытой двери.", "Use the leaf. Apply a block to the closed door to change the finish."),
@@ -498,7 +498,7 @@ def handbook(d,i):
         "power.frostbases.action.inspect": ("Shift + ПКМ  ·  Открыть панель", "Sneak-use to open controls"),
         "power.frostbases.action.turn_frame": ("Поверни предмет в соседней рамке в течение 20 секунд.", "Turn a nearby framed item within 20 seconds."),
         "door.frostbases.feather_tip": ("«Связать с рамкой» · поверни предмет рядом.", "Choose a frame, then turn the item in it."),
-        "power.frostbases.action.trace": ("Нажми тестером по кабелю и проследи линию.", "Use the line tester to trace this cable."),
+        "power.frostbases.action.trace": ("ПКМ тестером · подсветить свою трассу на 5 секунд.", "Use tester · reveal your cable route for five seconds."),
         "power.frostbases.aim.bypass": ("%s  ·  Сброс у заднего колеса", "%s  ·  Release at rear wheel"),
         "power.frostbases.aim.emergency": ("%s  ·  Срезать пломбу слива", "%s  ·  Cut drain seal"),
         "power.frostbases.aim.break_feed": ("%s  ·  Остановить подачу", "%s  ·  Stop feed"),
@@ -546,7 +546,7 @@ def handbook(d,i):
         "part.frostbases.substrate": ("Пресс над чашей. Заготовка для печатных плат.", "Use a press above a basin. A blank for circuit boards."),
         "part.frostbases.optic": ("Отполируй стекло наждачной бумагой Create.", "Polish glass with Create sandpaper."),
         "part.frostbases.spanner": ("Открывает отсеки, меняет петли и направление ввода.", "Access bays, hinges and port direction."),
-        "part.frostbases.tester": ("Нажми на кабель для проверки, на датчик для обзора.", "Trace wiring or preview a sensor field."),
+        "part.frostbases.tester": ("Нажми на кабель: трасса на поверхности, красный знак — разрыв. Наведи для нагрузки.", "Use on wiring: trace the surface route, red marks a break. Look at it for load."),
         "part.frostbases.cutters": ("Разомкни стык, срежь тягу или сними метку через приёмник.", "Break a joint, cut a trap or remove a tag via the receiver."),
     }
     for key,local in patches.items():d[key]=local[i]

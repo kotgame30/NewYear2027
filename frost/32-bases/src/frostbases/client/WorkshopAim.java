@@ -249,7 +249,7 @@ public final class WorkshopAim {
                 if(!GateSketch.draw(mc,e,INK,null))WorkSketch.draw(mc,e,INK);
             }else if(current.verb.equals("reverse")) GateSketch.draw(mc,e,INK,current.node);
         }
-        if (current==null) { focus=null; return; }
+        if (current==null || current.verb.equals("trace") && ProbeRenderer.tracing()) { focus=null; return; }
         double tick=mc.level.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(true);
         if (focus==null || current.node!=focus.node || !current.verb.equals(focus.verb) ||
                 tick<since || tick-since>=54 && anchor.distanceToSqr(current.point)>.22) {

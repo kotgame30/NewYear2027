@@ -42,7 +42,7 @@ class PowerBlock extends Block implements EntityBlock {
         registerDefaultState(state);
     }
     private static Properties properties(PowerType type) {
-        var p = Properties.of().strength(type == PowerType.CABLE ? .6f : 3f, type.paired() ? 1200f : 6f)
+        var p = Properties.of().strength(type == PowerType.CABLE ? 1.5f : 5f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
         if(type.recess())p.isRedstoneConductor((s,w,pos)->false);
         if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);

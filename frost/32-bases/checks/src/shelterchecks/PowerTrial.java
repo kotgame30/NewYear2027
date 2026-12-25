@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,12 +43,13 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
+            check(Set.of("probe","camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
                 p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
         }else check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if(mode.equals("control"))controlTrial();
+        if(mode.equals("probe"))probeTrial();
+        else if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
         else if(mode.equals("linework"))automaticShop();
@@ -1749,6 +1750,46 @@ final class PowerTrial {
             p.closeContainer();
             pass("a handwritten private zone on the remote detector, reused from the camera tray");
         });
+    }
+
+    private void probeTrial(){
+        var cable=yard(3,60,19);
+        var next=cable.east();
+        run(()->{
+            for(var pt:List.of(cable,next)){
+                check(node(pt.below()).type()==PowerType.CABLE,"actual buried gallery");
+                check(node(pt).type()==PowerType.CABLE && node(pt).lined(),"accessible lined inspection tile");
+            }
+            view(146.5,61,18.3,147.5,60.9,19.5);
+            hand(Part.CUTTERS.stack());delay=20;
+        });
+        run(()->{
+            touch(cable,Direction.UP,.92,1,.5);delay=12;
+        });
+        run(()->{
+            check(w.getBlockState(cable).toString().contains("sleeve=true"),"cut the east joint via top face edge");
+            hand(Part.TESTER.stack());delay=8;
+        });
+        run(()->{
+            touch(cable,Direction.UP,.5,1,.5);delay=20;
+        });
+        run(()->{
+            shot="field-probe-broken";pass("lined floor east-edge cut");
+        });
+        run(()->{
+            hand(Part.CUTTERS.stack());delay=12;
+        });
+        run(()->{
+            touch(cable,Direction.UP,.92,1,.5);delay=14;
+        });
+        run(()->{
+            check(w.getBlockState(cable).toString().contains("sleeve=false"),"join the same edge again");
+            hand(Part.TESTER.stack());delay=48;
+        });
+        run(()->{touch(cable,Direction.UP,.5,1,.5);delay=18;});
+        run(()->{shot="field-probe-restored";});
+        run(()->{hand(ItemStack.EMPTY);delay=15;});
+        run(()->{shot="field-probe-dismissed";pass("same joint reconnected and tester removed");});
     }
 
     private void visit(){

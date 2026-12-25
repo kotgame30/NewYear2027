@@ -166,7 +166,18 @@ public final class PowerNode extends BlockEntity {
         if (Math.abs(delta.x) > .501 || Math.abs(delta.y) > .501 || Math.abs(delta.z) > .501) return;
         Direction side = Direction.getNearest(delta.x,delta.y,delta.z);
         double radius = Math.max(Math.abs(delta.x),Math.max(Math.abs(delta.y),Math.abs(delta.z)));
-        if (radius < .20) {
+        // A lined block is a full cube. Its clicked face normal usually points
+        // out into the room, not along the cable. Pick the nearest edge on the face.
+        if (lined()) {
+            side=hit.getDirection();
+            double edge=.18;
+            for(Direction d:PowerGrid.SIDES) if(d.getAxis()!=hit.getDirection().getAxis()){
+                double offset=delta.dot(Vec3.atLowerCornerOf(d.getNormal()));
+                if(offset>edge){edge=offset;side=d;}
+            }
+            if(edge==.18 && Integer.bitCount(sleeves)==1)
+                side=Direction.from3DDataValue(Integer.numberOfTrailingZeros(sleeves));
+        } else if (radius < .20) {
             side = hit.getDirection();
             // The missing arm is air. A click on a collar with a single sleeve is
             // unambiguous. A click on an intact arm can still sleeve that arm.

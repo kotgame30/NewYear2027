@@ -26,6 +26,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
     private final Map<PowerNode, Motion> animations = new WeakHashMap<>();
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) { InatorRenderer.tick(); ProbeRenderer.tick(); }
+    @SubscribeEvent public static void probeWorld(RenderLevelStageEvent event) { ProbeRenderer.render(event); }
+    @SubscribeEvent public static void probeHud(RenderGuiEvent.Post event) { ProbeRenderer.hud(event); }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(FrostBases.MACHINE.get(), ctx -> new PowerRenderer());
         PowerNode.onMotorDisplay(EngineSound::watch);

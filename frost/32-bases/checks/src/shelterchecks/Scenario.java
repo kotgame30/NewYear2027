@@ -1,6 +1,7 @@
 package shelterchecks;
 
 import frostbases.Panel;
+import frostbases.Part;
 import frostbases.AccessMenu;
 import frostbases.GateBlock;
 import frostbases.RaidPolicy;
@@ -54,7 +55,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (nightRun || soloMode(mode) || Set.of("frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("probePair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -233,7 +234,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("probePair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -255,6 +256,7 @@ public final class Scenario {
                 if(mode.equals("nightReturn"))night.afterRestart();
                 else night.step();
             }
+            else if (mode.equals("probePair")) probePair();
             else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
@@ -266,6 +268,37 @@ public final class Scenario {
             if (soloMode(mode)) soloDone = true;
         }
     }
+    // Two-client privacy acceptance, independent of the full night raid.
+    private void probePair() {
+        var root=CORE.east(3);
+        var cell=root.west();
+        var foreign=root.east(2);
+        switch(phase){
+            case 1->{
+                position(owner,cell);place(owner,cell,"cell_standard");
+                position(owner,root);place(owner,root,"cable_standard");
+                position(owner,root.east());place(owner,root.east(),"cable_standard");
+                position(owner,root);position(guest,root.east());
+                hand(owner,Part.TESTER.stack());hand(guest,Part.TESTER.stack());next(35);
+            }
+            case 2->{
+                use(guest,root);use(owner,root);next(135);
+            }
+            case 3->{
+                position(guest,foreign);place(guest,foreign,"cable_standard");
+                position(guest,root.east());position(owner,root);
+                hand(owner,Part.TESTER.stack());hand(guest,Part.TESTER.stack());next(45);
+            }
+            case 4->{
+                use(guest,root);use(owner,root);next(125);
+            }
+            case 5->{
+                pass("owner scan; guest attempts; then connected foreign cable");
+                finish();
+            }
+        }
+    }
+
     void position(ServerPlayer p, BlockPos at) {
         p.teleportTo(w, at.getX() + 0.5, at.getY(), at.getZ() - 2.4, 0, 23);
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(at));

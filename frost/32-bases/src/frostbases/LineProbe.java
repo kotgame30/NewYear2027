@@ -9,19 +9,19 @@ import net.minecraft.sounds.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import static frostbases.PowerType.*;
 
-/** Short owner-initiated continuity test. Send one vanilla event per inspected
+/** Short owner-initiated continuity test. Send a bounded snapshot of each inspected
  * component only to that player. There is no permanent listener on individual cables. */
 public final class LineProbe {
-    private static final int CUE=148;
+    private static final int CUE=148, LOAD=150, LINKS=151;
     private static final Map<ServerPlayer,Long> NEXT=new WeakHashMap<>();
-    private static BiConsumer<PowerNode,Integer> receive=(n,data)->{};
+    private static BiConsumer<PowerNode,Integer> receive=(n,data)->{}, read=(n,data)->{}, links=(n,data)->{};
     private record Step(PowerNode node,int depth) {}
     public static boolean selector(net.minecraft.world.item.ItemStack stack){return PhysicalPanel.selector(stack);}
     public static boolean supports(PowerType type) { return type==CABLE || type==DISTRIBUTOR || type==METER; }
-    public static void onDisplay(BiConsumer<PowerNode,Integer> listener) { receive=listener; }
+    public static void onDisplay(BiConsumer<PowerNode,Integer> listener, BiConsumer<PowerNode,Integer> reading, BiConsumer<PowerNode,Integer> contacts) { receive=listener; read=reading; links=contacts; }
     static boolean event(BlockEntity n,int id,int data) {
-        if (id!=CUE || !(n instanceof PowerNode node) || !n.getLevel().isClientSide) return false;
-        receive.accept(node,data);
+        if ((id!=CUE && id!=LOAD && id!=LINKS) || !(n instanceof PowerNode node) || !n.getLevel().isClientSide) return false;
+        (id==CUE?receive:id==LOAD?read:links).accept(node,data);
         return true;
     }
 
@@ -41,7 +41,7 @@ public final class LineProbe {
         var seen=new HashSet<BlockPos>();
         queue.add(new Step(root,0));
         seen.add(root.getBlockPos());
-        boolean metered=root.circuit.readable(root);
+        boolean metered=root.circuit.privateReading(root);
         boolean interrupted=false;
         String fault=null;
         while (!queue.isEmpty()) {
@@ -66,7 +66,7 @@ public final class LineProbe {
                             end.socket(side.getOpposite()) && !end.insulated(side.getOpposite()) &&
                             end.livePort() && end.circuit!=root.circuit) {
                         gap=side;
-                        if(fault==null)fault="Красные искры · между концами не хватает одного провода";
+                        if(fault==null)fault="Красный маркер · между концами не хватает одного провода";
                         type=8+side.ordinal();
                     }
                     continue;
@@ -77,7 +77,7 @@ public final class LineProbe {
                     if(gap==null && n.type()==CABLE && next.circuit!=root.circuit &&
                         Integer.bitCount(n.physical())<=1 && next.type()!=MOTH && next.type()!=NOTICES && next.type()!=CALL){
                         gap=side;
-                        if(fault==null)fault="Красные искры · у прибора с этой стороны нет гнезда";
+                        if(fault==null)fault="Красный маркер · у прибора с этой стороны нет гнезда";
                     }
                     continue;
                 }
@@ -86,7 +86,7 @@ public final class LineProbe {
                     if (gap==null) {
                         gap=side;
                         if(fault==null)fault=n.insulated(side) || next.insulated(side.getOpposite())?
-                            "Красные искры · соедини муфту кусачками":"Красные искры · включи рычаг на щитке";
+                            "Красный маркер · соедини муфту кусачками":"Красный маркер · включи рычаг на щитке";
                     }
                     continue;
                 }
@@ -98,11 +98,22 @@ public final class LineProbe {
             if (gap!=null) { if(type<8)type=2+gap.ordinal(); interrupted=true; }
             p.connection.send(new ClientboundBlockEventPacket(pos,n.getBlockState().getBlock(),
                 CUE,(type<<4)|step.depth()));
+            if(metered)p.connection.send(new ClientboundBlockEventPacket(pos,n.getBlockState().getBlock(),LOAD,Math.min(254,n.point.through)));
+            int contact=0;
+            for(var side:PowerGrid.SIDES){
+                var at=pos.relative(side);
+                if(!level.hasChunkAt(at)||store.at(at)!=zone||at.distToCenterSqr(p.position())>16*16||
+                    !(level.getBlockEntity(at) instanceof PowerNode next)||next.type().access()||
+                    !p.getUUID().equals(next.owner())||next.circuit!=root.circuit||
+                    !n.point.links().contains(next.point))continue;
+                contact|=1<<side.ordinal();
+            }
+            p.connection.send(new ClientboundBlockEventPacket(pos,n.getBlockState().getBlock(),LINKS,contact));
         }
         p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(),SoundSource.BLOCKS,.38f,interrupted?.72f:1.45f);
         if (fault!=null)p.displayClientMessage(net.minecraft.network.chat.Component.literal(fault),true);
         else if (metered && (root.face()==PowerNode.Face.DARK || root.circuit.shortfall>0) && root.circuit.consumed==0)
             p.displayClientMessage(net.minecraft.network.chat.Component.literal("Линия · "+root.diagnosis()),true);
-        else PhysicalPanel.hint(p,metered?"probe_load":"probe_own");
+        else p.displayClientMessage(net.minecraft.network.chat.Component.literal(metered?"Мультиметр · "+root.point.through+" FE/т · замер на 5 с":"Своя трасса · нагрузка закрыта в смешанной сети"),true);
     }
 }

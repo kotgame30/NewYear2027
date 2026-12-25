@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
+import java.util.Map;
 import frostbases.Panel;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
@@ -20,6 +21,7 @@ public final class ProofClient {
     private static int time;
     private static boolean joined;
     private static int aimed;
+    private static int privateTicks;
     private static String capture;
     private static int captureTicks;
     private static int steady;
@@ -136,7 +138,7 @@ public final class ProofClient {
             var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if (content==null) throw new AssertionError("guide missing");
             var texts=content.getPages(false);
-            if ("visit".equals(System.getProperty("frostbases.check")) ? texts.size()!=62 : texts.size()<16 || texts.size()>100)
+            if ("visit".equals(System.getProperty("frostbases.check")) ? texts.size()!=63 : texts.size()<16 || texts.size()>100)
                 throw new AssertionError("unexpected page count "+texts.size());
             System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
             if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
@@ -204,6 +206,27 @@ public final class ProofClient {
         if (++steady < (lesson?(id.equals("lesson-crank")?350:id.equals("lesson-fabricator")?425:368):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
+        if(id.startsWith("field-probe-"))try{
+            var renderer=Class.forName("frostbases.client.ProbeRenderer");
+            var f=renderer.getDeclaredField("cues");f.setAccessible(true);
+            var cues=(Map<?,?>)f.get(null);
+            if(id.endsWith("dismissed")){
+                if(!cues.isEmpty())throw new AssertionError("probe survived tool switch");
+            }else{
+                var visible=renderer.getDeclaredField("shown");visible.setAccessible(true);
+                var ink=renderer.getDeclaredField("strokes");ink.setAccessible(true);
+                if(cues.isEmpty()||((List<?>)visible.get(null)).isEmpty()||((List<?>)ink.get(null)).isEmpty())
+                    throw new AssertionError("no received private projection");
+                boolean hasGap=false,hasLoad=false;
+                for(var cue:cues.values()){
+                    var kind=cue.getClass().getDeclaredField("kind");kind.setAccessible(true);
+                    var load=cue.getClass().getDeclaredField("load");load.setAccessible(true);
+                    hasGap|=kind.getInt(cue)>=2;hasLoad|=load.getInt(cue)>=0;
+                }
+                if(!hasLoad || id.endsWith("broken")&&!hasGap)throw new AssertionError("probe payload: load="+hasLoad+" gap="+hasGap);
+                System.out.println("FROSTBASES PROJECTION "+id+" cells="+cues.size()+" gap="+hasGap+" load="+hasLoad);
+            }
+        }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
         capturing = true;
         Screenshot.grab(new File("."), id + ".png", mc.getMainRenderTarget(), msg -> mc.execute(() -> {
             System.out.println("FROSTBASES SCREEN " + id);
@@ -323,6 +346,26 @@ public final class ProofClient {
                 var field=frostbases.client.FieldDial.class.getDeclaredField(key);field.setAccessible(true);
                 if(field.get(null) instanceof frostbases.FieldPing ping && ping.bars()>0){
                     String clue="radio-"+(key.equals("sample")?"bearing":"alarm");
+                    if(observations.add(clue))System.out.println("FROSTBASES SEEN "+clue);
+                }
+            }
+        }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
+        if("probePair".equals(System.getProperty("frostbases.capture","")))try{
+            var renderer=Class.forName("frostbases.client.ProbeRenderer");
+            var f=renderer.getDeclaredField("cues");f.setAccessible(true);
+            var cues=(Map<?,?>)f.get(null);
+            if(cues.isEmpty())privateTicks=0;
+            else{
+                if(!mc.player.getGameProfile().getName().equals("LuckyLocal1")){
+                    System.out.println("FROSTBASES SEEN probe-leaked");throw new AssertionError("foreign scan delivered");
+                }
+                boolean metered=false;
+                for(var cue:cues.values()){
+                    var field=cue.getClass().getDeclaredField("load");field.setAccessible(true);
+                    metered|=field.getInt(cue)>=0;
+                }
+                if(++privateTicks>=10){
+                    String clue=metered?"probe-owner":"probe-mixed";
                     if(observations.add(clue))System.out.println("FROSTBASES SEEN "+clue);
                 }
             }

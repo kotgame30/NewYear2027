@@ -583,7 +583,7 @@ def localize(ru):
         data[base]=name if ru else english
         for i,series in enumerate(P.SERIES):
             data[base+"."+series]=(name,crew,lab)[i] if ru else english+(" · North"," · Banana"," · Lab")[i]
-        data["power.frostbases.use."+kind]=tip if ru else "Copper · survey    Redstone dust · channel"
+        data["power.frostbases.use."+kind]=tip if ru else {'trip': 'Attach to a door to report opening.', 'watch': 'Adjust the motion detector; the tester previews its field.', 'geophone': 'Detects nearby strikes and drilling.', 'bell': 'Connect a contact or detector with a signal line.', 'horn': 'Connect to a guard desk for audible alarms.', 'patrol': 'Configure the patrol route at the guard desk.', 'lens': 'Power the camera and link it to a monitor; a battery and radio allow remote placement.', 'sentry': 'Load the device and preview its detection field with the tester.', 'escape': 'Check manual emergency release and reset.'}.get(kind, "Use to operate; sneak-use for settings.")
         data["power.frostbases.port."+kind]=("Контакты · сзади и снизу" if ru else "Sockets · rear and bottom")
     for key,value in SPECIAL.items():
         data[key]=value[0 if ru else 1]
