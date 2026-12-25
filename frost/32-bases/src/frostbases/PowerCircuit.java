@@ -14,8 +14,8 @@ final class PowerCircuit {
     final List<PowerNode> entrances = new ArrayList<>();
     final SignalLine line=new SignalLine();
     private final List<PowerNode> lamps = new ArrayList<>();
-    private final List<PowerNode> workshop = new ArrayList<>();
-    private final List<PowerNode> outlets = new ArrayList<>();
+    private final List<PowerNode> shop = new ArrayList<>();
+    private int[] requests,working;
     private final List<PowerNode> batteries = new ArrayList<>();
     private final List<Tap> controllers = new ArrayList<>();
     private PowerFlow flow;
@@ -23,7 +23,7 @@ final class PowerCircuit {
     private boolean mixed, isolated, hasSource, armed, fuelMissing, generatorReady, energized, draining;
     boolean oversize;
     int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount, discharge;
-    private int turn, outletTurn;
+    private int turn, first;
     // Readings come from the actual allocation, never a second simulation. The
     // last row includes direct FE extraction, controller charging and outlets.
     private final int[] needByLoad=new int[PowerMenu.Load.values().length];
@@ -39,11 +39,10 @@ final class PowerCircuit {
     void add(PowerNode n) {
         cells.add(n);
         if(n.station!=null) line.add(n.station);
-        if(n.plant!=null) workshop.add(n);
         if (n.type() == LAMP) lamps.add(n);
         if (n.access != null) entrances.add(n);
         if (n.type().storage()) batteries.add(n);
-        if (n.exporting()) outlets.add(n);
+        if (n.plant!=null || n.exporting()) shop.add(n);
         else if (n.type().source()) generators++;
         if (n.type() != CABLE) see(n.owner());
         isolated |= n.isolated();
@@ -62,6 +61,8 @@ final class PowerCircuit {
         oversize = cells.size() > max;
         if (oversize) return;
         flow = new PowerFlow(cells.size());
+        requests = new int[shop.size()];
+        working = new int[shop.size()];
         // Stable load order under a brownout. No flashing between competing lamps every game tick.
         entrances.sort(Comparator.comparing((PowerNode n)->n.type()==REMOTE).thenComparing(PowerNode::getBlockPos));
         line.connect();
@@ -176,26 +177,7 @@ final class PowerCircuit {
                 consumed += sent;
             }
         }
-        for(var n:workshop){
-            int request=n.plant.demand();
-            n.allocated=request<=0?0:flow.deliver(n.point,request,true,false);
-            demand+=request;
-            consumed+=n.allocated;
-            count(PowerMenu.Load.WORKSHOP,request,n.allocated);
-            n.plant.step(now);
-        }
-        // Doors, lights and the base controller have priority over external machinery.
-        int machines=outlets.size();
-        if (machines>0) outletTurn=(outletTurn+1)%machines;
-        for (int i=0;i<machines;i++) {
-            var n=outlets.get((outletTurn+i)%machines);
-            // The motor is a flexible load. Its demand counts towards the meter, but
-            // unmet demand must never cut the supply to security devices or lights.
-            demand+=n.panel.request;
-            n.allocated=flow.deliver(n.point,n.panel.request,true,false);
-            count(PowerMenu.Load.WORKSHOP,n.panel.request,n.allocated);
-            consumed+=n.allocated;
-        }
+        runShop(now);
         int count = batteries.size();
         if (count != 0) turn = (turn + 1) % count;
         for (int i = 0; i < count && flow.primary() > 0; i++) {
@@ -221,6 +203,45 @@ final class PowerCircuit {
             } else produced += sent;
         }
         available = flow.primary();
+    }
+    // Flexible loads run after entrances, instruments and lighting. The first
+    // pass gives each active consumer a share of the remaining power. Try a
+    // second pass for small jobs, blocked routes and uneven demand. Rotation
+    // prevents permanent starvation even below one FE per active customer.
+    private void runShop(long now){
+        int total=shop.size();
+        if(total==0)return;
+        int active=0;
+        for(int i=0;i<total;i++){
+            PowerNode n=shop.get(i);
+            int req=n.plant==null?n.panel.request:n.plant.demand();
+            requests[i]=req;
+            if(req>0)working[active++]=i;
+        }
+        if(active!=0){
+            int pending=active;
+            first=(first+1)%pending;
+            for(int pass=0;pass<2 && flow.supply();pass++){
+                for(int j=0;j<pending && flow.supply();j++){
+                    int i=working[(first+j)%pending];
+                    PowerNode n=shop.get(i);
+                    int need=requests[i]-n.allocated;
+                    boolean battery=n.plant==null || !n.plant.protectReserve;
+                    if(pass==0){
+                        int shared=flow.unused(battery);
+                        need=Math.min(need,(shared+active-1)/active);
+                        active--;
+                    }
+                    if(need>0)n.allocated+=flow.deliver(n.point,need,battery,false);
+                }
+            }
+        }
+        for(int i=0;i<total;i++){
+            PowerNode n=shop.get(i);
+            demand+=requests[i];consumed+=n.allocated;
+            count(PowerMenu.Load.WORKSHOP,requests[i],n.allocated);
+            if(n.plant!=null)n.plant.step(now);
+        }
     }
     void display(long now){
         line.tick(now);

@@ -338,9 +338,12 @@ final class Still implements IFluidHandler {
                 f.started=-1;release=t;until=t+Rules.MIST_LIFE.get();
                 ready=f.service().store.until(Rules.MIST_COOL.get());
                 f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
-                f.n.sound(RELOAD);
-                f.level().playSound(null,f.at,SoundEvents.FIRE_EXTINGUISH,SoundSource.BLOCKS,.52f,
-                    switch(kind){case WHITE->.66f;case SNOW->1.47f;case AMBER->.94f;default->1.21f;});
+                f.n.sound(switch(kind){
+                    case WHITE->PLUME_SMOKE;
+                    case SNOW->PLUME_FROST;
+                    case AMBER->PLUME_RESIN;
+                    default->PLUME_WEAK;
+                });
             }
             return;
         }
@@ -372,6 +375,5 @@ final class Still implements IFluidHandler {
         plume=spray;problemUntil=0;
         f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
         f.n.sound(MIST_PRIME);
-        f.level().playSound(null,f.at,SoundEvents.BREWING_STAND_BREW,SoundSource.BLOCKS,.85f,.88f);
     }
 }

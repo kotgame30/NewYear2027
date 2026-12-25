@@ -167,6 +167,7 @@ final class Station {
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
         if(type==LAST_SEAL && cassette)next|=1<<22;
+        if(sluice!=null && sluice.flowing())next|=PowerNode.FLOWING;
         if(type.portable()){
             if(wireless()){next|=1<<26;if(radio.ready())next|=1<<27;}
             if(!n.fittings.pack.isEmpty()){

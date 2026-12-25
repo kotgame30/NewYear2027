@@ -37,6 +37,7 @@ public final class PowerNode extends BlockEntity {
     final Station station;
     final Plant plant;
     final Fittings fittings;
+    public static final int FLOWING=1<<22;
     public boolean mast(){return fittings!=null && fittings.aerial;}
     public int displayedTool(){return plant==null?0:plant.image();}
     public int dial() { return station==null?0:station.dial; }
@@ -385,6 +386,7 @@ public final class PowerNode extends BlockEntity {
         if (panel != null) panel.sleep();
         if (sleeping) return;
         sleeping = true;
+        if(type.comparator())compare(0);
         lastWire = -1;
         working = sounded = false;
         state = State.ISOLATED;
@@ -406,9 +408,39 @@ public final class PowerNode extends BlockEntity {
     }
     boolean dimming(BlockState next) { return !active && dimming != null && dimming == next; }
 
+    /** Coarse signals at the root block only. They are readings for comparators,
+     * not strong redstone outputs. Nothing reveals names, inventories or rights.
+     * Reserve 15 for fully charged or a complete batch, 0 for an empty gauge. */
+    private int analog=-1;
+    int indication(){return active && !sleeping?Math.max(0,analog):0;}
+    private static int fraction(int value,int full){
+        if(full<=0 || value<=0)return 0;
+        return value>=full?15:1+(int)(14L*value/full);
+    }
+    private int gauge(){
+        if(type.storage())return fraction(bank.stored(),type.volume());
+        return switch(type){
+            case FABRICATOR -> plant.slots.getItem(3).isEmpty()?fraction(plant.progress(),plant.goal()):15;
+            case CHARGER -> fraction(plant.progress(),plant.goal());
+            case SLUICE,CISTERN -> fraction(station.water.stored(),station.water.capacity());
+            case DIFFUSER -> fraction(station.charge,Rules.MIST_CAP.get());
+            case SENTRY,SNARE -> fraction(station.charge,station.guard.capacity());
+            default -> 0;
+        };
+    }
+    private void compare(int signal){
+        if(analog==signal)return;
+        analog=signal;
+        // Never run neighbour callbacks inside allocation or an item transfer.
+        if(level instanceof ServerLevel w && !isRemoved() && w.getChunkSource().getChunkNow(
+            worldPosition.getX()>>4,worldPosition.getZ()>>4)!=null)
+            w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+    }
+
     /** Only transitions change block states. Animated motion itself is client-side. */
     void show(State next, Face face, int steps, boolean run, int local, long time) {
         sleeping = false;
+        if(type.comparator())compare(next==State.OVERSIZE?0:gauge());
         var current = getBlockState();
         BlockState update = current;
         rate = local;
@@ -522,7 +554,7 @@ public final class PowerNode extends BlockEntity {
                 wallListener.accept(this);
             }
         }
-        if (type.engine()) motorListener.accept(this);
+        if (type.engine() || type==SLUICE) motorListener.accept(this);
     }
     @Override public void onDataPacket(net.minecraft.network.Connection c, ClientboundBlockEntityDataPacket data,
             HolderLookup.Provider lookup) { handleUpdateTag(data.getTag(), lookup); }

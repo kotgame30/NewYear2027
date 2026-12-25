@@ -9,11 +9,11 @@ import net.minecraft.world.item.*;
 import static frostbases.PowerType.*;
 
 public final class PlantMenu extends AbstractContainerMenu {
-    public static final int TEND=10, EJECT=11, PORTS=12, DESTROY=13, SELECT=20, ORDER=64, BULK=80;
+    public static final int TEND=10, EJECT=11, PORTS=12, DESTROY=13, KEEP=14, SELECT=20, ORDER=64, BULK=80;
     public final PowerType type;
     public final EquipmentSeries series;
     private final Plant machine;
-    private final SimpleContainerData dial=new SimpleContainerData(11);
+    private final SimpleContainerData dial=new SimpleContainerData(13);
     private final Inventory inv;
     public final int bins;
     private int chosen=-1;
@@ -56,10 +56,28 @@ public final class PlantMenu extends AbstractContainerMenu {
         dial.set(3,machine.goal()&65535);dial.set(4,machine.goal()>>>16);
         dial.set(5,machine.want);dial.set(6,machine.n.localRate());dial.set(7,machine.automate?1:0);
         dial.set(8,machine.stopped?1:0);dial.set(9,chosen+1);dial.set(10,done?1:0);
+        dial.set(11,machine.protectReserve?1:0);
+        var n=machine.n;
+        boolean privateLine=n.circuit!=null && !n.circuit.readable(n);
+        dial.set(12,(privateLine?PowerNode.State.IDLE:n.status()).ordinal());
     }
     public Pattern plan(){return Pattern.values()[Math.clamp(dial.get(0),0,Pattern.values().length-1)];}
     public int current(){return dial.get(1)&65535 | dial.get(2)<<16;}
     public int max(){return dial.get(3)&65535 | dial.get(4)<<16;}
+    public boolean saving(){return dial.get(11)!=0;}
+    public String interruption(){
+        var status=PowerNode.State.values()[Math.clamp(dial.get(12),0,PowerNode.State.values().length-1)];
+        return switch(status){
+            case UNPLUGGED->"Подключи ток сзади или снизу";
+            case NO_FUEL->"Загрузи топливо в генератор";
+            case NO_SOURCE->"В этой ветке нет источника";
+            case ISOLATED,CLOSED->"Проверь стык или рычаг щитка";
+            case OVERSIZE->"Слишком длинная сеть";
+            case SOURCE_OFF->"Включи источник питания";
+            case EMPTY->"Резерв пуст · включи генератор";
+            default->saving()?"Ждёт генерации · резерв закрыт":"Тока не хватает · проверь нагрузку";
+        };
+    }
     public boolean starved(){return dial.get(5)>0 && dial.get(6)==0;}
     public int rate(){return dial.get(6);}
     public boolean automated(){return dial.get(7)>0;}
@@ -144,7 +162,10 @@ public final class PlantMenu extends AbstractContainerMenu {
     public static int request(Pattern jig,boolean many){return (many?BULK:ORDER)+jig.ordinal();}
     @Override public boolean clickMenuButton(Player player,int key){
         if(!(player instanceof ServerPlayer p) || machine==null || p.containerMenu!=this || !stillValid(p) || !getCarried().isEmpty())return false;
-        if(type==SHREDDER){
+        if(key==KEEP && type!=SHREDDER){
+            machine.protectReserve=!machine.protectReserve;machine.n.persist();
+            machine.n.sound(EquipmentSeries.Signal.CONTACT);
+        }else if(type==SHREDDER){
             if(key==DESTROY){
                 if(!machine.shred(p,chosen,book))return false;
                 done=true;chosen=-1;book=ItemStack.EMPTY;

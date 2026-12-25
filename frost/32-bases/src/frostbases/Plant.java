@@ -21,7 +21,7 @@ final class Plant implements IEnergyStorage {
     private static final int BUFFER=320;
     private int buffer,work;
     Pattern plan=Pattern.LOGIC;
-    boolean automate;
+    boolean automate,protectReserve;
     private boolean releasing;
     private long rotorUntil;
     private int image;
@@ -41,8 +41,8 @@ final class Plant implements IEnergyStorage {
             ShelterService.hint(p,"Пульт закрыт");return;
         }
         if(type==CHARGER){
-            if(Part.Charge.accepts(held) && slots.isEmpty() && !p.isCreative()){
-                slots.setItem(0,held.split(1));n.sound(CONTACT);p.inventoryMenu.broadcastChanges();return;
+            if(Part.Charge.accepts(held) && slots.isEmpty() && (!p.isCreative() || held.getComponentsPatch().isEmpty())){
+                slots.setItem(0,p.isCreative()?held.copy():held.split(1));n.sound(CONTACT);p.inventoryMenu.broadcastChanges();return;
             }
             if(held.isEmpty() && !slots.isEmpty() && p.getMainHandItem().isEmpty()){
                 p.setItemInHand(InteractionHand.MAIN_HAND,slots.removeItem(0,1));n.sound(LATCH);
@@ -111,12 +111,12 @@ final class Plant implements IEnergyStorage {
                     var out=slots.getItem(3);
                     if(out.isEmpty())slots.setItem(3,plan.result());
                     else out.grow(plan.batch);
-                    work=0;n.sound(RELOAD);
+                    work=0;n.sound(SOLDER);
                 }
                 rotorUntil=now+3;
             }else if(type==CHARGER){
                 var port=new Part.Charge(slots.getItem(0));
-                if(port.receiveEnergy(delivered,false)>0 && port.getEnergyStored()==port.getMaxEnergyStored())n.sound(LATCH);
+                if(port.receiveEnergy(delivered,false)>0 && port.getEnergyStored()==port.getMaxEnergyStored())n.sound(CHARGED);
                 rotorUntil=now+3;
             }else if(type==SHREDDER)buffer+=delivered;
             n.persist();
@@ -144,7 +144,7 @@ final class Plant implements IEnergyStorage {
         ItemStack book=p.getInventory().getItem(slot);
         if(!ItemStack.matches(book,expected) || !signed(book,p.getGameProfile().getName()))return false;
         buffer=0;rotorUntil=p.level().getGameTime()+20;
-        p.getInventory().removeItem(slot,1);n.sound(SPLIT);
+        p.getInventory().removeItem(slot,1);n.sound(PAPER_CUT);
         var at=n.getBlockPos().getCenter().add(net.minecraft.world.phys.Vec3.atLowerCornerOf(n.front().getNormal()).scale(.42));
         p.serverLevel().sendParticles(new net.minecraft.core.particles.ItemParticleOption(
             net.minecraft.core.particles.ParticleTypes.ITEM,new ItemStack(Items.PAPER)),at.x,at.y+.22,at.z,18,.15,.13,.15,.035);
@@ -162,6 +162,7 @@ final class Plant implements IEnergyStorage {
     void save(CompoundTag t,HolderLookup.Provider lookup){
         var m=new CompoundTag();
         m.putString("jig",plan.name());m.putInt("work",work);m.putInt("input",buffer);m.putBoolean("auto",automate);
+        if(protectReserve)m.putBoolean("keepReserve",true);
         for(int i=0;i<slots.getContainerSize();i++)if(!slots.getItem(i).isEmpty())
             m.put("bin"+i,slots.getItem(i).save(lookup));
         t.put("workshop",m);
@@ -172,6 +173,7 @@ final class Plant implements IEnergyStorage {
         work=Math.clamp(m.getInt("work"),0,plan.work-1);
         buffer=Math.clamp(m.getInt("input"),0,BUFFER);
         automate=m.getBoolean("auto");
+        protectReserve=type!=SHREDDER && m.getBoolean("keepReserve");
         for(int i=0;i<slots.getContainerSize();i++)
             slots.setItem(i,ItemStack.parseOptional(lookup,m.getCompound("bin"+i)));
     }

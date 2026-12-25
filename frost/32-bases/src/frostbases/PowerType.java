@@ -126,6 +126,10 @@ public enum PowerType {
             default -> Rules.LINE.get();
         };
     }
+    public boolean comparator(){
+        return storage() || this==FABRICATOR || this==CHARGER || this==SLUICE ||
+            this==CISTERN || this==DIFFUSER || this==SENTRY || this==SNARE;
+    }
     public boolean socket(Direction front, Direction side) {
         if (this==CISTERN || this==MOTH || this==NOTICES)return false;
         if (plant() || station()) return side==Direction.DOWN || side==front.getOpposite();

@@ -1035,9 +1035,7 @@
     "subtitle": "subtitles.frostbases.mist_prime",
     "sounds": [
       {
-        "name": "frostbases:hardware/standard/rotor",
-        "pitch": 1.31,
-        "volume": 0.86,
+        "name": "frostbases:engineering/standard/mist_prime",
         "attenuation_distance": 10
       }
     ]
@@ -1046,9 +1044,7 @@
     "subtitle": "subtitles.frostbases.mist_prime",
     "sounds": [
       {
-        "name": "frostbases:hardware/despicable/rotor",
-        "pitch": 1.31,
-        "volume": 0.86,
+        "name": "frostbases:engineering/despicable/mist_prime",
         "attenuation_distance": 10
       }
     ]
@@ -1057,9 +1053,7 @@
     "subtitle": "subtitles.frostbases.mist_prime",
     "sounds": [
       {
-        "name": "frostbases:hardware/phineas/rotor",
-        "pitch": 1.31,
-        "volume": 0.86,
+        "name": "frostbases:engineering/phineas/mist_prime",
         "attenuation_distance": 10
       }
     ]
@@ -1226,6 +1220,330 @@
         "pitch": 1.32,
         "volume": 0.79,
         "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.standard.sluice_fill": {
+    "subtitle": "subtitles.frostbases.sluice_fill",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/sluice_fill",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "device.standard.sluice_return": {
+    "subtitle": "subtitles.frostbases.sluice_return",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/sluice_return",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "device.standard.valve": {
+    "subtitle": "subtitles.frostbases.valve",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/valve",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "device.standard.solder": {
+    "subtitle": "subtitles.frostbases.solder",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/solder",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.standard.charged": {
+    "subtitle": "subtitles.frostbases.charged",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/charged",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.standard.paper_cut": {
+    "subtitle": "subtitles.frostbases.paper_cut",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/paper_cut",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "device.standard.cartridge": {
+    "subtitle": "subtitles.frostbases.cartridge",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/cartridge",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "device.standard.radio_lock": {
+    "subtitle": "subtitles.frostbases.radio_lock",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/radio_lock",
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.standard.plume_smoke": {
+    "subtitle": "subtitles.frostbases.plume_smoke",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/plume_smoke",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.standard.plume_resin": {
+    "subtitle": "subtitles.frostbases.plume_resin",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/plume_resin",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.standard.plume_frost": {
+    "subtitle": "subtitles.frostbases.plume_frost",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/plume_frost",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.standard.plume_weak": {
+    "subtitle": "subtitles.frostbases.plume_weak",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/standard/plume_weak",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.despicable.sluice_fill": {
+    "subtitle": "subtitles.frostbases.sluice_fill",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/sluice_fill",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "device.despicable.sluice_return": {
+    "subtitle": "subtitles.frostbases.sluice_return",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/sluice_return",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "device.despicable.valve": {
+    "subtitle": "subtitles.frostbases.valve",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/valve",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "device.despicable.solder": {
+    "subtitle": "subtitles.frostbases.solder",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/solder",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.despicable.charged": {
+    "subtitle": "subtitles.frostbases.charged",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/charged",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.despicable.paper_cut": {
+    "subtitle": "subtitles.frostbases.paper_cut",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/paper_cut",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "device.despicable.cartridge": {
+    "subtitle": "subtitles.frostbases.cartridge",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/cartridge",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "device.despicable.radio_lock": {
+    "subtitle": "subtitles.frostbases.radio_lock",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/radio_lock",
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.despicable.plume_smoke": {
+    "subtitle": "subtitles.frostbases.plume_smoke",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/plume_smoke",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.despicable.plume_resin": {
+    "subtitle": "subtitles.frostbases.plume_resin",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/plume_resin",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.despicable.plume_frost": {
+    "subtitle": "subtitles.frostbases.plume_frost",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/plume_frost",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.despicable.plume_weak": {
+    "subtitle": "subtitles.frostbases.plume_weak",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/despicable/plume_weak",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.phineas.sluice_fill": {
+    "subtitle": "subtitles.frostbases.sluice_fill",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/sluice_fill",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "device.phineas.sluice_return": {
+    "subtitle": "subtitles.frostbases.sluice_return",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/sluice_return",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "device.phineas.valve": {
+    "subtitle": "subtitles.frostbases.valve",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/valve",
+        "attenuation_distance": 10
+      }
+    ]
+  },
+  "device.phineas.solder": {
+    "subtitle": "subtitles.frostbases.solder",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/solder",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.phineas.charged": {
+    "subtitle": "subtitles.frostbases.charged",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/charged",
+        "attenuation_distance": 7
+      }
+    ]
+  },
+  "device.phineas.paper_cut": {
+    "subtitle": "subtitles.frostbases.paper_cut",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/paper_cut",
+        "attenuation_distance": 9
+      }
+    ]
+  },
+  "device.phineas.cartridge": {
+    "subtitle": "subtitles.frostbases.cartridge",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/cartridge",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "device.phineas.radio_lock": {
+    "subtitle": "subtitles.frostbases.radio_lock",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/radio_lock",
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "device.phineas.plume_smoke": {
+    "subtitle": "subtitles.frostbases.plume_smoke",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/plume_smoke",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.phineas.plume_resin": {
+    "subtitle": "subtitles.frostbases.plume_resin",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/plume_resin",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.phineas.plume_frost": {
+    "subtitle": "subtitles.frostbases.plume_frost",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/plume_frost",
+        "attenuation_distance": 11
+      }
+    ]
+  },
+  "device.phineas.plume_weak": {
+    "subtitle": "subtitles.frostbases.plume_weak",
+    "sounds": [
+      {
+        "name": "frostbases:engineering/phineas/plume_weak",
+        "attenuation_distance": 11
       }
     ]
   }

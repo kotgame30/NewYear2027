@@ -67,6 +67,7 @@ final class PowerFlow {
     }
     boolean supply() { return main > 0 || reserve > 0; }
     int primary() { return main; }
+    int unused(boolean batteries){return main+(batteries?reserve:0);}
 
     /** Source and destination segments both consume bandwidth. A path is simple by construction.
      * Each pass either fulfils the request, exhausts a source or saturates a segment. */

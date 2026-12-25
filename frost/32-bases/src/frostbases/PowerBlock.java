@@ -166,6 +166,10 @@ class PowerBlock extends Block implements EntityBlock {
         }
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
+    @Override protected boolean hasAnalogOutputSignal(BlockState state){return type!=null && type.comparator();}
+    @Override protected int getAnalogOutputSignal(BlockState state,Level level,BlockPos pos){
+        return type.comparator() && level.getBlockEntity(pos) instanceof PowerNode n?n.indication():0;
+    }
     @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER || type.sourceSignal(); }
     @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
         if((type==PowerType.SEQUENCER || type==PowerType.ESCAPE) && dir!=state.getValue(Equipment.FACING).getOpposite())return 0;
@@ -180,6 +184,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level,
             BlockPos pos, net.minecraft.util.RandomSource random) {
         if (type == PowerType.METER || type.sourceSignal()) level.updateNeighborsAt(pos,this);
+        if(type.comparator())level.updateNeighbourForOutputSignal(pos,this);
     }
     @Override protected void neighborChanged(BlockState s, Level w, BlockPos p, Block neighbor, BlockPos from, boolean moving) {
         if (w.getBlockEntity(p) instanceof PowerNode n) {

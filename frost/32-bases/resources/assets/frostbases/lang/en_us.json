@@ -683,7 +683,7 @@
   "subtitles.frostbases.trip_ready": "Latch armed",
   "subtitles.frostbases.trip_warning": "Trap locks on",
   "subtitles.frostbases.reload": "Magazine loaded",
-  "subtitles.frostbases.mist_prime": "Valve primes",
+  "subtitles.frostbases.mist_prime": "Atomizer builds pressure",
   "subtitles.frostbases.interference": "Coil rattles",
   "subtitles.frostbases.escape_trip": "Emergency lever trips",
   "subtitles.frostbases.evacuation": "Final seal begins",
@@ -945,5 +945,17 @@
   "frostbases.ponder.bench_breach.text_1": "Вместо прочной двери можно ослабить стену. Клин оставит трещины под обычную кирку.",
   "frostbases.ponder.bench_breach.text_2": "Заряди бур. Держи его на одной секции. Переключишь цель — придётся начинать заново.",
   "frostbases.ponder.bench_breach.text_3": "Этим шумом можно выдать себя. Датчик у стены отзовётся даже за углом.",
-  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом."
+  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом.",
+  "subtitles.frostbases.sluice_fill": "Supply pipe rushes",
+  "subtitles.frostbases.sluice_return": "Water returns to tank",
+  "subtitles.frostbases.valve": "Gate valve unlocks",
+  "subtitles.frostbases.solder": "Soldering jig releases parts",
+  "subtitles.frostbases.charged": "Charging dock finishes",
+  "subtitles.frostbases.paper_cut": "Blades shred paper",
+  "subtitles.frostbases.cartridge": "Cartridge clicks into place",
+  "subtitles.frostbases.radio_lock": "Radio finds its carrier",
+  "subtitles.frostbases.plume_smoke": "Smoke vents",
+  "subtitles.frostbases.plume_resin": "Resin sputters",
+  "subtitles.frostbases.plume_frost": "Frost crackles",
+  "subtitles.frostbases.plume_weak": "Potion sprays"
 }

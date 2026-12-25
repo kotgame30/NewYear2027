@@ -39,6 +39,7 @@ final class Sluice {
     boolean busy(){return phase!=IDLE;}
     boolean draining(){return phase==DRAIN;}
     boolean pumping(){return phase==PRIME || phase==FILL;}
+    boolean flowing(){return (phase==FILL && f.live || phase==DRAIN && placed>0) && stall.isEmpty();}
     boolean claims(UUID token){return token!=null && token.equals(cycle);}
     boolean owns(BlockPos at,UUID token){return claims(token) && issued.contains(at);}
     void save(CompoundTag t){
@@ -314,7 +315,6 @@ final class Sluice {
         placed++;issued.add(pos);f.n.persist();
         if(effect){
             w.sendParticles(ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.86,pos.getZ()+.5,13,.27,.11,.27,.031);
-            if(placed%4==1)w.playSound(null,pos,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.56f,1.14f);
         }
         return true;
     }
@@ -408,7 +408,7 @@ final class Sluice {
         int pressure=rack.run(cycle);stall="";
         if(rows>3+pressure){stall="Включи ещё насосов · "+(rows-3-pressure);return;}
         if(t<next)return;
-        if(phase==PRIME){phase=FILL;f.n.sound(ROTOR);}
+        if(phase==PRIME){phase=FILL;f.n.sound(VALVE);}
         int count=Rules.PUMP_RATE.get()*(pressure+1);
         for(int i=0;i<count && placed<plan.size();i++)if(!fillOne(rack,i==0))return;
         if(placed==plan.size()){
@@ -427,7 +427,6 @@ final class Sluice {
         if(phase==FULL)inspect(t);
         if(draining() && t>=next && f.n.livePort()){
             var rack=new Hydraulics.Rack(f);
-            if(t%12==0 && placed>0)f.level().playSound(null,f.at,SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.56f,.81f);
             int count=2*Rules.PUMP_RATE.get()+Math.min(6,rack.tanks());
             for(int i=0;i<count && draining();i++)if(!take(rack,true))break;
             next=t+2;

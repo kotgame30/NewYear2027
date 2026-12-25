@@ -2,6 +2,7 @@ package frostbases;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -38,6 +39,16 @@ public final class RaidPolicy {
     }
 
     /** Includes the far half of a double chest across a boundary. No chunk loading. */
+    /** Hoppers may reach the two restricted factory handlers only. Never
+     * relax the general machine boundary for drops, portable storage,
+     * contraption assembly, breaking, other faces or adjacent containers. */
+    public static boolean blockedHopperFace(Level world,BlockPos pos,Direction face){
+        if(!closedInventory(world,pos))return false;
+        if(face.getAxis()!=Direction.Axis.Y || !(world instanceof ServerLevel w) ||
+            !w.getServer().isSameThread() || !w.hasChunkAt(pos) || held(w,pos))return true;
+        return !(w.getBlockEntity(pos) instanceof PowerNode n && n.type()==PowerType.FABRICATOR
+            && n.plant.automate && n.plant.open());
+    }
     public static boolean closedInventory(Level world, BlockPos pos) {
         if (!(world instanceof ServerLevel w) || ShelterService.forLevel(world) == null) return false;
         if (!w.getServer().isSameThread() || !w.hasChunkAt(pos) || held(w, pos)) return true;

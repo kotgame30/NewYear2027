@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","forge","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -45,6 +45,7 @@ final class PowerTrial {
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
+        else if(mode.equals("linework"))automaticShop();
         else if(mode.equals("linkage"))linkageTrial();
         else if(mode.equals("lab"))mixtureTrial();
         else if(mode.equals("forge"))productionTrial();
@@ -2079,6 +2080,87 @@ final class PowerTrial {
         }
         System.out.println("FROSTBASES BASIN "+pos+" "+all);
         return ItemStack.EMPTY;
+    }
+    private void automaticShop(){
+        var bench=new BlockPos(72,76,65);var dock=bench.east(2);
+        var supply=bench.south().west(2);
+        var box=bench.below(2);
+        var readout=bench.west();
+        var blocks=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var stone=blocks.get(ResourceLocation.parse("minecraft:stone")).defaultBlockState();
+        var air=blocks.get(ResourceLocation.parse("minecraft:air")).defaultBlockState();
+        var hopper=blocks.get(ResourceLocation.parse("minecraft:hopper")).defaultBlockState();
+        var chute=blocks.get(ResourceLocation.parse("create:chute")).defaultBlockState();
+        var red=blocks.get(ResourceLocation.parse("minecraft:redstone_block")).defaultBlockState();
+        var barrel=blocks.get(ResourceLocation.parse("minecraft:barrel")).defaultBlockState();
+        var compare=blocks.get(ResourceLocation.parse("minecraft:comparator")).defaultBlockState()
+            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.EAST);
+        int[] pause={-1};
+        run(()->{workshopFloor();delay=16;});
+        run(()->{
+            check(!chute.isAir(),"real gravity chute");
+            for(int i=-2;i<=2;i++)w.setBlockAndUpdate(bench.south().east(i).below(),stone);
+            w.setBlockAndUpdate(dock.below(),stone);
+            w.setBlockAndUpdate(readout.below(),stone);
+            w.setBlockAndUpdate(box,barrel);w.setBlockAndUpdate(bench.below(),chute);
+            above(supply);var cell=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                cell,t->t.putInt("remaining_fe",382000));
+            hand(cell);p.gameMode.useItemOn(p,w,cell,InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(supply.below()).add(0,.5,0),Direction.UP,supply.below(),false));
+            for(int i=-1;i<=2;i++)installBench(bench.south().east(i),"cable_standard");
+            installBench(bench,"fabricator_standard");installBench(dock,"charger_despicable");
+            w.setBlockAndUpdate(readout,compare);
+            w.setBlockAndUpdate(bench.above(),hopper);
+            above(bench);use(bench);labButton(PlantMenu.KEEP);
+            check(RaidPolicy.blockedHopperFace(w,bench,Direction.UP) &&
+                RaidPolicy.blockedHopperFace(w,bench,Direction.DOWN),"private handlers initially sealed");
+            var input=(net.minecraft.world.Container)w.getBlockEntity(bench.above());
+            input.setItem(0,Part.SUBSTRATE.stack());input.setItem(1,new ItemStack(Items.REDSTONE));
+            input.setItem(2,new ItemStack(Items.GOLD_NUGGET));delay=12;
+        });
+        run(()->{
+            check(((PlantMenu)p.containerMenu).empty(),"idle hopper cannot cross private bench");
+            labButton(PlantMenu.PORTS);
+            check(!RaidPolicy.blockedHopperFace(w,bench,Direction.UP) && !RaidPolicy.blockedHopperFace(w,bench,Direction.DOWN)
+                && RaidPolicy.blockedHopperFace(w,bench,Direction.EAST) && RaidPolicy.closedInventory(w,bench)
+                && RaidPolicy.blockedHopperFace(w,dock,Direction.UP),"only the two enabled faces");
+            delay=42;
+        });
+        run(()->{
+            var m=(PlantMenu)p.containerMenu;
+            check(!m.empty() && m.automated() && m.saving() && m.current()==0 && node(supply).charge()==382000 &&
+                ((net.minecraft.world.Container)w.getBlockEntity(bench.above())).isEmpty(),"protected reserve, input via hopper "+m.current()+" slots "+m.getSlot(0).getItem()+" "+m.getSlot(1).getItem()+" "+m.getSlot(2).getItem()+" mode "+m.saving()+" FE "+node(supply).charge());
+            shot="ui-reserve-mode";
+        });
+        run(()->{
+            labButton(PlantMenu.KEEP);p.closeContainer();above(dock);hand(Part.PACK.stack());use(dock);delay=16;
+        });
+        run(()->{
+            check(node(bench).localRate()==16 && node(dock).localRate()==16,"fair 32 FE/t "+node(bench).localRate()+" "+node(dock).localRate());
+            int strength=w.getSignal(readout,Direction.EAST);
+            check(strength>0 && strength<15,"comparator sees partial work "+strength);
+            w.setBlockAndUpdate(bench.north(),red);delay=5;
+        });
+        run(()->{
+            view(69.7,75,65.5,72.5,76.5,65.5);hand(ItemStack.EMPTY);use(bench);
+            var m=(PlantMenu)p.containerMenu;pause[0]=m.current();
+            check(m.stopped() && pause[0]>0 && node(dock).localRate()==32,"unused share reaches dock "+m.stopped()+" "+pause[0]+" "+node(dock).localRate());delay=12;
+        });
+        run(()->{
+            check(((PlantMenu)p.containerMenu).current()==pause[0],"redstone brake");
+            p.closeContainer();w.setBlockAndUpdate(bench.north(),air);delay=75;
+        });
+        photo("chute-bench",75.78,76.4,61.32,72.4,76.8,65.48);
+        run(()->{
+            var result=(net.minecraft.world.Container)w.getBlockEntity(box);
+            check(result.countItem(Part.BOARD.item())==3,"three boards by gravity "+result.getItem(0));
+            above(dock);hand(ItemStack.EMPTY);use(dock);
+            var pack=p.getMainHandItem().getCapability(Capabilities.EnergyStorage.ITEM);
+            check(pack!=null && node(supply).charge()+pack.getEnergyStored()+960==382000,"load and pack conservation");
+            check(w.getSignal(readout,Direction.EAST)==0,"cleared comparator");
+            pass("a vanilla hopper, an opt-in bench, a Create chute, a comparator, a real shared battery and dock");
+        });
     }
     private void radioUnit(BlockPos pos,int slot){
         above(pos);

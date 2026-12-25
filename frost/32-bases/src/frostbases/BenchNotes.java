@@ -397,6 +397,11 @@ final class BenchNotes {
             out.add(Component.literal("Без проводов · аккумулятор в отсек,").withStyle(ChatFormatting.AQUA));
             out.add(Component.literal("радиомодуль для связи с передатчиком.").withStyle(ChatFormatting.GRAY));
         }
+        if(type.comparator()){
+            String signal=type==PowerType.FABRICATOR?"Ход пайки · 15 при выдаче":
+                type==PowerType.CHARGER || type.storage()?"Заряд · 15 при полном":"Запас · 15 при полном";
+            out.add(Component.literal("Компаратор · "+signal).withStyle(ChatFormatting.DARK_AQUA));
+        }
         if(!Rules.SPEC.isLoaded())return;
         if(type==PowerType.MOTH){
             out.add(Component.literal("Запуск от приёмника · "+Rules.HAZE_PRICE.get()+" FE").withStyle(ChatFormatting.YELLOW));

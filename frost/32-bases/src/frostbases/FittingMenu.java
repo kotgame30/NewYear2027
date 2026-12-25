@@ -103,7 +103,7 @@ public final class FittingMenu extends AbstractContainerMenu {
             if(!unit.station.radio.tune()){
                 ShelterService.hint(p,"Нужен свой передатчик на линии "+(unit.station.channel+1));return false;
             }
-            unit.sound(EquipmentSeries.Signal.LINK);
+            unit.sound(EquipmentSeries.Signal.RADIO_LOCK);
         }else if(key==REMOVE_RADIO){
             if(!unit.fittings.removeRadio(p))return false;
         }else if(key==REMOVE_WALL){

@@ -248,7 +248,7 @@ final class LastSeal extends SavedData {
                     if(slot<0)return false;
                     p.getInventory().removeItem(slot,1);f.cassette=true;
                 }
-                f.n.persist();f.n.sound(EquipmentSeries.Signal.RELOAD);
+                f.n.persist();f.n.sound(EquipmentSeries.Signal.CARTRIDGE);
                 collect(f,b,p);return true;
             }
             if(action==StationMenu.CENSUS){
@@ -433,7 +433,7 @@ final class LastSeal extends SavedData {
         if(held.isEmpty() && !p.isShiftKeyDown() && ledger.active(b) && ledger.cancel(f,p,b))return;
         if(!ledger.active(b) && !f.cassette && Part.CASSETTE.clean(held) && held==p.getMainHandItem() && f.n.livePort()){
             held.shrink(1);p.getInventory().setChanged();f.cassette=true;f.n.persist();
-            f.n.sound(EquipmentSeries.Signal.RELOAD);
+            f.n.sound(EquipmentSeries.Signal.CARTRIDGE);
         }
         StationMenu.open(f,p);
     }

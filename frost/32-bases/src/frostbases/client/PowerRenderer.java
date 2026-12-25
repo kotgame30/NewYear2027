@@ -421,7 +421,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                         pose.popPose();
                     }
                     if((bits&(4<<19))!=0)r.model("tap",LightTexture.FULL_BRIGHT);
-                    r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+(phase==2?motion*1.8f:0));
+                    r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+((bits&PowerNode.FLOWING)!=0?motion*(phase==2?1.8f:-1.35f):0));
                 }
                 case DIFFUSER -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());

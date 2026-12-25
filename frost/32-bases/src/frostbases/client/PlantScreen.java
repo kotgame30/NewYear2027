@@ -12,6 +12,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
     PlantScreen(PlantMenu m,Inventory inv,Component title){super(m,inv,title,m.series);}
     @Override public void init(){
         super.init();
+        if(menu.type!=SHREDDER)key(143,5,92,17,()->KEEP,()->menu.saving()?"Без резерва":"С резервом",()->true,BRASS);
         if(menu.type==FABRICATOR){
             key(171,25,60,21,()->PORTS,()->menu.automated()?"Линия":"Вручную",()->true,BRASS);
             key(11,92,111,18,()->request(menu.plan(),hasShiftDown()),()->hasShiftDown()?"Подать серию":"Подать детали",()->hasShiftDown() || missing(),ON);
@@ -56,6 +57,10 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
     }
     @Override public void render(GuiGraphics g,int x,int y,float partial){
         super.render(g,x,y,partial);
+        if(menu.type!=SHREDDER && over(143,5,92,17)){
+            tip(g,menu.saving()?"Без резерва. Когда генераторы встанут, станок сохранит работу и не тронет складские батареи. Прямой вход FE остаётся открыт.":"С резервом. Когда тока не хватает, станок берёт энергию из батарей на линии. Переключи, чтобы оставить заряд охране.");
+            return;
+        }
         if(menu.type==FABRICATOR){
             int i=jig();
             if(i>=0){
@@ -102,7 +107,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
         var out=menu.getSlot(3).getItem();
         String status=menu.stopped()?"Остановлен красным камнем":
             !out.isEmpty() && out.getCount()+menu.plan().batch>out.getMaxStackSize()?"Лоток заполнен":
-            menu.starved()?"Подключи питание сзади или снизу":missing() && !out.isEmpty()?"Готово · "+out.getHoverName().getString()+" × "+out.getCount():menu.plan().result().getHoverName().getString()+" × "+menu.plan().batch+
+            menu.starved()?menu.interruption():missing() && !out.isEmpty()?"Готово · "+out.getHoverName().getString()+" × "+out.getCount():menu.plan().result().getHoverName().getString()+" × "+menu.plan().batch+
             (missing()?" · нужны детали":"");
         writing(g,status,14,80,219,menu.stopped() || menu.starved()?HOT:PAPER);
     }
@@ -113,7 +118,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
         scale(g,58,48,165,menu.current(),menu.max(),ON);
         writing(g,empty?"Аккумулятор, бур, приёмник":menu.current()+" / "+menu.max()+" FE",58,64,174,ON);
         String line=empty?"Нажми на станцию с прибором в руке":menu.current()==menu.max()?"Заряжено · забери пустой рукой":
-            menu.stopped()?"Остановлена красным камнем":menu.starved()?"Подключи питание сзади или снизу":"Заряд · "+menu.rate()+" FE/т";
+            menu.stopped()?"Остановлена красным камнем":menu.starved()?menu.interruption():"Заряд · "+menu.rate()+" FE/т";
         writing(g,line,13,91,224,BRASS);
     }
     private void cut(GuiGraphics g){
@@ -126,6 +131,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
             if(menu.canCut(i))socket(g,slot.x,slot.y,i==selected?0xffae5927:0xff307467);
         }
         scale(g,15,62,69,menu.current(),menu.max(),ready?ON:BRASS);
-        writing(g,ready?"Ножи готовы":menu.starved()?"Нет питания":"Заряд привода",90,62,132,ready?ON:BRASS);
+        writing(g,ready?"Ножи готовы":"Заряд привода",90,62,132,ready?ON:BRASS);
+        if(!ready && menu.starved())writing(g,menu.interruption(),15,74,213,HOT);
     }
 }

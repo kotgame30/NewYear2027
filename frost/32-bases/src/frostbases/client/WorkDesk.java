@@ -51,7 +51,7 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
         pad(g,0,0,imageWidth,imageHeight,shell,edge);
         pad(g,7,5,230,17,0xff293238,0xff4c5a5d);
         bolt(g,11,11);bolt(g,228,11);
-        writing(g,label,22,10,202,PAPER);
+        writing(g,label,22,10,menu instanceof PlantMenu p && p.type!=PowerType.SHREDDER?114:202,PAPER);
         pad(g,35,115,174,86,0xff586365,edge);
         for(int i=0;i<2;i++){
             int x=i==0?11:216;

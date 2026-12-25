@@ -26,6 +26,7 @@ final class Fittings {
     boolean install(ServerPlayer p,int slot){
         if(slot<0 || slot>=36)return false;
         var s=p.getInventory().getItem(slot);
+        boolean link=Part.RADIO.is(s);
         if(n.type().portable() && Part.PACK.is(s) && s.getCount()==1){
             ItemStack old=pack;
             pack=s.copy();p.getInventory().setItem(slot,old);
@@ -34,7 +35,7 @@ final class Fittings {
         }else if(n.type()==DISPATCH && Part.AERIAL.clean(s) && !aerial){
             s.shrink(1);aerial=true;signal();
         }else return false;
-        p.getInventory().setChanged();n.sound(LATCH);n.persist();return true;
+        p.getInventory().setChanged();n.sound(link?RADIO_LOCK:LATCH);n.persist();return true;
     }
     private void signal(){
         if(n.type()==DISPATCH && n.grid!=null)n.grid.dirty();

@@ -27,7 +27,12 @@ public enum EquipmentSeries implements StringRepresentable {
         INTERFERENCE("interference", 8),
         ESCAPE_TRIP("escape_trip", 14),
         EVACUATION("evacuation", 24),
-        PAPER_PIN("paper_pin", 7), PAPER_PRINT("paper_print", 6);
+        PAPER_PIN("paper_pin", 7), PAPER_PRINT("paper_print", 6),
+        SLUICE_FILL("sluice_fill", 13), SLUICE_RETURN("sluice_return", 12), VALVE("valve", 10),
+        SOLDER("solder", 7), CHARGED("charged", 7), PAPER_CUT("paper_cut", 9),
+        CARTRIDGE("cartridge", 8), RADIO_LOCK("radio_lock", 6),
+        PLUME_SMOKE("plume_smoke", 11), PLUME_RESIN("plume_resin", 11),
+        PLUME_FROST("plume_frost", 11), PLUME_WEAK("plume_weak", 11);
 
         private final String path;
         final int range;

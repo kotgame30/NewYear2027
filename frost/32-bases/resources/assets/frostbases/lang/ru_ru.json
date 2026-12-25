@@ -683,7 +683,7 @@
   "subtitles.frostbases.trip_ready": "Фиксатор взведён",
   "subtitles.frostbases.trip_warning": "Ловушка захватывает цель",
   "subtitles.frostbases.reload": "Установлен заряд",
-  "subtitles.frostbases.mist_prime": "Открывается клапан",
+  "subtitles.frostbases.mist_prime": "Растёт давление в колбе",
   "subtitles.frostbases.interference": "Дрожит обмотка",
   "subtitles.frostbases.escape_trip": "Сработал аварийный рычаг",
   "subtitles.frostbases.evacuation": "Последняя печать запущена",
@@ -945,5 +945,17 @@
   "frostbases.ponder.bench_breach.text_1": "Вместо прочной двери можно ослабить стену. Клин оставит трещины под обычную кирку.",
   "frostbases.ponder.bench_breach.text_2": "Заряди бур. Держи его на одной секции. Переключишь цель — придётся начинать заново.",
   "frostbases.ponder.bench_breach.text_3": "Этим шумом можно выдать себя. Датчик у стены отзовётся даже за углом.",
-  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом."
+  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом.",
+  "subtitles.frostbases.sluice_fill": "Шумит напорная труба",
+  "subtitles.frostbases.sluice_return": "Вода уходит в бак",
+  "subtitles.frostbases.valve": "Открывается затвор",
+  "subtitles.frostbases.solder": "Паяльник отпускает деталь",
+  "subtitles.frostbases.charged": "Зажим закончил зарядку",
+  "subtitles.frostbases.paper_cut": "Ножи режут бумагу",
+  "subtitles.frostbases.cartridge": "Защёлкивается кассета",
+  "subtitles.frostbases.radio_lock": "Приёмник ловит сигнал",
+  "subtitles.frostbases.plume_smoke": "Распылитель выпускает дым",
+  "subtitles.frostbases.plume_resin": "Разбрызгивается смола",
+  "subtitles.frostbases.plume_frost": "Звенит ледяная взвесь",
+  "subtitles.frostbases.plume_weak": "Распылитель выпускает зелье"
 }
