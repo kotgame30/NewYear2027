@@ -155,11 +155,20 @@ final class LastSeal extends SavedData {
     static final class Draft {
         private UUID owner,base,device;
         private int radius,height,slot,structures,machines;
+        // A draft is tied to both slot and currency. No mixed payments,
+        // automatic fallback or re-pricing while the player reads the map.
+        private Item tender;
+        private int due;
+        private static int price(ItemStack hand){
+            if(!VaultActions.depositable(hand))return 0;
+            int amount=hand.is(Items.ENDER_EYE)?Rules.SEAL_PRICE.get():hand.is(Items.DIAMOND)?Rules.SEAL_GEMS.get():0;
+            return hand.getCount()>=amount?amount:0;
+        }
         private long finish,timeout,touched=-100;
         private String fail="";
         private final byte[] map=new byte[81];
         private final ArrayList<Work> list=new ArrayList<>();
-        private void reset(){list.clear();owner=base=device=null;finish=timeout=0;structures=machines=0;}
+        private void reset(){list.clear();owner=base=device=null;finish=timeout=0;structures=machines=0;tender=null;due=0;}
         private boolean reject(String reason){reset();fail=reason;return false;}
         private boolean site(Station f,Base home,ServerPlayer p,boolean armed){
             if(!f.owner(p) || f.type!=LAST_SEAL || home==null || home.detached() || !f.service().online(home) ||
@@ -172,8 +181,8 @@ final class LastSeal extends SavedData {
                 return reject("Установите печать после регистрации");
             if(!present(f.level(),home))return reject("Подойдите к центру · дом загружен не весь");
             var hand=p.getMainHandItem();
-            if(armed && (!hand.is(Items.ENDER_EYE) || !VaultActions.depositable(hand) || hand.getCount()<Rules.SEAL_PRICE.get()))
-                return reject("В основную руку · око Эндера × "+Rules.SEAL_PRICE.get());
+            if(armed && (due<=0 || tender!=hand.getItem() || price(hand)!=due))
+                return reject("Плата изменилась · повтори сверку");
             if(base!=null && (!owner.equals(p.getUUID()) || !device.equals(f.serial) || !base.equals(home.id()) ||
                 radius!=home.radius() || height!=home.height() || p.getInventory().selected!=slot || f.clock()>timeout))
                 return reject("Условия изменились · повторите осмотр");
@@ -222,10 +231,9 @@ final class LastSeal extends SavedData {
             base=b.id();owner=b.owner();device=f.serial;slot=p.getInventory().selected;
             radius=b.radius();height=b.height();
             var hand=p.getMainHandItem();
-            if(!hand.is(Items.ENDER_EYE) || hand.getCount()<Rules.SEAL_PRICE.get() || !VaultActions.depositable(hand)){
-                timeout=f.clock()+1200;return true;
-            }
-            timeout=f.clock()+1200;
+            due=price(hand);timeout=f.clock()+1200;
+            if(due==0)return true;
+            tender=hand.getItem();
             if(!site(f,b,p,true))return false;
             finish=f.service().store.until(Rules.SEAL_ARM.get()*20L);timeout=finish+400;
             f.sealActive=f.clock()+8;
@@ -252,7 +260,7 @@ final class LastSeal extends SavedData {
             System.arraycopy(map,0,job.map,0,map.length);
             if(ledger.jobs.putIfAbsent(base,job)!=null)return false;
             ledger.setDirty();
-            p.getMainHandItem().shrink(Rules.SEAL_PRICE.get());
+            p.getMainHandItem().shrink(due);
             p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
             reset();fail="";job.signal(f.level(),b);
             f.hint(p,"Отсчёт начался · отмена по печати до нуля");
@@ -283,8 +291,9 @@ final class LastSeal extends SavedData {
                 out.putInt("seconds",Math.max(0,(int)((finish-f.clock()+19)/20)));
             }
             out.putString("reason",fail);
-            out.putBoolean("fee",p.getMainHandItem().is(Items.ENDER_EYE) &&
-                p.getMainHandItem().getCount()>=Rules.SEAL_PRICE.get());
+            out.putBoolean("fee",price(p.getMainHandItem())>0);
+            out.putInt("gems",Rules.SEAL_GEMS.get());
+            out.putBoolean("gem",p.getMainHandItem().is(Items.DIAMOND) && Rules.SEAL_GEMS.get()>0);
             out.putInt("impact",Rules.SEAL_IMPACT.get());
             out.putBoolean("risk",Rules.SEAL_IMPACT.get()>0);
             out.putInt("price",Rules.SEAL_PRICE.get());out.putInt("evacuate",Rules.SEAL_WAIT.get());
@@ -296,7 +305,7 @@ final class LastSeal extends SavedData {
         var job=jobs.get(b.id());
         if(job==null || job.irreversible || !b.owner().equals(p.getUUID()) || !f.owner(p) ||
             !job.seal.equals(f.serial) || !job.at.equals(f.at))return false;
-        end(f.service(),job,"Самоуничтожение отменено · око не возвращается");
+        end(f.service(),job,"Самоуничтожение отменено · плата не возвращается");
         f.n.sound(EquipmentSeries.Signal.OFF);
         return true;
     }

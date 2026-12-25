@@ -22,11 +22,19 @@
       },
       {
         "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
       }
     ],
-    "Z": {
-      "item": "minecraft:clock"
-    },
+    "Z": [
+      {
+        "item": "minecraft:redstone_torch"
+      },
+      {
+        "item": "minecraft:clock"
+      }
+    ],
     "r": {
       "item": "minecraft:repeater"
     }

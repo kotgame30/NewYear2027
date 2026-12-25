@@ -10,9 +10,14 @@
     "L": {
       "item": "minecraft:lightning_rod"
     },
-    "M": {
-      "item": "minecraft:amethyst_shard"
-    },
+    "M": [
+      {
+        "item": "minecraft:glass"
+      },
+      {
+        "item": "minecraft:amethyst_shard"
+      }
+    ],
     "C": {
       "item": "minecraft:copper_ingot"
     },
@@ -20,7 +25,7 @@
       "item": "minecraft:compass"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "item": "minecraft:iron_nugget"
     },
     "R": {
       "item": "minecraft:redstone"

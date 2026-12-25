@@ -14,20 +14,28 @@
       "item": "minecraft:iron_ingot"
     },
     "J": {
-      "item": "minecraft:gold_ingot"
+      "item": "minecraft:glass"
     },
     "P": {
       "item": "minecraft:piston"
     },
-    "U": {
-      "item": "minecraft:spyglass"
-    },
+    "U": [
+      {
+        "item": "minecraft:gold_ingot"
+      },
+      {
+        "item": "minecraft:spyglass"
+      }
+    ],
     "W": [
       {
         "item": "minecraft:purple_wool"
       },
       {
         "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
       }
     ]
   },

@@ -18,10 +18,13 @@
     },
     "W": [
       {
-        "item": "minecraft:green_wool"
+        "item": "minecraft:snow_block"
       },
       {
         "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
       },
       {
         "item": "minecraft:green_dye"
@@ -30,9 +33,35 @@
     "Y": {
       "item": "minecraft:string"
     },
-    "p": {
-      "item": "minecraft:oak_planks"
-    }
+    "p": [
+      {
+        "item": "minecraft:spruce_planks"
+      },
+      {
+        "item": "minecraft:oak_planks"
+      },
+      {
+        "item": "minecraft:birch_planks"
+      },
+      {
+        "item": "minecraft:dark_oak_planks"
+      },
+      {
+        "item": "minecraft:acacia_planks"
+      },
+      {
+        "item": "minecraft:mangrove_planks"
+      },
+      {
+        "item": "minecraft:cherry_planks"
+      },
+      {
+        "item": "minecraft:jungle_planks"
+      },
+      {
+        "item": "minecraft:bamboo_planks"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:snare",

@@ -640,10 +640,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             ink(g,n==0?"Потеряешь личные постройки.":"Стены "+t.getInt("walls")+" · приборы "+t.getInt("gear"),91,77,176,BLACK);
             ink(g,"Сейф и чужое уцелеют.",91,89,176,BLACK);
             ink(g,"Ядро сломается. Без добычи.",91,101,176,BLACK);
-            ink(g,"Око Эндера × "+t.getInt("price")+"   ·   "+run+" FE/т",91,113,176,0xff72221b);
+            int gems=t.getInt("gems");
+            String eyes="Око × "+t.getInt("price"),diamonds="алмаз × "+gems;
+            String tender=gems==0?eyes:fee?(t.getBoolean("gem")?diamonds:eyes):eyes+" или "+diamonds;
+            ink(g,tender+" · "+run+" FE/т",91,113,176,0xff72221b);
             ink(g,"До обвала "+t.getInt("evacuate")+" с · отмена до нуля",91,125,176,0xff72221b);
             note=!t.getString("reason").isBlank()?t.getString("reason"):n==1?
-                (t.getInt("impact")>0?"Удар до "+(t.getInt("impact")/2)+(t.getInt("impact")%2!=0?",5":"")+" ♥. Плату не вернуть.":"Плату за запуск не вернуть."):n==4?"Око Эндера × "+t.getInt("price")+" в руку. Повтори сверку.":
+                (t.getInt("impact")>0?"Удар до "+(t.getInt("impact")/2)+(t.getInt("impact")%2!=0?",5":"")+" ♥. Плату не вернуть.":"Плату за запуск не вернуть."):n==4?"Возьми плату в руку и повтори сверку.":
                 fee?"Сверка покажет, что под угрозой.":"Осмотр бесплатный. Цену спишем при пуске.";
         }
         ink(g,"+ печать",91,136,46,BLACK);

@@ -3,7 +3,7 @@
   "category": "building",
   "pattern": [
     "IRI",
-    "BCB",
+    "ICI",
     "IRI"
   ],
   "key": {
@@ -12,9 +12,6 @@
     },
     "R": {
       "item": "minecraft:iron_bars"
-    },
-    "B": {
-      "item": "minecraft:blast_furnace"
     },
     "C": {
       "item": "minecraft:copper_ingot"

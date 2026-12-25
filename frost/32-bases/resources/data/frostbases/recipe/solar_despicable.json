@@ -15,6 +15,9 @@
     },
     "Q": [
       {
+        "item": "minecraft:lapis_block"
+      },
+      {
         "item": "minecraft:amethyst_shard"
       },
       {
@@ -30,6 +33,9 @@
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ]
   },

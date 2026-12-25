@@ -11,6 +11,13 @@ recipes={p.stem:json.loads(p.read_bytes()) for p in (ROOT/"resources/data/frostb
 text=(ROOT/"src/frostbases/Rules.java").read_text(encoding="utf-8")
 rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s*number\("[^"]+",\s*(\d+)',text)}
 cases={
+    "Свой дом и тайник":dict(core=1,vault=1),
+    "Набор для поиска":dict(finder=1),
+    "Метка на одну вещь":dict(mark=1),
+    "Контроль входа":dict(lock=1,escape=1,trip=1,bell=1,cable=6,cell=1),
+    "Дым (4 выпуска)":dict(mist_dose=4),
+    "Янтарь (4 выпуска)":dict(resin_dose=4),
+    "Бассейн на 60 вёдер":dict(sluice=1,battery=1,cable=6,crank=1),
     "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
     "Землянка":dict(core=1,vault=1,hatch=1,trip=2,bell=1,cable=6,timber=8),
     "Свет от рукоятки":dict(crank=1,battery=1,cable=6,lamp=1),
@@ -26,6 +33,10 @@ cases={
 # Selected vanilla conversions. Sticks, planks, smelted stone, wool and glass are
 # purchasing units, not an estimate of travel, tool wear, furnace fuel or logs.
 parts={
+    "lapis_block":(1,dict(lapis_lazuli=9)),
+    "dispenser":(1,dict(cobblestone=7,redstone=1,bow=1)), "bow":(1,dict(string=3,stick=3)),
+    "compass":(1,dict(iron_ingot=4,redstone=1)), "bucket":(1,dict(iron_ingot=3)),
+    "redstone_torch":(1,dict(redstone=1,stick=1)),
     "iron_bars":(16,dict(iron_ingot=6)), "iron_nugget":(9,dict(iron_ingot=1)),
     "iron_block":(1,dict(iron_ingot=9)), "copper_block":(1,dict(copper_ingot=9)),
     "redstone_block":(1,dict(redstone=9)), "furnace":(1,dict(cobblestone=8)),
@@ -65,11 +76,21 @@ def check():
             alt=recipes[name[:-8]+skin]
             delta=[(x,y) for row,peer in zip(shape,normalized(alt),strict=True)
                 for x,y in zip(row,peer,strict=True) if x!=y]
-            assert len(delta)==1 and delta[0][0][0]=="minecraft:green_wool" and delta[0][1][0]=="minecraft:"+color,(name,skin)
+            assert len(delta)==1 and delta[0][0][0]=="minecraft:snow_block" and delta[0][1][0]=="minecraft:"+color,(name,skin)
             assert not set(delta[0][0]) & set(delta[0][1]),(name,skin)
             assert alt["result"]["id"]==value["result"]["id"] and alt["result"]["count"]==value["result"]["count"]
             assert alt["group"]==value["group"]
         count+=1
+    # No mandatory expedition outside the winter overworld or into a geode.
+    rare={"soul_sand","glowstone","blaze_powder","blaze_rod","ender_eye","nether_star",
+        "amethyst_shard","honey_bottle","honeycomb","magma_cream","quartz","spyglass",
+        "daylight_detector","comparator","slime_ball","sticky_piston","honey_block"}
+    for recipe,shape in used.items():
+        for row in shape:
+            for slot in row:
+                if not slot:continue
+                allowed={v.split(':')[-1] for v in slot}
+                assert allowed-rare,(recipe,allowed)
     return count
 
 def bill(setup):
@@ -113,8 +134,8 @@ def power(setup):
     alarm=idle+2*min(n["lens"]+n["periscope"],n["viewer"])+n["dispatch"]+n["sentry"]*rules["GUARD_ACTIVE"]+n["diffuser"]*rules["MIST_FLOW"]
     alarm+=n["sluice"]*(rules["FLOOD_RUN"]-1)
     peak=alarm+n["last_seal"]*(rules["SEAL_RUN"]-rules["SEAL_COST"])
-    capacity=n["battery"]*rules["STORAGE"]+n["bank"]*rules["BANK_CAP"]
-    out=n["battery"]*rules["DISCHARGE"]+n["bank"]*rules["BANK_OUT"]
+    capacity=n["cell"]*rules["CELL_CAP"]+n["battery"]*rules["STORAGE"]+n["bank"]*rules["BANK_CAP"]
+    out=n["cell"]*rules["CELL_OUT"]+n["battery"]*rules["DISCHARGE"]+n["bank"]*rules["BANK_OUT"]
     source=n["generator"]*rules["GENERATION"]
     minutes=lambda cap,use:round(cap/use/1200,1) if use else None
     return dict(idle=idle,alarm=alarm,peak=peak,source=source,capacity=capacity,out=out,

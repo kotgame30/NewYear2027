@@ -105,6 +105,7 @@ final class Rules {
     static final ModConfigSpec.IntValue SHRED=number("shredSeconds",10,6,60,"Uninterrupted seconds before an owner can confirm sacrificing a personally signed original.");
     static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");
     static final ModConfigSpec.IntValue SEAL_RUN=number("sealPreparingFE",10,2,64,"Total FE/t from arming through the evacuation warning.");
+    static final ModConfigSpec.IntValue SEAL_GEMS=number("sealDiamonds",2,0,16,"Overworld alternative to Eyes of Ender at the moment of personal confirmation. Zero disables it.");
     static final ModConfigSpec.IntValue SEAL_PRICE=number("sealEyes",2,1,16,"Eyes of Ender consumed once on personal confirmation, also after cancellation.");
     static final ModConfigSpec.IntValue SEAL_ARM=number("sealArmSeconds",8,5,45,"Hold the authorization panel and eyes through this preparation.");
     static final ModConfigSpec.IntValue SEAL_WAIT=number("sealEvacuationSeconds",45,20,180,"Local countdown in active seconds. Power cut before the end prevents execution.");

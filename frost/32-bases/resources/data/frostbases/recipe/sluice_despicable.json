@@ -2,25 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "CPC",
+    "PBP",
     "GWG",
-    "IRI"
+    "CRC"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "G": {
-      "item": "minecraft:glass"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "P": {
       "item": "minecraft:piston"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "B": {
+      "item": "minecraft:bucket"
+    },
+    "G": {
+      "item": "minecraft:glass"
     },
     "W": [
       {
@@ -28,8 +22,17 @@
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
-    ]
+    ],
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "frostbases:sluice",

@@ -6,9 +6,17 @@
     "NC"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:paper"
-    },
+    "P": [
+      {
+        "item": "minecraft:paper"
+      },
+      {
+        "item": "minecraft:spruce_slab"
+      },
+      {
+        "item": "minecraft:birch_slab"
+      }
+    ],
     "N": {
       "item": "minecraft:iron_nugget"
     },

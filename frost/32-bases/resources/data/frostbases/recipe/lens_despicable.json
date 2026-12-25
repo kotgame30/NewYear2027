@@ -16,15 +16,23 @@
     "R": {
       "item": "minecraft:redstone"
     },
-    "U": {
-      "item": "minecraft:spyglass"
-    },
+    "U": [
+      {
+        "item": "minecraft:gold_ingot"
+      },
+      {
+        "item": "minecraft:spyglass"
+      }
+    ],
     "W": [
       {
         "item": "minecraft:yellow_wool"
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ],
     "G": [

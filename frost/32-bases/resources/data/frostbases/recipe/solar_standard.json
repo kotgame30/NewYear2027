@@ -15,6 +15,9 @@
     },
     "Q": [
       {
+        "item": "minecraft:lapis_block"
+      },
+      {
         "item": "minecraft:amethyst_shard"
       },
       {
@@ -26,10 +29,13 @@
     },
     "W": [
       {
-        "item": "minecraft:green_wool"
+        "item": "minecraft:snow_block"
       },
       {
         "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
       },
       {
         "item": "minecraft:green_dye"

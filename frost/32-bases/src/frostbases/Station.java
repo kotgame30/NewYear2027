@@ -332,7 +332,7 @@ final class Station {
             if(PhysicalPanel.repeating(n,p,61))return;
             var order=guestRole;
             if(!order.supply(this,p,held)){
-                hint(p,"Запрос · "+order.label+" · только загрузка с руки");
+                hint(p,"Запрос · "+order.label+(still==null?" · только загрузка с руки":" · флакон или порции × "+Rules.MIST_DOSE.get()));
                 return;
             }
             revoke();n.persist();
@@ -407,7 +407,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
-        if(still!=null && enabled){hint(p,charge<=0?"Нет смеси · кран над стеклом или бутылочка":mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
+        if(still!=null && enabled){hint(p,charge<=0?"Нет смеси · порция, бутылочка или труба":mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

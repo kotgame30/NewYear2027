@@ -91,16 +91,34 @@ final class Still implements IFluidHandler {
         if(actual.getAmount()!=MEASURE || !FluidStack.isSameFluidSameComponents(actual,amount) || out.getCount()!=1 ||
             ItemStack.matches(out,held) || !canFill(id,count))return true;
         if(!p.hasInfiniteMaterials())p.setItemInHand(p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND,out);
-        loadDose(id,count);f.hint(p,stock());return true;
+        loadDose(id,count);if(request==EMPTY)f.hint(p,stock());return true;
     }
     boolean pour(ServerPlayer p,ItemStack held){return pour(p,held,EMPTY);}
     boolean pour(ServerPlayer p,ItemStack held,int request){
+        if(!held.isEmpty() && FrostBases.portion(held)){
+            if(held!=p.getMainHandItem() && held!=p.getOffhandItem())return false;
+            int id=held.is(Items.SNOW_BLOCK)?SNOW:held.is(Items.SPIDER_EYE)?FRAIL:FrostBases.resin(held)?AMBER:WHITE;
+            if(request==EMPTY?!f.owner(p):id!=request)return false;
+            if(!ItemStack.isSameItemSameComponents(held,held.getItem().getDefaultInstance())){
+                f.hint(p,"Нужна обычная порция без меток");return true;
+            }
+            int amount=request==EMPTY?1:Rules.MIST_DOSE.get();
+            if(held.getCount()<amount || !vial.isEmpty() || !canFill(id,amount)){
+                if(request==EMPTY)f.hint(p,f.lit?"Дождись конца выпуска":!vial.isEmpty()?"Сначала закончи подачу жидкости":
+                    id!=kind?"Израсходуй «"+name(kind)+"» перед сменой смеси":"Колба полна");
+                return true;
+            }
+            if(!p.hasInfiniteMaterials())held.shrink(amount);
+            loadDose(id,amount);
+            if(request==EMPTY)f.hint(p,stock());
+            return true;
+        }
         if(!held.isEmpty() && flask(p,held,request))return true;
         if(!held.is(Items.HONEY_BOTTLE) && !held.is(Items.POTION))return false;
         int id=held.is(Items.HONEY_BOTTLE)?AMBER:brew(held.get(DataComponents.POTION_CONTENTS));
         if(request!=EMPTY && id!=request)return false;
         if(id==EMPTY){
-            f.hint(p,"Нужны мёд, замедление, слабость или ночное зрение");return true;
+            f.hint(p,"Для колбы подойдут мёд, подходящее зелье или сухая порция");return true;
         }
         int count=Rules.MIST_DOSE.get();
         if(!vial.isEmpty() || !canFill(id,count)){
@@ -110,7 +128,7 @@ final class Still implements IFluidHandler {
         if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
         var hand=p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
         p.setItemInHand(hand,ItemUtils.createFilledResult(held,p,new ItemStack(Items.GLASS_BOTTLE)));
-        loadDose(id,count);f.hint(p,stock());return true;
+        loadDose(id,count);if(request==EMPTY)f.hint(p,stock());return true;
     }
     // Only the top accepts fluid. Partial packets are preserved as a single sealed 250 mB measure.
     // Once converted there is no extraction API for either the liquid or completed servings.
@@ -174,7 +192,7 @@ final class Still implements IFluidHandler {
     }
     String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind);}
     boolean readyToArm(ServerPlayer p){
-        if(f.charge==0 && !pipe){f.hint(p,"Сначала налей мёд или зелье");return false;}
+        if(f.charge==0 && !pipe){f.hint(p,"Вложи сухую порцию, налей мёд или зелье");return false;}
         if(f.charge==0)return true;
         var stop=new Plume(f,kind).blockage();
         if(stop.isEmpty())return true;

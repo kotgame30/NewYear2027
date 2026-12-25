@@ -19,9 +19,14 @@
     "R": {
       "item": "minecraft:redstone_block"
     },
-    "S": {
-      "item": "minecraft:amethyst_shard"
-    }
+    "S": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:amethyst_shard"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:wedge",

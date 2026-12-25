@@ -52,7 +52,7 @@ public final class WorkshopAim {
         }
         if(type==LAST_SEAL){
             if(!sneak && hand.isEmpty() && lit && (bits>>11&7)==2 && (bits>>14&31)>0)return "cancel";
-            return hand.isEmpty() || hand.is(Items.ENDER_EYE)?"checkseal":null;
+            return hand.isEmpty() || hand.is(Items.ENDER_EYE) || hand.is(Items.DIAMOND)?"checkseal":null;
         }
         if((type==MOTH || type==SNARE) && hand.is(Items.SHEARS) && armed)return "nick";
         if(type==MOTH){
@@ -69,6 +69,7 @@ public final class WorkshopAim {
             if(type==DIFFUSER){
                 if(hand.is(Items.SHEARS) && lit)return "nick";
                 if(hand.is(Items.SHEARS) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
+                if(FrostBases.portion(hand))return "dose";
                 if(hand.is(Items.POTION) || hand.is(Items.HONEY_BOTTLE))return "pour";
             }
             if(type==ESCAPE && hand.is(Items.WRITTEN_BOOK))return "destroy";

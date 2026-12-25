@@ -59,6 +59,12 @@ public final class FrostBases {
     static final DeferredHolder<Block,Rubble> RUBBLE=BLOCKS.register("rubble",Rubble::new);
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
+    private static final DeferredHolder<Item, Portion> AMBER_DOSE = ITEMS.register("resin_dose",()->new Portion("resin_dose"));
+    private static final DeferredHolder<Item, Portion> WHITE_DOSE = ITEMS.register("mist_dose",()->new Portion("mist_dose"));
+    public static boolean portion(ItemStack stack){
+        return stack.is(AMBER_DOSE.get()) || stack.is(WHITE_DOSE.get()) || stack.is(Items.SNOW_BLOCK) || stack.is(Items.SPIDER_EYE);
+    }
+    static boolean resin(ItemStack stack){return stack.is(AMBER_DOSE.get());}
     static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
     static final DeferredHolder<Item, Impressions.Sheet> IMPRESSION = ITEMS.register("impression",Impressions.Sheet::new);
     static final DeferredHolder<Item, Marks.Seal> MARK = ITEMS.register("mark",Marks.Seal::new);
@@ -157,6 +163,7 @@ public final class FrostBases {
                 PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
             show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
                 PowerType.SLUICE,PowerType.LAST_SEAL,PowerType.MOTH);
+            if(first){event.accept(WHITE_DOSE.get());event.accept(AMBER_DOSE.get());}
             if(first){event.accept(FINDER.get());event.accept(MARK.get());}
             show(event,series,PowerType.NOTICES);
             if(first){

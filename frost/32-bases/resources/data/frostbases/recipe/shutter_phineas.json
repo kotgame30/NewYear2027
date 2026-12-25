@@ -2,30 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "BWB",
-    "DRD"
+    "IPI",
+    "OWO",
+    "rHr"
   ],
   "key": {
     "I": {
-      "item": "minecraft:iron_block"
+      "item": "minecraft:iron_ingot"
     },
-    "C": [
-      {
-        "item": "minecraft:repeater"
-      },
-      {
-        "item": "minecraft:comparator"
-      }
-    ],
-    "B": {
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "O": {
       "item": "minecraft:obsidian"
-    },
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "R": {
-      "item": "minecraft:redstone_block"
     },
     "W": [
       {
@@ -33,8 +22,17 @@
       },
       {
         "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
       }
-    ]
+    ],
+    "r": {
+      "item": "minecraft:repeater"
+    },
+    "H": {
+      "item": "minecraft:iron_block"
+    }
   },
   "result": {
     "id": "frostbases:shutter",

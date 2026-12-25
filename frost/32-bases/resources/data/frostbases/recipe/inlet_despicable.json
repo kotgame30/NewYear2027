@@ -11,7 +11,7 @@
       "item": "minecraft:copper_ingot"
     },
     "H": {
-      "item": "minecraft:copper_block"
+      "item": "minecraft:lightning_rod"
     },
     "I": {
       "item": "minecraft:iron_ingot"
@@ -25,6 +25,9 @@
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ]
   },

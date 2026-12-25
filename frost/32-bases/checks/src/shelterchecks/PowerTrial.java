@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot;
     static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -60,6 +60,7 @@ final class PowerTrial {
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("dial"))dial();
         else if(mode.equals("plume"))plume();
+        else if(mode.equals("stores"))stores();
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -1463,6 +1464,86 @@ final class PowerTrial {
     }
 
 
+    private void stores(){
+        var smoke=yard(16,62,4);
+        var amber=yard(15,62,10);
+        var frost=yard(23,62,14);
+        var spare=yard(21,62,9);
+        var charges=new HashMap<String,ItemStack>();
+        run(()->{select(0);view(161.54,61,6.51,160.37,62.4,4.92);delay=54;});
+        run(()->{
+            var manager=w.getRecipeManager();
+            var crafting=net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+            int recipes=0;
+            for(var entry:manager.getAllRecipesFor(crafting)){
+                if(!entry.id().getNamespace().equals(FrostBases.ID))continue;
+                recipes++;
+                if(!(entry.value() instanceof net.minecraft.world.item.crafting.ShapedRecipe shaped))throw new AssertionError(entry.id());
+                // Both the common winter bill and the last allowed alternatives
+                // go through Minecraft's own resolver with Create installed.
+                for(int choice=0;choice<2;choice++){
+                    List<ItemStack> grid=new ArrayList<>();
+                    for(var item:shaped.getIngredients()){
+                        var options=item.getItems();
+                        grid.add(options.length==0?ItemStack.EMPTY:options[choice==0?0:options.length-1].copyWithCount(1));
+                    }
+                    var input=net.minecraft.world.item.crafting.CraftingInput.of(shaped.getWidth(),shaped.getHeight(),grid);
+                    var match=manager.getRecipeFor(crafting,input,w).orElseThrow(()->new AssertionError("no recipe "+entry.id()));
+                    check(match.id().equals(entry.id()),"conflict "+entry.id()+" / "+match.id());
+                    var made=match.value().assemble(input,w.registryAccess());
+                    check(ItemStack.matches(made,shaped.getResultItem(w.registryAccess())),"wrong result "+entry.id());
+                    if(entry.id().getPath().endsWith("_dose"))charges.put(entry.id().getPath(),made);
+                }
+            }
+            check(!p.isCreative() && recipes==157 && charges.size()==2,"winter recipe count "+recipes);
+            pass("157 assembled with both ingredient selections in Minecraft with Create");
+            hand(charges.get("resin_dose"));use(smoke);delay=8;
+        });
+        run(()->{
+            check(node(smoke).dial()>>23==6 && p.getMainHandItem().getCount()==2,"keep wrong ingredients");
+            hand(charges.get("mist_dose"));use(smoke);delay=9;
+        });
+        run(()->{
+            check(node(smoke).dial()>>23==7 && p.getMainHandItem().isEmpty(),"one white dose");
+            view(161.27,61,10.5,159.71,62.33,10.5);delay=8;
+        });
+        run(()->{hand(charges.get("resin_dose"));use(amber);delay=8;});
+        run(()->{
+            check(node(amber).dial()>>23==9 && p.getMainHandItem().getCount()==2,"full or busy amber vessel");
+            view(165.3,61,13.85,167.52,62.23,14.55);
+            hand(new ItemStack(Items.SNOW_BLOCK,2));use(frost);delay=9;
+        });
+        run(()->{
+            check(node(frost).dial()>>23==7 && p.getMainHandItem().getCount()==1,"snow charge instead of placing snow");
+            view(165.42,62,7.28,165.5,62.54,9.5);hand(charges.get("resin_dose"));use(spare);delay=9;
+        });
+        run(()->{
+            check(node(spare).dial()>>23==1 && p.getMainHandItem().getCount()==1,"one resin serving");
+            hand(new ItemStack(Items.HONEY_BOTTLE));use(spare);delay=8;
+        });
+        run(()->{
+            check(node(spare).dial()>>23==4 && p.getMainHandItem().is(Items.GLASS_BOTTLE),"honey yield on same amber batch");
+            pass("winter refills, full and mismatched flasks, three honey servings and the bottle");
+            hand(new ItemStack(Items.ENDER_EYE,2));view(149.43,61,14.74,149.5,61.63,12.61);delay=12;
+        });
+        run(()->{use(FUSE);delay=8;});
+        run(()->{
+            check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"eyes for survey");
+            delay=34;
+        });
+        run(()->{shot="ui-legacy-eyes";delay=10;
+        });
+        run(()->{
+            check(reading.getInt("stage")==1 && !reading.getBoolean("gem"),"legacy eye option "+reading+" in "+p.getMainHandItem());
+            hand(new ItemStack(Items.DIAMOND,2));delay=32;
+        });
+        run(()->{
+            check(reading.getInt("stage")==0 && !p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT)
+                && p.getMainHandItem().getCount()==2,"changing price material invalidates draft "+reading);
+            p.closeContainer();pass("eye to diamond swap invalidated the armed plan before payment");
+        });
+    }
+
     private void plume(){
         var nozzle=yard(16,62,4);
         run(()->{
@@ -1505,7 +1586,7 @@ final class PowerTrial {
         var casing=yard(-1,64,10);var frame=yard(0,61,10);
         run(()->{
             check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"private prepared owner, eyes in backpack");
-            p.getInventory().setItem(0,p.getInventory().removeItemNoUpdate(17));select(0);
+            select(0);hand(new ItemStack(Items.DIAMOND,3));
             view(149.43,61,14.74,149.5,61.63,12.61);delay=53;
         });
         run(()->{use(FUSE);delay=8;});
@@ -1516,7 +1597,7 @@ final class PowerTrial {
         run(()->{shot="ui-evacuation";});
         run(()->{
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm demolition on the copy");
-            check(p.getMainHandItem().getCount()==4,"two eyes once");
+            check(p.getMainHandItem().getCount()==1 && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
             p.closeContainer();select(1);delay=20;
         });
         run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});

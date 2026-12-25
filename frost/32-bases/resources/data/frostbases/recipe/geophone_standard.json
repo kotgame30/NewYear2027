@@ -10,9 +10,14 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "M": {
-      "item": "minecraft:amethyst_shard"
-    },
+    "M": [
+      {
+        "item": "minecraft:repeater"
+      },
+      {
+        "item": "minecraft:amethyst_shard"
+      }
+    ],
     "R": {
       "item": "minecraft:redstone"
     },
@@ -21,10 +26,13 @@
     },
     "W": [
       {
-        "item": "minecraft:green_wool"
+        "item": "minecraft:snow_block"
       },
       {
         "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
       },
       {
         "item": "minecraft:green_dye"

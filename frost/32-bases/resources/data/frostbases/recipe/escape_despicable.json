@@ -2,19 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IPI",
-    "rWr",
-    "CtC"
+    " L ",
+    "CWC",
+    "BRB"
   ],
   "key": {
+    "L": {
+      "item": "minecraft:lever"
+    },
     "C": {
       "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
-      "item": "minecraft:piston"
     },
     "W": [
       {
@@ -22,13 +19,16 @@
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ],
-    "r": {
-      "item": "minecraft:repeater"
+    "B": {
+      "item": "minecraft:iron_bars"
     },
-    "t": {
-      "item": "minecraft:iron_trapdoor"
+    "R": {
+      "item": "minecraft:redstone"
     }
   },
   "result": {

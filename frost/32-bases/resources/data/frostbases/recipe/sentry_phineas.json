@@ -13,15 +13,23 @@
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "M": {
-      "item": "minecraft:amethyst_shard"
-    },
+    "M": [
+      {
+        "item": "minecraft:dispenser"
+      },
+      {
+        "item": "minecraft:amethyst_shard"
+      }
+    ],
     "W": [
       {
         "item": "minecraft:purple_wool"
       },
       {
         "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
       }
     ],
     "X": {

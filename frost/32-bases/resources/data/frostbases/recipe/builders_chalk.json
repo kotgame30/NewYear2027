@@ -10,9 +10,14 @@
     "B": {
       "item": "minecraft:bone_meal"
     },
-    "P": {
-      "item": "minecraft:paper"
-    },
+    "P": [
+      {
+        "item": "minecraft:paper"
+      },
+      {
+        "item": "minecraft:string"
+      }
+    ],
     "C": {
       "item": "minecraft:copper_ingot"
     }

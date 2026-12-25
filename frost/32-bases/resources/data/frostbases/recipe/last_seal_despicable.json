@@ -10,9 +10,14 @@
     "D": {
       "item": "minecraft:diamond"
     },
-    "M": {
-      "item": "minecraft:amethyst_shard"
-    },
+    "M": [
+      {
+        "item": "minecraft:redstone_block"
+      },
+      {
+        "item": "minecraft:amethyst_shard"
+      }
+    ],
     "O": {
       "item": "minecraft:obsidian"
     },
@@ -22,6 +27,9 @@
       },
       {
         "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ],
     "r": {

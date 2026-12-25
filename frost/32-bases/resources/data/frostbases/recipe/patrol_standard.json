@@ -18,18 +18,26 @@
     },
     "W": [
       {
-        "item": "minecraft:green_wool"
+        "item": "minecraft:snow_block"
       },
       {
         "item": "minecraft:white_wool"
       },
       {
+        "item": "minecraft:green_wool"
+      },
+      {
         "item": "minecraft:green_dye"
       }
     ],
-    "Z": {
-      "item": "minecraft:clock"
-    },
+    "Z": [
+      {
+        "item": "minecraft:redstone_torch"
+      },
+      {
+        "item": "minecraft:clock"
+      }
+    ],
     "r": {
       "item": "minecraft:repeater"
     }

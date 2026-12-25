@@ -9,9 +9,14 @@
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "B": {
-      "item": "minecraft:book"
-    }
+    "B": [
+      {
+        "item": "minecraft:book"
+      },
+      {
+        "item": "minecraft:spruce_sign"
+      }
+    ]
   },
   "result": {
     "id": "minecraft:written_book",
