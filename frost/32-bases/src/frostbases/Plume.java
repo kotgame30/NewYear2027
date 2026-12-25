@@ -1,20 +1,17 @@
 package frostbases;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.*;
+import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.joml.Vector3f;
 import static frostbases.Still.*;
 
 /** Local nozzle coordinates. The same cross-section drives the survey, visible
  * particles, mist contact and optical occlusion. There is no stored world field. */
 final class Plume {
-    private static final ParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.58f,.10f),1.28f);
-    private static final ParticleOptions IRIS=new DustParticleOptions(new Vector3f(.71f,.32f,.96f),1.62f);
     private final Station f;
     private final Vec3 start,front,side;
     private final double extent;
@@ -31,8 +28,8 @@ final class Plume {
             case SNOW -> "Иней стелется по земле и замедляет. Поднимись на уступ или перепрыгни край.";
             case AMBER -> "Янтарная штора мешает ломать стену рядом. Работай с другой стороны.";
             case FRAIL -> "Узкая струя ослабляет удар. Шагни в сторону, пока видны искры.";
-            case WHITE -> "Пелена закроет обзор камер и глазков с обеих сторон. Концевик всё равно сработает.";
-            default -> "Налей мёд, зелье слабости, замедления или ночного зрения. Медь покажет зону.";
+            case WHITE -> "Пелена скроет дальний край зала и ослепит камеры. Иди вдоль стены. Концевик всё равно сработает.";
+            default -> "Налей мёд, зелье замедления, слабости или ночного зрения. Медь покажет зону.";
         };
     }
     private double reach(){
@@ -67,8 +64,8 @@ final class Plume {
         return switch(kind){
             case FRAIL->.41+depth*.095;
             case SNOW->.65+depth*.68;
-            case AMBER->extent*.68;
-            default->.85+depth*.74;
+            case AMBER->extent*.65;
+            default->1.12+depth*.88;
         };
     }
     boolean covers(Vec3 to){
@@ -76,9 +73,9 @@ final class Plume {
         double z=v.dot(front),x=v.dot(side),y=v.y;
         if(z<0 || Math.abs(x)>width(z) || z*z+x*x>reach()*reach())return false;
         boolean inside=switch(kind){
-            case AMBER -> z>=.36 && z<=Math.min(2.16,extent*.6) && y>=-1.42 && y<=.96;
+            case AMBER -> z>=.32 && z<=extent*.62 && y>=-1.5 && y<=1.46;
             case FRAIL -> Math.abs(y)<.53;
-            case WHITE -> Math.abs(y)<1.64;
+            case WHITE -> y>=-1.75 && y<=2.10;
             case SNOW -> y<=.08 && y>=-1.8;
             default -> false;
         };
@@ -99,12 +96,12 @@ final class Plume {
         return covers(p);
     }
     private Vec3 sample(double along,double across,double vertical){
-        double z=kind==AMBER?.42+along*(Math.min(2.12,extent*.60)-.42):.12+along*(extent-.20);
+        double z=kind==AMBER?.36+along*(extent*.62-.42):.12+along*(extent-.20);
         double x=across*Math.min(width(z),Math.sqrt(Math.max(0,extent*extent-z*z)));
         double y=switch(kind){
-            case AMBER->-.26+vertical*1.12;
+            case AMBER->-.06+vertical*1.34;
             case FRAIL->vertical*.29;
-            case WHITE->vertical*1.47;
+            case WHITE->.16+vertical*1.84;
             default->0;
         };
         Vec3 at=point(z,x,y);
@@ -128,15 +125,16 @@ final class Plume {
             }
         }
     }
-    void show(){
-        var w=f.level();var rng=w.random;
-        ParticleOptions powder=switch(kind){
-            case SNOW->ParticleTypes.SNOWFLAKE;
-            case AMBER->GOLD;
-            case FRAIL->IRIS;
-            default->ParticleTypes.CLOUD;
+    void show(Set<UUID> eyes){
+        var rng=f.level().random;
+        var samples=new ArrayList<Vec3>();
+        int count=switch(kind){
+            case WHITE -> 32+Rules.PARTICLES.get()*8;
+            case FRAIL -> 10+Rules.PARTICLES.get()*3;
+            default -> 18+Rules.PARTICLES.get()*6;
         };
-        int count=(kind==WHITE?11:7)+Rules.PARTICLES.get()*3;
+        // Stratified sampling covers the near and far edges on every sweep.
+        // Clip each drop to the same volume as contact and optical occlusion.
         for(int k=0;k<count;k++){
             double along=(k+rng.nextDouble())/count;
             double lateral=rng.nextDouble()*2-1;
@@ -145,15 +143,13 @@ final class Plume {
                 double theta=along*9.4-age*.22;
                 lateral=.57*Math.cos(theta);y=Math.sin(theta);
             } else if(kind==AMBER){
-                lateral=along*2-1;along=.62+.14*Math.sin(k*3.1+age*.18);
+                lateral=along*2-1;
+                along=.08+.27*(k%4)+.07*Math.sin(k*3.1+age*.18);
                 y=1-2*((age/31.+k*.416)%1);
             }
             Vec3 v=sample(along,lateral,y);
-            if(v==null)continue;
-            double dx=kind==WHITE?.21:kind==AMBER?.11:.055;
-            w.sendParticles(powder,v.x,v.y,v.z,kind==WHITE?5:3,dx,kind==SNOW?.04:dx,dx,.016);
-            if(kind==AMBER && (k&3)==0)w.sendParticles(ParticleTypes.FALLING_HONEY,v.x,v.y,v.z,1,.05,.11,.08,.005);
-            if(kind==SNOW && (k&2)==0)w.sendParticles(ParticleTypes.ITEM_SNOWBALL,v.x,v.y,v.z,1,.14,.02,.12,.004);
+            if(v!=null)samples.add(v);
         }
+        MistPuffs.emit(f,kind,samples,eyes);
     }
 }

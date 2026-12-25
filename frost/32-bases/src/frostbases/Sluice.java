@@ -48,14 +48,14 @@ final class Sluice implements IFluidHandler {
     }
     void load(CompoundTag t){
         water=Math.clamp(t.getInt("tank"),0,capacity());
-        rows=Math.clamp(t.getInt("levels"),1,2);
+        rows=Math.clamp(t.getInt("levels"),1,3);
         pipe=t.getBoolean("intake");lock=t.getLong("relief");
         // Never replay the rising edge or spend another bucket after a reload.
         if(t.hasUUID("cycle")){
             cycle=t.getUUID("cycle");
             for(long raw:t.getLongArray("recover")){
                 var pos=BlockPos.of(raw);
-                if(plan.size()>=48 || !near(pos) || plan.contains(pos))continue;
+                if(plan.size()>=128 || !near(pos) || plan.contains(pos))continue;
                 plan.add(pos);
             }
             placed=plan.size();
@@ -75,9 +75,15 @@ final class Sluice implements IFluidHandler {
             " / "+volume(Rules.FLOOD_CAP.get());
     }
     private static String volume(int count){
-        int n=count%10;
-        return count+(count>=11 && count<=14?" вёдер":n==1?" ведро":n>=2 && n<=4?" ведра":" вёдер");
+        int n=count%10,teens=count%100;
+        return count+(teens>=11 && teens<=14?" вёдер":n==1?" ведро":n>=2 && n<=4?" ведра":" вёдер");
     }
+    private int holdSeconds(){
+        return rows==1?Rules.FLOOD_HOLD.get():Math.max(4,Rules.DEEP_HOLD.get()-(rows==3?2:0));
+    }
+    // A broad room gets a front of several adjoining cells per step instead
+    // of a trickle lasting half a minute. Even the largest layer has a cap.
+    private int wave(){return Math.clamp((plan.size()/rows+9)/10,1,8);}
     String status(){
         if(phase==DRAIN)return "Осушение · "+placed;
         if(!f.enabled)return "Отсечено";
@@ -90,7 +96,7 @@ final class Sluice implements IFluidHandler {
         return water<BUCKET?"Налей воду":f.mode==0?"Готов · вентиль":f.mode==1?"Жду редстоун":"Жду тревогу";
     }
     void read(CompoundTag tag){
-        tag.putString("stock",stock());tag.putInt("hold",Rules.FLOOD_HOLD.get());
+        tag.putString("stock",stock());tag.putInt("hold",holdSeconds());
         tag.putInt("water",water);tag.putInt("tank",capacity());tag.putInt("height",rows);
         tag.putBoolean("pipe",pipe);tag.putBoolean("flood",busy());tag.putBoolean("drain",draining());
         tag.putInt("wet",placed);tag.putInt("planned",plan.size());
@@ -140,6 +146,25 @@ final class Sluice implements IFluidHandler {
     }
     @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
     @Override public FluidStack drain(FluidStack stack,FluidAction action){return FluidStack.EMPTY;}
+    // In winter one packed snow block stands for a bucket of meltwater.
+    // The intake uses the real free volume. Never split the last block or
+    // accept a shulker/custom item. No transformation without a live pump.
+    boolean snow(ServerPlayer p,ItemStack held){
+        if(!held.is(Items.SNOW_BLOCK))return false;
+        if(!f.owner(p) || busy()){f.hint(p,"Подожди до окончания слива");return true;}
+        if(!ItemStack.isSameItemSameComponents(held,held.getItem().getDefaultInstance())){
+            f.hint(p,"Нужен обычный блок снега");return true;
+        }
+        var why=unavailable();
+        if(why!=null){report(why,p);return true;}
+        int count=Math.min((capacity()-water)/BUCKET,held.getCount());
+        if(count==0){f.hint(p,"Для снега нужно место хотя бы на ведро");return true;}
+        water+=count*BUCKET;
+        if(!p.hasInfiniteMaterials())held.shrink(count);
+        f.n.persist();gauge();
+        f.level().playSound(null,f.at,SoundEvents.SNOW_BREAK,SoundSource.BLOCKS,.74f,.85f);
+        f.n.sound(FUEL);report("Талый снег · "+stock(),p);return true;
+    }
     boolean bucket(ServerPlayer p,ItemStack held){
         if(!held.is(Items.WATER_BUCKET) && !held.is(Items.BUCKET))return false;
         if(!f.owner(p) || busy()){f.hint(p,"Подожди до конца слива");return true;}
@@ -168,7 +193,7 @@ final class Sluice implements IFluidHandler {
     }
     void height(ServerPlayer p){
         if(busy()){f.hint(p,"Сначала осуши помещение");return;}
-        rows=3-rows;gauge();f.n.persist();f.n.sound(CONTACT);
+        rows=rows%3+1;gauge();f.n.persist();f.n.sound(CONTACT);
         review(p,false);
     }
     void intake(ServerPlayer p){
@@ -176,7 +201,7 @@ final class Sluice implements IFluidHandler {
         pipe=!pipe;gauge();f.n.persist();f.n.sound(CONTACT);
         report(pipe?"Труба с водой · сверху":"Подача из трубы закрыта",p);
     }
-    private boolean near(BlockPos pos){return pos.getY()>=f.at.getY() && pos.getY()<=f.at.getY()+1 &&
+    private boolean near(BlockPos pos){return pos.getY()>=f.at.getY() && pos.getY()<=f.at.getY()+2 &&
         Math.abs((long)pos.getX()-f.at.getX())<=8 && Math.abs((long)pos.getZ()-f.at.getZ())<=8;}
     private boolean within(Base b,BlockPos pos){
         return f.here(pos) && !f.level().isOutsideBuildHeight(pos) && f.level().getWorldBorder().isWithinBounds(pos) &&
@@ -190,6 +215,8 @@ final class Sluice implements IFluidHandler {
         var s=f.level().getBlockState(pos);
         if(!s.getFluidState().isEmpty())return false;
         if(s.getBlock() instanceof GateBlock || s.getBlock() instanceof GateLeaf)return !GateBlock.open(s);
+        if(WallCover.lined(s))return f.level().getBlockEntity(pos) instanceof PowerNode n &&
+            Objects.equals(n.owner(),f.n.owner()) && n.type()!=PowerType.SLUICE;
         if(s.getBlock() instanceof DoorBlock)return !s.getValue(DoorBlock.OPEN);
         return !s.hasBlockEntity() && !(s.getBlock() instanceof FallingBlock) &&
             !(s.getBlock() instanceof Rubble) && s.isCollisionShapeFullBlock(f.level(),pos);
@@ -237,7 +264,7 @@ final class Sluice implements IFluidHandler {
                     !f.level().getBlockState(head).getCollisionShape(f.level(),head).isEmpty())
                 return issue(pos,"Нужен воздух над водой");
             out.add(pos);
-            if(out.size()*rows>Rules.FLOOD_CAP.get())return issue(pos,"Закрой шлюз или уменьши зал");
+            if(out.size()*rows>Rules.FLOOD_CAP.get())return issue(pos,"Хватит на "+(Rules.FLOOD_CAP.get()/rows)+" клеток пола · проверь стены");
             for(var side:DIRECTIONS){
                 var near=pos.relative(side);
                 if(seen.contains(near))continue;
@@ -252,7 +279,7 @@ final class Sluice implements IFluidHandler {
             }
         }
         int width=out.size();
-        if(rows==2)for(int i=0;i<width;i++)out.add(out.get(i).above());
+        for(int y=1;y<rows;y++)for(int i=0;i<width;i++)out.add(out.get(i).above(y));
         return true;
     }
     private void mark(ServerPlayer p,BlockPos at,boolean pass){
@@ -275,10 +302,19 @@ final class Sluice implements IFluidHandler {
         if(!survey(survey)){
             mark(p,leak,false);report(problem,p);return;
         }
-        for(var pos:survey)mark(p,pos,true);
+        // Private survey. Highlight floor and waterline without a column
+        // of packets for every interior block of a large chamber.
+        if(p!=null){
+            int footprint=survey.size()/rows;
+            for(int i=0;i<footprint;i+=Math.max(1,(footprint+35)/36)){
+                var at=survey.get(i);mark(p,at.above(rows-1),true);
+                if(rows>1 && i%4==0)mark(p,at,true);
+            }
+        }
         int requested=survey.size();
         if(!start || requested*BUCKET>water){
-            report(requested*BUCKET>water?"Не хватит воды · требуется "+volume(requested):"Комната закрыта · расход "+volume(requested),p);return;
+            report(requested*BUCKET>water?"Долей "+volume(requested-water/BUCKET)+" · всего "+volume(requested):
+                "Пол "+(requested/rows)+" × "+rows+" по высоте · "+volume(requested),p);return;
         }
         automatic=p==null;
         plan.clear();plan.addAll(survey);cycle=UUID.randomUUID();placed=0;phase=PRIME;
@@ -302,8 +338,20 @@ final class Sluice implements IFluidHandler {
         cell.sign(f.at,cycle);
         placed++;water-=BUCKET;gauge();f.n.persist();
         w.sendParticles(ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.86,pos.getZ()+.5,11,.27,.11,.27,.031);
-        if(placed%3==1)w.playSound(null,pos,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.56f,1.14f);
+        if(placed%Math.max(3,wave())==1)w.playSound(null,pos,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.56f,1.14f);
         return true;
+    }
+    private void turbulence(long t){
+        if(placed==0 || phase==DRAIN || t%5!=0)return;
+        // A rolling column at the mouth and an occasional second one on the
+        // floor. Never turn either into a jet block or push an entity.
+        int feet=Math.min(placed,plan.size()/rows);
+        var w=f.level();
+        var pos=plan.get(t%10==0?0:w.random.nextInt(feet));
+        if(!w.hasChunkAt(pos) || !mine(pos))return;
+        w.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP,pos.getX()+.5,pos.getY()+.17,pos.getZ()+.5,
+            6,.2,.05,.22,.025);
+        if(t%40==0)w.playSound(null,f.at,SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT,SoundSource.BLOCKS,.56f,1.08f);
     }
     private void startReturn(String why){
         if(!busy() || draining())return;
@@ -322,7 +370,7 @@ final class Sluice implements IFluidHandler {
         // Never credit a missing, foreign, unloaded or independently supplied fluid.
         if(f.level().hasChunkAt(pos) && mine(pos) && FloodWater.recede(f.level(),pos)){
             water=Math.min(capacity(),water+BUCKET);
-            if(placed%3==1)f.level().playSound(null,pos,SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.58f,.81f);
+            if(placed%Math.max(3,wave())==1)f.level().playSound(null,pos,SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.58f,.81f);
         }
         placed--;gauge();f.n.persist();
         if(placed==0)finish();
@@ -360,15 +408,22 @@ final class Sluice implements IFluidHandler {
         }
         if(phase==PRIME && t>=next){phase=FILL;f.n.sound(ROTOR);}
         if(phase==FILL && t>=next){
-            next=t+4;
-            if(!fillOne())startReturn("Слив · потеря воды");
-            else if(placed==plan.size()){
-                phase=FULL;hold=t+(rows==2?100:Rules.FLOOD_HOLD.get()*20L);
+            next=t+3;
+            int layer=plan.size()/rows;
+            int count=Math.min(wave(),layer-placed%layer);
+            for(int i=0;i<count && phase==FILL;i++)if(!fillOne())startReturn("Слив · потеря воды");
+            if(phase==FILL && placed==plan.size()){
+                phase=FULL;hold=t+holdSeconds()*20L;
                 f.n.sound(LATCH);
             }
         }
+        if(phase==FILL || phase==FULL)turbulence(t);
         if(phase==FULL && t>=hold)startReturn("Вода возвращена");
-        if(draining() && t>=next){returnOne();next=t+2;}
+        if(draining() && t>=next){
+            int count=Math.max(2,wave());
+            for(int i=0;i<count && draining();i++)returnOne();
+            next=t+2;
+        }
         f.lit=busy();f.severity=phase;
     }
 }

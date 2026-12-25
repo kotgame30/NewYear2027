@@ -91,7 +91,7 @@ class PowerBlock extends Block implements EntityBlock {
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (type.station() && (stack.is(net.minecraft.world.item.Items.REDSTONE) || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
+        if (type.station() && (type==PowerType.SLUICE && stack.is(Items.SNOW_BLOCK) && !p.isShiftKeyDown() || stack.is(net.minecraft.world.item.Items.REDSTONE) || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.station.use(sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);

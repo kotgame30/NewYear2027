@@ -80,7 +80,7 @@ final class PatrolPlan {
         horn.put(t,1,"Добавь рупор");
         gates.put(t,2,"Рычаг сбоку двери");
         mist.put(t,3,"Можно добавить колбу");
-        water.put(t,4,"Можно поставить затвор");
+        water.put(t,4,"Нет затвора на линии");
         Row.put(t,5,lenses==0 && screens==0?EMPTY:lenses==0 || screens==0 || paired==0?CHECK:READY,
             lenses==0?"Подключи камеру":screens==0?"Подключи экран":paired==0?"Дай ту же бирку":paired+" → «По сигналу»");
         if(grid!=null && grid.readable(post.n)){

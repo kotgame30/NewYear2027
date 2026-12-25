@@ -297,40 +297,37 @@ def laboratory():
     for x in (12,17,22):
         for z in (4,14):
             put(x,64,z,'sea_lantern')
-    # Clear gallery on the outer side with a sight line across the water.
-    fill(8,61,3,10,64,10,'air')
-    fill(8,60,3,10,60,10,'smooth_quartz')
-    fill(8,65,3,10,65,10,'oxidized_cut_copper')
-    for z in (4,8):
-        fill(8,61,z,8,64,z,'polished_blackstone')
-        put(8,64,z,'sea_lantern')
-    fill(8,61,5,8,63,7,'cyan_stained_glass')
-    for z in (3,10):fill(9,60,z,10,60,z,'waxed_cut_copper')
-    # The inner end of the glass walk turns inwards along z=9.
-    fill(8,61,3,10,61,3,'dark_prismarine')
-    fill(8,62,3,10,64,3,'cyan_stained_glass')
-    fill(8,61,3,8,64,3,'polished_blackstone')
-    fill(8,61,10,10,61,10,'dark_prismarine')
-    fill(8,62,10,10,64,10,'cyan_stained_glass')
-    fill(8,61,10,8,64,10,'polished_blackstone')
-    fill(8,61,9,8,64,9,'polished_blackstone')
-    fill(8,61,4,8,64,4,'polished_blackstone')
-    # Water lock. Only the closed 3 x 3 glass well in front can be filled.
-    fill(11,60,4,15,60,8,'dark_prismarine')
-    for y in (61,62):rim(11,y,4,15,8,'glass')
-    for x in (11,15):
-        for z in (4,8):
-            # Keep the south-west sightline completely clear from the step.
-            if (x,z)==(11,8):continue
-            put(x,61,z,'oxidized_cut_copper')
-            if z==4:
-                put(x,62,z,'oxidized_cut_copper')
-                put(x,63,z,'waxed_cut_copper_slab')
-    fill(11,61,6,11,62,6,'air')
-    put(11,61,6,'warped_door[facing=west,half=lower,hinge=left]')
-    put(11,62,6,'warped_door[facing=west,half=upper,hinge=left]')
-    for x in (12,14):put(x,60,6,'sea_lantern')
-    # Cover the intake with a full wall block so both depths are usable.
+    # A two-wide glazed viewing walk wraps the south and west sides of
+    # a clear 5 x 4 x 3 basin. Keep the fourth course empty for breathing.
+    fill(6,61,3,15,64,8,'air')
+    fill(8,61,9,10,64,10,'air')
+    fill(6,60,3,10,60,8,'smooth_quartz')
+    fill(8,60,9,10,60,10,'smooth_quartz')
+    fill(6,65,3,10,65,8,'oxidized_cut_copper')
+    fill(8,65,9,10,65,10,'oxidized_cut_copper')
+    fill(7,65,4,8,65,7,'glass')
+    for y,m in ((61,'dark_prismarine'),(62,'cyan_stained_glass'),(63,'cyan_stained_glass'),(64,'waxed_cut_copper')):
+        fill(6,y,3,8,y,3,m)
+        fill(6,y,3,6,y,8,m)
+        fill(6,y,8,7,y,8,m)
+        fill(8,y,10,10,y,10,m)
+    for x,z in ((6,3),(6,8),(7,8),(8,10)):
+        fill(x,61,z,x,64,z,'polished_blackstone')
+        put(x,64,z,'sea_lantern')
+    # The inside corner at x=8,z=9 must stay open in both directions.
+    fill(9,60,3,15,60,8,'dark_prismarine')
+    for y in (61,62,63):rim(9,y,3,15,8,'glass')
+    rim(9,64,3,15,8,'waxed_cut_copper')
+    for x in (9,15):
+        for z in (3,8):
+            if (x,z)!=(9,8):fill(x,61,z,x,63,z,'oxidized_cut_copper')
+            put(x,64,z,'sea_lantern')
+    fill(9,61,6,9,62,6,'air')
+    put(9,61,6,'warped_door[facing=west,half=lower,hinge=left]')
+    put(9,62,6,'warped_door[facing=west,half=upper,hinge=left]')
+    for x in (10,12,14):
+        for z in (4,7):put(x,60,z,'sea_lantern')
+    # The valve mouth is flush with the basin. Enclose its upper courses.
     run(13,8,13,10,I)
     run(13,10,23,10,I)
     run(15,9,15,10,I)
@@ -338,6 +335,7 @@ def laboratory():
     run(17,12,23,12,I)
     run(18,10,18,12,I)
     run(19,5,19,12,I)
+    run(16,4,19,4,I)
     run(21,9,21,10,I)
     run(23,10,23,14,I)
     run(16,12,16,15,I);run(16,12,17,12,I)
@@ -345,19 +343,17 @@ def laboratory():
                   (19,5,62),(19,7,62),(21,9,62),(23,12,61),(23,14,62)):
         riser(x,z,y,I)
     # First use needs no supply errands. A falling lever edge returns the water.
-    post(13,61,8,'sluice',I,line=3,mode=1,tank=22000,levels=1,zone='"Шлюз"')
+    post(13,61,8,'sluice',I,line=3,mode=1,tank=72000,levels=3,zone='"Шлюз"')
     put(13,62,8,'waxed_cut_copper')
     put(13,61,9,'lever[face=floor,facing=north]')
     sign(13,62,9,['ЗАТОПИТЬ','↓  Рычаг','выключи','для слива'],'south','yellow')
-    sign(10,62,4,['Открой дверь','и вода уйдёт','К вентилю →'],'west','white')
-    fill(9,61,7,9,61,8,'waxed_cut_copper_stairs[facing=east]')
-    put(10,61,8,'waxed_cut_copper')
-    put(10,61,7,'waxed_cut_copper')
-    put(10,61,9,'waxed_cut_copper_stairs[facing=north]')
-    put(8,62,9,'oxidized_cut_copper')
-    sign(9,62,9,['↑ На ступень','видно воду','Открой дверь','для слива'],'east','white')
+    sign(8,63,6,['ДВЕРЬ СЛИВА','Открой её','и вода уйдёт','в бак'],'west','white')
+    fill(8,60,9,10,60,9,'cyan_concrete')
+    fill(8,60,6,8,60,8,'cyan_concrete')
+    put(8,61,8,'waxed_cut_copper_stairs[facing=north]')
     # Beam and interlock. One real trigger, including the host, with a way out.
     post(15,62,9,'beam',I,'east',zone='"Коридор"')
+    liner('oxidized_cut_copper')
     put(19,61,9,'polished_blackstone');put(19,62,9,'amethyst_block')
     for x in (16,17,18):put(x,60,9,'yellow_concrete')
     # No command timers. The owner can change or separate every channel.
@@ -370,6 +366,7 @@ def laboratory():
     post(15,62,10,'diffuser',I,'east',mode=2,stock=9,zone='"Янтарь"')
     # The vial kind is part of the node, not its public appearance tag.
     cmd[-1]=cmd[-1].replace('post:{','brew:2,post:{')
+    liner('waxed_cut_copper')
     riser(16,14,65,I)
     cable(16,64,13,I)
     cable(17,64,13,I)
@@ -377,6 +374,12 @@ def laboratory():
     post(16,63,15,'horn',I)
     post(19,62,7,'patrol',I,'west',zone='"Коридор"')
     post(19,62,5,'viewer',I,'west')
+    riser(16,4,62,I)
+    post(16,62,4,'diffuser',N,'south',line=5,stock=6,mode=0,zone='"Дым"')
+    cmd[-1]=cmd[-1].replace('post:{','brew:4,post:{')
+    liner('oxidized_cut_copper')
+    put(16,63,4,'oxidized_cut_copper')
+    sign(16,63,5,['БЕЛЫЙ ДЫМ','↓ Нажми колбу','Отойди к лучу','Стена укроет'],'south','white')
     for z in (5,7):
         put(19,63,z,'waxed_cut_copper')
     sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
@@ -409,7 +412,7 @@ def laboratory():
     sign(16,62,11,['После тревоги','подними рычаг','слева от двери','вручную'],color='white')
     put(15,63,6,'stripped_warped_stem')
     put(15,64,6,'stripped_warped_stem')
-    sign(15,63,5,['← ТРЕВОГА','В обход →','Вода и слив','за стеклом'],color='yellow')
+    sign(16,62,6,['К БАССЕЙНУ','За жёлтой','чертой иди','по синему'],'east','yellow')
     for x in (12,13,14):put(x,60,10,'cyan_concrete')
     fill(11,60,10,14,60,10,'cyan_concrete')
     fill(11,60,9,12,60,9,'cyan_concrete')
@@ -631,6 +634,8 @@ def install(world,owner):
     laboratory()
     lodge()
     bunker()
+    fill(7,61,9,7,65,9,'polished_blackstone')
+    sign(8,62,9,['К СЛИВУ  →','за поворотом','бирюзовая','дверь'],'east','white')
     # Pure physical service. These one-shot functions are left out of the released save.
     assert len(cmd)<5000 and all(row.split()[0] in ('setblock','fill','summon') for row in cmd)
     (folder/'common.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')

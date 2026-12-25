@@ -36,6 +36,13 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("plume".equals(System.getProperty("frostbases.check"))){
+            try{
+                var field=frostbases.client.Vapour.class.getDeclaredField("amount");
+                field.setAccessible(true);
+                PowerTrial.haze=field.getFloat(null);
+            }catch(ReflectiveOperationException error){throw new AssertionError(error);}
+        }
         if ("wireless".equals(System.getProperty("frostbases.check"))){
             mc.options.keyUse.setDown(PowerTrial.useHeld);
             if(PowerTrial.useHeld)try {

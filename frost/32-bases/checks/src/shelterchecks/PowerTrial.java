@@ -20,8 +20,9 @@ import static frostbases.PowerMenu.Reading.*;
  * Coordinates refer solely to the synthetic power shop fixture. Not included in FrostBases.jar. */
 final class PowerTrial {
     static volatile String shot;
+    static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -58,6 +59,7 @@ final class PowerTrial {
         else if(mode.equals("breachDemo"))breachDemo();
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("dial"))dial();
+        else if(mode.equals("plume"))plume();
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -1132,7 +1134,7 @@ final class PowerTrial {
                 check(n.type().station()?(n.dial()&2)!=0:n.face()==PowerNode.Face.LIVE,"feed "+pos+" "+n.type());
             }
             check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"hand and guide");
-            check(w.getBlockState(yard(11,61,6)).is(net.minecraft.world.level.block.Blocks.WARPED_DOOR),"water gate");
+            check(w.getBlockState(yard(9,61,6)).is(net.minecraft.world.level.block.Blocks.WARPED_DOOR),"water gate");
             check((node(yard(21,62,9)).dial()&ControlFace.TAP_OPEN)!=0,"open honey feed");
             for(var pt:List.of(yard(-6,67,12),yard(-24,61,17),yard(20,67,4))){
                 var solar=node(pt);
@@ -1174,6 +1176,21 @@ final class PowerTrial {
                 "time only, no channel change");
             pass("mode preview and line selection cancelled. Direct selection applied only to the 5 second delay");
             p.closeContainer();delay=8;
+        });
+        run(()->{
+            check(node(relay).lined(),"porch relay fitted");
+            hand(new ItemStack(Items.BRUSH));use(relay);delay=14;
+        });
+        run(()->{check(!node(relay).lined(),"removed trim");shot="porch-wires";});
+        run(()->{
+            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.WAXED_CUT_COPPER));
+            use(relay);delay=15;
+        });
+        run(()->{
+            check(node(relay).lined() && (node(relay).dial()>>7&15)==5 &&
+                p.getOffhandItem().is(Items.WAXED_CUT_COPPER),"brush preserves relay mode, timer and material");
+            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);hand(ItemStack.EMPTY);shot="porch-closed";
+            pass("a working switch can be serviced without taking down the porch");
         });
         run(()->{w.setDayTime(17000);delay=28;});
         for(var at:List.of(yard(-3,61,17),yard(21,61,12))){
@@ -1367,18 +1384,22 @@ final class PowerTrial {
             p.getInventory().setItem(14,p.getInventory().removeItemNoUpdate(p.getInventory().selected));
             p.inventoryMenu.broadcastChanges();delay=8;
         });
-        run(()->{use(plate);delay=79;});
+        run(()->{use(plate);delay=86;});
         run(()->{
-            System.out.println("FROSTBASES WELL "+w.getBlockState(plate)+" "+node(valve).dial()+" "+w.getFluidState(inside));
-            check(!w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==13,"lever and nine metered cells");
-            view(154.71,62,7.24,157.31,61.68,6.42);shot="well";
+            check(!w.getFluidState(inside).isEmpty() && w.getFluidState(inside.above(2)).isEmpty(),"lower layer fills first");
+            view(155.38,61,10.64,155.84,62.26,6.35);shot="water-rise";delay=57;
         });
         run(()->{
-            view(153.56,61,6.48,155.48,61.82,6.48);use(yard(11,61,6));delay=40;
+            check(!w.getFluidState(inside.above(2)).isEmpty() && w.getFluidState(inside.above(3)).isEmpty() &&
+                node(valve).dial()>>23==12,"sixty cells and a dry breathing course");
+            view(155.38,61,10.64,155.84,62.26,6.35);shot="well";
         });
         run(()->{
-            check(w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==22,"door drained basin");
-            pass("lever flood from outside, visible in well, gate and tank recovered");
+            view(151.67,61,6.48,153.48,61.82,6.48);use(yard(9,61,6));delay=77;
+        });
+        run(()->{
+            check(w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==72,"door drained basin");
+            pass("lever flood 5x4x3, clear headroom, gate and tank recovered");
             view(161.36,61,7.36,163.54,62.51,7.54);use(patrol);delay=8;
         });
         run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ROUTE),"line survey");delay=10;});
@@ -1442,6 +1463,44 @@ final class PowerTrial {
     }
 
 
+    private void plume(){
+        var nozzle=yard(16,62,4);
+        run(()->{
+            select(0);hand(ItemStack.EMPTY);
+            view(161.37,61,7.47,160.51,62.76,4.52);delay=56;
+        });
+        run(()->{shot="smoke-button";});
+        run(()->{
+            check(!p.isCreative() && (node(nozzle).dial()>>23)==6,"six doses in survival");
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(nozzle).add(0,-.17,.5),Direction.SOUTH,nozzle,false));
+            delay=12;
+        });
+        run(()->{
+            check((node(nozzle).dial()&4)!=0 && (node(nozzle).dial()>>23)==6,"lit during warning");
+            view(161.58,61,10.94,160.57,62.54,4.51);delay=5;
+        });
+        run(()->{shot="smoke-before";delay=62;});
+        run(()->{
+            System.out.println("FROSTBASES MIST "+haze+" "+node(nozzle).dial());
+            shot="smoke";delay=8;
+        });
+        run(()->{
+            check(node(nozzle).dial()>>23==5 && haze>.79f,"mist reaches the eyes six blocks down the hall");
+            view(155.52,61,10.77,161.33,62.54,7.54);delay=21;
+        });
+        run(()->{
+            check(haze==0 && (node(nozzle).dial()&4)!=0,"leaving while still emitting clears vision");
+            shot="cloud";
+        });
+        run(()->{view(156.4,61,5.75,160.51,62.34,6.45);delay=17;});
+        run(()->{check(haze==0,"no white veil through glass");shot="through-glass";delay=85;});
+        run(()->{
+            check((node(nozzle).dial()&4)==0 && node(nozzle).dial()>>23==5,"one dose, automatic stop");
+            pass("moving through the plume and behind glass, no residual fog or repeated charge");
+        });
+    }
+
     private void breachDemo(){
         var casing=yard(-1,64,10);var frame=yard(0,61,10);
         run(()->{
@@ -1488,7 +1547,7 @@ final class PowerTrial {
             check(!(w.getBlockEntity(FUSE) instanceof PowerNode),"controller spent");
             check(!(w.getBlockEntity(frame) instanceof PowerNode),"gate lost");
             check(w.getBlockEntity(SAFE_BOX)!=null && !RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"no remote withdrawal from the ridge");
-            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==22 &&
+            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==72 &&
                 node(yard(-23,62,14)).type()==PowerType.VIEWER,"left in time, neighboring exhibits intact");
             var rubble=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:rubble"));
             int sites=0;
@@ -1545,6 +1604,15 @@ final class PowerTrial {
             run(()->{
                 check(p.getMainHandItem().is(Items.WATER_BUCKET) && node(pump).dial()>>23==23,"recovered bucket on return");
                 pass("saved pressure discharged exactly once, no repeating edge, bucket recovered");
+                hand(new ItemStack(Items.SNOW_BLOCK,12));use(pump);delay=8;
+            });
+            run(()->{
+                check(p.getMainHandItem().isEmpty() && node(pump).dial()>>23==35,"twelve snow blocks in a live tank");
+                hand(new ItemStack(Items.SNOW_BLOCK,64));use(pump);delay=8;
+            });
+            run(()->{
+                check(p.getMainHandItem().getCount()==3 && node(pump).dial()>>23==96,"never overfill or waste a snow block");
+                pass("snow intake, partial stack, 96 buckets");
             });
             return;
         }
@@ -1735,7 +1803,7 @@ final class PowerTrial {
         run(()->{use(fog);delay=38;});
         run(()->{check(node(fog).dial()>>23==2 && (node(fog).dial()>>14&31)==4,"veil from night vision");});
         photo("veil",105.48,61,47.51,107.67,62.33,51.3);
-        run(()->{delay=95;});
+        run(()->{delay=166;});
         run(()->{
             check((node(fog).dial()&4)==0 && node(fog).dial()>>23==2,"no automatic retrigger");
             pass("veil expires at two servings left");

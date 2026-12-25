@@ -225,6 +225,29 @@ final class Still implements IFluidHandler {
         var sketch=new Plume(f,kind==EMPTY?WHITE:kind);
         sketch.survey(p);
     }
+    private Set<UUID> inside(){
+        if(kind!=WHITE)return Set.of();
+        var home=f.service().store.at(f.at);
+        if(home==null)return Set.of();
+        var eyes=new HashSet<UUID>();
+        for(var p:f.level().players()){
+            if(plume==null || !f.lit)break;
+            var id=p.getUUID();
+            if(!f.at.closerThan(p.blockPosition(),Rules.MIST_RADIUS.get()+3) || !plume.covers(p.getEyePosition()) ||
+                !Guard.boundary(f,home,p,true))continue;
+            if(!treated.contains(id)){
+                if(treated.size()>=12 || Guard.resting(f,p))continue;
+                UUID op=UUID.randomUUID();
+                if(!Guard.allowed(f,p,CAUSES[kind],op,false) || !Guard.boundary(f,home,p,true) ||
+                    !f.lit || plume==null || !plume.covers(p.getEyePosition()))continue;
+                treated.add(id);
+                Guard.protect(f,p);Guard.allowed(f,p,CAUSES[kind],op,true);
+            }
+            if(!f.lit || plume==null)break;
+            eyes.add(id);
+        }
+        return eyes;
+    }
     private void sweep(){
         // A maximum of twelve distinct recipients. Doors and distance are checked at
         // contact, not at arming. A sealed room cannot spill through a shared wall.
@@ -276,7 +299,8 @@ final class Still implements IFluidHandler {
             if(t>=until){idle();return;}
             if((t-release)%4==0){
                 plume.advance((int)(t-release));
-                plume.show();sweep();
+                var eyes=inside();
+                if(plume!=null && f.lit){plume.show(eyes);sweep();}
             }
             return;
         }

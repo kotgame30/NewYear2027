@@ -154,7 +154,7 @@ final class Station {
         boolean indicated=type==TRIP && mode==3 ? output!=0 : lit;
         int next=(enabled?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 |
-            (still==null?(pitch&15)<<19:still.gauge()) | Math.min(63,charge)<<23;
+            (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
         publish(next);
     }
     private void publish(int next){
@@ -357,7 +357,7 @@ final class Station {
             if(held.isEmpty() && enabled){escape.pull(p);return;}
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }
-        if(sluice!=null && sluice.bucket(p,held))return;
+        if(sluice!=null && (sluice.snow(p,held) || sluice.bucket(p,held)))return;
         if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
         if(logic!=null && held.is(Items.CLOCK)){

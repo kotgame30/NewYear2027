@@ -110,6 +110,7 @@ public final class FrostBases {
         modBus.addListener(StationMenu::register);
         modBus.addListener(Survey::register);
         modBus.addListener(Shock::register);
+        modBus.addListener(MistPuffs::register);
         modBus.addListener(FieldPing::register);
         modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);

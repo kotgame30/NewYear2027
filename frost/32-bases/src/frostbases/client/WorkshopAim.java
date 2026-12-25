@@ -43,6 +43,7 @@ public final class WorkshopAim {
         boolean armed=(bits&1)!=0,live=(bits&2)!=0,lit=(bits&4)!=0;
         if(type==NOTICES)return hand.is(Items.PAPER)?"post":hand.isEmpty()?"notice":null;
         if(type==SLUICE && !sneak){
+            if(hand.is(Items.SNOW_BLOCK))return "melt";
             if(hand.is(Items.WATER_BUCKET))return "bucket_in";
             if(hand.is(Items.BUCKET))return "bucket_out";
             if(hand.is(Items.COPPER_INGOT))return "basin";

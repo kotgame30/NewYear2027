@@ -274,7 +274,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
             case FLOOD -> t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
             case ROOM -> "Проверка";
-            case HEIGHT -> t.getInt("height")==2?"2 слоя":"1 слой";
+            case HEIGHT -> t.getInt("height")>1?t.getInt("height")+" слоя":"1 слой";
             case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
             case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
@@ -567,7 +567,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private void sluice(GuiGraphics g){
         var t=menu.panel;
         int wet=t.getInt("wet"),wanted=t.getInt("planned"),water=t.getInt("water");
-        boolean busy=t.getBoolean("flood"),high=t.getInt("height")==2;
+        boolean busy=t.getBoolean("flood"),high=t.getInt("height")>=2;
         g.fill(12,33,270,99,BLACK);
         g.fill(16,37,266,95,0xff192b32);
         g.fill(21,42,45,90,0xff091d25);
@@ -577,20 +577,20 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         for(int i=0;i<9;i++)g.fill(23,45+i*5,i%2==0?31:27,46+i*5,0xffbbd2c2);
         ink(g,"Бак · "+t.getString("stock"),53,43,207,0xffa4e7ef);
         ink(g,t.getString("status"),53,57,207,t.getBoolean("live")?PAPER:HAZARD);
-        String action=busy?"В комнате · "+wet+" / "+wanted:high?"2 слоя · слив через 5 с":
-            "1 слой · слив через "+t.getInt("hold")+" с";
+        String action=busy?"В комнате · "+wet+" / "+wanted:
+            t.getInt("height")+(high?" слоя":" слой")+" · слив через "+t.getInt("hold")+" с";
         ink(g,action+" · "+t.getInt("power")+" FE/т",53,70,207,BRASS);
         ink(g,"Линия "+t.getString("zone"),53,83,207,edge);
         String tip=t.getString("result");
         if(tip.isBlank())tip=busy?"Открой дверь или срежь тягу ножницами":
-            water==0?"Ведро воды в корпус или труба сверху":switch(t.getInt("function")){
+            water==0?"Блоки снега, ведро или труба сверху":switch(t.getInt("function")){
                 case 1->"Дай сигнал для пуска, убери для слива";
                 case 2->"Начнёт при тревоге на этой линии";
                 case 3->"Нужны два датчика на этой линии";
                 default->"Медь покажет щель. Вентиль вернёт воду";
             };
         ink(g,tip,16,104,252,PAPER);
-        ink(g,footnote(busy?"Повторный пуск после осушения":"Оставь воздух над водой и закрой шлюз"),16,118,252,
+        ink(g,footnote(busy?"Повторный пуск после осушения":"Высота от "+(t.getInt("height")+1)+" блоков · сверху воздух"),16,118,252,
             high?HAZARD:GOOD);
         if(!built)ink(g,"Только просмотр",16,152,246,edge);
     }
@@ -673,7 +673,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
                 case FLOOD -> "Открой вентиль после осмотра. Второй нажим осушит комнату даже без питания.";
                 case ROOM -> "Сухой осмотр. Брызги отметят пол, красная метка укажет на щель. Воды нужно по ведру на клетку.";
-                case HEIGHT -> "В глубоком режиме оставь три блока высоты и два ряда стен. Слив через пять секунд.";
+                case HEIGHT -> "Меняет глубину от одного до трёх блоков. Оставь над водой один сухой ряд. Открытая дверь запустит слив.";
                 case PIPE -> menu.type==SLUICE?"Принимай воду по трубе сверху, когда бак в покое. Нужен ток. Вывести воду можно только ведром.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
