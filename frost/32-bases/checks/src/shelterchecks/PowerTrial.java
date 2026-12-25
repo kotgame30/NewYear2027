@@ -11,6 +11,7 @@ import net.minecraft.world.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -41,7 +42,12 @@ final class PowerTrial {
         this.save=save;
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
-        check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
+        if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
+            check(Set.of("camp","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
+                p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
+                w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
+                w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
+        }else check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
@@ -1321,6 +1327,17 @@ final class PowerTrial {
                 new ItemStack(Items.SPRUCE_PLANKS,8),new ItemStack(Items.STONE_BRICKS,8),Part.SPANNER.stack()))
                 sandbox.setItem(i++,item);
             sandbox.setChanged();
+            for(int x:new int[]{11,13,16,18,21,23}){
+                check(w.getBlockEntity(yard(x,61,37)) instanceof net.minecraft.world.Container crate &&
+                    !crate.getItem(0).isEmpty() && !crate.getItem(12).isEmpty(),"work bay "+x);
+            }
+            check(w.getBlockState(yard(14,60,49)).is(Blocks.WAXED_CUT_COPPER) && w.isEmptyBlock(yard(15,62,49)),
+                "work bay has a usable opening");
+            view(159.7,61,47.41,163.1,62.93,37.28);delay=31;
+        });
+        run(()->{shot="materials";});
+        photo("foundation",168.46,61,42.23,156.71,62.21,48.45);
+        run(()->{
             prefab("tools");select(0);delay=52;
         });
         run(()->{
@@ -1379,17 +1396,24 @@ final class PowerTrial {
         });
         run(()->{
             check(node(relay).lined(),"porch relay fitted");
-            hand(new ItemStack(Items.BRUSH));use(relay);delay=14;
+            select(1);use(relay);
+            check(p.containerMenu instanceof FittingMenu m && m.paid() && m.clickMenuButton(p,FittingMenu.REMOVE_WALL),"wrench returns frame");
+            p.closeContainer();delay=14;
         });
         run(()->{check(!node(relay).lined(),"removed trim");shot="porch-wires";});
         run(()->{
-            p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.WAXED_CUT_COPPER));
-            use(relay);delay=15;
+            check(p.getInventory().countItem(Items.WAXED_CUT_COPPER)==1,"one recovered part");
+            use(relay);var bay=(FittingMenu)p.containerMenu;
+            for(int i=0;i<36;i++)if(p.getInventory().getItem(i).is(Items.WAXED_CUT_COPPER)){
+                check(bay.clickMenuButton(p,FittingMenu.INSERT+i),"fit replacement");break;
+            }
+            p.closeContainer();select(0);delay=15;
         });
         run(()->{
             check(node(relay).lined() && (node(relay).dial()>>7&15)==5 &&
-                p.getOffhandItem().is(Items.WAXED_CUT_COPPER),"brush preserves relay mode, timer and material");
-            p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);hand(ItemStack.EMPTY);shot="porch-closed";
+                p.getInventory().countItem(Items.WAXED_CUT_COPPER)==0 && p.getOffhandItem().isEmpty(),
+                "refit preserves relay mode, timer and material");
+            shot="porch-closed";
             pass("a working switch can be serviced without taking down the porch");
         });
         run(()->{w.setDayTime(17000);delay=28;});
@@ -1467,7 +1491,14 @@ final class PowerTrial {
         run(()->{
             // The camera is asynchronous; current charge can run out while
             // the screenshot is written. LIT was checked at shutter time.
-            use(lead.above());facing(dynamo);delay=7;
+            facing(lead.above());delay=6;
+        });
+        run(()->{
+            check(node(lead.above()).armed() && p.getMainHandItem().isEmpty(),"empty hand at lamp");
+            use(lead.above());delay=9;
+        });
+        run(()->{
+            check(!node(lead.above()).armed(),"lamp switched off before extending circuit");facing(dynamo);delay=7;
         });
         // Compare the three lamp side inserts from the same height and source.
         for(int i=0;i<40;i++)run(()->{use(dynamo);delay=3;});
@@ -1481,11 +1512,18 @@ final class PowerTrial {
             // using a bare hand on the existing switch.
             var spare=p.getInventory().removeItemNoUpdate(0);
             if(!spare.isEmpty())check(p.getInventory().add(24,spare),"spare lamp into backpack");
-            p.inventoryMenu.broadcastChanges();facing(lead.above());use(lead.above());
+            p.inventoryMenu.broadcastChanges();select(0);facing(lead.above());delay=10;
+        });
+        run(()->{
+            check(!node(lead.above()).armed() && p.getMainHandItem().isEmpty(),"lamp switch reachable");
+            use(lead.above());delay=8;
+        });
+        run(()->{
+            check(node(lead.above()).armed(),"lamp switched on again");
             view(130.85,61,2.52,130.9,62.24,6.45);delay=9;
         });
         run(()->{
-            for(int i=0;i<3;i++)check(w.getBlockState(lead.west(i).above()).getValue(BlockStateProperties.LIT),"three lamps, same power");
+            for(int i=0;i<3;i++)check(w.getBlockState(lead.west(i).above()).getValue(BlockStateProperties.LIT),"three lamps, same power "+i+" "+node(lead.west(i).above()).status());
             shot="side-light";
         });
     }
@@ -1834,7 +1872,7 @@ final class PowerTrial {
             rx(ReceiverMenu.BAND+1);rx(ReceiverMenu.QUERY);
             var menu=(ReceiverMenu)p.containerMenu;
             var desk=menu.row(0);
-            check(menu.pages()>0 && desk.getString("zone").equals("Лавка") && desk.getInt("images")>=1 &&
+            check(menu.pages()==1 && desk.getString("zone").equals("Лавка") && desk.getInt("images")>=1 &&
                 desk.getInt("ready")>=1 && desk.contains("cell"),"road post and radio batteries "+desk);
             shot="ui-field-post";
         });
@@ -2737,15 +2775,20 @@ final class PowerTrial {
                 panel.run();delay=8;
             });
             run(()->{
+                check(p.containerMenu.clickMenuButton(p,StationMenu.FALL),"unpowered lowering");delay=45;
+            });
+            run(()->{
+                check(level.getAsInt()==273 && reading.getInt("reserve")==91 && reading.getInt("height")==3,
+                    "gravity returns upper course only "+reading);
                 check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"owner return without FE");
                 delay=165;
             });
             run(()->{
                 check(level.getAsInt()==0,"all water back");
-                check(inlet.apply(left).getFluidInTank(0).getAmount()==256000 &&
-                    inlet.apply(right).getFluidInTank(0).getAmount()==256000,"both modules refilled without duplicates");
-                check(inlet.apply(left).fill(water,execute)==0,"no excess");
-                pass("one manual return, two tanks back to 512 buckets, intake closed by capacity");
+                check(inlet.apply(left).getFluidInTank(0).getAmount()==200500 &&
+                    inlet.apply(right).getFluidInTank(0).getAmount()==163500,"both modules refilled without duplicates");
+                check(inlet.apply(left).fill(water,sim)==55500,"no excess");
+                pass("manual return after reload, restored 200500 + 163500 mB, one bucket split across both tanks");
                 p.closeContainer();above(left);hand(new ItemStack(Items.BUCKET));use(left);
                 check(p.getMainHandItem().is(Items.WATER_BUCKET),"actual bucket taken");
             });
@@ -2790,7 +2833,8 @@ final class PowerTrial {
                 check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"consent");
                 var tap=inlet.apply(tank);
                 check(tap.fill(water,sim)==256000 && tap.getFluidInTank(0).isEmpty(),"simulation");
-                check(tap.fill(water,execute)==256000 && tap.drain(1000,execute).isEmpty(),"water injection");
+                int amount=tank.equals(left)?200500:163500;
+                check(tap.fill(water.copyWithAmount(amount),execute)==amount && tap.drain(1000,execute).isEmpty(),"water injection");
                 delay=10;
             });
             run(()->{if(tank.equals(left))shot="ui-cistern";});
@@ -2801,7 +2845,7 @@ final class PowerTrial {
             check(p.containerMenu.clickMenuButton(p,StationMenu.HEIGHT),"lift "+reading);delay=16;
         });
         run(()->{
-            check(reading.getInt("reserve")==512 && reading.getInt("height")==4 && reading.getInt("boosters")==1 &&
+            check(reading.getInt("reserve")==364 && reading.getInt("height")==4 && reading.getInt("boosters")==1 &&
                 reading.getString("result").contains("364"),"actual four-course volume "+reading);
             shot="ui-reservoir";
         });
@@ -2821,8 +2865,47 @@ final class PowerTrial {
         run(()->{delay=221;});
         run(()->{
             check(level.getAsInt()==364,"full at four levels "+level.getAsInt());
-            check(inlet.apply(left).fill(water,execute)==0 && inlet.apply(right).fill(water,execute)==0,"reserve room for return");
-            check(inlet.apply(left).getFluidInTank(0).getAmount()+inlet.apply(right).getFluidInTank(0).getAmount()==148000,"364 buckets taken");
+            check(inlet.apply(left).fill(water,sim)==55500 && inlet.apply(right).fill(water,sim)==92500,"reserve room for return");
+            check(inlet.apply(left).getFluidInTank(0).getAmount()+inlet.apply(right).getFluidInTank(0).getAmount()==0,"364 buckets taken");
+            panel.run();delay=9;
+        });
+        var gap=valve.east(4).north(7).above(3);
+        run(()->{
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.LOWER),"late dry key ignored");delay=4;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.FALL),"lower while powered");delay=52;
+        });
+        run(()->{
+            check(level.getAsInt()==273 && reading.getInt("reserve")==91 && reading.getInt("surface")==3,
+                "first step "+reading);
+            shot="ui-lower-course";
+        });
+        run(()->{
+            w.removeBlock(gap,false);
+            check(p.containerMenu.clickMenuButton(p,StationMenu.RISE),"unsealed extension");delay=34;
+        });
+        run(()->{
+            check(level.getAsInt()==273 && reading.getInt("reserve")==91 && reading.getBoolean("full") &&
+                reading.getInt("height")==3,"refuse unsafe top-up without losing lower rows "+reading);
+            w.setBlockAndUpdate(gap,glass);delay=6;
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.RISE),"extend held level");delay=16;
+        });
+        run(()->{
+            check(level.getAsInt()==273 && reading.getBoolean("pumping"),"second warning before delivery "+reading);
+            check(p.containerMenu.clickMenuButton(p,StationMenu.SWITCH),"pause");delay=74;
+        });
+        run(()->{
+            check(level.getAsInt()==273 && !reading.getBoolean("on"),"manually held");
+            check(p.containerMenu.clickMenuButton(p,StationMenu.SWITCH),"resume");delay=126;
+        });
+        run(()->{
+            check(level.getAsInt()==364 && reading.getInt("reserve")==0 && reading.getInt("height")==4,
+                "added only one row "+reading);
+            pass("364 to 273, leaky upper wall denied, patched, warned, paused, added only 91");
+            p.closeContainer();
             var gate=w.getBlockState(door);
             ((net.minecraft.world.level.block.DoorBlock)gate.getBlock()).setOpen(p,w,gate,door,true);
             w.removeBlock(battery,false);

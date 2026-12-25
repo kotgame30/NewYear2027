@@ -125,9 +125,9 @@ final class Sensors {
         if(e.getCause() instanceof LivingEntity entity && entity.isShiftKeyDown() && k==GameEvent.STEP)return;
         vibration(f,e.getEventPosition(),"Удар · кладка");
     }
-    static void boring(Station f,BlockPos at){
+    static void tool(Station f,BlockPos at,String noise){
         if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
-        vibration(f,Vec3.atCenterOf(at),"Шум бура");
+        vibration(f,Vec3.atCenterOf(at),noise);
     }
     private static void vibration(Station f,Vec3 end,String event){
         Vec3 start=Vec3.atCenterOf(f.at);

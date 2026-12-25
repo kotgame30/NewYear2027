@@ -267,6 +267,12 @@ def headgate(m):
     b(1.05,3,15.32,3.68,14.75,15.72,"edge",south="rib")
     for u in (3.45,13.21):
         b(1.87,u,15.68,2.84,u+1.12,15.84,"steel",south="knob")
+    # Security seal on the dry side. The stem itself remains turnable.
+    b(6.11,4.22,15.46,9.89,6.31,15.87,"edge",south="hazard")
+    for side in (-1,1):
+        a=8+side*.88
+        b(a-.15,6.08,15.72,a+.15,8.48,15.89,"copper")
+    b(7.31,4.75,15.81,8.69,6.81,15.94,"yellow",south="knob")
     # An arrow on the right follows the state of the return spring.
     for lit in (False,True):
         m.part("count3" if lit else "body")
@@ -493,6 +499,9 @@ def handbook(d,i):
         "power.frostbases.action.turn_frame": ("Поверни предмет в соседней рамке в течение 20 секунд.", "Turn a nearby framed item within 20 seconds."),
         "door.frostbases.feather_tip": ("«Связать с рамкой» · поверни предмет рядом.", "Choose a frame, then turn the item in it."),
         "power.frostbases.action.trace": ("Нажми тестером по кабелю и проследи линию.", "Use the line tester to trace this cable."),
+        "power.frostbases.aim.bypass": ("%s  ·  Сброс у заднего колеса", "%s  ·  Release at rear wheel"),
+        "power.frostbases.aim.emergency": ("%s  ·  Срезать пломбу слива", "%s  ·  Cut drain seal"),
+        "power.frostbases.aim.break_feed": ("%s  ·  Остановить подачу", "%s  ·  Stop feed"),
         "power.frostbases.aim.recover": ("%s  ·  Вернуть воду в баки", "%s  ·  Return water to tanks"),
         "power.frostbases.aim.inspect": ("%s  ·  Открыть панель", "%s  ·  Open panel"),
         "power.frostbases.use.beam": ("Тестер покажет луч. Напротив поставь блок аметиста или полированного андезита.", "Trace the beam with a tester. Face it towards amethyst or polished andesite."),

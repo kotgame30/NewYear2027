@@ -386,7 +386,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CENSUS -> "Взвод";
             case ACCEPT -> "Пуск";
             case ABORT -> "Отбой";
-            case SWITCH -> menu.type==DIFFUSER || menu.type.guard()?(t.getBoolean("on")?"Отключить":"Взвести"):t.getBoolean("on")?"Выключить":"Включить";
+            case SWITCH -> menu.type==SLUICE && t.getBoolean("pumping")?(t.getBoolean("on")?"Пауза":"Продолжить"):
+                menu.type==DIFFUSER || menu.type.guard()?(t.getBoolean("on")?"Отключить":"Взвести"):t.getBoolean("on")?"Выключить":"Включить";
             case CHANNEL -> menu.type==SLUICE?"Линия":"Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
@@ -401,7 +402,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
             case FLOOD -> t.getBoolean("survey")?"Отмена":t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
-            case ROOM -> "Замер";
+            case ROOM -> t.getBoolean("refill")?"Долить":"Замер";
             case HEIGHT -> "+";
             case LOWER -> "−";
             case SUPPLY -> menu.type==DIFFUSER?"Заправка":"Магазин";
@@ -479,6 +480,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             action=dial+selectedPosition;
             dial=0;build();
         }
+        if(menu.type==SLUICE && menu.panel.getBoolean("full") && !choosing)
+            action=switch(action){case HEIGHT->RISE;case LOWER->FALL;case ROOM->TOP_UP;default->action;};
         if(action==ISSUE && menu.panel.contains("confirm"))action=menu.panel.getInt("confirm");
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
         if(action==TEST && menu.type!=PATROL)onClose();
@@ -733,10 +736,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             g.fill(23,45+i*5,active?43:i%2==0?31:27,46+i*5,active?BRASS:0xffbbd2c2);
         }
         ink(g,motor?"Напор до "+t.getInt("depth")+" бл.":tank?"Бак · "+t.getString("stock"):
-            "Вода · "+t.getInt("reserve")+" / "+t.getInt("volume")+" вёд.",53,43,207,0xffa4e7ef);
+            "Вода · "+t.getString("quantity")+" / "+t.getInt("volume")+" вёд.",53,43,207,0xffa4e7ef);
         ink(g,t.getString("status"),53,56,207,t.getBoolean("live") || t.getBoolean("full")?PAPER:HAZARD);
-        String action=tank?"Под возврат · "+t.getInt("held")+" вёд.":motor?
+        String action=tank?"Под возврат · "+t.getString("occupied")+" вёд.":motor?
             "При подаче · "+t.getInt("power")+" FE/т":busy && !t.getBoolean("survey")?
+            t.getBoolean("full")?"В зале · "+wet+" вёд. · "+t.getInt("surface")+" бл.":
             "В зале · "+wet+" / "+wanted+" вёд.":"Глубина · "+depth+" из "+t.getInt("depth")+" бл.";
         ink(g,action,53,69,207,BRASS);
         ink(g,"Баков "+t.getInt("cisterns")+"   Насосов "+units+"   Затворов "+t.getInt("outlets"),53,82,207,edge);
@@ -758,6 +762,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         String tip=t.getString("result");
         if(tip.isBlank())tip=t.getBoolean("survey")?"Измеряем объём свободного пространства":
+            t.getBoolean("full")?t.getBoolean("refill")?"Проверь стены и долей до "+depth+" бл.":
+                "Кнопки − и + меняют уровень на один ряд":
             busy?"Дверь держит воду · слив с любой стороны":
             t.getInt("reserve")==0?"Наполни баки из ведра или трубы сверху":switch(t.getInt("function")){
                 case 1->"Импульс начнёт залив. Слив вручную";
@@ -768,7 +774,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,tip,16,104,252,PAPER);
         String sub=t.contains("rim")?t.getString("rim"):t.getBoolean("survey")?"Проверка пола и стен, слой за слоем":
             t.getBoolean("drain")?"Вода возвращается самотёком":
-            t.getBoolean("full")?"Задний вентиль только осушает":
+            t.getBoolean("full")?t.getInt("loss")>0?"Утечка · "+t.getInt("loss")+" вёд. за цикл":"Задний вентиль только осушает":
             busy?"Под нагрузкой насосов · "+t.getInt("delivery")+" из "+units:
             "Нужен ряд воздуха · высота от "+(depth+1)+" бл.";
         ink(g,footnote(sub),16,118,252,t.contains("rim")?HAZARD:GOOD);
@@ -856,9 +862,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
                 case FLOOD -> "Подать воду или вернуть её в баки. Для возврата хватит заднего вентиля. Ток не нужен.";
-                case ROOM -> "Замер покажет объём, запас и время при полной мощности. Брызги отметят воду, красная метка — препятствие.";
-                case LOWER -> "Снизить уровень на один блок.";
-                case HEIGHT -> "Поднять уровень. Приставь дополнительный насос к затвору или баку, подведи питание. Каждый добавит один блок напора.";
+                case ROOM -> menu.panel.getBoolean("refill")?"Заделай пролом. Проверить отсек и восстановить выбранный уровень.":
+                    "Замер покажет объём, запас и время при полной мощности. Брызги отметят воду, красная метка — препятствие.";
+                case LOWER -> menu.panel.getBoolean("full")?"Слить верхний ряд в баки. Остальная вода останется. Питание не нужно.":"Снизить отметку залива на один блок.";
+                case HEIGHT -> menu.panel.getBoolean("full")?"Проверить стены и добавить ряд воды. Слышен сигнал пуска.":
+                    "Поднять уровень. Приставь дополнительный насос к затвору или баку, подведи питание. Каждый добавит один блок напора.";
                 case PIPE -> menu.type.hydraulic()?"Впуск сверху для трубы с водой. Место для возврата остаётся свободным.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
                 case PIN -> "Приколоть надпись с готового листа в руке.";
                 case WRITE -> "Оставить записку на этой доске. Нужен один чистый лист.";
@@ -867,6 +875,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
                 default -> "";
             };
+            if(menu.type==SLUICE && id==SWITCH && menu.panel.getBoolean("pumping"))
+                help="Пауза остановит насосы. Чтобы вернуть воду в баки, выбери «Осушить».";
             if(menu.type==SLUICE && id==MODE)help="Вентиль работает всегда. В автоматическом режиме добавь сигнал по проводу или редстоун.";
             if(!help.isBlank())setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(help)));
         }
@@ -908,11 +918,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 };
             }
             if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
-                active=id==PERMIT || id==SWITCH || id==PIPE || id==FLOOD && !menu.panel.getBoolean("drain");
+                active=id==PERMIT || id==SWITCH || id==PIPE || id==FLOOD && !menu.panel.getBoolean("drain") ||
+                    menu.panel.getBoolean("full") && (id==HEIGHT || id==LOWER || id==ROOM && menu.panel.getBoolean("refill"));
             if(id==PUFF)active=menu.panel.getBoolean("spray") || menu.panel.getBoolean("on") &&
                 menu.panel.getInt("function")==0 && menu.panel.getBoolean("live") && menu.panel.getInt("charge")>0;
-            if(id==HEIGHT)active &= menu.panel.getInt("height")<menu.panel.getInt("depth");
-            if(id==LOWER)active &= menu.panel.getInt("height")>1;
+            if(id==HEIGHT)active &= menu.panel.getInt("surface")<menu.panel.getInt("depth");
+            if(id==LOWER)active &= menu.panel.getInt("surface")>1;
             if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
             boolean hot=active && isHoveredOrFocused();
             boolean selected=id>=PEER && id<PEER+4 && nextName.equalsIgnoreCase(presets[id-PEER]) || card && menu.panel.getInt("pressed")==id-CARD+1 ||

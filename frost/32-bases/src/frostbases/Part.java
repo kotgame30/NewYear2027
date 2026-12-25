@@ -45,9 +45,10 @@ public enum Part {
             if(p instanceof net.minecraft.server.level.ServerPlayer server)ReceiverMenu.open(server,cell);
             return net.minecraft.world.InteractionResultHolder.sidedSuccess(cell,w.isClientSide);
         }
-        @Override public boolean isBarVisible(ItemStack s){return kind==PACK;}
-        @Override public int getBarColor(ItemStack s){return Charge.value(s,"fe")>0?0x63d4bc:0xf67142;}
+        @Override public boolean isBarVisible(ItemStack s){return kind==PACK || super.isBarVisible(s);}
+        @Override public int getBarColor(ItemStack s){return kind!=PACK?super.getBarColor(s):Charge.value(s,"fe")>0?0x63d4bc:0xf67142;}
         @Override public int getBarWidth(ItemStack s){
+            if(kind!=PACK)return super.getBarWidth(s);
             return Math.clamp(Math.round(13f*Charge.value(s,"fe")/Math.max(1,Charge.value(s,"capacity"))),0,13);
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> out,TooltipFlag flags){

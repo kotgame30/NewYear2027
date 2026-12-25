@@ -162,22 +162,25 @@ final class Hydraulics implements IFluidHandler {
         serving=id;runUntil=f.clock()+4;
         return f.live && !f.jam && f.n.allocated>=Rules.PUMP_RUN.get();
     }
-    private boolean withdraw(Station valve,UUID key){
-        if(water<B || !holds.containsKey(key) && holds.size()>=MAX_CASES)return false;
+    private int available(Station valve,UUID key){
         var record=holds.get(key);
-        if(record!=null && !record.valve().equals(valve.at))return false;
-        holds.put(key,new Hold(valve.at,(record==null?0:record.mB())+B));
-        water-=B;changed();
-        return true;
+        return (record==null?holds.size()<MAX_CASES:record.valve().equals(valve.at))?water:0;
     }
-    private boolean settle(Station valve,UUID key,boolean returnWater){
-        Hold record=holds.get(key);
-        if(record==null || !valve.at.equals(record.valve()))return false;
-        if(record.mB()<=B)holds.remove(key);
-        else holds.put(key,new Hold(valve.at,record.mB()-B));
-        if(returnWater)water=Math.min(capacity(),water+B);
+    private int reserved(Station valve,UUID key){
+        var record=holds.get(key);
+        return record!=null && record.valve().equals(valve.at)?record.mB():0;
+    }
+    private void withdraw(Station valve,UUID key,int amount){
+        holds.put(key,new Hold(valve.at,reserved(valve,key)+amount));
+        water-=amount;
         changed();
-        return true;
+    }
+    private void settle(Station valve,UUID key,int amount,boolean recover){
+        int left=reserved(valve,key)-amount;
+        if(left==0)holds.remove(key);
+        else holds.put(key,new Hold(valve.at,left));
+        if(recover)water+=amount;
+        changed();
     }
     String status(){
         if(!f.enabled)return "Отсечён от коллектора";
@@ -189,7 +192,7 @@ final class Hydraulics implements IFluidHandler {
         t.putString("stock",stock());
         t.putBoolean("pipe",pipe);
         t.putInt("water",water);t.putInt("tank",capacity());
-        t.putInt("held",held()/B);
+        t.putInt("held",held()/B);t.putString("occupied",amount(held()));
         t.putInt("power",Rules.PUMP_RUN.get());
         rack.describe(t);
     }
@@ -227,11 +230,16 @@ final class Hydraulics implements IFluidHandler {
             }
         }
         int head(){return Math.min(Sluice.MAX_ROWS,3+pumps.size());}
-        int buckets(){int total=0;for(var tank:tanks)total+=tank.water/B;return total;}
+        int water(){int total=0;for(var tank:tanks)total+=tank.water;return total;}
+        int buckets(){return water()/B;}
         int volume(){int total=0;for(var tank:tanks)total+=tank.capacity()/B;return total;}
         int tanks(){return tanks.size();}
         boolean room(UUID key){
-            for(var tank:tanks){var rec=tank.holds.get(key);if(rec!=null && rec.valve().equals(root.at) || tank.free()>=B)return true;}
+            int free=0;
+            for(var tank:tanks){
+                free+=tank.reserved(root,key)+tank.free();
+                if(free>=B)return true;
+            }
             return false;
         }
         int run(UUID key){
@@ -242,18 +250,48 @@ final class Hydraulics implements IFluidHandler {
         void stop(UUID key){
             for(var p:pumps)if(key.equals(p.serving)){p.runUntil=0;p.serving=null;}
         }
-        boolean debit(UUID key){for(var t:tanks)if(t.withdraw(root,key))return true;return false;}
+        // A pipe can split the last bucket across several cases. First
+        // prove the whole transfer fits, then settle the same mB exactly.
+        boolean debit(UUID key){
+            int available=0;
+            for(var t:tanks){
+                available+=t.available(root,key);
+                if(available>=B)break;
+            }
+            if(available<B)return false;
+            int left=B;
+            for(var t:tanks){
+                int take=Math.min(left,t.available(root,key));
+                if(take==0)continue;
+                t.withdraw(root,key,take);
+                if((left-=take)==0)break;
+            }
+            return true;
+        }
         boolean credit(UUID key,boolean recover){
-            for(var t:tanks)if(t.settle(root,key,recover))return true;
-            if(recover)for(var t:tanks)if(t.free()>=B){
-                t.water+=B;t.changed();return true;
+            if(recover && !room(key))return false;
+            int left=B;
+            for(var t:tanks){
+                int pay=Math.min(left,t.reserved(root,key));
+                if(pay==0)continue;
+                t.settle(root,key,pay,recover);
+                if((left-=pay)==0)return true;
+            }
+            // A disconnected tank can be replaced. A leak only releases
+            // reservations; it must never add water to a new case.
+            if(!recover)return false;
+            for(var t:tanks){
+                int pay=Math.min(left,t.free());
+                if(pay==0)continue;
+                t.water+=pay;t.changed();
+                if((left-=pay)==0)return true;
             }
             return false;
         }
         void describe(CompoundTag t){
             t.putInt("boosters",pumps.size());t.putInt("cisterns",tanks.size()-(root.type==SLUICE?1:0));
             t.putInt("depth",head());t.putInt("outlets",outlets);
-            t.putInt("reserve",buckets());t.putInt("volume",volume());
+            t.putInt("reserve",buckets());t.putString("quantity",amount(water()));t.putInt("volume",volume());
             t.putInt("boostCost",Rules.PUMP_RUN.get());
         }
     }

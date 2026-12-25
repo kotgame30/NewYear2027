@@ -330,19 +330,20 @@ final class Station {
             p.containerMenu.getCarried().isEmpty() && n.inReach(p) && n.livePort();
     }
     void cut(ServerPlayer p,ItemStack shears){
+        PowerGrid.cut(level(),at);
         shears.hurtAndBreak(1,p,shears==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
         n.sound(SPLIT);n.persist();
     }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
-        if(sluice!=null && Part.CUTTERS.is(held) && sluice.relief(p,held))return;
+        if(sluice!=null && Part.CUTTERS.is(held)){sluice.relief(p,held,hit);return;}
         if(still!=null && Part.CUTTERS.is(held) && still.interrupt(p,held))return;
-        if((coil!=null || type==SNARE) && Part.CUTTERS.is(held) && n.editableFootprint() && n.inReach(p)
-            && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
+        if((coil!=null || type==SNARE) && Part.CUTTERS.is(held)){
+            if(!cuttable(p,held))return;
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
             if(coil!=null){coil.expire();n.sound(OFF);}
             else {charge=Math.max(0,charge-1);toggle();}
-            held.hurtAndBreak(1,p,held==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-            hint(p,"Обмотка разомкнута");return;
+            cut(p,held);
+            hint(p,type==SNARE?"Петля разрезана":"Обмотка разомкнута");return;
         }
         if(!p.containerMenu.getCarried().isEmpty()){hint(p,"Пульт закрыт");return;}
         if(guestRole!=GuestRole.VIEW && invited(p)){

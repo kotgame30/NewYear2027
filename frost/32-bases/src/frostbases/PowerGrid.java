@@ -44,7 +44,11 @@ final class PowerGrid {
     // vanilla BLOCK_DESTROY (sculk, quests and other mods listen for it).
     static void boring(ServerLevel w,BlockPos p){
         var grid=LEVELS.get(w);
-        if(grid!=null)grid.receivers(p,s->Sensors.boring(s,p));
+        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Шум бура"));
+    }
+    static void cut(ServerLevel w,BlockPos p){
+        var grid=LEVELS.get(w);
+        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Щелчок кусачек"));
     }
     private void receivers(BlockPos p,java.util.function.Consumer<Station> receive){
         for(int x=(p.getX()-6)>>4;x<=(p.getX()+6)>>4;x++)

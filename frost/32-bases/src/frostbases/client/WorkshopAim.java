@@ -48,7 +48,6 @@ public final class WorkshopAim {
             if(hand.is(Items.BUCKET))return "bucket_out";
             if(type==CISTERN)return hand.isEmpty()?"settings":null;
             if(Part.TESTER.is(hand))return "basin";
-            if(Part.CUTTERS.is(hand) && lit)return "spill";
             if(hand.isEmpty())return "tank";
         }
         if(type==LAST_SEAL){
@@ -124,6 +123,14 @@ public final class WorkshopAim {
         if(n.lined() && !p.isShiftKeyDown() && (type==CABLE || n.front()!=hit.getDirection()) &&
             !Part.TESTER.is(hand) && !Part.CUTTERS.is(hand))return null;
         if (type.station()){
+            if(type==SLUICE && !p.isShiftKeyDown() && Part.CUTTERS.is(hand)){
+                int phase=n.dial()>>11&7;
+                if(phase<1 || phase>3)return null;
+                var wheel=ControlFace.pick(n,eye,hit);
+                if(wheel!=null && wheel.button()==ControlFace.RETURN)return new Focus(n,"emergency",wheel,end,null);
+                boolean stop=wheel!=null && (n.dial()&1)!=0 && phase<3;
+                return new Focus(n,stop?"break_feed":"bypass",stop?wheel:null,end,null);
+            }
             if(type==SLUICE && !p.isShiftKeyDown() && hand.isEmpty()){
                 var wheel=ControlFace.pick(n,eye,hit);
                 if(wheel!=null){

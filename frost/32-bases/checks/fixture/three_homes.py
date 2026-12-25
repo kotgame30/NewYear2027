@@ -1,4 +1,4 @@
-"""One-time extension of the *copy* of the 0.7 winter workshop.
+"""One-time layout on a clean, flat snow template, separate from the old workshops.
 World coordinates relative to the north square. Only the unsigned, common
 building is made by the placement function. The shelter is built in survival
 by the private fixture player after registration (see PowerTrial).
@@ -75,7 +75,7 @@ def courtyard():
         (-17,19,12),(21,-4,10),(28,8,11),(27,20,13),(11,-8,7),(6,-9,10),
         (-6,-7,11),(-24,-8,8),(-34,3,12),(-8,24,11),(-14,28,8),(3,26,10)):
         ranges.pine(X+x,z,h)
-    # From the old road or the landing, a central gravel spine reaches all three doors.
+    # The central path leads to all three doors.
     for x,z,a,c in ((-5,-3,4,10),(-24,-2,20,1),(-25,0,-21,4),(14,0,18,4),
                     (28,0,30,31),(6,30,29,32),(5,30,7,37),(18,-1,29,1)):
         fill(x,60,z,a,60,c,'gravel')
@@ -139,6 +139,102 @@ def courtyard():
         fill(x,61,-5,x,62,-5,'stripped_spruce_log')
         put(x,63,-5,'lantern')
     sign(3,62,-4,["При обвале","отойди сюда","↑","Обзорная"],"south","yellow")
+
+def build_bay():
+    # A quiet place to take a diagram apart and wire it differently.
+    # No controller, assigned channel, quest or automatic refills.
+    def box(x,title,contents):
+        assert len(contents)<=27
+        named=[(k if ':' in k or not k.startswith('@') else 'frostbases:'+k[1:],qty)
+              for k,qty in ((row if isinstance(row,tuple) else (row,1)) for row in contents)]
+        crate(x,61,37,named,'south')
+        put(x,62,37,'spruce_planks')
+        sign(x,62,38,title,'south','white')
+    fill(4,59,35,32,59,53,'stone')
+    fill(4,60,35,32,60,53,'polished_tuff')
+    fill(5,60,36,31,60,52,'smooth_stone')
+    fill(5,60,33,7,60,41,'coarse_dirt')
+    # A copper overhang is separate from the open work floor.
+    for x in (9,14,19,24,29):
+        fill(x,61,36,x,65,36,'stripped_spruce_log')
+        fill(x,61,40,x,64,40,'spruce_log')
+        fill(x,64,36,x,64,40,'spruce_log[axis=z]')
+        put(x,65,40,'lantern')
+    fill(9,65,36,29,65,39,'oxidized_cut_copper')
+    for x in (11,16,21,26):put(x,64,39,'lantern[hanging=true]')
+    fill(9,66,36,29,66,39,'snow_block')
+    fill(9,65,35,29,65,35,'waxed_cut_copper_stairs[facing=south]')
+    fill(9,63,37,29,63,37,'stripped_dark_oak_log[axis=x]')
+    fill(9,61,37,29,62,37,'dark_oak_planks')
+    box(11,['КЛАДКА','Для проводов','и ниш',''],[
+        ('spruce_planks',64),('stone_bricks',64),('polished_tuff',64),('glass',32),
+        ('waxed_cut_copper',16),('stripped_spruce_log',16),('bookshelf',20),('cobblestone',32),
+        ('redstone',32),('repeater',8),('lever',8),('stone_pressure_plate',6),('comparator',4),
+        'iron_axe','iron_pickaxe','iron_shovel','crafting_table','@spanner','@tester','@cutters'])
+    box(13,['ТОК','Кабель','и приборы',''],[
+        '@crank','@generator','@solar','@wind','@cell','@battery','@inlet','@charger',
+        ('@cable',48),('@lamp',12),('@meter',3),('@distributor',2),('coal',32),
+        '@pack','@pack','@pack','@pack','@drill','@fabricator'])
+    box(16,['ПРОХОД','В настройках','ищи «Петли»',''],[
+        '@lock','@shutter','@hatch','@secret','@remote','@bell','@trip','@call',
+        'feather','item_frame','spruce_door','spruce_trapdoor','@pass','@pass','@escape','@sequencer'])
+    box(18,['ДОЗОР','Передатчик','и радиомодули',''],[
+        '@patrol','@viewer','@dispatch','@watch','@beam','@geophone','@horn','@periscope','@lens',
+        '@lens','@sentry','@snare','@moth','@notices','@finder','@aerial','@aerial',('@radio',6),
+        ('snowball',16),('string',16),('paper',24),'@mark','@mark'])
+    box(21,['ВОДА','Труба сверху','Выход к чаше',''],[
+        '@sluice','@booster','@booster','@cistern','@cistern','@diffuser',
+        ('@mist_dose',8),('@resin_dose',8),('@frost_dose',8),
+        'water_bucket','water_bucket',('bucket',3),'create:mechanical_pump',
+        ('create:fluid_pipe',24),('create:shaft',12),'create:hand_crank','create:wrench',
+        'create:cogwheel','create:large_cogwheel','create:item_drain','create:fluid_tank'])
+    box(23,['ЦЕХ','К станку','и прессу',''],[
+        ('iron_ingot',32),('copper_ingot',32),('redstone',32),('gold_nugget',16),('amethyst_shard',16),
+        ('brick',24),('glass',16),('create:copper_sheet',16),('create:brass_sheet',12),
+        ('@winding',12),('@board',8),('@optic',8),('@servo',4),('@driver',4),
+        ('@substrate',12),'@shredder','writable_book','@repair_kit','@repair_kit',
+        ('hopper',6),('create:chute',6),('barrel',6),('chest',6)])
+    put(26,61,37,'crafting_table')
+    put(28,61,37,'stonecutter[facing=south]')
+    put(25,61,37,'anvil[facing=east]')
+    sign(27,62,38,['ВЕРСТАК','Рецепты','деталей','в поиске'],'south','yellow')
+    # One real wall with a 2x2 opening. No installed mechanisms or reserved space.
+    for x in (4,32):
+        for z in (36,44,52):
+            fill(x,61,z,x,62,z,'spruce_fence')
+            put(x,63,z,'lantern')
+    for x in range(10,31,5):
+        for z in range(42,53,5):
+            put(x,60,z,'chiseled_tuff_bricks')
+    for x,a in [(9,13),(16,19)]:
+        fill(x,61,49,a,63,49,'stone_bricks')
+        fill(x,61,48,x,63,48,'polished_tuff')
+        fill(x,64,48,x,64,49,'spruce_slab')
+    fill(9,63,49,19,63,49,'stripped_spruce_log[axis=x]')
+    fill(9,64,49,19,64,49,'dark_oak_slab')
+    fill(14,60,49,15,60,49,'waxed_cut_copper')
+    sign(12,62,48,['Проём 2 × 2','Шлюз','из бочки','или свой'],'north','yellow')
+    sign(9,62,41,['СВОЙ ПРОЕКТ','Здесь можно','всё разобрать','и собрать'],'south','yellow')
+    put(24,62,29,'stripped_spruce_log')
+    sign(24,62,30,['МОНТАЖ','и детали →','За углом','под навесом'],'south','yellow')
+    sign(24,62,28,['МОНТАЖ','Своя схема','↓ Под навесом','за пасекой'],'north','yellow')
+    for x,z,h in ((-6,32,10),(0,40,9),(1,47,13),(7,56,11),(18,58,14),(33,56,9),(36,43,12)):
+        ranges.pine(X+x,z,h)
+
+def skyline():
+    # The test terrain is a snowy flat world. A low tree line keeps each building readable.
+    for x,z,h in ((-26,-13,13),(-17,-18,11),(-8,-18,14),(2,-19,10),(11,-21,14),(23,-17,9),(35,-14,12),
+                  (-38,-5,9),(-40,10,12),(-33,23,11),(-25,31,14),(-16,37,10),
+                  (37,-2,10),(39,10,13),(34,21,10),(37,30,12)):
+        ranges.pine(X+x,z,h)
+    for x,z,a,c in ((-40,-22,-12,-15),(-9,-25,19,-18),(16,-23,41,-16),(-47,-9,-39,19),
+                     (-36,25,-25,34),(-25,32,-13,43),(38,13,45,38),(34,34,43,40)):
+        for dy in range(4):
+            fill(x+dy,61+dy,z+dy,a-dy,61+dy,c-dy,'snow_block')
+    for x,z,h in ((-27,-21,10),(-23,-20,12),(-11,-22,11),(6,-21,12),(30,-21,10),(-43,2,12),
+                  (41,21,10),(-31,29,12)):
+        # Trunks run down into the snow bank.
+        ranges.pine(X+x,z,h+3)
 
 def bunker():
     # Utility gallery under the tiled floor is pre-existing and shared.
@@ -505,7 +601,7 @@ def laboratory():
     sign(16,63,5,['БЕЛЫЙ ДЫМ','Колесо справа','Выпуск • Стоп','Отойди к лучу'],'south','white')
     for z in (5,7):
         put(19,63,z,'waxed_cut_copper')
-    sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
+    sign(18,63,7,['ПОСТ ОХРАНЫ','ПКМ по корпусу','Затем «Связи»','Экран рядом'],'west','white')
     fill(15,61,3,15,63,3,'polished_blackstone')
     sign(15,62,2,['02  ЛАБОРАТОРИЯ','Дым у входа','Рычаг у воды','Пасека в конце'],color='yellow')
     # The lab stays usable after a long visit elsewhere. Three collectors run
@@ -790,7 +886,7 @@ def lodge():
     put(-26,60,11,'honeycomb_block')
     put(-27,63,11,'lantern')
     sign(-26,61,12,['Села метка?', 'Возьми новую','ПКМ, выбери','свою вещь'],'east','white')
-    sign(-21,64,13,['В приёмнике','выбери пост','и оповещения','Носи в поясе'])
+    sign(-21,64,13,['Приёмник','Пост → Опрос','Покажет запас','на дороге'])
 
 
 def pocket():
@@ -820,8 +916,9 @@ def pocket():
             route('Цех у дороги','tp @s 162.5 61 -1.7 180 -4'),
             route('Пасека','tp @s 161.5 61 16.3 0 8'),
             route('Радиодозор','tp @s 130.7 61 -1.3 0 -7'),
+            route('Своя схема','tp @s 154.7 61 43.8 180 9'),
             route('Площадь','tp @s 144.0 61 -2.35 0 -3'),
-            '\n',tab('Книга механика',5),tab('Производство',6),tab('Оборона',7)],
+            tab('Книга механика',5),tab('Производство',6),tab('Оборона',7)],
         ['',title('Бункер'),'ПКМ по воротам. Уголь в топку. Рычаг под шкалой.\n\nВ бочке кассета. Вставь в пульт. После пуска беги на холм.\n\n',tab('К тропам',1)],
         ['',title('Лаборатория'),'Включи рычаг у стекла. Из зала можно выйти через шлюз.\n\nЗаднее колесо под табличкой вернёт воду в баки.\n\n',tab('К тропам',1)],
         ['',title('Книжная лавка'),'Тронь перо. В бочке за полкой — труба с меткой.\n\nНа приёмнике открой «Вещи». Проверь багаж.\n\n',tab('К тропам',1)],
@@ -866,12 +963,14 @@ def install(world,owner):
     laboratory()
     mill()
     apiary()
+    build_bay()
+    skyline()
     lodge()
     bunker()
     fill(7,61,9,7,65,9,'polished_blackstone')
     sign(8,62,9,['К ШЛЮЗУ →','за поворотом','бирюзовая','дверь'],'east','white')
     # Pure physical service. These one-shot functions are left out of the released save.
-    assert len(cmd)<5000 and all(row.split()[0] in ('setblock','fill','summon') for row in cmd)
+    assert len(cmd)<9000 and all(row.split()[0] in ('setblock','fill','summon') for row in cmd)
     (folder/'common.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
     cmd.clear()
     finishing()

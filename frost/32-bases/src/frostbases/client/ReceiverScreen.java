@@ -83,7 +83,7 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
     private void post(GuiGraphics g){
         pad(g,8,115,228,64,DARK,edge);
         boolean stale=menu.age()>=1200;
-        String age=menu.measured()?"замер "+span(menu.age()/20):"";
+        String age=menu.measured()?menu.age()<20?"сейчас":span(menu.age()/20)+" назад":"";
         int room=font.width(age);
         writing(g,age,231-room,120,room+1,stale?HOT:MUTED);
         if(menu.pages()==0){
@@ -99,7 +99,8 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
         writing(g,"№"+row.getInt("number")+" · "+row.getString("zone"),34,120,193-room,BRASS);
         boolean alarm=row.getInt("alarm")!=0;
         String event=row.getString("event");
-        if(alarm)event+=(row.getBoolean("active")?" · идёт":" · "+span(row.getLong("since"))+" назад");
+        if(!event.isBlank())event=Character.toUpperCase(event.charAt(0))+event.substring(1);
+        if(alarm)event+=(row.getBoolean("active")?" · идёт":" · за "+span(row.getLong("since"))+" до замера");
         writing(g,event,14,132,215,alarm?HOT:PAPER);
         int ready=row.getInt("ready"),sensors=row.getInt("sensors"),images=row.getInt("images"),lenses=row.getInt("lenses");
         writing(g,"Датчики "+ready+"/"+sensors+"   ·   Камеры "+images+"/"+lenses,14,143,215,

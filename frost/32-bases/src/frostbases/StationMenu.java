@@ -36,6 +36,8 @@ public final class StationMenu extends AbstractContainerMenu {
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
     public static final int FLOOD=45, HEIGHT=46, ROOM=47, ROUTE=48, LOWER=78;
+    // Keep dry setup clicks distinct from an actual change in wet level.
+    public static final int RISE=92, FALL=93, TOP_UP=94;
     public static final int CENSUS=15,ACCEPT=16,ABORT=17,BOUNDS=44,CARTRIDGE=49;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
@@ -293,6 +295,10 @@ public final class StationMenu extends AbstractContainerMenu {
             case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}
             case HEIGHT,LOWER -> {if(f.sluice==null)return false;f.sluice.height(p,id==HEIGHT?1:-1);}
             case ROOM -> {if(f.sluice==null)return false;f.sluice.review(p,false);}
+            case RISE,FALL,TOP_UP -> {
+                if(f.sluice==null)return false;
+                f.sluice.adjust(p,id==RISE?1:id==FALL?-1:0);
+            }
             case SUPPLY -> {return SupplyMenu.open(f,p);}
             case PUFF -> {if(f.still==null || !f.still.press(p))return false;}
             case PIPE -> {
