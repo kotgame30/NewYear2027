@@ -84,18 +84,20 @@ def courtyard():
         fill(-2,60,i,1,60,i,'polished_andesite')
     for x in (-7,6):
         for z in (-3,5):
+            # The west glazing occupies this bay. Building a lamp here
+            # before its wall dropped it into the player's empty hand.
+            if (x,z)==(6,5):continue
             put(x,61,z,'polished_blackstone')
             fill(x,62,z,x,63,z,'spruce_fence')
             put(x,64,z,'lantern')
     for x,z in ((7,2),(-9,2),(-31,5),(-15,1),(24,2),(27,17),(24,29),(12,29)):
         fill(x,61,z,x,62,z,'stripped_spruce_log')
         put(x,63,z,'lantern')
-    for x,rows in ((-9,['Укрытие','полевой связи','за елями','→']), (7,['Лаборатория','профессора','←','за трубами'])):
+    for x,rows in ((-9,['Укрытие','полевой связи','за елями','→']), (7,['Лаборатория','и пасека','←','за трубами'])):
         sign(x,62,1,rows,color='yellow')
-    for x in (-8,7):
-        for z in (5,8):
-            fill(x,61,z,x,62,z,'tuff_bricks')
-            put(x,63,z,'snow')
+    for z in (5,8):
+        fill(-8,61,z,-8,62,z,'tuff_bricks')
+        put(-8,63,z,'snow')
     # Let players read all three destinations without a book or a command.
     for x,label,way in ((-4,'Книжная лавка','Вправо →'),(3,'Лаборатория','← Влево')):
         put(x,61,3,'polished_tuff')
@@ -384,7 +386,7 @@ def laboratory():
         put(19,63,z,'waxed_cut_copper')
     sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
     fill(15,61,3,15,63,3,'polished_blackstone')
-    sign(15,62,2,['02  ЛАБОРАТОРИЯ','Слева заправка','Справа вода','Дальше луч'],color='yellow')
+    sign(15,62,2,['02  ЛАБОРАТОРИЯ','Дым у входа','Рычаг у воды','Пасека в конце'],color='yellow')
     # The lab stays usable after a long visit elsewhere. Three collectors run
     # the idle load, with a battery and a real furnace for peaks and outages.
     run(19,4,19,5,I)
@@ -447,10 +449,84 @@ def laboratory():
         put(11,61,z,'waxed_cut_copper')
         put(11,62,z,'glass')
         put(11,63,z,'end_rod[facing=up]')
-    crate(13,61,14,[('honey_bottle',6),('water_bucket',1),('bucket',3),'shears',('redstone',6)])
+    crate(13,61,14,[('frostbases:resin_dose',6),('frostbases:mist_dose',6),('snow_block',32),('spider_eye',4),('honey_bottle',6),('water_bucket',1),('bucket',3),'shears',('redstone',6)])
     for x in (12,14):put(x,61,15,'crafting_table')
     put(22,62,16,'polished_blackstone')
     sign(22,62,15,['Ток с крыши','Ночью батарея','Дай уголь','если темно'],'north')
+
+def apiary():
+    # The owner works from the back of each hive. Their open fronts face
+    # a completely sealed, naturally lit flower room, so a visitor cannot
+    # accidentally let the bees out or step into either of the two fires.
+    fill(11,60,17,23,60,25,'spruce_planks')
+    fill(11,61,17,23,68,25,'air')
+    fill(12,60,20,22,60,24,'grass_block')
+    fill(12,60,18,23,60,18,'birch_planks')
+    fill(17,60,16,17,60,18,'yellow_terracotta')
+    fill(17,61,16,17,62,16,'air')
+    put(17,63,16,'stripped_spruce_log[axis=x]')
+    sign(17,63,15,['ПАСЕКА','За аркой','Заправки','из леса и улья'],color='yellow')
+    for z in (17,18,19,20,21,22,23,24,25):
+        for x in (11,23):
+            fill(x,61,z,x,64,z,'light_blue_stained_glass')
+    for y in range(61,65):
+        fill(11,y,25,23,y,25,'glass')
+        fill(11,y,19,23,y,19,'glass')
+    for x in (11,23):
+        fill(x,61,17,x,61,25,'waxed_cut_copper')
+        for z in (17,19,22,25):fill(x,61,z,x,64,z,'stripped_spruce_log')
+    for z in (19,25):
+        fill(12,61,z,22,61,z,'stripped_spruce_log[axis=x]')
+        for x in (13,21):fill(x,61,z,x,64,z,'stripped_spruce_log')
+        fill(11,64,z,23,64,z,'stripped_spruce_log[axis=x]')
+    # Copper ribs, a low roof over the service aisle, a lantern skylight
+    # above the greenhouse and no unsealed corners in the slope.
+    fill(11,65,17,23,65,25,'waxed_cut_copper')
+    fill(12,65,20,22,65,24,'glass')
+    for x in (12,17,22):
+        fill(x,65,17,x,65,25,'stripped_spruce_log[axis=z]')
+        fill(x,66,19,x,66,25,'waxed_cut_copper_slab')
+    for x in (11,23):fill(x,65,17,x,65,25,'oxidized_cut_copper')
+    for x in (14,20):
+        put(x,65,18,'ochre_froglight')
+        put(x,64,22,'lantern[hanging=true]')
+        put(x,60,23,'ochre_froglight')
+    for x in (15,19):
+        # The fire is directly below a solid hive. The front is always clear.
+        put(x,60,19,'campfire[lit=true]')
+        put(x,61,19,'beehive[facing=south,honey_level=5]')
+        put(x,60,18,'honeycomb_block')
+        put(x,62,19,'stripped_spruce_log[axis=x]')
+    sign(15,62,18,['↓ Возьми мёд','Пустой пузырёк','по улью','Костёр внизу'],color='yellow')
+    sign(19,62,18,['↓ Второй улей','Мёд в колбу','Три выпуска','Смола — один'],color='yellow')
+    for x in (12,22):
+        for z in (20,21,23,24):
+            put(x,61,z,'flowering_azalea_leaves[persistent=true]')
+    for i,(x,z) in enumerate(((13,20),(14,22),(13,23),(15,24),(16,22),(16,20),(17,24),(17,21),
+                               (18,23),(19,22),(20,20),(20,22),(21,21),(21,24),(14,24))):
+        put(x,61,z,('dandelion','poppy','cornflower','oxeye_daisy','orange_tulip')[i%5])
+    for i,(x,z) in enumerate(((15,21),(19,21),(17,23))):
+        cmd.append(f'summon minecraft:bee {X+x+.5} {62.5+i*.3} {z+.5} {{PersistenceRequired:1b}}')
+    # One accessible supply bench. Nothing refills by command.
+    crate(12,61,17,[('glass_bottle',12),'shears',('spruce_log',12),('spruce_sapling',6),
+                  ('charcoal',12),('snowball',16),('snow_block',16),('spider_eye',6),
+                  ('frostbases:mist_dose',4),('frostbases:resin_dose',4)],'south')
+    put(13,61,17,'crafting_table')
+    put(12,62,17,'stripped_spruce_log')
+    sign(12,62,18,['↓ Припасы','Уголь из дров','4 снежка','Выйдет дым'],'south','white')
+    put(13,62,16,'stripped_spruce_log')
+    sign(13,62,17,['Два бревна','Между ними','саженец ели','Снизу уголь'],'south','white')
+    for x in (21,22):
+        put(x,61,17,'spruce_planks')
+        put(x,62,17,'potted_dandelion' if x==21 else 'lantern')
+    for half,y in (('lower',61),('upper',62)):
+        put(23,y,18,f'spruce_door[half={half},facing=east,hinge=left]')
+    fill(24,60,18,29,60,18,'gravel')
+    fill(24,61,18,29,63,18,'air')
+    put(23,63,18,'stripped_spruce_log')
+    sign(24,63,18,['ПАСЕКА','Мёд и смола','',''],'east','yellow')
+    sign(28,62,17,['ПАСЕКА','Тропа','к ульям →'],'east','yellow')
+
 
 def lodge():
     # A homely timber bookshop. A working wall, not a second map menu.
@@ -506,14 +582,14 @@ def lodge():
     put(-19,61,7,'cartography_table')
     put(-19,62,7,'potted_azalea_bush')
     put(-18,61,7,'smithing_table')
-    crate(-18,61,8,['feather','glow_item_frame','golden_sword','spyglass',('paper',12),('frostbases:mark',2)])
+    crate(-18,61,8,['feather','glow_item_frame','golden_sword','spyglass',('paper',12),'frostbases:mark','frostbases:mark'])
     for col in (-26,-20):
         put(col,65,6,'spruce_log[axis=x]')
         put(col,65,12,'spruce_log[axis=x]')
         put(col,64,6,'chain')
         put(col,63,6,'lantern[hanging=true]')
         put(col,64,12,'lantern[hanging=true]')
-    sign(-26,62,8,['Поворот пера','Один щелчок','Для повтора','полный круг'],color='yellow')
+    sign(-26,62,8,['Тронь перо','За полкой','маячок','и две камеры'],color='yellow')
     put(-25,63,9,'gold_block')
     kit(-23,61,9,'secret',N,skin=5,
         extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;250922,200417,-29113,845628],angle:1,picture:"minecraft:feather"}')
@@ -535,7 +611,7 @@ def lodge():
     put(-24,61,4,'stripped_spruce_log')
     put(-24,62,4,'air')
     post(-24,62,4,'trip',N,'east',line=6,zone='"Крыльцо"')
-    sign(-25,62,1,['03  ПЕРЕПЛЁТ','Укрытие','полевой связи','← Вход'],color='yellow')
+    sign(-25,62,1,['03  ПЕРЕПЛЁТ','Маячок в трубе','Тронь перо','←  Вход'],color='yellow')
     post(-21,63,2,'periscope',N,'east',line=6,pitch=2,drive=0,angle=3,zone='"Крыльцо"')
     post(-28,63,5,'lens',N,'east',line=6,pitch=2,angle=4,zone='"Прилавок"')
     kit(-28,61,14,'battery',N,charge=419000)
@@ -552,17 +628,24 @@ def lodge():
     fill(-26,64,14,-20,64,14,'spruce_log[axis=x]')
     sign(-23,64,13,['В эфире','По сигналу','Меняй камеру','Лист для фото'])
     for col in (-26,-20):put(col,63,14,'lantern[hanging=true]')
-    sign(-27,62,12,['Ножницы','Shift + ПКМ','снимут жучок','с трубы'],'south')
+    # A short hands-on counter-surveillance bench, read left to right.
+    for z in (10,12):
+        put(-27,61,z,'bookshelf')
+        put(-27,62,z,'stripped_spruce_log')
+        put(-27,63,z,'spruce_slab')
     fill(-18,61,10,-18,61,13,'dark_oak_planks')
     for row in (10,12):
         put(-18,62,row,'barrel[facing=west]')
         put(-18,63,row,'bookshelf')
     put(-18,62,11,'candle[candles=3,lit=true]')
     for i in (0,1,2):put(-23+i,61,12,'cyan_carpet')
-    crate(-27,61,11,[('paper',16),('frostbases:moth',2),'frostbases:finder','frostbases:mark','shears','amethyst_shard'],'east')
+    crate(-27,61,11,[('paper',16),'frostbases:moth','frostbases:finder','frostbases:mark','shears','amethyst_shard'],'east')
     put(-27,62,11,'spruce_planks')
     # The owner marks a spyglass in the real inventory during preparation.
-    sign(-26,62,11,['Трубу влево','Приёмник','Shift + ПКМ','Сними метку'],'east','yellow')
+    sign(-26,62,12,['1  ПРОВЕРЬ','Трубу влево','5  Приёмник','Shift + ПКМ'],'east','white')
+    sign(-26,62,11,['2  СНИМИ','Труба слева','4  Ножницы','Shift + ПКМ'],'east','yellow')
+    sign(-26,62,10,['3  ПРИМАНКА','Брось маячок','Отойди. 5','Зажми ПКМ'],'east','white')
+    put(-26,60,11,'honeycomb_block')
     put(-27,63,11,'lantern')
     sign(-21,64,13,['В приёмнике','Shift + ПКМ','смена волны','Слушай пост'])
 
@@ -587,13 +670,14 @@ def pocket():
     def page(row):
         return json.dumps(row,ensure_ascii=False,separators=(',',':'))
     start=[
-        ['',title('ТРИ УБЕЖИЩА'),'Иди по любой тропе или нажми здесь.\n\n',
+        ['',title('ТРИ УБЕЖИЩА'),'Выбери место.\n\n',
             route('Бункер','tp @s 144.5 61 6.5 0 1'),route('Лаборатория','tp @s 161.5 61 0.4 0 4'),
-            route('Книжная лавка','tp @s 121.5 61 0.2 0 1'),route('Общий двор','tp @s 144.0 61 -2.35 0 -3'),'\n',
-            tab('Как устроено',5),tab('Мастерская',6),route('Старый полигон','tp @s 126.47 61 44.1 0 2')],
-        ['',title('Бункер'),'Открой ворота и шлюз. Мотор справа. Положи уголь. Щёлкни рычагом.\n\nПечать слева. Осмотр безопасен. Пуск обрушит дом.\n\n',tab('К тропам',1)],
-        ['',title('Лаборатория'),'Рычаг за стеклом. Включи и выключи. Смотри на воду.\n\nЖёлтая полоса под лучом. Обход по голубой.\n\n',tab('К тропам',1)],
-        ['',title('Книжная лавка'),'Щёлкни по перу. Повтор — полный круг. За стеной две камеры.\n\nВ бочке труба. Проверь её приёмником.\n\n',tab('К тропам',1)],
+            route('Пасека','tp @s 161.5 61 16.3 0 8'),
+            route('Лавка и маячок','tp @s 121.5 61 0.2 0 1'),route('Общий двор','tp @s 144.0 61 -2.35 0 -3'),
+            '\n',tab('Как устроено',5),tab('Мастерская',6),route('Старый полигон','tp @s 126.47 61 44.1 0 2')],
+        ['',title('Бункер'),'ПКМ по воротам. Мотор справа. Уголь в топку, рычаг под шкалой.\n\nПечать слева. Плата в бочке. Пуск обрушит дом.\n\n',tab('К тропам',1)],
+        ['',title('Лаборатория'),'У входа колба дыма. Нажми и отойди.\n\nЖёлтая черта даёт тревогу. Рычаг у стекла затопит зал. За мёдом\n',route('На пасеку','tp @s 161.5 61 16.3 0 8'),tab('К тропам',1)],
+        ['',title('Книжная лавка'),'Щёлкни по перу. Справа в бочке труба с маячком.\n\nПроверь, сними, брось маячок. Приёмник уже на его волне.\n\n',tab('К тропам',1)],
     ]
     field['pages']=[page(x) for x in start]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
     field['title']='Три убежища'
@@ -603,9 +687,9 @@ def welcome():
     rows=['tag @s add frostbases_playground','gamemode survival @s','spawnpoint @s 144 61 -2 0',
           'tp @s 144.0 61 -2.35 0 -3']
     for slot,item in enumerate(['minecraft:air','minecraft:copper_ingot 3','minecraft:coal 8','minecraft:shears',
-          'frostbases:finder[minecraft:custom_data={fe:1600}]','minecraft:paper 5','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
+          'frostbases:finder[minecraft:custom_data={fe:1600,capacity:1600,band:2}]','minecraft:paper 5','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
         rows.append(f'item replace entity @s hotbar.{slot} with '+item)
-    for slot,item in enumerate(['minecraft:bucket','minecraft:honey_bottle 2','minecraft:feather','minecraft:clock',
+    for slot,item in enumerate(['minecraft:bucket','frostbases:mist_dose 4','minecraft:feather','minecraft:clock',
         'minecraft:brush','minecraft:redstone 4','minecraft:iron_ingot 6','frostbases:builders_chalk','minecraft:ender_eye 6']):
         rows.append(f'item replace entity @s inventory.{slot} with '+item)
     return rows
@@ -618,8 +702,8 @@ def finishing():
     sign(3,63,19,['ЯДРО','Осмотри','свой дом'])
     sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь расход'])
     sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','В темноте','отдаст запас'])
-    sign(6,62,12,['← ПЕЧАТЬ','Осмотр без ока','Пуск за 2 ока','Уходи по свету'],'south','yellow')
-    crate(6,61,14,[('ender_eye',6),('iron_ingot',8),'frostbases:builders_chalk','frostbases:pass'],'west')
+    sign(6,62,12,['← ПЕЧАТЬ','Осмотр рукой','Плата в бочке','2 ока / алмаза'],'south','yellow')
+    crate(6,61,14,[('ender_eye',6),('diamond',2),('iron_ingot',8),'frostbases:builders_chalk','frostbases:pass'],'west')
     put(6,62,14,'lantern')
 
 
@@ -632,6 +716,7 @@ def install(world,owner):
     shell.clear()
     courtyard()
     laboratory()
+    apiary()
     lodge()
     bunker()
     fill(7,61,9,7,65,9,'polished_blackstone')

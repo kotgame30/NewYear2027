@@ -149,6 +149,8 @@ for name,item in unlocks.items():
 for language in ('ru_ru','en_us'):
     path=root.parents[2]/'assets/frostbases/lang'/(language+'.json')
     strings=json.loads(path.read_text('utf8'))
+    strings['power.frostbases.use.last_seal']='Только хозяин. Осмотр бесплатный. Сверка с алмазами или оком Эндера. Пустая рука отменяет отсчёт до нуля.'
+    strings['power.frostbases.use.sluice']='Ведро или снег в бак. Медь проверит зал. Shift + ПКМ меняет глубину. Вентиль запускает воду.'
     strings['item.frostbases.resin_dose']='Смоляная порция' if language=='ru_ru' else 'Resin dose'
     strings['item.frostbases.mist_dose']='Дымовая порция' if language=='ru_ru' else 'Mist dose'
     for op,phrase in {

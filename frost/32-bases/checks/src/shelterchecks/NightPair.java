@@ -189,17 +189,38 @@ final class NightPair {
             }
             case 5 -> {
                 check(n(BREW).dial()>>23==0,"substituted brew");
+                q.hand(v,q.recipe("resin_dose").copyWithCount(2));q.use(v,BREW);
+                check(v.getMainHandItem().getCount()==2,"partial refill lost");
+            }
+            case 6 -> {
+                check(n(BREW).dial()>>23==0,"short batch counted as a bottle");
                 q.hand(v,new ItemStack(Items.HONEY_BOTTLE));q.use(v,BREW);
                 check(v.getMainHandItem().is(Items.GLASS_BOTTLE),"bottle not exchanged");
             }
-            case 6 -> {
+            case 7 -> {
                 check(n(BREW).dial()>>23==3 && (n(BREW).dial()&7)==0,"delivery armed the flask");
                 q.hand(v,new ItemStack(Items.HONEY_BOTTLE));q.use(v,BREW);
                 check(v.getMainHandItem().is(Items.HONEY_BOTTLE),"reused spent assignment");
+                work(BREW);button(o,PERMIT);
+            }
+            case 8 -> {button(o,ASSIGN);q.delay=23;}
+            case 9 -> {
+                button(o,DELIVERY+3);o.closeContainer();
+                q.hand(v,new ItemStack(Items.BRUSH));q.use(v,BREW);
+                check(!n(BREW).lined(),"delivery allowed a change of finish");
+            }
+            case 10 -> {
+                q.hand(v,q.recipe("resin_dose").copyWithCount(5));q.use(v,BREW);
+                check(v.getMainHandItem().getCount()==2 && v.containerMenu==v.inventoryMenu,"one complete winter batch");
+            }
+            case 11 -> {
+                check(n(BREW).dial()>>23==6 && (n(BREW).dial()&7)==0,"dry delivery changed power or wrong count");
+                q.hand(v,q.recipe("resin_dose").copyWithCount(4));q.use(v,BREW);
+                check(v.getMainHandItem().getCount()==4,"dry order could be replayed");
                 near(v,EYE);work(SNOW);button(o,PERMIT);
             }
-            case 7 -> {button(o,ASSIGN);q.delay=18;}
-            case 8 -> {
+            case 12 -> {button(o,ASSIGN);q.delay=18;}
+            case 13 -> {
                 button(o,DELIVERY+2);o.closeContainer();
                 q.hand(v,new ItemStack(Items.SNOWBALL,3));q.use(v,SNOW);
                 check(v.getMainHandItem().isEmpty(),"load snow by hand");
@@ -208,7 +229,7 @@ final class NightPair {
                 check(n(SNOW).dial()>>23==3 && (n(SNOW).dial()&1)==0,"deposit changed arming");
                 q.use(v,SNOW);check(v.containerMenu==v.inventoryMenu,"supplier kept permit");
                 untouched();
-                pass("one agreed delivery, wrong potion and replay refused, empty glass and no panel rights");
+                pass("honey and dry deliveries, wrong potion, short batch, brush and replay refused, empty glass and no panel rights");
                 return true;
             }
         }

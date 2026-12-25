@@ -43,7 +43,7 @@ public final class ProofClient {
                 PowerTrial.haze=field.getFloat(null);
             }catch(ReflectiveOperationException error){throw new AssertionError(error);}
         }
-        if ("wireless".equals(System.getProperty("frostbases.check"))){
+        if ("wireless".equals(System.getProperty("frostbases.check")) || "bees".equals(System.getProperty("frostbases.check"))){
             mc.options.keyUse.setDown(PowerTrial.useHeld);
             if(PowerTrial.useHeld)try {
                 var field=frostbases.client.FieldDial.class.getDeclaredField("sample");

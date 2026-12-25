@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot;
     static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","bees","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -61,6 +61,7 @@ final class PowerTrial {
         else if(mode.equals("dial"))dial();
         else if(mode.equals("plume"))plume();
         else if(mode.equals("stores"))stores();
+        else if(mode.equals("bees"))beeTrial();
         else if(mode.equals("wiring")){
             run(()->{
                 p.setGameMode(GameType.SURVIVAL);
@@ -1109,7 +1110,11 @@ final class PowerTrial {
             check(barrel!=null && barrel.getItem(8).isEmpty(),"shop equipment");
             hand(kit("mark"));p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.SPYGLASS));air();
             check(p.getMainHandItem().isEmpty() && p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tagged spyglass");
-            barrel.setItem(8,p.getInventory().removeItemNoUpdate(40));barrel.setChanged();
+            barrel.setItem(8,p.getInventory().removeItemNoUpdate(40));
+            var spare=kit("finder");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                spare,t->{t.putInt("fe",1600);t.putInt("capacity",1600);});
+            barrel.setItem(2,spare);barrel.setChanged();
             check(barrel.getItem(8).is(Items.SPYGLASS) && p.getOffhandItem().isEmpty(),"only one trade item");
             var sandbox=(net.minecraft.world.Container)w.getBlockEntity(yard(-13,61,8));
             int i=0;
@@ -1120,7 +1125,7 @@ final class PowerTrial {
                 sandbox.setItem(i++,box);
             }
             for(ItemStack item:List.of(new ItemStack(Items.SPRUCE_DOOR),new ItemStack(Items.AMETHYST_BLOCK),
-                new ItemStack(Items.HONEY_BOTTLE,3),new ItemStack(Items.REDSTONE,8),
+                kit("resin_dose"),new ItemStack(Items.REDSTONE,8),
                 new ItemStack(Items.CLOCK),new ItemStack(Items.CHARCOAL,16),
                 new ItemStack(Items.SPRUCE_PLANKS,8),new ItemStack(Items.STONE_BRICKS,8),new ItemStack(Items.BRUSH)))
                 sandbox.setItem(i++,item);
@@ -1388,12 +1393,12 @@ final class PowerTrial {
         run(()->{use(plate);delay=86;});
         run(()->{
             check(!w.getFluidState(inside).isEmpty() && w.getFluidState(inside.above(2)).isEmpty(),"lower layer fills first");
-            view(155.38,61,10.64,155.84,62.26,6.35);shot="water-rise";delay=57;
+            view(155.47,61,13.43,156.40,62.49,6.35);shot="water-rise";delay=57;
         });
         run(()->{
             check(!w.getFluidState(inside.above(2)).isEmpty() && w.getFluidState(inside.above(3)).isEmpty() &&
                 node(valve).dial()>>23==12,"sixty cells and a dry breathing course");
-            view(155.38,61,10.64,155.84,62.26,6.35);shot="well";
+            view(155.47,61,13.43,156.40,62.49,6.35);shot="well";
         });
         run(()->{
             view(151.67,61,6.48,153.48,61.82,6.48);use(yard(9,61,6));delay=77;
@@ -1401,7 +1406,11 @@ final class PowerTrial {
         run(()->{
             check(w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==72,"door drained basin");
             pass("lever flood 5x4x3, clear headroom, gate and tank recovered");
-            view(161.36,61,7.36,163.54,62.51,7.54);use(patrol);delay=8;
+            check(p.getMainHandItem().isEmpty(),"drain passage left hand free "+p.getMainHandItem());
+            view(161.36,61,7.36,163.54,62.51,7.54);
+            p.setShiftKeyDown(true);
+            try {use(patrol);} finally {p.setShiftKeyDown(false);}
+            delay=8;
         });
         run(()->{check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.ROUTE),"line survey");delay=10;});
         run(()->{shot="ui-route";});
@@ -1463,6 +1472,80 @@ final class PowerTrial {
             pass("a marked optical instrument is recoverable");});
     }
 
+
+    private void beeTrial(){
+        var hive=yard(15,61,19);var second=yard(19,61,19);
+        var honey=net.minecraft.world.level.block.BeehiveBlock.HONEY_LEVEL;
+        var counter=yard(-27,61,11);
+        run(()->{
+            check(!p.isCreative(),"beekeeping in survival");select(0);
+            view(161.5,61,14.23,161.5,62.67,19.5);delay=53;
+        });
+        run(()->{
+            int free=w.getEntitiesOfClass(net.minecraft.world.entity.animal.Bee.class,
+                new AABB(yard(11,60,19)).expandTowards(12,5,6)).size();
+            int population=free;
+            for(var pos:List.of(hive,second)){
+                check(w.getBlockState(pos).getValue(honey)==5 &&
+                    net.minecraft.world.level.block.CampfireBlock.isSmokeyPos(w,pos),"a full and smoked hive");
+                population+=((net.minecraft.world.level.block.entity.BeehiveBlockEntity)w.getBlockEntity(pos)).getOccupantCount();
+            }
+            check(population==3,"three living pollinators, actual "+population);
+            shot="honey-sign";
+        });
+        photo("apiary",161.5,61,17.16,161.38,62.32,21.6);
+        photo("apiary-bench",161.18,61,17.42,156.71,62,17.96);
+        run(()->{
+            var kit=(net.minecraft.world.Container)w.getBlockEntity(yard(12,61,17));
+            check(kit.getItem(0).is(Items.GLASS_BOTTLE),"bottle in the service bench");
+            hand(kit.removeItem(0,1));kit.setChanged();
+            view(159.54,61,17.26,159.5,61.57,19.07);delay=8;
+        });
+        run(()->{shot="field-hive";});
+        run(()->{use(hive);delay=8;});
+        run(()->{
+            check(p.getMainHandItem().is(Items.HONEY_BOTTLE) && w.getBlockState(hive).getValue(honey)==0 &&
+                w.getBlockState(second).getValue(honey)==5,"one real bottle from one hive");
+            pass("a protected pair of hives, three live bees and a survival harvest");
+            view(165.38,62,7.23,165.48,62.37,9.42);delay=8;
+        });
+        run(()->{use(yard(21,62,9));delay=8;});
+        run(()->{
+            check(p.getMainHandItem().is(Items.GLASS_BOTTLE) && node(yard(21,62,9)).dial()>>23==3,"harvest accepted");
+            hand(ItemStack.EMPTY);select(4);
+            view(121.35,61,11.50,117.49,62.23,11.47);delay=14;
+        });
+        run(()->{shot="protocol";});
+        run(this::listen);
+        run(()->{listenEnd(false);check(ping.band().startsWith("Метка 1"),"starter band set");});
+        run(()->{
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(counter);
+            p.setItemInHand(InteractionHand.OFF_HAND,bin.removeItemNoUpdate(8));bin.setChanged();
+            check(p.getOffhandItem().is(Items.SPYGLASS),"actual marked shipment");
+            tune();
+        });
+        run(()->{shot="field-inspect";});
+        run(()->{
+            select(3);shear();
+            check(!p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"clean merchandise");
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(counter);
+            bin.setItem(8,p.getInventory().removeItemNoUpdate(40));bin.setChanged();
+            var tag=p.getInventory().removeItemNoUpdate(0);
+            check(tag.is(kit("mark").getItem()) && tag.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"loose housing");
+            check(p.drop(tag,false)!=null,"thrown lure");delay=22;
+        });
+        run(()->{
+            select(4);
+            view(124.59,61,13.07,120.46,62.58,10.17);delay=15;
+        });
+        run(this::listen);
+        run(()->{shot="field-receiver";});
+        run(()->{
+            listenEnd(true);
+            check(ping.sector()>=0 && ping.sector()<8,"bearing to lure only");
+            pass("quiet barrel, inspection, removed tag picked up as a decoy with an eight-way bearing");delay=22;
+        });
+    }
 
     private void stores(){
         var smoke=yard(16,62,4);
@@ -1586,8 +1669,17 @@ final class PowerTrial {
         var casing=yard(-1,64,10);var frame=yard(0,61,10);
         run(()->{
             check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"private prepared owner, eyes in backpack");
-            select(0);hand(new ItemStack(Items.DIAMOND,3));
-            view(149.43,61,14.74,149.5,61.63,12.61);delay=53;
+            select(0);
+            view(148.43,61,14.74,150.5,61.55,14.5);delay=26;
+        });
+        run(()->{
+            use(yard(6,61,14));
+            check(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu,"payment barrel in reach");
+            check(p.getMainHandItem().isEmpty() && p.containerMenu.getSlot(1).getItem().is(Items.DIAMOND),"actual diamond supply");
+            p.containerMenu.clicked(1,0,net.minecraft.world.inventory.ClickType.SWAP,p);
+            p.closeContainer();
+            check(p.getMainHandItem().getCount()==2 && p.getMainHandItem().is(Items.DIAMOND),"exact diamond payment in hand");
+            view(149.43,61,14.74,149.5,61.63,12.61);delay=27;
         });
         run(()->{use(FUSE);delay=8;});
         run(()->{
@@ -1597,7 +1689,7 @@ final class PowerTrial {
         run(()->{shot="ui-evacuation";});
         run(()->{
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm demolition on the copy");
-            check(p.getMainHandItem().getCount()==1 && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
+            check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
             p.closeContainer();select(1);delay=20;
         });
         run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});
