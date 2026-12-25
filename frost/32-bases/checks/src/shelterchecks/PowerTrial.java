@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","forge","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -46,6 +46,7 @@ final class PowerTrial {
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
         else if(mode.equals("lab"))mixtureTrial();
+        else if(mode.equals("forge"))productionTrial();
         else if(mode.startsWith("reservoir"))reservoir(mode.equals("reservoirReturn"));
         else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
@@ -1969,6 +1970,113 @@ final class PowerTrial {
     private void rx(int code){
         check(p.containerMenu instanceof ReceiverMenu m && m.clickMenuButton(p,code),"receiver command "+code+" menu "+p.containerMenu);
     }
+    private void productionTrial(){
+        // Isolated fixture drives shafts at known speeds. Neither processing
+        // result nor burner temperature is set by the test.
+        var press=new BlockPos(68,75,66);var mixer=press.east(4);
+        var bench=mixer.east(4);
+        var registry=net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+        var items=net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var water=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,250);
+        var fill=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var axis=net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
+        var face=net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+        var output=new ItemStack[]{ItemStack.EMPTY};
+        run(()->{workshopFloor();delay=15;});
+        run(()->{
+            for(var name:new String[]{"infused_board","wound_shaft"}){
+                var recipe=w.getRecipeManager().byKey(ResourceLocation.parse("frostbases:integration/"+name)).orElseThrow().value();
+                check(!recipe.getResultItem(w.registryAccess()).isEmpty(),"extension "+name);
+                pass("extension "+name+" "+recipe.getClass().getName());
+            }
+            var motor=registry.get(ResourceLocation.parse("create:creative_motor")).defaultBlockState();
+            for(var point:new BlockPos[]{press,mixer})w.setBlockAndUpdate(point,registry.get(ResourceLocation.parse("create:basin")).defaultBlockState());
+            var head=registry.get(ResourceLocation.parse("create:mechanical_press")).defaultBlockState();
+            head=head.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,Direction.EAST);
+            w.setBlockAndUpdate(press.above(2),head);
+            w.setBlockAndUpdate(press.above(2).west(),motor.setValue(face,Direction.EAST));
+            w.setBlockAndUpdate(mixer.above(2),registry.get(ResourceLocation.parse("create:mechanical_mixer")).defaultBlockState());
+            var turn=mixer.west().south();
+            w.setBlockAndUpdate(turn.above(2),registry.get(ResourceLocation.parse("create:large_cogwheel")).defaultBlockState().setValue(axis,Direction.Axis.Y));
+            w.setBlockAndUpdate(turn.above(),motor.setValue(face,Direction.UP));
+            var foundation=mixer.below(2);
+            w.setBlockAndUpdate(foundation,net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState());
+            for(int i=0;i<=3;i++)w.setBlockAndUpdate(mixer.below().north(i),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            view(72.5,74,63.4,72.5,74.46,66.1);
+            hand(new ItemStack(items.get(ResourceLocation.parse("create:blaze_burner"))));
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(foundation).add(0,.5,0),Direction.UP,foundation,false));
+            check(p.getMainHandItem().isEmpty() && w.getBlockEntity(mixer.below())!=null,"placed captured burner");
+            installBench(bench,"fabricator_standard");above(press);
+            delay=40;
+        });
+        run(()->{
+            var pressParts=new ItemStack[]{new ItemStack(Items.BRICK),new ItemStack(items.get(ResourceLocation.parse("create:copper_sheet"))),new ItemStack(Items.REDSTONE)};
+            var smoke=new ItemStack[]{new ItemStack(Items.CHARCOAL),new ItemStack(items.get(ResourceLocation.parse("create:wheat_flour"))),new ItemStack(Items.PAPER)};
+            for(var pos:new BlockPos[]{press,mixer}){
+                var port=w.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.UP);
+                check(port!=null,"real Create basin cap");
+                for(var s:pos.equals(press)?pressParts:smoke){
+                    check(!s.isEmpty(),"raw material");var rest=s;
+                    for(int i=0;i<port.getSlots() && !rest.isEmpty();i++)rest=port.insertItem(i,rest,false);
+                    check(rest.isEmpty(),"basin rejected "+rest);
+                }
+            }
+            var port=w.getCapability(Capabilities.FluidHandler.BLOCK,mixer,Direction.UP);
+            check(port!=null && port.fill(water,fill)==250,"measured water");
+            view(69.25,76,61.27,70.5,76.4,66.5);delay=171;
+        });
+        photo("production-line",67.12,76.4,61.52,70.1,76.48,66.5);
+        run(()->{
+            output[0]=takeFromBasin(press,Part.SUBSTRATE.item());
+            check(output[0].getCount()==2,"real Create press result "+output[0]+" "+w.getBlockState(press.above(2)));
+            check(takeFromBasin(mixer,kit("mist_dose").getItem()).isEmpty(),"a cold mixer must not produce smoke");
+            // Reach the burner from a lower service trench.
+            var source=mixer.below();
+            view(72.5,74,63.4,72.5,74.6,66.1);
+            hand(new ItemStack(Items.COAL));use(source);
+            check(p.getMainHandItem().isEmpty(),"burner took coal "+w.getBlockState(source));
+            pass("pressed two copper clad boards and supplied heat");delay=105;
+        });
+        run(()->{
+            var s=takeFromBasin(mixer,kit("mist_dose").getItem());
+            check(s.getCount()==4,"heated Create mixing "+s+" "+w.getBlockState(mixer.below()));
+            pass("heated production only");p.getInventory().setItem(11,s);
+            above(bench);
+            shot="page-board";
+        });
+        run(()->{shot="page-mist_dose";});
+        run(()->{shot="page-substrate";});
+        run(()->{
+            above(bench);var bag=p.getInventory();bag.setItem(9,output[0]);
+            bag.setItem(10,new ItemStack(Items.GOLD_NUGGET,2));p.inventoryMenu.broadcastChanges();delay=8;
+        });
+        run(()->{
+            use(bench);var m=(PlantMenu)p.containerMenu;
+            int request=PlantMenu.request(frostbases.Pattern.LOGIC,true);
+            var bag=p.getInventory();
+            check(!m.clickMenuButton(p,request) && m.empty() && bag.getItem(9).getCount()==2,"no partial recipe transfer");
+            bag.setItem(12,new ItemStack(Items.REDSTONE,3));
+            check(m.clickMenuButton(p,request) && m.getSlot(0).getItem().getCount()==2 &&
+                m.getSlot(1).getItem().getCount()==2 && m.getSlot(2).getItem().getCount()==2 && bag.getItem(12).getCount()==1,"batch transfer");
+            check(!m.clickMenuButton(p,request) && !m.clickMenuButton(p,PlantMenu.request(frostbases.Pattern.DRIVE,false)),"no foreign jig");
+            pass("atomic one-button batch load from actual pressing");
+            shot="ui-batch";
+        });
+        run(()->p.closeContainer());
+    }
+    private ItemStack takeFromBasin(BlockPos pos,net.minecraft.world.item.Item result){
+        var port=w.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.DOWN);
+        check(port!=null,"available output "+pos);
+        StringBuilder all=new StringBuilder();
+        for(int i=0;i<port.getSlots();i++){
+            ItemStack s=port.getStackInSlot(i);
+            if(s.is(result))return port.extractItem(i,64,false);
+            if(!s.isEmpty())all.append(s).append(' ');
+        }
+        System.out.println("FROSTBASES BASIN "+pos+" "+all);
+        return ItemStack.EMPTY;
+    }
     private void labButton(int action){
         check(p.containerMenu.clickMenuButton(p,action),"laboratory action "+action+" on "+p.containerMenu);
     }
@@ -3693,6 +3801,25 @@ final class PowerTrial {
             check(node(board).dial()>>23==2 && p.getMainHandItem().getCount()==2,"remove own only, no refunds");
             p.closeContainer();pass("other two posts preserved");hand(ItemStack.EMPTY);
         });
+        // A blank piece of paper from the inventory. The client types into
+        // the actual on-board field, then sends one limited, local slip.
+        var fresh=new BlockPos(71,75,66);
+        run(()->{workshopFloor();delay=14;});
+        run(()->{
+            installBench(fresh,"notices_standard");
+            p.getInventory().setItem(14,new ItemStack(Items.PAPER,3));
+            p.inventoryMenu.broadcastChanges();above(fresh);delay=10;
+        });
+        run(()->{use(fresh);check(p.containerMenu instanceof StationMenu,"paper desk");delay=9;});
+        run(()->{shot="ui-draft";});
+        run(()->{shot="ui-bulletin";});
+        run(()->{
+            check(p.getInventory().getItem(14).getCount()==2 && node(fresh).dial()>>23==1,"one plain sheet");
+            check(reading!=null && reading.getString("msg0").equals("Ищу оптику. Дам две обмотки.") &&
+                reading.getString("who0").contains("Без подписи") && !reading.getString("who0").contains(p.getGameProfile().getName()),"actual unsigned slip "+reading);
+            pass("on-board typing and private submission without an anvil");p.closeContainer();
+        });
+
     }
     private void night(){
         var desk=new BlockPos(126,62,50);

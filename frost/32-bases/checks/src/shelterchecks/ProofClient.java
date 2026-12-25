@@ -95,7 +95,16 @@ public final class ProofClient {
         boolean menu = id.startsWith("ui-");
         boolean manualBook=id.startsWith("journal");
         boolean lesson=id.startsWith("lesson-");
-        boolean kit = id.equals("inventory") || id.equals("guide") || manualBook || lesson;
+        boolean catalog=id.startsWith("page-");
+        if(catalog && steady==0){
+            String key=id.substring(5);
+            var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frostbases",key));
+            if(!frostbases.client.WorkshopHelp.open(new net.minecraft.world.item.ItemStack(item)) ||
+                mc.screen==null || !mc.screen.getClass().getName().startsWith("mezz.jei.")){
+                PowerTrial.blocked="no JEI page for "+key+" -> "+mc.screen;return;
+            }
+        }
+        boolean kit = catalog || id.equals("inventory") || id.equals("guide") || manualBook || lesson;
         if(lesson && steady==0){
             String key=id.substring(7);
             var item=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frostbases",key);
@@ -145,6 +154,17 @@ public final class ProofClient {
                   gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.SupplyMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
         if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
+            if(id.equals("ui-draft")){
+                double x=sheet.getGuiLeft()+40,y=sheet.getGuiTop()+183;
+                sheet.mouseClicked(x,y,0);sheet.mouseReleased(x,y,0);
+                x=sheet.getGuiLeft()+35;y=sheet.getGuiTop()+111;
+                sheet.mouseClicked(x,y,0);sheet.mouseReleased(x,y,0);
+                for(char letter:"Ищу оптику. Дам две обмотки.".toCharArray())sheet.charTyped(letter,0);
+            }
+            if(id.equals("ui-bulletin")){
+                double x=sheet.getGuiLeft()+65,y=sheet.getGuiTop()+181;
+                sheet.mouseClicked(x,y,0);sheet.mouseReleased(x,y,0);
+            }
             int[][] path=switch(id){
                 case "ui-dial" -> new int[][]{{130,151},{205,145}};
                 case "ui-strands" -> new int[][]{{60,191},{226,152},{65,48}};

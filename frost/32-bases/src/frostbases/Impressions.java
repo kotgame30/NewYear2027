@@ -58,9 +58,9 @@ final class Impressions extends SavedData {
     }
     record Offer(boolean ready,String label){}
     static Offer status(ServerPlayer p,long now){
-        ItemStack paper=p.getOffhandItem();
-        if(!paper.is(Items.PAPER))return new Offer(false,"");
-        if(!paper.getComponentsPatch().entrySet().isEmpty())return new Offer(false,"Нужен чистый лист");
+        int slot=InventoryPaper.find(p.getInventory());
+        if(slot<0)return new Offer(false,"Нужен чистый лист");
+        ItemStack paper=p.getInventory().getItem(slot);
         if(paper.getCount()>1 && p.getInventory().getFreeSlot()<0)return new Offer(false,"Освободите слот");
         var photos=at(p.serverLevel());photos.prune(now);
         if(photos.live.size()>=MAX)return new Offer(false,"Кассета занята");
@@ -89,12 +89,14 @@ final class Impressions extends SavedData {
         if(!f.owner(p) || !status(p,f.clock()).ready())return false;
         byte[] pixels=develop(last);
         if(pixels==null)return false;
-        var stock=p.getOffhandItem();
+        int slot=InventoryPaper.find(p.getInventory());
+        if(slot<0)return false;
+        var stock=p.getInventory().getItem(slot);
         var box=at(p.serverLevel());
         UUID id=UUID.randomUUID();
         var print=new ItemStack(FrostBases.IMPRESSION.get());
         CustomData.update(DataComponents.CUSTOM_DATA,print,t->t.putUUID(KEY,id));
-        if(stock.getCount()==1)p.setItemInHand(InteractionHand.OFF_HAND,print);
+        if(stock.getCount()==1)p.getInventory().setItem(slot,print);
         else{
             int free=p.getInventory().getFreeSlot();
             if(free<0)return false;

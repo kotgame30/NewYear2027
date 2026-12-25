@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  * Recipes describe the process. The server alone determines yields. */
 final class SupplyScreen extends WorkDesk<SupplyMenu> {
     private static final int[] TINT={FRAME,0xff85dfed,BRASS,0xffdbaeea,0xffd0dadf};
-    private static final String[] SHORT={"","Иней","Смола","Слаб.","Дым"};
+    private static final int[] LABEL={0,8,59,114,188,236};
     private final ItemStack[] icons=new ItemStack[5];
     SupplyScreen(SupplyMenu menu,Inventory inv,Component title){
         super(menu,inv,title,menu.series);
@@ -23,13 +23,22 @@ final class SupplyScreen extends WorkDesk<SupplyMenu> {
         key(64,92,82,19,()->menu.armed()?SAFE:UNLOAD,
             ()->menu.armed()?"Снять взвод":"Извлечь "+menu.packed(),()->menu.armed() || menu.stopped() && menu.packed()>0,BRASS);
         if(menu.lab()){
-            key(147,92,89,19,()->menu.confirm()?CONFIRM:PURGE,()->menu.confirm()?"Слить насовсем":"Слить раствор",menu::discard,HOT);
+            key(147,92,89,19,()->menu.confirm()?CONFIRM:PURGE,()->menu.confirm()?"Подтвердить":"Слить раствор",menu::discard,HOT);
             key(8,71,81,19,()->VALVE,()->menu.pipe()?"Впуск открыт":"Впуск закрыт",()->true,BRASS);
-            key(90,71,69,19,()->FEED,()->menu.manual()?"Налить":"Вложить",menu::loadable,ON);
-            key(160,71,76,19,()->FEED_ALL,()->"Все × "+menu.amount(true),()->menu.loadable() && !menu.manual() && menu.amount(true)>1,ON);
+            key(90,71,69,19,()->FEED,()->menu.selected()>=0 && menu.manual()?"Налить":"Вложить",menu::loadable,ON);
+            key(160,71,76,19,()->FEED_ALL,()->menu.amount(true)>1 && !menu.manual()?"Все × "+menu.amount(true):"Партия",()->menu.loadable() && !menu.manual() && menu.amount(true)>1,ON);
         }else key(147,92,89,19,()->FEED,()->"Вложить "+menu.amount(true),menu::loadable,ON);
     }
+    private int sourceSlot(int id){
+        for(var slot:menu.slots)if(menu.content(slot.getContainerSlot())==id)return slot.getContainerSlot();
+        return -1;
+    }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(menu.lab())for(int k=1;k<=4;k++)if(isHovering(LABEL[k],24,LABEL[k+1]-LABEL[k]-1,24,x,y)){
+            int id=sourceSlot(k);
+            if(button==0 && id>=0)mark(PICK+id);else if(button==0 || button==1)WorkshopHelp.open(icons[k]);
+            return true;
+        }
         if(button==0)for(var slot:menu.slots)if(isHovering(slot.x,slot.y,16,16,x,y)){
             int id=slot.getContainerSlot();
             if(menu.content(id)>0)mark(PICK+id);
@@ -43,13 +52,13 @@ final class SupplyScreen extends WorkDesk<SupplyMenu> {
         plate(g,label+"   "+menu.count()+" / "+menu.capacity()+extra);
         if(menu.lab()){
             for(int i=1;i<=4;i++){
-                int x=8+(i-1)*57;
+                int x=LABEL[i],width=LABEL[i+1]-x-1;
                 boolean match=menu.content(menu.selected())==i;
                 boolean loaded=menu.mix()==i;
-                pad(g,x,24,56,24,match?0xff405551:DARK,loaded || match?TINT[i]:edge);
+                pad(g,x,24,width,24,match?0xff405551:over(x,24,width,24)?0xff233238:DARK,loaded || match?TINT[i]:edge);
                 g.renderFakeItem(icons[i],x+3,28);
-                writing(g,SHORT[i],x+20,32,35,TINT[i]);
-                if(loaded || match)g.fill(x+2,46,x+54,48,TINT[i]);
+                writing(g,menu.label(i),x+20,32,width-21,TINT[i]);
+                if(loaded || match)g.fill(x+2,46,x+width-2,48,TINT[i]);
             }
             pad(g,8,50,228,19,DARK,edge);
             writing(g,menu.hint(),14,56,217,menu.confirm()?HOT:menu.loadable()?ON:PAPER);
@@ -78,8 +87,10 @@ final class SupplyScreen extends WorkDesk<SupplyMenu> {
         };
     }
     @Override protected void renderTooltip(GuiGraphics g,int x,int y){
-        if(menu.lab())for(int k=1;k<=4;k++)if(over(8+(k-1)*57,24,56,24)){
-            tip(g,menu.label(k)+"\n"+menu.use(k)+"\n"+source(k));return;
+        if(menu.lab())for(int k=1;k<=4;k++)if(over(LABEL[k],24,LABEL[k+1]-LABEL[k]-1,24)){
+            String action=sourceSlot(k)>=0?"Выбрать в рюкзаке":WorkshopHelp.available()?"Открыть рецепт":"";
+            if(sourceSlot(k)>=0 && WorkshopHelp.available())action+=" · ПКМ для рецепта";
+            tip(g,menu.label(k)+"\n"+menu.use(k)+"\n"+source(k)+(action.isEmpty()?"":"\n"+action));return;
         }
         if(menu.lab() && over(8,71,81,19))tip(g,"Верхний вход для готового зелья из трубы. Нужен ток. Для смены вещества закрой впуск.");
         else if(menu.lab() && over(147,92,89,19))tip(g,"Остаток в мернике и разведённый раствор исчезнут. Сухие порции останутся. Сначала отключи прибор и закрой впуск.");

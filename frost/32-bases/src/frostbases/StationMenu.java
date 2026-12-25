@@ -71,7 +71,27 @@ public final class StationMenu extends AbstractContainerMenu {
             ByteBufCodecs.VAR_INT,Report::window,ByteBufCodecs.COMPOUND_TAG,Report::state,Report::new);
         @Override public Type<Report> type(){return TYPE;}
     }
+    /** Single inert line of a physically posted slip. No chat or player
+     * addressing, block position, inventory index or client provided author. */
+    public record Slip(int window,String text,int category,boolean signed,int version) implements CustomPacketPayload {
+        static final Type<Slip> TYPE=new Type<>(FrostBases.key("slip"));
+        static final StreamCodec<io.netty.buffer.ByteBuf,Slip> CODEC=StreamCodec.composite(
+            ByteBufCodecs.VAR_INT,Slip::window,ByteBufCodecs.stringUtf8(48),Slip::text,
+            ByteBufCodecs.VAR_INT,Slip::category,ByteBufCodecs.BOOL,Slip::signed,
+            ByteBufCodecs.VAR_INT,Slip::version,Slip::new);
+        @Override public Type<Slip> type(){return TYPE;}
+    }
+    private void postSlip(ServerPlayer p,Slip r){
+        if(p.containerMenu!=this || !stillValid(p) || slips==null || !getCarried().isEmpty() ||
+                r.window()!=containerId || p.level().getGameTime()<nextAction)return;
+        nextAction=p.level().getGameTime()+3;
+        slips.publish(p,r.text(),r.category(),r.signed(),r.version());
+        next=0;broadcastChanges();
+    }
     static void register(RegisterPayloadHandlersEvent e){
+        e.registrar("1").playToServer(Slip.TYPE,Slip.CODEC,(r,ctx)->{
+            if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.postSlip(p,r);
+        });
         e.registrar("1").playToClient(Report.TYPE,Report.CODEC,(r,ctx)->{
             if(ctx.player().containerMenu instanceof StationMenu m && m.containerId==r.window)m.panel=r.state;
         });

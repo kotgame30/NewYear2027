@@ -244,8 +244,14 @@ final class DoorControl {
         return t.hasUUID("ticket") && t.getUUID("ticket").equals(series);
     }
     boolean issue(ServerPlayer p) {
-        var item=p.getMainHandItem().is(FrostBases.PASS.get())?p.getMainHandItem():p.getOffhandItem();
-        if (!item.is(FrostBases.PASS.get()) || item.getCount()!=1 || item.has(DataComponents.CUSTOM_DATA)) return false;
+        ItemStack item=ItemStack.EMPTY;
+        var bag=p.getInventory();
+        for(int i=-2;i<36;i++){
+            var pass=i==-2?p.getMainHandItem():i==-1?p.getOffhandItem():bag.getItem(i);
+            if(!pass.is(FrostBases.PASS.get()) || pass.getCount()!=1 || !pass.getComponentsPatch().isEmpty())continue;
+            item=pass;break;
+        }
+        if(item.isEmpty())return false;
         CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
             t.putUUID("ticket",series);
             t.putInt("ink",stamp);

@@ -31,6 +31,16 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
         return -1;
     }
     @Override public boolean mouseClicked(double x,double y,int button){
+        if(menu.type==FABRICATOR && button==1 && menu.getCarried().isEmpty()){
+            mouseX=(int)x;mouseY=(int)y;
+            int index=jig();
+            if(index>=0 && WorkshopHelp.open(Pattern.values()[index].result()))return true;
+            for(int j=0;j<4;j++){
+                var slot=menu.getSlot(j);
+                if(!slot.hasItem() && isHovering(slot.x,slot.y,16,16,x,y) &&
+                    WorkshopHelp.open(j==3?menu.plan().result():new ItemStack(menu.plan().ingredient(j))))return true;
+            }
+        }
         if(button==0 && menu.getCarried().isEmpty()){
             mouseX=(int)x;mouseY=(int)y;
             if(menu.type==FABRICATOR && jig()>=0){
@@ -51,6 +61,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
             if(i>=0){
                 var plan=Pattern.values()[i];
                 String text=plan.result().getHoverName().getString()+" × "+plan.batch+" · "+plan.work+" FE";
+                if(WorkshopHelp.available())text+="\nПКМ · открыть рецепт";
                 tip(g,text+(menu.empty() && menu.current()==0?"":"\nОсвободи станок для смены формы."));return;
             }
             if(over(11,92,111,18)){

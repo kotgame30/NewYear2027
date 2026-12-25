@@ -22,6 +22,7 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     private String help="";
     private long showHelp;
     private long lastTip;
+    private boolean pointed,drawn;
     WorkDesk(M menu,Inventory inv,Component title,EquipmentSeries finish){
         super(menu,inv,title);pack=inv;imageWidth=244;imageHeight=208;
         shell=switch(finish){case STANDARD->0xff384950;case DESPICABLE->0xff344a67;case PHINEAS->0xff453953;};
@@ -78,7 +79,8 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     }
     abstract void draw(GuiGraphics g);
     @Override protected void renderBg(GuiGraphics g,float partial,int x,int y){
-        mouseX=x;mouseY=y;
+        if(drawn && (x!=mouseX || y!=mouseY))pointed=true;
+        drawn=true;mouseX=x;mouseY=y;
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
         draw(g);g.pose().popPose();
     }
@@ -88,7 +90,7 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     }
     boolean over(int x,int y,int w,int h){return isHovering(x,y,w,h,mouseX,mouseY);}
     void tip(GuiGraphics g,String s){
-        if(s.isEmpty())return;
+        if(!pointed || s.isEmpty())return;
         long now=net.minecraft.Util.getMillis();
         if(!help.equals(s) || now-lastTip>240){help=s;showHelp=now+420;}
         lastTip=now;

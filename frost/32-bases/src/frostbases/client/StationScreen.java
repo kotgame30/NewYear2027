@@ -79,6 +79,51 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private static final int LEAVE=76, APPLY=77;
     private int dial,selectedPosition=-1;
     private boolean suggested;
+    private static final int WRITE=81,POST=82,CLOSE_NOTE=83;
+    private boolean composing;
+    private String draftText="";
+    private int revision;
+    private net.minecraft.client.gui.components.EditBox entry;
+    private boolean readyToPost(){
+        var t=menu.panel;
+        return composing && t.getBoolean("blank") && t.getInt("wait")==0 &&
+            !draftText.isBlank() && (t.getBoolean("mine") || t.getInt("posted")<t.getInt("limit"));
+    }
+    private void noteControls(){
+        key(CATEGORY,13,152,79);key(SIGN,93,152,120);key(PERIOD,214,152,55);
+        if(composing){
+            entry=new net.minecraft.client.gui.components.EditBox(font,leftPos+23,topPos+106,233,17,Component.literal("Текст записки"));
+            entry.setMaxLength(48);
+            entry.setFilter(s->s.matches("[\\p{L}\\p{N} _.,!+?()/#=—–-]*"));
+            entry.setHint(Component.literal("Записка для проходящих мимо"));
+            entry.setValue(draftText);
+            entry.setResponder(text->draftText=text);addRenderableWidget(entry);setFocused(entry);
+            key(POST,13,175,166);key(CLOSE_NOTE,180,175,89);
+            return;
+        }
+        key(WRITE,13,175,86);key(PIN,100,175,83);key(REMOVE,184,175,85);
+    }
+    private void draft(GuiGraphics g){
+        var t=menu.panel;
+        g.fill(12,31,270,131,0xff3d2c24);
+        g.fill(15,34,267,128,PAPER);
+        g.fill(21,38,27,45,0xffad442e);
+        g.fill(22,39,25,42,0xffe98a58);
+        String who=t.getString("author");
+        ink(g,t.getString("head")+" · "+(who.isBlank()?"Без подписи":who),32,38,166,0xff783b24);
+        ink(g,t.getInt("minutes")+" мин",210,38,50,0xff783b24);
+        for(int i=0;i<3;i++)g.fill(23,65+i*12,258,66+i*12,0xffd0b782);
+        int y=55;
+        for(var line:font.split(Component.literal(draftText),234)){
+            g.drawString(font,line,23,y,BLACK,false);
+            if((y+=12)>83)break;
+        }
+        ink(g,"Текст",23,95,148,0xff783b24);
+        ink(g,draftText.length()+" / 48",206,95,52,0xff783b24);
+        String help=!t.getBoolean("blank")?"Нужен чистый лист в рюкзаке":t.getInt("wait")>0?"Снова через "+t.getInt("wait")+" с":
+            t.getBoolean("mine")?"Заменит твою записку · 1 лист":t.getInt("posted")>=t.getInt("limit")?"На доске пока нет места":"Один лист · видно у этой доски";
+        ink(g,help,20,136,246,PAPER);
+    }
     private int current(){
         return menu.panel.getInt(dial==SettingDial.LINE?"dialLine":dial==SettingDial.SECONDS?"dialTime":"function");
     }
@@ -104,6 +149,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         dial=which;selectedPosition=current();build();return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(key==256 && composing){push(CLOSE_NOTE);return true;}
+        if(composing && entry!=null && entry.isFocused()){
+            if(key==257 || key==335){if(readyToPost())push(POST);return true;}
+            entry.keyPressed(key,scan,mods);return true;
+        }
         if(key==256 && dial!=0){select(LEAVE);return true;}
         return super.keyPressed(key,scan,mods);
     }
@@ -179,10 +229,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             key(CYCLE,13,163,88);key(ISSUE,102,163,98);key(BACK,201,163,68);
             return;
         }
-        if(menu.type==NOTICES){
-            key(CATEGORY,13,152,79);key(SIGN,93,152,120);key(PERIOD,214,152,55);
-            key(PIN,13,175,166);key(REMOVE,180,175,89);return;
-        }
+        if(menu.type==NOTICES){noteControls();return;}
         if(menu.type==LAST_SEAL){
             if(built){key(BOUNDS,12,152,54);key(CARTRIDGE,67,152,61);key(CENSUS,129,152,48);key(ACCEPT,178,152,46);key(ABORT,225,152,45);}
             return;
@@ -238,6 +285,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @Override protected void containerTick(){
         super.containerTick();age++;
         if(menu.type==VIEWER)receive();
+        if(composing && revision!=menu.panel.getInt("revision")){
+            draftText="";composing=false;entry=null;build();
+        }
         if(dial!=0 && jammed()){dial=0;build();}
         if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
@@ -265,7 +315,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CATEGORY -> t.getString("head")+" ›";
             case SIGN -> t.getBoolean("signed")?"✓ "+t.getString("author"):"Без подписи";
             case REMOVE -> "Снять своё";
-            case PIN -> t.getInt("wait")>0?"Снова через "+t.getInt("wait")+" с":(t.getBoolean("mine")?"Заменить":"Приколоть")+" · "+t.getInt("minutes")+" мин";
+            case PIN -> "С листа";
+            case POST -> t.getBoolean("mine")?"Заменить · 1 лист":"Приколоть · 1 лист";
+            case CLOSE_NOTE -> "Назад";
+            case WRITE -> draftText.isEmpty()?"Написать":"Черновик";
             case BOUNDS -> "Границы";
             case CARTRIDGE -> t.getBoolean("loaded")?"Извлечь":"Вставить";
             case CENSUS -> "Взвод";
@@ -346,6 +399,18 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,note,23,133,233,0xff77382b);
     }
     private void push(int action){
+        if(menu.type==NOTICES){
+            if(action==WRITE || action==CLOSE_NOTE){
+                composing=action==WRITE;revision=menu.panel.getInt("revision");
+                entry=null;build();return;
+            }
+            if(action==POST){
+                if(!readyToPost())return;
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new StationMenu.Slip(
+                    menu.containerId,draftText.strip(),menu.panel.getInt("topic"),menu.panel.getBoolean("signed"),revision));
+                return;
+            }
+        }
         if(select(action))return;
         if(action==APPLY){
             if(dial==0 || selectedPosition<0 || selectedPosition==current() || jammed())return;
@@ -400,7 +465,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(choosing){passCard(g);g.pose().popPose();return;}
         if(menu.type==NOTICES){
             ink(g,t.getInt("posted")+" / "+t.getInt("limit"),222,14,48,BRASS);
-            slips(g);g.pose().popPose();return;
+            if(composing)draft(g);else slips(g);g.pose().popPose();return;
         }
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
         if(routing){route(g);g.pose().popPose();return;}
@@ -443,7 +508,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 ink(g,"До конца допуска · "+(left/60)+" мин "+left%60+" с",17,172,244,BRASS);
             }
             String advice=!built?"Допуск · только просмотр":t.getBoolean("incoming")?
-                "Канал вернёт ручное управление":"Для снимка · бумага во второй руке";
+                "Канал вернёт ручное управление":"Для снимка · бумага в рюкзаке";
             if(sheet)advice="Один лист · выцветет за "+t.getInt("printLife")+" мин";
             ink(g,sheet?advice:footnote(advice),17,191,244,0xffcbd6c3);
             g.pose().popPose();return;
@@ -513,7 +578,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                     String name=i==0?"А слева":i==1?"Б справа":"Пост";
                     ink(g,name+(on?" +":" −"),x+10,111,67,BLACK);
                 }
-                ink(g,"Часы в руке · порядок входов",23,123,238,0xff5d3b2b);
+                ink(g,"Режим · порядок входов",23,123,238,0xff5d3b2b);
             } else {
                 ink(g,"Редстоун · смена линии",23,111,230,0xff5d3b2b);
                 ink(g,"Бирка с именем · название зоны",23,123,230,0xff5d3b2b);
@@ -551,7 +616,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         String draft=t.getString("draft");
         String hint=t.getString("tip");
         String status=!hint.isBlank() && (draft.isBlank() || t.getInt("wait")>0)?hint:
-            draft.isBlank()?"Назовите бумагу на наковальне и возьмите её в руку. Договоритесь лично.":"Черновик · "+draft;
+            draft.isBlank()?t.getBoolean("blank")?"Чистый лист в рюкзаке · можно писать":"Чтобы оставить записку, принеси бумагу":"Готовый лист · "+draft;
         int lineY=132;
         for(var line:font.split(Component.literal(status),251)){
             g.drawString(font,line,15,lineY,PAPER,false);
@@ -710,6 +775,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case LOWER -> "Снизить уровень на один блок.";
                 case HEIGHT -> "Поднять уровень. Приставь дополнительный насос к затвору или баку, подведи питание. Каждый добавит один блок напора.";
                 case PIPE -> menu.type.hydraulic()?"Впуск сверху для трубы с водой. Место для возврата остаётся свободным.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
+                case PIN -> "Приколоть надпись с готового листа в руке.";
+                case WRITE -> "Оставить записку на этой доске. Нужен один чистый лист.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
                 case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
@@ -734,7 +801,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if(menu.type==NOTICES){
                 var data=menu.panel;
                 active=switch(id){
-                    case PERIOD -> data.getInt("pages")>1;
+                    case PERIOD -> !composing && data.getInt("pages")>1;
+                    case POST -> readyToPost();
                     case PIN -> !data.getString("draft").isBlank() && data.getInt("wait")==0 &&
                         (data.getBoolean("mine") || data.getInt("posted")<data.getInt("limit"));
                     case REMOVE -> data.getBoolean("mine");

@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$ClientLibraries,
     [string]$PonderLibrary,
     [string]$CreateJar,
+    [string]$JeiJar,
     [switch]$IncludeSmoke,
     [switch]$IncludeChecks
 )
@@ -54,6 +55,11 @@ if ($CreateJar) {
 if ($PonderLibrary) {
     $classpath += (Resolve-Path -LiteralPath $PonderLibrary -ErrorAction Stop).Path
     $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/ponder" -Filter '*.java' -File -Recurse |
+        Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+}
+if ($JeiJar) {
+    $classpath += (Resolve-Path -LiteralPath $JeiJar -ErrorAction Stop).Path
+    $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/jei" -Filter '*.java' -File -Recurse |
         Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
 }
 $argsFile = Join-Path $out 'javac.args'

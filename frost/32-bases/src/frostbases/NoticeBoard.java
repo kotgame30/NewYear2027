@@ -70,7 +70,7 @@ final class NoticeBoard {
         return Station.clean(text,48);
     }
     final class Browse {
-        private int page,kind;
+        private int page,kind,revision;
         private boolean signed;
         private String expected="",feedback="";
         private int slot=-1;
@@ -90,16 +90,40 @@ final class NoticeBoard {
             out.putInt("posted",notes.size());
             out.putString("head",HEAD[kind]);out.putString("author",author(p));
             out.putBoolean("signed",signed);out.putString("tip",feedback);
+            out.putBoolean("blank",InventoryPaper.find(p.getInventory())>=0);
+            out.putInt("revision",revision);out.putInt("topic",kind);
             expected=words(p.getMainHandItem());slot=p.getInventory().selected;
             out.putString("draft",expected);
             offered=mine(p);out.putBoolean("mine",offered!=null);
             out.putInt("wait",(int)Math.max(0,(cooldown.getOrDefault(p.getUUID(),0L)-f.clock()+19)/20));
             for(int i=0;i<EACH && i+page*EACH<notes.size();i++){
                 Note n=notes.get(i+page*EACH);
-                out.putString("who"+i,HEAD[n.kind()]+" · "+(n==offered?"Ваша":n.by().isEmpty()?"Без подписи":n.by()));
+                out.putString("who"+i,HEAD[n.kind()]+" · "+(n==offered?(n.by().isEmpty()?"Ваша · Без подписи":"Ваша · "+n.by()):n.by().isEmpty()?"Без подписи":n.by()));
                 out.putInt("left"+i,(int)((n.expires()-f.clock()+1199)/1200));
                 out.putString("msg"+i,n.body());
             }
+        }
+        boolean publish(ServerPlayer p,String text,int category,boolean signature,int version){
+            if(!nearby(p) || version!=revision || category!=kind || signature!=signed)return false;
+            trim();
+            String clean=Station.clean(text,48);
+            if(clean.isEmpty() || !text.equals(clean)){feedback="Проверь текст";return false;}
+            int slot=InventoryPaper.find(p.getInventory());
+            if(slot<0){feedback="Нужен чистый лист";return false;}
+            return attach(p,p.getInventory().getItem(slot),clean);
+        }
+        private boolean attach(ServerPlayer p,ItemStack sheet,String text){
+            if(cooldown.getOrDefault(p.getUUID(),0L)>f.clock() || cooldown.size()>=64){feedback="Подождите немного";return false;}
+            Note old=mine(p);
+            if(offered!=old)return false;
+            if(old==null && notes.size()>=Rules.BOARD_SLOTS.get()){feedback="На доске пока нет места";return false;}
+            if(old!=null)notes.remove(old);
+            notes.add(0,new Note(p.getUUID(),kind,author(p),text,f.service().store.until(1200L*Rules.BOARD_TTL.get())));
+            cooldown.put(p.getUUID(),f.service().store.until(20L*Rules.BOARD_COOL.get()));
+            sheet.consume(1,p);p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
+            signed=false;page=0;flap=f.clock()+16;f.n.persist();f.n.sound(EquipmentSeries.Signal.PAPER_PIN);
+            feedback="Приколото · одна записка на человека";
+            revision++;return true;
         }
         boolean button(ServerPlayer p,int key){
             if(!nearby(p))return false;
@@ -112,23 +136,14 @@ final class NoticeBoard {
                     if(offered==null || offered!=mine(p))return false;
                     notes.remove(offered);
                     flap=f.clock()+10;f.n.persist();f.n.sound(EquipmentSeries.Signal.LATCH);
-                    feedback="Ваша записка снята";
+                    feedback="Ваша записка снята";revision++;
                 }
                 case PIN -> {
                     var sheet=p.getMainHandItem();
                     if(expected.isBlank() || p.getInventory().selected!=slot || !expected.equals(words(sheet))){
                         feedback="Возьмите переименованную бумагу";return false;
                     }
-                    if(cooldown.getOrDefault(p.getUUID(),0L)>f.clock() || cooldown.size()>=64){feedback="Подождите немного";return false;}
-                    Note old=mine(p);
-                    if(offered!=old)return false;
-                    if(old==null && notes.size()>=Rules.BOARD_SLOTS.get()){feedback="На доске пока нет места";return false;}
-                    if(old!=null)notes.remove(old);
-                    notes.add(0,new Note(p.getUUID(),kind,author(p),expected,f.service().store.until(1200L*Rules.BOARD_TTL.get())));
-                    cooldown.put(p.getUUID(),f.service().store.until(20L*Rules.BOARD_COOL.get()));
-                    sheet.consume(1,p);p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
-                    signed=false;page=0;flap=f.clock()+16;f.n.persist();f.n.sound(EquipmentSeries.Signal.PAPER_PIN);
-                    feedback="Приколото · одна записка на человека";
+                    return attach(p,sheet,expected);
                 }
                 default -> {return false;}
             }
