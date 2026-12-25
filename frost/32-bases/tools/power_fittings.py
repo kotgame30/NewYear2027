@@ -249,7 +249,7 @@ def cable(series):
     b=m.box
     # Each exposed side has a local, non-numeric continuity window.
     if series=="standard":
-        b(5.01,5.01,5.01,10.99,10.99,10.99,"shell",west="stripe",east="stripe")
+        b(5.01,5.01,5.01,10.99,10.99,10.99,"rubber",west="rib",east="rib")
     elif series=="despicable":
         m.chamfer(5,5,5.12,11,11,10.88,"shell",.5)
         b(5.35,5.39,5.06,10.65,10.61,10.94,"accent",up="clip",down="clip")
@@ -278,8 +278,8 @@ def cable(series):
     m.part("arm")
     if series=="standard":
         b(6,6,.86,10,10,5.32,"rubber",north=None,south=None)
-        b(5.37,5.37,.03,10.63,10.63,1.3,"steel",north="socket")
-        b(5.72,5.72,3.97,10.28,10.28,4.67,"shell",south=None)
+        b(5.7,5.7,.03,10.3,10.3,.96,"copper",north="socket")
+        b(5.9,5.9,4.06,10.1,10.1,4.54,"edge",south=None)
     elif series=="despicable":
         b(6.24,6.24,1.11,9.76,9.76,5.45,"rubber",north=None,south=None)
         for z in (2.68,3.67,4.66):

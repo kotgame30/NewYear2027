@@ -1980,8 +1980,8 @@ final class PowerTrial {
         run(()->{
             check(!GateBlock.open(w.getBlockState(lock)),"latch finished");
             check((node(mist).dial()>>23)==8,"one dose spent");
-            check(p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"own hazard applies to owner");
-            pass("beam > panel > horn + closed door + amber including owner");
+            check(!p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"automatic amber must spare its owner");
+            pass("beam > panel > horn + closed door + amber; owner immune");
             view(161.42,61,8.36,160.07,62.32,10.5);shot="ambush";
         });
         run(()->{view(161.38,61,5.34,163.44,62.47,5.44);use(viewer);delay=6;});

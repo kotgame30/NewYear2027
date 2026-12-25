@@ -29,7 +29,7 @@ final class Still implements IFluidHandler {
     private static final String[] NAMES={"Пусто","Иней","Смола","Слабость","Дым"};
     private static final Hazard[] CAUSES={null,Hazard.MIST,Hazard.FATIGUE,Hazard.FRAILTY,Hazard.GLIMMER};
     private final Station f;
-    private boolean pipe,manual,initialized;
+    private boolean pipe,manual,initialized,selfTest;
     private FluidStack vial=FluidStack.EMPTY;
     private long ready,until,previous=-1;
     private int kind,packed;
@@ -241,8 +241,11 @@ final class Still implements IFluidHandler {
         problem=text;problemUntil=f.clock()+105;
         SignalLine.report(f,text);
     }
+    private int warning(){
+        return kind==WHITE?Rules.MIST_WARN.get():Math.max(16,Rules.MIST_WARN.get()*3/4);
+    }
     String status(){
-        if(f.started>=0)return "Отойди! "+Math.max(1,(Rules.MIST_WARN.get()-(f.level().getGameTime()-f.started)+19)/20)+" с";
+        if(f.started>=0)return "Отойди! "+Math.max(1,(warning()-(f.level().getGameTime()-f.started)+19)/20)+" с";
         if(problemUntil>f.clock())return problem;
         if(f.lit)return "Идёт выпуск";
         if(f.clock()<ready)return "Ожидание · "+((ready-f.clock()+19)/20)+" с";
@@ -251,7 +254,7 @@ final class Still implements IFluidHandler {
     boolean busy(){return f.lit || f.started>=0;}
     void idle(){
         if(f.n.grid!=null)f.n.grid.clouds.remove(this);
-        manual=false;initialized=false;until=0;plume=null;
+        manual=false;initialized=false;selfTest=false;until=0;plume=null;
         treated.clear();f.started=-1;f.lit=false;f.severity=0;
     }
     boolean press(ServerPlayer p){
@@ -262,7 +265,7 @@ final class Still implements IFluidHandler {
         if(!readyToArm(p))return true;
         if(f.jam){f.hint(p,"Помеха · выпуск заблокирован");return true;}
         if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){f.hint(p,"Дождись рассеивания облаков");return true;}
-        manual=true;f.hint(p,"Выпуск через "+Math.max(1,(Rules.MIST_WARN.get()+19)/20)+" с · перед соплом · повторное нажатие отменит");return true;
+        manual=true;selfTest=f.practice(p);f.hint(p,"Выпуск через "+Math.max(1,(warning()+19)/20)+" с · "+(selfTest?"учебная проба на себе":"владелец защищён")+" · повторное нажатие отменит");return true;
     }
     boolean veil(BlockPos pos) {
         return kind==WHITE && f.lit && f.started<0 && f.live && plume!=null && f.n.active && !f.n.isRemoved() &&
@@ -302,7 +305,8 @@ final class Still implements IFluidHandler {
         var home=f.service().store.at(f.at);
         List<LivingEntity> candidates=new ArrayList<>(12);
         f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(f.at).inflate(Rules.MIST_RADIUS.get()+1),
-            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) && plume.touches(e),
+            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) &&
+                (!e.getUUID().equals(f.n.owner()) || selfTest) && plume.touches(e),
             candidates,12);
         for(var e:candidates){
             if(treated.size()>=12)break;
@@ -320,7 +324,7 @@ final class Still implements IFluidHandler {
     }
     void step(long t){
         if(!f.enabled)return; // A powered inlet by itself must never fire.
-        if(previous+1!=t){boolean press=manual;idle();manual=press;}
+        if(previous+1!=t){boolean press=manual,trial=selfTest;idle();manual=press;selfTest=press && trial;}
         previous=t;
         if(busy() && (!f.n.grid.clouds.contains(this) || f.jam || !f.n.livePort() || plume==null ||
             f.service().reserved(f.at) || f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)){
@@ -331,7 +335,7 @@ final class Still implements IFluidHandler {
                 Vec3 mouth=Sensors.origin(f);
                 f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,mouth.x,mouth.y,mouth.z,6,.12,.15,.12,.05);
             }
-            if(t-f.started>=Rules.MIST_WARN.get()){
+            if(t-f.started>=warning()){
                 if(f.charge==0){idle();return;}
                 var stop=plume.blockage();
                 if(!stop.isEmpty()){blocked(stop);idle();return;}
@@ -346,16 +350,18 @@ final class Still implements IFluidHandler {
                     case AMBER->PLUME_RESIN;
                     default->PLUME_WEAK;
                 });
+                if(kind!=WHITE && plume!=null){plume.advance(0);plume.show(Set.of());sweep();}
             }
             return;
         }
         if(f.lit){
             if(t>=until){idle();return;}
+            plume.advance((int)(t-release));
             if((t-release)%4==0){
-                plume.advance((int)(t-release));
                 var eyes=inside();
-                if(plume!=null && f.lit){plume.show(eyes);sweep();}
+                if(plume!=null && f.lit)plume.show(eyes);
             }
+            if(kind!=WHITE && (t-release)%2==0 && plume!=null && f.lit)sweep();
             return;
         }
         boolean signal=switch(f.mode){

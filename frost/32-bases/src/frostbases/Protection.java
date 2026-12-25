@@ -86,6 +86,17 @@ public final class Protection {
             (e.getFace() != null && !e.getItemStack().isEmpty() && frozen(w, pos.relative(e.getFace())))) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.FAIL); return;
         }
+        // A service wrench removes only one's own trap, through the ordinary
+        // break event and loot path; hostile players still have to mine it.
+        if(p.isShiftKeyDown() && Part.SPANNER.is(e.getItemStack()) &&
+            w.getBlockEntity(pos) instanceof PowerNode n && (n.type().guard() || n.type()==PowerType.DIFFUSER)){
+            var service=ShelterService.forLevel(w);
+            if(n.permitted(p) && p.mayBuild() && !service.reserved(pos) &&
+                p.containerMenu.getCarried().isEmpty()){
+                if(p.gameMode.destroyBlock(pos))ShelterService.hint(p,"Прибор снят · забери комплект");
+            }else ShelterService.hint(p,"Быстрый демонтаж доступен владельцу.");
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (FieldTools.repair(p,pos,e.getItemStack())) {
             e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true); return;
         }

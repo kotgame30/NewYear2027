@@ -96,6 +96,7 @@ final class Sensors {
                 default -> e instanceof LivingEntity || e instanceof ItemEntity || transport(e);
             };
             if(!selected)continue;
+            if(f.mode!=0 && e instanceof ServerPlayer && trusted(f,e))continue;
             if(!valid(f,e))continue;
             if(f.started<0)f.started=t;
             return f.mode!=2 || t-f.started>=6;

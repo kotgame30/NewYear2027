@@ -310,8 +310,8 @@ public final class Scenario {
                 check(naked>0,"normal cable mine progress");
                 for(int i=1;i<=3;i++){
                     var at=LINER.east(2*i);float progress=w.getBlockState(at).getDestroyProgress(guest,w,at);
-                    double expected=new double[]{0,3,5,24}[i];
-                    check(Math.abs(naked/progress-expected/1.5)<.01,"material-specific progress "+i+" ratio="+naked/progress);
+                    double expected=new double[]{0,6,9,30}[i];
+                    check(Math.abs(naked/progress-expected/2.5)<.01,"material-specific progress "+i+" ratio="+naked/progress);
                     float blast=w.getBlockState(at).getExplosionResistance(w,at,null);
                     check(blast==new float[]{0,6,8,25}[i],"shell blast resistance "+blast);
                     System.out.println("FROSTBASES ARMOR "+i+" progress ratio="+naked/progress+" blast="+blast);
@@ -321,7 +321,7 @@ public final class Scenario {
                 position(guest,armoured);hand(guest,Part.SPANNER.stack());use(guest,armoured);
                 check(guest.containerMenu==guest.inventoryMenu,"guest cannot remove casing");
                 position(owner,armoured);hand(owner,Part.SPANNER.stack());use(owner,armoured);
-                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.cableProtection().equals("Стойкость 24"),"visible steel grade");
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.cableProtection().equals("Стойкость 30"),"visible steel grade");
                 position(guest,SAFE);hand(guest,new ItemStack(Items.IRON_PICKAXE));use(guest,SAFE);
                 var m=panel(guest);check(!m.view().lines().get(2).enabled()&&!m.clickMenuButton(guest,m.code(2)),"vanilla pick cannot breach");
                 pass("armor grades and guest denial; vanilla pick refused");
@@ -422,6 +422,7 @@ public final class Scenario {
         var second=cam.south(4);
         var wire=CORE.south(5);
         var covered=wire.east(5);
+        var nozzle=CORE.west(7).south(7);
         switch(phase){
             case 1->{
                 for(int i=0;i<4;i++)ordinary(guest,foreign.south(i),Items.SPRUCE_PLANKS);
@@ -514,7 +515,7 @@ public final class Scenario {
                 check(w.isEmptyBlock(cam),"unsupported camera falls");
                 // Foreign fixture in the expansion annulus, not the existing base.
                 var outer=CORE.east(20);
-                w.setBlockAndUpdate(outer.below(),Blocks.STONE_BRICKS.defaultBlockState());
+                for(var foot:BlockPos.betweenClosed(outer.offset(-2,-1,-4),outer.offset(2,-1,2)))w.setBlockAndUpdate(foot,Blocks.STONE_BRICKS.defaultBlockState());
                 ordinary(guest,outer,Items.CHEST);
                 position(owner,CORE);hand(owner,ItemStack.EMPTY);use(owner,CORE);
                 click(owner,"Управление");click(owner,"Изменить границы");
@@ -525,6 +526,51 @@ public final class Scenario {
                 position(owner,CORE);use(owner,CORE);click(owner,"Управление");click(owner,"Изменить границы");
                 click(owner,"Применить");owner.closeContainer();
                 pass("timed bypass success/failure, one tuner, cooldown, three-second cutter, mount, registration and expansion");
+                var cell=nozzle.south().east();
+                position(owner,cell);var charged=recipe("cell_standard");
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,charged,t->t.putInt("remaining_fe",60000));
+                hand(owner,charged);var foot=cell.below();
+                owner.gameMode.useItemOn(owner,w,charged,InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false));
+                check(power(cell)!=null && charged.isEmpty(),"charged source");
+                position(owner,nozzle.south());place(owner,nozzle.south(),"cable_standard");
+                position(owner,nozzle);place(owner,nozzle,"diffuser_standard");
+                hand(owner,recipe("resin_dose").copyWithCount(1));use(owner,nozzle);
+                check(owner.getMainHandItem().isEmpty(),"loaded amber dose");
+                next(20);
+            }
+            case 13->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.StationMenu.SWITCH),"arm actual diffuser");
+                owner.closeContainer();next(15);
+            }
+            case 14->{
+                check((power(nozzle).dial()&2)!=0,"armed and powered diffuser");
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
+                Vec3 target=Vec3.atLowerCornerOf(nozzle).add((16-10.95)/16,8.2/16,2.77/16);
+                owner.lookAt(Anchor.EYES,target);
+                var hit=w.clip(new ClipContext(owner.getEyePosition(),target,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,owner));
+                check(hit.getBlockPos().equals(nozzle) && frostbases.ControlFace.pick(power(nozzle),owner.getEyePosition(),hit)!=null,
+                    "actual diffuser wheel");
+                owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+                owner.teleportTo(w,nozzle.getX()+1.8,nozzle.getY(),nozzle.getZ()-4.4,0,0);
+                guest.teleportTo(w,nozzle.getX()-1.0,nozzle.getY(),nozzle.getZ()-4.4,0,0);
+                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);owner.fallDistance=0;guest.fallDistance=0;
+                next(43);
+            }
+            case 15->{
+                check(guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"amber reaches guest at four blocks");
+                check(!owner.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"armed cloud spares owner");
+                check(power(nozzle).dial()>>23==0,"exactly one dose");
+                position(guest,nozzle);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,nozzle);}finally{guest.setShiftKeyDown(false);}
+                check(power(nozzle)!=null,"guest wrench cannot dismantle another trap");
+                position(owner,nozzle);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(nozzle),"owner wrench dismantles the active trap");
+                pass("amber hits guest at four blocks, owner immune, one dose, owner-only quick removal");
                 finish();
             }
         }

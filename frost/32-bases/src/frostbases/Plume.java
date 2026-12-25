@@ -26,15 +26,15 @@ final class Plume {
     static String character(int id){
         return switch(id){
             case SNOW -> "Иней стелется по земле и замедляет. Поднимись на уступ или перепрыгни край.";
-            case AMBER -> "Липкая смола вязнет на инструменте. Отойди от стены или зайди с другой стороны.";
-            case FRAIL -> "Узкая струя ослабляет удар. Шагни в сторону, пока видны искры.";
+            case AMBER -> "Янтарное облако замедляет работу инструментом. Обойди видимый распыл или закрой дверь.";
+            case FRAIL -> "Фиолетовый широкий конус ослабляет удар. Укройся за стеной.";
             case WHITE -> "Дым скроет дальний край зала и ослепит камеры. Иди вдоль стены. Концевик всё равно сработает.";
             default -> "В «Заправке» выбери состав. Малый кран открывает впуск из трубы, правое колесо управляет выпуском.";
         };
     }
     private double reach(){
         if(age<0)return extent;
-        return extent*Math.min(1,(age+4)/(kind==SNOW?26.:kind==WHITE?22.:kind==FRAIL?14.:12.));
+        return extent*Math.min(1,(age+4)/(kind==SNOW?20.:kind==WHITE?22.:kind==FRAIL?12.:8.));
     }
     private Vec3 point(double forward,double across,double y){
         return start.add(front.scale(forward)).add(side.scale(across)).add(0,y,0);
@@ -62,9 +62,9 @@ final class Plume {
     }
     private double width(double depth){
         return switch(kind){
-            case FRAIL->.41+depth*.095;
-            case SNOW->.65+depth*.68;
-            case AMBER->extent*.65;
+            case FRAIL->.85+depth*.23;
+            case SNOW->.9+depth*.8;
+            case AMBER->1.05+depth*.75;
             default->1.12+depth*.88;
         };
     }
@@ -73,8 +73,8 @@ final class Plume {
         double z=v.dot(front),x=v.dot(side),y=v.y;
         if(z<0 || Math.abs(x)>width(z) || z*z+x*x>reach()*reach())return false;
         boolean inside=switch(kind){
-            case AMBER -> z>=.32 && z<=extent*.62 && y>=-1.5 && y<=1.46;
-            case FRAIL -> Math.abs(y)<.53;
+            case AMBER -> z>=.12 && z<=extent*.85 && y>=-1.5 && y<=1.46;
+            case FRAIL -> Math.abs(y)<.88;
             case WHITE -> y>=-1.75 && y<=2.10;
             case SNOW -> y<=.08 && y>=-1.8;
             default -> false;
@@ -90,17 +90,22 @@ final class Plume {
             if(!Double.isFinite(y) || box.minY>y+.42 || box.maxY<y+.16)return false;
             p=new Vec3(p.x,y+.17,p.z);
         }else if(kind==FRAIL){
-            if(box.maxY<start.y-.18 || box.minY>start.y+.18)return false;
+            if(box.maxY<start.y-.65 || box.minY>start.y+.65)return false;
             p=new Vec3(p.x,Math.clamp(start.y,box.minY,box.maxY),p.z);
         }
-        return covers(p);
+        if(covers(p))return true;
+        // A runner grazing a visible volume can make contact with the edge of
+        // their body. Each sampled point is still clipped against the room.
+        double x=(box.maxX-box.minX)*.4,z=(box.maxZ-box.minZ)*.4;
+        return covers(p.add(x,0,0)) || covers(p.add(-x,0,0)) ||
+            covers(p.add(0,0,z)) || covers(p.add(0,0,-z));
     }
     private Vec3 sample(double along,double across,double vertical){
-        double z=kind==AMBER?.36+along*(extent*.62-.42):.12+along*(extent-.20);
+        double z=kind==AMBER?.18+along*(extent*.85-.26):.12+along*(extent-.20);
         double x=across*Math.min(width(z),Math.sqrt(Math.max(0,extent*extent-z*z)));
         double y=switch(kind){
             case AMBER->-.06+vertical*1.34;
-            case FRAIL->vertical*.29;
+            case FRAIL->vertical*.8;
             case WHITE->.16+vertical*1.84;
             default->0;
         };
@@ -130,8 +135,9 @@ final class Plume {
         var samples=new ArrayList<Vec3>();
         int count=switch(kind){
             case WHITE -> 32+Rules.PARTICLES.get()*8;
-            case FRAIL -> 10+Rules.PARTICLES.get()*3;
-            default -> 18+Rules.PARTICLES.get()*6;
+            case FRAIL -> 20+Rules.PARTICLES.get()*6;
+            case AMBER -> 32+Rules.PARTICLES.get()*8;
+            default -> 24+Rules.PARTICLES.get()*6;
         };
         // Stratified sampling covers the near and far edges on every sweep.
         // Clip each drop to the same volume as contact and optical occlusion.
@@ -146,11 +152,12 @@ final class Plume {
                 y=.24*Math.cos(k*.79+age*.092)+.13*y;
             }else if(kind==FRAIL){
                 double theta=along*9.4-age*.22;
-                lateral=.57*Math.cos(theta);y=Math.sin(theta);
-            } else if(kind==AMBER){
-                lateral=along*2-1;
-                along=.08+.27*(k%4)+.07*Math.sin(k*3.1+age*.18);
-                y=1-2*((age/31.+k*.416)%1);
+                if(k%3==0){lateral=.5*Math.cos(theta);y=Math.sin(theta);}
+            } else if(kind==AMBER && k%4==0){
+                // Rolling near core in addition to independent volumetric
+                // samples. Do not correlate width and depth into a single line.
+                lateral=.4*Math.sin(k*.93+age*.24)+.2*lateral;
+                y=.55*Math.cos(k*1.7-age*.19)+.2*y;
             }
             Vec3 v=sample(along,lateral,y);
             if(v!=null)samples.add(v);

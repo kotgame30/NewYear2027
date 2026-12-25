@@ -102,6 +102,8 @@ public final class WorkshopAim {
         if (n==null) return null;
         var type=n.type();
         var hand=p.getMainHandItem();
+        if(p.isShiftKeyDown() && Part.SPANNER.is(hand) && (type.guard() || type==DIFFUSER))
+            return new Focus(n,"quick_remove",null,end,null);
         if(!p.isShiftKeyDown() && (Part.wrench(hand) || type.portable() && (Part.PACK.is(hand) || Part.RADIO.is(hand)) || type==DISPATCH && Part.AERIAL.is(hand))){
             if(type==SECRET || n.lined() && type==CABLE)return null;
             if(type==INLET)return new Focus(n,n.outbound()?"takein":"sendout",null,end,null);

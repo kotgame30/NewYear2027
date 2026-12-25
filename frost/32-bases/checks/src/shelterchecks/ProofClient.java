@@ -21,7 +21,7 @@ public final class ProofClient {
     private static int time;
     private static boolean joined;
     private static int aimed;
-    private static int privateTicks, raidTicks,bypassFrames;
+    private static int privateTicks, raidTicks,bypassFrames,amberFrames;
     private static String raidClue;
     private static String capture;
     private static int captureTicks;
@@ -355,7 +355,7 @@ public final class ProofClient {
             String clue=null;
             var held=mc.player.getMainHandItem();
             if(mc.screen instanceof AbstractContainerScreen<?> gui){
-                if(gui.getMenu() instanceof frostbases.FittingMenu m && m.lined()&&m.cableProtection().equals("Стойкость 24"))
+                if(gui.getMenu() instanceof frostbases.FittingMenu m && m.lined()&&m.cableProtection().equals("Стойкость 30"))
                     clue="armored-cable";
                 if(gui.getMenu() instanceof Panel m && m.view().style()==Panel.Style.BREACH){
                     clue=frostbases.Part.LOCK_PROBE.is(held)?"manual-resonator":
@@ -405,6 +405,11 @@ public final class ProofClient {
             if(++bypassFrames==12 && saved.add("sabotage-ui"))Screenshot.grab(new File("."),"sabotage-ui.png",
                 mc.getMainRenderTarget(),msg->System.out.println("FROSTBASES SCREEN sabotage-ui"));
         }else bypassFrames=0;
+        if("physicalPair".equals(System.getProperty("frostbases.capture")) &&
+            mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN) && mc.screen==null){
+            if(++amberFrames==6 && saved.add("amber-volume"))Screenshot.grab(new File("."),"amber-volume.png",
+                mc.getMainRenderTarget(),msg->System.out.println("FROSTBASES SCREEN amber-volume"));
+        }else amberFrames=0;
         if ("design".equals(System.getProperty("frostbases.capture"))) {
             if (capture != null) captureTicks++;
             return;

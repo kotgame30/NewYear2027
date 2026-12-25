@@ -587,6 +587,29 @@ def camera_mounts():
                       "particle":"frostbases:block/power/chip_"+series}
             for part in ("mount_wall","mount_floor","mount_ceiling"):
                 P.write(home/(series+"_"+kind+"_"+part+".json"),dict(ambientocclusion=False,textures=textures,elements=m.parts[part]))
+            # The original rear face is only a mounting plate, not the camera
+            # itself. A compact socket stays on the base in every orientation.
+            # Preserve the already-resolved faces verbatim; idempotent on a
+            # second engineering pass after the night-model generator.
+            body=home/(series+"_"+kind+"_body.json")
+            plate=home/(series+"_"+kind+"_mount_plate.json")
+            model=json.loads(body.read_text(encoding="utf-8"))
+            def rear_panel(e):
+                a,z=e["from"],e["to"]
+                socket=a[0]>=5 and z[0]<=11 and a[1]<2 and z[1]<6
+                return a[2]>=13.6 and not socket
+            plates=[e for e in model["elements"] if rear_panel(e)]
+            if plates:
+                model["elements"]=[e for e in model["elements"] if not rear_panel(e)]
+                def exact(path,data):
+                    header=dict(data);pieces=header.pop("elements")
+                    rendered=json.dumps(header,ensure_ascii=False,indent=2)[:-2]+',\n  "elements": [\n    '
+                    rendered+=',\n    '.join(json.dumps(q,separators=(",",":")) for q in pieces)+'\n  ]\n}\n'
+                    path.write_text(rendered,encoding="utf-8",newline="\n")
+                exact(body,model)
+                exact(plate,dict(ambientocclusion=False,textures=textures,elements=plates))
+            else:
+                assert plate.is_file(), (series,kind,"missing mounting plate")
 
 def generate():
     camera_mounts()

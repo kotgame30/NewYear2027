@@ -30,7 +30,7 @@ final class Station {
     private boolean sabotageKind(){return type.sabotageable();}
     /** The local, explicitly tagged demonstration may rehearse on one's own
      * equipment. Never on a published LAN world or a dedicated server. */
-    private boolean practice(ServerPlayer p){
+    boolean practice(ServerPlayer p){
         var server=p.serverLevel().getServer();
         return p.getTags().contains("frostbases_playground") && !server.isDedicatedServer() &&
             !server.isPublished() && server.isSingleplayerOwner(p.getGameProfile()) && owner(p) &&
@@ -107,6 +107,7 @@ final class Station {
         logic=type==SEQUENCER?new Logic(this):null;
         coil=type==MOTH?new Radio.Coil(this):null;
         if(coil!=null)enabled=false;
+        if(type==BEAM)mode=1; // intrusion by default; mode 0 is an intentional universal detector
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
@@ -284,7 +285,7 @@ final class Station {
             case LENS -> new String[]{"Широкий угол"};
             case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
             case TRIP -> new String[]{"Открытие","Закрытие","Оба края","Пока открыто"};
-            case BEAM -> new String[]{"Любая цель","Только люди","Выдержка","Транспорт"};
+            case BEAM -> new String[]{"Все цели","Нарушители","Выдержка","Транспорт"};
             case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
             case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
             case PATROL -> new String[]{"Дежурный","Дома · два","Тихий","Сервис 60 с"};
@@ -480,7 +481,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
-        if(still!=null && enabled){hint(p,charge<=0?"Заправь колбу":mode==0?"На взводе · правое колесо начнёт выпуск":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
+        if(still!=null && enabled){hint(p,charge<=0?"Заправь колбу":mode==0?"На взводе · правое колесо начнёт выпуск":"Клапан готов · "+choices()[mode]+" · хозяин защищён от дебаффов");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

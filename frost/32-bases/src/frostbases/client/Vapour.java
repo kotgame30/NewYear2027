@@ -52,20 +52,22 @@ public final class Vapour {
     };
     private static final class Curl extends TextureSheetParticle {
         private final float opacity,spin;
-        Curl(ClientLevel level,double x,double y,double z,TextureAtlas atlas,boolean broad){
+        Curl(ClientLevel level,double x,double y,double z,TextureAtlas atlas,boolean broad,int kind){
             super(level,x,y,z);
             var frames=broad?FRAMES:FLAKES;
             setSprite(atlas.getSprite(frames[random.nextInt(frames.length)]));
             float tint=.74f+random.nextFloat()*.16f;
-            setColor(tint*.95f,tint,tint*1.04f);
-            lifetime=(broad?26:18)+random.nextInt(8);
-            quadSize=(broad?1.04f:.72f)*(.86f+.34f*random.nextFloat());
-            opacity=broad?.46f:.31f;
+            if(kind==AMBER)setColor(tint*1.15f,tint*.60f,tint*.17f);
+            else if(kind==FRAIL)setColor(tint*.81f,tint*.37f,tint*1.10f);
+            else setColor(tint*.95f,tint,tint*1.04f);
+            lifetime=(kind==WHITE?(broad?26:18):17)+random.nextInt(8);
+            quadSize=(kind==WHITE?(broad?1.04f:.72f):kind==AMBER?.88f:.76f)*(.86f+.34f*random.nextFloat());
+            opacity=kind==WHITE?(broad?.46f:.31f):kind==AMBER?.32f:.26f;
             spin=(random.nextFloat()-.5f)*(broad?.065f:.12f);
             oRoll=roll=(random.nextFloat()-.5f)*1.25f;
             xd=(random.nextDouble()-.5)*.021;
             zd=(random.nextDouble()-.5)*.021;
-            yd=.007+random.nextDouble()*.016;
+            yd=kind==AMBER?-.014-random.nextDouble()*.012:.007+random.nextDouble()*.016;
             friction=.985f;
             setSize(.12f,.12f);
         }
@@ -111,10 +113,10 @@ public final class Vapour {
         boolean thin=mode==ParticleStatus.MINIMAL;
         int budget=thin?18:mode==ParticleStatus.DECREASED?56:112;
         if(burst!=mc.level.getGameTime()){used=0;burst=mc.level.getGameTime();}
-        var atlas=wave.kind()==WHITE && mc.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES)
+        var atlas=wave.kind()!=SNOW && mc.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES)
             instanceof TextureAtlas sprites?sprites:null;
         var eye=mc.gameRenderer.getMainCamera().getPosition();
-        int n=0;
+        int n=0,colourIndex=0;
         for(int packed:wave.points()){
             var v=wave.unpack(packed);
             // No billboard over the crosshair. The local fog below supplies
@@ -126,18 +128,27 @@ public final class Vapour {
                 case WHITE -> {
                     int count=thin || dist>16*16 || mode==ParticleStatus.DECREASED?1:1+wave.density();
                     for(int i=0;i<count && used<budget;i++,used++){
-                        if(atlas!=null)mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,i==0));
+                        if(atlas!=null)mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,i==0,WHITE));
                         else mc.level.addParticle(ParticleTypes.WHITE_SMOKE,x,y,z,0,.01,0);
                     }
                 }
                 case AMBER -> {
-                    mc.level.addParticle(GOLD,x,y,z,0,-.045,0);
-                    if(wave.density()>0)mc.level.addParticle(ParticleTypes.FALLING_HONEY,x,y,z,0,-.11,0);
+                    if(used<budget){mc.level.addParticle(GOLD,x,y,z,0,-.045,0);used++;}
+                    if(used<budget && !thin && atlas!=null && colourIndex++%2==0){
+                        mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,true,AMBER));used++;
+                    }else if(used<budget && wave.density()>0 && colourIndex%3==0){
+                        mc.level.addParticle(ParticleTypes.FALLING_HONEY,x,y,z,0,-.11,0);used++;
+                    }
                 }
-                case FRAIL -> mc.level.addParticle(IRIS,x,y,z,0,.022,0);
+                case FRAIL -> {
+                    if(used<budget){mc.level.addParticle(IRIS,x,y,z,0,.022,0);used++;}
+                    if(used<budget && !thin && atlas!=null && colourIndex++%3==0){
+                        mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,false,FRAIL));used++;
+                    }
+                }
                 case SNOW -> {
-                    mc.level.addParticle(ParticleTypes.SNOWFLAKE,x,y,z,0,.013,0);
-                    if(wave.density()>0)mc.level.addParticle(ParticleTypes.ITEM_SNOWBALL,x,y,z,0,.02,0);
+                    if(used<budget){mc.level.addParticle(ParticleTypes.SNOWFLAKE,x,y,z,0,.013,0);used++;}
+                    if(used<budget && wave.density()>0){mc.level.addParticle(ParticleTypes.ITEM_SNOWBALL,x,y,z,0,.02,0);used++;}
                 }
             }
         }
