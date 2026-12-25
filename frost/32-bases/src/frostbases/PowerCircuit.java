@@ -27,6 +27,16 @@ final class PowerCircuit {
     boolean oversize;
     int produced, consumed, stored, capacity, demand, lit, loads, shortfall, available, balance, generators, reserveCount, discharge;
     private int turn, first;
+    private boolean sampled;
+    private double trend;
+    private int trendCapacity;
+    int netTenths, reserved, usable;
+    private void updateForecast(){
+        trend=sampled && trendCapacity==capacity?trend+(balance-trend)/60d:balance;
+        trendCapacity=capacity;
+        sampled=true;
+        netTenths=(int)Math.round(trend*10);
+    }
     // Readings come from the actual allocation, never a second simulation. The
     // last row includes direct FE extraction, controller charging and outlets.
     private final int[] needByLoad=new int[PowerMenu.Load.values().length];
@@ -79,7 +89,18 @@ final class PowerCircuit {
     }
 
     private void prepare(long now) {
-        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = discharge = 0;
+        // Use the physical battery inventory at the start of this tick.
+        // On split/disconnect a freshly rebuilt component starts the engine rather than
+        // applying an old component's charge to a new branch.
+        int initialStored=0,initialCapacity=0,initialRate=0;
+        for(var battery:batteries)if(battery.enabled()){
+            initialStored+=battery.bank.stored();initialCapacity+=battery.type().volume();
+            initialRate+=Math.min(battery.type().output(),battery.bank.usable());
+        }
+        boolean forceRun=!sampled || shortfall>0 || demand>initialRate;
+        for(var n:cells)if(n.type().engine())
+            n.bank.economy(!mixed && owner!=null,initialStored,initialCapacity,forceRun,now);
+        produced = consumed = stored = capacity = demand = lit = loads = shortfall = available = balance = reserveCount = discharge = reserved = usable = 0;
         hasSource = armed = fuelMissing = generatorReady = energized = draining = false;
         flow.begin();
         int cap = Rules.LINE.get();
@@ -110,8 +131,9 @@ final class PowerCircuit {
                     hasSource = armed = generatorReady = true;
                 }
             }
+            int ordinary=n.type().storage()?n.bank.ordinaryOffer():give;
             n.point.reset(n.type() == CABLE || n.type() == DISTRIBUTOR ? cap : Integer.MAX_VALUE,
-                give, n.type().storage());
+                ordinary, n.type().storage(),!mixed && owner!=null?give-ordinary:0);
             flow.add(n.point);
         }
         standbyDraw=standbyLeft=0;
@@ -173,7 +195,7 @@ final class PowerCircuit {
             if (!n.enabled()) continue;
             loads++;
             demand += cost;
-            n.allocated = flow.critical(n.point,cost);
+            n.allocated = flow.lighting(n.point,cost);
             count(PowerMenu.Load.LIGHTS,cost,n.allocated);
             if (n.allocated > 0) lit++;
             else shortfall += cost;
@@ -222,12 +244,16 @@ final class PowerCircuit {
                 if (n.enabled()) {
                     stored += n.bank.stored();
                     capacity += n.type().volume();
+                    reserved+=n.bank.reserveFloor();
+                    usable+=n.bank.usable();
                     discharge += n.type().output();
                     reserveCount++;
                 }
             } else produced += sent;
         }
         available = flow.primary();
+        energized|=consumed>0 || produced>0;
+        updateForecast();
     }
     // Flexible loads run after entrances, instruments and lighting. The first
     // pass gives each active consumer a share of the remaining power. Try a

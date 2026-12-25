@@ -55,7 +55,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair","physicalPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair","physicalPair","sealPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -234,7 +234,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || mode.equals("sealPair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -259,6 +259,10 @@ public final class Scenario {
             else if (mode.equals("raidTools")) raidTools();
             else if (mode.equals("probePair")) probePair();
             else if (mode.equals("physicalPair")) physicalPair();
+            else if (mode.equals("sealPair")) {
+                int wait=SealQa.step(w,owner,guest,CORE.east(60),phase-1);
+                if(wait<0)finish();else next(wait);
+            }
             else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();

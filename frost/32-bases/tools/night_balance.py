@@ -13,6 +13,8 @@ recipes={p.stem:r for p in DATA.glob("*.json")
 text=(ROOT/"src/frostbases/Rules.java").read_text(encoding="utf-8")
 rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s*number\("[^"]+",\s*(\d+)',text)}
 cases={
+    "Первый тайник с пломбой":dict(trip=1,bell=1,cable=2,mechanical_seal=1),
+    "Ложное убежище":dict(mechanical_seal=1,decoy_lens=2),
     "Свой дом и тайник":dict(core=1,vault=1),
     "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
     "Свет от рукоятки":dict(crank=1,cell=1,cable=6,lamp=1),
@@ -88,7 +90,15 @@ parts={
     "chest":(1,dict(planks=8)), "stone_button":(1,dict(stone=1))
 }
 TAGS={"c:plates/iron":"create:iron_sheet","c:plates/brass":"create:brass_sheet",
-      "c:plates/copper":"create:copper_sheet","minecraft:spruce_logs":"minecraft:spruce_log"}
+      "c:plates/copper":"create:copper_sheet","minecraft:spruce_logs":"minecraft:spruce_log",
+      "minecraft:planks":"minecraft:planks"}
+# The purchasing unit "planks" remains generic, but collision checking
+# must also see every concrete choice of the vanilla planks tag.
+PLANK_CHOICES={"minecraft:"+x+"_planks" for x in
+    ("oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","bamboo","crimson","warped")}
+def overlap(cell):
+    values=set(cell)
+    return values|PLANK_CHOICES if "minecraft:planks" in values else values
 def material(obj):
     if "item" in obj:return obj["item"]
     if "tag" in obj:return TAGS[obj["tag"]]
@@ -137,7 +147,7 @@ def check():
         for other,second in used.items():
             if len(shape)!=len(second) or len(shape[0])!=len(second[0]):continue
             for sign in [1,-1]:
-                if all((not a and not b) or set(a)&set(b) for row,peer in zip(shape,second)
+                if all((not a and not b) or overlap(a)&overlap(b) for row,peer in zip(shape,second)
                        for a,b in zip(row,peer[::sign])):
                     raise ValueError(f"{name} collides with {other}")
         used[name]=shape
@@ -151,7 +161,7 @@ def check():
             assert alt["result"]["id"]==value["result"]["id"] and alt["result"]["count"]==value["result"]["count"]
             assert alt["group"]==value["group"]
         count+=1
-    assert count==46 and len(recipes)==176
+    assert count==47 and len(recipes)==181
     assert used['solar_standard'][1][0]==('minecraft:daylight_detector',)
     assert PROCESS['driver']['items'][2]=='create:electron_tube'
     assert PROCESS['mist_dose']['kind']==PROCESS['resin_dose']['kind']=='heated'
@@ -267,6 +277,15 @@ if __name__=="__main__":
     for part in CRAFTS:
         if part.startswith("frostbases:"):
             assert bill({part.split(":")[1]:1})
+    # The first session must not require FE, heated Create, or a skilled engineer.
+    for name in ("Первый тайник с пломбой","Звонок к обычной двери","Ложное убежище","Землянка"):
+        setup=cases[name]
+        assert power(setup)["peak"]==0 and not any(k.startswith("create:") for k in bill(setup,packed=True))
+    assert tuple(bill(cases["Первый тайник с пломбой"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(2,7,0)
+    assert tuple(bill(cases["Ложное убежище"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(1,1,0)
+    assert tuple(bill(cases["Звонок к обычной двери"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(1,7,0)
+    assert tuple(bill(cases["Землянка"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(13,11,1)
+    assert tuple(bill(cases["Бункер"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(80,95,55)
     results={k:dict(setup=v,materials=bill(v),energy=power(v)) for k,v in cases.items()}
     print(json.dumps(dict(recipes=len(recipes),equal_groups=groups,scan_samples=rules["FINDER_CAP"]//rules["SCAN_COST"],
         seal_charge=rules["SEAL_RUN"]*rules["SEAL_WAIT"]*20,cases=results),ensure_ascii=False,indent=2))

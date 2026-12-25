@@ -39,34 +39,37 @@ final class PowerFlow {
             }
         }
         int available, taken, through;
-        private int emergency, pendingEmergency;
+        private int emergency, pendingEmergency, protectedSupply, pendingProtected;
         int fromCore;
 
         void clear() { links.clear(); seen = 0; if (adjacent != null) java.util.Arrays.fill(adjacent, null); }
         void join(Point p) { links.add(p); p.links.add(this); }
         List<Point> links() { return links; }
-        void reset(int limit, int supply, boolean reserve) {
+        void reset(int limit, int supply, boolean reserve) { reset(limit,supply,reserve,0); }
+        void reset(int limit, int supply, boolean reserve, int protectedSupply) {
             if (contact != null) java.util.Arrays.fill(contact, 0);
             remaining = limit;
             secondary = reserve;
             available = supply;
-            emergency = pendingEmergency = fromCore = 0;
+            emergency = pendingEmergency = fromCore = pendingProtected = 0;
+            this.protectedSupply=protectedSupply;
             seen = pending = debit = stage = taken = through = 0;
         }
     }
 
     private final Point[] queue, touched;
-    private int search, operation, changed, main, reserve, clean, safety;
-    private enum Source { GENERATION, STORAGE, CORE }
+    private int search, operation, changed, main, reserve, clean, safety, protectedReserve;
+    private enum Source { GENERATION, STORAGE, PROTECTED, CORE }
 
     PowerFlow(int size) {
         queue = new Point[size];
         touched = new Point[size];
     }
-    void begin() { operation = search = main = reserve = clean = safety = 0; }
+    void begin() { operation = search = main = reserve = clean = safety = protectedReserve = 0; }
     void add(Point p) {
         if (p.secondary) reserve += p.available;
         else main += p.available;
+        protectedReserve+=p.protectedSupply;
         if (p.renewable) clean += p.available;
     }
     // A single cable under a controller. The bank is not a new vertex,
@@ -93,9 +96,11 @@ final class PowerFlow {
         while (first < end) {
             Point p = queue[first++];
             if(source==Source.CORE){
-                if(p.emergency>0)return reservePath(p,want,true);
+                if(p.emergency>0)return reservePath(p,want,source);
+            }else if(source==Source.PROTECTED){
+                if(p.protectedSupply>0)return reservePath(p,want,source);
             }else if (p.secondary == (source==Source.STORAGE) && p.available > 0) {
-                if (p.secondary || clean == 0 || p.renewable) return reservePath(p, want,false);
+                if (p.secondary || clean == 0 || p.renewable) return reservePath(p, want,source);
                 if (nearest == null) nearest = p;
             }
             for (int i = 0; i < p.links.size(); i++) {
@@ -106,11 +111,11 @@ final class PowerFlow {
                 queue[end++] = next;
             }
         }
-        return nearest == null ? 0 : reservePath(nearest, want,false);
+        return nearest == null ? 0 : reservePath(nearest, want,source);
     }
 
-    private int reservePath(Point p, int want, boolean emergency) {
-        int n = Math.min(emergency?p.emergency:p.available, want);
+    private int reservePath(Point p, int want, Source source) {
+        int n = Math.min(source==Source.CORE?p.emergency:source==Source.PROTECTED?p.protectedSupply:p.available, want);
         for (Point t = p; t != null; t = t.parent) n = Math.min(n, t.remaining);
         for (Point t = p; t != null; t = t.parent) {
             if (t.stage != operation) {
@@ -124,9 +129,12 @@ final class PowerFlow {
             t.pending += n;
             t.remaining -= n;
         }
-        if(emergency){
+        if(source==Source.CORE){
             p.pendingEmergency+=n;
             p.emergency-=n;
+        }else if(source==Source.PROTECTED){
+            p.pendingProtected+=n;
+            p.protectedSupply-=n;
         }else{
             p.debit += n;
             p.available -= n;
@@ -137,14 +145,18 @@ final class PowerFlow {
     /** Real loads may pool sources. Charging never draws from another battery.
      * For indivisible loads a shortfall rolls back the entire tentative path, including rates. */
     int deliver(Point target, int want, boolean allowReserve, boolean exact) {
-        return deliver(target,want,allowReserve,exact,false);
+        return deliver(target,want,allowReserve,exact,false,false);
     }
-    /** Only discrete, safety-related equipment can ask for a core's final reserve. */
+    /** Only entrances and safety instrumentation may consume protected battery charge.
+     * Existing core standby still powers the designated emergency lamp circuit. */
     int critical(Point target,int want){
-        return deliver(target,want,true,true,true);
+        return deliver(target,want,true,true,true,true);
     }
-    private int deliver(Point target,int want,boolean allowReserve,boolean exact,boolean critical){
-        int upper = Math.min(target.remaining, main + (allowReserve ? reserve : 0)+(critical?safety:0));
+    int lighting(Point target,int want){
+        return deliver(target,want,true,true,true,false);
+    }
+    private int deliver(Point target,int want,boolean allowReserve,boolean exact,boolean critical,boolean protectedAllowed){
+        int upper = Math.min(target.remaining, main + (allowReserve ? reserve : 0)+(critical?safety:0)+(protectedAllowed?protectedReserve:0));
         if (want <= 0 || upper <= 0 || exact && upper < want) return 0;
         int max = Math.min(want, upper);
         changed = 0;
@@ -160,32 +172,40 @@ final class PowerFlow {
             if (amount == 0) break;
             backup += amount;
         }
+        int guarded=0;
+        while(protectedAllowed && normal+backup+guarded<max && guarded<protectedReserve){
+            int amount=path(target,max-normal-backup-guarded,Source.PROTECTED);
+            if(amount==0)break;
+            guarded+=amount;
+        }
         int emergency=0;
-        while(critical && normal+backup+emergency<max && emergency<safety){
-            int amount=path(target,max-normal-backup-emergency,Source.CORE);
+        while(critical && normal+backup+guarded+emergency<max && emergency<safety){
+            int amount=path(target,max-normal-backup-guarded-emergency,Source.CORE);
             if(amount==0)break;
             emergency+=amount;
         }
-        boolean commit = !exact || normal + backup + emergency == want;
+        boolean commit = !exact || normal + backup + guarded + emergency == want;
         for (int i = 0; i < changed; i++) {
             Point t = touched[i];
             if (commit) {
-                t.taken += t.debit;
+                t.taken += t.debit+t.pendingProtected;
                 t.fromCore+=t.pendingEmergency;
                 if (t.renewable) clean -= t.debit;
                 t.through += t.pending;
             } else {
                 t.available += t.debit;
                 t.emergency+=t.pendingEmergency;
+                t.protectedSupply+=t.pendingProtected;
                 t.remaining += t.pending;
             }
             t.settle(commit);
-            t.debit = t.pending = t.pendingEmergency = 0;
+            t.debit = t.pending = t.pendingEmergency = t.pendingProtected = 0;
         }
         if (!commit) return 0;
         main -= normal;
         reserve -= backup;
         safety-=emergency;
-        return normal + backup + emergency;
+        protectedReserve-=guarded;
+        return normal + backup + guarded + emergency;
     }
 }

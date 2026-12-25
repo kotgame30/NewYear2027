@@ -58,6 +58,13 @@ public final class FrostBases {
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<FloodWater.Cell>> PRESSURE=NODES.register("pressure",
         ()->new BlockEntityType<>(FloodWater.Cell::new,Set.of(BASIN.get()),null));
     static final DeferredHolder<Block,Rubble> RUBBLE=BLOCKS.register("rubble",Rubble::new);
+    static final DeferredHolder<Block,MechanicalSeal> MECHANICAL_SEAL=BLOCKS.register("mechanical_seal",MechanicalSeal::new);
+    static final DeferredHolder<Item,MechanicalSeal.Kit> MECHANICAL_SEAL_KIT=ITEMS.register("mechanical_seal",
+        ()->new MechanicalSeal.Kit(MECHANICAL_SEAL.get()));
+    static final DeferredHolder<BlockEntityType<?>,BlockEntityType<MechanicalSeal.Witness>> MECHANICAL_WITNESS=
+        NODES.register("mechanical_witness",()->new BlockEntityType<>(MechanicalSeal.Witness::new,Set.of(MECHANICAL_SEAL.get()),null));
+    static final DeferredHolder<Block,DecoyLens> DECOY_LENS=BLOCKS.register("decoy_lens",DecoyLens::new);
+    static final DeferredHolder<Item,DecoyLens.Kit> DECOY_LENS_KIT=ITEMS.register("decoy_lens",()->new DecoyLens.Kit(DECOY_LENS.get()));
     static final DeferredHolder<Block, GateLeaf> LEAF = BLOCKS.register("gate_leaf", GateLeaf::new);
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
     private static final DeferredHolder<Item, Portion> AMBER_DOSE = ITEMS.register("resin_dose",()->new Portion("resin_dose"));
@@ -148,6 +155,7 @@ public final class FrostBases {
         NeoForge.EVENT_BUS.register(PowerGrid.class);
         NeoForge.EVENT_BUS.register(Marks.class);
         NeoForge.EVENT_BUS.register(BuildLedger.class);
+        NeoForge.EVENT_BUS.register(MechanicalSeal.class);
     }
 
     static ResourceLocation key(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
@@ -163,6 +171,8 @@ public final class FrostBases {
             // tools are offered together in the workshop below.
             event.accept(CORE_KIT.get().stack(EquipmentSeries.STANDARD));
             event.accept(VAULT_KIT.get().stack(EquipmentSeries.STANDARD));
+            event.accept(MECHANICAL_SEAL_KIT.get());
+            event.accept(DECOY_LENS_KIT.get().stack(EquipmentSeries.STANDARD));
             for(var t:List.of(PowerType.HATCH,PowerType.TRIP,PowerType.BELL,PowerType.CABLE,
                     PowerType.CRANK,PowerType.LAMP))event.accept(kit(t).stack(EquipmentSeries.STANDARD,0));
             return;
@@ -172,8 +182,10 @@ public final class FrostBases {
             boolean first=series==EquipmentSeries.STANDARD;
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));
+            event.accept(DECOY_LENS_KIT.get().stack(series));
             if(first){
                 event.accept(CHALK.get());
+                event.accept(MECHANICAL_SEAL_KIT.get());
                 for(Part part:Part.values())event.accept(part.item());
             }
             show(event,series,PowerType.FABRICATOR,PowerType.CHARGER,PowerType.SHREDDER);

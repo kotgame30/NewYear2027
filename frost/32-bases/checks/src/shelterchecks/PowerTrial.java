@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -112,6 +112,7 @@ final class PowerTrial {
         else if(mode.equals("honey"))honey();
         else if(mode.equals("kettle"))kettle();
         else if(mode.equals("night"))night();
+        else if(mode.equals("economy")) economyTrial();
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
             pointer=true;
@@ -2082,6 +2083,69 @@ final class PowerTrial {
             p.closeContainer();
             check((node(yard(-13,63,2)).dial()&2)!=0,"aborted local practice leaves camera active");
             pass("solo demo practice on road camera, real circuit and one spent module");
+        });
+        var hideDoor=yard(25,61,55);var witness=hideDoor.north();
+        var probeLever=yard(26,61,54);var hideBell=yard(28,62,55);var hideTrip=yard(26,62,55);
+        var supply=yard(21,61,54);var boxDecoys=yard(30,61,55);
+        var reserveSeal=new ItemStack[]{ItemStack.EMPTY};
+        run(()->{
+            view(169.5,61,52.35,169.5,62.12,55.0);delay=20;
+        });
+        run(()->{
+            check(w.getBlockState(hideDoor).is(Blocks.SPRUCE_DOOR) && w.getBlockState(yard(25,61,60)).is(Blocks.CHEST),
+                "ordinary first shelter from vanilla materials");
+            check((node(hideTrip).dial()&2)!=0 && (node(hideBell).dial()&2)!=0,
+                "passive no-FE contact and bell ready");
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(supply);
+            var variants=(net.minecraft.world.Container)w.getBlockEntity(boxDecoys);
+            check(bin!=null && variants!=null && bin.getItem(0).getCount()==4 &&
+                bin.getItem(0).is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("frostbases:mechanical_seal"))),"four actual seals from first-shelter box");
+            for(int i=0;i<3;i++) check(variants.getItem(i).is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("frostbases:decoy_lens"))) &&
+                variants.getItem(i).get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).value()==i+1,"three actual decoy finish items");
+            select(0);hand(bin.removeItemNoUpdate(0));bin.setChanged();
+            p.setShiftKeyDown(true);
+            try{touch(hideDoor,Direction.NORTH,.5,.55,0);}finally{p.setShiftKeyDown(false);}
+            check(w.getBlockState(witness).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:mechanical_seal"))) && p.getMainHandItem().getCount()==3,
+                "attach real seal to closed door");
+            reserveSeal[0]=p.getMainHandItem().copy();hand(ItemStack.EMPTY);delay=8;shot="first-hideout";
+        });
+        run(()->{
+            touch(hideDoor.above(),Direction.NORTH,.28,.5,0);
+            check(w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"owner opens starter door");delay=8;
+        });
+        run(()->{
+            check(w.getBlockState(witness).toString().contains("broken=false") && (node(hideBell).dial()&4)==0,
+                "owner leaves seal intact and passive bell quiet");
+            touch(hideDoor.above(),Direction.NORTH,.28,.5,0);delay=8;
+        });
+        run(()->{
+            check(!w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"close starter door");
+            view(170.5,61,52.6,170.5,61.5,54.15);
+            touch(probeLever,Direction.NORTH,.5,.5,0);delay=8;
+        });
+        run(()->{
+            check(w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"physical lever opens door anonymously");
+            check(w.getBlockState(witness).toString().contains("broken=true") && (node(hideBell).dial()&4)!=0,
+                "unattributed physical open marks seal and rings unpowered bell");
+            shot="seal-broken";delay=8;
+        });
+        run(()->{touch(probeLever,Direction.NORTH,.5,.5,0);delay=7;});
+        run(()->{
+            check(!w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"close before re-seal");
+            view(169.5,61,52.4,169.5,61.5,54.4);hand(reserveSeal[0]);
+            touch(witness,Direction.NORTH,.5,.5,.12);
+            check(w.getBlockState(witness).toString().contains("broken=false")&&p.getMainHandItem().getCount()==2,
+                "replace seal with a fresh supply");
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(supply);
+            hand(bin.removeItemNoUpdate(4));bin.setChanged();
+            var support=yard(23,62,55);
+            view(167.5,61,52.4,167.5,62.4,55);
+            touch(support,Direction.NORTH,.5,.5,0);
+            var shell=support.north();
+            check(w.getBlockState(shell).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:decoy_lens"))) && w.getBlockEntity(shell)==null
+                    && w.getBlockState(shell).toString().contains("mount=wall"),"place actual hollow camera on starter wall");
+            shot="hideout-decoy";
+            pass("first-session shelter has no powered requirement, physical seal + bell + three decoy kits");
         });
     }
 
@@ -5622,6 +5686,81 @@ final class PowerTrial {
         check(lit(LIGHT)==first && lit(OTHER)==second && lit(SIDE)==side,"real lamps "+
             lit(LIGHT)+"/"+lit(OTHER)+"/"+lit(SIDE)+" vs "+first+"/"+second+"/"+side);
     }
+    // Disposable synthetic workroom. Seed only the initial test charge, then let
+    // real player menus, capability calls and the actual circuit allocate the FE.
+    private void seedEconomyStore(int charge){
+        var battery=node(STORE);
+        var tag=battery.saveWithoutMetadata(w.registryAccess());
+        tag.putInt("fe",charge);
+        battery.loadCustomOnly(tag,w.registryAccess());
+    }
+    private void economyTrial(){
+        run(()->{
+            checkLight(true,true,true);
+            var menu=open(STORE);
+            check(menu.read(RESERVE_MODE)==0,"old battery has no reserved floor");
+            check(menu.clickMenuButton(p,7)&&menu.read(RESERVE_MODE)==1,"battery owner selects 25 percent reserve");
+            amount=menu.read(MAX);
+            check(amount>=1000,"ordinary battery capacity");
+            check(node(STORE).saveWithoutMetadata(w.registryAccess()).getInt("reserveMode")==1,"reserve persists in chunk data");
+            shot="ui-energy-reserve";
+        });
+        run(()->{
+            p.closeContainer();
+            flip(ENGINE,0);
+            seedEconomyStore(amount/4+5);
+            delay=12;
+        });
+        run(()->{
+            checkLight(false,false,false);
+            int remainder=node(STORE).charge()-amount/4;
+            check(remainder>=0 && remainder<2,"ordinary lamps stay above protected floor");
+            var external=w.getCapability(Capabilities.EnergyStorage.BLOCK,STORE,Direction.DOWN);
+            check(external!=null && external.extractEnergy(100000,true)==remainder,"simulated external port cannot reach reserve");
+            check(external.extractEnergy(100000,false)==remainder && node(STORE).charge()==amount/4 &&
+                external.extractEnergy(100000,true)==0 && external.extractEnergy(100000,false)==0,"real external port cannot reach reserve");
+            check(open(STORE).read(RESERVE_MODE)==1,"floor survives NBT load");
+            p.closeContainer();
+            seedEconomyStore(amount*9/10);
+            flip(ENGINE,0);
+        });
+        run(()->{
+            flip(ENGINE,7);
+            check(node(ENGINE).saveWithoutMetadata(w.registryAccess()).getBoolean("economy"),"generator automatic mode persists");
+            delay=370;
+        });
+        run(()->{
+            checkLight(true,true,true);
+            var menu=open(ENGINE);
+            check(menu.read(ENGINE_AUTO)==1 && menu.read(ENGINE_PAUSED)==1 && node(ENGINE).localRate()==0,
+                "charged private circuit rests automatic engine");
+            check(menu.read(BALANCE)<0 && menu.read(NET_TENTHS)<0 && menu.read(RESERVED)==amount/4,
+                "meter uses actual measured negative net, reserves counted");
+            fuel=node(ENGINE).charge();
+            shot="ui-energy-auto";
+            delay=20;
+        });
+        run(()->{
+            check(node(ENGINE).charge()==fuel,"standby burns no fuel");
+            p.closeContainer();
+            seedEconomyStore(amount/4);
+            delay=12;
+        });
+        run(()->{
+            checkLight(true,true,true);
+            var menu=open(ENGINE);
+            check(menu.read(ENGINE_AUTO)==1 && menu.read(ENGINE_PAUSED)==0 && node(ENGINE).localRate()>0,
+                "automatic generator wakes below threshold, no manual refuel");
+            check(menu.clickMenuButton(p,0),"manual stop still overrides automation");
+            p.closeContainer();
+            delay=8;
+        });
+        run(()->{
+            check(node(ENGINE).localRate()==0,"manual stop stays respected");
+            pass("battery reserve protects actual FE port and ordinary lights, persistent mode, actual net forecast, automatic generator standby and restart, manual override");
+        });
+    }
+
     private void exercise(boolean restart) {
         if (restart) { restored(); return; }
         run(()->{

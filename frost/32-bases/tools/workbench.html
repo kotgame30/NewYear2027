@@ -23,7 +23,12 @@ button.cta{background:var(--mint);color:var(--base);border-color:transparent}
 button.cta:hover{background:#a7f3db}
 button.flat{padding:2px 6px;border-color:transparent;background:transparent;color:var(--dim);font-size:14px}
 button.flat:hover{color:var(--accent)}
-.choices{align-items:flex-end;gap:18px;margin:26px 0}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:22px 0 8px}
+.stages button{display:grid;text-align:left;gap:5px;padding:13px 15px;min-height:110px;background:var(--panel);border-radius:8px;align-content:start}
+.stages button b{font-size:16px;font-weight:650;color:var(--paper)}.stages button span{font-size:13px;color:var(--dim);font-weight:400}.stages button small{color:var(--accent)}
+.stages button[aria-pressed=true]{border:2px solid var(--mint);padding:12px 14px}
+@media(max-width:650px){.stages{grid-template-columns:1fr}.stages button{min-height:0}}
+.choices{align-items:flex-end;gap:18px;margin:18px 0 26px}
 .choices label{flex:1;min-width:0;display:grid;gap:6px}.choices label:first-child{flex:1.55}
 .choices select{font-size:16px;min-height:45px}
 .columns{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
@@ -78,6 +83,11 @@ footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{
 <path d="M3 25V12L16 4l13 8v13h-9v-9h-8v9z"/><path d="M3 29h26M16 8v5M13 10.5h6" stroke="#f9c583"/></svg>Frost War　/　Мастерская</div><button class="flat" id="print">Печать сметы ↗</button></header>
 <h1>Смета убежища</h1>
 <p>Выбери пример, подгони набор под дом и проверь запас тока. Нажми на деталь, чтобы увидеть, где и как её изготовить.</p>
+<div class="stages" aria-label="Этапы кампании">
+<button data-preset="Первый тайник с пломбой"><small>01 · Первая встреча</small><b>Тайник без FE</b><span>Звонок и механическая пломба. Обычная дверь и сундук; завод не нужен.</span></button>
+<button data-preset="Свой цех"><small>02 · Следующая встреча</small><b>Цех или радиосвязь</b><span>Один инженер на компанию. Раздели нагрузки, добавь радио по необходимости.</span></button>
+<button data-preset="Бункер"><small>03 · Несколько встреч</small><b>Полная оборона</b><span>80 железа, 95 меди, 55 редстоуна и сложные детали. Не обязательна каждому.</span></button>
+</div>
 <div class="choices">
 <label><small>За основу</small><select id="preset"></select></label>
 <label><small>Отделка</small><select id="trim">
@@ -182,6 +192,7 @@ function recipe(k){
   return fig;
 }
 function showTotals(){
+  if(typeof stageState==="function")stageState();
   const {costs,left,e,jobs,local,createJobs,solder}=calc(list,one("trim").value,one("purchase").value==="ready",stock);
   updateRoom();
   for(const k of Object.keys(list))one("note-"+k).textContent="Уже есть на складе";
@@ -335,9 +346,16 @@ for(const name of Object.keys(D.presets))one("preset").add(new Option(name,name)
 for(const [k] of entries(D.loads).sort(([a],[b])=>label(id(a)).localeCompare(label(id(b)),"ru")))
   one("choice").add(new Option(label(id(k)),k));
 one("preset").add(new Option("Свой набор",""));
+function stageState(){
+  for(const button of document.querySelectorAll(".stages button"))
+    button.setAttribute("aria-pressed",String(button.dataset.preset===one("preset").value));
+}
 one("preset").onchange=()=>{
-  list={...D.presets[one("preset").value]};openPart="";draw();
+  list={...D.presets[one("preset").value]};openPart="";draw();stageState();
 };
+for(const button of document.querySelectorAll(".stages button")){
+  button.onclick=()=>{one("preset").value=button.dataset.preset;one("preset").onchange()};
+}
 one("purchase").onchange=draw;
 one("tree").onchange=one("trim").onchange=()=>{stockChoices();draw();stockRows()};
 one("add").onclick=()=>{
@@ -350,6 +368,6 @@ one("add").onclick=()=>{
 one("clear").onclick=()=>{one("preset").value="";one("preset").onchange()};
 one("print").onclick=()=>window.print();
 one("choice").value="cable";
-one("preset").value="Землянка";
+one("preset").value="Первый тайник с пломбой";
 one("preset").onchange();
 </script></body></html>

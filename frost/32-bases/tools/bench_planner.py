@@ -48,6 +48,8 @@ def catalog():
         slug = key.split(":")[1]
         if slug == "mechanics_journal":
             names[key] = "Книга механика"
+        elif slug == "decoy_lens":
+            names[key] = "Муляж камеры"
         else:
             names[key] = labels.get("block.frostbases."+slug) or labels["item.frostbases."+slug]
         if slug+"_standard" in m.recipes:

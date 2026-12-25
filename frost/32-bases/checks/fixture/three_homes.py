@@ -945,7 +945,7 @@ def pocket():
             tab('4. Камера без кабеля',5),
             tab('5. Найти маячок',6),
             tab('6. Обрушить дом',7),
-            tab('7. Собрать свет',8),
+            tab('7. Своя схема',8),
             tab('8. Пасека и смеси',9),
             tab('9. Найти обрыв',10),
             route('На площадь','tp @s 144.0 61 -2.35 0 -3'),
@@ -956,7 +956,7 @@ def pocket():
         ['',title('Камера без кабеля'),'Ключ — батарея и радио. Перемычка из бочки: ПКМ по кнопке камеры, поймай 3 импульса. Приёмник: «Пост», «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
         ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],
         ['',title('Обрушить дом'),'Только новая копия! Кассету из бочки вставь в пульт. Взвод, затем пуск. Беги на холм. Сейф останется. Отбой до нуля.\n\n',route('К бункеру','tp @s 144.5 61 6.5 0 1'),tab('‹ К опыту',1)],
-        ['',title('Свой свет'),'Соедини динамо, кабель и лампу, покрути ручку. Ключ: ПКМ — стойкость и обшивка, Shift+ПКМ — снять своё. W — урок Create.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
+        ['',title('Своя схема'),'Динамо, кабель, лампа. Ключ: Shift+ПКМ — снять своё.\n\nРядом тайник с пломбой и муляжи.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),route('К тайнику','tp @s 169.5 61 52.3 0 0'),tab('‹ К опыту',1)],
         ['',title('Пасека и смеси'),'Собери мёд пустым пузырьком у улья. В нагретой чаше смешай смолу. Для рецептов наведи на предмет и нажми R.\n\n',route('К пасеке','tp @s 161.5 61 16.3 0 8'),tab('‹ К опыту',1)],
         ['',title('Найти обрыв'),'Слот 6: ПКМ по плитке. Подсветится трасса. Слот 4: нажми у стыка двух плиток. Снова мультиметр. Для ремонта нажми по тому же краю.\n\n',route('К плиткам бункера','tp @s 146.5 61 18.3 -40 45'),tab('‹ К опыту',1)],
     ]
@@ -982,12 +982,60 @@ def finishing():
     # A lit line leads back to the lock even during evacuation.
     sign(6,63,19,['СЕЙФ','Он уже','привязан'])
     sign(3,63,19,['ЯДРО','Доступ','и аварийное','питание'])
-    sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь ток'])
-    sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','В темноте','отдаст запас'])
+    sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','ПКМ: авторежим'])
+    sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','ПКМ: резерв','25% или 50%'])
     sign(6,62,12,['← ПУЛЬТ','Кассета','в бочке','Выбегай!'],'south','yellow')
     crate(6,61,14,['frostbases:cassette',('frostbases:repair_kit',4),'frostbases:builders_chalk','frostbases:pass','frostbases:tester','frostbases:spanner',('coal',12),'frostbases:lock_probe'],'west')
     put(6,62,14,'lantern')
 
+
+def first_hideout():
+    # A finite, powerless starter area beyond the existing engineering pad.
+    # No owner controller or electricity. The player places the seal/decoys exactly as in survival.
+    fill(20,59,54,30,59,62,'stone')
+    fill(20,60,54,30,60,62,'snow_block')
+    fill(20,61,54,30,66,62,'air')
+    fill(22,60,55,28,60,61,'spruce_planks')
+    fill(22,61,55,22,63,61,'stripped_spruce_log')
+    fill(28,61,55,28,63,61,'stripped_spruce_log')
+    fill(23,61,61,27,63,61,'spruce_planks')
+    fill(23,61,55,27,63,55,'spruce_planks')
+    fill(23,61,56,23,63,60,'spruce_planks')
+    fill(27,61,56,27,63,60,'spruce_planks')
+    # A slightly asymmetric lean-to; do not obstruct free camera mounts in front.
+    fill(21,64,54,29,64,62,'spruce_slab[type=top]')
+    fill(21,65,57,29,65,62,'snow_block')
+    for half,y in (('lower',61),('upper',62)):
+        put(25,y,55,'spruce_door[half='+half+',facing=north,hinge=left]')
+    put(25,63,55,'stripped_spruce_log[axis=x]')
+    # Real unpowered mechanical circuit at the upper half of the door.
+    night_range.station(X+26,62,55,'trip',N,'west',mode=0,zone='"Тайник"')
+    ranges.cable(X+27,62,55,N)
+    liner('spruce_planks')
+    night_range.station(X+28,62,55,'bell',N,'east',mode=0,zone='"Тайник"')
+    put(24,62,54,'air')
+    put(26,62,54,'air')
+    put(25,61,60,'chest[facing=north]')
+    put(24,61,60,'crafting_table')
+    put(26,61,60,'spruce_planks')
+    put(26,62,60,'lantern')
+    # A tiny board and a finite box ready for crafting/experimentation.
+    crate(21,61,54,[('frostbases:mechanical_seal',4),('frostbases:cable',12),'frostbases:trip','frostbases:bell','frostbases:decoy_lens','spruce_trapdoor','paper','string','iron_nugget'],'north')
+    put(21,61,55,'stripped_spruce_log')
+    put(21,62,55,'stripped_spruce_log')
+    sign(21,62,54,['ТАЙНИК БЕЗ FE','Припасы внизу','Пломба: Shift','ПКМ по двери'],'north','yellow')
+    put(26,61,54,'lever[face=wall,facing=north]')
+    sign(24,62,54,['РЫЧАГ','Проба вскрытия','Закрой дверь','пломбу поставь'],'north','yellow')
+    sign(27,62,54,['МУЛЯЖ','Поставь камеру','на стену','для отвлечения'],'north','white')
+    put(29,61,55,'stripped_spruce_log')
+    put(29,62,55,'stripped_spruce_log')
+    sign(29,62,54,['КРАФТ ЗВОНКА','1 железо','7 меди','без редстоуна'],'north','yellow')
+    sign(24,62,60,['КОНТАКТ','Язычком к двери','Провод под ним','Звонок на линии'],'north','white')
+    # Dummy kits with the same finish components as normal equipment kits.
+    put(30,61,55,'barrel[facing=north]{Items:[{Slot:0b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"standard"},"minecraft:custom_model_data":1}},{Slot:1b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"despicable"},"minecraft:custom_model_data":2}},{Slot:2b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"phineas"},"minecraft:custom_model_data":3}}]}')
+    put(30,61,56,'stripped_spruce_log')
+    put(30,62,56,'stripped_spruce_log')
+    sign(30,62,55,['ТРИ СЕРИИ','Муляжи в бочке','Сравни крепления','пол / стена'],'north','white')
 
 def install(world,owner):
     assert world.name=='SoloQA' and (world/'DISPOSABLE-COPY').is_file()
@@ -1001,6 +1049,7 @@ def install(world,owner):
     mill()
     apiary()
     build_bay()
+    first_hideout()
     skyline()
     lodge()
     bunker()

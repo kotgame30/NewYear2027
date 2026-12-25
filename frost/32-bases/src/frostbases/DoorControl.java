@@ -191,9 +191,11 @@ final class DoorControl {
             BlockPos pos=cell(state,i);
             BlockState next=i==0?target:GateLeaf.part(target,i);
             if (!open) SEALING.set(new Seal(level(),pos,next));
+            boolean changed;
             try {
-                level().setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+                changed=level().setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
             } finally { if (!open) SEALING.remove(); }
+            if(changed)MechanicalSeal.gateChanged(level(),pos,open,contactActor);
         }
         closeAt=open?now()+Rules.HOLD.get()*20L:0;
         if (open && !force) node.sound(node.type()==PowerType.SHUTTER?SEAL:LATCH);

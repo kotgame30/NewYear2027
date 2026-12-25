@@ -128,12 +128,38 @@ public final class PowerFlowCheck {
         }
     }
 
+    private static void protectedBattery(){
+        // Real path, protected split, rollback, and a branch that has only reserved charge.
+        Point bank=new Point(),wire=new Point(),lock=new Point(),shop=new Point(),light=new Point(),gen=new Point();
+        bank.join(wire);wire.join(lock);wire.join(shop);wire.join(light);wire.join(gen);
+        PowerFlow flow=new PowerFlow(6);
+        for(int pass=0;pass<2;pass++){
+            bank.reset(32,3,true,7);wire.reset(15,0,false);lock.reset(20,0,false);shop.reset(20,0,false);
+            light.reset(20,0,false);gen.reset(20,2,false);
+            flow.begin();
+            for(var p:new Point[]{bank,wire,lock,shop,light,gen})flow.add(p);
+            check(flow.unused(true)==5);
+            check(flow.deliver(shop,6,true,true)==0 && wire.through==0 && bank.taken==0);
+            check(flow.deliver(shop,5,true,true)==5 && bank.taken==3 && gen.taken==2);
+            check(flow.lighting(light,1)==0 && bank.taken==3);
+            // Insufficient exact critical request rolls back protected draw too.
+            check(flow.critical(lock,8)==0 && bank.taken==3 && wire.through==5);
+            check(flow.critical(lock,7)==7 && bank.taken==10 && wire.through==12);
+            check(flow.critical(lock,1)==0 && flow.deliver(shop,1,true,false)==0);
+        }
+        // Charging another battery cannot siphon either kind of storage.
+        Point a=new Point(), b=new Point();
+        a.join(b);a.reset(20,5,true,5);b.reset(20,0,true,0);
+        PowerFlow pair=new PowerFlow(2);pair.begin();pair.add(a);pair.add(b);
+        check(pair.deliver(b,10,false,false)==0 && a.taken==0);
+    }
     public static void main(String[] args) {
+        protectedBattery();
         safety();
         ring();
         reserve();
         priority();
         fuzz();
-        System.out.println("PASS: restricted emergency reserve, renewable priority, ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
+        System.out.println("PASS: protected battery split, restricted emergency reserve, renewable priority, ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
     }
 }

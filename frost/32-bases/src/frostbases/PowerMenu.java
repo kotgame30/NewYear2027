@@ -14,7 +14,7 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK, CORE_DRAW, CORE_LEFT
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK, CORE_DRAW, CORE_LEFT, NET_TENTHS, RESERVED, USABLE, RESERVE_MODE, ENGINE_AUTO, ENGINE_PAUSED, FUEL_ENERGY
     }
     public enum Load {
         DOORS("Входы"), ALARM("Сигнализация"), CAMERAS("Наблюдение"),
@@ -106,6 +106,10 @@ public final class PowerMenu extends AbstractContainerMenu {
             write(LOW_MARK, Rules.RELAY_LOW.get());
             write(HIGH_MARK, Rules.RELAY_HIGH.get());
         }
+        write(RESERVE_MODE,type.storage()?node.bank.reserveMode():0);
+        write(ENGINE_AUTO,type.engine() && node.bank.economy()?1:0);
+        write(ENGINE_PAUSED,type.engine() && node.bank.paused()?1:0);
+        write(FUEL_ENERGY,type.engine()?node.bank.fuelEnergy():0);
         write(COST, Rules.LIGHT.get());
         var c = node.circuit;
         boolean shared = node.active && node.grid!=null && node.grid.current() && c!=null && c.readable(node);
@@ -125,6 +129,9 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(LIT, shared ? c.lit : 0);
         write(LOADS, shared ? c.loads : 0);
         write(BALANCE, shared ? c.balance : 0);
+        write(NET_TENTHS,shared?c.netTenths:0);
+        write(RESERVED,shared?c.reserved:0);
+        write(USABLE,shared?c.usable:0);
         write(ENGINES, shared ? c.generators : 0);
         write(BATTERIES, shared ? c.reserveCount : 0);
         write(DEFICIT, shared ? c.shortfall : 0);

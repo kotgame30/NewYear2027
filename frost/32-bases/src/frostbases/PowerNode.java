@@ -421,6 +421,8 @@ public final class PowerNode extends BlockEntity {
         });
     }
     boolean toggle(int button) {
+        if(button==7 && type.storage()){bank.cycleReserve();sound(CONTACT);return true;}
+        if(button==7 && type.engine()){bank.toggleEconomy();sound(CONTACT);return true;}
         if (button == 6 && type == INLET) { panel.reverse(); return true; }
         if (button == 5 && (type == INLET || type == METER)) { panel.adjust(); return true; }
         if (button == 0 && type.switchable()) enabled = !enabled;
