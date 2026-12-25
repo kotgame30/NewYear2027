@@ -480,6 +480,11 @@ public final class Scenario {
         var wire=CORE.south(5);
         var covered=wire.east(5);
         var nozzle=CORE.west(7).south(7);
+        var beam=nozzle.west();
+        var watch=nozzle;
+        var lever=nozzle.east();
+        var trip=nozzle.east(3);
+        var door=trip.north();
         switch(phase){
             case 1->{
                 for(int i=0;i<4;i++)ordinary(guest,foreign.south(i),Items.SPRUCE_PLANKS);
@@ -594,31 +599,46 @@ public final class Scenario {
                 position(owner,nozzle);place(owner,nozzle,"diffuser_standard");
                 hand(owner,recipe("resin_dose").copyWithCount(1));use(owner,nozzle);
                 check(owner.getMainHandItem().isEmpty(),"loaded amber dose");
+                position(owner,beam.south());place(owner,beam.south(),"cable_standard");
+                position(owner,beam);place(owner,beam,"beam_standard");
+                w.setBlockAndUpdate(beam.north(6),Blocks.AMETHYST_BLOCK.defaultBlockState());
                 next(20);
             }
             case 13->{
+                position(owner,beam);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,beam);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION),"broad beam mode excludes its owner");
+                owner.closeContainer();
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+2),"actual automatic alarm mode");
+                owner.closeContainer();next(10);
+            }
+            case 14->{
                 position(owner,nozzle);hand(owner,ItemStack.EMPTY);
                 owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
                 check(owner.containerMenu instanceof frostbases.StationMenu m &&
                     m.clickMenuButton(owner,frostbases.StationMenu.SWITCH),"arm actual diffuser");
-                owner.closeContainer();next(15);
-            }
-            case 14->{
-                check((power(nozzle).dial()&2)!=0,"armed and powered diffuser");
-                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
-                Vec3 target=Vec3.atLowerCornerOf(nozzle).add((16-10.95)/16,8.2/16,2.77/16);
-                owner.lookAt(Anchor.EYES,target);
-                var hit=w.clip(new ClipContext(owner.getEyePosition(),target,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,owner));
-                check(hit.getBlockPos().equals(nozzle) && frostbases.ControlFace.pick(power(nozzle),owner.getEyePosition(),hit)!=null,
-                    "actual diffuser wheel");
-                owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
-                owner.teleportTo(w,nozzle.getX()+1.8,nozzle.getY(),nozzle.getZ()-4.4,0,0);
-                guest.teleportTo(w,nozzle.getX()-1.0,nozzle.getY(),nozzle.getZ()-4.4,0,0);
-                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);owner.fallDistance=0;guest.fallDistance=0;
-                next(43);
+                owner.closeContainer();
+                guest.teleportTo(w,CORE.getX()+8.5,CORE.getY(),CORE.getZ()+6.5,0,0);
+                owner.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);
+                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);
+                next(55);
             }
             case 15->{
-                check(guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"amber reaches guest at four blocks");
+                check((power(nozzle).dial()&2)!=0&&(power(beam).dial()&2)!=0,"armed powered line");
+                check((power(beam).dial()&4)==0 && (power(nozzle).dial()&4)==0 && power(nozzle).dial()>>23==1,
+                    "owner in broad beam: no alarm, no prime and no spent dose");
+                owner.teleportTo(w,nozzle.getX()+1.8,nozzle.getY(),nozzle.getZ()-4.4,0,0);
+                guest.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);
+                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);owner.fallDistance=0;guest.fallDistance=0;
+                next(46);
+            }
+            case 16->{
+                check((power(beam).dial()&4)!=0,"guest raises the beam");
+                check(guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"automatic amber reaches guest at four blocks");
                 check(!owner.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"armed cloud spares owner");
                 check(power(nozzle).dial()>>23==0,"exactly one dose");
                 position(guest,nozzle);hand(guest,Part.SPANNER.stack());
@@ -627,8 +647,91 @@ public final class Scenario {
                 position(owner,nozzle);hand(owner,Part.SPANNER.stack());
                 owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
                 check(w.isEmptyBlock(nozzle),"owner wrench dismantles the active trap");
-                pass("amber hits guest at four blocks, owner immune, one dose, owner-only quick removal");
-                finish();
+                pass("broad beam ignores owner; automatic amber hits guest at four blocks, exactly one dose");
+                guest.teleportTo(w,CORE.getX()+8.5,CORE.getY(),CORE.getZ()+6.5,0,0);
+                guest.setDeltaMovement(Vec3.ZERO);
+                position(owner,watch);place(owner,watch,"watch_standard");
+                ordinary(owner,door,Items.OAK_DOOR);
+                position(owner,trip.south().west());place(owner,trip.south().west(),"cable_standard");
+                position(owner,trip.south());place(owner,trip.south(),"cable_standard");
+                position(owner,trip);place(owner,trip,"trip_standard");
+                next(20);
+            }
+            case 17->{
+                position(owner,watch);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,watch);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+1),"broad living watch mode");
+                owner.closeContainer();next(55);
+            }
+            case 18->{
+                check((power(watch).dial()&4)==0 && (power(trip).dial()&4)==0,
+                    "both idle before contact: "+power(watch).dial()+"/"+power(trip).dial());
+                position(guest,CORE.east(8));position(owner,door);hand(owner,ItemStack.EMPTY);use(owner,door);
+                check(w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"owner opens vanilla door");
+                owner.teleportTo(w,watch.getX()+.5,watch.getY(),watch.getZ()-3.4,0,0);owner.setDeltaMovement(Vec3.ZERO);
+                next(14);
+            }
+            case 19->{
+                check((power(watch).dial()&2)!=0&&(power(trip).dial()&2)!=0,"watch and contact active: "+power(watch).dial()+"/"+power(trip).dial());
+                check((power(watch).dial()&4)==0 && (power(trip).dial()&4)==0,"owner neither visible as intrusion nor triggers contact: "+power(watch).dial()+"/"+power(trip).dial());
+                position(owner,door);use(owner,door);
+                check(!w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"owner closes vanilla door");
+                next(10);
+            }
+            case 20->{
+                position(guest,door);hand(guest,ItemStack.EMPTY);use(guest,door);
+                check(w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"guest opens vanilla door");
+                guest.teleportTo(w,watch.getX()+.5,watch.getY(),watch.getZ()-3.4,0,0);guest.setDeltaMovement(Vec3.ZERO);
+                next(15);
+            }
+            case 21->{
+                check((power(watch).dial()&4)!=0 && (power(trip).dial()&4)!=0,"foreign player triggers both watch and door contact");
+                pass("broad living watch and vanilla door contact exclude owner but detect guest");
+                position(owner,watch);hand(owner,Part.SPANNER.stack());owner.setShiftKeyDown(true);
+                try{use(owner,watch);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(watch),"remove watch for anonymous redstone fixture");
+                position(owner,beam);hand(owner,Part.SPANNER.stack());owner.setShiftKeyDown(true);
+                try{use(owner,beam);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(beam),"isolate lever from beam's real redstone output");
+                position(owner,nozzle);place(owner,nozzle,"diffuser_standard");
+                hand(owner,recipe("resin_dose").copyWithCount(1));use(owner,nozzle);
+                ordinary(owner,lever,Items.LEVER);
+                next(20);
+            }
+            case 22->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);owner.setShiftKeyDown(true);
+                try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+1),"redstone gas mode");
+                owner.closeContainer();next(10);
+            }
+            case 23->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);owner.setShiftKeyDown(true);
+                try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.StationMenu.SWITCH),"arm anonymous signal gas");
+                owner.closeContainer();position(guest,CORE.east(8));next(12);
+            }
+            case 24->{
+                position(owner,lever);hand(owner,ItemStack.EMPTY);use(owner,lever);
+                check(w.getBlockState(lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED),"owner redstone signal");
+                next(45);
+            }
+            case 25->{
+                check(power(nozzle).dial()>>23==1 && (power(nozzle).dial()&4)==0,"anonymous redstone without target does not spend charge");
+                position(owner,lever);use(owner,lever);
+                guest.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);guest.setDeltaMovement(Vec3.ZERO);
+                next(5);
+            }
+            case 26->{
+                check((power(nozzle).dial()&4)==0 && power(nozzle).dial()>>23==1,"target arrival is not an input edge");
+                position(owner,lever);use(owner,lever);next(46);
+            }
+            case 27->{
+                check(power(nozzle).dial()>>23==0 && guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN)
+                    && !owner.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"redstone with a new edge and genuine foreign target releases one dose: dial="+power(nozzle).dial()+" effects="+guest.getActiveEffects());
+                pass("anonymous owner redstone cannot trigger gas; new edge with intruder works");finish();
             }
         }
     }

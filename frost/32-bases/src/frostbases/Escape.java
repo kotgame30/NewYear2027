@@ -72,7 +72,7 @@ final class Escape {
         if(door!=null){
             if(!door.access.powered())latch="Замок без тока";
             else if(!door.access.isOpen())latch="Закрыто";
-            else if(door.access.closing() || door.access.set(false,false)){
+            else if(door.access.closing() || door.access.setBy(false,false,actor)){
                 thrown=door.getBlockPos();latch="Закрывается";
             } else latch="Проход занят";
         }

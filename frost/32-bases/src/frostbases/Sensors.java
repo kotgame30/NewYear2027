@@ -1,5 +1,6 @@
 package frostbases;
 
+import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.*;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.*;
@@ -44,8 +46,51 @@ final class Sensors {
         if(e instanceof ServerPlayer p && !f.service().player(p))return false;
         return !RaidPolicy.frozen(f.level(),e.blockPosition()) && !f.service().reserved(e.blockPosition());
     }
-    static boolean trusted(Station f,Entity e) {
-        return e.getUUID().equals(f.n.owner()) || f.guestRole==GuestRole.VIEW && e.getUUID().equals(f.guest) && f.guestEnd>f.clock();
+    static boolean trusted(Station f,Entity e) {return e!=null && trusted(f,e.getUUID());}
+    static boolean trusted(Station f,UUID id) {
+        return id!=null && (id.equals(f.n.owner()) || f.guestRole==GuestRole.VIEW && id.equals(f.guest) && f.guestEnd>f.clock());
+    }
+    private static boolean friendlyTarget(Station f,Entity e){
+        if(trusted(f,e))return true;
+        if(e instanceof ItemEntity item && trusted(f,item.getOwner()))return true;
+        // A vehicle with only friendly riders is not a second hostile target.
+        if(transport(e) && e.isVehicle()){
+            boolean any=false;
+            for(var rider:e.getIndirectPassengers()){
+                if(!trusted(f,rider))return false;
+                any=true;
+            }
+            return any;
+        }
+        return false;
+    }
+    private record DoorPulse(UUID actor,long until,boolean open){}
+    private static final Map<ServerLevel,Map<BlockPos,DoorPulse>> DOOR_EVENTS=new WeakHashMap<>();
+    static void doorEvent(VanillaGameEvent e){
+        if(!(e.getLevel() instanceof ServerLevel w))return;
+        if(ShelterService.forLevel(w)==null)return;
+        var pos=BlockPos.containing(e.getEventPosition());
+        if(!w.hasChunkAt(pos))return;
+        var state=w.getBlockState(pos);
+        if(!state.hasProperty(BlockStateProperties.OPEN))return;
+        if(state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
+            pos=pos.below();
+        var events=DOOR_EVENTS.computeIfAbsent(w,k->new HashMap<>());
+        long t=w.getGameTime();
+        events.values().removeIf(x->x.until()<t);
+        if(events.size()>=256)events.clear();
+        var cause=e.getCause();
+        events.put(pos.immutable(),new DoorPulse(cause==null?null:cause.getUUID(),t+4,e.getVanillaEvent()==GameEvent.BLOCK_OPEN));
+    }
+    private static UUID doorActor(Station f,BlockPos pos,BlockState state,boolean open){
+        var level=f.level();
+        var gate=GateBlock.root(level,pos);
+        if(gate!=null && gate.access.contactTick+4>=level.getGameTime())return gate.access.contactActor;
+        if(state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.HALF)==net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
+            pos=pos.below();
+        var events=DOOR_EVENTS.get(level);
+        var pulse=events==null?null:events.get(pos);
+        return pulse!=null && pulse.until()>=level.getGameTime() && pulse.open()==open?pulse.actor():null;
     }
     static boolean sector(Station f,LivingEntity e,int distance,double threshold) {
         if(!valid(f,e))return false;
@@ -59,7 +104,7 @@ final class Sensors {
         int reach=Rules.VIEW_RANGE.get();
         var eye=origin(f);
         for(var e:f.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,eye).inflate(reach))) {
-            if(f.mode!=1 && !(e instanceof ServerPlayer) || f.mode!=1 && trusted(f,e)) continue;
+            if(f.mode!=1 && !(e instanceof ServerPlayer) || friendlyTarget(f,e)) continue;
             if(f.mode==0 && e.isShiftKeyDown() && e.position().distanceToSqr(eye)>6.25)continue;
             if(f.mode==0 && e.getX()==e.xo && e.getZ()==e.zo && Math.abs(e.getY()-e.yo)<.02)continue;
             if(!sector(f,e,reach,.73))continue;
@@ -96,7 +141,7 @@ final class Sensors {
                 default -> e instanceof LivingEntity || e instanceof ItemEntity || transport(e);
             };
             if(!selected)continue;
-            if(f.mode!=0 && e instanceof ServerPlayer && trusted(f,e))continue;
+            if(friendlyTarget(f,e))continue;
             if(!valid(f,e))continue;
             if(f.started<0)f.started=t;
             return f.mode!=2 || t-f.started>=6;
@@ -116,7 +161,7 @@ final class Sensors {
         int next=s.getValue(prop)?1:0;
         boolean edge=f.started!=-1 && f.started!=next;
         f.started=next;
-        return edge && (f.mode==2 || next==(f.mode==1?0:1));
+        return edge && !trusted(f,doorActor(f,p,s,next==1)) && (f.mode==2 || next==(f.mode==1?0:1));
     }
     static void event(Station f,VanillaGameEvent e) {
         if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;

@@ -75,7 +75,7 @@ final class FrameLatch {
         var d=byFrame.get(f.getUUID());
         if (d==null || d.pull==null || d.pull.angle()!=turn.expected() || !d.pull.item().equals(item) ||
             !ready(p,d,f) || !d.invited(p)) return;
-        d.set(true,false);
+        d.setBy(true,false,p);
     }
     private boolean ready(ServerPlayer p,DoorControl d,ItemFrame f) {
         if (!d.live() || d.isOpen() || !d.present(p) || d.inside(p)) return false;

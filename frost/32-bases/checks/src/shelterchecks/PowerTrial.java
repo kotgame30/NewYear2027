@@ -1817,8 +1817,8 @@ final class PowerTrial {
             delay=12;
         });
         run(()->{
-            check((node(yard(-3,63,9)).dial()&4)!=0,"opening contact sounds exterior horn");
-            pass("battery-fed airlock, opening sensor and sounder");
+            check((node(yard(-3,63,9)).dial()&4)==0,"owner opens airlock without sounding exterior horn");
+            pass("battery-fed airlock, owner-safe opening contact");
             view(144.7,61,6.2,144,62.38,11);shot="airlock";
         });
         run(()->{
@@ -1969,7 +1969,19 @@ final class PowerTrial {
             check(GateBlock.open(w.getBlockState(lock)),"prime protective gate");
             delay=9;
         });
-        run(()->{view(161.42,61,9.47,159.66,62.43,10.4);delay=7;});
+        run(()->{view(161.42,61,9.47,159.66,62.43,10.4);delay=48;});
+        run(()->{
+            for(var pt:List.of(beam,patrol,stop,horn,mist))
+                check((node(pt).dial()&4)==0,"owner must not trigger "+node(pt).type());
+            check(node(mist).dial()>>23==9,"owner walk consumes zero doses");
+            pass("owner crosses live demonstration beam with no alarm, closure or gas");
+            view(161.42,61,10.43,161.5,61,9.5);
+            hand(new ItemStack(Items.ARMOR_STAND));
+            touch(yard(17,60,9),Direction.UP,.5,1,.5);
+            check(p.getMainHandItem().isEmpty() && !w.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,
+                new AABB(yard(17,61,9)).inflate(.6)).isEmpty(),"intentional physical training dummy");
+            delay=12;
+        });
         run(()->{
             for(var pt:List.of(beam,patrol,stop,horn,mist)){
                 System.out.println("FROSTBASES CHAIN "+node(pt).type()+" dial="+node(pt).dial());
@@ -1981,7 +1993,9 @@ final class PowerTrial {
             check(!GateBlock.open(w.getBlockState(lock)),"latch finished");
             check((node(mist).dial()>>23)==8,"one dose spent");
             check(!p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"automatic amber must spare its owner");
-            pass("beam > panel > horn + closed door + amber; owner immune");
+            pass("dummy > beam > panel > horn + closed door + amber; owner still immune");
+            w.getEntitiesOfClass(net.minecraft.world.entity.decoration.ArmorStand.class,new AABB(yard(17,61,9)).inflate(.6))
+                .forEach(net.minecraft.world.entity.Entity::discard);
             view(161.42,61,8.36,160.07,62.32,10.5);shot="ambush";
         });
         run(()->{view(161.38,61,5.34,163.44,62.47,5.44);use(viewer);delay=6;});

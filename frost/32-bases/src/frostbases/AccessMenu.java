@@ -191,7 +191,7 @@ public final class AccessMenu extends AbstractContainerMenu {
             if (initial!=entry) { page(PROGRAM); info(10); }
             else { control.changeCode(entry); revision=control.revision(); page(MANAGE); info(11); }
             initial=-1;
-        } else if (control.tryCode(entry)) finish(p,"accepted");
+        } else if (control.tryCode(entry,p)) finish(p,"accepted");
         else { entry=length=0; info(12); }
         return true;
     }
@@ -207,12 +207,12 @@ public final class AccessMenu extends AbstractContainerMenu {
         } else if (page==REMOTE) {
             if (id!=RELEASE || remotes.isEmpty()) return false;
             var target=remotes.get(index);
-            if (!control.remote(target) || !target.set(!target.isOpen(),false)) info(13);
+            if (!control.remote(target) || !target.setBy(!target.isOpen(),false,p)) info(13);
             else info(14);
         } else if (page==RELAY) {
             if (id<TURN || id>=TURN+12 || puzzle.moves<=0 || !control.live()) return false;
             if (puzzle.turn(id-TURN)) {
-                if (control.set(true,false)) finish(p,"relay_open"); else finish(p,"lost");
+                if (control.setBy(true,false,p)) finish(p,"relay_open"); else finish(p,"lost");
             } else if (puzzle.moves==0) finish(p,"spent");
             else if (puzzle.turns%4==0) control.node.sound(EquipmentSeries.Signal.LINK);
         } else if (!keypad(p,id)) return false;

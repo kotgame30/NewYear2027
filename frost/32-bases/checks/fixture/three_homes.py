@@ -595,7 +595,7 @@ def laboratory():
     fill(8,60,9,10,60,9,'cyan_concrete')
     fill(8,60,6,8,60,8,'cyan_concrete')
     put(8,61,8,'waxed_cut_copper_stairs[facing=north]')
-    # Beam and interlock. One real trigger, including the host, with a way out.
+    # Beam and interlock. Owner may cross; an explicit test dummy can trip the broad mode.
     post(15,62,9,'beam',I,'east',zone='"Коридор"')
     liner('oxidized_cut_copper')
     put(19,61,9,'polished_blackstone');put(19,62,9,'amethyst_block')
@@ -652,8 +652,8 @@ def laboratory():
         put(18,61,z,'polished_blackstone_pressure_plate')
     sign(18,62,2,['ВХОД','↓ Жми плиту','Реле удержит','дверь 3 с'],'north','yellow')
     sign(18,62,4,['ВЫХОД','↓ Жми плиту','Реле в режиме','«Продление»'],'south','white')
-    sign(19,62,2,['Жёлтая черта','Туман заденет','и хозяина','Обход справа'])
-    sign(16,62,11,['После тревоги','подними рычаг','слева от двери','вручную'],color='white')
+    sign(19,62,2,['Жёлтая черта','Свои проходят','Манекен: бочка','у запасов'])
+    sign(16,62,11,['После тревоги','убери манекен','подними рычаг','у двери'],color='white')
     put(15,63,6,'stripped_warped_stem')
     put(15,64,6,'stripped_warped_stem')
     sign(16,62,6,['К БАССЕЙНУ','За жёлтой','чертой иди','по синему'],'east','yellow')
@@ -695,7 +695,8 @@ def laboratory():
         put(11,61,z,'waxed_cut_copper')
         put(11,62,z,'glass')
         put(11,63,z,'end_rod[facing=up]')
-    crate(13,61,14,[('frostbases:resin_dose',6),('frostbases:mist_dose',6),('frostbases:frost_dose',6),('snow_block',16),'frostbases:cutters','water_bucket','water_bucket',('bucket',3),'frostbases:spanner',('coal',12)])
+    crate(13,61,14,[('frostbases:resin_dose',6),('frostbases:mist_dose',6),('frostbases:frost_dose',6),('snow_block',16),'frostbases:cutters','water_bucket','water_bucket',('bucket',3),'frostbases:spanner',('coal',12),('armor_stand',3)])
+    sign(13,62,14,['ЗАПАСЫ','Манекен','Поставь на','жёлтый луч'],'south','white')
     for x in (12,14):put(x,61,15,'crafting_table')
     put(22,62,16,'polished_blackstone')
     sign(22,62,15,['Ток с крыши','Ночью батарея','Дай уголь','если темно'],'north')
@@ -950,7 +951,7 @@ def pocket():
             route('На площадь','tp @s 144.0 61 -2.35 0 -3'),
             tab('Книга механика',11)],
         ['',title('Плата за минуту'),'Найди знак «Стопор». Потяни рычаг над ним. Подожди и забери платы из нижней бочки.\n\n',route('Перейти в цех','tp @s 162.5 61 -1.7 180 -4'),tab('‹ К опыту',1)],
-        ['',title('Вода в отсеке'),'Потяни рычаг у стекла: зал наполнится. Открой шлюз. Вода останется. Заднее колесо затвора вернёт воду в баки.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
+        ['',title('Вода в отсеке'),'Рычаг у стекла наполнит зал. Открой шлюз: вода останется. Заднее колесо вернёт воду. Жёлтый луч — манекен из запасов.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
         ['',title('Иней на себе'),'Зелье из бочки в верхний слив. Крути ручку до 3 порций. Правый маховик колбы: нажми дважды. Стой перед соплом на полу.\n\n',route('К колбе','tp @s 165.5 62 7.4 0 0'),tab('‹ К опыту',1)],
         ['',title('Камера без кабеля'),'Ключ — батарея и радио. Перемычка из бочки: ПКМ по кнопке камеры, поймай 3 импульса. Приёмник: «Пост», «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
         ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],

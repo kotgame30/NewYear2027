@@ -107,7 +107,7 @@ final class Station {
         logic=type==SEQUENCER?new Logic(this):null;
         coil=type==MOTH?new Radio.Coil(this):null;
         if(coil!=null)enabled=false;
-        if(type==BEAM)mode=1; // intrusion by default; mode 0 is an intentional universal detector
+        if(type==BEAM)mode=1; // intrusion by default; all other modes also ignore the installer
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
@@ -285,8 +285,8 @@ final class Station {
             case LENS -> new String[]{"Широкий угол"};
             case PERISCOPE -> new String[]{"Обычный","Сумерки","Увеличение"};
             case TRIP -> new String[]{"Открытие","Закрытие","Оба края","Пока открыто"};
-            case BEAM -> new String[]{"Все цели","Нарушители","Выдержка","Транспорт"};
-            case WATCH -> new String[]{"Чужой шаг","Все живые","Присутствие"};
+            case BEAM -> new String[]{"Кроме своих","Нарушители","Выдержка","Транспорт"};
+            case WATCH -> new String[]{"Чужой шаг","Чужие живые","Присутствие"};
             case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
             case PATROL -> new String[]{"Дежурный","Дома · два","Тихий","Сервис 60 с"};
             case HORN -> new String[]{"Сирена","Только свет","Два сигнала"};
@@ -334,7 +334,7 @@ final class Station {
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
-        if(type==TRIP || type==BEAM)reset();
+        if(type==TRIP || type==BEAM || type==WATCH)reset();
         if(escape!=null)escape.idle();
         if(still!=null)still.closePort();
         if(sluice!=null)sluice.suspend();
@@ -481,7 +481,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
-        if(still!=null && enabled){hint(p,charge<=0?"Заправь колбу":mode==0?"На взводе · правое колесо начнёт выпуск":"Клапан готов · "+choices()[mode]+" · хозяин защищён от дебаффов");return;}
+        if(still!=null && enabled){hint(p,charge<=0?"Заправь колбу":mode==0?"На взводе · правое колесо начнёт выпуск":"Клапан готов · "+choices()[mode]+" · на хозяина не сработает");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

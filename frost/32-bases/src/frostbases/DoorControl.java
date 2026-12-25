@@ -134,6 +134,12 @@ final class DoorControl {
         return !level().getEntitiesOfClass(LivingEntity.class,range,e->e.isAlive() && !e.isSpectator()).isEmpty();
     }
     long openedTick;
+    // Ephemeral provenance, never put in the public update tag or persist as
+    // ownership. Automatic closure inherits the opening/closing action.
+    UUID contactActor;
+    long contactTick=Long.MIN_VALUE/2;
+    private UUID openingActor,pendingActor;
+    private boolean pendingSet;
     boolean mirrored;
     // At opening time prefer the side with a complete wall to cover and clear runners.
     // Count just four sweep cells per track, never ticket or displace a neighbour.
@@ -152,9 +158,13 @@ final class DoorControl {
         }
         return score;
     }
-    boolean set(boolean open,boolean force) {
+    boolean set(boolean open,boolean force){return move(open,force,null,false);}
+    boolean setBy(boolean open,boolean force,ServerPlayer actor){return move(open,force,actor,true);}
+    private boolean move(boolean open,boolean force,ServerPlayer actor,boolean explicit) {
         if (!node.type().door() || isOpen()==open || !node.complete(level()) || open && !live()) return false;
         var state=node.getBlockState();
+        UUID who=actor==null?null:actor.getUUID();
+        if(!open && explicit){pendingActor=who;pendingSet=true;}
         if (!open && !force) {
             if (occupied(state)) { sliding=0; closeAt=now()+8; return false; }
             if (sliding==0) {
@@ -165,6 +175,12 @@ final class DoorControl {
             if (now()<sliding) return false;
         }
         sliding=0;
+        if(open){
+            openingActor=who;contactActor=who;
+        }else{
+            contactActor=pendingSet?pendingActor:openingActor;openingActor=null;
+        }
+        pendingSet=false;pendingActor=null;contactTick=level().getGameTime();
         openedTick=open ? level().getGameTime() : 0;
         // A powered single door keeps its stop even while it is closed. A
         // concealed facade chooses the covered side afresh on each opening.
@@ -188,7 +204,7 @@ final class DoorControl {
      * An occupied threshold already schedules a retry. Explain that single case. */
     void closeByHand(ServerPlayer p) {
         if (!isOpen() || closing()) return;
-        if (!set(false,false)) PhysicalPanel.hint(p,"threshold");
+        if (!setBy(false,false,p)) PhysicalPanel.hint(p,"threshold");
     }
 
     boolean present(ServerPlayer p) {
@@ -324,7 +340,7 @@ final class DoorControl {
         changed();
         node.sound(LINK);
     }
-    boolean tryCode(int digits) {
+    boolean tryCode(int digits,ServerPlayer p) {
         if (blocked()>0 || code<0 || !live() || isOpen()) return false;
         boolean match=digits==code;
         if (match) errors=0;
@@ -334,7 +350,7 @@ final class DoorControl {
         }
         node.setChanged();
         if (!match) { denied(); return false; }
-        return set(true,false);
+        return setBy(true,false,p);
     }
     void reserveRelay() { relayUntil=clock().until(Rules.RETRY.get()*20L); node.setChanged(); }
     private void denied() {
@@ -390,7 +406,7 @@ final class DoorControl {
                 if (!knock.accept(p,upper)) return;
             }
             if (isOpen()) closeByHand(p);
-            else set(true,false);
+            else setBy(true,false,p);
             return;
         }
         if (exit(p)) return;

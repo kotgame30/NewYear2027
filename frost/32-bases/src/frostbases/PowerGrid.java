@@ -35,6 +35,9 @@ final class PowerGrid {
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
     public static void vibrations(net.neoforged.neoforge.event.VanillaGameEvent e) {
         var k=e.getVanillaEvent();
+        if(k==net.minecraft.world.level.gameevent.GameEvent.BLOCK_OPEN || k==net.minecraft.world.level.gameevent.GameEvent.BLOCK_CLOSE){
+            Sensors.doorEvent(e);return;
+        }
         if(k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY && k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE &&
             k!=net.minecraft.world.level.gameevent.GameEvent.STEP && k!=net.minecraft.world.level.gameevent.GameEvent.HIT_GROUND)return;
         var grid=LEVELS.get(e.getLevel());

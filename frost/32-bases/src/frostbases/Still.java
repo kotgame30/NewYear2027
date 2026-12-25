@@ -322,6 +322,14 @@ final class Still implements IFluidHandler {
             }
         }
     }
+    private boolean hostileAtNozzle(){
+        var home=f.service().store.at(f.at);
+        int range=Rules.MIST_RADIUS.get()+1;
+        for(var e:f.level().getEntitiesOfClass(LivingEntity.class,new AABB(f.at).inflate(range),
+            e->e instanceof ServerPlayer || e instanceof Enemy))
+            if(Guard.boundary(f,home,e,false) && Sensors.sector(f,e,range,.35))return true;
+        return false;
+    }
     void step(long t){
         if(!f.enabled)return; // A powered inlet by itself must never fire.
         if(previous+1!=t){boolean press=manual,trial=selfTest;idle();manual=press;selfTest=press && trial;}
@@ -372,9 +380,10 @@ final class Still implements IFluidHandler {
         };
         var desk=f.group.desk(f);
         if(desk!=null && (!desk.live || desk.mode==3 || f.mode>=2 && desk.mode==2))signal=false;
-        boolean edge=manual || initialized && signal && !f.previous;
+        boolean byHand=manual;
+        boolean edge=byHand || initialized && signal && !f.previous;
         manual=false;f.previous=signal;initialized=true;
-        if(!edge || f.charge<=0 || f.clock()<ready || f.jam || f.service().reserved(f.at) || !f.n.livePort() ||
+        if(!edge || !byHand && f.mode==1 && !hostileAtNozzle() || f.charge<=0 || f.clock()<ready || f.jam || f.service().reserved(f.at) || !f.n.livePort() ||
             f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)return;
         if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){blocked("Дождись рассеивания");return;}
         var spray=new Plume(f,kind);
