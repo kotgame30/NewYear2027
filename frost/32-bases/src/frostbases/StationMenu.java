@@ -110,7 +110,10 @@ public final class StationMenu extends AbstractContainerMenu {
             if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.postSlip(p,r);
         });
         e.registrar("1").playToClient(Report.TYPE,Report.CODEC,(r,ctx)->{
-            if(ctx.player().containerMenu instanceof StationMenu m && m.containerId==r.window)m.panel=r.state;
+            var menu=ctx.player().containerMenu;
+            if(menu.containerId!=r.window)return;
+            if(menu instanceof StationMenu m && !r.state.contains("dispatch"))m.panel=r.state;
+            else if(menu instanceof ReceiverMenu rx && r.state.contains("dispatch"))rx.accept(r.state);
         });
     }
     // Never auto-reassign a selected permit when someone walks closer or leaves.

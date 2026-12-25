@@ -1236,7 +1236,14 @@ final class PowerTrial {
             select(0);p.getInventory().clearContent();
             view(144.5,61,0,144.5,62,15);delay=100;
         });
-        run(()->{prefab("common");delay=64;});
+        run(()->{
+            var drops=w.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
+            boolean restore=drops.get();
+            // The prefabricated floor is installed above temporary block supports.
+            try{drops.set(false,w.getServer());prefab("common");}
+            finally{drops.set(restore,w.getServer());}
+            delay=64;
+        });
         run(()->{
             check(node(yard(13,61,8)).type()==PowerType.SLUICE,"common annex installed");
             var furnace=yard(18,62,-7);
@@ -1824,6 +1831,14 @@ final class PowerTrial {
             air();delay=6;
         });
         run(()->{
+            rx(ReceiverMenu.BAND+1);rx(ReceiverMenu.QUERY);
+            var menu=(ReceiverMenu)p.containerMenu;
+            var desk=menu.row(0);
+            check(menu.pages()>0 && desk.getString("zone").equals("Лавка") && desk.getInt("images")>=1 &&
+                desk.getInt("ready")>=1 && desk.contains("cell"),"road post and radio batteries "+desk);
+            shot="ui-field-post";
+        });
+        run(()->{
             rx(ReceiverMenu.BAG);rx(ReceiverMenu.SCAN);rx(ReceiverMenu.SELECT+22);
             check(((ReceiverMenu)p.containerMenu).found(22),"notice on the right item");
             shot="ui-road-tag";
@@ -2096,40 +2111,65 @@ final class PowerTrial {
 
     private void breachDemo(boolean legacy){
         var casing=yard(-1,64,10);var frame=yard(0,61,10);
-        run(()->{
-            check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"private prepared owner, eyes in backpack");
-            select(0);
-            if(legacy){
+        if(legacy){
+            run(()->{
+                check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"0.8.1 inventory");
+                select(0);
                 p.getInventory().setItem(0,p.getInventory().removeItemNoUpdate(17));
-                view(149.43,61,14.74,149.5,61.63,12.61);delay=53;return;
-            }
-            view(148.43,61,14.74,150.5,61.55,14.5);delay=26;
+                view(149.43,61,14.74,149.5,61.63,12.61);delay=53;
+            });
+            run(()->{use(FUSE);delay=12;});
+            run(()->{
+                check(reading.getInt("walls")>20 && !reading.getBoolean("loaded") &&
+                      !p.containerMenu.clickMenuButton(p,StationMenu.CENSUS) && p.getMainHandItem().getCount()==6,
+                      "prior construction retained but legacy tender ignored "+reading);
+                p.closeContainer();view(157.4,61,10.38,157.5,61.45,8.68);delay=13;
+            });
+            run(()->{touch(yard(13,61,8),Direction.SOUTH,.17,.51,.98);delay=11;});
+            run(()->{
+                check(reading.getInt("reserve")==72 && reading.getInt("height")==3 &&
+                    reading.getInt("function")==1 && !reading.getBoolean("flood"),"water, depth and redstone on import "+reading);
+                p.closeContainer();view(149.62,61,15.46,150.5,61.66,17.5);delay=11;
+            });
+            run(()->{
+                use(SAFE_BOX);
+                check(p.containerMenu instanceof Panel m && m.view().lines().getFirst().icon().is(Items.DIAMOND) &&
+                    m.view().lines().getFirst().icon().getCount()==3 && RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),
+                    "old ownership and vault retained");
+                p.closeContainer();
+                pass("0.8.1 original ledger, three diamonds, 72 buckets, redstone, no conversion of eyes");
+            });
+            return;
+        }
+        run(()->{
+            check(!p.isCreative(),"survival");
+            select(0);view(148.43,61,14.74,150.5,61.55,14.5);delay=26;
         });
-        if(!legacy)run(()->{
+        run(()->{
             use(yard(6,61,14));
-            check(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu,"payment barrel in reach");
-            check(p.getMainHandItem().isEmpty() && p.containerMenu.getSlot(1).getItem().is(Items.DIAMOND),"actual diamond supply");
-            p.containerMenu.clicked(1,0,net.minecraft.world.inventory.ClickType.SWAP,p);
+            check(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu,"barrel in reach");
+            check(p.getMainHandItem().isEmpty() && Part.CASSETTE.is(p.containerMenu.getSlot(0).getItem()),"physical cartridge");
+            p.containerMenu.clicked(0,0,net.minecraft.world.inventory.ClickType.SWAP,p);
             p.closeContainer();
-            check(p.getMainHandItem().getCount()==2 && p.getMainHandItem().is(Items.DIAMOND),"exact diamond payment in hand");
+            check(Part.CASSETTE.is(p.getMainHandItem()) && p.getMainHandItem().getCount()==1,"single cartridge in hand");
             view(149.43,61,14.74,149.5,61.63,12.61);delay=27;
         });
-        run(()->{use(FUSE);delay=8;});
+        run(()->{use(FUSE);delay=12;});
         run(()->{
-            check(p.containerMenu instanceof StationMenu && p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"home sweep");
-            delay=171;
+            check(p.containerMenu instanceof StationMenu && p.getMainHandItem().isEmpty() &&
+                reading.getBoolean("loaded") && reading.getBoolean("ready") && reading.getInt("walls")>20,"survey and insert "+reading);
+            shot="ui-bunker-plan";
         });
+        run(()->{labButton(StationMenu.CENSUS);delay=11;});
         run(()->{shot="ui-evacuation";});
         run(()->{
-            if(legacy)check(reading.getInt("impact")==8 && !reading.getBoolean("gem"),"old profile has its own damage cap and price "+reading);
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm demolition on the copy");
-            if(legacy)check(p.getMainHandItem().is(Items.ENDER_EYE) && p.getMainHandItem().getCount()==4,"two eyes once");
-            else check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
+            check(p.getMainHandItem().isEmpty(),"empty-handed start");
             p.closeContainer();select(1);delay=20;
         });
         run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});
         run(()->{
-            check((node(yard(-3,63,10)).dial()>>11&7)==5,"siren ready");
+            check((node(yard(-3,63,9)).dial()>>11&7)==5,"siren ready");
             check(node(yard(3,61,12)).evacuation()>0,"amber strip");
             view(144,64,-8.22,144.3,63.49,13.3);delay=512;
         });
@@ -2140,9 +2180,9 @@ final class PowerTrial {
                 int age;
                 public void run(){
                     if((node(FUSE).dial()>>11&7)==2 && (node(FUSE).dial()>>14&31)==0){
-                        pass("paid bunker evacuation completed on battery");delay=14;return;
+                        pass("bunker evacuation completed on battery");delay=14;return;
                     }
-                    check(age++<134,"no start of collapse "+node(FUSE).dial());
+                    check(age++<247,"no start of collapse "+node(FUSE).dial());
                     steps.addFirst(this);delay=3;
                 }
             });
@@ -2155,7 +2195,7 @@ final class PowerTrial {
             check(!(w.getBlockEntity(FUSE) instanceof PowerNode),"controller spent");
             check(!(w.getBlockEntity(frame) instanceof PowerNode),"gate lost");
             check(w.getBlockEntity(SAFE_BOX)!=null && !RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"no remote withdrawal from the ridge");
-            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==(legacy?22:72) &&
+            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==18 &&
                 node(yard(-23,62,14)).type()==PowerType.VIEWER,"left in time, neighboring exhibits intact");
             var rubble=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:rubble"));
             int sites=0;

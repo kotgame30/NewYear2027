@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
  * Equipment stays on the player even while an item is being examined. */
 final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
     private static final String[] NUMBERS={"I","II","III","IV"};
-    private int layout;
+    private int layout,index;
     ReceiverScreen(ReceiverMenu m,Inventory inv,Component title){super(m,inv,title,EquipmentSeries.STANDARD);}
     @Override public void init(){
         super.init();controls();
@@ -38,8 +38,13 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
             }
             key(8,93,105,19,()->LISTEN,()->"Слушать",
                 ()->menu.used(menu.band()) && menu.charge()>=menu.cost(),ON);
-            if(menu.band()==1)key(114,93,122,19,()->ALERTS,
-                ()->menu.alert()?"Оповещения ✓":"Оповещения ×",()->true,BRASS);
+            if(menu.post()){
+                key(114,93,122,19,()->ALERTS,()->menu.alert()?"Оповещения ✓":"Оповещения ×",()->true,BRASS);
+                key(8,181,125,19,()->QUERY,()->"Опрос · "+menu.cost()+" FE",
+                    ()->menu.charge()>=menu.cost() && (!menu.measured() || menu.age()>=16),ON);
+                key(134,181,102,19,()->NEXT_POST,()->menu.pages()<2?menu.pages()==1?"Один пост":"Посты":
+                    "Пост "+(index+1)+"/"+menu.pages()+"  →",()->menu.pages()>1,BRASS);
+            }
             else if(menu.band()>1)key(114,93,122,19,()->menu.confirm()?CONFIRM:RELEASE,
                 ()->menu.confirm()?"Подтвердить":"Освободить волну",()->menu.used(menu.band()),HOT);
         }else if(menu.page()==POWER){
@@ -54,8 +59,57 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
                 ()->menu.mount() || menu.detach(),ON);
         }
     }
+    @Override void send(int action){
+        if(action==NEXT_POST){
+            if(menu.pages()>1)index=(index+1)%menu.pages();
+            return;
+        }
+        if(action==QUERY)index=0;
+        super.send(action);
+    }
+    private static String span(long seconds){
+        if(seconds<60)return seconds+" с";
+        if(seconds<3600)return seconds/60+" мин";
+        return seconds/3600+" ч "+(seconds/60)%60+" мин";
+    }
+    private String reserve(net.minecraft.nbt.CompoundTag row){
+        if(!row.getBoolean("supply"))return "Общая сеть · нет показаний";
+        String prefix=row.getBoolean("low")?"Перегрузка":"Сеть";
+        if(!row.contains("reserve"))return prefix+" · без резерва";
+        String state=row.contains("seconds")?"хватит на ≈ "+span(row.getLong("seconds")):
+            row.getInt("balance")>0?"идёт заряд":"без расхода";
+        return prefix+" · "+row.getInt("reserve")+"% · "+state;
+    }
+    private void post(GuiGraphics g){
+        pad(g,8,115,228,64,DARK,edge);
+        boolean stale=menu.age()>=1200;
+        String age=menu.measured()?"замер "+span(menu.age()/20):"";
+        int room=font.width(age);
+        writing(g,age,231-room,120,room+1,stale?HOT:MUTED);
+        if(menu.pages()==0){
+            String response=!menu.measured()?"Сводка с базы":menu.noisy()?"В эфире помехи":"Нет ответа";
+            writing(g,response,14,120,212-room,menu.measured()?HOT:BRASS);
+            writing(g,menu.measured()?menu.noisy()?"Смени позицию и повтори опрос.":"Нужен работающий передатчик.":"Тревоги, датчики и заряд на посту.",14,138,217,PAPER);
+            writing(g,"Связь есть, пока район активен.",14,157,217,MUTED);
+            return;
+        }
+        index=Math.min(index,menu.pages()-1);
+        var row=menu.row(index);
+        for(int i=0;i<4;i++)g.fill(14+i*4,127-i*2,17+i*4,129,i<row.getInt("bars")?ON:shell);
+        writing(g,"№"+row.getInt("number")+" · "+row.getString("zone"),34,120,193-room,BRASS);
+        boolean alarm=row.getInt("alarm")!=0;
+        String event=row.getString("event");
+        if(alarm)event+=(row.getBoolean("active")?" · идёт":" · "+span(row.getLong("since"))+" назад");
+        writing(g,event,14,132,215,alarm?HOT:PAPER);
+        int ready=row.getInt("ready"),sensors=row.getInt("sensors"),images=row.getInt("images"),lenses=row.getInt("lenses");
+        writing(g,"Датчики "+ready+"/"+sensors+"   ·   Камеры "+images+"/"+lenses,14,143,215,
+            ready<sensors || images<lenses?HOT:PAPER);
+        writing(g,reserve(row),14,154,215,row.getBoolean("low")?HOT:ON);
+        writing(g,row.contains("cell")?"Батарея ≈ "+span(row.getLong("cell"))+" · "+row.getString("unit"):
+            "Нет расхода сменных батарей",14,165,215,row.contains("cell") && row.getLong("cell")<120?HOT:MUTED);
+    }
     @Override public boolean mouseClicked(double x,double y,int button){
-        if(button==0)for(var slot:menu.slots)if(isHovering(slot.x,slot.y,16,16,x,y)){
+        if(button==0 && !menu.post())for(var slot:menu.slots)if(isHovering(slot.x,slot.y,16,16,x,y)){
             int id=slot.getContainerSlot();
             if(menu.accepts(id))mark(SELECT+id);
             return true;
@@ -139,6 +193,7 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
         plate(g,menu.receiver?"Приёмник   ·   "+menu.charge()+" FE":title.getString());
         if(menu.receiver)g.fill(9+(menu.page()-1)*76,40,82+(menu.page()-1)*76,42,BRASS);
         if(menu.page()==AIR)band(g);else if(menu.page()==BAG)tray(g);else if(menu.page()==POWER)power(g);else antenna(g);
+        if(menu.post()){post(g);return;}
         for(var slot:menu.slots){
             int idx=slot.getContainerSlot(),x=slot.x,y=slot.y;
             boolean found=menu.found(idx);
@@ -149,7 +204,9 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
         }
     }
     @Override protected void renderTooltip(GuiGraphics g,int x,int y){
-        if(menu.page()==POWER && over(8,92,228,19))tip(g,"Батарея отдаст ровно столько, сколько поместится в прибор. Заряди её снова в зажиме на базе.");
+        if(menu.post() && over(8,181,125,19))tip(g,"Принять одну сводку с каждого доступного передатчика. Сначала тревоги. Видно до шести постов. Данные не обновляются сами.");
+        else if(menu.post() && over(8,115,228,64))tip(g,"Показания на момент опроса. Запас сети при такой нагрузке и самая быстрая разрядка среди датчиков, камер и рупоров этой линии.");
+        else if(menu.page()==POWER && over(8,92,228,19))tip(g,"Батарея отдаст ровно столько, сколько поместится в прибор. Заряди её снова в зажиме на базе.");
         else if(menu.receiver && over(8,24,75,18))tip(g,"Слушать выбранную волну. Чтобы выключить приём, убери прибор из руки или открой его ещё раз.");
         else if(menu.receiver && over(84,24,75,18))tip(g,"Проверить рюкзак и надетые доспехи. Метки подсветятся оранжевым. Кусачки сработают прямо из сумки.");
         else if(menu.receiver && over(160,24,75,18))tip(g,"Дополнительная антенна увеличивает дальность. На один замер уйдёт вдвое больше энергии.");

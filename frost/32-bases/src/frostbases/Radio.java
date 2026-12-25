@@ -1,6 +1,7 @@
 package frostbases;
 
 import java.util.*;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.*;
@@ -131,6 +132,7 @@ final class Radio {
             level=guard.lit?guard.severity:guard.damaged?3:guard.testUntil>t?4:0;
         } else if(guard==null)level=Math.min(2,SignalLine.hits(f));
         if(level>0 && level!=f.lastReading){
+            f.callZone=level<=2?origin(guard!=null?guard:f):"";
             f.started=t;f.severity=level;f.until=t+20L*Rules.RADIO_MEMORY.get();
             f.n.sound(CONTACT);
             notifyOwner(f);
@@ -221,11 +223,95 @@ final class Radio {
         if(!mast)return Math.max(plain,handheld);
         return Math.max(Math.max(plain,handheld),Rules.RADIO_MAST.get()*(antenna?2:1));
     }
+    private static String origin(Station line){
+        for(var src:line.group.detectors){
+            if(!src.live || !src.lit || src.fault() || !line.linked(src))continue;
+            return !src.label.isBlank()?src.label:switch(src.type){
+                case TRIP->"дверь";case BEAM->"луч";case WATCH->"движение";case GEOPHONE->"удар";
+                default->"датчик";
+            };
+        }
+        return "";
+    }
+    private static String event(Station f){
+        String source=f.callZone.isBlank() || f.callZone.equalsIgnoreCase(f.zone())?"":" · "+f.callZone;
+        return switch(f.severity) {
+            case 1->"сигнал"+source;case 2->"два сигнала"+source;case 3->"обрыв";case 4->"учения";default->"дежурство";};
+    }
     private static String report(Station f,long age){
         if(f.type==MOTH)return "Контакт · "+(f.previous?"открыто":"закрыто")+(f.lit?" · "+age+" с":"");
-        String text=switch(f.severity) {
-            case 1->"сигнал";case 2->"два сигнала";case 3->"обрыв";case 4->"учения";default->"дежурство";};
-        return f.zone()+" · "+text+(age>0 && f.severity>0?" · "+age+" с":"");
+        return f.zone()+" · "+event(f)+(age>0 && f.severity>0?" · "+age+" с":"");
+    }
+
+    /** A manually paid reading. No location, player ID, camera frame, configuration or remote controls.
+     * Only the selected transmitter's own neighbours and an unmixed supply may be reported. */
+    private record Signal(Station site,double score,int bars){}
+    static CompoundTag bulletin(ServerPlayer player,boolean antenna){
+        var w=player.serverLevel();
+        var result=new CompoundTag();
+        result.putInt("dispatch",0);
+        if(jammed(w,player.blockPosition())){result.putBoolean("blocked",true);return result;}
+        var grid=PowerGrid.existing(w);
+        if(grid==null || !grid.current())return result;
+        List<Signal> heard=new ArrayList<>(7);
+        grid.receive(player.getUUID(),f->{
+            if(f.type!=DISPATCH || f.group==null || f.n.circuit==null || f.n.circuit.oversize)return;
+            int range=range(1,antenna,f.n.mast());
+            double d=distance(player,f,range);
+            if(d>range)return;
+            long age=Math.max(0,w.getGameTime()-f.started);
+            var candidate=new Signal(f,(f.severity==0?0:f.lit?4:2)+1-d/range+1./(1+age),bars(d/range));
+            int i=0;
+            while(i<heard.size() && candidate.score<=heard.get(i).score)i++;
+            if(i<6)heard.add(i,candidate);
+            if(heard.size()>6)heard.removeLast();
+        });
+        result.putInt("dispatch",heard.size());
+        for(int i=0;i<heard.size();i++)result.put("desk"+i,summary(heard.get(i),w.getGameTime()));
+        return result;
+    }
+    private static CompoundTag summary(Signal signal,long now){
+        var f=signal.site;
+        var row=new CompoundTag();
+        row.putString("zone",f.zone());
+        row.putInt("number",LocalRadio.plate(f.serial));
+        row.putInt("bars",signal.bars);
+        row.putInt("alarm",f.severity);
+        row.putBoolean("active",f.lit);
+        if(f.severity>0)row.putLong("since",Math.max(0,(now-f.started)/20));
+        var desk=f.group.desk(f);
+        row.putString("event",f.severity>0?event(f):
+            desk!=null && (!desk.live || desk.jam)?"пульт без связи":
+            desk!=null && desk.mode==3?"обслуживание":"нет тревог");
+        int sensors=0,ready=0,lenses=0,images=0;
+        long shortest=Long.MAX_VALUE;
+        for(var peer:f.group.posts){
+            if(!f.linked(peer))continue;
+            boolean usable=peer.live && !peer.fault();
+            if(peer.type.detector()){sensors++;if(usable)ready++;}
+            if(peer.type.camera()){lenses++;if(usable)images++;}
+            if(!usable || !peer.type.portable() || !peer.n.fittings.backup)continue;
+            long seconds=peer.n.fittings.stored()/(20L*Math.max(1,peer.cost()));
+            if(seconds>=shortest)continue;
+            shortest=seconds;
+            row.putString("unit",peer.zone());
+            row.putLong("cell",seconds);
+        }
+        row.putInt("sensors",desk!=null && desk.live?Math.max(desk.expected,sensors):sensors);
+        row.putInt("ready",ready);
+        row.putInt("lenses",lenses);
+        row.putInt("images",images);
+        var c=f.n.circuit;
+        if(c.readable(f.n)){
+            row.putBoolean("supply",true);
+            row.putBoolean("low",c.shortfall>0);
+            if(c.capacity>0){
+                row.putInt("reserve",(int)(c.stored*100L/c.capacity));
+                row.putInt("balance",c.balance);
+                if(c.balance<0)row.putLong("seconds",c.stored/(-20L*c.balance));
+            }
+        }
+        return row;
     }
     private static double distance(ServerPlayer p,Station f,int range){
         if(!f.n.livePort() || f.service().reserved(f.at) || f.jam || !f.enabled ||

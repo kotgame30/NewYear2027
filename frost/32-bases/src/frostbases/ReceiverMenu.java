@@ -1,6 +1,8 @@
 package frostbases;
 
 import java.util.*;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -14,7 +16,7 @@ import static frostbases.Marks.*;
  * the particular items checked, not to their slots for the rest of play. */
 public final class ReceiverMenu extends AbstractContainerMenu {
     public static final int AIR=1,BAG=2,PARTS=3,LISTEN=4,SCAN=5,REMOVE=6,FIT=7,ANTENNA=8,ALERTS=9,
-        RELEASE=10,CONFIRM=11,POWER=12,TRANSFER=13,BAND=16,SELECT=32,SLOTS=41;
+        RELEASE=10,CONFIRM=11,POWER=12,TRANSFER=13,QUERY=14,NEXT_POST=15,BAND=16,SELECT=32,SLOTS=41;
     static final int FOUND=20,TAGS=23,CELL=TAGS+8,MAX=CELL+2,LOAD=MAX+2,FULL=LOAD+2;
     private static final int COST=8, MODE=9, PICK=10, NOTICE=11, LIMIT=12, SIGNAL=13;
     private final SimpleContainerData dial=new SimpleContainerData(FULL+2);
@@ -23,7 +25,23 @@ public final class ReceiverMenu extends AbstractContainerMenu {
     private final ItemStack[] proof=new ItemStack[SLOTS];
     private final int held;
     private ItemStack chosen=ItemStack.EMPTY;
-    private long releaseUntil;
+    private long releaseUntil,nextQuery,received;
+    private CompoundTag reply;
+    void accept(CompoundTag data){
+        received=inv.player.level().getGameTime();
+        reply=data;
+    }
+    public boolean post(){return receiver && page()==AIR && band()==1;}
+    public boolean measured(){return reply!=null;}
+    public boolean noisy(){return measured() && reply.getBoolean("blocked");}
+    public long age(){return measured()?Math.max(0,inv.player.level().getGameTime()-received):0;}
+    public int pages(){return measured()?Math.clamp(reply.getInt("dispatch"),0,6):0;}
+    public CompoundTag row(int index){return index>=0 && index<pages()?reply.getCompound("desk"+index):new CompoundTag();}
+    private Slot holder(Inventory bag,int i,int x,int y){
+        return new Slot(bag,i,x,y){
+            @Override public boolean isActive(){return !ReceiverMenu.this.post();}
+        };
+    }
     public final boolean receiver;
     static void open(ServerPlayer p,ItemStack held){
         var s=ShelterService.forLevel(p.level());
@@ -40,10 +58,10 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         inv=owner;held=owner.selected;primary=inv.getItem(held);receiver=radio;
         for(int row=0;row<4;row++)for(int x=0;x<9;x++){
             int slot=row==3?x:9+row*9+x;
-            addSlot(new Slot(owner,slot,41+18*x,121+18*row+(row==3?4:0)));
+            addSlot(holder(owner,slot,41+18*x,121+18*row+(row==3?4:0)));
         }
-        for(int i=0;i<4;i++)addSlot(new Slot(owner,39-i,12,121+18*i));
-        addSlot(new Slot(owner,40,216,179));
+        for(int i=0;i<4;i++)addSlot(holder(owner,39-i,12,121+18*i));
+        addSlot(holder(owner,40,216,179));
         dial.set(MODE,radio?AIR:Part.PACK.is(primary)?POWER:BAG);dial.set(PICK,-1);
         if(!radio && loose(primary))select(held);
         sync();addDataSlots(dial);
@@ -82,7 +100,7 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         return Item.byId(dial.get(TAGS+(band-2)*2)&65535).getDescription().getString();
     }
     public boolean accepts(int slot){
-        if(slot<0 || slot>=SLOTS || slot==held && receiver)return false;
+        if(post() || slot<0 || slot>=SLOTS || slot==held && receiver)return false;
         var item=inv.getItem(slot);
         if(page()==POWER)return Part.chargeable(item) && !Part.PACK.is(item);
         if(!receiver && loose(primary))return slot==held;
@@ -212,6 +230,15 @@ public final class ReceiverMenu extends AbstractContainerMenu {
             if(key==LISTEN && used(band())){
                 if(!Finder.start(p,primary))return done(9);
                 return true;
+            }
+            if(key==QUERY && post()){
+                if(time<nextQuery)return false;
+                if(!Finder.spend(primary,Finder.price(p,primary)))return done(9);
+                nextQuery=time+16;
+                inv.setChanged();
+                accept(Radio.bulletin(p,antenna()));
+                PacketDistributor.sendToPlayer(p,new StationMenu.Report(containerId,reply));
+                return done(0);
             }
             if(key==ALERTS && band()==1){
                 Finder.configure(primary,antenna(),!alert());inv.setChanged();return done(0);

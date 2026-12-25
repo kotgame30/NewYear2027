@@ -486,7 +486,6 @@ def laboratory():
     fill(16,63,12,18,63,12,'waxed_cut_copper')
     fill(17,63,12,17,64,12,'purple_terracotta')
     kit(17,61,12,'lock',I,skin=1)
-    cable(18,61,12,I)
     post(18,62,12,'escape',I,mode=1,seconds=4)
     post(15,62,10,'diffuser',I,'east',mode=2,stock=9,zone='"Янтарь"')
     # The vial kind is part of the node, not its public appearance tag.

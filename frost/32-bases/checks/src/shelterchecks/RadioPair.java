@@ -104,7 +104,17 @@ final class RadioPair {
                 check(signal(owner,2,false).bars()==0,"stock antenna too far for tag");
                 check(signal(owner,1,false).bars()>0 && signal(carrier,1,true).bars()==0,"512-block private mast");
                 check(signal(carrier,2,true).bars()==0,"no recipient metadata");
+                var other=open(carrier);
+                action(carrier,ReceiverMenu.BAND+1);action(carrier,ReceiverMenu.QUERY);
+                check(other.measured() && other.pages()==0,"no use of another player's transmitter");carrier.closeContainer();
                 var m=open(owner);
+                int initial=cap(owner.getMainHandItem());
+                action(owner,ReceiverMenu.QUERY);
+                var idle=m.row(0);
+                check(m.pages()==1 && idle.getInt("ready")==1 && idle.getInt("alarm")==0 && idle.contains("seconds") &&
+                    initial-cap(owner.getMainHandItem())==m.cost() && !m.clickMenuButton(owner,ReceiverMenu.QUERY) &&
+                    !m.clickMenuButton(owner,ReceiverMenu.SELECT+13),"paid private summary, stale click ignored "+idle);
+                quiet();
                 action(owner,ReceiverMenu.PARTS);action(owner,ReceiverMenu.ANTENNA);
                 action(owner,ReceiverMenu.AIR);action(owner,ReceiverMenu.BAND+2);
                 check(m.antenna() && m.used(2) && m.range()>=1000,"tag tuned");
@@ -118,7 +128,11 @@ final class RadioPair {
                 check(wave.bars()>0 && wave.sector()>=0 && wave.sector()<8,"long-range bearing "+wave);
                 check(signal(owner,1,true).text().contains("сигнал"),"real contact reaches mast");
                 check(cap(owner.getMainHandItem())<before,"one paid push to hotbar");
-                open(owner);action(owner,ReceiverMenu.LISTEN);
+                var m=open(owner);action(owner,ReceiverMenu.BAND+1);action(owner,ReceiverMenu.QUERY);
+                var event=m.row(0);
+                check(event.getInt("alarm")==1 && event.getString("event").contains("дверь"),"source on alert "+event);
+                pass("paid status over sparse terrain, actual door and remaining power seen only by owner");
+                action(owner,ReceiverMenu.BAND+2);action(owner,ReceiverMenu.LISTEN);
                 pass("one private activated post and directional tag at 512, gaps unloaded");
                 q.next(55);
             }

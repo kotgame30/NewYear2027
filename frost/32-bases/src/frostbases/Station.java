@@ -40,7 +40,7 @@ final class Station {
     int drive,direction=1;
     long nextTurn;
     int faultTicks, expected, severity, lastReading;
-    String message="";
+    String message="",callZone="";
     SignalLine.Group group;
     final LocalRadio radio;
     int subscribers;
@@ -137,7 +137,7 @@ final class Station {
         calledAt=-1;
         severity=faultTicks=0;
         until=alarmUntil=testUntil=0;
-        started=-1;lastReading=0;
+        started=-1;lastReading=0;callZone="";
         output(0);
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
