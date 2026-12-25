@@ -123,6 +123,10 @@ public final class WorkshopAim {
         if(n.lined() && !p.isShiftKeyDown() && (type==CABLE || n.front()!=hit.getDirection()) &&
             !Part.TESTER.is(hand) && !Part.CUTTERS.is(hand))return null;
         if (type.station()){
+            if(type.sabotageable() && SabotageMenu.tool(hand) && !p.isShiftKeyDown()){
+                var pilot=ControlFace.pick(n,eye,hit);
+                return pilot==null?null:new Focus(n,"sabotage",pilot,end,null);
+            }
             if(type==ESCAPE && !p.isShiftKeyDown() && hand.isEmpty()){
                 var bar=(n.dial()&1)==0?null:ControlFace.pick(n,eye,hit);
                 return new Focus(n,bar==null?"settings":instrument(n,hand,false),bar,end,null);

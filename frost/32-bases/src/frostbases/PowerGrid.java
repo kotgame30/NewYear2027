@@ -227,6 +227,10 @@ final class PowerGrid {
                 level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null;
             for (var n : group.getValue()) {
                 boolean ok = ticking && !n.isRemoved() && allowed(service, n.getBlockPos());
+                if(ok && n.type().bracket()){
+                    n.checkMount();
+                    ok=!n.unsupported();
+                }
                 for (int i = 1; ok && i < n.type().cells(); i++) {
                     var second = PowerFoot.other(n.getBlockState(), n.getBlockPos(), i);
                     ok = level.shouldTickBlocksAt(ChunkPos.asLong(second)) && allowed(service, second) &&

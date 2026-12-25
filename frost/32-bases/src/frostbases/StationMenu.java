@@ -167,7 +167,7 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putString("zone",type==DISPATCH && f.owner(p)?f.line()+" · №"+LocalRadio.plate(f.serial):f.line());
         tag.putString("status",!type.hydraulic() && !f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
         tag.putBoolean("live",f.live);
-        tag.putBoolean("on",f.enabled);
+        tag.putBoolean("on",f.enabled && !f.sabotaged());
         tag.putBoolean("warn",f.fault());
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());

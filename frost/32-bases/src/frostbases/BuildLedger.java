@@ -8,6 +8,7 @@ import net.minecraft.nbt.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.*;
 import net.minecraft.world.item.*;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -21,6 +22,9 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 public final class BuildLedger {
     record Stamp(UUID base,long serial,Block material,boolean part) {}
     private final Map<Long,Stamp> stamps=new HashMap<>();
+    // Separate from demolition receipts: this provenance grants no land ownership
+    // and no protection until an actual base is registered.
+    private final Map<Long,UUID> builders=new HashMap<>();
     static final IAttachmentSerializer<CompoundTag,BuildLedger> CODEC=new IAttachmentSerializer<>(){
         public BuildLedger read(IAttachmentHolder owner,CompoundTag data,HolderLookup.Provider lookup){
             BuildLedger result=new BuildLedger();
@@ -33,10 +37,15 @@ public final class BuildLedger {
                 result.stamps.put(key,new Stamp(entry.getUUID("shelter"),entry.getLong("placement"),
                     BuiltInRegistries.BLOCK.get(id),entry.getBoolean("auxiliary")));
             }
+            for(Tag e:data.getList("buildings",Tag.TAG_COMPOUND)){
+                var entry=(CompoundTag)e;
+                if(entry.hasUUID("builder") && entry.contains("position",Tag.TAG_LONG))
+                    result.builders.put(entry.getLong("position"),entry.getUUID("builder"));
+            }
             return result;
         }
         public CompoundTag write(BuildLedger book,HolderLookup.Provider lookup){
-            if(book.stamps.isEmpty())return null;
+            if(book.stamps.isEmpty() && book.builders.isEmpty())return null;
             ListTag items=new ListTag();
             book.stamps.forEach((at,stamp)->{
                 var t=new CompoundTag();t.putLong("position",at);t.putUUID("shelter",stamp.base());
@@ -44,7 +53,12 @@ public final class BuildLedger {
                 if(stamp.part())t.putBoolean("auxiliary",true);
                 items.add(t);
             });
-            var data=new CompoundTag();data.put("claims",items);return data;
+            var data=new CompoundTag();data.put("claims",items);
+            ListTag buildings=new ListTag();
+            book.builders.forEach((at,who)->{
+                var t=new CompoundTag();t.putLong("position",at);t.putUUID("builder",who);buildings.add(t);
+            });
+            data.put("buildings",buildings);return data;
         }
     };
     private static LevelChunk loaded(ServerLevel w,BlockPos pos){
@@ -70,6 +84,8 @@ public final class BuildLedger {
             old.getValue(SlabBlock.TYPE)!=next.getValue(SlabBlock.TYPE)) || !(chunk.getLevel() instanceof ServerLevel w) ||
                 !w.getServer().isSameThread() || ShelterService.forLevel(w)==null)return;
         forget(chunk,pos);
+        BuildLedger book=chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);
+        if(book!=null && book.builders.remove(pos.asLong())!=null)chunk.setUnsaved(true);
     }
     private static void forget(LevelChunk chunk,BlockPos pos){
         BuildLedger book=chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);
@@ -108,6 +124,58 @@ public final class BuildLedger {
                 default -> false;
             };
     }
+    // A real fixture alone counts as occupation; an isolated placed fence or
+    // plank does not. Four attributed structural blocks are a modest shelter.
+    private static boolean fixture(BlockState s){
+        return s.getBlock() instanceof BedBlock || s.getBlock() instanceof DoorBlock ||
+            s.getBlock() instanceof EntityBlock;
+    }
+    private static boolean construction(BlockState s){
+        return masonry(s) || !s.isAir() && s.getFluidState().isEmpty() &&
+            !s.getBlock().defaultBlockState().hasBlockEntity() &&
+            s.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE,BlockPos.ZERO);
+    }
+    static boolean clearBuildings(ServerLevel w,Base candidate,Base previous){
+        final boolean[] clear={true};
+        final Map<UUID,Integer> foreign=new HashMap<>();
+        candidate.chunks(key->{
+            if(!clear[0])return;
+            var chunk=w.getChunkSource().getChunkNow(net.minecraft.world.level.ChunkPos.getX(key),
+                net.minecraft.world.level.ChunkPos.getZ(key));
+            if(chunk==null){clear[0]=false;return;}
+            var book=chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);
+            if(book==null)return;
+            for(var entry:book.builders.entrySet()){
+                if(candidate.owner().equals(entry.getValue()))continue;
+                BlockPos pos=BlockPos.of(entry.getKey());
+                if(!candidate.contains(pos) || previous!=null && previous.contains(pos) ||
+                   pos.getX()>>4!=chunk.getPos().x || pos.getZ()>>4!=chunk.getPos().z)continue;
+                BlockState state=chunk.getBlockState(pos);
+                if(fixture(state) || construction(state) && foreign.merge(entry.getValue(),1,Integer::sum)>=4){
+                    clear[0]=false;return;
+                }
+            }
+        });
+        return clear[0];
+    }
+    private static void witnessBuildings(ServerLevel w,ServerPlayer p,Base home,List<BlockSnapshot> cells){
+        // No invader can plant permanent registration vetoes inside an already
+        // registered opponent's region. A guest remains an ordinary builder on free land.
+        for(var cell:cells){
+            if(home!=null && !home.owner().equals(p.getUUID()))continue;
+            var pos=cell.getPos();
+            if(!cell.getState().canBeReplaced() || !w.hasChunkAt(pos))continue;
+            var local=ShelterService.forLevel(w).store.at(pos);
+            if(local!=null && !local.owner().equals(p.getUUID()))continue;
+            var state=w.getBlockState(pos);
+            if(!construction(state) && !fixture(state))continue;
+            var chunk=loaded(w,pos);
+            if(chunk!=null){
+                chunk.getData(FrostBases.BUILD_BOOK).builders.put(pos.asLong(),p.getUUID());
+                chunk.setUnsaved(true);
+            }
+        }
+    }
     private static boolean newCell(ServerLevel w,Base home,BlockSnapshot snap){
         var before=snap.getState();
         return home.contains(snap.getPos()) && !home.anchor(snap.getPos()) && loaded(w,snap.getPos())!=null &&
@@ -121,10 +189,12 @@ public final class BuildLedger {
     public static void witnessed(BlockEvent.EntityPlaceEvent event){
         if(event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !(event.getLevel() instanceof ServerLevel w))return;
         var service=ShelterService.forLevel(w);
-        if(service==null || p.getOffhandItem().is(FrostBases.CHALK.get()) || !service.player(p))return;
+        if(service==null || !service.player(p))return;
         var home=service.store.at(event.getPos());
-        if(home==null || home.detached() || !home.owner().equals(p.getUUID()) || !service.online(home))return;
         List<BlockSnapshot> cells=event instanceof BlockEvent.EntityMultiPlaceEvent e?e.getReplacedBlockSnapshots():List.of(event.getBlockSnapshot());
+        witnessBuildings(w,p,home,cells);
+        if(p.getOffhandItem().is(FrostBases.CHALK.get()) || home==null || home.detached() ||
+            !home.owner().equals(p.getUUID()) || !service.online(home))return;
         if(cells.size()>4)return;
         Map<BlockPos,BlockSnapshot> newly=new HashMap<>();
         for(var cell:cells)if(newCell(w,home,cell) && !service.reserved(cell.getPos()))

@@ -127,6 +127,7 @@ final class ShelterService {
             vaults.interrupt(p.getUUID(), false);
             FieldTools.stop(p);
             if (p.containerMenu instanceof AccessMenu door) door.interrupt();
+            if (p.containerMenu instanceof SabotageMenu bypass) bypass.interrupt();
         }
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
@@ -261,7 +262,8 @@ final class ShelterService {
         } else vaults.open(p, n, b);
     }
 
-    boolean available(Base b) { return store.free(b) && campaign.fits(world(), b); }
+    boolean available(Base b) { return store.free(b) && campaign.fits(world(), b) &&
+        BuildLedger.clearBuildings(world(),b,null); }
     void register(ServerPlayer p, Node n, int radius) {
         if (!live(p, n, null) || !n.core() || !p.getUUID().equals(n.installer()) ||
             (radius != Rules.SMALL.get() && radius != Rules.LARGE.get())) return;
@@ -270,6 +272,9 @@ final class ShelterService {
             hint(p, "Границы недоступны. Уменьшите область или выберите другое место."); return;
         }
         if (!live(p, n, null) || !store.free(b)) return;
+        if(!BuildLedger.clearBuildings(world(),b,null)){
+            hint(p,"Область затрагивает чужую постройку или ещё не загружена. Перенеси ядро.");return;
+        }
         b = store.register(b);
         reflectDevices(b);
         console.clearSurvey(p);
@@ -319,14 +324,16 @@ final class ShelterService {
                 Math.abs(pos.getX() - b.origin().getX()) > radius || Math.abs(pos.getZ() - b.origin().getZ()) > radius ||
                 Math.abs(pos.getY() - b.origin().getY()) > Rules.heightFor(radius))) return false;
         Base next = b.resized(radius);
-        return store.clearForResize(next) && campaign.fits(world(), next);
+        return store.clearForResize(next) && campaign.fits(world(), next) &&
+            (radius<=b.radius() || BuildLedger.clearBuildings(world(),next,b));
     }
     void resize(ServerPlayer p, Node n, Base b, int radius) {
         if (!ownerAt(p, n, b) || b.disabled() || b.switchedOff() || vaults.busy(b) || !canResize(b, radius)) {
             hint(p, "Размер сейчас недоступен"); return;
         }
         Base next = b.resized(radius);
-        if (!campaign.allowed(world(), next) || !ownerAt(p, n, b) || !store.clearForResize(next)) return;
+        if (!campaign.allowed(world(), next) || !ownerAt(p, n, b) || !store.clearForResize(next) ||
+            radius>b.radius() && !BuildLedger.clearBuildings(world(),next,b)) return;
         store.put(next);
         invalidatePorts(b); invalidatePorts(next);
         console.clearSurvey(p);

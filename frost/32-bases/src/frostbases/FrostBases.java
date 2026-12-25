@@ -86,6 +86,8 @@ public final class FrostBases {
     static final DeferredHolder<Item, FieldItem> TUNER = ITEMS.register("tuner", () -> new FieldItem("tuner"));
     public static final DeferredHolder<MenuType<?>, MenuType<AccessMenu>> ACCESS =
         MENUS.register("access", () -> IMenuTypeExtension.create(AccessMenu::new));
+    public static final DeferredHolder<MenuType<?>,MenuType<SabotageMenu>> SABOTAGE =
+        MENUS.register("sabotage",()->IMenuTypeExtension.create(SabotageMenu::new));
     static final DeferredHolder<Block, PowerFoot> POWER_FOOT = BLOCKS.register("power_foot", PowerFoot::new);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PowerNode>> MACHINE =
         NODES.register("machine", () -> {

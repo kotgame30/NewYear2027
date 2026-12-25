@@ -748,6 +748,7 @@
   "power.frostbases.aim.return_water": "%s  ·  Вернуть воду",
   "power.frostbases.aim.flood": "%s  ·  Открыть затвор",
   "power.frostbases.aim.splice": "%s  ·  Изолировать или вернуть стык",
+  "power.frostbases.aim.sabotage": "%s  ·  Обход контура",
   "power.frostbases.aim.trace": "%s  ·  Найти разрыв линии",
   "power.frostbases.aim.branch": "%s  ·  Нагрузка на провод",
   "power.frostbases.aim.takein": "%s  ·  Принимать ток от машины",

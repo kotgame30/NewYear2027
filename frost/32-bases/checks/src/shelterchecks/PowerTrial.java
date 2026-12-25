@@ -2050,6 +2050,25 @@ final class PowerTrial {
                 p.getOffhandItem().isEmpty(),"tag removed from bag");
             pass("marked optical instrument recovered with the starting kit");
         });
+        run(()->{
+            var at=yard(-13,63,2);
+            var box=(net.minecraft.world.Container)w.getBlockEntity(yard(-16,61,3));
+            check(box!=null && SabotageMenu.tool(box.getItem(0)) && (node(at).dial()&2)!=0,"road bypass training supplies");
+            select(0);hand(box.removeItemNoUpdate(0));box.setChanged();
+            var target=Vec3.atLowerCornerOf(at).add((16-7.04)/16,2.19/16,4.76/16);
+            view(at.getX()+.5,61,at.getZ()-2.35,target.x,target.y,target.z);
+            var hit=w.clip(new ClipContext(p.getEyePosition(),target,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+            check(hit.getBlockPos().equals(at) && ControlFace.pick(node(at),p.getEyePosition(),hit)!=null,
+                "road camera physical pilot");
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            check(p.containerMenu instanceof SabotageMenu && p.getMainHandItem().isEmpty(),"local practice opens");
+            delay=12;shot="ui-sabotage";
+        });
+        run(()->{
+            p.closeContainer();
+            check((node(yard(-13,63,2)).dial()&2)!=0,"aborted local practice leaves camera active");
+            pass("solo demo practice on road camera, real circuit and one spent module");
+        });
     }
 
 

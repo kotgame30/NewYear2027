@@ -45,6 +45,14 @@ public enum PowerType {
     }
     public boolean portable(){return this==BEAM || this==WATCH || this==GEOPHONE || this==HORN || this==LENS;}
     public boolean camera() { return this==LENS || this==PERISCOPE; }
+    public boolean sabotageable(){return camera() || detector() || this==BELL || this==HORN;}
+    /** Bracket-mounted instruments, not floor-standing machinery or traps. */
+    public boolean bracket() {
+        return switch(this){
+            case LENS,PERISCOPE,TRIP,BEAM,WATCH,GEOPHONE,BELL,HORN,DISPATCH,METER,REMOTE,SEQUENCER,ESCAPE,NOTICES -> true;
+            default -> false;
+        };
+    }
     public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal() || extension(); }
     public boolean hydraulic(){return this==SLUICE || extension();}
     public boolean extension(){return this==CISTERN || this==BOOSTER;}

@@ -42,6 +42,48 @@ public final class PowerNode extends BlockEntity {
     public int displayedTool(){return plant==null?0:plant.image();}
     public int dial() { return station==null?0:station.dial; }
     private boolean enabled;
+    private boolean mountTracked;
+    private UUID interfering;
+    private int interferenceKey;
+    private long interferenceStart,interferenceLast;
+    /** A physical action advances only with repeated valid use on the same
+     * exposed control. A single packet or rapid clicks cannot advance time. */
+    boolean interference(ServerPlayer p,int key,int duration,String action){
+        long now=level.getGameTime();
+        if(!p.getUUID().equals(interfering) || key!=interferenceKey || now-interferenceLast>10){
+            interfering=p.getUUID();interferenceKey=key;interferenceStart=now;
+            sound(CONTACT);
+        }
+        interferenceLast=now;
+        long elapsed=now-interferenceStart;
+        if(elapsed<duration){
+            ShelterService.hint(p,action+" · удерживай ПКМ "+((duration-elapsed+19)/20)+" с");
+            return false;
+        }
+        interfering=null;
+        return true;
+    }
+    // New installations and old equipment observed on a real support are managed.
+    boolean trackedMount(){return mountTracked;}
+    boolean unsupported() {
+        return type.bracket() && !lined() && (mountTracked || type.camera()) &&
+            PowerBlock.cameraMount(level,worldPosition,front())==null;
+    }
+    void checkMount() {
+        if(!(level instanceof ServerLevel w) || !type.bracket() || owner==null || lined())return;
+        if(PowerBlock.cameraMount(w,worldPosition,front())!=null || type.camera()){
+            if(!mountTracked){mountTracked=true;persist();}
+        }
+        if(unsupported() && mountTracked && PowerBlock.mountAreaLoaded(w,worldPosition,front()))
+            w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+    }
+    boolean maySabotage(ServerPlayer p) {
+        var service=ShelterService.forLevel(level);
+        return owner!=null && !p.getUUID().equals(owner) && !p.isCreative() && p.mayBuild() &&
+            service!=null && service.player(p) && !service.protectedPlayer(p) &&
+            !service.reserved(worldPosition) && p.containerMenu.getCarried().isEmpty() &&
+            livePort() && inReach(p);
+    }
     private int switches = 7;
     private int sleeves;
     // A public texture sample only. No item or behaviour of the copied block.
@@ -102,6 +144,8 @@ public final class PowerNode extends BlockEntity {
     // Private fault readout. A guest may see that the local device has stopped
     // but never gets another owner's fuel or battery readings.
     String diagnosis() {
+        if(unsupported())return "Нет опоры · установи крепление";
+        if(station!=null && station.sabotaged())return station.status();
         if(!active || grid==null || !grid.current())return "Проверяю контакты";
         if(circuit!=null && circuit.oversize)return "Линия велика · раздели её";
         if(physical==0)return switch(type){
@@ -158,7 +202,8 @@ public final class PowerNode extends BlockEntity {
     /** Cutters work on a physical arm, including a short missing arm near the edge of a collar.
      * Only cable-to-cable junctions can be insulated. An exposed FE socket is never rewritten. */
     void adjust(ServerPlayer p, BlockHitResult hit) {
-        if (type != CABLE || !permitted(p)) {
+        boolean own=permitted(p);
+        if (type != CABLE || !own && (lined() || !maySabotage(p))) {
             p.displayClientMessage(Component.translatable("power.frostbases.no_access"),true);
             return;
         }
@@ -190,10 +235,16 @@ public final class PowerNode extends BlockEntity {
                 if (offset > proximity) { proximity = offset; side = d; }
             }
         }
+        // A non-owner can sever an exposed junction, never restore it or inspect a concealed arm.
+        if(!own && insulated(side)) {
+            ShelterService.hint(p,"Соединение уже разомкнуто.");
+            return;
+        }
         if (!insulated(side)) {
             var next = worldPosition.relative(side);
             if (!level.hasChunkAt(next) || RaidPolicy.held(level,next) ||
-                    !(level.getBlockEntity(next) instanceof PowerNode other) || other.type()!=CABLE) {
+                    !(level.getBlockEntity(next) instanceof PowerNode other) || other.type()!=CABLE ||
+                    !own && (other.lined() || ShelterService.forLevel(level).reserved(next))) {
                 p.displayClientMessage(Component.translatable("power.frostbases.aim_arm"),true);
                 return;
             }
@@ -202,8 +253,17 @@ public final class PowerNode extends BlockEntity {
                 return;
             }
         }
-        if (PhysicalPanel.repeating(this,p,9)) return;
+        if(own ? PhysicalPanel.repeating(this,p,9) :
+            !interference(p,side.ordinal(),60,"Перекусывание стыка"))return;
         sleeves ^= 1 << side.ordinal();
+        if(!own){
+            var tool=p.getMainHandItem();
+            boolean main=Part.CUTTERS.is(tool);
+            if(!main)tool=p.getOffhandItem();
+            if(Part.CUTTERS.is(tool))tool.hurtAndBreak(4,p,main?
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+            PowerGrid.cut(p.serverLevel(),worldPosition);
+        }
         if (grid != null) grid.dirty();
         persist();
         sound(CONTACT);
@@ -213,7 +273,7 @@ public final class PowerNode extends BlockEntity {
 
     @Override public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel w) PowerGrid.attach(w, this);
+        if (level instanceof ServerLevel w) {PowerGrid.attach(w, this);checkMount();}
     }
     private void leave() {
         if (grid != null) grid.detach(this);
@@ -229,6 +289,7 @@ public final class PowerNode extends BlockEntity {
     }
     void install(ServerPlayer p, int left) {
         owner = p.getUUID();
+        if(type.bracket())mountTracked=true;
         // On the floor the installer needs an upward view. A lintel mount
         // looks down. Only first placement uses this rule, never loading a save.
         if(station!=null && type.camera())station.pitch=Math.clamp(worldPosition.getY()-p.getBlockY(),0,4);
@@ -297,7 +358,7 @@ public final class PowerNode extends BlockEntity {
                 !w.shouldTickBlocksAt(ChunkPos.asLong(worldPosition)) || circuit != null && circuit.oversize) return false;
         for (int i = 1; i < type.cells(); i++)
             if (!w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition, i)))) return false;
-        return complete(w) && editableFootprint();
+        return complete(w) && editableFootprint() && !unsupported();
     }
     IEnergyStorage port(Direction side) {
         if (plant!=null) return side!=null && socket(side)?plant:null;
@@ -488,6 +549,7 @@ public final class PowerNode extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.saveAdditional(data, lookup);
         if (owner != null) data.putUUID("owner", owner);
+        if(mountTracked)data.putBoolean("mountTracked",true);
         if(lined())Conduit.write(data,lining);
         if (sleeves != 0) data.putInt("sleeves",sleeves);
         data.putBoolean("enabled", enabled);
@@ -502,6 +564,7 @@ public final class PowerNode extends BlockEntity {
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
         owner = data.hasUUID("owner") ? data.getUUID("owner") : null;
+        mountTracked=data.getBoolean("mountTracked");
         if(type.recess())lining=Conduit.read(data);
         if (type == CABLE) sleeves = data.getInt("sleeves") & 63;
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");

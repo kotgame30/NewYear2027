@@ -52,8 +52,7 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(Equipment.SERIES, Equipment.FACING);
     }
-    /** Public physical support, independent of owner, power and style. Old saves
-     * may keep unsupported units; newly installed cameras need a real mount. */
+    /** Public physical support, independent of owner, power and style. */
     static Direction cameraMount(Level world,BlockPos pos,Direction front) {
         for (Direction side : new Direction[]{front.getOpposite(),Direction.DOWN,Direction.UP}) {
             var at=pos.relative(side);
@@ -63,6 +62,10 @@ class PowerBlock extends Block implements EntityBlock {
                 support.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE) return side;
         }
         return null;
+    }
+    static boolean mountAreaLoaded(Level world,BlockPos pos,Direction front){
+        return world.hasChunkAt(pos.relative(front.getOpposite())) && world.hasChunkAt(pos.below()) &&
+            world.hasChunkAt(pos.above());
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var state = defaultBlockState().setValue(Equipment.SERIES, Equipment.Kit.series(ctx.getItemInHand()));
@@ -196,12 +199,21 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level,
             BlockPos pos, net.minecraft.util.RandomSource random) {
+        if(type.bracket() && level.getBlockEntity(pos) instanceof PowerNode n && n.trackedMount() &&
+            n.unsupported() && mountAreaLoaded(level,pos,n.front())){
+            var service=ShelterService.forLevel(level);
+            if(service!=null && !service.paused() && !service.reserved(pos) && n.editableFootprint()){
+                level.destroyBlock(pos,true);
+                return;
+            }
+        }
         if (type == PowerType.METER || type.sourceSignal()) level.updateNeighborsAt(pos,this);
         if(type.comparator())level.updateNeighbourForOutputSignal(pos,this);
     }
     @Override protected void neighborChanged(BlockState s, Level w, BlockPos p, Block neighbor, BlockPos from, boolean moving) {
         if (w.getBlockEntity(p) instanceof PowerNode n) {
             n.neighbor(from);
+            n.checkMount();
         }
     }
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {

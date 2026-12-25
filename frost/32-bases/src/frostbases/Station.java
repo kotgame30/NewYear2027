@@ -25,6 +25,50 @@ final class Station {
     final Escape escape;
     final NoticeBoard board;
     long staticUntil,sealActive,calledAt=-1;
+    private long sabotageUntil,sabotageReady;
+    boolean sabotaged(){return sabotageUntil>0 && service()!=null && sabotageUntil>clock();}
+    private boolean sabotageKind(){return type.sabotageable();}
+    /** The local, explicitly tagged demonstration may rehearse on one's own
+     * equipment. Never on a published LAN world or a dedicated server. */
+    private boolean practice(ServerPlayer p){
+        var server=p.serverLevel().getServer();
+        return p.getTags().contains("frostbases_playground") && !server.isDedicatedServer() &&
+            !server.isPublished() && server.isSingleplayerOwner(p.getGameProfile()) && owner(p) &&
+            n.livePort() && !p.isCreative() && p.containerMenu.getCarried().isEmpty();
+    }
+    private boolean bypassActor(ServerPlayer p){return n.maySabotage(p) || practice(p);}
+    /** The tool touches the physical pilot; the private menu carries only
+     * an isolated timing exercise and no device configuration or network data. */
+    private boolean sabotage(ServerPlayer p,ItemStack held,BlockHitResult hit){
+        if(!sabotageKind() || p.isShiftKeyDown() || hit==null ||
+            ControlFace.pick(n,p.getEyePosition(),hit)==null || !bypassActor(p))return false;
+        if(!SabotageMenu.tool(held) || held!=p.getMainHandItem()){
+            hint(p,"Нужен модуль «Перемычка» · наведи на выключатель.");return true;
+        }
+        if(!enabled || !live || sabotaged() || clock()<sabotageReady){
+            hint(p,"Контакты заблокированы · повтор позже.");return true;
+        }
+        if(PhysicalPanel.repeating(n,p,72))return true;
+        held.consume(1,p);p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
+        sabotageReady=clock()+900;n.persist();n.sound(LINK);
+        SabotageMenu.open(this,p);
+        return true;
+    }
+    boolean sabotagePresent(ServerPlayer p){
+        return sabotageKind() && enabled && live && !sabotaged() && bypassActor(p);
+    }
+    void completeSabotage(ServerPlayer p){
+        if(!sabotagePresent(p))return;
+        sabotageUntil=clock()+320;
+        SignalLine.report(this,"Ручное отключение прибора");
+        stop();n.persist();n.sound(OFF);
+        hint(p,"Обход удался · прибор отключён на 16 секунд.");
+    }
+    void failedSabotage(ServerPlayer p){
+        if(!sabotagePresent(p))return;
+        SignalLine.report(this,"Ошибка обхода прибора");
+        n.sound(LINE_FAULT);hint(p,"Срыв контакта · прибор работает.");
+    }
     final PowerType type;
     final BlockPos at;
     UUID serial=UUID.randomUUID();
@@ -112,6 +156,7 @@ final class Station {
         return n.circuit!=null && n.circuit==other.n.circuit && (limit==0 || at.closerThan(other.at,limit+.01));
     }
     int cost() {
+        if(sabotaged())return 0;
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
         if(type==DISPATCH)return type.operatingDraw(lit)+(n.mast()?Rules.MAST_FE.get():0);
         return (wireless()?Rules.LOCAL_FE.get():0)+type.operatingDraw(switch(type){
@@ -123,7 +168,7 @@ final class Station {
         });
     }
     void power(boolean supplied) {
-        boolean next=(enabled || still!=null && still.connected()) && supplied && n.owner()!=null;
+        boolean next=!sabotaged() && (enabled || still!=null && still.connected()) && supplied && n.owner()!=null;
         if(live && !next) {
             if(type==PATROL) log("Питание пропало");
             if(enabled && !type.mechanical() && n.grid!=null && n.grid.outage(at))n.sound(BLACK_OUT);
@@ -167,7 +212,7 @@ final class Station {
     }
     void finish() {
         boolean indicated=type==TRIP && mode==3 ? output!=0 : lit;
-        int next=(enabled?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
+        int next=(enabled && !sabotaged()?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
         if(type==LAST_SEAL && cassette)next|=1<<22;
@@ -210,6 +255,10 @@ final class Station {
         n.persist();
     }
     boolean switchBy(ServerPlayer p){
+        if(sabotaged()){
+            sabotageUntil=0;n.persist();n.sound(ON);hint(p,"Работа восстановлена.");
+            return true;
+        }
         if(!enabled && guard!=null && !guard.arm(p))return false;
         if(!enabled && still!=null && !still.readyToArm(p))return false;
         toggle();
@@ -300,6 +349,8 @@ final class Station {
         output(0);
     }
     String status() {
+        if(n.unsupported())return "Нет опоры · установи крепление";
+        if(sabotaged())return "Ручное отключение · "+((sabotageUntil-clock()+19)/20)+" с";
         if(coil!=null)return coil.status();
         if(sluice!=null)return sluice.status();
         if(water!=null)return water.status();
@@ -358,6 +409,7 @@ final class Station {
             log("Доставка · "+order.label);
             return;
         }
+        if((!owner(p) || SabotageMenu.tool(held) && practice(p)) && sabotage(p,held,hit))return;
         if(!canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
         if(board!=null){StationMenu.open(this,p);return;}
@@ -484,6 +536,8 @@ final class Station {
     void save(CompoundTag root) {
         var t=new CompoundTag();root.put("post",t);
         t.putUUID("serial",serial);t.putBoolean("on",enabled);
+        if(sabotageUntil>0)t.putLong("manualStop",sabotageUntil);
+        if(sabotageReady>0)t.putLong("manualReady",sabotageReady);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         if(type==PERISCOPE)t.putInt("drive",drive);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
@@ -509,6 +563,7 @@ final class Station {
         var t=root.getCompound("post");
         if(t.hasUUID("serial"))serial=t.getUUID("serial");
         enabled=t.getBoolean("on");channel=t.getInt("line")&7;
+        sabotageUntil=t.getLong("manualStop");sabotageReady=t.getLong("manualReady");
         mode=Math.floorMod(t.getInt("mode"),choices().length);
         if(type==PERISCOPE)drive=Math.clamp(t.getInt("drive"),0,2);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);

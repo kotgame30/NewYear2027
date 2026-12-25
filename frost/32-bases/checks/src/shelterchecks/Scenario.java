@@ -55,7 +55,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair","physicalPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -116,7 +116,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (mode.equals("tour") ? 4400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("tour") ? 4400 : mode.equals("visit") ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
@@ -234,7 +234,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("raidTools") || mode.equals("probePair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -258,6 +258,7 @@ public final class Scenario {
             }
             else if (mode.equals("raidTools")) raidTools();
             else if (mode.equals("probePair")) probePair();
+            else if (mode.equals("physicalPair")) physicalPair();
             else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
@@ -374,6 +375,157 @@ public final class Scenario {
                 guest.closeContainer();position(guest,LINER.east(6));hand(guest,new ItemStack(Items.IRON_PICKAXE));
                 check(guest.gameMode.destroyBlock(LINER.east(6))&&w.isEmptyBlock(LINER.east(6)),"online armored cable remains breakable");
                 pass("manual 25s / 12 wear, drill 15s / 2400 FE, real geophone, shared receipt; liner recovered/refitted and cable breakable");finish();
+            }
+        }
+    }
+
+    private void ordinary(ServerPlayer p,BlockPos at,Item item){
+        position(p,at);hand(p,new ItemStack(item));
+        var foot=at.below();
+        var hit=new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false);
+        var r=p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(r.consumesAction() && w.getBlockState(at).is(((BlockItem)item).getBlock()),"ordinary placement "+at);
+    }
+    private frostbases.PowerNode power(BlockPos pos){return (frostbases.PowerNode)w.getBlockEntity(pos);}
+    private void pilot(ServerPlayer p,BlockPos pos){
+        position(p,pos);
+        var n=power(pos);var face=n.front();
+        // LENS pilot is centred at (7.04,2.19,4.76) in front-model units.
+        var target=Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale((8-4.76)/16))
+            .add(Vec3.atLowerCornerOf(face.getClockWise().getNormal()).scale((8-7.04)/16))
+            .add(0,(2.19-8)/16,0);
+        p.lookAt(Anchor.EYES,target);
+        var hit=w.clip(new ClipContext(p.getEyePosition(),target,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+        check(hit.getBlockPos().equals(pos) && frostbases.ControlFace.pick(n,p.getEyePosition(),hit)!=null,
+            "actual camera pilot "+hit);
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private void cutWire(ServerPlayer p,BlockPos pos){
+        position(p,pos);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos).add(.39,0,-.08),Direction.NORTH,pos,false);
+        p.lookAt(Anchor.EYES,hit.getLocation());
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private int physicalHold;
+    private void camera(BlockPos at){
+        position(owner,at);place(owner,at,"lens_standard");
+        check(power(at).cameraMount()==Direction.DOWN,"camera has floor mount");
+        var f=Part.PACK.stack();f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+        hand(owner,f);use(owner,at);
+        check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+            m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable camera");
+        owner.closeContainer();
+    }
+    private void physicalPair(){
+        var foreign=CORE.east(8);
+        var cam=CORE.west(4);
+        var second=cam.south(4);
+        var wire=CORE.south(5);
+        var covered=wire.east(5);
+        switch(phase){
+            case 1->{
+                for(int i=0;i<4;i++)ordinary(guest,foreign.south(i),Items.SPRUCE_PLANKS);
+                position(owner,CORE);place(owner,CORE,"core_standard");use(owner,CORE);
+                var m=panel(owner);
+                check(m.view().lines().stream().anyMatch(x->x.text().startsWith("Закрепить")&&!x.enabled()),
+                    "foreign ordinary building prevents registration");
+                pass("four observed guest planks prevent claim");owner.closeContainer();
+                for(int i=0;i<4;i++){
+                    position(guest,foreign.south(i));
+                    check(guest.gameMode.destroyBlock(foreign.south(i)),"unregistered guest can dismantle own block");
+                }
+                position(owner,CORE);use(owner,CORE);
+                next(24);
+            }
+            case 2->{
+                check(RaidPolicy.permits(owner,CORE,READ_CONTROLLER),"removed construction clears veto");
+                owner.closeContainer();camera(cam);camera(second);
+                cableCover(wire,ItemStack.EMPTY);cableCover(wire.east(),ItemStack.EMPTY);
+                cableCover(covered,recipe("steel"));cableCover(covered.east(),ItemStack.EMPTY);
+                next(40);
+            }
+            case 3->{
+                check((power(cam).dial()&2)!=0,"camera ready before raid");
+                hand(guest,ItemStack.EMPTY);pilot(guest,cam);
+                check(guest.containerMenu==guest.inventoryMenu,"unprepared guest cannot open bypass");
+                next(20);
+            }
+            case 4->{
+                check((power(cam).dial()&2)!=0,"one click has no effect");
+                hand(guest,recipe("tuner"));pilot(guest,cam);
+                check(guest.containerMenu instanceof frostbases.SabotageMenu && guest.getMainHandItem().isEmpty(),
+                    "one tuner consumed, opens standalone bypass");
+                next(32);
+            }
+            case 5->{
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"bypass still available");
+                var game=(frostbases.SabotageMenu)guest.containerMenu;
+                if(game.waitTicks()>0 || Math.abs(game.cursor()-game.target())>game.width())return;
+                check(!game.clickMenuButton(guest,999),"invalid stage rejected");
+                int key=game.key();
+                check(game.clickMenuButton(guest,key),"valid timing contact");
+                if(guest.containerMenu instanceof frostbases.SabotageMenu)return;
+                next(5);
+            }
+            case 6->{
+                check((power(cam).dial()&2)==0,"three synchronized contacts stop camera");
+                hand(guest,Part.CUTTERS.stack());cutWire(guest,wire);
+                check(guest.getMainHandItem().getDamageValue()==0,"single cutter click has no effect");
+                physicalHold=0;next(0);
+            }
+            case 7->{
+                cutWire(guest,wire);
+                if(++physicalHold<16){delay=3;return;}
+                next(5);
+            }
+            case 8->{
+                check(guest.getMainHandItem().getDamageValue()==4,"guest cut consumes four wear");
+                check(power(wire).saveWithoutMetadata(w.registryAccess()).getInt("sleeves")!=0,"actual junction severed");
+                cutWire(guest,wire);
+                check(guest.getMainHandItem().getDamageValue()==4,"guest cannot restore cut or spend twice");
+                cutWire(guest,covered);
+                check(guest.getMainHandItem().getDamageValue()==4,"covered cable denies guest cutter");
+                next(350);
+            }
+            case 9->{
+                check((power(cam).dial()&2)!=0,"camera returns automatically");
+                hand(guest,recipe("tuner"));pilot(guest,cam);
+                check(guest.containerMenu==guest.inventoryMenu && guest.getMainHandItem().is(recipe("tuner").getItem()),
+                    "retry cooldown rejects and does not spend another tuner");
+                pilot(guest,second);
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"second independent camera bypass");
+                next(20);
+            }
+            case 10->{
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"failure exercise available");
+                var game=(frostbases.SabotageMenu)guest.containerMenu;
+                if(game.waitTicks()>0 || Math.abs(game.cursor()-game.target())<=game.width()+10)return;
+                check(game.clickMenuButton(guest,game.key()),"bad timing accepted as a mistake");
+                if(guest.containerMenu instanceof frostbases.SabotageMenu)return;
+                next(5);
+            }
+            case 11->{
+                check((power(second).dial()&2)!=0,"two misses leave camera working");
+                position(guest,cam.below());
+                check(guest.gameMode.destroyBlock(cam.below()),"physical camera support removed");
+                next(10);
+            }
+            case 12->{
+                check(w.isEmptyBlock(cam),"unsupported camera falls");
+                // Foreign fixture in the expansion annulus, not the existing base.
+                var outer=CORE.east(20);
+                w.setBlockAndUpdate(outer.below(),Blocks.STONE_BRICKS.defaultBlockState());
+                ordinary(guest,outer,Items.CHEST);
+                position(owner,CORE);hand(owner,ItemStack.EMPTY);use(owner,CORE);
+                click(owner,"Управление");click(owner,"Изменить границы");
+                check(panel(owner).view().lines().stream().noneMatch(x->x.text().startsWith("Применить")),
+                    "foreign fixture blocks expansion");
+                owner.closeContainer();
+                position(guest,outer);check(guest.gameMode.destroyBlock(outer),"remove guest fixture");
+                position(owner,CORE);use(owner,CORE);click(owner,"Управление");click(owner,"Изменить границы");
+                click(owner,"Применить");owner.closeContainer();
+                pass("timed bypass success/failure, one tuner, cooldown, three-second cutter, mount, registration and expansion");
+                finish();
             }
         }
     }

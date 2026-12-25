@@ -21,7 +21,7 @@ public final class ProofClient {
     private static int time;
     private static boolean joined;
     private static int aimed;
-    private static int privateTicks, raidTicks;
+    private static int privateTicks, raidTicks,bypassFrames;
     private static String raidClue;
     private static String capture;
     private static int captureTicks;
@@ -155,7 +155,7 @@ public final class ProofClient {
         if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.PlantMenu ||
-                  gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.SupplyMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
+                  gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.SupplyMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof frostbases.SabotageMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
         if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
             if(id.equals("ui-place-name") || id.equals("ui-copy-zone")){
@@ -400,6 +400,11 @@ public final class ProofClient {
             System.out.println("FROSTBASES CLIENT PARKED "+wall.getBlockPos()+" "+door.openingTick());
             KeyMapping.click(mc.options.keyUse.getKey());
         }
+        if ("physicalPair".equals(System.getProperty("frostbases.capture")) &&
+            mc.player.containerMenu instanceof frostbases.SabotageMenu && mc.screen instanceof frostbases.client.SabotageScreen){
+            if(++bypassFrames==12 && saved.add("sabotage-ui"))Screenshot.grab(new File("."),"sabotage-ui.png",
+                mc.getMainRenderTarget(),msg->System.out.println("FROSTBASES SCREEN sabotage-ui"));
+        }else bypassFrames=0;
         if ("design".equals(System.getProperty("frostbases.capture"))) {
             if (capture != null) captureTicks++;
             return;

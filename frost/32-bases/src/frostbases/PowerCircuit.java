@@ -390,7 +390,7 @@ final class PowerCircuit {
             Station f=n.station;
             run=f.live && f.busy();
             face=f.fault()?LOW:f.live?LIVE:DARK;
-            state=!f.enabled?OFF:!f.live?noPower(n):f.fault()?JAMMED:run?RUNNING:READY;
+            state=!f.enabled || f.sabotaged()?OFF:!f.live?noPower(n):f.fault()?JAMMED:run?RUNNING:READY;
             steps=f.gauge();
             local=n.allocated;
         }

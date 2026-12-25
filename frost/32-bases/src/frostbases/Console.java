@@ -54,7 +54,7 @@ final class Console {
         var page = new Panel.Page(p, n, () -> s.live(p, n, null) && p.getUUID().equals(n.installer()),
             "Новое убежище", size(b), available ?
             "Пока вы в игре, чужие могут ломать стены и открывать обычные сундуки." :
-            "Недоступная область. Уменьшите размер или перенесите ядро.");
+            "Чужая постройка, занятая или незагруженная область. Уменьшите размер или перенесите ядро.");
         page.style = Panel.Style.SETUP;
         page.radius = r; page.height = b.height();
         for (int radius : new LinkedHashSet<>(List.of(Rules.SMALL.get(), Rules.LARGE.get()))) {
@@ -149,7 +149,7 @@ final class Console {
     }
     private void resize(ServerPlayer p, Node n, Base b, int r) {
         boolean free = s.canResize(b, r) && !s.vaults.busy(b);
-        String note = !free ? "Область занята, идёт рейд или сейф не помещается целиком." :
+        String note = !free ? "Область занята или незагружена, есть чужая постройка, рейд или не помещается сейф." :
             r < b.radius() || Rules.heightFor(r) < b.height() ? "За новыми границами защита после выхода перестанет действовать!" :
             "Внутрь попадут и обычные постройки. Сейф и пропуска сохранятся.";
         var page = service(p, n, b, "Изменить границы", size(b) + " сейчас", note);
