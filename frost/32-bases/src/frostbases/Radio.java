@@ -305,6 +305,7 @@ final class Radio {
         if(c.readable(f.n)){
             row.putBoolean("supply",true);
             row.putBoolean("low",c.shortfall>0);
+            if(c.standbyDraw>0)row.putInt("emergency",c.standbyLeft/(20*c.standbyDraw));
             if(c.capacity>0){
                 row.putInt("reserve",(int)(c.stored*100L/c.capacity));
                 row.putInt("balance",c.balance);

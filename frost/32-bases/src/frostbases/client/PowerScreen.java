@@ -173,6 +173,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         }
         g.pose().popPose();
     }
+    private String coreSupply(){
+        return "Резерв ядра · "+v(CORE_DRAW)+" FE/т · ≈ "+(v(CORE_LEFT)/Math.max(1,20*v(CORE_DRAW)))+" с";
+    }
     private void ledger(GuiGraphics g,int mx,int my) {
         boolean engine=menu.type.engine();
         if(engine){
@@ -227,6 +230,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if(engine){
             String line=v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т":
                 "Приход "+num(v(MADE))+"  ·  расход "+num(v(USED))+"  ·  запас "+signed(v(BALANCE));
+            if(v(CORE_DRAW)>0)line=coreSupply();
             if(v(TOTAL)==0 && v(DEMAND)==0 && v(MADE)==0)line="Проверь выход слева или сзади";
             if(mx>=219 && mx<250 && my>=127 && my<=157 && v(TOTAL)>0)line=estimate();
             middle(g,help==null?line:help,131,105,220,help!=null?PAPER:v(DEFICIT)>0?RED:accent);
@@ -235,6 +239,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         label(g,"Приход "+num(v(MADE))+"  ·  расход "+num(v(USED)),23,133,129,PAPER);
         label(g,"Запас "+signed(v(BALANCE)),159,133,82,v(BALANCE)<0?GOLD:ON);
         if(help!=null){middle(g,help,132,147,218,accent);return;}
+        if(v(CORE_DRAW)>0){middle(g,coreSupply(),132,147,218,GOLD);return;}
         middle(g,v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т · отключи часть приборов":
             v(TOTAL)==0?"Без источника эта линия погаснет":estimate(),132,147,218,v(DEFICIT)>0?RED:accent);
     }

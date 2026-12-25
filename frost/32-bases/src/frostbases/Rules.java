@@ -27,7 +27,8 @@ final class Rules {
     static final ModConfigSpec.IntValue CAP = number("itemsPerWindow", 2, 1, 8, "Shared item count per vault. Each pick yields ONE item.");
     static final ModConfigSpec.IntValue WINDOW = number("raidWindowMinutes", 30, 1, 1440, "Shared cap starts with first successful withdrawal.");
     static final ModConfigSpec.IntValue REPAIR = number("repairKits", 1, 1, 16, "Service kits per controller repair.");
-    static final ModConfigSpec.IntValue CAPACITY = number("controllerCapacity", 1600, 1, 1000000, "Core input buffer in FE.");
+    static final ModConfigSpec.IntValue CAPACITY = number("controllerCapacity", 4800, 1, 1000000, "Emergency charge in FE. Never affects claims, access or safe ownership.");
+    static final ModConfigSpec.IntValue STANDBY = number("controllerBackupRate",16,0,128,"Last reserve through the owner cable below a core for entrances, alarms and lighting. Zero disables.");
     static final ModConfigSpec.IntValue RATE = number("inputPerTick", 32, 1, 100000, "Total FE input per tick across all faces.");
     static { B.push("power"); }
     static final ModConfigSpec.IntValue GENERATION = number("generatorRate", 64, 1, 8192, "Maximum FE per tick, shared between all generator outlets.");

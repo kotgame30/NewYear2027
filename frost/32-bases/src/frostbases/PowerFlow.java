@@ -39,6 +39,8 @@ final class PowerFlow {
             }
         }
         int available, taken, through;
+        private int emergency, pendingEmergency;
+        int fromCore;
 
         void clear() { links.clear(); seen = 0; if (adjacent != null) java.util.Arrays.fill(adjacent, null); }
         void join(Point p) { links.add(p); p.links.add(this); }
@@ -48,22 +50,32 @@ final class PowerFlow {
             remaining = limit;
             secondary = reserve;
             available = supply;
+            emergency = pendingEmergency = fromCore = 0;
             seen = pending = debit = stage = taken = through = 0;
         }
     }
 
     private final Point[] queue, touched;
-    private int search, operation, changed, main, reserve, clean;
+    private int search, operation, changed, main, reserve, clean, safety;
+    private enum Source { GENERATION, STORAGE, CORE }
 
     PowerFlow(int size) {
         queue = new Point[size];
         touched = new Point[size];
     }
-    void begin() { operation = search = main = reserve = clean = 0; }
+    void begin() { operation = search = main = reserve = clean = safety = 0; }
     void add(Point p) {
         if (p.secondary) reserve += p.available;
         else main += p.available;
         if (p.renewable) clean += p.available;
+    }
+    // A single cable under a controller. The bank is not a new vertex,
+    // a second cable or a route to another network. Its cable limit is shared.
+    void offerCore(Point cable,int amount){
+        if(amount<=0)return;
+        if(cable.emergency!=0)throw new IllegalStateException("duplicate core tap");
+        cable.emergency=amount;
+        safety+=amount;
     }
     boolean supply() { return main > 0 || reserve > 0; }
     int primary() { return main; }
@@ -71,7 +83,7 @@ final class PowerFlow {
 
     /** Source and destination segments both consume bandwidth. A path is simple by construction.
      * Each pass either fulfils the request, exhausts a source or saturates a segment. */
-    private int path(Point start, int want, boolean battery) {
+    private int path(Point start, int want, Source source) {
         if (start.remaining <= 0) return 0;
         int first = 0, end = 1;
         Point nearest = null;
@@ -80,8 +92,10 @@ final class PowerFlow {
         start.seen = ++search;
         while (first < end) {
             Point p = queue[first++];
-            if (p.secondary == battery && p.available > 0) {
-                if (battery || clean == 0 || p.renewable) return reservePath(p, want);
+            if(source==Source.CORE){
+                if(p.emergency>0)return reservePath(p,want,true);
+            }else if (p.secondary == (source==Source.STORAGE) && p.available > 0) {
+                if (p.secondary || clean == 0 || p.renewable) return reservePath(p, want,false);
                 if (nearest == null) nearest = p;
             }
             for (int i = 0; i < p.links.size(); i++) {
@@ -92,11 +106,11 @@ final class PowerFlow {
                 queue[end++] = next;
             }
         }
-        return nearest == null ? 0 : reservePath(nearest, want);
+        return nearest == null ? 0 : reservePath(nearest, want,false);
     }
 
-    private int reservePath(Point p, int want) {
-        int n = Math.min(p.available, want);
+    private int reservePath(Point p, int want, boolean emergency) {
+        int n = Math.min(emergency?p.emergency:p.available, want);
         for (Point t = p; t != null; t = t.parent) n = Math.min(n, t.remaining);
         for (Point t = p; t != null; t = t.parent) {
             if (t.stage != operation) {
@@ -110,47 +124,68 @@ final class PowerFlow {
             t.pending += n;
             t.remaining -= n;
         }
-        p.debit += n;
-        p.available -= n;
+        if(emergency){
+            p.pendingEmergency+=n;
+            p.emergency-=n;
+        }else{
+            p.debit += n;
+            p.available -= n;
+        }
         return n;
     }
 
     /** Real loads may pool sources. Charging never draws from another battery.
      * For indivisible loads a shortfall rolls back the entire tentative path, including rates. */
     int deliver(Point target, int want, boolean allowReserve, boolean exact) {
-        int upper = Math.min(target.remaining, main + (allowReserve ? reserve : 0));
+        return deliver(target,want,allowReserve,exact,false);
+    }
+    /** Only discrete, safety-related equipment can ask for a core's final reserve. */
+    int critical(Point target,int want){
+        return deliver(target,want,true,true,true);
+    }
+    private int deliver(Point target,int want,boolean allowReserve,boolean exact,boolean critical){
+        int upper = Math.min(target.remaining, main + (allowReserve ? reserve : 0)+(critical?safety:0));
         if (want <= 0 || upper <= 0 || exact && upper < want) return 0;
         int max = Math.min(want, upper);
         changed = 0;
         operation++;
         int normal = 0, backup = 0;
         while (normal < max && normal < main) {
-            int amount = path(target, max - normal, false);
+            int amount = path(target, max - normal, Source.GENERATION);
             if (amount == 0) break;
             normal += amount;
         }
         while (allowReserve && normal + backup < max && backup < reserve) {
-            int amount = path(target, max - normal - backup, true);
+            int amount = path(target, max - normal - backup, Source.STORAGE);
             if (amount == 0) break;
             backup += amount;
         }
-        boolean commit = !exact || normal + backup == want;
+        int emergency=0;
+        while(critical && normal+backup+emergency<max && emergency<safety){
+            int amount=path(target,max-normal-backup-emergency,Source.CORE);
+            if(amount==0)break;
+            emergency+=amount;
+        }
+        boolean commit = !exact || normal + backup + emergency == want;
         for (int i = 0; i < changed; i++) {
             Point t = touched[i];
             if (commit) {
                 t.taken += t.debit;
+                t.fromCore+=t.pendingEmergency;
                 if (t.renewable) clean -= t.debit;
                 t.through += t.pending;
             } else {
                 t.available += t.debit;
+                t.emergency+=t.pendingEmergency;
                 t.remaining += t.pending;
             }
             t.settle(commit);
-            t.debit = t.pending = 0;
+            t.debit = t.pending = t.pendingEmergency = 0;
         }
         if (!commit) return 0;
         main -= normal;
         reserve -= backup;
-        return normal + backup;
+        safety-=emergency;
+        return normal + backup + emergency;
     }
 }

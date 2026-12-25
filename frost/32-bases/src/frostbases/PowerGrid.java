@@ -384,8 +384,8 @@ final class PowerGrid {
                     n.bypass |= PowerType.contact(n.front(),d);
             }
         }
-        // Controllers remain terminal sinks. A pair of cables touching the same controller cannot
-        // feed one another. The controller's existing shared FE cap enforces its combined rate.
+        // No graph edge through a controller. All connections can refill
+        // a core, only its own cable directly below can serve emergency loads.
         for (var tap : controllers) tap.node().circuit.tap(tap);
     }
 }

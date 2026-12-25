@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,7 +43,7 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("camp","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
+            check(Set.of("camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
                 p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
@@ -70,6 +70,7 @@ final class PowerTrial {
         else if(mode.equals("notices"))notices();
         else if(mode.equals("camp"))camp();
         else if(mode.equals("visit"))visit();
+        else if(mode.equals("lifeline"))lifeline();
         else if(mode.equals("mill"))mill();
         else if(mode.equals("breachDemo") || mode.equals("breachLegacy"))breachDemo(mode.equals("breachLegacy"));
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
@@ -1258,9 +1259,11 @@ final class PowerTrial {
             p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(furnace.below()).add(0,.5,0),Direction.UP,furnace.below(),false));
             check(p.getMainHandItem().isEmpty() && !w.isEmptyBlock(furnace),"burner installed");
+            check(node(HOME.below()).type()==PowerType.CABLE,"emergency lead");
             facing(HOME);hand(kit("core_standard"));
             var hit=new BlockHitResult(Vec3.atCenterOf(HOME.below()).add(0,.5,0),Direction.UP,HOME.below(),false);
-            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            p.setShiftKeyDown(true);
+            try{p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);}finally{p.setShiftKeyDown(false);}
             hand(ItemStack.EMPTY);use(HOME);Scenario.click(p,"Закрепить");p.closeContainer();delay=9;
         });
         run(()->{
@@ -1530,6 +1533,72 @@ final class PowerTrial {
 
     // Start from the released survival inventory and the contents of the
     // demo barrels. No creative shaft, invisible energy supply or /give.
+    private void lifeline(){
+        var cell=yard(-6,61,19);var watch=yard(-6,61,14);var cam=yard(0,63,19);
+        var valve=yard(13,61,8);var plate=valve.south();var inside=valve.north(2);
+        run(()->{select(0);w.setDayTime(17000);facing(HOME);delay=183;});
+        run(()->{use(HOME);delay=10;});
+        run(()->{
+            var m=(Panel)p.containerMenu;
+            check(m.charge()==4800 && m.standby()==0,"armed emergency bus "+m.charge()+"/"+m.standby());
+            shot="ui-reserve";
+        });
+        run(()->{
+            p.closeContainer();var meter=open(cell);
+            check(meter.read(BALANCE)<0 && meter.clickMenuButton(p,0),"disconnect main bank "+meter.read(BALANCE));
+            p.closeContainer();delay=9;
+        });
+        run(()->{facing(HOME);use(HOME);delay=12;});
+        run(()->{
+            var m=(Panel)p.containerMenu;
+            check(m.standby()>0 && m.charge()<4800 && (node(watch).dial()&2)!=0 && (node(cam).dial()&2)==0 &&
+                (node(FUSE).dial()&2)==0,"essential service only "+m.standby()+" / "+m.charge()+" / "+
+                node(watch).dial()+"/"+node(cam).dial()+"/"+node(FUSE).dial());
+            var port=w.getCapability(Capabilities.EnergyStorage.BLOCK,HOME,Direction.NORTH);
+            check(port!=null && !port.canExtract() && port.extractEnergy(100,false)==0,"private emergency output");
+            shot="ui-core-emergency";
+        });
+        run(()->{delay=515;});
+        run(()->{
+            check((node(watch).dial()&2)==0 && RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW) &&
+                ((Panel)p.containerMenu).charge()<3,"no energy but still owner "+((Panel)p.containerMenu).charge());
+            p.closeContainer();var m=open(cell);
+            check(m.clickMenuButton(p,0),"restore main bank");
+            p.closeContainer();delay=50;
+        });
+        run(()->{facing(HOME);use(HOME);delay=9;});
+        run(()->{
+            var m=(Panel)p.containerMenu;
+            check(m.charge()>0 && m.standby()==0 && (node(FUSE).dial()&2)!=0,"recover after blackout");
+            pass("a registered core runs essentials only through its underside, charge exhausted, access preserved, recharged");
+            p.closeContainer();w.setDayTime(1800);
+            view(157.43,61,10.73,157.5,61.12,9.52);use(plate);delay=49;
+        });
+        run(()->{
+            check(!w.getFluidState(inside).isEmpty() && w.getFluidState(inside.above(2)).isEmpty(),"in-flight valve");
+            view(157.5,61,6.53,157.38,61.48,8.07);select(3);delay=4;
+        });
+        run(()->{
+            var at=Vec3.atLowerCornerOf(valve).add(1-ControlFace.WHEEL_X/16,ControlFace.WHEEL_Y/16,.07);
+            var hit=w.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(),at,
+                net.minecraft.world.level.ClipContext.Block.OUTLINE,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
+            check(hit.getBlockPos().equals(valve) && hit.getDirection()==Direction.NORTH &&
+                ControlFace.pick(node(valve),p.getEyePosition(),hit)!=null,"reachable front wheel from wet side "+hit);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            delay=89;
+        });
+        run(()->{
+            check(p.getMainHandItem().getDamageValue()==1 && !w.getFluidState(inside).isEmpty() &&
+                w.getFluidState(inside.above(2)).isEmpty(),"cut at front stops pump only "+p.getMainHandItem().getDamageValue());
+            view(157.5,61,11.08,157.5,61.71,8.99);delay=8;
+        });
+        run(()->{touch(valve,Direction.SOUTH,.5,.71,.99);delay=75;});
+        run(()->{
+            check(w.getFluidState(inside).isEmpty() && (node(valve).dial()&1)==0 &&
+                p.getMainHandItem().getDamageValue()==2,"pressure release from the rear");
+            pass("front cutters stop an active pump but leave water in place, rear relief drains with power off");
+        });
+    }
     private void mill(){
         var press=yard(15,62,-8);var mixer=yard(18,63,-7);
         var bench=yard(24,63,-7);var stop=yard(23,63,-7);var dock=yard(28,62,-8);

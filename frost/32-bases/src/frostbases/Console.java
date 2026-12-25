@@ -110,7 +110,7 @@ final class Console {
         boolean owner = p.getUUID().equals(b.owner());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, READ_CONTROLLER),
             "Ядро убежища", size(b), !owner ? "Гостевой просмотр. Управление доступно владельцу." :
-                "Защита включится после выхода. Заряд нужен только устройствам.");
+                "Защита без тока. Кабель снизу питает двери, тревогу и свет при аварии.");
         page.style = Panel.Style.HOME;
         page.radius = b.radius(); page.height = b.height(); page.capacity = Rules.CAPACITY.get();
         if (owner) {

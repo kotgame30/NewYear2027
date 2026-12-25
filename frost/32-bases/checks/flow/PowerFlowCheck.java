@@ -109,11 +109,31 @@ public final class PowerFlowCheck {
         }
     }
 
+    private static void safety(){
+        Point wire=new Point(), panel=new Point(), motor=new Point(), battery=new Point(), feed=new Point();
+        feed.join(wire);battery.join(wire);wire.join(panel);wire.join(motor);
+        var flow=new PowerFlow(5);
+        for(int pass=0;pass<2;pass++){
+            feed.reset(30,2,false);wire.reset(9,0,false);battery.reset(5,3,true);panel.reset(20,0,false);motor.reset(20,0,false);
+            flow.begin();
+            for(var p:new Point[]{wire,panel,motor,battery,feed})flow.add(p);
+            flow.offerCore(wire,8);
+            check(flow.unused(true)==5);
+            check(flow.critical(panel,10)==0 && wire.through==0 && feed.taken==0 && battery.taken==0 && wire.fromCore==0);
+            check(flow.deliver(motor,6,true,true)==0 && wire.fromCore==0);
+            check(flow.critical(panel,4)==4 && feed.taken==2 && battery.taken==2 && wire.fromCore==0);
+            check(flow.critical(panel,5)==5 && battery.taken==3 && wire.fromCore==4 && wire.through==9);
+            check(flow.critical(panel,1)==0 && !flow.supply());
+            check(flow.deliver(motor,2,true,false)==0);
+        }
+    }
+
     public static void main(String[] args) {
+        safety();
         ring();
         reserve();
         priority();
         fuzz();
-        System.out.println("PASS: renewable priority, ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
+        System.out.println("PASS: restricted emergency reserve, renewable priority, ring, split source, signed contacts, atomic rollback, reserve isolation, 5000 seeded networks x 3 ticks");
     }
 }

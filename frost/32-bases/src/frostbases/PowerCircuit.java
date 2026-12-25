@@ -9,7 +9,10 @@ import static frostbases.PowerType.*;
 
 /** A connected component. Reused until topology, switch contacts, loaded cells or protection change. */
 final class PowerCircuit {
-    record Tap(PowerNode node, Node core, int side) {}
+    record Tap(PowerNode node, Node core, int side) {
+        boolean underside(){return node.type()==CABLE && side==net.minecraft.core.Direction.UP.ordinal();}
+    }
+    int standbyDraw,standbyLeft;
     private final List<PowerNode> cells = new ArrayList<>();
     final List<PowerNode> entrances = new ArrayList<>();
     final SignalLine line=new SignalLine();
@@ -105,6 +108,11 @@ final class PowerCircuit {
                 give, n.type().storage());
             flow.add(n.point);
         }
+        standbyDraw=standbyLeft=0;
+        for(var tap:controllers)if(tap.underside()){
+            int reserve=tap.core().offer(tap.node(),now,readable(tap.node()));
+            flow.offerCore(tap.node().point,reserve);
+        }
         Arrays.fill(needByLoad,0);
         Arrays.fill(paidByLoad,0);
         count(PowerMenu.Load.WORKSHOP,consumed,consumed);
@@ -125,7 +133,7 @@ final class PowerCircuit {
             var n=entrances.get(i);
             int need=n.type().upkeep();
             if (need == 0) continue;
-            n.allocated=flow.deliver(n.point, need, true, true);
+            n.allocated=flow.critical(n.point,need);
             demand+=need;
             consumed+=n.allocated;
             shortfall+=need-n.allocated;
@@ -135,7 +143,9 @@ final class PowerCircuit {
         for (var field:line.posts) {
             PowerNode n=field.n;
             int need=field.cost();
-            n.allocated=need==0?0:flow.deliver(n.point,need,true,true);
+            boolean selfPowered=n.type().portable() && n.fittings.stored()>=need;
+            n.allocated=need==0?0:!selfPowered && n.type().lifeSupport()?
+                flow.critical(n.point,need):flow.deliver(n.point,need,true,true);
             demand+=need;
             consumed+=n.allocated;
             if(!n.type().portable() || n.fittings.stored()<need)shortfall+=need-n.allocated;
@@ -157,11 +167,20 @@ final class PowerCircuit {
             if (!n.enabled()) continue;
             loads++;
             demand += cost;
-            n.allocated = flow.deliver(n.point, cost, true, true);
+            n.allocated = flow.critical(n.point,cost);
             count(PowerMenu.Load.LIGHTS,cost,n.allocated);
             if (n.allocated > 0) lit++;
             else shortfall += cost;
             consumed += n.allocated;
+        }
+        // Settle only committed safety loads. No processing, defence
+        // actuators, banks or external FE exports may tap this reserve.
+        for(var tap:controllers)if(tap.underside() && tap.node().point.fromCore>0){
+            int used=tap.node().point.fromCore;
+            tap.core().discharge(used,now);
+            standbyDraw+=used;standbyLeft+=tap.core().charge();
+            produced+=used;
+            energized=armed=hasSource=draining=true;
         }
         // Only a trusted, receive-only FrostBases core participates in this two-phase internal
         // transfer. Arbitrary external capabilities never execute inside the allocation pass.
@@ -263,7 +282,7 @@ final class PowerCircuit {
     }
     private void indicate(PowerNode n, long now) {
         boolean run = false;
-        boolean scarce = shortfall > 0 || !generatorReady && draining && capacity > 0 && stored * 10L <= capacity;
+        boolean scarce = standbyDraw>0 || shortfall > 0 || !generatorReady && draining && capacity > 0 && stored * 10L <= capacity;
         PowerNode.Face face = !energized ? DARK : scarce ? LOW : LIVE;
         PowerNode.State state = energized ? scarce ? PowerNode.State.LOW : draining ? BACKUP : READY : noPower(n);
         int steps = scale(stored, capacity);

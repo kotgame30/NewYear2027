@@ -14,7 +14,7 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK, CORE_DRAW, CORE_LEFT
     }
     public enum Load {
         DOORS("Входы"), ALARM("Сигнализация"), CAMERAS("Наблюдение"),
@@ -116,6 +116,8 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(DISCHARGE, shared ? c.discharge : 0);
         write(PRIVATE, shared ? 0 : 1);
         write(MADE, shared ? c.produced : 0);
+        write(CORE_DRAW, shared ? c.standbyDraw : 0);
+        write(CORE_LEFT, shared ? c.standbyLeft : 0);
         write(USED, shared ? c.consumed : 0);
         write(LEFT, shared ? c.stored : 0);
         write(TOTAL, shared ? c.capacity : 0);

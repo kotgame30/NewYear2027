@@ -845,7 +845,7 @@
   "power.frostbases.aim.emergency": "%s  ·  Срезать пломбу слива",
   "power.frostbases.aim.break_feed": "%s  ·  Остановить подачу",
   "frostbases.ponder.bench_home.header": "Своё убежище за три шага",
-  "frostbases.ponder.bench_home.text_1": "Поставь ядро в центре дома. Оставь место над ним.",
+  "frostbases.ponder.bench_home.text_1": "Поставь ядро в центре. Кабель снизу даст аварийное питание для дверей, тревоги и ламп.",
   "frostbases.ponder.bench_home.text_2": "Сверь границы и подтверди регистрацию. При выходе дом защищён даже без света.",
   "frostbases.ponder.bench_home.text_3": "Оставь справа и сверху место для сейфа. Нажми по нему и привяжи к дому.",
   "frostbases.ponder.bench_home.text_4": "Общую комнату строй с мелом во второй руке. Печать её пропустит.",

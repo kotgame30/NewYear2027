@@ -89,6 +89,12 @@ public enum PowerType {
             default -> detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
         };
     }
+    boolean lifeSupport(){
+        return switch(this){
+            case LOCK,SHUTTER,REMOTE,LAMP,TRIP,BEAM,WATCH,GEOPHONE,PATROL,HORN,DISPATCH,SEQUENCER,ESCAPE -> true;
+            default -> false;
+        };
+    }
     boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE || this == INLET; }
     public boolean wide() { return engine() || this == BANK || this == SHUTTER; }
     int cells() { return this == BANK || this == WIND || this == SHUTTER ? 4 : engine() || this == BATTERY || door() ? 2 : 1; }

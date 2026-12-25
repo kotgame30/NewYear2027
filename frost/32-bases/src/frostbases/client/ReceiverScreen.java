@@ -74,6 +74,7 @@ final class ReceiverScreen extends WorkDesk<ReceiverMenu> {
     }
     private String reserve(net.minecraft.nbt.CompoundTag row){
         if(!row.getBoolean("supply"))return "Общая сеть · нет показаний";
+        if(row.contains("emergency"))return "На резерве ядра · ≈ "+span(row.getInt("emergency"));
         String prefix=row.getBoolean("low")?"Перегрузка":"Сеть";
         if(!row.contains("reserve"))return prefix+" · без резерва";
         String state=row.contains("seconds")?"хватит на ≈ "+span(row.getLong("seconds")):
