@@ -36,6 +36,8 @@ public final class PowerNode extends BlockEntity {
     final PhysicalPanel panel;
     final Station station;
     final Plant plant;
+    final Fittings fittings;
+    public boolean mast(){return fittings!=null && fittings.aerial;}
     public int displayedTool(){return plant==null?0:plant.image();}
     public int dial() { return station==null?0:station.dial; }
     private boolean enabled;
@@ -62,6 +64,7 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
+        fittings=type.recess() || type.portable()?new Fittings(this):null;
         station=type.station()?new Station(this):null;
         plant=type.plant()?new Plant(this):null;
         access = type.access() ? new DoorControl(this) : null;
@@ -148,7 +151,7 @@ public final class PowerNode extends BlockEntity {
     boolean isolated() { return unlatched != 0; }
     boolean insulated(Direction side) { return type == CABLE && (sleeves & (1 << side.ordinal())) != 0; }
 
-    /** Shears work on a physical arm, including a short missing arm near the edge of a collar.
+    /** Cutters work on a physical arm, including a short missing arm near the edge of a collar.
      * Only cable-to-cable junctions can be insulated. An exposed FE socket is never rewritten. */
     void adjust(ServerPlayer p, BlockHitResult hit) {
         if (type != CABLE || !permitted(p)) {
@@ -446,6 +449,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.save(data, lookup);
         if (panel != null) panel.save(data);
         if (access != null) access.save(data);
+        if (fittings!=null) fittings.save(data,lookup);
         if (plant!=null) plant.save(data,lookup);
         if (station!=null) {station.save(data);if(station.still!=null)station.still.save(data,lookup);}
     }
@@ -459,6 +463,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.load(data, lookup);
         if (panel != null) panel.load(data);
         if (access != null) access.load(data);
+        if (fittings!=null) fittings.load(data,lookup);
         if (plant!=null) plant.load(data,lookup);
         if (station!=null) {station.load(data);if(station.still!=null)station.still.load(data,lookup);}
     }
@@ -482,6 +487,7 @@ public final class PowerNode extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
         if(lined())Conduit.write(tag,lining);
+        if(mast())tag.putBoolean("mast",true);
         if(type==CHARGER && plant.image()!=0)tag.putInt("tool",plant.image());
         if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
@@ -503,6 +509,7 @@ public final class PowerNode extends BlockEntity {
                 requestModelDataUpdate();wallListener.accept(this);
             }
         }
+        if(type==DISPATCH)fittings.aerial=data.getBoolean("mast");
         if(type==CHARGER)plant.image(data.getInt("tool"));
         if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");

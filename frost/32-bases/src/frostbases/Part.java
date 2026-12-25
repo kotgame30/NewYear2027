@@ -15,6 +15,11 @@ public enum Part {
     SPANNER(1), TESTER(1), CUTTERS(1), REPAIR_KIT(16),
     SUBSTRATE, WINDING, OPTIC, BOARD, SERVO, RADIO, DRIVER, PACK(1), AERIAL(8), CASSETTE(8);
 
+    private static final net.minecraft.tags.TagKey<Item> WRENCH=net.minecraft.tags.TagKey.create(
+        net.minecraft.core.registries.Registries.ITEM,
+        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c","tools/wrench"));
+    public static boolean chargeable(ItemStack s){return Charge.accepts(s);}
+    public static boolean wrench(ItemStack s){return SPANNER.is(s) || s.is(WRENCH);}
     private final int limit;
     private DeferredHolder<Item,Tool> entry;
     Part(){this(64);}
@@ -30,7 +35,7 @@ public enum Part {
 
     private static final class Tool extends Item {
         final Part kind;
-        Tool(Part p){super(new Properties().stacksTo(p.limit));kind=p;}
+        Tool(Part p){super(p==CUTTERS?new Properties().durability(180):new Properties().stacksTo(p.limit));kind=p;}
         @Override public boolean isBarVisible(ItemStack s){return kind==PACK;}
         @Override public int getBarColor(ItemStack s){return Charge.value(s,"fe")>0?0x63d4bc:0xf67142;}
         @Override public int getBarWidth(ItemStack s){

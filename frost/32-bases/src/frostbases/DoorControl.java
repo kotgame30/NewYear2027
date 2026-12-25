@@ -283,12 +283,7 @@ final class DoorControl {
         boolean repeat = tick < nextSample;
         nextSample = tick+6;
         if (repeat) return;
-        if (held.is(Items.BRUSH)) {
-            facade();
-            int finish=GateBlock.skin(node.getBlockState());
-            p.displayClientMessage(Component.translatable("door.frostbases."+
-                (node.type()==PowerType.SECRET?"skin.":"finish.")+finish),true);
-        } else if (node.type()==PowerType.SECRET) {
+        if (node.type()==PowerType.SECRET) {
             BlockState sample=WallCover.material(held);
             if (sample==null) { PhysicalPanel.hint(p,"cube"); return; }
             boolean top=hit.equals(node.getBlockPos().above());
@@ -358,6 +353,13 @@ final class DoorControl {
     boolean invited(ServerPlayer p) {
         return owner(p) || guest(p.getUUID())!=null || pass(p.getMainHandItem()) || pass(p.getOffhandItem());
     }
+    boolean reverseDoor(ServerPlayer p){
+        if(node.type()!=PowerType.LOCK || !owner(p) || !node.permitted(p) || isOpen() || closing())return false;
+        mirrored=!mirrored;changed();
+        var state=node.getBlockState();
+        level().sendBlockUpdated(node.getBlockPos(),state,state,Block.UPDATE_CLIENTS);
+        node.sound(CONTACT);return true;
+    }
     void interact(ServerPlayer p,InteractionHand hand) { interact(p,hand,false); }
     void interact(ServerPlayer p,InteractionHand hand,boolean upper) {
         if (!p.containerMenu.getCarried().isEmpty() || !present(p)) return;
@@ -368,26 +370,8 @@ final class DoorControl {
             return;
         }
         // Sneaking with an empty main hand or a blank pass always reaches the owner's controls.
-        if (owner(p) && (p.isShiftKeyDown() || p.getItemInHand(hand).is(FrostBases.PASS.get()))) {
+        if (owner(p) && (p.isShiftKeyDown() || Part.wrench(p.getItemInHand(hand)) || p.getItemInHand(hand).is(FrostBases.PASS.get()))) {
             AccessMenu.show(this,p,AccessMenu.Page.MANAGE);
-            return;
-        }
-        if (knock!=null && hand==InteractionHand.MAIN_HAND && owner(p) && p.getMainHandItem().is(Items.FEATHER)) {
-            if (isOpen()) PhysicalPanel.hint(p,"shut");
-            else if (node.grid!=null) node.grid.pulls.arm(this,p);
-            return;
-        }
-        // A clock indexes the mechanical travel stop. This never changes the
-        // facing (inside escape), key series, current power state or guest list.
-        if (node.type()==PowerType.LOCK && hand==InteractionHand.MAIN_HAND && p.getMainHandItem().is(Items.CLOCK)
-                && !isOpen() && !closing()) {
-            if (!owner(p)) {hint(p,"denied");return;}
-            if (!node.complete(level()) || PhysicalPanel.repeating(node,p,62)) return;
-            mirrored=!mirrored;
-            changed();
-            var state=node.getBlockState();
-            level().sendBlockUpdated(node.getBlockPos(),state,state,Block.UPDATE_CLIENTS);
-            node.sound(CONTACT);
             return;
         }
         boolean invited=invited(p);

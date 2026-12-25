@@ -179,10 +179,11 @@ final class Plant implements IEnergyStorage {
     // Only the assembly bench has an item capability. Opt-in hoppers and belts
     // see new ingredients from above and completed batches below. No internal slot
     // references escape even to a caller that caches the port after removal.
+    interface Feed extends IItemHandler {}
     IItemHandler items(Direction side){
         if(type!=FABRICATOR || side!=Direction.UP && side!=Direction.DOWN)return null;
         final boolean input=side==Direction.UP;
-        return new IItemHandler(){
+        return new Feed(){
             private boolean allowed(int index){return index>=0 && index<getSlots() && automate && open();}
             @Override public int getSlots(){return input?3:1;}
             @Override public ItemStack getStackInSlot(int i){return allowed(i)?slots.getItem(input?i:3).copy():ItemStack.EMPTY;}

@@ -61,6 +61,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e){
         e.register(FrostBases.STATION.get(),StationScreen::new);
         e.register(FrostBases.PLANT.get(),PlantScreen::new);
+        e.register(FrostBases.FITTINGS.get(),FittingScreen::new);
         e.register(FrostBases.PRINT_MENU.get(),PrintScreen::new);
     }
     StationScreen(StationMenu m,Inventory inv,Component c) {

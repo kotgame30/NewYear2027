@@ -137,13 +137,18 @@ final class PowerCircuit {
             n.allocated=need==0?0:flow.deliver(n.point,need,true,true);
             demand+=need;
             consumed+=n.allocated;
-            shortfall+=need-n.allocated;
+            if(!n.type().portable() || n.fittings.stored()<need)shortfall+=need-n.allocated;
             count(switch(n.type()) {
                 case VIEWER,LENS,PERISCOPE->PowerMenu.Load.CAMERAS;
                 case SENTRY,DIFFUSER,SLUICE,LAST_SEAL->PowerMenu.Load.DEFENCE;
                 default->PowerMenu.Load.ALARM;
             },need,n.allocated);
-            field.power(n.allocated==need);
+            boolean powered=n.allocated==need;
+            if(n.fittings!=null){
+                n.fittings.backup=false;
+                if(!powered && n.allocated==0 && n.fittings.supply(need))powered=true;
+            }
+            field.power(powered);
         }
         int cost = Rules.LIGHT.get();
         for (int i = 0; i < lamps.size(); i++) {

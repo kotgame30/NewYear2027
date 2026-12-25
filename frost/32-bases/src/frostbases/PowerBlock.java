@@ -87,9 +87,15 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
-        if(type.recess() && stack.is(Items.BRUSH) && !p.isShiftKeyDown()){
-            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
-                Conduit.fit(node,sp,hand);
+        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && Part.PACK.is(stack) ||
+                type==PowerType.DISPATCH && Part.AERIAL.is(stack))){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node){
+                if(node.fittings!=null && (node.lined() || type.embedded() || type.portable()))FittingMenu.open(node,sp);
+                else if(type==PowerType.INLET)node.panel.reverse(sp);
+                else if(type.access())node.access.interact(sp,hand);
+                else if(node.station!=null && type!=PowerType.LAST_SEAL && node.permitted(sp))StationMenu.open(node.station,sp);
+                else node.open(sp);
+            }
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if(type.plant() && !p.isShiftKeyDown() && !(stack.getItem() instanceof BlockItem)){
@@ -97,7 +103,7 @@ class PowerBlock extends Block implements EntityBlock {
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        if (type.station() && ((type==PowerType.SLUICE || type==PowerType.DIFFUSER) && stack.is(Items.SNOW_BLOCK) && !p.isShiftKeyDown() || stack.is(net.minecraft.world.item.Items.REDSTONE) || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
+        if (type.station() && ((type==PowerType.SLUICE || type==PowerType.DIFFUSER) && stack.is(Items.SNOW_BLOCK) && !p.isShiftKeyDown() || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 node.station.use(sp,stack,hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
@@ -106,11 +112,6 @@ class PowerBlock extends Block implements EntityBlock {
         if (LineProbe.supports(type) && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 LineProbe.start(node,sp);
-            return ItemInteractionResult.sidedSuccess(w.isClientSide);
-        }
-        if (type == PowerType.INLET && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
-            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
-                node.panel.reverse(sp);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (type.engine() && !p.isShiftKeyDown() && PowerNode.fuel(stack)) {
@@ -128,7 +129,7 @@ class PowerBlock extends Block implements EntityBlock {
                 if (!InatorButton.press(node,sp,hit)) node.access.interact(sp, hand);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
-        if (type == PowerType.CABLE && stack.is(Items.SHEARS)) {
+        if (type == PowerType.CABLE && Part.CUTTERS.is(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode n) n.adjust(sp, hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
@@ -189,8 +190,9 @@ class PowerBlock extends Block implements EntityBlock {
         if (!next.is(this)) {
             boolean seal=Dissolve.erasing(w,pos);
             if(type==PowerType.SLUICE && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode node)node.station.sluice.failSafe();
+            if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode unit && unit.fittings!=null)unit.fittings.release();
             if (type.plant() && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n)n.plant.release();
-            if (!seal && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
+            if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);
                 if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) {

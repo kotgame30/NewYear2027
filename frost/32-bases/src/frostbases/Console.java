@@ -92,10 +92,10 @@ final class Console {
         if (b.disabled() && b.owner().equals(p.getUUID())) {
             var page = new Panel.Page(p, n, () -> s.live(p, n, b) && b.matches(n),
                 "Ядро повреждено", "Управление отключено",
-                    "Возьмите железо в основную руку. Владение и защита после выхода сохранены.");
+                    "Ремкомплект берётся из рюкзака. Владение и защита сохранены.");
             page.style = Panel.Style.FAULT;
             page.option(LOCK, "Ручной замок исправен", null);
-            page.option(REPAIR, "Ремонт за " + Rules.REPAIR.get() + " слит.", () -> s.repair(p, n, b));
+            page.option(REPAIR, "Ремкомплект × " + Rules.REPAIR.get(), () -> s.repair(p, n, b));
             surveyOption(page, p, b);
             page.open();
             return;

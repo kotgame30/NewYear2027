@@ -60,7 +60,7 @@ public record WallCover(BlockState lower, BlockState upper) {
         return a!=null ? a : b;
     }
     static boolean accepts(boolean secret,ItemStack item) {
-        return item.is(Items.BRUSH) || secret && item.getItem() instanceof BlockItem &&
+        return secret && item.getItem() instanceof BlockItem &&
             !(item.getItem() instanceof PowerKit);
     }
 

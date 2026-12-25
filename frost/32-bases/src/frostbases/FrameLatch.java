@@ -60,7 +60,7 @@ final class FrameLatch {
         var choice=setup.get(p);
         if (choice!=null && choice.until()<w.getGameTime()) { setup.remove(p); choice=null; }
         var item=BuiltInRegistries.ITEM.getKey(f.getItem().getItem());
-        if (choice!=null && p.getMainHandItem().is(Items.FEATHER)) {
+        if (choice!=null) {
             var n=GateBlock.root(w,choice.door());
             if (n==null || n.type()!=PowerType.SECRET || !choice.lock().equals(n.access.identity()) ||
                     !n.access.owner(p) || !ready(p,n.access,f) || byFrame.getOrDefault(f.getUUID(),n.access)!=n.access) {

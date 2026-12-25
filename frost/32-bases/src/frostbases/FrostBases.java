@@ -94,6 +94,8 @@ public final class FrostBases {
         MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
     public static final DeferredHolder<MenuType<?>,MenuType<PlantMenu>> PLANT =
         MENUS.register("workshop_bench", () -> IMenuTypeExtension.create(PlantMenu::new));
+    public static final DeferredHolder<MenuType<?>,MenuType<FittingMenu>> FITTINGS =
+        MENUS.register("service", () -> IMenuTypeExtension.create(FittingMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
         TABS.register("workshop",()->CreativeModeTab.builder()

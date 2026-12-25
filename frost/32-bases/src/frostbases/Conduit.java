@@ -6,14 +6,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
-/** Fold the flat sides of an existing casing out to the wall. The brush
- * transfers a finish, never a second block, its inventory or its properties. */
+/** One physical wall block per new liner. No inventories or interactive sample blocks. */
 final class Conduit {
     private Conduit(){}
     static final BlockState DEFAULT=Blocks.STONE_BRICKS.defaultBlockState();
@@ -50,54 +48,39 @@ final class Conduit {
         });
         return s;
     }
-    private static BlockState nearby(PowerNode n){
-        var level=n.getLevel();
-        var count=new LinkedHashMap<BlockState,Integer>();
-        var here=n.getBlockPos();
-        for(var d:List.of(Direction.WEST,Direction.EAST,Direction.NORTH,Direction.SOUTH,Direction.UP,Direction.DOWN)){
-            if(n.type()!=PowerType.CABLE && d==n.front())continue;
-            var at=here.relative(d);
-            if(!level.hasChunkAt(at))continue;
-            var s=sample(level.getBlockState(at));
-            if(s==null && level.getBlockEntity(at) instanceof PowerNode other && other.lined() &&
-                Objects.equals(n.owner(),other.owner()))s=other.lining;
-            if(s!=null)count.merge(s,1,Integer::sum);
-        }
-        BlockState result=DEFAULT;
-        int most=0;
-        for(var e:count.entrySet())if(e.getValue()>most){result=e.getKey();most=e.getValue();}
-        return result;
+    static BlockState material(ItemStack s){
+        if(!(s.getItem() instanceof BlockItem item) || !ItemStack.isSameItemSameComponents(s,item.getDefaultInstance()))return null;
+        return sample(item.getBlock().defaultBlockState());
     }
-    static void fit(PowerNode n,ServerPlayer p,InteractionHand hand){
+    static boolean fit(PowerNode n,ServerPlayer p,ItemStack material){
         var w=p.serverLevel();
         var pos=n.getBlockPos();
-        var state=n.getBlockState();
         var service=ShelterService.forLevel(w);
-        if(service==null || !n.permitted(p) || service.paused() || service.reserved(pos) ||
-            !n.type().recess() || w!=n.getLevel() || w.getBlockEntity(pos)!=n || !p.mayBuild()){
-            ShelterService.hint(p,"Обшивку меняет установщик на доступном участке");return;
-        }
-        if(PhysicalPanel.repeating(n,p,13))return;
         boolean add=!n.lined();
-        var next=state.setValue(PowerBlock.LINED,add);
+        if(service==null || !n.permitted(p) || service.paused() || service.reserved(pos) ||
+            !n.type().recess() || w!=n.getLevel() || w.getBlockEntity(pos)!=n || !p.mayBuild() ||
+            add && (!n.type().embedded() || material.isEmpty()) || !add && !material.isEmpty())return false;
+        var next=n.getBlockState().setValue(PowerBlock.LINED,add);
         var was=n.lining;
         if(add){
             if(!w.isUnobstructed(next,pos,CollisionContext.empty())){
-                ShelterService.hint(p,"Освободи место в стене или отойди от провода");return;
+                ShelterService.hint(p,"Освободи нишу или отойди от провода");return false;
             }
-            var stack=hand==InteractionHand.MAIN_HAND?p.getOffhandItem():p.getMainHandItem();
-            if(stack.getItem() instanceof BlockItem item){
-                var choice=sample(item.getBlock().defaultBlockState());
-                if(choice==null){
-                    ShelterService.hint(p,"Для образца подойдут доски, кирпич, камень или снег");return;
-                }
-                n.lining=choice;
-            }else n.lining=nearby(n);
+            var choice=material(material);
+            if(choice==null)return false;
+            n.lining=choice;
         }
-        if(!w.setBlock(pos,next,Block.UPDATE_ALL)){n.lining=was;return;}
-        if(!add)n.lining=DEFAULT;
-        n.persist();
-        n.sound(add?EquipmentSeries.Signal.LATCH:EquipmentSeries.Signal.CONTACT);
-        ShelterService.hint(p,add?"Обшивка на месте · кисть откроет доступ":"Обшивка снята · образец можно взять во вторую руку");
+        if(!w.setBlock(pos,next,Block.UPDATE_ALL)){n.lining=was;return false;}
+        if(add){
+            n.fittings.wallPaid=!p.isCreative();
+            material.consume(1,p);
+            p.getInventory().setChanged();
+        }else{
+            n.lining=DEFAULT;
+            // Do not generate materials from a 0.8 veneer or a creative sample.
+            boolean returnBlock=n.fittings.wallPaid;n.fittings.wallPaid=false;
+            if(returnBlock)Fittings.give(p,new ItemStack(was.getBlock()));
+        }
+        n.persist();n.sound(add?EquipmentSeries.Signal.LATCH:EquipmentSeries.Signal.CONTACT);return true;
     }
 }

@@ -87,7 +87,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
         var out=menu.getSlot(3).getItem();
         String status=menu.stopped()?"Остановлен красным камнем":
             !out.isEmpty() && out.getCount()+menu.plan().batch>out.getMaxStackSize()?"Лоток заполнен":
-            menu.starved()?"Подключи питание сзади или снизу":menu.plan().result().getHoverName().getString()+" × "+menu.plan().batch+
+            menu.starved()?"Подключи питание сзади или снизу":missing() && !out.isEmpty()?"Готово · "+out.getHoverName().getString()+" × "+out.getCount():menu.plan().result().getHoverName().getString()+" × "+menu.plan().batch+
             (missing()?" · нужны детали":"");
         writing(g,status,14,80,219,menu.stopped() || menu.starved()?HOT:PAPER);
     }

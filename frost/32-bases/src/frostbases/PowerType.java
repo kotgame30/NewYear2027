@@ -21,6 +21,15 @@ public enum PowerType {
             default -> false;
         };
     }
+    /** Existing 0.8 block states retain LINED, even where new installations
+     * belong on a wall bracket or on the floor. Old liners can be removed. */
+    public boolean embedded(){
+        return switch(this){
+            case CABLE,TRIP,BEAM,WATCH,GEOPHONE,BELL,METER,ESCAPE,DISPATCH,SEQUENCER -> true;
+            default -> false;
+        };
+    }
+    public boolean portable(){return this==BEAM || this==WATCH || this==GEOPHONE || this==HORN || this==LENS;}
     public boolean camera() { return this==LENS || this==PERISCOPE; }
     public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal(); }
     public boolean plant(){return this==FABRICATOR || this==CHARGER || this==SHREDDER;}

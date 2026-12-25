@@ -25,7 +25,7 @@ final class Rules {
     static final ModConfigSpec.IntValue OFFERS = number("visibleOffers", 3, 1, 6, "Maximum number of stacks revealed to a successful raider.");
     static final ModConfigSpec.IntValue CAP = number("itemsPerWindow", 2, 1, 8, "Shared item count per vault. Each pick yields ONE item.");
     static final ModConfigSpec.IntValue WINDOW = number("raidWindowMinutes", 30, 1, 1440, "Shared cap starts with first successful withdrawal.");
-    static final ModConfigSpec.IntValue REPAIR = number("repairIngots", 2, 1, 32, "Iron ingots in hand to repair the controller.");
+    static final ModConfigSpec.IntValue REPAIR = number("repairKits", 1, 1, 16, "Service kits per controller repair.");
     static final ModConfigSpec.IntValue CAPACITY = number("controllerCapacity", 1600, 1, 1000000, "Core input buffer in FE.");
     static final ModConfigSpec.IntValue RATE = number("inputPerTick", 32, 1, 100000, "Total FE input per tick across all faces.");
     static { B.push("power"); }

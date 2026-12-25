@@ -46,33 +46,30 @@ public final class WorkshopAim {
             if(hand.is(Items.SNOW_BLOCK))return "melt";
             if(hand.is(Items.WATER_BUCKET))return "bucket_in";
             if(hand.is(Items.BUCKET))return "bucket_out";
-            if(hand.is(Items.COPPER_INGOT))return "basin";
-            if(hand.is(Items.SHEARS) && lit)return "spill";
+            if(Part.TESTER.is(hand))return "basin";
+            if(Part.CUTTERS.is(hand) && lit)return "spill";
             if(hand.isEmpty())return "tank";
         }
         if(type==LAST_SEAL){
             if(!sneak && hand.isEmpty() && lit && (bits>>11&7)==2 && (bits>>14&31)>0)return "cancel";
             return hand.isEmpty() || hand.is(Items.ENDER_EYE) || hand.is(Items.DIAMOND)?"checkseal":null;
         }
-        if((type==MOTH || type==SNARE) && hand.is(Items.SHEARS) && armed)return "nick";
+        if((type==MOTH || type==SNARE) && Part.CUTTERS.is(hand) && armed)return "nick";
         if(type==MOTH){
             if(hand.getItem() instanceof Finder)return "wake";
-            if(hand.is(Items.COPPER_INGOT))return "sector";
+            if(Part.TESTER.is(hand))return "sector";
             return !hand.isEmpty()?null:sneak?"sweep":armed?"off":"coil";
         }
         if(sneak)return hand.isEmpty()?"settings":null;
         if(!hand.isEmpty()){
             if(LineProbe.selector(hand))return type.detector() || type.guard() || type==DIFFUSER?"sector":"lens";
-            if(hand.is(Items.REDSTONE) || hand.getItem() instanceof DyeItem)return "line";
             if(hand.is(Items.NAME_TAG) && hand.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return "signpost";
-            if(hand.is(Items.CLOCK))return type==SEQUENCER?"order":type==PERISCOPE?"drive":null;
             if(type==DIFFUSER){
-                if(hand.is(Items.SHEARS) && lit)return "nick";
-                if(hand.is(Items.SHEARS) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
+                if(Part.CUTTERS.is(hand) && lit)return "nick";
+                if(Part.CUTTERS.is(hand) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
                 if(FrostBases.portion(hand))return "dose";
                 if(hand.is(Items.POTION) || hand.is(Items.HONEY_BOTTLE))return "pour";
             }
-            if(type==ESCAPE && hand.is(Items.WRITTEN_BOOK))return "destroy";
             if(type==SENTRY && hand.is(Items.SNOWBALL) || type==SNARE && hand.is(Items.STRING))return "refill";
             return null;
         }
@@ -106,10 +103,19 @@ public final class WorkshopAim {
         if (n==null) return null;
         var type=n.type();
         var hand=p.getMainHandItem();
-        if(type.recess() && hand.is(Items.BRUSH) && !p.isShiftKeyDown())
-            return new Focus(n,n.lined()?"unsheathe":"sheathe",null,end,null);
+        if(!p.isShiftKeyDown() && (Part.wrench(hand) || type.portable() && Part.PACK.is(hand) || type==DISPATCH && Part.AERIAL.is(hand))){
+            if(type==SECRET || n.lined() && type==CABLE)return null;
+            if(type==INLET)return new Focus(n,n.outbound()?"takein":"sendout",null,end,null);
+            return new Focus(n,type.embedded() || type.portable()?"mount":"settings",null,end,null);
+        }
+        if(type.plant()){
+            if(type==CHARGER && hand.isEmpty() && n.displayedTool()!=0)return new Focus(n,"retrieve",null,end,null);
+            if(type==CHARGER && Part.chargeable(hand))
+                return new Focus(n,"dock",null,end,null);
+            return hand.isEmpty()?new Focus(n,"bench",null,end,null):null;
+        }
         if(n.lined() && !p.isShiftKeyDown() && (type==CABLE || n.front()!=hit.getDirection()) &&
-            !hand.is(Items.COPPER_INGOT) && !hand.is(Items.SHEARS))return null;
+            !Part.TESTER.is(hand) && !Part.CUTTERS.is(hand))return null;
         if (type.station()){
             if(type==SLUICE && !p.isShiftKeyDown() && hand.isEmpty()){
                 var wheel=ControlFace.pick(n,eye,hit);
@@ -129,18 +135,15 @@ public final class WorkshopAim {
                 f.size()*4.1,f.size()*4.1,0),end,null);
         }
         if (type.door()) {
-            if (type==LOCK && hand.is(Items.CLOCK) && !GateBlock.open(n.getBlockState()))
-                return new Focus(n,"reverse",null,end,null);
             if (GateBlock.open(n.getBlockState()))
                 return !n.closing() && CloseLeaf.accepts(p)?new Focus(n,"shut",null,end,null):null;
             // Do not identify a hidden door, a knock, a visitor or a frame.
             if (type!=SECRET && hand.isEmpty()) return new Focus(n,"open",null,end,null);
             return null;
         }
-        if (type==CABLE && hand.is(Items.SHEARS))return new Focus(n,"splice",null,end,null);
+        if (type==CABLE && Part.CUTTERS.is(hand))return new Focus(n,"splice",null,end,null);
         if (!p.isShiftKeyDown() && LineProbe.selector(hand)){
             if(LineProbe.supports(type))return new Focus(n,"trace",null,end,null);
-            if(type==INLET)return new Focus(n,n.outbound()?"takein":"sendout",null,end,null);
         }
         if(type==CABLE && hand.isEmpty() && !p.isShiftKeyDown())return new Focus(n,"branch",null,end,null);
         if (type==CABLE || type.access()) return null;

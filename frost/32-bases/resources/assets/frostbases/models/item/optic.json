@@ -2,9 +2,9 @@
   "display": {
     "gui": {
       "rotation": [
-        17,
-        35,
-        -24
+        22,
+        207,
+        -7
       ],
       "translation": [
         0,
@@ -12,9 +12,9 @@
         0
       ],
       "scale": [
-        0.92,
-        0.92,
-        0.92
+        0.97,
+        0.97,
+        0.97
       ]
     },
     "ground": {
@@ -37,8 +37,8 @@
     "fixed": {
       "rotation": [
         0,
-        0,
-        -18
+        180,
+        0
       ],
       "translation": [
         0,
@@ -53,8 +53,8 @@
     },
     "firstperson_righthand": {
       "rotation": [
-        0,
-        -84,
+        8,
+        154,
         6
       ],
       "translation": [
@@ -70,8 +70,8 @@
     },
     "firstperson_lefthand": {
       "rotation": [
-        0,
-        96,
+        8,
+        334,
         -6
       ],
       "translation": [
@@ -125,6 +125,7 @@
     "skin": "frostbases:block/power/standard",
     "particle": "frostbases:block/power/chip_standard"
   },
+  "gui_light": "front",
   "elements": [
     {"from":[5.709,3.0,8.8],"to":[10.291,4.1111,11.1],"faces":{"north":{"texture":"#skin","uv":[14.55333,5.75833,15.44667,5.975]},"east":{"texture":"#skin","uv":[2.025,0.52899,3.975,1.47101]},"west":{"texture":"#skin","uv":[2.025,0.52899,3.975,1.47101]},"down":{"texture":"#skin","uv":[2.025,0.51058,3.975,1.48942]}}},
     {"from":[4.273,4.1111,8.8],"to":[11.727,5.2222,11.1],"faces":{"north":{"texture":"#skin","uv":[14.27328,5.54167,15.72672,5.75833]},"east":{"texture":"#skin","uv":[2.025,0.52899,3.975,1.47101]},"west":{"texture":"#skin","uv":[2.025,0.52899,3.975,1.47101]},"down":{"texture":"#skin","uv":[2.025,0.69915,3.975,1.30085]}}},

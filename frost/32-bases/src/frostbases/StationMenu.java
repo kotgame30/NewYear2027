@@ -128,6 +128,10 @@ public final class StationMenu extends AbstractContainerMenu {
         tag.putBoolean("warn",f.fault());
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());
+        if(type.portable() && f.n.fittings.backup){
+            int minutes=f.n.fittings.stored()/Math.max(1,f.cost())/1200;
+            tag.putString("status",f.status()+" · АКБ "+(minutes<1?"<1":minutes)+" мин");
+        }
         tag.putInt("charge",f.charge);
         if(draft!=null){
             tag.putBoolean("owner",f.owner(p));

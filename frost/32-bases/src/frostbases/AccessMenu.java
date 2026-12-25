@@ -17,10 +17,10 @@ import static frostbases.AccessMenu.Dial.*;
 public final class AccessMenu extends AbstractContainerMenu {
     public enum Page { MANAGE, KEYPAD, PROGRAM, REPEAT, REMOTE, RELAY }
     public enum Dial { PAGE, LIT, LABEL, PROGRAMMED, SELECTED, REMAIN, NOTE, DIGITS, RETRY_IN, BLOCKED,
-        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, STAMP, RHYTHM, TRACK }
+        TURNS, TRACE, TIME, OPEN, SHORT_TIME, LONG_TIME, STYLE, TARGET, COOLDOWN, GENERAL, STAMP, RHYTHM, TRACK, HINGE }
     public static final int PREV=10, NEXT=11, SHORT=12, LONG=13, ALWAYS=14, REVOKE=15,
         NAME=16, ISSUE=17, REKEY=18, SET=19, CLEAR=20, BACK=21, ERASE=22, APPLY=23,
-        FACADE=24, START=25, RELEASE=26, KNOCK=27, TURN=32;
+        FACADE=24, START=25, RELEASE=26, KNOCK=27, REVERSE=28, LINK_FRAME=29, TURN=32;
     private static final String LETTERS="ABCDEFGHJKLMNPQRSTUVWXYZ";
     static final int STAMPS=LETTERS.length()*LETTERS.length()*10;
     public static String mark(int stamp) {
@@ -97,6 +97,7 @@ public final class AccessMenu extends AbstractContainerMenu {
             write(LABEL,control.label); write(STAMP,control.stamp);
             write(SHORT_TIME,Rules.SHORT.get()); write(LONG_TIME,Rules.LONG.get());
             write(STYLE,control.node.getBlockState().getValue(GateBlock.SKIN));
+            write(HINGE,control.mirrored?1:0);
             write(OPEN,control.isOpen()?1:0);
             if (control.knock!=null) write(RHYTHM,control.pull!=null?7:control.knock.index());
             if (!guests.isEmpty()) {
@@ -148,6 +149,10 @@ public final class AccessMenu extends AbstractContainerMenu {
         } else if (id==NAME) control.name();
         else if (id==ISSUE) info(control.issue(p)?4:5);
         else if (id==REKEY) { control.rotate(); info(6); }
+        else if(id==REVERSE){if(!control.reverseDoor(p))return false;}
+        else if(id==LINK_FRAME && type==PowerType.SECRET && control.live() && !control.isOpen() && control.node.grid!=null){
+            done=true;p.closeContainer();control.node.grid.pulls.arm(control,p);
+        }
         else if (id==KNOCK && type==PowerType.SECRET && !control.isOpen()) control.changeKnock();
         else if (id==FACADE && type.door() && !control.isOpen()) control.facade();
         else if (id==SET && type.electric() && control.live()) page(PROGRAM);

@@ -365,7 +365,7 @@ final class ShelterService {
     void disable(ServerPlayer p, Node n, Base b) {
         if (!b.matches(n) || !n.core() || !live(p, n, b)) return;
         if (b.disabled()) {
-            if (b.owner().equals(p.getUUID())) hint(p,"Для переезда почини ядро · железо в руку и ПКМ");
+            if (b.owner().equals(p.getUUID())) hint(p,"Для переезда почини ядро ремкомплектом");
             return;
         }
         if (b.owner().equals(p.getUUID())) {
@@ -381,12 +381,15 @@ final class ShelterService {
     }
     void repair(ServerPlayer p, Node n, Base b) {
         if (!live(p, n, b) || !n.core() || !b.matches(n) || !b.owner().equals(p.getUUID()) || !b.disabled()) return;
-        var held = p.getMainHandItem();
-        if (!held.is(Items.IRON_INGOT) || held.getCount() < Rules.REPAIR.get()) {
-            hint(p, "Для ремонта возьми железо в основную руку · нужно слитков " + Rules.REPAIR.get()); return;
+        int slot=-1;
+        for(int i=0;i<36;i++){
+            var stack=p.getInventory().getItem(i);
+            if(Part.REPAIR_KIT.clean(stack) && stack.getCount()>=Rules.REPAIR.get()){slot=i;break;}
         }
+        if(slot<0){hint(p,"Нужен ремкомплект × "+Rules.REPAIR.get());return;}
+        var held=p.getInventory().getItem(slot);
         var repaired = b.disabled(false);
-        UUID op = store.transfer(p, p.getInventory().selected, held.copy(),
+        UUID op = store.transfer(p, slot, held.copy(),
             held.copyWithCount(held.getCount() - Rules.REPAIR.get()), repaired);
         reflectFault(repaired);
         n.indicate(rest(n));

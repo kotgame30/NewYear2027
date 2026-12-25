@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,7 +42,8 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if(mode.equals("optics"))optics();
+        if(mode.equals("bench"))workshopTrial();
+        else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
         else if(mode.equals("logic"))logic();
         else if(mode.equals("alchemy"))alchemy();
@@ -153,6 +154,147 @@ final class PowerTrial {
         delay=4;
         steps.remove().run();
         return false;
+    }
+    // A small isolated row above the old power shop. All operations below
+    // use real server menus, inventories and capabilities, never command NBT.
+    private void above(BlockPos pos){
+        view(pos.getX()+.5,75,pos.getZ()-2.35,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5);
+    }
+    private void installBench(BlockPos pos,String id){
+        above(pos);
+        ItemStack kit=kit(id);
+        hand(kit);
+        var floor=pos.below();
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+            new BlockHitResult(Vec3.atCenterOf(floor).add(0,.5,0),Direction.UP,floor,false));
+        check(w.getBlockEntity(pos) instanceof PowerNode,"installation "+id);
+        hand(ItemStack.EMPTY);
+    }
+    private void workshopFloor(){
+        p.setGameMode(GameType.SURVIVAL);
+        view(76,75,64,76,75,67);
+        select(0);p.getInventory().clearContent();
+        for(var b:BlockPos.betweenClosed(new BlockPos(57,74,54),new BlockPos(93,74,76)))
+            w.setBlockAndUpdate(b,net.minecraft.world.level.block.Blocks.DEEPSLATE_TILES.defaultBlockState());
+    }
+    private void workshopTrial(){
+        BlockPos bench=new BlockPos(71,75,66),dock=bench.east(2),knife=bench.west(2);
+        BlockPos watch=bench.east(5),wire=watch.east();
+        var original=authored(p.getGameProfile().getName(),0);
+        run(()->{workshopFloor();delay=16;});
+        run(()->{
+            for(String s:SERIES)for(String device:new String[]{"fabricator","charger","shredder"})
+                check(!kit(device+"_"+s).isEmpty(),"workshop recipe "+device);
+            check(!w.getRecipeManager().byKey(ResourceLocation.parse("frostbases:compacting/substrate")).isEmpty(),"pressing");
+            check(!w.getRecipeManager().byKey(ResourceLocation.parse("frostbases:sandpaper_polishing/optic")).isEmpty(),"polishing");
+            for(var pos:new BlockPos[]{bench,dock,knife}){
+                installBench(pos.south().east(),"battery_standard");installBench(pos.south(),"cable_standard");
+            }
+            installBench(bench,"fabricator_standard");installBench(dock,"charger_despicable");installBench(knife,"shredder_phineas");
+            installBench(watch,"watch_standard");installBench(wire,"cable_standard");
+            for(int i=0;i<2;i++)installBench(watch.east(2+i),i==0?"trip_standard":"beam_phineas");
+            delay=12;
+        });
+        run(()->{
+            for(var pos:new BlockPos[]{bench,dock,knife}){
+                var source=w.getCapability(Capabilities.EnergyStorage.BLOCK,pos.south().east(),Direction.DOWN);
+                check(source!=null,"battery input");
+                source.receiveEnergy(10000,false);
+            }
+            p.getInventory().setItem(9,Part.SUBSTRATE.stack());p.getInventory().setItem(10,new ItemStack(Items.REDSTONE,3));
+            p.getInventory().setItem(11,new ItemStack(Items.GOLD_NUGGET,3));
+            p.getInventory().setItem(12,new ItemStack(Items.SPRUCE_PLANKS,8));
+            for(int i=0;i<Part.values().length;i++)p.getInventory().setItem(i+17,Part.values()[i].stack());
+            p.getInventory().setItem(1,Part.SPANNER.stack());p.getInventory().setItem(2,Part.TESTER.stack());p.getInventory().setItem(3,Part.CUTTERS.stack());
+            p.getInventory().setItem(4,kit("drill"));p.getInventory().setItem(5,kit("finder"));
+            p.inventoryMenu.broadcastChanges();delay=18;
+        });
+        // A cell has a per-tick current limit. Supply enough for this batch.
+        for(int i=0;i<26;i++)run(()->{
+            for(var pos:new BlockPos[]{bench,dock,knife})w.getCapability(Capabilities.EnergyStorage.BLOCK,pos.south().east(),Direction.DOWN).receiveEnergy(8192,false);
+            delay=1;
+        });
+        run(()->{
+            above(bench);use(bench);
+            check(p.containerMenu instanceof PlantMenu,"workbench opens");
+            shot="ui-jigs";
+        });
+        run(()->{
+            var m=(PlantMenu)p.containerMenu;
+            check(m.clickMenuButton(p,PlantMenu.TEND),"load one of each");
+            check(!m.clickMenuButton(p,1),"no jig substitution during work");delay=12;
+        });
+        run(()->{
+            var m=(PlantMenu)p.containerMenu;
+            check(m.current()>0 && m.current()<m.max(),"progress by debit "+m.current()+" rate "+m.rate());
+            shot="ui-solder";
+        });
+        run(()->{
+            w.getCapability(Capabilities.EnergyStorage.BLOCK,bench.south(),Direction.DOWN).receiveEnergy(8192,false);
+            delay=22;
+        });
+        run(()->{
+            var m=(PlantMenu)p.containerMenu;
+            check(Part.BOARD.is(m.getSlot(3).getItem()) && m.getSlot(3).getItem().getCount()==3,"3 finished boards");
+            var out=w.getCapability(Capabilities.ItemHandler.BLOCK,bench,Direction.DOWN);
+            check(out!=null && out.extractItem(0,8,false).isEmpty(),"ports closed");
+            check(m.clickMenuButton(p,PlantMenu.PORTS),"enable belts");
+            check(out.extractItem(0,8,true).getCount()==3 && out.extractItem(0,8,false).getCount()==3
+                && out.extractItem(0,8,false).isEmpty(),"only one output");
+            check(m.clickMenuButton(p,1),"change jig");
+            pass("jigs, FE accounting and permissioned output");
+            above(dock);hand(ItemStack.EMPTY);use(dock);
+            check(p.containerMenu instanceof PlantMenu,"dock opens");shot="ui-dock";
+        });
+        run(()->{p.closeContainer();hand(Part.PACK.stack());use(dock);delay=9;});
+        photo("field-tools",72.96,75,61.76,71.34,75.61,66.43);
+        run(()->{
+            above(dock);use(dock);
+            var pack=p.getMainHandItem();
+            check(Part.PACK.is(pack),"take charged item");
+            var fe=pack.getCapability(Capabilities.EnergyStorage.ITEM);
+            check(fe!=null && fe.getEnergyStored()>0,"real FE in dock");
+            fe.receiveEnergy(12000,false);amount=fe.getEnergyStored();
+            p.getInventory().setItem(8,pack);hand(Part.SPANNER.stack());
+            above(watch);use(watch);
+            check(p.containerMenu instanceof FittingMenu,"wrench opens bay");
+            var m=(FittingMenu)p.containerMenu;
+            check(m.clickMenuButton(p,FittingMenu.INSERT+8),"pack fitted");
+            check(m.clickMenuButton(p,FittingMenu.INSERT+12),"spent wall material");delay=10;
+        });
+        run(()->{
+            var m=(FittingMenu)p.containerMenu;
+            check(node(watch).lined() && m.paid() && m.using() && m.charge()<amount,"isolated field supply "+m.load()+" charge "+m.charge());
+            shot="ui-bay";
+        });
+        run(()->{
+            for(int i=0;i<=2;i++){
+                var pos=wire.east(i);above(pos);use(pos);
+                check(((FittingMenu)p.containerMenu).clickMenuButton(p,FittingMenu.INSERT+12),"insert wall "+i);
+                p.closeContainer();
+            }
+            hand(ItemStack.EMPTY);
+            pass("service bay, wall material and automatic fallback");
+        });
+        photo("field-recess",78.91,75,63.31,77.37,75.51,66.48);
+        run(()->{
+            above(watch);hand(Part.SPANNER.stack());use(watch);
+            var m=(FittingMenu)p.containerMenu;
+            check(m.clickMenuButton(p,FittingMenu.REMOVE_WALL) && !m.clickMenuButton(p,FittingMenu.REMOVE_WALL),"return wall once");
+            check(m.clickMenuButton(p,FittingMenu.REMOVE_PACK) && !m.clickMenuButton(p,FittingMenu.REMOVE_PACK),"return pack once");
+            above(knife);hand(original.copy());use(knife);
+            check(p.containerMenu instanceof PlantMenu,"cutting station");shot="ui-paper";
+        });
+        run(()->{
+            var m=(PlantMenu)p.containerMenu;
+            p.getInventory().setItem(0,authored("Different",0));
+            check(!m.clickMenuButton(p,PlantMenu.DESTROY),"changed author");
+            p.getInventory().setItem(0,authored(p.getGameProfile().getName(),1));
+            check(!m.clickMenuButton(p,PlantMenu.SELECT),"copy rejected");
+            p.getInventory().setItem(0,original);
+            check(m.clickMenuButton(p,PlantMenu.SELECT) && m.clickMenuButton(p,PlantMenu.DESTROY) && p.getMainHandItem().isEmpty(),"original consumed on explicit button");
+            p.closeContainer();pass("only requested original shredded");
+        });
     }
     private void hand(ItemStack item) {
         p.getInventory().setItem(p.getInventory().selected,item);

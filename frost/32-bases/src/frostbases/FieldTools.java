@@ -217,7 +217,7 @@ final class FieldTools extends Item {
     }
 
     static boolean repair(ServerPlayer p,BlockPos hit,ItemStack stack) {
-        if (!p.isShiftKeyDown() || !stack.is(Items.IRON_INGOT)) return false;
+        if (!Part.REPAIR_KIT.clean(stack)) return false;
         Target t=find(p,hit);
         if (t==null || t.charging || Fort.scar(t.initial)==0) return false;
         var w=p.serverLevel();

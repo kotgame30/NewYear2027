@@ -309,7 +309,7 @@ final class Station {
     void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
     boolean cuttable(ServerPlayer p,ItemStack shears){
         var s=service();
-        return shears.is(Items.SHEARS) && s!=null && s.player(p) && !s.protectedPlayer(p) && !s.reserved(at) &&
+        return Part.CUTTERS.is(shears) && s!=null && s.player(p) && !s.protectedPlayer(p) && !s.reserved(at) &&
             p.containerMenu.getCarried().isEmpty() && n.inReach(p) && n.livePort();
     }
     void cut(ServerPlayer p,ItemStack shears){
@@ -317,9 +317,9 @@ final class Station {
         n.sound(SPLIT);n.persist();
     }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
-        if(sluice!=null && held.is(Items.SHEARS) && sluice.relief(p,held))return;
-        if(still!=null && held.is(Items.SHEARS) && still.interrupt(p,held))return;
-        if((coil!=null || type==SNARE) && held.is(Items.SHEARS) && n.editableFootprint() && n.inReach(p)
+        if(sluice!=null && Part.CUTTERS.is(held) && sluice.relief(p,held))return;
+        if(still!=null && Part.CUTTERS.is(held) && still.interrupt(p,held))return;
+        if((coil!=null || type==SNARE) && Part.CUTTERS.is(held) && n.editableFootprint() && n.inReach(p)
             && p.containerMenu.getCarried().isEmpty() && service()!=null && service().player(p) && !service().reserved(at)){
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
             if(coil!=null){coil.expire();n.sound(OFF);}
@@ -357,20 +357,10 @@ final class Station {
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }
         if(sluice!=null && (sluice.snow(p,held) || sluice.bucket(p,held)))return;
-        if(still!=null && (still.pour(p,held) || held.is(Items.SHEARS) && still.flush(p)))return;
+        if(still!=null && (still.pour(p,held) || Part.CUTTERS.is(held) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
-        if(logic!=null && held.is(Items.CLOCK)){
-            mode(mode==Logic.A_FIRST?Logic.B_FIRST:Logic.A_FIRST);
-            hint(p,choices()[mode]+" · А слева · Б справа · "+delay+" с");return;
-        }
-        if(type==PERISCOPE && held.is(Items.CLOCK)){
-            drive();hint(p,switch(drive){case 1->"Обход · от упора до упора";case 2->"Наведение · редстоун с боков";default->"Ручной поворот";});return;
-        }
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             calledAt=-1;label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
-        }
-        if(held.getItem() instanceof DyeItem dye){
-            directLine(p,dye.getDyeColor().getId()&7);return;
         }
         if(PhysicalPanel.selector(held)){
             if(sluice!=null){sluice.review(p,false);return;}
@@ -383,15 +373,12 @@ final class Station {
             if(type.detector())Sensors.survey(this,p);
             hint(p,line()+"  ·  "+status()+"  ·  "+cost()+" FE/т");return;
         }
-        if(held.is(Items.REDSTONE)){
-            directLine(p,(channel+1)%8);return;
-        }
         if(sluice!=null){
             if(held.isEmpty() && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)sluice.review(p,true);
             else StationMenu.open(this,p);
             return;
         }
-        if(!held.isEmpty()){hint(p,"Пустая рука · включить  /  медь · осмотр");return;}
+        if(!held.isEmpty()){StationMenu.open(this,p);return;}
         if(still!=null){
             if(hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null){still.tap(p);return;}
             if(still.press(p))return;

@@ -9,7 +9,7 @@ NAMES={
 "tester": ("Тестер сети","Line tester","Показывает контакты, связи и зону действия."),
 "cutters": ("Диэлектрические кусачки","Insulated cutters","Изолируют ветвь кабеля. Перерезают тяги ловушек."),
 "repair_kit": ("Ремкомплект","Repair kit","Поставь запчасти через панель повреждённого узла."),
-"substrate": ("Текстолит","Copper laminate","Заготовка для печатных плат."),
+"substrate": ("Керамическая подложка","Copper laminate","Заготовка для печатных плат."),
 "winding": ("Медная обмотка","Field winding","Катушка для моторов, зарядки и радиосвязи."),
 "optic": ("Объектив","Polished objective","Оптика наблюдения и прицеливания."),
 "board": ("Плата управления","Control board","Логика датчиков и автоматики."),
@@ -104,6 +104,17 @@ def tools():
             if key=="driver":
                 for x in (3.09,11.71):b(x,4.67,4.36,x+1.2,12.42,7.47,"steel",north="rib")
         model(m)
+        path=P.ART/"models/item"/(key+".json")
+        item=json.loads(path.read_text(encoding="utf-8"))
+        pose=item['display']
+        twist=-28 if key in ('spanner','tester','cutters','aerial') else -7
+        pose['gui']['rotation']=[22,207,twist]
+        pose['gui']['scale']=[.97]*3
+        pose['fixed']['rotation']=[0,180,0]
+        pose['firstperson_righthand']['rotation']=[8,154,6]
+        pose['firstperson_lefthand']['rotation']=[8,334,-6]
+        item['gui_light']='front'
+        P.write(path,item)
 
 def stand(m):
     b=m.box
