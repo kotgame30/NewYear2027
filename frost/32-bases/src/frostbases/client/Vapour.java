@@ -1,6 +1,14 @@
 package frostbases.client;
 
 import com.mojang.blaze3d.shaders.FogShape;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.particle.*;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.resources.ResourceLocation;
 import frostbases.FrostBases;
 import frostbases.MistPuffs;
 import static frostbases.MistPuffs.*;
@@ -22,6 +30,67 @@ import org.joml.Vector3f;
  * needs fresh contact pulses. It cannot survive a dimension or body change. */
 @EventBusSubscriber(modid=FrostBases.ID,value=Dist.CLIENT)
 public final class Vapour {
+    // Read a vanilla smoke sprite from the active pack at emission time.
+    // No registration, copied texture or sprite retained across a reload.
+    private static final ResourceLocation[] FRAMES=java.util.stream.IntStream.range(0,8)
+        .mapToObj(i->ResourceLocation.withDefaultNamespace("big_smoke_"+i)).toArray(ResourceLocation[]::new);
+    private static final ResourceLocation[] FLAKES=java.util.stream.IntStream.range(4,8)
+        .mapToObj(i->ResourceLocation.withDefaultNamespace("generic_"+i)).toArray(ResourceLocation[]::new);
+    // The usual translucent particle pass writes to the depth buffer. A
+    // nearly transparent foreground curl would hide all deeper layers while
+    // leaving the wall behind them readable. Give the entire cloud one
+    // translucent batch. Scene depth testing stays ON, smoke cannot paint
+    // over a wall. ParticleEngine resets depth writes at the end of the pass.
+    private static final ParticleRenderType CURTAIN=new ParticleRenderType(){
+        @Override public BufferBuilder begin(Tesselator tess,TextureManager textures){
+            var buffer=PARTICLE_SHEET_TRANSLUCENT.begin(tess,textures);
+            RenderSystem.depthMask(false);
+            return buffer;
+        }
+        @Override public boolean isTranslucent(){return true;}
+        @Override public String toString(){return "frostbases:curtain";}
+    };
+    private static final class Curl extends TextureSheetParticle {
+        private final float opacity,spin;
+        Curl(ClientLevel level,double x,double y,double z,TextureAtlas atlas,boolean broad){
+            super(level,x,y,z);
+            var frames=broad?FRAMES:FLAKES;
+            setSprite(atlas.getSprite(frames[random.nextInt(frames.length)]));
+            float tint=.74f+random.nextFloat()*.16f;
+            setColor(tint*.95f,tint,tint*1.04f);
+            lifetime=(broad?26:18)+random.nextInt(8);
+            quadSize=(broad?1.04f:.72f)*(.86f+.34f*random.nextFloat());
+            opacity=broad?.46f:.31f;
+            spin=(random.nextFloat()-.5f)*(broad?.065f:.12f);
+            oRoll=roll=(random.nextFloat()-.5f)*1.25f;
+            xd=(random.nextDouble()-.5)*.021;
+            zd=(random.nextDouble()-.5)*.021;
+            yd=.007+random.nextDouble()*.016;
+            friction=.985f;
+            setSize(.12f,.12f);
+        }
+        @Override public ParticleRenderType getRenderType(){return CURTAIN;}
+        @Override public void tick(){
+            oRoll=roll;roll+=spin;
+            super.tick();
+        }
+        @Override public float getQuadSize(float dt){
+            return quadSize*(.62f+.68f*(age+dt)/lifetime);
+        }
+        @Override public void render(VertexConsumer mesh,Camera camera,float dt){
+            // A player can walk into a particle after it was emitted. Start
+            // fading it *before* it fills the screen. Fog handles the interior.
+            float near=Mth.clamp((float)((camera.getPosition().distanceToSqr(x,y,z)-1.0)/5.25),0,1);
+            float t=(age+dt)/lifetime;
+            // From outside it still reads as a curtain. In the cloud the
+            // camera already has distance fog, so avoid doubling its opacity.
+            float window=camera.getEntity()==viewer?1-.65f*Mth.lerp(dt,last,amount):1;
+            alpha=window*opacity*near*Mth.clamp(Math.min(t*5,(1-t)*2.65f),0,1);
+            if(alpha>.025f)super.render(mesh,camera,dt);
+        }
+    }
+    private static int used;
+    private static long burst=Long.MIN_VALUE;
     private static final ParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.54f,.08f),1.85f);
     private static final ParticleOptions IRIS=new DustParticleOptions(new Vector3f(.71f,.32f,.96f),1.62f);
     private static ClientLevel scene;
@@ -38,29 +107,27 @@ public final class Vapour {
             if(scene!=mc.level || viewer!=mc.player)clear();
             scene=mc.level;viewer=mc.player;fresh=7;
         }
-        var random=mc.level.random;
-        boolean thin=mc.options.particles().get()==ParticleStatus.MINIMAL;
+        var mode=mc.options.particles().get();
+        boolean thin=mode==ParticleStatus.MINIMAL;
+        int budget=thin?18:mode==ParticleStatus.DECREASED?56:112;
+        if(burst!=mc.level.getGameTime()){used=0;burst=mc.level.getGameTime();}
+        var atlas=wave.kind()==WHITE && mc.getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES)
+            instanceof TextureAtlas sprites?sprites:null;
+        var eye=mc.gameRenderer.getMainCamera().getPosition();
         int n=0;
         for(int packed:wave.points()){
             var v=wave.unpack(packed);
             // No billboard over the crosshair. The local fog below supplies
             // the near field and leaves a readable path along the wall.
-            double dist=mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(v);
+            double dist=eye.distanceToSqr(v);
             if(dist>30*30 || dist<(wave.kind()==WHITE?1.38:.32) || thin && (++n%3!=0))continue;
             double x=v.x,y=v.y,z=v.z;
             switch(wave.kind()){
                 case WHITE -> {
-                    int count=thin?1:1+wave.density();
-                    for(int i=0;i<count;i++){
-                        var particle=mc.particleEngine.createParticle(i==0?ParticleTypes.CLOUD:ParticleTypes.WHITE_SMOKE,
-                            x,y,z,0,0,0);
-                        if(particle==null)continue;
-                        float grey=random.nextFloat()*.16f+.64f;
-                        particle.setColor(grey*.92f,grey,grey*1.04f);
-                        particle.setLifetime(16+random.nextInt(10));
-                        particle.setParticleSpeed((random.nextDouble()-.5)*.021,.008+random.nextDouble()*.016,
-                            (random.nextDouble()-.5)*.021);
-                        particle.scale(i==0?2.45f:4.7f);
+                    int count=thin || dist>16*16 || mode==ParticleStatus.DECREASED?1:1+wave.density();
+                    for(int i=0;i<count && used<budget;i++,used++){
+                        if(atlas!=null)mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,i==0));
+                        else mc.level.addParticle(ParticleTypes.WHITE_SMOKE,x,y,z,0,.01,0);
                     }
                 }
                 case AMBER -> {

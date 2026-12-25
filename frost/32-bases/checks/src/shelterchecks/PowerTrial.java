@@ -1709,20 +1709,22 @@ final class PowerTrial {
             check((node(nozzle).dial()&4)!=0 && (node(nozzle).dial()>>23)==6,"lit during warning");
             view(161.58,61,10.94,160.57,62.54,4.51);delay=5;
         });
-        run(()->{shot="smoke-before";delay=62;});
+        run(()->{shot="smoke-before";delay=45;});
         run(()->{
             System.out.println("FROSTBASES MIST "+haze+" "+node(nozzle).dial());
-            shot="smoke";delay=8;
+            shot="smoke";delay=1;
         });
         run(()->{
             check(node(nozzle).dial()>>23==5 && haze>.79f,"mist reaches the eyes six blocks down the hall");
-            view(155.52,61,10.77,161.33,62.54,7.54);delay=21;
+            view(161.91,61,4.52,161.5,62.13,11.44);delay=18;
         });
         run(()->{
             check(haze==0 && (node(nozzle).dial()&4)!=0,"leaving while still emitting clears vision");
             shot="cloud";
         });
-        run(()->{view(156.4,61,5.75,160.51,62.34,6.45);delay=17;});
+        run(()->{
+            check((node(nozzle).dial()&4)!=0,"outside view during active curtain");
+            view(156.4,61,5.75,160.51,62.34,6.45);delay=17;});
         run(()->{check(haze==0,"no white veil through glass");shot="through-glass";delay=85;});
         run(()->{
             check((node(nozzle).dial()&4)==0 && node(nozzle).dial()>>23==5,"one dose, automatic stop");

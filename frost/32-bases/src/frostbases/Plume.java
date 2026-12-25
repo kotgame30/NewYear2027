@@ -139,7 +139,12 @@ final class Plume {
             double along=(k+rng.nextDouble())/count;
             double lateral=rng.nextDouble()*2-1;
             double y=rng.nextDouble()*2-1;
-            if(kind==FRAIL){
+            if(kind==WHITE && k%4==0){
+                // Maintain a rolling core in a narrow hallway. Random edge
+                // samples alone are mostly clipped by the side walls.
+                lateral=.15*Math.sin(k*1.17-age*.087)+.09*lateral;
+                y=.24*Math.cos(k*.79+age*.092)+.13*y;
+            }else if(kind==FRAIL){
                 double theta=along*9.4-age*.22;
                 lateral=.57*Math.cos(theta);y=Math.sin(theta);
             } else if(kind==AMBER){
