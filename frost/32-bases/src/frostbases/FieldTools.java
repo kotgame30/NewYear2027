@@ -39,6 +39,12 @@ final class FieldTools extends Item {
             t.putInt("capacity",Rules.DRILL_CAP.get());
         });
     }
+    static boolean spend(ItemStack s,int cost){
+        if(!s.is(FrostBases.DRILL.get()) || cost<=0)return false;
+        int fe=new Part.Charge(s).getEnergyStored();
+        if(fe<cost)return false;
+        write(s,fe-cost);return true;
+    }
     @Override public boolean isBarVisible(ItemStack s) { return drill; }
     @Override public int getBarColor(ItemStack s) { return stored(s)>0?0x60debc:0xe28349; }
     @Override public int getBarWidth(ItemStack s) {
@@ -201,6 +207,7 @@ final class FieldTools extends Item {
         write(stack,energy-rate);
         if (job.progress%8==0) {
             target.sound(job.level,EquipmentSeries.Signal.DRILL);
+            PowerGrid.boring(job.level,target.hit);
             target.particles(job.level,true);
             info(p,"cut",job.progress*100/job.time,energy-rate);
         }

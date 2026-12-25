@@ -18,6 +18,7 @@ public enum Part {
     private static final net.minecraft.tags.TagKey<Item> WRENCH=net.minecraft.tags.TagKey.create(
         net.minecraft.core.registries.Registries.ITEM,
         net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c","tools/wrench"));
+    static boolean component(ItemStack s){return s.getItem() instanceof Tool;}
     public static boolean chargeable(ItemStack s){return Charge.accepts(s);}
     public static boolean wrench(ItemStack s){return SPANNER.is(s) || s.is(WRENCH);}
     private final int limit;

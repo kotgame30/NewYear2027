@@ -27,8 +27,8 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 public final class Marks extends SavedData {
     private static final String KEY="frostbases_tuning";
     private static final int CAP=256;
-    // A clip may sit on named or trimmed equipment. A vault's deposit
-    // policy is stricter and must not be changed just to accept a clip.
+    // A clip may sit on named or trimmed equipment. The vault independently
+    // validates every component and never displays the clip on a preview.
     private static boolean trade(Item item){
         if(!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft") || item instanceof BlockItem)return false;
         return item==Items.SPYGLASS || item.components().has(DataComponents.MAX_DAMAGE);
@@ -99,6 +99,11 @@ public final class Marks extends SavedData {
     }
 
     static final int EMPTY=0,CLEAR=1,DEAD=2,LIVE=3,LOOSE=4;
+    static boolean clipOnly(ItemStack s){
+        var data=s.get(DataComponents.CUSTOM_DATA);
+        return data!=null && s.getCount()==1 && s.getMaxStackSize()==1 && trade(s.getItem()) &&
+            data.getUnsafe().size()==1 && data.getUnsafe().hasUUID(KEY);
+    }
     static boolean loose(ItemStack s){return s.is(FrostBases.MARK.get()) && id(s)!=null;}
     static boolean newKit(ItemStack s){return s.is(FrostBases.MARK.get()) && s.getCount()==1 && s.getComponentsPatch().isEmpty();}
     static boolean candidate(ItemStack s){return s.getCount()==1 && (trade(s.getItem()) || loose(s));}

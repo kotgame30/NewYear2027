@@ -20,6 +20,7 @@ final class Rules {
     static final ModConfigSpec.IntValue LONG = number("longGuestMinutes", 30, 1, 1440, "Long pass, active campaign minutes.");
     static final ModConfigSpec.IntValue BREACH = number("breachSeconds", 15, 1, 600, "Uninterrupted on-site work with a pick.");
     static final ModConfigSpec.IntValue MOVEMENT = number("workRadius", 1, 1, 5, "Allowed movement from the initial breach position.");
+    static final ModConfigSpec.IntValue BORING = number("poweredBreachPercent", 70, 50, 100, "Percent of manual safe work with the audible FE drill, rounded up to seconds.");
     static final ModConfigSpec.IntValue WEAR = number("pickWear", 8, 1, 256, "Durability spent when starting, even on cancellation.");
     static final ModConfigSpec.IntValue CHOICE = number("choiceSeconds", 25, 2, 300, "Time to take permitted loot after opening.");
     static final ModConfigSpec.IntValue OFFERS = number("visibleOffers", 3, 1, 6, "Maximum number of stacks revealed to a successful raider.");

@@ -682,6 +682,14 @@ public final class Scenario {
                 owner.closeContainer();
                 hand(owner, new ItemStack(Items.EMERALD, 4)); use(owner, SAFE); click(owner, "Вложить");
                 check(countInVault()==11, "second stack");
+                owner.closeContainer();
+                var at=SAFE.east();position(owner,at);place(owner,at,"geophone_standard");
+                var f=frostbases.Part.PACK.stack();
+                f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+                hand(owner,f);use(owner,at);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m &&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable geophone");
+                owner.closeContainer();position(owner,CORE);
                 next(44);
             }
             case 3 -> {
@@ -747,7 +755,10 @@ public final class Scenario {
             }
             case 7 -> {
                 check(countInVault()==11, "interrupted raid");
-                hand(guest, new ItemStack(Items.IRON_PICKAXE)); begin();
+                var drill=recipe("drill");hand(guest,drill);use(guest,SAFE);
+                check(!panel(guest).view().lines().get(2).enabled(),"empty drill won't start");
+                guest.closeContainer();drill.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(6000,false);
+                begin();
                 owner.closeContainer(); use(owner, CORE); click(owner, "Управление"); click(owner, "Отключить");
                 check(!RaidPolicy.permits(owner, CORE, CONFIGURE), "switch off during raid");
                 pass("pause, ordinary online wall, tool loss");
@@ -756,6 +767,10 @@ public final class Scenario {
             case 8 -> {
                 if (!(guest.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID) return;
                 check(m.view().cells() <= 3 && m.view().lines().get(0).icon().getCount()==1, "bounded offer");
+                int remaining=guest.getMainHandItem().getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+                check(remaining>0 && remaining<6000,"powered breach "+remaining);
+                check(( ((frostbases.PowerNode)w.getBlockEntity(SAFE.east())).dial()&4)!=0,"armed floor pickup heard work");
+                pass("drill used "+(6000-remaining)+" FE and alerted the geophone");
                 click(owner, "Включить"); owner.closeContainer();
                 check(m.stillValid(guest) && RaidPolicy.permits(owner, CORE, CONFIGURE),
                     "controller toggle must not cancel breach or invalidate offer");
@@ -778,6 +793,7 @@ public final class Scenario {
                 click(guest, 0);
                 check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest,SAFE,BREACH), "shared cap");
                 pass("limited raid, no spill, 11 = 9 + 2, receipt checkpoints");
+                workshopDeposit();position(owner,CORE);
                 grant(1);
                 check(!guest.gameMode.destroyBlock(CORE), "controller physically anchored");
                 check(!RaidPolicy.permits(owner,CORE,CONFIGURE) && RaidPolicy.permits(owner,SAFE,WITHDRAW), "damaged controller");
@@ -827,6 +843,60 @@ public final class Scenario {
         now.setAccessible(true);
         now.setLong(ledger, now.getLong(ledger)+delta);
     }
+    // Real menu round trip. The private binding may travel on the withdrawn
+    // item but must not be readable on the vault's stock thumbnail.
+    private void workshopDeposit(){
+        var inv=owner.getInventory();
+        position(owner,SAFE);
+        hand(owner,recipe("mark"));
+        var tool=new ItemStack(Items.DIAMOND_PICKAXE);
+        tool.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal("Гранит"));
+        inv.setItem(12,tool);
+        owner.gameMode.useItem(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND);
+        check(owner.containerMenu instanceof frostbases.ReceiverMenu menu &&
+            menu.clickMenuButton(owner,frostbases.ReceiverMenu.SELECT+12) &&
+            menu.clickMenuButton(owner,frostbases.ReceiverMenu.FIT),"clip workshop tool");
+        owner.closeContainer();
+        var battery=frostbases.Part.PACK.stack();
+        var cell=battery.getCapability(Capabilities.EnergyStorage.ITEM);
+        check(cell.receiveEnergy(34567,false)==34567,"pack fill");
+        var precision=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:precision_mechanism"));
+        check(precision!=Items.AIR,"real Create part");
+        var set=List.of(frostbases.Part.BOARD.stack().copyWithCount(3),new ItemStack(precision),battery,inv.removeItemNoUpdate(12));
+        int offset=3;
+        for(var s:set){
+            hand(owner,s.copy());use(owner,SAFE);click(owner,"Вложить");
+            check(owner.getMainHandItem().isEmpty(),"workshop deposit "+s);
+            var icon=panel(owner).view().lines().get(offset++).icon();
+            check(icon.is(s.getItem()) && icon.getCount()==s.getCount(),"icon in safe "+icon);
+            if(icon.is(Items.DIAMOND_PICKAXE))check(!icon.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"clip hidden");
+            owner.closeContainer();
+        }
+        var unknown=battery.copy();
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+            unknown,t->t.putInt("other_storage",1));
+        hand(owner,unknown);use(owner,SAFE);
+        check(!panel(owner).view().lines().get(9).enabled(),"reject unknown embedded state");
+        owner.closeContainer();hand(owner,ItemStack.EMPTY);
+        pass("secured board lot, precision mechanism, 34567 FE and clipped gear, no extra component or visible marker");
+    }
+    private void workshopWithdrawal(){
+        position(owner,SAFE);
+        for(int i=3;i<7;i++){
+            int idx=i;
+            var expected=List.of(frostbases.Part.BOARD.item(),net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.parse("create:precision_mechanism")),frostbases.Part.PACK.item(),Items.DIAMOND_PICKAXE).get(i-3);
+            use(owner,SAFE);click(owner,idx);
+            ItemStack got=ItemStack.EMPTY;
+            for(int j=0;j<36;j++)if(owner.getInventory().getItem(j).is(expected))got=owner.getInventory().getItem(j);
+            check(got.is(expected) && got.getCount()==(i==3?3:1),"workshop contents survived "+i);
+            if(i==5)check(got.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored()==34567,"exact charge on withdrawal");
+            if(i==6)check(got.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) &&
+                got.getHoverName().getString().equals("Гранит"),"clip and name survived");
+            owner.closeContainer();
+        }
+        pass("separate permissions and exact workshop stock after dedicated restart");
+    }
     private void restart() throws Exception {
         check(!RaidPolicy.frozen(w,WALL), "returned owner");
         check(!RaidPolicy.permits(owner, CORE, CONFIGURE) && RaidPolicy.permits(owner, SAFE, WITHDRAW),
@@ -835,11 +905,12 @@ public final class Scenario {
             "valid pass saved, old grant still expired");
         check(w.getCapability(Capabilities.EnergyStorage.BLOCK, CORE, null).getEnergyStored()==32, "FE retained");
         check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest, SAFE, BREACH), "persisted budget + inventory");
-        hand(owner, new ItemStack(Items.IRON_INGOT,2));
-        use(owner,CORE); click(owner, "Ремонт");
+        hand(owner,frostbases.Part.REPAIR_KIT.stack());
+        use(owner,CORE); click(owner, "Ремкомплект");
         check(RaidPolicy.permits(owner,CORE,CONFIGURE) && owner.getMainHandItem().isEmpty(), "repair paid");
         revoke();
         check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "revoked after return");
+        workshopWithdrawal();
         use(owner, SAFE); click(owner, 0);
         check(diamonds(owner)==9 && diamonds(guest)==2 && countInVault()==0, "owner reclaim exact amount");
         owner.closeContainer(); owner.setGameMode(GameType.CREATIVE);

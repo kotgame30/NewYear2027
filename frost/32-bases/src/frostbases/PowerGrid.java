@@ -38,12 +38,19 @@ final class PowerGrid {
         if(k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY && k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE &&
             k!=net.minecraft.world.level.gameevent.GameEvent.STEP && k!=net.minecraft.world.level.gameevent.GameEvent.HIT_GROUND)return;
         var grid=LEVELS.get(e.getLevel());
-        if(grid==null)return;
-        var p=BlockPos.containing(e.getEventPosition());
+        if(grid!=null)grid.receivers(BlockPos.containing(e.getEventPosition()),s->Sensors.event(s,e));
+    }
+    // A rotating bit is heard before the wall breaks. Do not forge a
+    // vanilla BLOCK_DESTROY (sculk, quests and other mods listen for it).
+    static void boring(ServerLevel w,BlockPos p){
+        var grid=LEVELS.get(w);
+        if(grid!=null)grid.receivers(p,s->Sensors.boring(s,p));
+    }
+    private void receivers(BlockPos p,java.util.function.Consumer<Station> receive){
         for(int x=(p.getX()-6)>>4;x<=(p.getX()+6)>>4;x++)
             for(int z=(p.getZ()-6)>>4;z<=(p.getZ()+6)>>4;z++){
-                var nodes=grid.chunks.get(ChunkPos.asLong(x,z));
-                if(nodes!=null)for(var n:nodes)if(n.type()==GEOPHONE)Sensors.event(n.station,e);
+                var nodes=chunks.get(ChunkPos.asLong(x,z));
+                if(nodes!=null)for(var n:nodes)if(n.type()==GEOPHONE)receive.accept(n.station);
             }
     }
     void drill(PowerNode button) {

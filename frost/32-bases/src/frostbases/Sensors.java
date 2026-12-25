@@ -123,7 +123,14 @@ final class Sensors {
         if(!(k==GameEvent.BLOCK_DESTROY || f.mode>=1 && k==GameEvent.BLOCK_PLACE ||
             f.mode==2 && (k==GameEvent.STEP || k==GameEvent.HIT_GROUND)))return;
         if(e.getCause() instanceof LivingEntity entity && entity.isShiftKeyDown() && k==GameEvent.STEP)return;
-        Vec3 start=Vec3.atCenterOf(f.at),end=e.getEventPosition();
+        vibration(f,e.getEventPosition(),"Удар · кладка");
+    }
+    static void boring(Station f,BlockPos at){
+        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
+        vibration(f,Vec3.atCenterOf(at),"Шум бура");
+    }
+    private static void vibration(Station f,Vec3 end,String event){
+        Vec3 start=Vec3.atCenterOf(f.at);
         if(start.distanceToSqr(end)>36 || !f.here(BlockPos.containing(end)) ||
             RaidPolicy.frozen(f.level(),BlockPos.containing(end)) || f.service().reserved(BlockPos.containing(end)))return;
         // A wool lining muffles vibration; avoid resolving any cell outside a loaded border.
@@ -131,7 +138,7 @@ final class Sensors {
             var p=BlockPos.containing(start.lerp(end,i/12d));
             if(!f.here(p) || f.level().getBlockState(p).is(net.minecraft.tags.BlockTags.DAMPENS_VIBRATIONS))return;
         }
-        pulse(f,f.level().getGameTime(),"Удар · кладка");
+        pulse(f,f.level().getGameTime(),event);
     }
     static void pulse(Station f,long t,String text) {
         if(t>=f.until) SignalLine.call(f,t,text);

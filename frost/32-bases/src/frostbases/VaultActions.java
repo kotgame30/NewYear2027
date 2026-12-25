@@ -2,13 +2,10 @@ package frostbases;
 
 import java.util.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.phys.Vec3;
 import static frostbases.RaidPolicy.Action.*;
 import static frostbases.ShelterService.*;
@@ -21,27 +18,14 @@ final class VaultActions {
     private final Map<UUID, Attempt> attempts = new HashMap<>();
     VaultActions(ShelterService s) { this.s = s; }
 
-    static boolean depositable(ItemStack stack) {
-        if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals("minecraft") ||
-            stack.getCount() > stack.getMaxStackSize() || stack.is(Items.FILLED_MAP) || stack.is(Items.BUNDLE) ||
-            stack.is(Items.WRITTEN_BOOK) || stack.is(Items.WRITABLE_BOOK) ||
-            stack.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock) return false;
-        // Deny unknown components, mod identities, bundled items, embedded inventories, maps and custom currency.
-        for (var entry : stack.getComponentsPatch().entrySet()) {
-            var key = entry.getKey();
-            if (key != DataComponents.DAMAGE && key != DataComponents.ENCHANTMENTS && key != DataComponents.REPAIR_COST)
-                return false;
-        }
-        return !stack.has(DataComponents.CONTAINER) && !stack.has(DataComponents.BUNDLE_CONTENTS)
-            && !stack.has(DataComponents.BLOCK_ENTITY_DATA) && !stack.has(DataComponents.CUSTOM_DATA);
-    }
+    static boolean depositable(ItemStack stack) {return VaultStock.refusal(stack)==null;}
 
     void open(ServerPlayer p, Node n, Base b) {
         Attempt a = attempts.get(n.id());
         if (a != null) {
             if (a.player != p) hint(p, "Замок занят. Прервите вскрытие, чтобы вернуть доступ.");
             else if (a.open && valid(a)) loot(a, a.version);
-            else hint(p, "Оставайтесь у сейфа с киркой в руке");
+            else hint(p, "Не отходи от сейфа, держи инструмент");
             return;
         }
         boolean deposit = RaidPolicy.allows(s, p, n, b, DEPOSIT);
@@ -77,7 +61,7 @@ final class VaultActions {
             for (int i = 0; i < slots.size(); i++) {
                 final int slot = i;
                 var stack = slots.get(i);
-                page.add(Panel.Mark.BOX, "Забрать", stack,
+                page.add(Panel.Mark.BOX, "Забрать", VaultStock.icon(stack),
                     stack.isEmpty() ? null : () -> take(p, n, b, slot, null, false),
                     stack.isEmpty() ? null : () -> take(p, n, b, slot, null, true));
             }
@@ -95,10 +79,11 @@ final class VaultActions {
 
     private void addDeposit(Panel.Page page, ServerPlayer p, Node n, Base b, int source, boolean shortcut, boolean visible) {
         var stack = p.getInventory().getItem(source).copy();
-        boolean allowed = depositable(stack);
+        String refusal=VaultStock.refusal(stack);
+        boolean allowed=refusal==null;
         // Blind deposits never provide a capacity probe for the contents. Only a real attempt can fail.
         int room = !visible || !allowed ? stack.getCount() : capacity(b.vault(), stack);
-        String hint = stack.isEmpty() ? "Пусто" : !allowed ? "Этот предмет нельзя хранить" :
+        String hint = stack.isEmpty() ? "Пусто" : !allowed ? refusal :
             room == 0 ? "Нет места в сейфе" : room < stack.getCount() ? "ПКМ — вложить одну вещь" : "Вложить";
         // Personal icons already exist on the client. Never echo arbitrary stack components into this packet.
         page.add(Panel.Mark.ADD, shortcut ? "Вложить из руки" : hint, ItemStack.EMPTY,
@@ -185,27 +170,35 @@ final class VaultActions {
         return inv.getFreeSlot();
     }
 
+    private static int seconds(ItemStack held){
+        int work=Rules.BREACH.get();
+        return held.is(FrostBases.DRILL.get())?(work*Rules.BORING.get()+99)/100:work;
+    }
+    private static int energy(ItemStack held){return seconds(held)*20*Rules.DRILL_RATE.get();}
     private boolean tool(ItemStack stack) {
+        if(stack.is(FrostBases.DRILL.get()))return new Part.Charge(stack).getEnergyStored()>=energy(stack);
         return stack.is(ItemTags.PICKAXES) && stack.isDamageableItem() &&
             stack.getMaxDamage() - stack.getDamageValue() > Rules.WEAR.get();
     }
     private void offer(ServerPlayer p, Node n, Base b) {
         var held = p.getMainHandItem().copy();
+        boolean power=held.is(FrostBases.DRILL.get());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, BREACH),
-            "Механический замок", "Работа у сейфа  ·  " + Rules.BREACH.get() + " с",
-            "Уход, урон и смена кирки прервут работу.");
+            "Механический замок", (power?"Шумный бур":"Ручная работа")+" · "+seconds(held)+" с",
+            power?"Бур слышен датчикам. Урон и отход прервут работу.":"Уход, урон и смена инструмента прервут работу.");
         page.style = Panel.Style.BREACH;
         page.option(Panel.Mark.BOX, "До " + b.vault().budget(s.store.now) + " шт. на всех", null);
-        page.option(Panel.Mark.PICK, "Износ кирки  ·  " + Rules.WEAR.get() + " ед.", null);
+        page.option(Panel.Mark.PICK, power?"Расход бура · "+energy(held)+" FE":"Износ кирки  ·  " + Rules.WEAR.get() + " ед.", null);
         page.option(Panel.Mark.PICK, "Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
-        if (!tool(held)) page.option("Возьмите исправную кирку", null);
+        if(!tool(held))page.option(power && energy(held)<=Rules.DRILL_CAP.get()?"Заряди бур или возьми кирку":
+            power?"Возьми кирку · бур не потянет":"Нужна кирка или заряженный бур",null);
         page.open();
     }
     private void begin(ServerPlayer p, Node n, Base b, ItemStack held) {
         if (!RaidPolicy.allows(s, p, n, b, BREACH) || attempts.containsKey(n.id()) ||
             !tool(held) || !ItemStack.matches(held, p.getMainHandItem())) return;
         interrupt(p.getUUID(), false);
-        p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(), p, EquipmentSlot.MAINHAND);
+        if(!held.is(FrostBases.DRILL.get()))p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(),p,EquipmentSlot.MAINHAND);
         var a = new Attempt(p, n, b, s.store.now);
         attempts.put(n.id(), a);
         signal(n, EquipmentSeries.Signal.ALARM);
@@ -217,7 +210,9 @@ final class VaultActions {
         final ServerPlayer player;
         final Node node;
         final Vec3 start;
-        final ItemStack pick;
+        ItemStack pick;
+        final int rate;
+        long paidThrough;
         final int hand;
         final long finish;
         final List<Integer> offers = new ArrayList<>();
@@ -228,7 +223,8 @@ final class VaultActions {
             player = p; node = n; version = b; start = p.position();
             pick = p.getMainHandItem().copy();
             hand = p.getInventory().selected;
-            finish = now + Rules.BREACH.get() * 20L;
+            finish=now+seconds(pick)*20L;
+            paidThrough=now;rate=pick.is(FrostBases.DRILL.get())?Rules.DRILL_RATE.get():0;
         }
     }
 
@@ -245,21 +241,61 @@ final class VaultActions {
             a.start.distanceToSqr(a.player.position()) <= Rules.MOVEMENT.get() * Rules.MOVEMENT.get() && (!a.open || s.store.now < a.expires) &&
             RaidPolicy.allows(s, a.player, a.node, a.version, BREACH);
     }
+    private boolean advance(Attempt a){
+        long through=Math.min(a.finish,s.store.now);
+        if(through<=a.paidThrough)return true;
+        var held=a.player.getMainHandItem();
+        if(a.rate>0){
+            // Charge exactly the completed work. Disconnecting or taking a
+            // hit stops consumption, without refunding the work already done.
+            if(!FieldTools.spend(held,(int)(through-a.paidThrough)*a.rate))return false;
+            a.pick=held.copy();
+            a.player.getInventory().setChanged();
+        }
+        a.paidThrough=through;
+        long left=a.finish-through;
+        if(left%(a.rate>0?12:24)==0){
+            a.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
+            if(a.rate>0){
+                var pos=a.node.getBlockPos();
+                PowerGrid.boring(s.world(),pos);
+                signal(a.node,EquipmentSeries.Signal.DRILL);
+                var pt=Vec3.atCenterOf(pos);
+                var face=a.version.vault().facing();
+                if(face!=null)pt=pt.add(Vec3.atLowerCornerOf(face.getNormal()).scale(.54))
+                    .add(Vec3.atLowerCornerOf(face.getCounterClockWise().getNormal()).scale(.5)).add(0,.39,0);
+                s.world().sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+                    pt.x,pt.y,pt.z,6,.12,.08,.12,.037);
+            }else signal(a.node,EquipmentSeries.Signal.CONTACT);
+        }
+        return true;
+    }
+    private void offerStock(Attempt a,Base.Vault v){
+        // No "first three stacks" decoy wall. All raiders see the same
+        // sampled cells for a stock and time window. Reopening won't reroll.
+        int max=Rules.OFFERS.get();
+        for(int i=0;i<v.slots().size();i++)if(depositable(v.slots().get(i)))a.offers.add(i);
+        if(a.offers.size()<=max)return;
+        long span=Rules.WINDOW.get()*1200L;
+        long period=(v.until()>s.store.now?Math.max(0,v.until()-span):s.store.now)/span;
+        Collections.shuffle(a.offers,new Random(v.id().getMostSignificantBits()^v.id().getLeastSignificantBits()^period));
+        a.offers.subList(max,a.offers.size()).clear();
+    }
     void tick() {
         for (Attempt a : List.copyOf(attempts.values())) {
             if (!valid(a)) { cancel(a); continue; }
             if (a.open) continue;
+            if(!advance(a)){cancel(a);continue;}
             long left = a.finish - s.store.now;
             if (left > 0) {
-                if (left % 20 == 0) hint(a.player, "Вскрытие  ·  " + (left / 20) + " с");
+                if (left%20==0)hint(a.player,"Вскрытие  ·  "+left/20+" с"+(a.rate==0?"":"  ·  "+new Part.Charge(a.pick).getEnergyStored()+" FE"));
                 continue;
             }
             a.open = true;
             a.expires = s.store.now + Rules.CHOICE.get() * 20L;
             Base.Vault v = a.version.vault();
             if (v.until() > s.store.now) a.expires = Math.min(a.expires, v.until());
-            for (int i = 0; i < v.slots().size() && a.offers.size() < Rules.OFFERS.get(); i++)
-                if (depositable(v.slots().get(i))) a.offers.add(i);
+            offerStock(a,v);
             signal(a.node, EquipmentSeries.Signal.BREACHED);
             post(a.player, a.node, a.version, BREACHED);
             if (a.offers.isEmpty()) {
@@ -275,7 +311,7 @@ final class VaultActions {
         page.style = Panel.Style.RAID;
         for (int i : a.offers) {
             var stack = b.vault().slots().get(i);
-            if (!stack.isEmpty()) page.add(Panel.Mark.BOX, "Взять одну штуку", stack.copyWithCount(1), () -> take(a.player, a.node, a.version, i, a, true), null);
+            if (!stack.isEmpty()) page.add(Panel.Mark.BOX, "Взять одну штуку", VaultStock.icon(stack).copyWithCount(1), () -> take(a.player, a.node, a.version, i, a, true), null);
         }
         page.cells = page.lines.size();
         page.ticks = (int) (a.expires - s.store.now);
