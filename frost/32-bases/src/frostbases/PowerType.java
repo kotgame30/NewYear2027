@@ -35,6 +35,22 @@ public enum PowerType {
             default -> 0;
         };
     }
+    /** Draw at the terminals when armed. Used by the server's allocation and
+     * the owner's pre-build estimate. A disconnected device has no demand. */
+    int operatingDraw(boolean busy) {
+        if(this==LAMP)return Rules.LIGHT.get();
+        if(!station())return upkeep();
+        if(mechanical())return 0;
+        return switch(this){
+            case SLUICE -> busy?Rules.FLOOD_RUN.get():1;
+            case LAST_SEAL -> busy?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
+            case DIFFUSER -> Rules.MIST_IDLE.get()+(busy?Rules.MIST_FLOW.get():0);
+            case SENTRY -> Rules.GUARD_IDLE.get()+(busy?Rules.GUARD_ACTIVE.get():0);
+            case DISPATCH -> Rules.ALARM_COST.get()+(busy?2:1);
+            case LENS,PERISCOPE,VIEWER -> Rules.CAMERA_FE.get()+(this==PERISCOPE?1:0)+(busy?1:0);
+            default -> detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
+        };
+    }
     boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE || this == INLET; }
     public boolean wide() { return engine() || this == BANK || this == SHUTTER; }
     int cells() { return this == BANK || this == WIND || this == SHUTTER ? 4 : engine() || this == BATTERY || door() ? 2 : 1; }

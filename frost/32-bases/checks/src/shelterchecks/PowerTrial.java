@@ -1190,6 +1190,63 @@ final class PowerTrial {
                 p.closeContainer();pass("actual generator and automatic fallback "+at);
             });
         }
+        // Build the first page with only the parts taken from the courtyard.
+        var table=yard(-13,61,8);var dynamo=yard(-12,61,6);var lead=dynamo.west();
+        run(()->{select(0);facing(table);use(table);delay=6;});
+        run(()->{
+            check(!p.isCreative() && p.containerMenu instanceof ChestMenu && p.getMainHandItem().isEmpty(),"workbench barrel");
+            var bin=p.containerMenu;
+            for(int i=0;i<3;i++){
+                check(bin.getSlot(i).getItem().getItem() instanceof PowerKit,"public starter set");
+                bin.clicked(i,i,ClickType.SWAP,p);
+            }
+            p.closeContainer();facing(dynamo);delay=10;
+        });
+        run(()->{
+            touch(dynamo.below(),Direction.UP,.5,1,.5);
+            check(node(dynamo).type()==PowerType.CRANK && p.getMainHandItem().isEmpty(),"dynamo from barrel");
+            select(1);facing(lead);delay=5;
+        });
+        run(()->{
+            touch(lead.below(),Direction.UP,.5,1,.5);
+            check(node(lead).type()==PowerType.CABLE,"wire from barrel");
+            select(2);delay=5;
+        });
+        run(()->{
+            touch(lead,Direction.UP,.5,1,.5);
+            check(node(lead.above()).type()==PowerType.LAMP && node(lead.above()).front()==Direction.UP,"lamp on the wire");
+            select(0);facing(dynamo);delay=12;
+        });
+        for(int i=0;i<24;i++)run(()->{use(dynamo);delay=3;});
+        run(()->{
+            check(w.getBlockState(lead.above()).getValue(BlockStateProperties.LIT),"light from one real hand crank");
+            view(132.54,61,3.8,131.94,61.97,6.52);shot="first-light";
+            pass("started with the actual barrel, hand crank lit the lamp on top of a single wire");
+        });
+        run(()->{
+            // The camera is asynchronous; current charge can run out while
+            // the screenshot is written. LIT was checked at shutter time.
+            use(lead.above());facing(dynamo);delay=7;
+        });
+        // Compare the three lamp side inserts from the same height and source.
+        for(int i=0;i<40;i++)run(()->{use(dynamo);delay=3;});
+        run(()->{
+            for(int i=1;i<=2;i++){
+                var spot=lead.west(i);select(1);facing(spot);
+                touch(spot.below(),Direction.UP,.5,1,.5);
+                select(0);fitLight(spot,Direction.UP,i==1?"despicable":"phineas");
+            }
+            // A lamp recipe outputs two fixtures. Put the spare away before
+            // using a bare hand on the existing switch.
+            var spare=p.getInventory().removeItemNoUpdate(0);
+            if(!spare.isEmpty())check(p.getInventory().add(24,spare),"spare lamp into backpack");
+            p.inventoryMenu.broadcastChanges();facing(lead.above());use(lead.above());
+            view(130.85,61,2.52,130.9,62.24,6.45);delay=9;
+        });
+        run(()->{
+            for(int i=0;i<3;i++)check(w.getBlockState(lead.west(i).above()).getValue(BlockStateProperties.LIT),"three lamps, same power");
+            shot="side-light";
+        });
     }
 
     private void visit(){

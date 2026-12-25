@@ -99,15 +99,13 @@ final class Station {
             n.circuit!=null && n.circuit==other.n.circuit && !n.circuit.oversize && at.closerThan(other.at,Rules.LINK.get()+.01);
     }
     int cost() {
-        if (!enabled && still!=null && still.connected())return Rules.MIST_IDLE.get();
-        if (!enabled || type.mechanical()) return 0;
-        if(sluice!=null)return sluice.busy() && !sluice.draining()?Rules.FLOOD_RUN.get():1;
-        if(type==LAST_SEAL)return sealActive>clock()?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
-        if(still!=null)return Rules.MIST_IDLE.get()+(lit?Rules.MIST_FLOW.get():0);
-        if(guard!=null)return Rules.GUARD_IDLE.get()+(started>=0?Rules.GUARD_ACTIVE.get():0);
-        if(type==DISPATCH)return Rules.ALARM_COST.get()+(lit?2:1);
-        if(type.camera() || type==VIEWER)return Rules.CAMERA_FE.get()+(type==PERISCOPE?1:0)+(lit?1:0);
-        return type.detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
+        if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
+        return type.operatingDraw(switch(type){
+            case SLUICE -> sluice.busy() && !sluice.draining();
+            case LAST_SEAL -> sealActive>clock();
+            case SENTRY -> started>=0;
+            default -> lit;
+        });
     }
     void power(boolean supplied) {
         boolean next=(enabled || still!=null && still.connected()) && supplied && n.owner()!=null;

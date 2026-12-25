@@ -60,7 +60,9 @@ public final class PowerKit extends BlockItem {
     }
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> out, TooltipFlag flag) {
         EquipmentSeries finish = Equipment.Kit.series(stack);
-        if(BenchNotes.detail(out,type.id(),finish) && finish==EquipmentSeries.PHINEAS &&
+        boolean expanded=BenchNotes.detail(out,type.id(),finish);
+        if(expanded)BenchNotes.rating(out,type);
+        if(expanded && finish==EquipmentSeries.PHINEAS &&
             !type.station() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         var data=stack.get(DataComponents.CUSTOM_DATA);

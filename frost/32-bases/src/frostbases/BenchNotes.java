@@ -102,7 +102,7 @@ final class BenchNotes {
             "Медный слиток покажет цепь.")),
         Map.entry("lamp",List.of(
             "Освещает комнату от электричества.",
-            "Поставь на провод и нажми по лампе.",
+            "Поставь на провод. ПКМ — выключатель.",
             "Гнездо смотрит на место установки.",
             "Нет света? Проверь тыл и рычаг щитка.",
             "Shift + ПКМ покажет питание.")),
@@ -341,6 +341,33 @@ final class BenchNotes {
             "Лист можно передать другому игроку.",
             "Доступ к камере останется у владельца."))
     );
+
+    /** No local defaults on a server with different settings, or in a title-screen search. */
+    static void rating(List<Component> out,PowerType type){
+        if(!Rules.SPEC.isLoaded())return;
+        if(type==PowerType.MOTH){
+            out.add(Component.literal("Запуск от приёмника · "+Rules.HAZE_PRICE.get()+" FE").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
+        String text;
+        if(type.storage()){
+            text="Запас "+type.volume()+" FE · отдача до "+type.output()+" FE/т";
+        }else if(type==PowerType.CABLE || type==PowerType.DISTRIBUTOR || type==PowerType.INLET){
+            text="Предел передачи · "+Rules.LINE.get()+" FE/т";
+        }else if(type.source()){
+            text="Выработка до "+type.output()+" FE/т";
+        }else{
+            int base=type.operatingDraw(false),active=type.operatingDraw(true);
+            if(base==0 && active==0){
+                if(type!=PowerType.NOTICES)
+                    out.add(Component.literal("Питание от сети не требуется").withStyle(ChatFormatting.GREEN));
+                return;
+            }
+            text=base==active?"Расход "+base+" FE/т":"Дежурный расход "+base+" · в работе "+active+" FE/т";
+        }
+        out.add(Component.literal(text).withStyle(ChatFormatting.YELLOW));
+        out.add(Component.literal("FE/т — энергия за такт. Обычно 20 тактов/с.").withStyle(ChatFormatting.GRAY));
+    }
 
     static boolean detail(List<Component> out,String key,EquipmentSeries finish) {
         var card=CARDS.get(key);

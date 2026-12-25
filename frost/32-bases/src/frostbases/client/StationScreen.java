@@ -230,6 +230,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
+    @Override public void render(GuiGraphics g,int mx,int my,float partial){
+        super.render(g,mx,my,partial);
+        if(dial==0 && !choosing && menu.type!=NOTICES && isHovering(218,10,53,16,mx,my))
+            PowerScreen.units(g,font,mx,my);
+    }
     private String caption(int id) {
         var t=menu.panel;
         if(id==LEAVE)return "Назад";

@@ -245,8 +245,6 @@ def trim(m):
         b(x-1.09,.84,10.04,x+2.83,3.37,11.72,"steel")
         for name,key in (("red","hot"),("green","live"),("passive","dead")):
             m.part(name).plaque(x-.78,1.11,9.96,3.31,1.95,key,"rubber",.1,0 if name=="passive" else 13)
-    elif k=="lamp":
-        b(12.73,5.62,7.39,15.09,11.24,13.03,"steel",west="@5")
     elif k=="distributor":
         if s=="standard":m.plaque(2.56,9.83,2.39,4.11,4.21,"@3")
         elif s=="despicable":b(10.73,10.62,8.62,15.23,15.23,13.67,"blue",west="@3")

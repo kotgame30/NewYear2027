@@ -135,9 +135,20 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         page(readingLoads);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my) {}
+    static void units(GuiGraphics g,net.minecraft.client.gui.Font font,int mx,int my){
+        g.renderComponentTooltip(font,java.util.List.of(
+            Component.literal("FE — единица энергии").withStyle(net.minecraft.ChatFormatting.GOLD),
+            Component.literal("FE/т — сколько за один такт."),
+            Component.literal("Обычно в секунде 20 тактов."),
+            Component.literal("Сравни выработку с расходом."),
+            Component.literal("Избыток зарядит батарею.").withStyle(net.minecraft.ChatFormatting.GREEN)
+        ),mx,my);
+    }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         super.render(g,mx,my,partial);
         renderTooltip(g,mx,my);
+        if(isHovering(50,9,105,24,mx,my) || readingLoads && !menu.type.engine() && isHovering(118,41,123,12,mx,my))
+            units(g,font,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
         if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
