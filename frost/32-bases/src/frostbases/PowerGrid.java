@@ -42,13 +42,13 @@ final class PowerGrid {
     }
     // A rotating bit is heard before the wall breaks. Do not forge a
     // vanilla BLOCK_DESTROY (sculk, quests and other mods listen for it).
-    static void boring(ServerLevel w,BlockPos p){
+    static void boring(ServerLevel w,BlockPos p,net.minecraft.server.level.ServerPlayer actor){
         var grid=LEVELS.get(w);
-        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Шум бура"));
+        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Шум бура",actor));
     }
-    static void cut(ServerLevel w,BlockPos p){
+    static void cut(ServerLevel w,BlockPos p,net.minecraft.server.level.ServerPlayer actor){
         var grid=LEVELS.get(w);
-        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Щелчок кусачек"));
+        if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Щелчок кусачек",actor));
     }
     private void receivers(BlockPos p,java.util.function.Consumer<Station> receive){
         for(int x=(p.getX()-6)>>4;x<=(p.getX()+6)>>4;x++)

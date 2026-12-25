@@ -207,7 +207,7 @@ final class FieldTools extends Item {
         write(stack,energy-rate);
         if (job.progress%8==0) {
             target.sound(job.level,EquipmentSeries.Signal.DRILL);
-            PowerGrid.boring(job.level,target.hit);
+            PowerGrid.boring(job.level,target.hit,p);
             target.particles(job.level,true);
             info(p,"cut",job.progress*100/job.time,energy-rate);
         }

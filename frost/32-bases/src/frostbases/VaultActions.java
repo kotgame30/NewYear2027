@@ -257,7 +257,7 @@ final class VaultActions {
             a.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
             if(a.rate>0){
                 var pos=a.node.getBlockPos();
-                PowerGrid.boring(s.world(),pos);
+                PowerGrid.boring(s.world(),pos,a.player);
                 signal(a.node,EquipmentSeries.Signal.DRILL);
                 var pt=Vec3.atCenterOf(pos);
                 var face=a.version.vault().facing();

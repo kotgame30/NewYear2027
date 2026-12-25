@@ -382,7 +382,7 @@ final class Station {
             p.containerMenu.getCarried().isEmpty() && n.inReach(p) && n.livePort();
     }
     void cut(ServerPlayer p,ItemStack shears){
-        PowerGrid.cut(level(),at);
+        PowerGrid.cut(level(),at,p);
         shears.hurtAndBreak(1,p,shears==p.getMainHandItem()?net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
         n.sound(SPLIT);n.persist();
     }

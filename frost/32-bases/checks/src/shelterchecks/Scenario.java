@@ -374,7 +374,64 @@ public final class Scenario {
                 check(diamonds(guest)==2&&countInVault()==9&&!RaidPolicy.permits(guest,SAFE,BREACH),"shared cap across methods");
                 guest.closeContainer();position(guest,LINER.east(6));hand(guest,new ItemStack(Items.IRON_PICKAXE));
                 check(guest.gameMode.destroyBlock(LINER.east(6))&&w.isEmptyBlock(LINER.east(6)),"online armored cable remains breakable");
-                pass("manual 25s / 12 wear, drill 15s / 2400 FE, real geophone, shared receipt; liner recovered/refitted and cable breakable");finish();
+                pass("manual 25s / 12 wear, drill 15s / 2400 FE, real geophone, shared receipt; liner recovered/refitted and cable breakable");
+                next(60);
+            }
+            case 12->{
+                var wall=pickup.south(4);var door=pickup.east(3).south(3);
+                position(owner,wall);hand(owner,recipe("composite").copyWithCount(1));
+                var foot=wall.below();
+                var hit=new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false);
+                check(owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,hit).consumesAction() &&
+                    w.getBlockState(wall).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:composite"))),"real owner armour placement");
+                position(owner,door);place(owner,door,"secret_standard");
+                owner.setShiftKeyDown(true);try{use(owner,door);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof AccessMenu m && m.clickMenuButton(owner,AccessMenu.KNOCK),"set secret code");
+                owner.closeContainer();next(40);
+            }
+            case 13->{
+                var wall=pickup.south(4);var door=pickup.east(3).south(3);
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"owner building is quiet");
+                position(guest,wall);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,wall);}finally{guest.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(wall),"guest cannot recover owner armour");
+                position(owner,wall);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,wall);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(wall),"owner removes composite immediately");
+                check(w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(wall).inflate(2)).stream()
+                    .filter(e->e.getItem().is(recipe("composite").getItem())).mapToInt(e->e.getItem().getCount()).sum()==1,"one composite recovered");
+                position(guest,door);hand(guest,ItemStack.EMPTY);use(guest,door);
+                check(!GateBlock.open(w.getBlockState(door)),"guest has no secret access");
+                position(owner,door);hand(owner,ItemStack.EMPTY);use(owner,door);
+                check(GateBlock.open(w.getBlockState(door)),"owner opens secret without pattern");
+                next(2);
+            }
+            case 14->{
+                var door=pickup.east(3).south(3);
+                position(owner,door);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,door.above());}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(door)&&w.isEmptyBlock(door.above()),"owner removes both door cells from upper leaf");
+                var at=LINER.east(4);
+                position(guest,at);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,at);}finally{guest.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(at),"guest cannot remove armoured cable by wrench");
+                position(owner,at);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,at);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(at),"owner removes armoured cable immediately");
+                position(owner,SAFE);owner.setShiftKeyDown(true);try{use(owner,SAFE);}finally{owner.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(SAFE)&&countInVault()==9,"safe with contents retained");
+                owner.closeContainer();next(12);
+            }
+            case 15->{
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"own maintenance does not alarm own geophone");
+                var at=pickup.south(3);w.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());
+                position(guest,at);hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                check(guest.gameMode.destroyBlock(at),"guest actual break");
+                next(8);
+            }
+            case 16->{
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)!=0,"foreign mining still alarms geophone");
+                pass("owner-only fast armour, upper door and cable removal, intact safe, silent owner maintenance, hostile mining alarm");finish();
             }
         }
     }

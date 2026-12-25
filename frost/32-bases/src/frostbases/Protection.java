@@ -86,21 +86,68 @@ public final class Protection {
             (e.getFace() != null && !e.getItemStack().isEmpty() && frozen(w, pos.relative(e.getFace())))) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.FAIL); return;
         }
-        // A service wrench removes only one's own trap, through the ordinary
-        // break event and loot path; hostile players still have to mine it.
+        // A deliberate maintenance action; never relax the normal break or loot
+        // rules for an attacker, guest, protected anchor, or foreign installation.
         if(p.isShiftKeyDown() && Part.SPANNER.is(e.getItemStack()) &&
-            w.getBlockEntity(pos) instanceof PowerNode n && (n.type().guard() || n.type()==PowerType.DIFFUSER)){
-            var service=ShelterService.forLevel(w);
-            if(n.permitted(p) && p.mayBuild() && !service.reserved(pos) &&
-                p.containerMenu.getCarried().isEmpty()){
-                if(p.gameMode.destroyBlock(pos))ShelterService.hint(p,"Прибор снят · забери комплект");
-            }else ShelterService.hint(p,"Быстрый демонтаж доступен владельцу.");
+            e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && quickRemove(p,pos)){
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if (FieldTools.repair(p,pos,e.getItemStack())) {
             e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true); return;
         }
         USES.put(p, new Use(w, pos.immutable(), p.tickCount, null));
+    }
+    private static boolean quickRemove(ServerPlayer p,BlockPos pos){
+        var w=p.serverLevel();
+        var service=ShelterService.forLevel(w);
+        if(!w.hasChunkAt(pos))return false;
+        var state=w.getBlockState(pos);
+        PowerNode machine=state.getBlock() instanceof GateLeaf?GateBlock.root(w,pos):
+            state.getBlock() instanceof PowerFoot?PowerFoot.resolve(w,state,pos):
+            w.getBlockEntity(pos) instanceof PowerNode n?n:null;
+        Node anchor=state.getBlock() instanceof Assembly || state.getBlock() instanceof Equipment?
+            Assembly.resolve(w,pos):null;
+        boolean armour=state.getBlock() instanceof Fort.Armour;
+        if(machine==null && anchor==null && !armour || anchor!=null && held(w,pos))return false;
+        var home=service.store.at(pos);
+        boolean valid=service.player(p) && p.mayBuild() && p.containerMenu.getCarried().isEmpty() &&
+            p.canInteractWithBlock(pos,0) && w.mayInteract(p,pos) && !held(w,pos) && !service.reserved(pos) &&
+            (home==null || home.owner().equals(p.getUUID()) && !LastSeal.at(w).active(home));
+        if(!valid){ShelterService.hint(p,"Быстрый демонтаж недоступен.");return true;}
+        boolean removed=false;
+        if(machine!=null){
+            boolean footprint=true;
+            var at=machine.getBlockPos();
+            for(int i=0;i<machine.type().cells();i++){
+                var cell=i==0?at:PowerFoot.other(machine.getBlockState(),at,i);
+                var b=service.store.at(cell);
+                if(service.reserved(cell) || (b!=null && (!b.owner().equals(p.getUUID()) || LastSeal.at(w).active(b)))){
+                    footprint=false;break;
+                }
+            }
+            if(footprint && machine.permitted(p))
+                removed=p.gameMode.destroyBlock(pos);
+        }else if(anchor!=null){
+            // Only already-unregistered equipment. The safe ledger, contents,
+            // dwell period and controller relocation must still be resolved first.
+            if(p.getUUID().equals(anchor.installer()) && service.near(p,anchor) &&
+                Assembly.cells(anchor).stream().allMatch(cell->!held(w,cell) && !service.reserved(cell)))
+                removed=p.gameMode.destroyBlock(pos);
+        }else {
+            UUID builder=BuildLedger.builder(w,pos);
+            if((p.getUUID().equals(builder) || builder==null && home!=null) &&
+                p.pick(p.blockInteractionRange(),1,false) instanceof net.minecraft.world.phys.BlockHitResult aim &&
+                aim.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK && aim.getBlockPos().equals(pos)){
+                // Fort blocks require a pick in normal mining. A maintenance
+                // wrench is allowed only here, after the genuine break event.
+                var event=new BlockEvent.BreakEvent(w,pos,state,p);
+                if(!net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() &&
+                    w.getBlockState(pos)==state && !held(w,pos))
+                    removed=w.destroyBlock(pos,!p.isCreative(),p);
+            }
+        }
+        ShelterService.hint(p,removed?"Снято · забери материал или комплект":"Быстрый демонтаж доступен владельцу.");
+        return true;
     }
     @SubscribeEvent public void opened(PlayerContainerEvent.Open e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;

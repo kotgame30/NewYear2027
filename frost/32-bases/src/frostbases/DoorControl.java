@@ -382,7 +382,10 @@ final class DoorControl {
         }
         boolean invited=invited(p);
         if (invited && live()) {
-            if (knock!=null && !isOpen() && !inside(p)) {
+            boolean rehearsal=owner(p) && p.getTags().contains("frostbases_playground") &&
+                !level().getServer().isDedicatedServer() && !level().getServer().isPublished() &&
+                level().getServer().isSingleplayerOwner(p.getGameProfile());
+            if (knock!=null && (!owner(p) || rehearsal) && !isOpen() && !inside(p)) {
                 if (pull!=null) { if (owner(p)) PhysicalPanel.hint(p,"frame_external"); return; }
                 if (!knock.accept(p,upper)) return;
             }

@@ -123,11 +123,13 @@ final class Sensors {
         var k=e.getVanillaEvent();
         if(!(k==GameEvent.BLOCK_DESTROY || f.mode>=1 && k==GameEvent.BLOCK_PLACE ||
             f.mode==2 && (k==GameEvent.STEP || k==GameEvent.HIT_GROUND)))return;
-        if(e.getCause() instanceof LivingEntity entity && entity.isShiftKeyDown() && k==GameEvent.STEP)return;
+        if(e.getCause() instanceof LivingEntity entity &&
+            (trusted(f,entity) || entity.isShiftKeyDown() && k==GameEvent.STEP))return;
         vibration(f,e.getEventPosition(),"Удар · кладка");
     }
-    static void tool(Station f,BlockPos at,String noise){
-        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
+    static void tool(Station f,BlockPos at,String noise,ServerPlayer actor){
+        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null ||
+            actor!=null && trusted(f,actor))return;
         vibration(f,Vec3.atCenterOf(at),noise);
     }
     private static void vibration(Station f,Vec3 end,String event){

@@ -64,6 +64,11 @@ public final class BuildLedger {
     private static LevelChunk loaded(ServerLevel w,BlockPos pos){
         return w.getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
     }
+    static UUID builder(ServerLevel w,BlockPos pos){
+        var chunk=loaded(w,pos);
+        BuildLedger book=chunk==null?null:chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);
+        return book==null?null:book.builders.get(pos.asLong());
+    }
     static Stamp get(ServerLevel w,BlockPos pos){
         var chunk=loaded(w,pos);
         BuildLedger book=chunk==null?null:chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);

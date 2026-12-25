@@ -262,7 +262,7 @@ public final class PowerNode extends BlockEntity {
             if(!main)tool=p.getOffhandItem();
             if(Part.CUTTERS.is(tool))tool.hurtAndBreak(4,p,main?
                 net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
-            PowerGrid.cut(p.serverLevel(),worldPosition);
+            PowerGrid.cut(p.serverLevel(),worldPosition,p);
         }
         if (grid != null) grid.dirty();
         persist();
