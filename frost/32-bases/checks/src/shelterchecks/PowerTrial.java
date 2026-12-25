@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -45,6 +45,7 @@ final class PowerTrial {
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
+        else if(mode.equals("lab"))mixtureTrial();
         else if(mode.startsWith("reservoir"))reservoir(mode.equals("reservoirReturn"));
         else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
@@ -1967,6 +1968,120 @@ final class PowerTrial {
 
     private void rx(int code){
         check(p.containerMenu instanceof ReceiverMenu m && m.clickMenuButton(p,code),"receiver command "+code+" menu "+p.containerMenu);
+    }
+    private void labButton(int action){
+        check(p.containerMenu.clickMenuButton(p,action),"laboratory action "+action+" on "+p.containerMenu);
+    }
+    private void mixtureTrial(){
+        var valve=new BlockPos(71,75,66);var snare=valve.east(3);
+        var inv=p.getInventory();
+        var how=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var sim=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        var fluid=net.minecraft.core.registries.BuiltInRegistries.FLUID;
+        var vials=net.minecraft.core.component.DataComponents.POTION_CONTENTS;
+        var brew=new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.WEAKNESS);
+        var night=new net.minecraft.world.item.alchemy.PotionContents(net.minecraft.world.item.alchemy.Potions.NIGHT_VISION);
+        var raw=new net.neoforged.neoforge.fluids.FluidStack(fluid.get(ResourceLocation.parse("create:potion")),250);
+        raw.set(vials,brew);
+        var honey=new net.neoforged.neoforge.fluids.FluidStack(fluid.get(ResourceLocation.parse("create:honey")),250);
+        run(()->{workshopFloor();delay=18;});
+        run(()->{
+            w.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
+            var supply=valve.south().east();
+            var charged=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                charged,t->t.putInt("remaining_fe",382000));
+            above(supply);hand(charged);
+            p.gameMode.useItemOn(p,w,charged,InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(supply.below()).add(0,.5,0),Direction.UP,supply.below(),false));
+            installBench(valve.south(),"cable_standard");
+            installBench(valve,"diffuser_standard");installBench(snare,"snare_phineas");
+            for(String name:new String[]{"resin_dose","mist_dose","frost_dose","mixing/bound_resin"}){
+                var r=w.getRecipeManager().byKey(ResourceLocation.parse("frostbases:"+name)).orElseThrow().value();
+                check(r.getClass().getName().contains("MixingRecipe"),"basin-only "+name+" "+r);
+            }
+            var empty=new ItemStack(Items.POTION);empty.set(vials,night);
+            var usable=new ItemStack(Items.POTION);usable.set(vials,brew);
+            inv.setItem(9,kit("resin_dose").copyWithCount(3));
+            inv.setItem(10,kit("mist_dose").copyWithCount(4));
+            inv.setItem(11,kit("frost_dose").copyWithCount(4));
+            inv.setItem(12,empty);inv.setItem(13,usable);
+            inv.setItem(14,new ItemStack(Items.HONEY_BOTTLE));inv.setItem(15,new ItemStack(Items.SPIDER_EYE));
+            inv.setItem(16,new ItemStack(Items.SNOW_BLOCK));inv.setItem(17,new ItemStack(Items.STRING,5));
+            inv.setItem(1,Part.TESTER.stack());inv.setItem(2,Part.CUTTERS.stack());above(valve);
+            p.inventoryMenu.broadcastChanges();delay=20;
+        });
+        run(()->{
+            var input=w.getCapability(Capabilities.EnergyStorage.BLOCK,valve.south().east(),Direction.DOWN);
+            check(input.getEnergyStored()>5000,"workshop power");
+            use(valve);
+            check(p.containerMenu instanceof StationMenu,"front plate");labButton(StationMenu.SUPPLY);delay=10;
+        });
+        run(()->{
+            var m=(SupplyMenu)p.containerMenu;
+            for(int i:new int[]{12,14,15,16})check(!m.clickMenuButton(p,SupplyMenu.PICK+i),"no raw shortcut "+i);
+            labButton(SupplyMenu.PICK+9);shot="ui-chemistry";
+        });
+        run(()->{
+            var m=(SupplyMenu)p.containerMenu;
+            labButton(SupplyMenu.FEED_ALL);check(m.packed()==3 && inv.getItem(9).isEmpty(),"sealed resin");
+            labButton(SupplyMenu.PICK+10);check(!m.clickMenuButton(p,SupplyMenu.FEED),"never mix");
+            labButton(SupplyMenu.UNLOAD);check(m.count()==0 && inv.countItem(kit("resin_dose").getItem())==3,"exact return");
+            labButton(SupplyMenu.PICK+13);labButton(SupplyMenu.FEED);
+            check(m.count()==3 && m.packed()==0 && inv.getItem(13).is(Items.GLASS_BOTTLE),"weakness exchange");
+            check(!m.clickMenuButton(p,SupplyMenu.UNLOAD),"potion is not a dry packet");
+            labButton(SupplyMenu.VALVE);delay=16;
+        });
+        run(()->{
+            var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,valve,Direction.UP);
+            var bad=raw.copy();bad.set(vials,night);
+            check(tank!=null && !honey.isEmpty() && tank.fill(honey,how)==0 && tank.fill(bad,how)==0,"no fatigue or smoke bypass");
+            check(tank.fill(raw,sim)==250 && tank.getFluidInTank(0).isEmpty(),"simulate");
+            check(tank.fill(raw.copyWithAmount(79),how)==79 && tank.fill(raw,how)==171,"one meter");
+            check(tank.fill(raw.copyWithAmount(90),how)==90 && tank.drain(250,how).isEmpty(),"partial only");
+            labButton(SupplyMenu.VALVE);
+            var m=(SupplyMenu)p.containerMenu;
+            check(!m.clickMenuButton(p,SupplyMenu.CONFIRM) && m.count()==6 && m.liquid()==90,"no hidden drain");
+            labButton(SupplyMenu.PURGE);shot="ui-rinse";
+        });
+        run(()->{
+            var m=(SupplyMenu)p.containerMenu;
+            labButton(SupplyMenu.CONFIRM);check(m.count()==0 && m.liquid()==0,"closed rinse");
+            labButton(SupplyMenu.PICK+10);labButton(SupplyMenu.FEED_ALL);
+            labButton(SupplyMenu.PANEL);delay=8;
+        });
+        run(()->{labButton(StationMenu.SWITCH);delay=14;});
+        run(()->{
+            labButton(StationMenu.PUFF);delay=8;
+        });
+        run(()->{
+            check(node(valve).dial()>>23==4 && (node(valve).dial()&4)!=0,"warn first "+node(valve).dial()+" "+((StationMenu)p.containerMenu).panel);
+            labButton(StationMenu.PUFF);delay=11;
+        });
+        run(()->{
+            check(node(valve).dial()>>23==4 && (node(valve).dial()&5)==0,"abort before dose");
+            labButton(StationMenu.SWITCH);delay=14;
+        });
+        run(()->{labButton(StationMenu.PUFF);p.closeContainer();view(75.4,75,61,71.5,75.5,64);delay=64;});
+        photo("mix-room",75.3,75,62.2,71.5,75.45,64.1);
+        run(()->{
+            check(node(valve).dial()>>23==3,"one dry dose spent");
+            select(8);above(valve);use(valve);labButton(StationMenu.SUPPLY);delay=5;
+        });
+        run(()->{
+            var m=(SupplyMenu)p.containerMenu;
+            check(!m.clickMenuButton(p,SupplyMenu.UNLOAD),"cannot pull from armed trap");
+            labButton(SupplyMenu.SAFE);labButton(SupplyMenu.UNLOAD);
+            check(inv.countItem(kit("mist_dose").getItem())==3,"return only dry remainder");
+            above(snare);p.setShiftKeyDown(true);try{use(snare);}finally{p.setShiftKeyDown(false);}
+            labButton(StationMenu.SUPPLY);
+            labButton(SupplyMenu.PICK+17);labButton(SupplyMenu.FEED);
+            check(inv.getItem(17).getCount()==2,"snare magazine");shot="ui-magazine";
+        });
+        run(()->{
+            labButton(SupplyMenu.UNLOAD);check(inv.countItem(Items.STRING)==5,"snare return once");p.closeContainer();
+            pass("four mixing recipes, meter 79+171, no raw honey/night vision, live smoke and remaining charges");
+        });
     }
     private void radioTrial(){
         var cargo=new ItemStack(Items.DIAMOND_PICKAXE);

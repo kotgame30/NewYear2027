@@ -55,12 +55,18 @@ final class Guard {
     }
     boolean refill(ServerPlayer p,ItemStack item){
         if(!item.is(plate?Items.STRING:Items.SNOWBALL))return false;
+        if(!item.getComponentsPatch().isEmpty()){f.hint(p,"Нужен обычный боеприпас без меток");return true;}
         if(f.charge>=capacity()){f.hint(p,"Кассета заполнена");return true;}
         if(f.started>=0){f.hint(p,"Сначала остановите механизм");return true;}
         int supplied=Math.min(item.getCount(),capacity()-f.charge);
         item.consume(supplied,p);f.charge+=supplied;
         f.revokeOrder();
         f.n.persist();f.n.sound(RELOAD);f.hint(p,stock());return true;
+    }
+    boolean unload(ServerPlayer p){
+        if(!f.owner(p) || f.enabled || f.charge<=0 || f.started>=0 || flight!=null)return false;
+        int n=f.charge;f.charge=0;f.revokeOrder();f.n.persist();f.n.sound(RELOAD);
+        Fittings.give(p,new ItemStack(plate?Items.STRING:Items.SNOWBALL,n));return true;
     }
     String stock(){return (plate?"Петли · ":"Снежки · ")+f.charge+" / "+capacity();}
     String status(){

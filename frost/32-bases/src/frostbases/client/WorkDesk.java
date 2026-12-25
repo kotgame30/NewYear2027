@@ -21,7 +21,7 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     int mouseX,mouseY;
     private String help="";
     private long showHelp;
-    private boolean helping;
+    private long lastTip;
     WorkDesk(M menu,Inventory inv,Component title,EquipmentSeries finish){
         super(menu,inv,title);pack=inv;imageWidth=244;imageHeight=208;
         shell=switch(finish){case STANDARD->0xff384950;case DESPICABLE->0xff344a67;case PHINEAS->0xff453953;};
@@ -84,15 +84,14 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     }
     @Override protected void renderLabels(GuiGraphics g,int x,int y){}
     @Override public void render(GuiGraphics g,int x,int y,float partial){
-        helping=false;super.render(g,x,y,partial);renderTooltip(g,x,y);
-        if(!helping)help="";
+        super.render(g,x,y,partial);renderTooltip(g,x,y);
     }
     boolean over(int x,int y,int w,int h){return isHovering(x,y,w,h,mouseX,mouseY);}
     void tip(GuiGraphics g,String s){
         if(s.isEmpty())return;
-        helping=true;
         long now=net.minecraft.Util.getMillis();
-        if(!help.equals(s)){help=s;showHelp=now+420;}
+        if(!help.equals(s) || now-lastTip>240){help=s;showHelp=now+420;}
+        lastTip=now;
         if(now>=showHelp)g.renderTooltip(font,font.split(Component.literal(s),202),mouseX,mouseY);
     }
     void key(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,int color){

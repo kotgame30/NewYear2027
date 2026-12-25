@@ -25,6 +25,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private UUID candidate;
     private boolean choosing,plan;
     private GuestRole assignment=GuestRole.VIEW;
+    public static final int SUPPLY=79, PUFF=80;
     public static final int ASSIGN=32, DELIVERY=33, PRINT=43;
     private int confirm(){
         return assignment==GuestRole.VIEW?ISSUE:DELIVERY+assignment.ordinal();
@@ -143,6 +144,7 @@ public final class StationMenu extends AbstractContainerMenu {
         if(f.still!=null){
             tag.putString("stock",f.still.stock());
             tag.putString("mix",f.still.guidance());
+            tag.putBoolean("spray",f.still.busy());
             tag.putBoolean("pipe",f.still.connected());
             tag.putBoolean("lair",f.service().store.at(f.at)!=null);
         }
@@ -252,6 +254,8 @@ public final class StationMenu extends AbstractContainerMenu {
             case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}
             case HEIGHT,LOWER -> {if(f.sluice==null)return false;f.sluice.height(p,id==HEIGHT?1:-1);}
             case ROOM -> {if(f.sluice==null)return false;f.sluice.review(p,false);}
+            case SUPPLY -> {return SupplyMenu.open(f,p);}
+            case PUFF -> {if(f.still==null || !f.still.press(p))return false;}
             case PIPE -> {
                 if(f.water!=null && type!=BOOSTER)f.water.intake(p);
                 else if(f.still!=null)f.still.togglePort();

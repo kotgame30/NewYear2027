@@ -1,33 +1,23 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "LSL",
-    " C "
-  ],
-  "key": {
-    "L": [
-      {
-        "item": "minecraft:spruce_log"
-      },
-      {
-        "item": "minecraft:birch_log"
-      }
-    ],
-    "S": [
-      {
-        "item": "minecraft:spruce_sapling"
-      },
-      {
-        "item": "minecraft:birch_sapling"
-      }
-    ],
-    "C": {
-      "item": "minecraft:charcoal"
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "minecraft:spruce_logs"
+    },
+    {
+      "item": "minecraft:spruce_sapling"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "minecraft:water"
     }
-  },
-  "result": {
-    "id": "frostbases:resin_dose",
-    "count": 2
-  }
+  ],
+  "results": [
+    {
+      "id": "frostbases:resin_dose",
+      "count": 3
+    }
+  ],
+  "heat_requirement": "heated"
 }

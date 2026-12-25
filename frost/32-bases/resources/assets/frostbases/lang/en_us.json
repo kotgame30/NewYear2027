@@ -755,8 +755,8 @@
   "power.frostbases.aim.sheathe": "%s  ·  Зашить · образец можно взять во вторую руку",
   "power.frostbases.aim.unsheathe": "%s  ·  Снять обшивку",
   "power.frostbases.aim.melt": "%s  ·  Растопить снег в баке",
-  "item.frostbases.resin_dose": "Resin dose",
-  "item.frostbases.mist_dose": "Mist dose",
+  "item.frostbases.resin_dose": "Tack resin",
+  "item.frostbases.mist_dose": "Smoke compound",
   "power.frostbases.aim.dose": "%s  ·  Вложить одну порцию",
   "frostbases.ponder.bench_home.header": "Своё убежище за три шага",
   "frostbases.ponder.bench_home.text_1": "Поставь ядро в центре дома. Оставь место над ним.",
@@ -890,5 +890,6 @@
   "block.frostbases.booster.despicable": "Pressure booster · Banana",
   "block.frostbases.booster.phineas": "Pressure booster · Lab",
   "power.frostbases.port.booster": "Power from the back and below",
-  "power.frostbases.use.booster": "Use the front of the machine."
+  "power.frostbases.use.booster": "Use the front of the machine.",
+  "item.frostbases.frost_dose": "Frost suspension"
 }

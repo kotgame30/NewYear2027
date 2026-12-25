@@ -154,7 +154,20 @@ optional('immersiveengineering','wound_shaft',dict(type='minecraft:crafting_shap
         pattern=[' x ','xax',' x '],key={'x':obj('immersiveengineering:wire_copper'),'a':obj('+shaft')},
         result=mc('@winding',2)))
 
-# Two tiny, hand-drawn inventory sprites. Same copper crimp, different
+# The basin receives a liquid as well as solid reactants. No material is
+# interpreted as a potion merely because it was clicked on a diffuser.
+def compound(recipe,item,count,solids,fluid='minecraft:water',heat=True):
+    mix=dict(type='create:mixing',
+        ingredients=[obj(s) for s in solids]+[dict(type='neoforge:single',amount=250,fluid=fluid)],
+        results=[mc('@'+item,count)])
+    if heat:mix['heat_requirement']='heated'
+    write(root/(recipe+'.json'),mix)
+compound('mist_dose','mist_dose',4,['charcoal','+wheat_flour','paper'])
+compound('resin_dose','resin_dose',3,['#minecraft:spruce_logs','spruce_sapling'])
+compound('mixing/bound_resin','resin_dose',6,['#minecraft:spruce_logs','spruce_sapling'],'create:honey')
+compound('frost_dose','frost_dose',4,['snowball','ice'],heat=False)
+
+# Three tiny, hand-drawn inventory sprites. Same copper crimp, different
 # silhouette, wax and stamp so they remain distinct without colour.
 def refills():
     import struct,zlib
@@ -164,6 +177,23 @@ def refills():
         't':'275465','f':'243243','o':'952e18','u':'d85317','v':'ff9128','y':'ffc442',
         'e':'655a4a','h':'ccab79','i':'fff2bd','q':'5b271b','x':'155f54','j':'2d9a85'}
     icons={
+        'frost_dose':[
+        '................',
+        '.....kkkkkk.....',
+        '....kadggcbk....',
+        '....kcbbbbak....',
+        '....knwllnnk....',
+        '...klwsmlmntk...',
+        '..klwmmmmmmntk..',
+        '..kwnswmswsmtk..',
+        '..klmnsssmmntk..',
+        '..klssswsssmnk..',
+        '..kmnmsssnnntk..',
+        '..kntswnswsmfk..',
+        '..ktnmnsmnntfk..',
+        '...ktttttttfk...',
+        '....kkkkkkkk....',
+        '................'],
         'mist_dose':[
         '................',
         '....kkkkkkkk....',

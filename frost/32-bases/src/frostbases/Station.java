@@ -78,7 +78,7 @@ final class Station {
     ShelterService service(){return ShelterService.forLevel(n.getLevel());}
     long clock(){return service().store.now;}
     String zone(){return label.isBlank()?ZONES[channel]:label;}
-    boolean owner(ServerPlayer p){return n.permitted(p);}
+    boolean owner(ServerPlayer p) {return n.permitted(p);}
     boolean canRead(ServerPlayer p) {
         if(board!=null)return board.nearby(p);
         return owner(p) || guestRole==GuestRole.VIEW && invited(p);
@@ -366,8 +366,9 @@ final class Station {
         if(water!=null && water.bucket(p,held))return;
         if(water!=null && held.is(Items.SNOW_BLOCK)){hint(p,"Растопи снег в подогретом смесителе");return;}
         if(type.extension()){StationMenu.open(this,p);return;}
-        if(still!=null && (still.pour(p,held) || Part.CUTTERS.is(held) && still.flush(p)))return;
+        if(still!=null && still.pour(p,held))return;
         if(guard!=null && guard.refill(p,held))return;
+        if(guard!=null && charge==0 && !enabled && held.isEmpty()){SupplyMenu.open(this,p);return;}
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
             calledAt=-1;label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
         }
@@ -389,7 +390,9 @@ final class Station {
         }
         if(!held.isEmpty()){StationMenu.open(this,p);return;}
         if(still!=null){
-            if(hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null){still.tap(p);return;}
+            var knob=hit==null?null:ControlFace.pick(n,p.getEyePosition(),hit);
+            if(knob==null){StationMenu.open(this,p);return;}
+            if(knob.button()==ControlFace.FILL){still.tap(p);return;}
             if(still.press(p))return;
         }
         if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD || logic.passage())){
@@ -402,7 +405,7 @@ final class Station {
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
-        if(still!=null && enabled){hint(p,charge<=0?"Нет смеси · порция, бутылочка или труба":mode==0?"Готово · ещё раз для выпуска · заденет всех":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
+        if(still!=null && enabled){hint(p,charge<=0?"Заправь колбу":mode==0?"На взводе · правое колесо начнёт выпуск":"Клапан готов · "+choices()[mode]+" · заденет всех");return;}
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }

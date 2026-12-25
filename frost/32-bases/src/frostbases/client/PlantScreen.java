@@ -14,7 +14,7 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
         super.init();
         if(menu.type==FABRICATOR){
             key(171,25,60,21,()->PORTS,()->menu.automated()?"Линия":"Вручную",()->true,BRASS);
-            key(11,92,111,18,()->TEND,()->"Подать детали",this::missing,ON);
+            key(11,92,111,18,()->request(menu.plan(),hasShiftDown()),()->hasShiftDown()?"Подать серию":"Подать детали",()->hasShiftDown() || missing(),ON);
             key(125,92,108,18,()->EJECT,()->menu.current()>0?"Снять заготовку":"Забрать всё",
                 ()->!menu.empty() || menu.current()>0,BRASS);
         }else if(menu.type==SHREDDER){
@@ -52,6 +52,10 @@ final class PlantScreen extends WorkDesk<PlantMenu> {
                 var plan=Pattern.values()[i];
                 String text=plan.result().getHoverName().getString()+" × "+plan.batch+" · "+plan.work+" FE";
                 tip(g,text+(menu.empty() && menu.current()==0?"":"\nОсвободи станок для смены формы."));return;
+            }
+            if(over(11,92,111,18)){
+                String problem=menu.shortage(menu.plan(),hasShiftDown());
+                tip(g,problem.isEmpty()?"Заполнить гнёзда на одну пайку. Удерживай Shift для партии по запасу деталей и месту в лотке.":problem);
             }
             if(over(171,25,60,21))tip(g,"Линия открывает подачу деталей сверху и выдачу снизу. Сигнал красного камня приостанавливает пайку.");
             if(over(125,92,108,18) && menu.current()>0)tip(g,"Вернуть все детали и прервать пайку. Уже израсходованная энергия потеряется.");

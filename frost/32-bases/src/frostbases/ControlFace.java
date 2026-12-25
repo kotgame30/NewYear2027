@@ -97,7 +97,8 @@ public final class ControlFace {
     }
     // The small butterfly above the glass is independent of the discharge wheel.
     // Keep the entire swept area clickable even during the short quarter turn.
-    public static final int FILL=6;
+    public static final int FILL=6,SPRAY=7;
+    private static final Target VALVE=pad(SPRAY,10.95,8.2,2.77,5.04,5.04);
     public static final int TAP_OPEN=1<<19, PARTIAL=1<<20, COOLING=1<<21;
     public static final double TAP_X=4.84, TAP_Y=12.78;
     private static final Target TAP=pad(FILL,TAP_X,TAP_Y,1.63,4.76,4.76);
@@ -108,7 +109,7 @@ public final class ControlFace {
         var type=n.type();
         boolean armed=n.getLevel().isClientSide?n.armed():n.enabled();
         if (type==SLUICE) return on(WHEEL,n,eye,hit)?WHEEL:null;
-        if (type==DIFFUSER) return on(TAP,n,eye,hit)?TAP:null;
+        if (type==DIFFUSER) return on(TAP,n,eye,hit)?TAP:on(VALVE,n,eye,hit)?VALVE:null;
         if (type.engine()) return engine(n,armed,eye,hit);
         if (type==DISTRIBUTOR) return breaker(n,eye,hit);
         if (type==INLET) {

@@ -63,6 +63,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         e.register(FrostBases.PLANT.get(),PlantScreen::new);
         e.register(FrostBases.FITTINGS.get(),FittingScreen::new);
         e.register(FrostBases.RECEIVER.get(),ReceiverScreen::new);
+        e.register(FrostBases.SUPPLY.get(),SupplyScreen::new);
         e.register(FrostBases.PRINT_MENU.get(),PrintScreen::new);
     }
     StationScreen(StationMenu m,Inventory inv,Component c) {
@@ -217,7 +218,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             key(DELAY,13,165,73);key(RESET,87,165,76);key(PERMIT,164,165,105);return;
         }
         if(menu.type==ESCAPE){key(DELAY,13,165,129);key(PERMIT,143,165,126);return;}
-        if(menu.type==DIFFUSER){key(TEST,13,165,73);key(PIPE,87,165,76);key(PERMIT,164,165,105);return;}
+        if(menu.type==DIFFUSER){
+            key(SUPPLY,13,165,72);key(PUFF,86,165,61);key(TEST,148,165,52);key(PERMIT,201,165,68);return;
+        }
+        if(menu.type.guard()){key(SUPPLY,13,165,80);key(TEST,94,165,69);key(PERMIT,164,165,105);return;}
         if(menu.type==PATROL){
             key(ROUTE,13,165,58);key(TEST,72,165,60);key(RESET,133,165,60);key(PERMIT,194,165,75);
             return;
@@ -285,9 +289,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ROOM -> "Замер";
             case HEIGHT -> "+";
             case LOWER -> "−";
+            case SUPPLY -> menu.type==DIFFUSER?"Заправка":"Магазин";
+            case PUFF -> t.getBoolean("spray")?"Закрыть":"Выпуск";
             case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
             case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Зона";
-            case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
+            case PERMIT -> menu.type==SLUICE || menu.type==DIFFUSER?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
             case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
             case ASSIGN -> !t.getBoolean("assignable")?"Только просмотр":
@@ -356,7 +362,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(menu.type==PERISCOPE)return switch(menu.panel.getInt("drive")){
             case 1->"Мотор осматривает сектор. На крайних отметках он ждёт. Стрелка вернёт ручное управление.";
             case 2->"Пыль или повторитель с одного бока повернёт объектив в его сторону. Оба или ни одного — центр.";
-            default->"Стрелки для поворота. Часами по прибору можно включить обход или управление редстоуном.";
+            default->"Стрелки поворачивают обзор. В меню привода выбери обход или управление сигналом.";
         };
         if(menu.type==DIFFUSER)return menu.panel.getString("mix");
         if(menu.type==SEQUENCER)return switch(menu.panel.getInt("function")){
@@ -489,11 +495,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                     case 1->"Импульс на корпус";
                     case 2->"По тревоге линии";
                     case 3->"Нужны два датчика";
-                    default->"Корпус · взвод и пуск";
+                    default->"Правое колесо · пуск";
                 };
                 String stock=t.getString("stock");
                 ink(g,font.width(stock+" · "+control)<=236?stock+" · "+control:stock,23,111,238,0xff673a2c);
-                ink(g,t.getBoolean("lair")?"Заденет своих! Срезать тягу ножницами":"Вне дома эффекты только на монстрах",23,123,238,0xff742a20);
+                ink(g,t.getBoolean("lair")?"Заденет своих! Тягу режут кусачками":"Вне дома эффекты только на монстрах",23,123,238,0xff742a20);
             } else if(menu.type.guard()){
                 ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
                 ink(g,t.contains("order")?"Заказ не даёт защиты от прибора":"Только допуск на просмотр защищает",23,123,238,0xff5d3b2b);
@@ -748,6 +754,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
                 active=id==PERMIT || id==SWITCH || id==PIPE || id==FLOOD && !menu.panel.getBoolean("drain");
+            if(id==PUFF)active=menu.panel.getBoolean("spray") || menu.panel.getBoolean("on") &&
+                menu.panel.getInt("function")==0 && menu.panel.getBoolean("live") && menu.panel.getInt("charge")>0;
             if(id==HEIGHT)active &= menu.panel.getInt("height")<menu.panel.getInt("depth");
             if(id==LOWER)active &= menu.panel.getInt("height")>1;
             if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
@@ -756,7 +764,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 position(id) && id-dial==selectedPosition;
             int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;
             g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
-            g.fill(x+2,y+2,x+w-2,y+17,active && id==ACCEPT?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
+            g.fill(x+2,y+2,x+w-2,y+17,active && (id==ACCEPT || id==PUFF)?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
             g.fill(x+3,y+18,x+w-3,y+20,0xff544436);
             if(selected)g.fill(x+2,y+2,x+w-2,y+17,hot?0xff416e59:0xff1d5649);
             if(position(id) && id-dial==current()){

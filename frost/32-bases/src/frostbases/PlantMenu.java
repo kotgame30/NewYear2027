@@ -9,7 +9,7 @@ import net.minecraft.world.item.*;
 import static frostbases.PowerType.*;
 
 public final class PlantMenu extends AbstractContainerMenu {
-    public static final int TEND=10, EJECT=11, PORTS=12, DESTROY=13, SELECT=20;
+    public static final int TEND=10, EJECT=11, PORTS=12, DESTROY=13, SELECT=20, ORDER=64, BULK=80;
     public final PowerType type;
     public final EquipmentSeries series;
     private final Plant machine;
@@ -95,6 +95,53 @@ public final class PlantMenu extends AbstractContainerMenu {
         if(s.isEmpty())slot.set(ItemStack.EMPTY);else slot.setChanged();
         slot.onTake(p,s);return old;
     }
+    // Each pattern has three distinct inputs. Plan the entire transfer on the
+    // authoritative inventory before taking anything. The client only sends
+    // the jig and quantity preference, never a stack, count or slot mapping.
+    private String transfer(Pattern jig,boolean many,boolean commit){
+        if(type!=FABRICATOR || !getCarried().isEmpty())return "Освободи руки";
+        Pattern active=machine==null?plan():machine.plan;
+        boolean change=active!=jig;
+        if(change && (!empty() || (machine==null?current():machine.progress())>0))return "Сначала освободи станок";
+        var out=getSlot(3).getItem();
+        var result=jig.result();
+        int cap=(result.getMaxStackSize()-out.getCount())/jig.batch;
+        if(cap<=0 || !out.isEmpty() && !ItemStack.isSameItemSameComponents(out,result))return "Забери готовые узлы";
+        int batches=many?cap:1;
+        for(int i=0;i<3;i++){
+            int old=getSlot(i).getItem().getCount();
+            int amount=old;
+            for(int j=0;j<36 && amount<batches;j++){
+                ItemStack s=inv.getItem(j);
+                if(jig.accepts(i,s))amount+=s.getCount();
+            }
+            if(amount==0)return "Нужен компонент · "+jig.ingredient(i).getDescription().getString();
+            batches=Math.min(batches,Math.min(amount,jig.ingredient(i).getDefaultInstance().getMaxStackSize()));
+        }
+        // Reject accidental shared ingredient definitions even if a future
+        // pattern puts the same required part in more than one gully.
+        for(int i=0;i<3;i++)for(int k=0;k<i;k++)if(jig.ingredient(i)==jig.ingredient(k))return "Проверь схему";
+        boolean move=false;
+        for(int i=0;i<3;i++)if(getSlot(i).getItem().getCount()<batches)move=true;
+        if(!move)return "Детали уже на месте";
+        if(!commit)return "";
+        if(change && !machine.choose(jig.ordinal()))return "Освободи станок";
+        for(int i=0;i<3;i++){
+            var stack=machine.slots.getItem(i);
+            int need=batches-stack.getCount();
+            for(int j=0;j<36 && need>0;j++){
+                if(!jig.accepts(i,inv.getItem(j)))continue;
+                var part=inv.removeItem(j,need);
+                need-=part.getCount();
+                if(stack.isEmpty()){stack=part;machine.slots.setItem(i,part);}
+                else stack.grow(part.getCount());
+            }
+        }
+        machine.slots.setChanged();inv.setChanged();machine.n.sound(EquipmentSeries.Signal.LATCH);
+        return "";
+    }
+    public String shortage(Pattern jig,boolean many){return transfer(jig,many,false);}
+    public static int request(Pattern jig,boolean many){return (many?BULK:ORDER)+jig.ordinal();}
     @Override public boolean clickMenuButton(Player player,int key){
         if(!(player instanceof ServerPlayer p) || machine==null || p.containerMenu!=this || !stillValid(p) || !getCarried().isEmpty())return false;
         if(type==SHREDDER){
@@ -109,13 +156,10 @@ public final class PlantMenu extends AbstractContainerMenu {
             }else if(key==EJECT){
                 for(int i=bins-1;i>=0;i--)quickMoveStack(p,i);
                 machine.reset();
-            }else if(key==TEND){
-                // Only load one batch. Never move an output back into the ingredient tray.
-                for(int i=0;i<3;i++)if(machine.slots.getItem(i).isEmpty()){
-                    for(int j=0;j<36;j++)if(machine.valid(i,inv.getItem(j))){
-                        machine.slots.setItem(i,inv.removeItem(j,1));break;
-                    }
-                }
+            }else if(key==TEND || key>=ORDER && key<ORDER+Pattern.values().length || key>=BULK && key<BULK+Pattern.values().length){
+                Pattern jig=key==TEND?machine.plan:Pattern.values()[key-(key>=BULK?BULK:ORDER)];
+                String error=transfer(jig,key>=BULK,true);
+                if(!error.isEmpty()){ShelterService.hint(p,error);return false;}
             }else if(!machine.choose(key))return false;
         }else return false;
         broadcastChanges();return true;

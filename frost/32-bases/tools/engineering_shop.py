@@ -16,7 +16,7 @@ NAMES={
 "servo": ("Сервопривод","Servo","Двигает засовы, клапаны и поворотные опоры."),
 "radio": ("Радиомодуль","Radio module","Настроенный контур передачи и поиска."),
 "driver": ("Силовой модуль","Power module","Управляет большой нагрузкой."),
-"pack": ("Полевой аккумулятор","Field battery","Заряди в зажиме. Вставь в автономный прибор."),
+"pack": ("Полевой аккумулятор","Field battery","ПКМ · пополнить прибор в пути. Вставь в датчик для резерва."),
 "aerial": ("Направленная антенна","Directional antenna","Усиливает связь с постом и поиск меток."),
 "cassette": ("Подрывная кассета","Demolition cassette","Вставляется в пульт подрыва до взведения."),
 }
@@ -380,6 +380,11 @@ def generate():
             d["power.frostbases.port."+k]=("Контакты · сзади и снизу","Power from the back and below")[i]
             d["power.frostbases.use."+k]=row[4] if not i else "Use the front of the machine."
             if k=="cistern":d["power.frostbases.port."+k]=("Вода сверху · самотёк","Top water inlet · passive")[i]
+        for key,(title,en) in {
+            "resin_dose":("Липкая смола","Tack resin"),
+            "mist_dose":("Дымовая смесь","Smoke compound"),
+            "frost_dose":("Холодная взвесь","Frost suspension")
+        }.items():d["item.frostbases."+key]=(title,en)[i]
         P.write(path,d)
 
 if __name__=="__main__":generate()

@@ -9,8 +9,8 @@ import net.minecraft.world.item.Items;
 enum GuestRole {
     VIEW("Просмотр",0),
     TWINE("Нить",0), SNOWBALLS("Снежки",0),
-    AMBER("Янтарь",Still.AMBER), FROST("Иней",Still.SNOW),
-    FRAIL("Хрупкость",Still.FRAIL), VEIL("Пелена",Still.WHITE);
+    AMBER("Смола",Still.AMBER), FROST("Иней",Still.SNOW),
+    FRAIL("Слабость",Still.FRAIL), VEIL("Дым",Still.WHITE);
 
     final String label;
     private final int mix;

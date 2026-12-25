@@ -67,9 +67,8 @@ public final class WorkshopAim {
             if(hand.is(Items.NAME_TAG) && hand.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME))return "signpost";
             if(type==DIFFUSER){
                 if(Part.CUTTERS.is(hand) && lit)return "nick";
-                if(Part.CUTTERS.is(hand) && (bits&ControlFace.PARTIAL)!=0)return "bleed";
                 if(FrostBases.portion(hand))return "dose";
-                if(hand.is(Items.POTION) || hand.is(Items.HONEY_BOTTLE))return "pour";
+                if(hand.is(Items.POTION))return "pour";
             }
             if(type==SENTRY && hand.is(Items.SNOWBALL) || type==SNARE && hand.is(Items.STRING))return "refill";
             return null;
@@ -124,7 +123,9 @@ public final class WorkshopAim {
             }
             if(type==DIFFUSER && !p.isShiftKeyDown() && hand.isEmpty()){
                 var tap=ControlFace.pick(n,eye,hit);
-                if(tap!=null)return new Focus(n,(n.dial()&ControlFace.TAP_OPEN)==0?"tap":"tapseal",tap,end,null);
+                if(tap==null)return new Focus(n,"settings",null,end,null);
+                return new Focus(n,tap.button()==ControlFace.FILL?((n.dial()&ControlFace.TAP_OPEN)==0?"tap":"tapseal"):
+                    instrument(n,hand,false),tap,end,null);
             }
             String key=instrument(n,hand,p.isShiftKeyDown());
             return key==null?null:new Focus(n,key,null,end,null);

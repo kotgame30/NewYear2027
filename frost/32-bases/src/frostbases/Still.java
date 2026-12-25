@@ -26,13 +26,13 @@ import static frostbases.EquipmentSeries.Signal.*;
 final class Still implements IFluidHandler {
     static final int EMPTY=0, SNOW=1, AMBER=2, FRAIL=3, WHITE=4;
     static final int MEASURE=250;
-    private static final String[] NAMES={"Пусто","Иней","Янтарь","Хрупкость","Пелена"};
+    private static final String[] NAMES={"Пусто","Иней","Смола","Слабость","Дым"};
     private static final Hazard[] CAUSES={null,Hazard.MIST,Hazard.FATIGUE,Hazard.FRAILTY,Hazard.GLIMMER};
     private final Station f;
     private boolean pipe,manual,initialized;
     private FluidStack vial=FluidStack.EMPTY;
     private long ready,until,previous=-1;
-    private int kind;
+    private int kind,packed;
     private Plume plume;
     private long release,problemUntil;
     private String problem="";
@@ -48,7 +48,7 @@ final class Still implements IFluidHandler {
             if(id==MobEffects.MOVEMENT_SLOWDOWN)kind=SNOW;
             else if(id==MobEffects.DIG_SLOWDOWN)kind=AMBER;
             else if(id==MobEffects.WEAKNESS)kind=FRAIL;
-            else if(id==MobEffects.NIGHT_VISION || id==MobEffects.BLINDNESS || id==MobEffects.DARKNESS)kind=WHITE;
+            else if(id==MobEffects.BLINDNESS || id==MobEffects.DARKNESS)kind=WHITE;
             else return EMPTY;
         }
         return kind;
@@ -56,7 +56,6 @@ final class Still implements IFluidHandler {
     private static int fluid(FluidStack s){
         if(s.isEmpty())return EMPTY;
         String id=BuiltInRegistries.FLUID.getKey(s.getFluid()).toString();
-        if(id.equals("create:honey"))return AMBER;
         return id.equals("create:potion")?brew(s.get(DataComponents.POTION_CONTENTS)):EMPTY;
     }
     private boolean canFill(int id,int amount){
@@ -71,67 +70,98 @@ final class Still implements IFluidHandler {
     boolean acceptsOrder(int id){
         return !pipe && vial.isEmpty() && canFill(id,Rules.MIST_DOSE.get());
     }
-    private boolean flask(ServerPlayer p,ItemStack held,int request){
-        // Optional Aspect Alchemy hand input. Drain a private copy and exchange it
-        // only after the actual dose and the replacement container have been checked.
+    static int ingredient(ItemStack held){
+        if(held.isEmpty())return EMPTY;
+        int dry=FrostBases.dose(held);
+        if(dry!=EMPTY)return held.getComponentsPatch().isEmpty()?dry:EMPTY;
+        if(held.getCount()!=1)return EMPTY;
+        if(held.is(Items.POTION))return brew(held.get(DataComponents.POTION_CONTENTS));
         var key=BuiltInRegistries.ITEM.getKey(held.getItem());
-        if(!"aspectalchemy".equals(key.getNamespace()) || held.getCount()!=1 ||
-            !key.getPath().matches("(potion|honey_bottle)_(small|medium|large)"))return false;
+        if(!"aspectalchemy".equals(key.getNamespace()) || !key.getPath().matches("potion_(small|medium|large)"))return EMPTY;
         var vessel=held.copy().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
-        if(vessel==null)return false;
+        if(vessel==null)return EMPTY;
         FluidStack amount=vessel.drain(MEASURE,FluidAction.SIMULATE);
-        int id=fluid(amount),count=Rules.MIST_DOSE.get();
-        if(request!=EMPTY && id!=request)return false;
-        if(id==EMPTY || amount.getAmount()!=MEASURE || !vial.isEmpty() || !canFill(id,count)){
-            f.hint(p,"Нужна совместимая порция · "+stock());return true;
-        }
-        if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
-        FluidStack actual=vessel.drain(MEASURE,FluidAction.EXECUTE);
-        var out=vessel.getContainer();
-        if(actual.getAmount()!=MEASURE || !FluidStack.isSameFluidSameComponents(actual,amount) || out.getCount()!=1 ||
-            ItemStack.matches(out,held) || !canFill(id,count))return true;
-        if(!p.hasInfiniteMaterials())p.setItemInHand(p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND,out);
-        loadDose(id,count);if(request==EMPTY)f.hint(p,stock());return true;
+        return amount.getAmount()==MEASURE?fluid(amount):EMPTY;
     }
+
+    /** Hand delivery and the owner's magazine both use an actual inventory index.
+     * Drain external flasks on a private copy. Commit the swap only after the
+     * meter, effect, capacity and resulting container have all been verified. */
     boolean pour(ServerPlayer p,ItemStack held){return pour(p,held,EMPTY);}
     boolean pour(ServerPlayer p,ItemStack held,int request){
-        if(!held.isEmpty() && FrostBases.portion(held)){
-            if(held!=p.getMainHandItem() && held!=p.getOffhandItem())return false;
-            int id=held.is(Items.SNOW_BLOCK)?SNOW:held.is(Items.SPIDER_EYE)?FRAIL:FrostBases.resin(held)?AMBER:WHITE;
-            if(request==EMPTY?!f.owner(p):id!=request)return false;
-            if(!ItemStack.isSameItemSameComponents(held,held.getItem().getDefaultInstance())){
-                f.hint(p,"Нужна обычная порция без меток");return true;
-            }
-            int amount=request==EMPTY?1:Rules.MIST_DOSE.get();
-            if(held.getCount()<amount || !vial.isEmpty() || !canFill(id,amount)){
-                if(request==EMPTY)f.hint(p,f.lit?"Дождись конца выпуска":!vial.isEmpty()?"Сначала закончи подачу жидкости":
-                    id!=kind?"Израсходуй «"+name(kind)+"» перед сменой смеси":"Колба полна");
-                return true;
-            }
-            if(!p.hasInfiniteMaterials())held.shrink(amount);
-            loadDose(id,amount);
-            if(request==EMPTY)f.hint(p,stock());
-            return true;
-        }
-        if(!held.isEmpty() && flask(p,held,request))return true;
-        if(!held.is(Items.HONEY_BOTTLE) && !held.is(Items.POTION))return false;
-        int id=held.is(Items.HONEY_BOTTLE)?AMBER:brew(held.get(DataComponents.POTION_CONTENTS));
+        int slot=held==p.getMainHandItem()?p.getInventory().selected:held==p.getOffhandItem()?40:-1;
+        if(slot<0 || held.isEmpty() || request==EMPTY && !f.owner(p))return false;
+        int id=ingredient(held);
         if(request!=EMPTY && id!=request)return false;
         if(id==EMPTY){
-            f.hint(p,"Для колбы подойдут мёд, подходящее зелье или сухая порция");return true;
+            if(!held.is(Items.POTION) && !held.is(Items.HONEY_BOTTLE) && !FrostBases.portion(held))return false;
+            if(request==EMPTY)SupplyMenu.open(f,p);
+            return true;
         }
-        int count=Rules.MIST_DOSE.get();
-        if(!vial.isEmpty() || !canFill(id,count)){
-            f.hint(p,f.lit?"Дождись конца выпуска":!vial.isEmpty()?"Заполни мерник или сбрось остаток ножницами":
-                kind!=id?"Сначала израсходуй "+NAMES[kind]:"В колбе нет места на "+count+" порц.");return true;
+        int before=f.charge;
+        if(request==EMPTY && p.isShiftKeyDown())return false;
+        serve(p,slot,request,false);
+        if(request==EMPTY)f.hint(p,before!=f.charge?stock():busy()?"Идёт выпуск":
+            !vial.isEmpty()?"Заправка · в мернике осталась жидкость":
+            f.charge>0 && kind!=id?"Сначала смени смесь в заправке":"Недостаточно места в колбе");
+        return true;
+    }
+    boolean serve(ServerPlayer p,int slot,int request,boolean batch){
+        if(slot<0 || slot>40 || !vial.isEmpty() || busy() || request==EMPTY && !f.owner(p))return false;
+        var bag=p.getInventory();
+        var held=bag.getItem(slot);
+        int id=ingredient(held);
+        if(id==EMPTY || request!=EMPTY && request!=id)return false;
+        boolean solid=FrostBases.portion(held);
+        int quantity=solid && request==EMPTY?
+            batch?Math.min(held.getCount(),Rules.MIST_CAP.get()-f.charge):1:Rules.MIST_DOSE.get();
+        if(quantity<=0 || !canFill(id,quantity))return false;
+        if(solid){
+            if(held.getCount()<quantity)return false;
+            if(!p.hasInfiniteMaterials()){
+                held.shrink(quantity);
+                packed+=quantity;
+            }
+        }else{
+            ItemStack out;
+            if(held.is(Items.POTION))out=new ItemStack(Items.GLASS_BOTTLE);
+            else{
+                var vessel=held.copy().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+                if(vessel==null)return false;
+                var amount=vessel.drain(MEASURE,FluidAction.SIMULATE);
+                if(amount.getAmount()!=MEASURE || fluid(amount)!=id)return false;
+                var actual=vessel.drain(MEASURE,FluidAction.EXECUTE);out=vessel.getContainer();
+                if(actual.getAmount()!=MEASURE || !FluidStack.isSameFluidSameComponents(actual,amount) ||
+                    out.getCount()!=1 || ItemStack.matches(out,held) || bag.getItem(slot)!=held || !canFill(id,quantity))return false;
+            }
+            if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,quantity+1))quantity++;
+            if(!p.hasInfiniteMaterials())bag.setItem(slot,out);
         }
-        if(FieldTraining.points(FieldTraining.Task.BREW,p,f.at)>=3 && canFill(id,count+1))count++;
-        var hand=p.getMainHandItem()==held?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
-        p.setItemInHand(hand,ItemUtils.createFilledResult(held,p,new ItemStack(Items.GLASS_BOTTLE)));
-        loadDose(id,count);if(request==EMPTY)f.hint(p,stock());return true;
+        loadDose(id,quantity);bag.setChanged();return true;
+    }
+    int mix(){return f.charge>0 || busy()?kind:fluid(vial);}
+    int partial(){return vial.getAmount();}
+    int recoverable(){return packed;}
+    boolean unload(ServerPlayer p){
+        if(!f.owner(p) || f.enabled || pipe || busy() || packed<=0 || packed>f.charge)return false;
+        ItemStack stack=FrostBases.packet(kind);
+        if(stack.isEmpty())return false;
+        var left=packed;
+        f.revokeOrder();f.charge-=left;packed=0;f.n.persist();f.n.sound(OFF);
+        while(left>0){
+            int n=Math.min(left,stack.getMaxStackSize());left-=n;
+            Fittings.give(p,stack.copyWithCount(n));
+        }
+        return true;
+    }
+    boolean purge(ServerPlayer p){
+        if(!f.owner(p) || f.enabled || pipe || busy() || f.charge==packed && vial.isEmpty())return false;
+        f.revokeOrder();vial=FluidStack.EMPTY;f.charge=packed;
+        if(packed==0){kind=EMPTY;f.angle=EMPTY;}
+        f.n.persist();f.n.sound(OFF);return true;
     }
     // Only the top accepts fluid. Partial packets are preserved as a single sealed 250 mB measure.
-    // Once converted there is no extraction API for either the liquid or completed servings.
+    // Converted liquid can never be taken out as crafted charges.
     private boolean port() {
         return pipe && f.live && f.n.active && f.n.livePort() && f.n.owner()!=null &&
             !f.service().reserved(f.at) && !f.service().reserved(f.at.above()) &&
@@ -160,18 +190,15 @@ final class Still implements IFluidHandler {
     void tap(ServerPlayer p){
         togglePort();
         f.hint(p,!pipe?"Вход закрыт · "+stock():
-            f.enabled?"Вход открыт · "+stock():"Только заправка · нужен ток · выпуск выключен");
+            f.enabled?"Вход открыт · "+stock():"Приём из трубы · выпуск закрыт");
     }
     boolean connected(){return pipe;}
     int gauge(){
         return (pipe?ControlFace.TAP_OPEN:0) | (vial.isEmpty()?0:ControlFace.PARTIAL) |
             (ready>0 && f.clock()<ready?ControlFace.COOLING:0);
     }
-    boolean flush(ServerPlayer p){
-        if(vial.isEmpty())return false;
-        vial=FluidStack.EMPTY;pipe=false;f.n.persist();f.n.sound(OFF);f.hint(p,"Мерник опустошён, подача закрыта");return true;
-    }
     void save(CompoundTag root,HolderLookup.Provider lookup){
+        root.putInt("packets",packed);
         root.putInt("brew",kind);root.putBoolean("pipe",pipe);root.putLong("settles",ready);
         if(!vial.isEmpty())root.put("measure",vial.save(lookup));
     }
@@ -180,7 +207,9 @@ final class Still implements IFluidHandler {
         f.charge=kind==EMPTY?0:Math.min(f.charge,Rules.MIST_CAP.get());
         f.angle=kind;ready=root.getLong("settles");pipe=root.getBoolean("pipe");
         vial=FluidStack.parseOptional(lookup,root.getCompound("measure"));
-        if(fluid(vial)==EMPTY || vial.getAmount()>=MEASURE)vial=FluidStack.EMPTY;
+        packed=FrostBases.packet(kind).isEmpty()?0:Math.clamp(root.getInt("packets"),0,f.charge);
+        // Keep pre-upgrade partial liquid visible, but never mix or spend it as a valid dose.
+        if(vial.getAmount()>=MEASURE)vial=FluidStack.EMPTY;
     }
     String stock(){
         return (f.charge>0?NAMES[kind]+" · "+f.charge+" порц.":"Колба пуста")+
@@ -192,7 +221,7 @@ final class Still implements IFluidHandler {
     }
     String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind);}
     boolean readyToArm(ServerPlayer p){
-        if(f.charge==0 && !pipe){f.hint(p,"Вложи сухую порцию, налей мёд или зелье");return false;}
+        if(f.charge==0 && !pipe){f.hint(p,"Открой заправку и выбери смесь");return false;}
         if(f.charge==0)return true;
         var stop=new Plume(f,kind).blockage();
         if(stop.isEmpty())return true;
@@ -227,8 +256,8 @@ final class Still implements IFluidHandler {
     }
     boolean press(ServerPlayer p){
         if(!f.enabled || f.mode!=0 && !busy())return false;
-        if(busy()){f.toggle();f.hint(p,"Клапан закрыт");return true;}
-        if(!f.live){String why=f.n.diagnosis();f.toggle();f.hint(p,why+" · клапан закрыт");return true;}
+        if(busy() || manual){f.toggle();f.hint(p,"Клапан закрыт");return true;}
+        if(!f.live){f.hint(p,f.n.diagnosis());return true;}
         if(f.charge==0 || f.clock()<ready){f.hint(p,status());return true;}
         if(!readyToArm(p))return true;
         if(f.jam){f.hint(p,"Помеха · выпуск заблокирован");return true;}
@@ -304,7 +333,9 @@ final class Still implements IFluidHandler {
                 if(f.charge==0){idle();return;}
                 var stop=plume.blockage();
                 if(!stop.isEmpty()){blocked(stop);idle();return;}
-                f.charge--;f.started=-1;release=t;until=t+Rules.MIST_LIFE.get();
+                f.charge--;
+                packed=Math.min(packed,f.charge); // use the open liquid first
+                f.started=-1;release=t;until=t+Rules.MIST_LIFE.get();
                 ready=f.service().store.until(Rules.MIST_COOL.get());
                 f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
                 f.n.sound(RELOAD);

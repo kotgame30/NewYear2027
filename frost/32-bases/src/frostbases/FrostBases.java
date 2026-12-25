@@ -62,10 +62,21 @@ public final class FrostBases {
     static final DeferredHolder<Item, Chalk> CHALK = ITEMS.register("builders_chalk",Chalk::new);
     private static final DeferredHolder<Item, Portion> AMBER_DOSE = ITEMS.register("resin_dose",()->new Portion("resin_dose"));
     private static final DeferredHolder<Item, Portion> WHITE_DOSE = ITEMS.register("mist_dose",()->new Portion("mist_dose"));
-    public static boolean portion(ItemStack stack){
-        return stack.is(AMBER_DOSE.get()) || stack.is(WHITE_DOSE.get()) || stack.is(Items.SNOW_BLOCK) || stack.is(Items.SPIDER_EYE);
+    private static final DeferredHolder<Item, Portion> FROST_DOSE = ITEMS.register("frost_dose",()->new Portion("frost_dose"));
+    public static boolean portion(ItemStack stack){return dose(stack)!=0;}
+    static int dose(ItemStack stack){
+        if(stack.is(AMBER_DOSE.get()))return Still.AMBER;
+        if(stack.is(WHITE_DOSE.get()))return Still.WHITE;
+        return stack.is(FROST_DOSE.get())?Still.SNOW:Still.EMPTY;
     }
-    static boolean resin(ItemStack stack){return stack.is(AMBER_DOSE.get());}
+    static ItemStack packet(int id){
+        return switch(id){
+            case Still.SNOW->new ItemStack(FROST_DOSE.get());
+            case Still.AMBER->new ItemStack(AMBER_DOSE.get());
+            case Still.WHITE->new ItemStack(WHITE_DOSE.get());
+            default->ItemStack.EMPTY;
+        };
+    }
     static final DeferredHolder<Item, Finder> FINDER = ITEMS.register("finder",Finder::new);
     static final DeferredHolder<Item, Impressions.Sheet> IMPRESSION = ITEMS.register("impression",Impressions.Sheet::new);
     static final DeferredHolder<Item, Marks.Seal> MARK = ITEMS.register("mark",Marks.Seal::new);
@@ -94,6 +105,8 @@ public final class FrostBases {
         MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
     public static final DeferredHolder<MenuType<?>,MenuType<PlantMenu>> PLANT =
         MENUS.register("workshop_bench", () -> IMenuTypeExtension.create(PlantMenu::new));
+    public static final DeferredHolder<MenuType<?>,MenuType<SupplyMenu>> SUPPLY =
+        MENUS.register("supply", () -> IMenuTypeExtension.create(SupplyMenu::new));
     public static final DeferredHolder<MenuType<?>,MenuType<ReceiverMenu>> RECEIVER =
         MENUS.register("receiver", () -> IMenuTypeExtension.create(ReceiverMenu::new));
     public static final DeferredHolder<MenuType<?>,MenuType<FittingMenu>> FITTINGS =
@@ -174,7 +187,7 @@ public final class FrostBases {
                 PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
             show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
                 PowerType.SLUICE,PowerType.CISTERN,PowerType.BOOSTER,PowerType.LAST_SEAL,PowerType.MOTH);
-            if(first){event.accept(WHITE_DOSE.get());event.accept(AMBER_DOSE.get());}
+            if(first){event.accept(FROST_DOSE.get());event.accept(WHITE_DOSE.get());event.accept(AMBER_DOSE.get());}
             if(first){event.accept(FINDER.get());event.accept(MARK.get());}
             show(event,series,PowerType.NOTICES);
             if(first){
