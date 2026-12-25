@@ -1017,8 +1017,7 @@ def first_hideout():
     put(26,62,54,'air')
     put(25,61,60,'chest[facing=north]')
     put(24,61,60,'crafting_table')
-    put(26,61,60,'spruce_planks')
-    put(26,62,60,'lantern')
+    put(26,63,59,'lantern[hanging=true]')
     # A tiny board and a finite box ready for crafting/experimentation.
     crate(21,61,54,[('frostbases:mechanical_seal',4),('frostbases:cable',12),'frostbases:trip','frostbases:bell','frostbases:decoy_lens','spruce_trapdoor','paper','string','iron_nugget'],'north')
     put(21,61,55,'stripped_spruce_log')
@@ -1036,6 +1035,9 @@ def first_hideout():
     put(30,61,56,'stripped_spruce_log')
     put(30,62,56,'stripped_spruce_log')
     sign(30,62,55,['ТРИ СЕРИИ','Муляжи в бочке','Сравни крепления','пол / стена'],'north','white')
+    crate(26,61,60,[('iron_ingot',2),('copper_ingot',8),('snow_block',4),('string',2),'paper',('stick',2),('spruce_planks',2),'stone','glass'],'north')
+    sign(26,62,60,['СОБЕРИ САМ','Сырьё в бочке','Верстак слева','R - рецепт'],'north','yellow')
+
 
 def install(world,owner):
     assert world.name=='SoloQA' and (world/'DISPOSABLE-COPY').is_file()

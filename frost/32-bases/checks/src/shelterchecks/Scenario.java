@@ -1303,6 +1303,8 @@ public final class Scenario {
                 check(!guest.gameMode.destroyBlock(CORE), "controller physically anchored");
                 check(!RaidPolicy.permits(owner,CORE,CONFIGURE) && RaidPolicy.permits(owner,SAFE,WITHDRAW), "damaged controller");
                 check(!w.destroyBlock(SAFE,true) && countInVault()==9,"physical safe");
+                var bounds=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                PairedBoundaryQa.prepare(w,guest,CORE,bounds.getInt("radius"),bounds.getInt("height"));
                 hand(guest, ItemStack.EMPTY);
                 position(guest, CHEST); use(guest, CHEST);
                 check(guest.containerMenu instanceof ChestMenu, "ordinary chest in online base");
@@ -1316,6 +1318,8 @@ public final class Scenario {
                 check(RaidPolicy.frozen(w,WALL) && !RaidPolicy.frozen(w,CORE.east(6)), "bounded offline");
                 check(guest.containerMenu==guest.inventoryMenu, "already-open chest closed");
                 check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "guest cannot keep base online");
+                var bounds=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                PairedBoundaryQa.verify(w,guest,CORE,bounds.getInt("radius"),bounds.getInt("height"));
                 check(!guest.gameMode.destroyBlock(WALL) && !w.destroyBlock(WALL,true), "offline break");
                 check(!w.setBlockAndUpdate(WALL.above(), Blocks.WATER.defaultBlockState()) &&
                     !w.setBlockAndUpdate(WALL.above(), Blocks.FIRE.defaultBlockState()), "offline fluid and fire");

@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,7 +43,7 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("probe","camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores").contains(mode) &&
+            check(Set.of("probe","camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
                 p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
@@ -113,6 +113,8 @@ final class PowerTrial {
         else if(mode.equals("kettle"))kettle();
         else if(mode.equals("night"))night();
         else if(mode.equals("economy")) economyTrial();
+        else if(mode.equals("economyEdge") || mode.equals("economyEdgeReturn")) new EconomyEdgeTrial(w,p,save).schedule(mode.endsWith("Return"),this::run,d->delay=d,this::open,this::flip,this::facing,this::place);
+        else if(mode.equals("starter")) { run(()->{siteRecipes(); StarterCraftQa.run(p,yard(24,61,60));}); }
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
             pointer=true;
@@ -5228,8 +5230,8 @@ final class PowerTrial {
             var actual=selected.value().assemble(input,w.registryAccess());
             check(selected.id().equals(entry.id()) && ItemStack.matches(actual,expected),"recipe conflict "+entry.id()+" -> "+selected.id());
         }
-        int expected=176+(net.neoforged.fml.ModList.get().isLoaded("immersiveengineering")?1:0);
-        check(pieces==expected && styled==138 && solar==6 && heat==10,
+        int expected=181+(net.neoforged.fml.ModList.get().isLoaded("immersiveengineering")?1:0);
+        check(pieces==expected && styled==141 && solar==6 && heat==10,
             "recipes "+pieces+" styled "+styled+" sensor "+solar+" mechanisms "+heat);
         pass("crafting grids "+pieces+" including "+styled+" finishes, Create mechanisms and solar intact");
     }

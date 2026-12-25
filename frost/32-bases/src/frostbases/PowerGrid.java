@@ -208,6 +208,9 @@ final class PowerGrid {
     private void pausePosts(){
         if(resting)return;
         resting=true;
+        // Force fresh topology/automation sampling on the first resumed tick.
+        // The last pre-pause load and battery readings no longer justify standby.
+        dirty();
         // Vanilla game time may continue during a campaign pause. Discard unfinished
         // targeting and active effects once, without changing charges, access or FE.
         watchers.clear();
@@ -282,15 +285,23 @@ final class PowerGrid {
             this.pos = pos;
             block = level.getBlockState(pos).getBlock();
             cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, pos, d.getOpposite(),
-                () -> n.grid == PowerGrid.this && !n.isRemoved(), PowerGrid.this::dirty);
+                () -> n.grid == PowerGrid.this && !n.isRemoved() && currentSocket(n,d,this), PowerGrid.this::dirty);
         }
+    }
+    private boolean currentSocket(PowerNode n, Direction side, Socket socket) {
+        var ports=neighbors.get(n);
+        return ports!=null && ports.get(side)==socket;
+    }
+    private void forgetSocket(PowerNode n, Direction side){
+        var ports=neighbors.get(n);
+        if(ports!=null){ports.remove(side);if(ports.isEmpty())neighbors.remove(n);}
     }
     private boolean external(PowerNode n, Direction side, BlockPos at) {
         if (n.bank == null) return false;
         var state = level.getBlockState(at);
         if (state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot ||
                 state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly ||
-                state.getBlock() instanceof Equipment) return false;
+                state.getBlock() instanceof Equipment) {forgetSocket(n,side);return false;}
         var ports = neighbors.computeIfAbsent(n, m -> new EnumMap<>(Direction.class));
         Socket socket = ports.get(side);
         if (socket == null || socket.block != state.getBlock()) {
@@ -336,6 +347,7 @@ final class PowerGrid {
                 int flag = 1 << side.ordinal();
                 PowerNode other = nodes.get(at);
                 if (other != null) {
+                    forgetSocket(n,side);
                     if (!other.socket(side.getOpposite())) continue;
                     if (n.type() == CABLE && other.type() == CABLE &&
                             (n.insulated(side) || other.insulated(side.getOpposite()))) {

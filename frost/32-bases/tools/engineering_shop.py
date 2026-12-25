@@ -569,19 +569,62 @@ def camera_mounts():
     for series in P.SERIES:
         for kind in ("lens","periscope"):
             m=Form(series,kind); b=m.box
-            rim="steel" if series=="standard" else "yellow" if series=="despicable" else "pale"
-            bolt="copper" if series!="despicable" else "edge"
-            m.part("mount_wall")
-            b(4.5,1.05,14.55,11.5,5.25,15.95,rim,north="clip")
-            for x in (5,10):b(x,1.55,14.33,x+1,2.55,14.55,bolt,north="pin")
-            m.part("mount_floor")
-            b(4.3,0,6.8,11.7,.76,14.5,rim,up="rib")
-            b(6.6,.76,8.2,9.42,2.35,13.7,"steel")
-            for x in (4.65,10.35):b(x,.76,7.15,x+1,1.08,8.15,bolt,up="pin")
-            m.part("mount_ceiling")
-            b(4.6,15.2,10.6,11.4,16,15.5,rim,down="rib")
-            b(6.65,3.55,12.4,9.35,15.2,14.45,"steel",north="rib")
-            for y in (5.1,10.6):b(6.25,y,12.05,9.75,y+.8,14.8,bolt,north="clip")
+            # Every camera has the same six faces, orientation and electrical
+            # socket. Only the mounting hardware differs: a pressed steel
+            # angle, the crew's rubber-isolated clamp, or a ceramic conduit.
+            if series=="standard":
+                m.part("mount_wall")
+                b(4.5,1.05,14.55,11.5,5.25,16,"steel",north="rib")
+                for x in (4.8,10.05):
+                    b(x,1.4,14.18,x+1.15,5,14.55,"copper",north="clip")
+                    b(x+.15,3.8,14,x+.95,4.7,14.18,"steel",north="pin")
+                m.part("mount_floor")
+                b(4.3,0,6.8,11.7,.76,14.5,"steel",up="rib")
+                b(6.6,.76,8.2,9.42,2.35,13.7,"steel")
+                for x in (4.65,10.35):b(x,.76,7.15,x+1,1.08,8.15,"copper",up="pin")
+                m.part("mount_ceiling")
+                b(4.6,15.2,10.6,11.4,16,15.5,"steel",down="rib")
+                b(6.65,3.55,12.4,9.35,15.2,14.45,"steel",north="rib")
+                for y in (5.1,10.6):b(6.25,y,12.05,9.75,y+.8,14.8,"copper",north="clip")
+            elif series=="despicable":
+                # Stepped octagonal-looking boot and twin clamp fingers. The
+                # enlarged rubber washers keep the assembly chunky, but low.
+                m.part("mount_wall")
+                b(4.4,1.25,15.15,11.6,5.1,16,"rubber",north="stitch")
+                b(4.85,1.65,14.35,11.15,4.7,15.2,"yellow",north="shell")
+                for x in (4.8,9.65):
+                    b(x,2.15,13.9,x+1.55,4.2,14.55,"edge",north="pin")
+                m.part("mount_floor")
+                b(3.9,0,7.65,12.1,.62,14.1,"rubber",up="stitch")
+                b(4.6,.62,6.9,11.4,1.25,14.85,"yellow",up="shell")
+                b(6.15,1.25,8.25,9.85,2.45,13.55,"steel",up="rib")
+                for x in (4.65,10.25):b(x,.95,10.15,x+1.05,1.8,12.65,"edge",up="pin")
+                m.part("mount_ceiling")
+                b(4.1,15.5,10.15,11.9,16,15.75,"rubber",down="stitch")
+                b(4.8,14.7,9.7,11.2,15.5,15.9,"yellow",down="shell")
+                b(6.55,3.55,12.42,9.45,14.7,14.7,"steel",north="rib")
+                for y in (5.,7.1,9.2,11.3,13.4):
+                    b(6.15,y,12.05,9.85,y+.8,15.05,"yellow",north="stitch")
+            else:
+                # Porcelain wall shoe and twin copper delivery tubes, with
+                # an obvious physical elbow instead of an oversized plate.
+                m.part("mount_wall")
+                b(5.2,.95,14.9,10.8,5.45,16,"pale",north="shell")
+                b(5.4,1.5,14.18,7.05,4.85,14.9,"copper",north="coil")
+                b(8.95,1.5,14.18,10.6,4.85,14.9,"copper",north="coil")
+                b(6.8,2.15,14.1,9.2,3.7,14.9,"steel",north="clip")
+                m.part("mount_floor")
+                b(4.45,0,8.25,11.55,.65,14.6,"pale",up="shell")
+                b(5.2,.65,9.35,6.7,2.5,13.65,"copper",north="coil",east="coil")
+                b(9.3,.65,9.35,10.8,2.5,13.65,"copper",north="coil",west="coil")
+                b(6.6,1.4,10.7,9.4,2.35,13.2,"steel",up="rib")
+                m.part("mount_ceiling")
+                b(4.75,15.25,10,11.25,16,15.8,"pale",down="shell")
+                for x in (5.6,9.05):
+                    b(x,4.05,12.65,x+1.35,15.25,14.2,"copper",north="coil")
+                    b(x-.2,4,12.1,x+1.55,5.15,14.65,"steel",north="clip")
+                b(5.6,3.55,12.35,10.4,4.5,14.55,"pale",north="rib")
+                for y in (8,12.2):b(5.4,y,12.2,10.6,y+.68,14.7,"steel",north="clip")
             textures={"skin":"frostbases:block/power/night_"+series,
                       "print":"frostbases:block/power/night_marks_"+series,
                       "particle":"frostbases:block/power/chip_"+series}

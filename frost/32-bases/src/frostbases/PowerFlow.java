@@ -42,7 +42,14 @@ final class PowerFlow {
         private int emergency, pendingEmergency, protectedSupply, pendingProtected;
         int fromCore;
 
-        void clear() { links.clear(); seen = 0; if (adjacent != null) java.util.Arrays.fill(adjacent, null); }
+        void clear() {
+            links.clear();seen=0;through=taken=fromCore=0;
+            if(adjacent!=null){
+                java.util.Arrays.fill(adjacent,null);
+                java.util.Arrays.fill(contact,0);
+                java.util.Arrays.fill(tentative,0);
+            }
+        }
         void join(Point p) { links.add(p); p.links.add(this); }
         List<Point> links() { return links; }
         void reset(int limit, int supply, boolean reserve) { reset(limit,supply,reserve,0); }

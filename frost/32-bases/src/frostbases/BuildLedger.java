@@ -173,7 +173,10 @@ public final class BuildLedger {
             var local=ShelterService.forLevel(w).store.at(pos);
             if(local!=null && !local.owner().equals(p.getUUID()))continue;
             var state=w.getBlockState(pos);
-            if(!construction(state) && !fixture(state))continue;
+            // Keep actual entrance builders for passive seals without turning a lone
+            // trapdoor or gate into an occupation veto in clearBuildings.
+            if(!construction(state) && !fixture(state) && !(state.getBlock() instanceof TrapDoorBlock) &&
+                !(state.getBlock() instanceof FenceGateBlock))continue;
             var chunk=loaded(w,pos);
             if(chunk!=null){
                 chunk.getData(FrostBases.BUILD_BOOK).builders.put(pos.asLong(),p.getUUID());

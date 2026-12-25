@@ -218,7 +218,7 @@ public final class Protection {
         ShelterService s = ShelterService.forLevel(w);
         if (s == null || !s.world().getServer().isSameThread()) return false;
         Base b = s.store.at(pos);
-        if (b == null || !b.anchor(pos) && s.online(b)) return false;
+        if (b == null || !b.anchor(pos) && s.online(b)) return RaidPolicy.pairedFrozen(w,pos,s);
         if (!w.hasChunkAt(pos)) return true;
         BlockState old = w.getBlockState(pos);
         if(!b.anchor(pos) && FloodWater.returning(w,pos,old,next))return false;

@@ -148,7 +148,22 @@ final class SealQa {
             case 9->{
                 var at=decoy(origin,1);
                 check(w.isEmptyBlock(at)&&dropped(w,at,SERIES[1]),"floor decoy falls and returns proper shell");
-                System.out.println("FROSTBASES OK passive seal: owner quiet, foreign opening/destruction recorded, private tag, replacement; decoy camera three finishes and mounts, no FE or menus, recovered shells");
+                // A freestanding cache entrance also has builder provenance; it must
+                // remain freely openable but a visitor cannot impersonate its installer.
+                for(int i=0;i<2;i++){
+                    BlockPos entry=origin.offset(5+i*4,0,-3);BlockPos witness=entry.north();
+                    var item=i==0?Items.OAK_TRAPDOOR:Items.OAK_FENCE_GATE;
+                    var expected=i==0?Blocks.OAK_TRAPDOOR:Blocks.OAK_FENCE_GATE;
+                    aim(w,owner,entry);hand(owner,new ItemStack(item));
+                    check(use(w,owner,entry.below(),Direction.UP,false).consumesAction()&&w.getBlockState(entry).is(expected),"actual entrance " + item);
+                    aim(w,guest,entry);hand(guest,kit("mechanical_seal"));
+                    var refused=use(w,guest,entry,Direction.NORTH,true);
+                    check(w.isEmptyBlock(witness)&&guest.getMainHandItem().getCount()==1,"foreign entrance provenance " + item+", result="+refused);
+                    aim(w,owner,entry);hand(owner,kit("mechanical_seal"));
+                    var placed=use(w,owner,entry,Direction.NORTH,true);
+                    check(block(w,witness,"mechanical_seal")&&owner.getMainHandItem().isEmpty(),"owner seals own entrance " + item+", result="+placed);
+                }
+                System.out.println("FROSTBASES OK passive seal: owner quiet, foreign opening/destruction recorded, private tag, replacement; trapdoor and fence gate provenance; decoy camera three finishes and mounts, no FE or menus, recovered shells");
                 return -1;
             }
             default->throw new AssertionError("Unexpected seal QA phase "+phase);
