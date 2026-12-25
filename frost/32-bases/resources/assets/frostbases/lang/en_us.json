@@ -825,5 +825,7 @@
   "power.frostbases.aim.trace": "%s  ·  Найти разрыв линии",
   "power.frostbases.aim.branch": "%s  ·  Нагрузка · медью ищи обрыв",
   "power.frostbases.aim.takein": "%s  ·  Принимать ток от машины",
-  "power.frostbases.aim.sendout": "%s  ·  Подать ток на машину"
+  "power.frostbases.aim.sendout": "%s  ·  Подать ток на машину",
+  "power.frostbases.aim.sheathe": "%s  ·  Зашить · образец можно взять во вторую руку",
+  "power.frostbases.aim.unsheathe": "%s  ·  Снять обшивку"
 }

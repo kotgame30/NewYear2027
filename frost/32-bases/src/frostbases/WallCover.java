@@ -22,6 +22,9 @@ public record WallCover(BlockState lower, BlockState upper) {
     static final WallCover FALLBACK = new WallCover(WOOD,WOOD);
 
     public static BlockState stock(int skin) { return STOCK[Math.clamp(skin,0,STOCK.length-1)].defaultBlockState(); }
+    public static boolean lined(BlockState s){
+        return s!=null && s.hasProperty(PowerBlock.LINED) && s.getValue(PowerBlock.LINED);
+    }
     public static boolean dynamic(BlockState s) {
         if (s==null || !s.hasProperty(GateBlock.SKIN) || GateBlock.open(s) || GateBlock.skin(s)!=CUSTOM) return false;
         return s.getBlock() instanceof GateBlock g ? g.type == PowerType.SECRET :
@@ -61,7 +64,7 @@ public record WallCover(BlockState lower, BlockState upper) {
             !(item.getItem() instanceof PowerKit);
     }
 
-    private static BlockState sampleState(BlockState state) {
+    static BlockState sampleState(BlockState state) {
         BlockState result=sample(state.getBlock());
         if (result!=null && state.getBlock() instanceof RotatedPillarBlock)
             result=result.setValue(RotatedPillarBlock.AXIS,state.getValue(RotatedPillarBlock.AXIS));

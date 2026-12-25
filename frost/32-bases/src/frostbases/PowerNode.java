@@ -39,6 +39,9 @@ public final class PowerNode extends BlockEntity {
     private boolean enabled;
     private int switches = 7;
     private int sleeves;
+    // A public texture sample only. No item or behaviour of the copied block.
+    BlockState lining=Conduit.DEFAULT;
+    public boolean lined(){return WallCover.lined(getBlockState());}
     int bypass;
     private int visual;
     private long touched = Long.MIN_VALUE, lastCue = Long.MIN_VALUE;
@@ -431,6 +434,7 @@ public final class PowerNode extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.saveAdditional(data, lookup);
         if (owner != null) data.putUUID("owner", owner);
+        if(lined())Conduit.write(data,lining);
         if (sleeves != 0) data.putInt("sleeves",sleeves);
         data.putBoolean("enabled", enabled);
         if (type == DISTRIBUTOR) data.putInt("contacts", switches);
@@ -442,6 +446,7 @@ public final class PowerNode extends BlockEntity {
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
         owner = data.hasUUID("owner") ? data.getUUID("owner") : null;
+        if(type.recess())lining=Conduit.read(data);
         if (type == CABLE) sleeves = data.getInt("sleeves") & 63;
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");
         if (data.contains("contacts") && type == DISTRIBUTOR) switches = data.getInt("contacts") & 7;
@@ -450,16 +455,26 @@ public final class PowerNode extends BlockEntity {
         if (access != null) access.load(data);
         if (station!=null) {station.load(data);if(station.still!=null)station.still.load(data,lookup);}
     }
+    private boolean liningSynced;
+    @Override public void setBlockState(BlockState next){
+        boolean was=lined();
+        super.setBlockState(next);
+        if(type!=null && type.recess() && was!=lined()){
+            liningSynced=false;
+            if(level!=null && level.isClientSide){requestModelDataUpdate();wallListener.accept(this);}
+        }
+    }
     private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
     public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
-    public WallCover cover() { return type==SECRET ? access.swatches : WallCover.FALLBACK; }
+    public WallCover cover() { return type==SECRET ? access.swatches : lined()?new WallCover(lining,lining):WallCover.FALLBACK; }
     @Override public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-        return type==SECRET ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
+        return type==SECRET || lined() ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
             net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
+        if(lined())Conduit.write(tag,lining);
         if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
@@ -467,12 +482,19 @@ public final class PowerNode extends BlockEntity {
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return type == CABLE ? null : ClientboundBlockEntityDataPacket.create(this);
+        return type == CABLE && !lined() ? null : ClientboundBlockEntityDataPacket.create(this);
     }
     private static java.util.function.Consumer<PowerNode> motorListener = n -> {};
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
+        if(type.recess() && data.contains("lining")){
+            var next=Conduit.read(data);
+            if(!next.equals(lining) || !liningSynced){
+                lining=next;liningSynced=true;
+                requestModelDataUpdate();wallListener.accept(this);
+            }
+        }
         if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
         if (type==SECRET || type==LOCK) access.mirrored=data.getBoolean("mirror");

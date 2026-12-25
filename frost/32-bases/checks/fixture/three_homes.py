@@ -33,8 +33,22 @@ def kit(x,y,z,t,s=N,face='north',charge=0,**kw):
     frontier.device(X+x,y,z,t,s,face,charge,**kw)
 def post(x,y,z,t,s=N,face='north',**kw):
     night_range.station(X+x,y,z,t,s,face,**kw)
+    if t in ('sequencer','trip','escape','lens','horn','periscope','sluice'):
+        liner('stripped_spruce_log' if x<0 else 'waxed_cut_copper' if t in ('sequencer','sluice') else 'polished_blackstone_bricks')
+def liner(mat):
+    assert cmd[-1].startswith('setblock ') and ']{owner:' in cmd[-1]
+    cmd[-1]=cmd[-1].replace(']{owner:',',lined=true]{lining:"minecraft:'+mat+'",owner:')
 def cable(x,y,z,s=N):
     ranges.cable(X+x,y,z,s)
+    if y<60:return
+    if x<-10:
+        mat=('spruce_planks' if y==60 else 'stripped_spruce_log' if z<=5 else 'dark_oak_planks')
+    elif x>8:
+        mat=('polished_andesite' if y==60 and 16<=x<=18 else 'smooth_quartz' if y==60 else
+             'waxed_cut_copper' if y>=64 or z<9 else 'polished_blackstone_bricks')
+    else:
+        mat='polished_deepslate' if z<=10 else 'polished_andesite' if x in (-1,0) else 'smooth_stone'
+    liner(mat)
 def run(x,z,a,c,s=N,y=59):
     assert x==a or z==c
     for i in range(min(x,a),max(x,a)+1):
@@ -102,6 +116,8 @@ def courtyard():
     put(-12,61,8,'crafting_table')
     put(-14,61,8,'anvil[facing=east]')
     put(-13,62,8,'chiseled_tuff_bricks')
+    put(-15,62,8,'spruce_planks')
+    sign(-15,62,7,['Кистью можно','зашить провод','Образец во','второй руке'],color='white')
     sign(-13,62,7,['Попробуй сам','В бочке детали','Поставь динамо','провод и лампу'],color='yellow')
     for x in (-15,-11):put(x,63,8,'lantern[hanging=true]')
     # A short approach to the observation ridge, outside the registered volume.
@@ -255,6 +271,13 @@ def laboratory():
         put(x,64,3,'sea_lantern')
     for z in (4,7,10,14):
         fill(24,62,z,24,64,z+1,'cyan_stained_glass')
+    # Close all bays between the pillars. The covered service walk on
+    # the west remains connected to the inside of the workshop.
+    fill(24,61,4,24,61,15,'dark_prismarine')
+    for z in (6,9,12,13):
+        fill(24,62,z,24,64,z,'polished_blackstone')
+    fill(10,61,11,10,64,15,'polished_blackstone')
+    fill(10,62,12,10,63,14,'cyan_stained_glass')
     fill(10,61,16,24,64,16,'gray_concrete')
     fill(11,62,16,23,63,16,'light_blue_stained_glass')
     # A broken, stepped factory roof, skylight ridges and two brass stacks.
@@ -283,6 +306,15 @@ def laboratory():
         put(8,64,z,'sea_lantern')
     fill(8,61,5,8,63,7,'cyan_stained_glass')
     for z in (3,10):fill(9,60,z,10,60,z,'waxed_cut_copper')
+    # The inner end of the glass walk turns inwards along z=9.
+    fill(8,61,3,10,61,3,'dark_prismarine')
+    fill(8,62,3,10,64,3,'cyan_stained_glass')
+    fill(8,61,3,8,64,3,'polished_blackstone')
+    fill(8,61,10,10,61,10,'dark_prismarine')
+    fill(8,62,10,10,64,10,'cyan_stained_glass')
+    fill(8,61,10,8,64,10,'polished_blackstone')
+    fill(8,61,9,8,64,9,'polished_blackstone')
+    fill(8,61,4,8,64,4,'polished_blackstone')
     # Water lock. Only the closed 3 x 3 glass well in front can be filled.
     fill(11,60,4,15,60,8,'dark_prismarine')
     for y in (61,62):rim(11,y,4,15,8,'glass')
@@ -379,7 +411,8 @@ def laboratory():
     put(15,64,6,'stripped_warped_stem')
     sign(15,63,5,['← ТРЕВОГА','В обход →','Вода и слив','за стеклом'],color='yellow')
     for x in (12,13,14):put(x,60,10,'cyan_concrete')
-    fill(9,60,10,11,60,10,'cyan_concrete')
+    fill(11,60,10,14,60,10,'cyan_concrete')
+    fill(11,60,9,12,60,9,'cyan_concrete')
     # Create's hand-driven pump. Feed a real drain above it. Set down the
     # bucket on the drain, then turn the crank. The full surface is reachable.
     post(21,62,9,'diffuser',B,line=4,mode=0,zone='"Медовый кран"')

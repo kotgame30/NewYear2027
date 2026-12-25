@@ -381,6 +381,10 @@ final class BenchNotes {
         }
         for(int i=2;i<card.size();i++)out.add(Component.literal(card.get(i))
             .withStyle(danger && i==4?ChatFormatting.YELLOW:ChatFormatting.GRAY));
+        if (key.equals("cable") || key.equals("sequencer")) {
+            out.add(Component.literal("Кисть · зашить в стену или открыть.").withStyle(ChatFormatting.AQUA));
+            out.add(Component.literal("Во вторую руку можно взять образец.").withStyle(ChatFormatting.GRAY));
+        }
         if(finish!=null) {
             out.add(Component.translatable("power.frostbases.brand."+finish.getSerializedName())
                 .withStyle(switch(finish){

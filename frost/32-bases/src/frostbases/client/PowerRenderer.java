@@ -30,7 +30,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         event.registerBlockEntityRenderer(FrostBases.MACHINE.get(), ctx -> new PowerRenderer());
         PowerNode.onMotorDisplay(EngineSound::watch);
     }
-    @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event) { CoverModel.bake(event); ContactModel.bake(event); }
+    @SubscribeEvent public static void bake(ModelEvent.ModifyBakingResult event) { CoverModel.bake(event); ContactModel.bake(event); LiningModel.bake(event); }
     @SubscribeEvent public static void parts(ModelEvent.RegisterAdditional event) {
         GateRenderer.parts(event);
         InatorRenderer.register(event);

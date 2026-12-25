@@ -1003,6 +1003,24 @@ final class PowerTrial {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(p).withSuppressedOutput(),
             "function playground:"+name);
     }
+    // Exercise the same brush gesture a player can use on existing wiring.
+    private void dress(BlockPos pos,String mat){
+        var n=node(pos);
+        check(!n.lined(),"already covered "+pos);
+        var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(mat));
+        hand(new ItemStack(Items.BRUSH));
+        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(item));
+        for(var d:List.of(n.front(),Direction.NORTH,Direction.SOUTH,Direction.WEST,Direction.EAST,Direction.UP,Direction.DOWN)){
+            var eye=Vec3.atCenterOf(pos).relative(d,.98);
+            p.setPos(eye.x,eye.y-p.getEyeHeight(),eye.z);
+            var hit=new BlockHitResult(Vec3.atCenterOf(pos).relative(d,.32),d,pos,false);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            if(n.lined())break;
+        }
+        check(n.lined() && n.cover().lower().getBlock().asItem()==item && p.getOffhandItem().getCount()==1,"brush finish "+pos+" "+mat);
+        hand(ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+    }
     private void campBlock(String line){
         var fields=line.split(" ");
         var pos=new BlockPos(Integer.parseInt(fields[0]),Integer.parseInt(fields[1]),Integer.parseInt(fields[2]));
@@ -1032,6 +1050,11 @@ final class PowerTrial {
                 if(w.getBlockEntity(pos) instanceof PowerNode n && n.type()!=PowerType.CABLE)
                     check(n.front()==face,"orientation "+line+" got "+n.front());
             }finally{p.setShiftKeyDown(false);}
+            if(w.getBlockEntity(pos) instanceof PowerNode device){
+                int y=pos.getY(),z=pos.getZ();
+                if(device.type()==PowerType.CABLE || device.type()==PowerType.TRIP || device.type()==PowerType.HORN)
+                    dress(pos,y>=65 || y==61 && z==10?"polished_deepslate":z==10?"polished_tuff":z==12?"deepslate_bricks":"oxidized_cut_copper");
+            }
             return;
         }
         throw new AssertionError("no foundation "+line);
@@ -1095,7 +1118,8 @@ final class PowerTrial {
             }
             for(ItemStack item:List.of(new ItemStack(Items.SPRUCE_DOOR),new ItemStack(Items.AMETHYST_BLOCK),
                 new ItemStack(Items.HONEY_BOTTLE,3),new ItemStack(Items.REDSTONE,8),
-                new ItemStack(Items.CLOCK),new ItemStack(Items.CHARCOAL,16)))
+                new ItemStack(Items.CLOCK),new ItemStack(Items.CHARCOAL,16),
+                new ItemStack(Items.SPRUCE_PLANKS,8),new ItemStack(Items.STONE_BRICKS,8),new ItemStack(Items.BRUSH)))
                 sandbox.setItem(i++,item);
             sandbox.setChanged();
             prefab("tools");select(0);delay=52;

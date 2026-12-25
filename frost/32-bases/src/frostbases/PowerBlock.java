@@ -22,13 +22,14 @@ import net.minecraft.world.phys.shapes.*;
 
 class PowerBlock extends Block implements EntityBlock {
     final PowerType type;
+    static final BooleanProperty LINED=BooleanProperty.create("lined");
 
     static PowerBlock create(PowerType type) {
         return switch (type) {
             case CABLE -> new Wire();
             case HATCH, LOCK, SHUTTER, SECRET -> new GateBlock(type);
             case LAMP -> new Lamp();
-            default -> new PowerBlock(type);
+            default -> type.recess()?new Recess(type):new PowerBlock(type);
         };
     }
 
@@ -36,12 +37,14 @@ class PowerBlock extends Block implements EntityBlock {
         super(properties(type));
         this.type = type;
         var state = defaultBlockState().setValue(Equipment.SERIES, EquipmentSeries.STANDARD);
+        if(type.recess())state=state.setValue(LINED,false);
         if (type != PowerType.CABLE) state = state.setValue(facingKey(), Direction.NORTH);
         registerDefaultState(state);
     }
     private static Properties properties(PowerType type) {
         var p = Properties.of().strength(type == PowerType.CABLE ? .6f : 3f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
+        if(type.recess())p.isRedstoneConductor((s,w,pos)->false);
         if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);
         return type == PowerType.LAMP ? p.lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 15 : 0) : p;
     }
@@ -60,6 +63,7 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
+        if (WallCover.lined(state))return Shapes.block();
         if (type.station()) return Station.shape(type,state.getValue(Equipment.FACING));
         if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
         if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
@@ -81,6 +85,11 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
+        if(type.recess() && stack.is(Items.BRUSH) && !p.isShiftKeyDown()){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                Conduit.fit(node,sp,hand);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (type.station() && (stack.is(net.minecraft.world.item.Items.REDSTONE) || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
@@ -202,6 +211,13 @@ class PowerBlock extends Block implements EntityBlock {
         return List.of(n.kit(true));
     }
 
+    private static final class Recess extends PowerBlock {
+        Recess(PowerType type){super(type);}
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){
+            b.add(Equipment.SERIES,Equipment.FACING,LINED);
+        }
+    }
+
     private static final class Lamp extends PowerBlock {
         Lamp() {
             super(PowerType.LAMP);
@@ -252,7 +268,7 @@ class PowerBlock extends Block implements EntityBlock {
         }
         private static BooleanProperty prop(Direction side) { return PipeBlock.PROPERTY_BY_DIRECTION.get(side); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-            b.add(Equipment.SERIES, LINE, BAND);
+            b.add(Equipment.SERIES, LINE, BAND, LINED);
             for (Direction side : PowerGrid.SIDES) b.add(prop(side));
         }
         @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
@@ -262,10 +278,10 @@ class PowerBlock extends Block implements EntityBlock {
             return mask;
         }
         @Override protected VoxelShape getShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
-            return SHAPES[mask(s)];
+            return s.getValue(LINED)?Shapes.block():SHAPES[mask(s)];
         }
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
-            return COLLISIONS[mask(s)];
+            return s.getValue(LINED)?Shapes.block():COLLISIONS[mask(s)];
         }
         static BlockState wire(BlockState s, int mask, Line line) {
             s = s.setValue(LINE, line);

@@ -11,6 +11,15 @@ public enum PowerType {
     TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY, DIFFUSER, ESCAPE, LAST_SEAL, NOTICES, SLUICE;
 
     public boolean guard(){return this==SNARE || this==SENTRY;}
+    /** Flush backing keeps controls facing the room. A loose trap, spy decoy
+     * or moving gate must never become an invisible solid obstruction. */
+    public boolean recess(){
+        return switch(this){
+            case CABLE,SEQUENCER,TRIP,BEAM,WATCH,GEOPHONE,BELL,HORN,LENS,PERISCOPE,
+                 PATROL,VIEWER,DISPATCH,ESCAPE,DIFFUSER,SLUICE,METER -> true;
+            default -> false;
+        };
+    }
     public boolean camera() { return this==LENS || this==PERISCOPE; }
     public boolean station() { return ordinal()>=TRIP.ordinal(); }
     public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }

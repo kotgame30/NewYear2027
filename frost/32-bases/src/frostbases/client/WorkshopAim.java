@@ -104,6 +104,10 @@ public final class WorkshopAim {
         if (n==null) return null;
         var type=n.type();
         var hand=p.getMainHandItem();
+        if(type.recess() && hand.is(Items.BRUSH) && !p.isShiftKeyDown())
+            return new Focus(n,n.lined()?"unsheathe":"sheathe",null,end,null);
+        if(n.lined() && !p.isShiftKeyDown() && (type==CABLE || n.front()!=hit.getDirection()) &&
+            !hand.is(Items.COPPER_INGOT) && !hand.is(Items.SHEARS))return null;
         if (type.station()){
             if(type==SLUICE && !p.isShiftKeyDown() && hand.isEmpty()){
                 var wheel=ControlFace.pick(n,eye,hit);
