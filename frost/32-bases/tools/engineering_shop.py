@@ -389,6 +389,66 @@ def charge_latch():
         b(6.74,2.9,.13,9.26,4.29,.54,"copper",north="latch")
         bake(m)
 
+def handbook(d,i):
+    patches={
+        "power.frostbases.port.cable": ("Тестер покажет цепь. Кусачки разомкнут стык.", "Use a line tester to trace the wire or cutters to open a joint."),
+        "power.frostbases.aim_arm": ("Наведи кусачки на стык двух кабелей.", "Aim the cutters at a cable joint."),
+        "power.frostbases.insulated": ("Контакт разомкнут. Нажми кусачками на полосатую муфту для соединения.", "Use the cutters on the striped collar to reconnect this joint."),
+        "power.frostbases.bridge_tip": ("Кусачки разъединяют соседние кабели.", "Cutters isolate neighbouring cables."),
+        "power.frostbases.use.hatch": ("Нажми по створке. Для отделки приложи блок к закрытой двери.", "Use the leaf. Apply a block to the closed door to change the finish."),
+        "power.frostbases.use.shutter": ("Нажми по створке или потяни кольцо изнутри. Закрытую дверь можно обшить.", "Use either leaf or the inside ring. Fit a panel while closed."),
+        "door.frostbases.split_ok": ("Секция ослаблена. Ремкомплект закроет трещины.", "The plate is weakened. Patch it with a repair kit."),
+        "power.frostbases.action.blocked": ("Топка занята. Shift + ПКМ откроет её.", "Firebox busy. Sneak-use to open it."),
+        "door.frostbases.finish_hint": ("Приложи блок обшивки к закрытой двери.", "Apply a block to the closed door to refinish it."),
+        "power.frostbases.action.inspect": ("Shift + ПКМ  ·  Открыть панель", "Sneak-use to open controls"),
+        "power.frostbases.action.turn_frame": ("Поверни предмет в соседней рамке в течение 20 секунд.", "Turn a nearby framed item within 20 seconds."),
+        "door.frostbases.feather_tip": ("«Связать с рамкой» · поверни предмет рядом.", "Choose a frame, then turn the item in it."),
+        "power.frostbases.action.trace": ("Нажми тестером по кабелю и проследи линию.", "Use the line tester to trace this cable."),
+        "power.frostbases.aim.inspect": ("%s  ·  Открыть панель", "%s  ·  Open panel"),
+        "power.frostbases.use.beam": ("Тестер покажет луч. Напротив поставь блок аметиста или полированного андезита.", "Trace the beam with a tester. Face it towards amethyst or polished andesite."),
+        "power.frostbases.use.periscope": ("Нажми для поворота. Настрой обход или управление от боковых контактов на видеопосте.", "Use to turn. Set patrol or side inputs at the monitor."),
+        "power.frostbases.use.viewer": ("Камеры и экран на одной линии. Для снимка нужен лист в рюкзаке хозяина.", "Attach cameras to this line. The owner needs a sheet of paper in their bag to print."),
+        "power.frostbases.use.moth": ("Пустой рукой смени режим. Приложи приёмник для зарядки. Кусачки погасят сигнал.", "Use an empty hand to switch modes. Charge with a receiver. Cutters silence the device."),
+        "power.frostbases.aim.sweep": ("%s  ·  Режим помех", "%s  ·  Jammer mode"),
+        "field.frostbases.mark": ("ПКМ · выбери вещь в рюкзаке.", "Use to select an item in your pack."),
+        "field.frostbases.loose": ("Для отключения выбери метку в разделе «Вещи» на приёмнике.", "To silence, select the loose beacon in the receiver."),
+        "field.frostbases.band": ("ПКМ · выбрать волну или проверить вещи", "Use to tune in or inspect items"),
+        "field.frostbases.charge": ("Заряди от полевого аккумулятора или в зажиме.", "Charge with a battery or at a dock."),
+        "field.frostbases.inspect": ("«Вещи» на приёмнике · проверить снаряжение", "Use the Items tab to check equipment."),
+        "power.frostbases.use.sequencer": ("Входы по бокам и с поста. Выход спереди. Выбери условие срабатывания в настройках.", "Side inputs and a desk input. Output at the front. Select a rule in settings."),
+        "power.frostbases.use.snare": ("Вставь нить. Петлю можно перепрыгнуть или перерезать кусачками. Против игроков — в своём убежище.", "Load string. Jump over or cut the snare with cutters. Affects players inside your base only."),
+        "power.frostbases.use.last_seal": ("Вставь кассету заранее. Взведи пульт и подтверди пуск. Отбой до нуля сохранит заряд.", "Insert a cartridge before arming. Confirm to start. Abort before zero to keep the charge."),
+        "power.frostbases.use.notices": ("Возьми бумагу в рюкзак. Напиши объявление прямо на доске. Подпись по желанию.", "Bring paper in your bag. Write directly on the board. A signature is optional."),
+        "power.frostbases.aim.checkseal": ("%s  ·  План подрыва", "%s  ·  Demolition plan"),
+        "power.frostbases.action.clock_stop": ("«Петли» меняют ход закрытой створки.", "Select hinges to reverse the closed door."),
+        "power.frostbases.plan.slide": ("Ход створки · «Петли» на замке", "Change swing under Hinges"),
+        "power.frostbases.use.sluice": ("Наполни баки водой. Тестер проверит помещение. Корпус задаёт глубину, вентиль запускает залив и возврат.", "Fill the tanks. Survey with a tester, set depth on the housing and use the wheel to flood or drain."),
+        "power.frostbases.aim.branch": ("%s  ·  Нагрузка на провод", "%s  ·  Check line load"),
+        "power.frostbases.aim.sheathe": ("%s  ·  Установить обшивку", "%s  ·  Fit a cover"),
+        "power.frostbases.aim.melt": ("%s  ·  Снег плавится в смесителе", "%s  ·  Melt snow in a mixer"),
+        "power.frostbases.aim.mount": ("%s  ·  Монтажный отсек", "%s  ·  Open service bay"),
+        "power.frostbases.aim.dock": ("%s  ·  Вставить в зажим", "%s  ·  Insert into dock"),
+        "power.frostbases.aim.retrieve": ("%s  ·  Забрать из зажима", "%s  ·  Remove from dock"),
+        "power.frostbases.aim.bench": ("%s  ·  Открыть станок", "%s  ·  Open machine"),
+        "power.frostbases.aim.charge_seal": ("%s  ·  Установить кассету", "%s  ·  Fit cartridge"),
+        "power.frostbases.aim.press": ("%s  ·  Выбрать документ", "%s  ·  Choose a document"),
+        "power.frostbases.aim.assemble": ("%s  ·  Выбрать изделие", "%s  ·  Choose a product"),
+        "power.frostbases.use.inlet": ("Монтажный ключ меняет направление. Рукоять ограничивает поток.", "Reverse with a wrench. Turn the handle to limit power."),
+        "power.frostbases.use.diffuser": ("Кран над стеклом открывает впуск. Маховик справа взводит и выпускает смесь. Корпус — заправка и настройка.", "Top tap for fluid input. Right wheel to arm and release. Use the housing to refill and adjust."),
+        "power.frostbases.use.dispatch": ("Подключи к посту. Проверь номер у радиомодуля датчика. На приёмнике выбери «Свой пост».", "Wire to a desk. Match the plate number on sensor modules. Tune a receiver to your desk."),
+        "part.frostbases.radio": ("Вставь в отсек датчика, камеры или рупора. Нужен передатчик.", "Fit in a sensor, camera or horn. Needs a dispatch."),
+        "part.frostbases.repair_kit": ("Нажми по трещине в броне. Ядро чини через панель.", "Use on a cracked plate. Repair the core in its panel."),
+        "part.frostbases.pack": ("ПКМ · отдать заряд. Нажми по датчику для установки.", "Use to charge tools or fit to a sensor."),
+        "part.frostbases.aerial": ("Вставь в приёмник или в передатчик для дальней связи.", "Fit to a receiver or dispatch for more range."),
+        "part.frostbases.driver": ("Коммутирует силовую цепь. Нужна электронная лампа.", "Switches a heavy load. Requires an electron tube."),
+        "part.frostbases.substrate": ("Пресс над чашей. Заготовка для печатных плат.", "Use a press above a basin. A blank for circuit boards."),
+        "part.frostbases.optic": ("Отполируй стекло наждачной бумагой Create.", "Polish glass with Create sandpaper."),
+        "part.frostbases.spanner": ("Открывает отсеки, меняет петли и направление ввода.", "Access bays, hinges and port direction."),
+        "part.frostbases.tester": ("Нажми на кабель для проверки, на датчик для обзора.", "Trace wiring or preview a sensor field."),
+        "part.frostbases.cutters": ("Разомкни стык, срежь тягу или сними метку через приёмник.", "Break a joint, cut a trap or remove a tag via the receiver."),
+    }
+    for key,local in patches.items():d[key]=local[i]
+
 def generate():
     field_fittings()
     aerial_fitting()
@@ -427,6 +487,7 @@ def generate():
             "mist_dose":("Дымовая смесь","Smoke compound"),
             "frost_dose":("Холодная взвесь","Frost suspension")
         }.items():d["item.frostbases."+key]=(title,en)[i]
+        handbook(d,i)
         P.write(path,d)
 
 if __name__=="__main__":generate()

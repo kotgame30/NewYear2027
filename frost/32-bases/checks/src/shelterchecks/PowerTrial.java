@@ -91,7 +91,9 @@ final class PowerTrial {
         }
         else if(mode.equals("learn")){
             run(()->{shot="lesson-crank";});
-            run(()->{shot="lesson-core";});
+            run(()->{shot="lesson-fabricator";});
+            run(()->{shot="lesson-charger";});
+            run(()->{shot="lesson-sluice";});
             journal();
         }
         else if(mode.equals("journal"))journal();
@@ -4520,23 +4522,40 @@ final class PowerTrial {
 
     private void siteRecipes() {
         var entries=w.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
-        int pieces=0, alternatives=0;
+        int pieces=0,styled=0,heat=0,solar=0;
+        var mechanism=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:precision_mechanism"));
+        check(mechanism!=Items.AIR,"missing Create");
         for (var entry:entries) {
-            if (!entry.id().getNamespace().equals("frostbases")) continue;
+            if (!entry.id().getNamespace().equals("frostbases"))continue;
             pieces++;
-            check(!entry.value().getResultItem(w.registryAccess()).isEmpty(),"empty recipe "+entry.id());
-            for (var cell:entry.value().getIngredients()) if (!cell.isEmpty()) {
-                if (cell.test(new ItemStack(Items.DAYLIGHT_DETECTOR))) {
-                    check(cell.test(new ItemStack(Items.AMETHYST_SHARD)),"crystal alternative");
-                    alternatives++;
-                } else if (cell.test(new ItemStack(Items.COMPARATOR))) {
-                    check(cell.test(new ItemStack(Items.REPEATER)),"overworld lock component");
-                    alternatives++;
+            check(entry.value() instanceof net.minecraft.world.item.crafting.ShapedRecipe,"unexpected bench "+entry.id());
+            var shape=(net.minecraft.world.item.crafting.ShapedRecipe)entry.value();
+            var expected=shape.getResultItem(w.registryAccess());
+            check(!expected.isEmpty(),"empty recipe "+entry.id());
+            if(expected.has(net.minecraft.core.component.DataComponents.BLOCK_STATE))styled++;
+            var parts=new java.util.ArrayList<ItemStack>();
+            for(var cell:shape.getIngredients()){
+                if(cell.isEmpty()){parts.add(ItemStack.EMPTY);continue;}
+                var choices=cell.getItems();
+                check(choices.length>0 && !choices[0].isEmpty(),"empty slot "+entry.id());
+                parts.add(choices[0].copyWithCount(1));
+                if(cell.test(new ItemStack(Items.DAYLIGHT_DETECTOR))){
+                    check(choices.length==1 && !cell.test(new ItemStack(Items.AMETHYST_SHARD)),"real solar sensor");
+                    solar++;
+                }
+                if(cell.test(new ItemStack(mechanism))){
+                    check(choices.length==1,"precision assembly shortcut");heat++;
                 }
             }
+            var input=net.minecraft.world.item.crafting.CraftingInput.of(shape.getWidth(),shape.getHeight(),parts);
+            var selected=w.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING,input,w).orElseThrow();
+            var actual=selected.value().assemble(input,w.registryAccess());
+            check(selected.id().equals(entry.id()) && ItemStack.matches(actual,expected),"recipe conflict "+entry.id()+" -> "+selected.id());
         }
-        check(pieces==155 && alternatives==13,"recipes "+pieces+" and alternate slots "+alternatives);
-        pass("all "+pieces+" recipes loaded, "+alternatives+" accessible component slots");
+        int expected=176+(net.neoforged.fml.ModList.get().isLoaded("immersiveengineering")?1:0);
+        check(pieces==expected && styled==138 && solar==6 && heat==10,
+            "recipes "+pieces+" styled "+styled+" sensor "+solar+" mechanisms "+heat);
+        pass("crafting grids "+pieces+" including "+styled+" finishes, Create mechanisms and solar intact");
     }
     private void showBases() {
         run(()->{

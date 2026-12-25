@@ -112,7 +112,7 @@ public final class WorkshopAim {
             if(type==CHARGER && hand.isEmpty() && n.displayedTool()!=0)return new Focus(n,"retrieve",null,end,null);
             if(type==CHARGER && Part.chargeable(hand))
                 return new Focus(n,"dock",null,end,null);
-            return hand.isEmpty()?new Focus(n,"bench",null,end,null):null;
+            return hand.isEmpty()?new Focus(n,type==SHREDDER?"press":type==FABRICATOR?"assemble":"bench",null,end,null):null;
         }
         if(n.lined() && !p.isShiftKeyDown() && (type==CABLE || n.front()!=hit.getDirection()) &&
             !Part.TESTER.is(hand) && !Part.CUTTERS.is(hand))return null;

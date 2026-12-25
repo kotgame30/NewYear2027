@@ -183,7 +183,7 @@ public final class ProofClient {
             gui.mouseReleased(x,y,0);
         }
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
-        if (++steady < (lesson?(id.equals("lesson-crank")?350:222):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
+        if (++steady < (lesson?(id.equals("lesson-crank")?350:id.equals("lesson-fabricator")?425:368):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
         capturing = true;

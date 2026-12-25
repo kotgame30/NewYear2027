@@ -115,13 +115,13 @@ public final class PowerNode extends BlockEntity {
         if(circuit==null || !circuit.readable(this))return "Нет тока · проверь свою ветку";
         return switch(state){
             case ISOLATED,CLOSED -> "Проверь рычаг и муфту на проводе";
-            case NO_SOURCE -> "Нет источника · проверь линию медью";
+            case NO_SOURCE -> "Нет источника · проверь линию тестером";
             case SOURCE_OFF -> "Включи источник или резерв";
             case NO_FUEL -> "В моторе нет угля";
             case EMPTY -> "Запас пуст · включи генератор";
             case INSUFFICIENT,LOW -> "Не хватает тока · отключи часть нагрузки";
             case OFF -> "Прибор выключен";
-            default -> "Нет тока · коснись провода медью";
+            default -> "Нет тока · коснись провода тестером";
         };
     }
     public int localRate() { return rate; }

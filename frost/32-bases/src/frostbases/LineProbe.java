@@ -86,7 +86,7 @@ public final class LineProbe {
                     if (gap==null) {
                         gap=side;
                         if(fault==null)fault=n.insulated(side) || next.insulated(side.getOpposite())?
-                            "Красные искры · соедини муфту ножницами":"Красные искры · включи рычаг на щитке";
+                            "Красные искры · соедини муфту кусачками":"Красные искры · включи рычаг на щитке";
                     }
                     continue;
                 }

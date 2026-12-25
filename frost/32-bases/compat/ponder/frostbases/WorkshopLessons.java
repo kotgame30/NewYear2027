@@ -9,6 +9,9 @@ import net.createmod.ponder.api.registration.*;
 import net.createmod.ponder.api.scene.*;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.core.*;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -34,6 +37,31 @@ public final class WorkshopLessons implements PonderPlugin {
     }
 
     private static BlockPos cell(int n){return new BlockPos(n/100,n/10%10,n%10);}
+    // Only the miniature receives these coarse display codes. Ponder worlds
+    // have no recipes in flight, player inventory, paired UUIDs or saved FE.
+    private static void display(SceneBuilder scene,BlockPos at,int instrument,int tool,boolean running){
+        scene.world().modifyBlockEntity(at,PowerNode.class,n->{
+            var t=new CompoundTag();
+            t.putInt("dials",running?1|24|448|512|1024:0);
+            t.putInt("instrument",instrument);
+            t.putInt("tool",tool);
+            n.handleUpdateTag(t,n.getLevel().registryAccess());
+        });
+    }
+    private static void eject(SceneBuilder scene,BlockPos at,String product,int count){
+        var stack=new ItemStack(BuiltInRegistries.ITEM.get(FrostBases.key(product)),count);
+        var item=scene.world().createItemEntity(Vec3.atCenterOf(at).add(0,.64,0),new Vec3(.039,.109,-.093),stack);
+        scene.idle(34);
+        scene.world().modifyEntity(item,Entity::discard);
+    }
+    private static void pulses(SceneBuilder scene,BlockPos a,BlockPos b,PonderPalette ink){
+        var from=Vec3.atCenterOf(a).add(0,.57,0);
+        var to=Vec3.atCenterOf(b).add(0,.57,0);
+        for(int i=0;i<6;i++) {
+            scene.overlay().showLine(ink,from.lerp(to,i/6d),from.lerp(to,(i+.72)/6),24);
+            scene.idle(2);
+        }
+    }
     private static void play(SceneBuilder scene, SceneBuildingUtil util, Lesson lesson) {
         scene.title("bench_"+lesson.id,lesson.title);
         scene.configureBasePlate(0,0,7);
@@ -73,12 +101,51 @@ public final class WorkshopLessons implements PonderPlugin {
                         n.handleUpdateTag(tag,n.getLevel().registryAccess());
                     });
                 }
-                case "signal","run","stop" -> scene.world().modifyBlockEntity(at,PowerNode.class,n->{
-                    CompoundTag tag=new CompoundTag();
-                    tag.putInt("dials",step.effect.equals("stop")?0:1|24|448|512|1024);
-                    tag.putInt("instrument",step.effect.equals("stop")?0:7);
-                    n.handleUpdateTag(tag,n.getLevel().registryAccess());
-                });
+                case "signal","run" -> display(scene,at,7,0,true);
+                case "stop" -> display(scene,at,0,0,false);
+                case "press" -> eject(scene,at,"substrate",2);
+                case "boards" -> {display(scene,at,3,0,false);eject(scene,at,"board",3);}
+                case "dock","receiver","drill" -> display(scene,at,3,
+                    step.effect.equals("dock")?1:step.effect.equals("drill")?2:3,true);
+                case "solder","paper" -> {
+                    display(scene,at,7,0,true);
+                    var puff=step.effect.equals("solder")?ParticleTypes.ELECTRIC_SPARK:ParticleTypes.POOF;
+                    scene.effects().emitParticles(point.add(0,.31,-.42),
+                        scene.effects().simpleParticleEmitter(puff,new Vec3(0,.016,-.013)),1,20);
+                }
+                case "transfer" -> pulses(scene,at.above(),at.below(),PonderPalette.INPUT);
+                case "output" -> {
+                    scene.world().modifyBlock(at.above().east(),s->s.setValue(BlockStateProperties.POWERED,false),false);
+                    display(scene,at.above(),7,0,true);
+                    pulses(scene,at.above(),at.below(),PonderPalette.OUTPUT);
+                }
+                case "pause" -> {
+                    scene.world().modifyBlock(at,s->s.setValue(BlockStateProperties.POWERED,true),false);
+                    display(scene,at.west(),0,0,false);
+                }
+                case "cassette" -> display(scene,at,3|1<<22,0,true);
+                case "pack" -> {
+                    display(scene,cell(224),3,0,false);
+                    display(scene,at,3|1<<28|1<<29,0,true);
+                }
+                case "uplink" -> {
+                    display(scene,at,7|15<<26,0,true);
+                    pulses(scene,at,cell(324),PonderPalette.BLUE);
+                }
+                case "offline" -> {
+                    display(scene,at,0,0,false);
+                    display(scene,cell(424),3,0,false);
+                    display(scene,cell(523),3|13<<26,0,true);
+                    pulses(scene,cell(523),at,PonderPalette.RED);
+                }
+                case "lure" -> eject(scene,at,"mark",1);
+                case "cloud","brew" -> {
+                    boolean smoke=step.effect.equals("cloud");
+                    var start=smoke?point.add(0,.25,-.68):point.add(0,.6,0);
+                    var speed=smoke?new Vec3(0,.009,-.071):new Vec3(0,.04,0);
+                    scene.effects().emitParticles(start,
+                        scene.effects().simpleParticleEmitter(smoke?ParticleTypes.CAMPFIRE_COSY_SMOKE:ParticleTypes.CLOUD,speed),1,36);
+                }
             }
             scene.overlay().showText(read).text(step.line).pointAt(point).attachKeyFrame()
                 .colored(warning?PonderPalette.RED:PonderPalette.WHITE);

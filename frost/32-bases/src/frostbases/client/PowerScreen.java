@@ -185,11 +185,11 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             if(engine){
                 middle(g,t("private"),144,55,186,PAPER);
                 middle(g,"Отдели свой провод от чужой сети.",144,77,187,MUTED);
-                middle(g,"Проверь стык медным слитком.",144,92,181,accent);return;
+                middle(g,"Проверь стык тестером.",144,92,181,accent);return;
             }
             middle(g,t("private"),132,62,215,PAPER);
             middle(g,"Отдели свой провод от чужой сети.",132,81,215,MUTED);
-            middle(g,"Медный слиток покажет свои контакты.",132,103,215,accent);
+            middle(g,"Тестер покажет твои контакты.",132,103,215,accent);
             middle(g,"Чужие показания закрыты.",132,141,215,MUTED);
             return;
         }

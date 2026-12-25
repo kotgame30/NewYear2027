@@ -68,10 +68,6 @@ recipe('builders_chalk','X/Y/C',X='bone_meal',Y=('paper','string'))
 # Journal output is a written book with navigation and a generation mark.
 from mechanics_journal import emit
 emit()
-journal=root/'mechanics_journal.json'
-book=json.loads(journal.read_text('utf8'))
-book['key']['B']=obj(('book','spruce_sign','birch_sign'))
-write(journal,book)
 recipe('notices','pYp/aWa/pIp',('spruce_planks','birch_planks'),p=planks,Y='string',a=('paper','spruce_sign','birch_sign'))
 recipe('spanner','I I/ C / I ','iron_ingot')
 recipe('cutters','I I/ N /L L','iron_ingot',L='stick')
