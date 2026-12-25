@@ -140,6 +140,9 @@ public final class PowerNode extends BlockEntity {
         return linked;
     }
     public boolean socket(Direction side) { return type.socket(front(), side); }
+    public Direction cameraMount() {
+        return type.camera() && level!=null && !lined()?PowerBlock.cameraMount(level,worldPosition,front()):null;
+    }
     boolean conducts(Direction side) {
         if (type != DISTRIBUTOR) return true;
         int contact = PowerType.contact(front(), side);

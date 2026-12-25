@@ -407,7 +407,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case LOWER -> "−";
             case SUPPLY -> menu.type==DIFFUSER?"Заправка":"Магазин";
             case PUFF -> t.getBoolean("spray")?"Закрыть":"Выпуск";
-            case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
+            case PIPE -> t.getBoolean("pipe")?"Впуск: вкл":"Впуск: выкл";
             case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Охват";
             case PERMIT -> menu.type==SLUICE || menu.type==DIFFUSER?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";

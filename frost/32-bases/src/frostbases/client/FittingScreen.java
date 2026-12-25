@@ -69,8 +69,8 @@ final class FittingScreen extends WorkDesk<FittingMenu>{
             writing(g,menu.lined()?menu.wall().getHoverName().getString():"Материал стены",40,v-1,116,PAPER);
             writing(g,menu.lined()?menu.paid()?"Встроен · 1 блок":"Встроен":"Нужен один блок",40,v+9,116,MUTED);
         }else{
-            writing(g,"Навесной корпус",14,v-1,215,PAPER);
-            writing(g,"Закрепи поверх целой стены.",14,v+9,215,MUTED);
+            writing(g,type.camera()?"Крепление камеры":"Навесной корпус",14,v-1,215,PAPER);
+            writing(g,type.camera()?"Стена, пол или потолок.":"Закрепи поверх целой стены.",14,v+9,215,MUTED);
         }
         if(type.portable()){
             socket(g,17,69,DARK);

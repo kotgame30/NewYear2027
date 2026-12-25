@@ -1342,11 +1342,17 @@ final class PowerTrial {
         run(()->{shot="materials";});
         photo("foundation",168.46,61,42.23,156.71,62.21,48.45);
         run(()->{
+            check(node(yard(23,62,45)).cameraMount()==Direction.SOUTH,"wall camera support");
+            check(node(yard(26,61,45)).cameraMount()==Direction.DOWN,"floor camera support");
+            check(node(yard(29,63,45)).cameraMount()==Direction.UP,"ceiling camera support");
+        });
+        photo("camera-mounts",170.5,61,40.5,170.5,62.8,45.5);
+        run(()->{
             prefab("tools");select(0);delay=52;
         });
         run(()->{
             for(var pos:List.of(FUSE,yard(-6,61,14),yard(0,61,10),yard(0,61,14),yard(13,61,8),
-                yard(19,62,7),yard(-23,62,14),yard(-25,62,14),yard(-24,62,4),yard(-21,63,2),yard(17,64,12),yard(15,62,9),yard(15,62,10),yard(18,61,3))){
+                yard(19,62,7),yard(-23,62,14),yard(-25,62,14),yard(-24,62,4),yard(-20,63,2),yard(17,64,12),yard(15,62,9),yard(15,62,10),yard(18,61,3))){
                 var n=node(pos);
                 System.out.println("FROSTBASES SITE "+n.type()+" "+n.face()+" "+n.status()+" "+n.dial());
                 check(n.type().station()?(n.dial()&2)!=0:n.face()==PowerNode.Face.LIVE,"feed "+pos+" "+n.type());
@@ -1822,6 +1828,25 @@ final class PowerTrial {
             check(left==0 && stock==3,"hand crank fed three doses from one potion");
             pass("a single potion from the lab barrel fed the working hand crank and pump");
             view(164.46,62,7.16,166.15,64.04,9.46);shot="pipebench";
+        });
+        // The fluid-transfer scenario used to end at the charge meter.
+        // Reproduce the actual player's next action and look for the effect.
+        run(()->{
+            view(165.5,62,7.45,165.5,62.5,9.1);
+            hand(ItemStack.EMPTY);p.setShiftKeyDown(true);
+            try{use(flask);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"open frost flask");
+            labButton(StationMenu.SWITCH);delay=8;
+        });
+        run(()->{
+            labButton(StationMenu.PUFF);p.closeContainer();
+            view(165.5,62,7.65,165.5,62.5,9.1);delay=44;
+        });
+        run(()->{
+            check(node(flask).dial()>>23==2 && p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),
+                "frost after real potion and manual release; charges="+(node(flask).dial()>>23)+" pos="+p.position());
+            shot="frost-contact";pass("the owner feels the frost after transferring a real potion");
+            delay=12;
         });
         run(()->{
             view(157.5,61,10.93,157.5,61.71,8.99);touch(valve,Direction.SOUTH,.5,.71,.99);delay=14;

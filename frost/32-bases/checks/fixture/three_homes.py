@@ -198,6 +198,14 @@ def build_bay():
     put(28,61,37,'stonecutter[facing=south]')
     put(25,61,37,'anvil[facing=east]')
     sign(27,62,38,['ВЕРСТАК','Рецепты','деталей','в поиске'],'south','yellow')
+    # Three mount samples, away from the free building wall.
+    # All are deliberately unpowered; their brackets respond to the supporting block.
+    fill(23,61,46,23,64,46,'stripped_spruce_log')
+    post(23,62,45,'lens',N,'north')
+    post(26,61,45,'lens',B,'north')
+    fill(30,61,45,30,64,45,'stripped_spruce_log')
+    put(29,64,45,'stripped_spruce_log[axis=x]')
+    post(29,63,45,'lens',I,'north')
     # One real wall with a 2x2 opening. No installed mechanisms or reserved space.
     for x in (4,32):
         for z in (36,44,52):
@@ -438,7 +446,7 @@ def mill():
     put(24,64,-7,'hopper[facing=down]{Items:[{Slot:0b,id:"frostbases:substrate",count:2},{Slot:1b,id:"minecraft:redstone",count:2},{Slot:2b,id:"minecraft:gold_nugget",count:2}]}')
     fill(23,61,-7,23,62,-7,'waxed_cut_copper')
     put(23,63,-7,'lever[face=floor,facing=south,powered=true]')
-    sign(23,62,-6,['СТОПОР ↑','Щёлкни рычаг','Платы выйдут','в бочку'],'south','yellow')
+    sign(23,62,-6,['Потяни рычаг','над табличкой','Подожди плату','в нижней бочке'],'south','yellow')
     put(25,61,-7,'polished_blackstone')
     put(25,62,-7,'chiseled_tuff_bricks')
     crate(25,63,-7,[('frostbases:substrate',8),('redstone',8),('gold_nugget',8),
@@ -567,7 +575,7 @@ def laboratory():
     put(11,62,9,'create:cogwheel[axis=y]')
     put(11,63,9,'create:hand_crank[facing=up]')
     put(13,61,9,'lever[face=floor,facing=north]')
-    sign(13,62,9,['Рычаг → залив','Колесо → слив','Корпус → замер','и глубина'],'south','yellow')
+    sign(13,62,9,['Потяни рычаг','чтобы залить','Заднее колесо','возвращает воду'],'south','yellow')
     sign(8,63,6,['ШЛЮЗ','Можно пройти','Вода останется','в отсеке'],'west','white')
     fill(8,60,9,10,60,9,'cyan_concrete')
     fill(8,60,6,8,60,8,'cyan_concrete')
@@ -654,7 +662,7 @@ def laboratory():
     cmd[-1]=cmd[-1].replace('{Items:[','{Items:['+potions+',')
     put(23,61,9,'polished_blackstone')
     put(23,63,9,'purple_terracotta')
-    sign(23,63,8,['Замедление','в слив наверху','Зажми ручку','Иней в колбе'])
+    sign(23,63,8,['1. Зелье в слив','2. Крути ручку','до 3 порций','3. Колба снизу'])
     put(22,65,9,'glass')
     put(21,65,9,'glass')
     for x in (20,21,22):put(x,61,7,'waxed_cut_copper_stairs[facing=south]')
@@ -812,7 +820,7 @@ def lodge():
         put(col,64,6,'chain')
         put(col,63,6,'lantern[hanging=true]')
         put(col,64,12,'lantern[hanging=true]')
-    sign(-26,62,8,['Тронь перо','За полкой','маячок','и три камеры'],color='yellow')
+    sign(-26,62,8,['Поверни перо','в рамке рядом','Полка откроет','тайную комнату'],color='yellow')
     put(-25,63,9,'gold_block')
     kit(-23,61,9,'secret',N,skin=5,
         extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;250922,200417,-29113,845628],angle:1,picture:"minecraft:feather"}')
@@ -821,7 +829,7 @@ def lodge():
     run(-28,4,-28,14)
     run(-28,4,-21,4)
     run(-21,2,-21,4)
-    for col,row,y in ((-28,14,61),(-25,14,62),(-23,14,62),(-21,14,62),(-28,5,63),(-21,2,63)):
+    for col,row,y in ((-28,14,61),(-25,14,62),(-23,14,62),(-21,14,62),(-28,5,64),(-21,2,64)):
         riser(col,row,y)
     # A pair of autonomous units on the road, commissioned from inventory
     # after registration. No buried feeder. Target the actual local dispatch.
@@ -830,7 +838,7 @@ def lodge():
         put(x,64,3,'dark_oak_slab')
     post(-14,62,2,'watch',N,line=6,mode=1,zone='"Дорога"')
     post(-13,63,2,'lens',N,line=6,pitch=3,angle=4,zone='"Дорога"')
-    sign(-13,62,2,['РАДИОПОСТ','Ключом открой','отсек камеры','или датчика'],color='yellow')
+    sign(-13,62,2,['КАМЕРА','Без проводов','Батарея + радио','Ключ: открыть'],color='yellow')
     # A concealed watch on the porch. Three sources share a screen, the
     # named contact selects just the front one when "On call" is enabled.
     put(-23,61,4,'spruce_door[facing=north,half=lower,hinge=left]')
@@ -843,8 +851,9 @@ def lodge():
     put(-24,62,4,'air')
     post(-24,62,4,'trip',N,'east',line=6,zone='"Крыльцо"')
     sign(-25,62,1,['03  ПЕРЕПЛЁТ','Маячок в трубе','Тронь перо','←  Вход'],color='yellow')
-    post(-21,63,2,'periscope',N,'east',line=6,pitch=2,drive=0,angle=3,zone='"Крыльцо"')
-    post(-28,63,5,'lens',N,'east',line=6,pitch=2,angle=4,zone='"Прилавок"')
+    # The cable now ends inside the existing porch pillar; the lens bolts to its east face.
+    post(-20,63,2,'periscope',N,'east',line=6,pitch=2,drive=0,angle=3,zone='"Крыльцо"')
+    post(-27,63,5,'lens',N,'east',line=6,pitch=2,angle=4,zone='"Прилавок"')
     kit(-28,61,14,'battery',N,charge=419000)
     run(-25,14,-25,17);run(-25,17,-24,17)
     for x in (-25,-24):
@@ -858,7 +867,7 @@ def lodge():
         put(col,61,14,'dark_oak_planks')
         put(col,62,14,'spruce_slab')
     fill(-26,64,14,-20,64,14,'spruce_log[axis=x]')
-    sign(-23,64,13,['В эфире','По сигналу','Меняй камеру','Лист для фото'])
+    sign(-23,64,13,['Открой экран','Выбери камеру','Для фото возьми','лист бумаги'])
     for col in (-26,-20):put(col,63,14,'lantern[hanging=true]')
     # A short hands-on counter-surveillance bench, read left to right.
     for z in (10,12):
@@ -883,12 +892,12 @@ def lodge():
     put(-27,62,11,'spruce_planks')
     # The owner marks a spyglass in the real inventory during preparation.
     sign(-26,62,12,['1  ПРОВЕРЬ','Возьми трубу','На приёмнике','выбери «Вещи»'],'east','white')
-    sign(-26,62,11,['2  СНИМИ','Проверить всё','Затем труба','и «Снять»'],'east','yellow')
+    sign(-26,62,11,['2. В «Вещах»','проверь всё','Выбери трубу','Сними маячок'],'east','yellow')
     sign(-26,62,10,['3  ПРИМАНКА','Брось маячок','Отойди. Жми','«Слушать»'],'east','white')
     put(-26,60,11,'honeycomb_block')
     put(-27,63,11,'lantern')
     sign(-26,61,12,['Села метка?', 'Возьми новую','ПКМ, выбери','свою вещь'],'east','white')
-    sign(-21,64,13,['Приёмник','Пост → Опрос','Покажет запас','на дороге'])
+    sign(-21,64,13,['В приёмнике','выбери «Пост»','Нажми «Опрос»','Увидишь заряд'])
 
 
 def pocket():
@@ -906,24 +915,30 @@ def pocket():
     def shift(entry):
         if type(entry)==dict and 'clickEvent' in entry and entry['clickEvent']['action']=='change_page':
             link=entry['clickEvent']
-            link['value']=str(int(link['value'])+4)
+            link['value']=str(int(link['value'])+len(start))
         return entry
     def page(row):
         return json.dumps(row,ensure_ascii=False,separators=(',',':'))
     start=[
-        ['',title('ТРИ УБЕЖИЩА'),
-            route('Бункер','tp @s 144.5 61 6.5 0 1'),
-            route('Лаборатория','tp @s 161.5 61 0.4 0 4'),
-            route('Книжная лавка','tp @s 121.5 61 0.2 0 1'),
-            route('Цех у дороги','tp @s 162.5 61 -1.7 180 -4'),
-            route('Пасека','tp @s 161.5 61 16.3 0 8'),
-            route('Радиодозор','tp @s 130.7 61 -1.3 0 -7'),
-            route('Своя схема','tp @s 154.7 61 43.8 180 9'),
-            route('Площадь','tp @s 144.0 61 -2.35 0 -3'),
-            tab('Книга механика',5),tab('Производство',6),tab('Оборона',7)],
-        ['',title('Бункер'),'ПКМ по воротам. Уголь в топку. Рычаг под шкалой.\n\nВ бочке кассета. Вставь в пульт. После пуска беги на холм.\n\n',tab('К тропам',1)],
-        ['',title('Лаборатория'),'Включи рычаг у стекла. Из зала можно выйти через шлюз.\n\nЗаднее колесо под табличкой вернёт воду в баки.\n\n',tab('К тропам',1)],
-        ['',title('Книжная лавка'),'Тронь перо. В бочке за полкой — труба с меткой.\n\nНа приёмнике открой «Вещи». Проверь багаж.\n\n',tab('К тропам',1)],
+        ['',title('БЫСТРАЯ ПРОБА'),
+            tab('1. Сделать плату',2),
+            tab('2. Залить отсек',3),
+            tab('3. Иней на себе',4),
+            tab('4. Камера без кабеля',5),
+            tab('5. Найти маячок',6),
+            tab('6. Обрушить дом',7),
+            tab('7. Собрать свет',8),
+            tab('8. Пасека и смеси',9),
+            route('На площадь','tp @s 144.0 61 -2.35 0 -3'),
+            tab('Книга механика',10)],
+        ['',title('Плата за минуту'),'Найди знак «Стопор». Потяни рычаг над ним. Подожди и забери платы из нижней бочки.\n\n',route('Перейти в цех','tp @s 162.5 61 -1.7 180 -4'),tab('‹ К опыту',1)],
+        ['',title('Вода в отсеке'),'Потяни рычаг у стекла: зал наполнится. Открой шлюз. Вода останется. Заднее колесо затвора вернёт воду в баки.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
+        ['',title('Иней на себе'),'Зелье из бочки в верхний слив. Крути ручку до 3 порций. Правый маховик колбы: нажми дважды. Стой перед соплом на полу.\n\n',route('К колбе','tp @s 165.5 62 7.4 0 0'),tab('‹ К опыту',1)],
+        ['',title('Камера без кабеля'),'Камера на столбе питается от батареи. Ключом открой отсек. На приёмнике выбери «Пост», нажми «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
+        ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],
+        ['',title('Обрушить дом'),'Только новая копия! Кассету из бочки вставь в пульт. Взвод, затем пуск. Беги на холм. Сейф останется. Отбой до нуля.\n\n',route('К бункеру','tp @s 144.5 61 6.5 0 1'),tab('‹ К опыту',1)],
+        ['',title('Свой свет'),'Из бочки возьми динамо, кабель и лампу. Соедини и покрути ручку. В рюкзаке: Shift — справка, W — показ Create.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
+        ['',title('Пасека и смеси'),'Собери мёд пустым пузырьком у улья. В нагретой чаше смешай смолу. Для рецептов наведи на предмет и нажми R.\n\n',route('К пасеке','tp @s 161.5 61 16.3 0 8'),tab('‹ К опыту',1)],
     ]
     field['pages']=[page(x) for x in start]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
     field['title']='Три убежища'

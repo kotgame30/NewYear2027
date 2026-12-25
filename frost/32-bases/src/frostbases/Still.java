@@ -262,7 +262,7 @@ final class Still implements IFluidHandler {
         if(!readyToArm(p))return true;
         if(f.jam){f.hint(p,"Помеха · выпуск заблокирован");return true;}
         if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){f.hint(p,"Дождись рассеивания облаков");return true;}
-        manual=true;f.hint(p,"Отойди за угол или нажми снова");return true;
+        manual=true;f.hint(p,"Выпуск через "+Math.max(1,(Rules.MIST_WARN.get()+19)/20)+" с · перед соплом · повторное нажатие отменит");return true;
     }
     boolean veil(BlockPos pos) {
         return kind==WHITE && f.lit && f.started<0 && f.live && plume!=null && f.n.active && !f.n.isRemoved() &&
@@ -313,6 +313,8 @@ final class Still implements IFluidHandler {
             var effect=kind==AMBER?MobEffects.DIG_SLOWDOWN:kind==FRAIL?MobEffects.WEAKNESS:MobEffects.MOVEMENT_SLOWDOWN;
             if(e.addEffect(new MobEffectInstance(effect,Rules.MIST_TIME.get(),0,false,true))){
                 Guard.protect(f,e);Guard.allowed(f,e,CAUSES[kind],op,true);
+                if(e instanceof ServerPlayer player && f.n.owner().equals(player.getUUID()))
+                    f.hint(player,NAMES[kind]+" · эффект получен");
             }
         }
     }

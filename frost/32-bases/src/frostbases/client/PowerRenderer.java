@@ -51,6 +51,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if(type.portable())keys.addAll(List.of("count1","count2","count3","count4"));
+                if(type.camera())keys.addAll(List.of("mount_wall","mount_floor","mount_ceiling"));
             if (type==CHARGER) keys.addAll(List.of("count1","count2"));
                 if (type==FABRICATOR) keys.addAll(List.of("count1","count2","count3","count4","count5"));
                 if (type==LAST_SEAL || type==DISPATCH) keys.add("count1");
@@ -357,6 +358,10 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         Draw r = new Draw(n, PARTS.get(n.type()).get(n.series()), pose, buf, light, overlay);
         if(n.type().station()) {
             double t=n.getLevel().getGameTime()+partial;
+            if(n.type().camera()){
+                var mount=n.cameraMount();
+                if(mount!=null)r.model(mount==Direction.DOWN?"mount_floor":mount==Direction.UP?"mount_ceiling":"mount_wall");
+            }
             int bits=n.dial();
             boolean lit=(bits&4)!=0;
             boolean bad=(bits&8)!=0;

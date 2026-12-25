@@ -34,6 +34,7 @@ public final class PowerKit extends BlockItem {
             clear&=w.hasChunkAt(at) && !w.isOutsideBuildHeight(at) && w.getWorldBorder().isWithinBounds(at) &&
                 w.getFluidState(at).isEmpty() && (i==0 || w.getBlockState(at).canBeReplaced());
         }
+        if(kit.type.camera() && PowerBlock.cameraMount(w,root,dir)==null)clear=false;
         return new Fitting(kit.type,dir,cells,clear);
     }
     final PowerType type;
@@ -126,6 +127,11 @@ public final class PowerKit extends BlockItem {
         }
         if (type.door() && (!supported(ctx,root) || type.wide() && !supported(ctx,PowerFoot.other(state,root,1)))) {
             if (ctx.getPlayer() instanceof ServerPlayer p) PhysicalPanel.hint(p,"support");
+            return false;
+        }
+        if(type.camera() && PowerBlock.cameraMount(w,root,state.getValue(((PowerBlock)getBlock()).facingKey()))==null){
+            if(ctx.getPlayer() instanceof ServerPlayer p)
+                ShelterService.hint(p,"Камере нужна опора: стена сзади, пол или потолок.");
             return false;
         }
         if (!type.paired()) return super.placeBlock(ctx, state);

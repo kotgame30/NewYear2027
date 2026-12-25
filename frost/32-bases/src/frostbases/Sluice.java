@@ -476,7 +476,7 @@ final class Sluice {
             plan.subList(placed,plan.size()).clear();
             phase=FULL;complete=true;f.water.gauge();
             f.n.persist();f.n.sound(LATCH);
-            report("Осталось слоёв · "+rows,null);return false;
+            report("Уровень воды · "+rows+" бл.",null);return false;
         }
         return true;
     }

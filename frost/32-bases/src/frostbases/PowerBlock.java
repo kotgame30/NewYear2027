@@ -52,6 +52,18 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(Equipment.SERIES, Equipment.FACING);
     }
+    /** Public physical support, independent of owner, power and style. Old saves
+     * may keep unsupported units; newly installed cameras need a real mount. */
+    static Direction cameraMount(Level world,BlockPos pos,Direction front) {
+        for (Direction side : new Direction[]{front.getOpposite(),Direction.DOWN,Direction.UP}) {
+            var at=pos.relative(side);
+            if(!world.hasChunkAt(at))continue;
+            var support=world.getBlockState(at);
+            if(support.isFaceSturdy(world,at,side.getOpposite()) || side!=Direction.UP &&
+                support.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE) return side;
+        }
+        return null;
+    }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var state = defaultBlockState().setValue(Equipment.SERIES, Equipment.Kit.series(ctx.getItemInHand()));
         if (type == PowerType.CABLE) return state;

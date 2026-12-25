@@ -92,7 +92,9 @@ final class Guard {
         if(service.store.at(target.blockPosition())!=home || home!=null &&
             (home.detached() || !home.owner().equals(f.n.owner()) || !service.online(home)))return false;
         if(target instanceof ServerPlayer p){
-            if(home==null || p.isCreative() || !p.isAlive() || !p.getServer().isPvpAllowed() ||
+            // Alchemy may be tried on yourself outside a registered shelter.
+            // No other player can be affected there, even when the owner is online.
+            if(home==null && (!friend || !f.n.owner().equals(p.getUUID())) || p.isCreative() || !p.isAlive() || !p.getServer().isPvpAllowed() ||
                 service.protectedPlayer(p) || p.isInvulnerable() || p.getAbilities().invulnerable)return false;
             var master=p.getServer().getPlayerList().getPlayer(f.n.owner());
             if(master==null || service.protectedPlayer(master) || !friend &&

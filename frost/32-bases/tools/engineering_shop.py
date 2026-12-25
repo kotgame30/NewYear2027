@@ -551,7 +551,33 @@ def handbook(d,i):
     }
     for key,local in patches.items():d[key]=local[i]
 
+def camera_mounts():
+    # Bridge the existing support arm to a real surface without rotating the lens.
+    home=P.ART/"models/block/power"
+    for series in P.SERIES:
+        for kind in ("lens","periscope"):
+            m=Form(series,kind); b=m.box
+            rim="steel" if series=="standard" else "yellow" if series=="despicable" else "pale"
+            bolt="copper" if series!="despicable" else "edge"
+            m.part("mount_wall")
+            b(4.5,1.05,14.55,11.5,5.25,15.95,rim,north="clip")
+            for x in (5,10):b(x,1.55,14.33,x+1,2.55,14.55,bolt,north="pin")
+            m.part("mount_floor")
+            b(4.3,0,6.8,11.7,.76,14.5,rim,up="rib")
+            b(6.6,.76,8.2,9.42,2.35,13.7,"steel")
+            for x in (4.65,10.35):b(x,.76,7.15,x+1,1.08,8.15,bolt,up="pin")
+            m.part("mount_ceiling")
+            b(4.6,15.2,10.6,11.4,16,15.5,rim,down="rib")
+            b(6.65,3.55,12.4,9.35,15.2,14.45,"steel",north="rib")
+            for y in (5.1,10.6):b(6.25,y,12.05,9.75,y+.8,14.8,bolt,north="clip")
+            textures={"skin":"frostbases:block/power/night_"+series,
+                      "print":"frostbases:block/power/night_marks_"+series,
+                      "particle":"frostbases:block/power/chip_"+series}
+            for part in ("mount_wall","mount_floor","mount_ceiling"):
+                P.write(home/(series+"_"+kind+"_"+part+".json"),dict(ambientocclusion=False,textures=textures,elements=m.parts[part]))
+
 def generate():
+    camera_mounts()
     field_fittings()
     aerial_fitting()
     charge_latch()
