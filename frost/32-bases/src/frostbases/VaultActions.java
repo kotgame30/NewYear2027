@@ -3,7 +3,6 @@ package frostbases;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
 import net.minecraft.world.phys.Vec3;
@@ -177,21 +176,21 @@ final class VaultActions {
     private static int energy(ItemStack held){return seconds(held)*20*Rules.DRILL_RATE.get();}
     private boolean tool(ItemStack stack) {
         if(stack.is(FrostBases.DRILL.get()))return new Part.Charge(stack).getEnergyStored()>=energy(stack);
-        return stack.is(ItemTags.PICKAXES) && stack.isDamageableItem() &&
+        return Part.LOCK_PROBE.is(stack) && stack.isDamageableItem() &&
             stack.getMaxDamage() - stack.getDamageValue() > Rules.WEAR.get();
     }
     private void offer(ServerPlayer p, Node n, Base b) {
         var held = p.getMainHandItem().copy();
         boolean power=held.is(FrostBases.DRILL.get());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, BREACH),
-            "Механический замок", (power?"Шумный бур":"Ручная работа")+" · "+seconds(held)+" с",
-            power?"Бур слышен датчикам. Урон и отход прервут работу.":"Уход, урон и смена инструмента прервут работу.");
+            "Механический замок", power||Part.LOCK_PROBE.is(held)?(power?"Силовой бур":"Тихий резонатор")+" · "+seconds(held)+" с":"Требуется инструмент",
+            power?"Бур слышен датчикам. Урон и отход прервут работу.":Part.LOCK_PROBE.is(held)?"Резонатор не выдаёт шум бура. Не отходи и не меняй инструмент.":"Кирка не подходит. Возьми ручной резонатор или заряженный бур.");
         page.style = Panel.Style.BREACH;
         page.option(Panel.Mark.BOX, "До " + b.vault().budget(s.store.now) + " шт. на всех", null);
-        page.option(Panel.Mark.PICK, power?"Расход бура · "+energy(held)+" FE":"Износ кирки  ·  " + Rules.WEAR.get() + " ед.", null);
-        page.option(Panel.Mark.PICK, "Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
-        if(!tool(held))page.option(power && energy(held)<=Rules.DRILL_CAP.get()?"Заряди бур или возьми кирку":
-            power?"Возьми кирку · бур не потянет":"Нужна кирка или заряженный бур",null);
+        page.option(power?Panel.Mark.PICK:Panel.Mark.KEY, power?"Расход бура · "+energy(held)+" FE":"Износ резонатора · " + Rules.WEAR.get() + " ед.", null);
+        page.option(Panel.Mark.LOCK, "Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
+        if(!tool(held))page.option(power && energy(held)<=Rules.DRILL_CAP.get()?"Заряди бур или возьми резонатор":
+            power?"Буру не хватит заряда":Part.LOCK_PROBE.is(held)?"Резонатор изношен":"Нужен резонатор или бур",null);
         page.open();
     }
     private void begin(ServerPlayer p, Node n, Base b, ItemStack held) {
@@ -201,9 +200,9 @@ final class VaultActions {
         if(!held.is(FrostBases.DRILL.get()))p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(),p,EquipmentSlot.MAINHAND);
         var a = new Attempt(p, n, b, s.store.now);
         attempts.put(n.id(), a);
-        signal(n, EquipmentSeries.Signal.ALARM);
+        signal(n, held.is(FrostBases.DRILL.get())?EquipmentSeries.Signal.ALARM:EquipmentSeries.Signal.CONTACT);
         post(p, n, b, BREACH_STARTED);
-        hint(p, "Вскрытие началось. Оставайтесь у сейфа.");
+        hint(p, held.is(FrostBases.DRILL.get())?"Бур работает. Оставайся у сейфа.":"Резонатор работает. Оставайся у сейфа.");
     }
 
     private static final class Attempt {

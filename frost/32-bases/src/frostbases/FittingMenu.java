@@ -55,6 +55,10 @@ public final class FittingMenu extends AbstractContainerMenu {
     }
     public ItemStack wall(){return lined()?new ItemStack(Item.byId(dial.get(0))):ItemStack.EMPTY;}
     public boolean lined(){return dial.get(0)>0;}
+    public String cableProtection(){
+        var value=Conduit.protection(lined()?Conduit.material(wall()):null);
+        return "Стойкость "+(value.hardness()==(int)value.hardness()?Integer.toString((int)value.hardness()):"1,5");
+    }
     public boolean battery(){return dial.get(1)>0;}
     public boolean using(){return dial.get(1)==2;}
     public int charge(){return (dial.get(2)&65535)|(dial.get(3)<<16);}

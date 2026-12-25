@@ -104,7 +104,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         g.blit(caseArt, x, y, 0f, 0f, 312, 222, 312, 222);
         icon(g, switch(v.style()) {
             case HOME, SETUP -> SCOPE; case FAULT -> REPAIR; case GRID, BIND -> LOCK;
-            case RAID, BREACH -> PICK; default -> KEY;
+            case RAID -> PICK; case BREACH -> LOCK; default -> KEY;
         }, x+23, y+16, PAPER);
         String title = switch (v.series()) {
             case STANDARD -> v.title();

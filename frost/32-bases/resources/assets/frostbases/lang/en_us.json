@@ -964,5 +964,7 @@
   "frostbases.ponder.bench_breach.text_1": "Вместо прочной двери можно ослабить стену. Клин оставит трещины под обычную кирку.",
   "frostbases.ponder.bench_breach.text_2": "Заряди бур. Держи его на одной секции. Переключишь цель — придётся начинать заново.",
   "frostbases.ponder.bench_breach.text_3": "Этим шумом можно выдать себя. Датчик у стены отзовётся даже за углом.",
-  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом."
+  "frostbases.ponder.bench_breach.text_4": "Сохранившуюся секцию хозяин может залатать одним ремкомплектом.",
+  "item.frostbases.lock_probe": "Lock resonator",
+  "part.frostbases.lock_probe": "Quiet safe access. Use on a safe while holding the resonator."
 }

@@ -430,7 +430,7 @@ final class NightPair {
             }
             case 30->{
                 if(!gated())return;
-                v.closeContainer();near(v,SAFE);q.hand(v,new ItemStack(Items.IRON_PICKAXE));q.begin();q.next(2);
+                v.closeContainer();near(v,SAFE);q.hand(v,Part.LOCK_PROBE.stack());q.begin();q.next(2);
             }
             case 31->{
                 if(!(v.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID)return;

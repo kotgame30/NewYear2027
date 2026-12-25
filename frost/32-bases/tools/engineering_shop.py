@@ -7,6 +7,7 @@ import json
 NAMES={
 "spanner": ("Монтажный ключ","Fitting spanner","Петли, реле, вводы и монтаж в стену."),
 "tester": ("Тестер сети","Line tester","Показывает контакты, связи и зону действия."),
+"lock_probe": ("Резонатор замка","Lock resonator","Тихое вскрытие сейфа. Держи в руке и нажми по сейфу."),
 "cutters": ("Диэлектрические кусачки","Insulated cutters","Изолируют ветвь кабеля. Перерезают тяги ловушек."),
 "repair_kit": ("Ремкомплект","Repair kit","Поставь запчасти через панель повреждённого узла."),
 "substrate": ("Керамическая подложка","Copper laminate","Заготовка для печатных плат."),
@@ -28,8 +29,9 @@ BLOCKS={
 "shredder": ("Уничтожитель бумаг","Бумагоед","Секретоинатор","Paper shredder","Только свои подписанные оригиналы."),
 }
 
-def tools():
+def tools(only=None):
     for key in NAMES:
+        if only is not None and key not in only:continue
         m=Form("standard",key)
         b=m.box
         d=m.disc
@@ -42,6 +44,16 @@ def tools():
                 b(x,11.1,6.46,x+1.95,15.77,9.54,"pale")
             b(6.12,8.69,6.65,9.88,10.03,9.35,"copper")
             d(8,11.12,.91,6.37,6.78,"pin")
+        elif key=="lock_probe":
+            # Fictional resonator: a dial-and-ceramic instrument, not a reskinned pick.
+            m.chamfer(4.6,1.1,5.6,11.4,11.8,10.4,"steel",.72,"shell")
+            b(5.15,1.2,5.13,10.85,5.45,10.87,"rubber",north="tread")
+            b(4.35,6.1,5.45,11.65,7.15,10.55,"copper")
+            d(8,9.3,2.52,4.35,5.55,"dial","steel")
+            d(8,9.3,.77,4.04,4.52,"pin")
+            b(6.7,11.81,6.05,9.3,14,9.95,"pale",north="rib")
+            d(8,14.2,1.63,6.72,9.28,"cyan","copper")
+            b(7.2,14.7,7.05,8.8,15.78,8.95,"pale")
         elif key=="cutters":
             for side in (-1,1):
                 def jaw(x,y,w,h,tile,a,z):
@@ -109,7 +121,7 @@ def tools():
         path=P.ART/"models/item"/(key+".json")
         item=json.loads(path.read_text(encoding="utf-8"))
         pose=item['display']
-        twist=-28 if key in ('spanner','tester','cutters','aerial') else -7
+        twist=-28 if key in ('spanner','tester','cutters','aerial','lock_probe') else -7
         pose['gui']['rotation']=[22,207,twist]
         pose['gui']['scale']=[.97]*3
         pose['fixed']['rotation']=[0,180,0]
@@ -595,6 +607,7 @@ def generate():
         for key,(title,en,tip) in NAMES.items():
             d["item.frostbases."+key]=(title,en)[i]
             d["part.frostbases."+key]=(tip,{
+                "lock_probe":"Quiet safe access. Use on a safe while holding the resonator.",
                 "spanner":"Adjust hinges, redstone and fittings.", "tester":"Check contacts, wiring and detection area.",
                 "cutters":"Isolate a wire or cut a trap linkage.", "repair_kit":"Replace damaged control parts.",
                 "substrate":"Copper clad panel for the soldering bench.", "winding":"Coil for motors and radio equipment.",

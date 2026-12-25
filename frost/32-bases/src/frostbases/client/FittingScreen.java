@@ -60,14 +60,14 @@ final class FittingScreen extends WorkDesk<FittingMenu>{
             writing(g,mode,40,y+9,119,MUTED);
         }else{
             writing(g,type==CABLE?"Скрытая проводка":"Врезная рама",14,29,212,BRASS);
-            writing(g,type==CABLE?"Облицовка сохранит соединения.":"Лицевая часть останется доступна.",14,41,217,MUTED);
+            writing(g,type==CABLE?"Материал влияет на защиту кабеля.":"Лицевая часть останется доступна.",14,41,217,MUTED);
         }
         int v=type.portable()?48:58;
         if(type.embedded() || menu.lined()){
             socket(g,17,v,DARK);
             if(menu.lined())g.renderFakeItem(menu.wall(),17,v);
             writing(g,menu.lined()?menu.wall().getHoverName().getString():"Материал стены",40,v-1,116,PAPER);
-            writing(g,menu.lined()?menu.paid()?"Встроен · 1 блок":"Встроен":"Нужен один блок",40,v+9,116,MUTED);
+            writing(g,type==CABLE?menu.cableProtection():menu.lined()?menu.paid()?"Встроен · 1 блок":"Встроен":"Нужен один блок",40,v+9,116,MUTED);
         }else{
             writing(g,type.camera()?"Крепление камеры":"Навесной корпус",14,v-1,215,PAPER);
             writing(g,type.camera()?"Стена, пол или потолок.":"Закрепи поверх целой стены.",14,v+9,215,MUTED);

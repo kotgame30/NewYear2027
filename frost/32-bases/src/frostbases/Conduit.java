@@ -16,7 +16,10 @@ final class Conduit {
     private Conduit(){}
     static final BlockState DEFAULT=Blocks.STONE_BRICKS.defaultBlockState();
     private static boolean architectural(ResourceLocation key){
-        if(key==null || !key.getNamespace().equals("minecraft"))return false;
+        if(key==null)return false;
+        if(key.getNamespace().equals(FrostBases.ID))
+            return Set.of("timber","masonry","concrete","steel","composite").contains(key.getPath());
+        if(!key.getNamespace().equals("minecraft"))return false;
         String s=key.getPath();
         if(s.endsWith("_planks") || s.endsWith("_log") || s.endsWith("_wood") ||
            s.endsWith("_concrete") || s.endsWith("_wool") || s.endsWith("_terracotta") ||
@@ -32,6 +35,30 @@ final class Conduit {
     }
     private static BlockState sample(BlockState s){
         return architectural(BuiltInRegistries.BLOCK.getKey(s.getBlock()))?WallCover.sampleState(s):null;
+    }
+    /** A cable liner is a thin shell, never a full fortified wall. Values
+     * are an explicit campaign scale, not copied from arbitrary blocks. */
+    record Protection(float hardness,float blast) {}
+    static final Protection BARE=new Protection(1.5f,6f);
+    static Protection protection(BlockState sample){
+        if(sample==null)return BARE;
+        if(sample.getBlock() instanceof Fort.Armour armour)return switch(armour.material()){
+            case TIMBER -> new Protection(7,8);
+            case MASONRY -> new Protection(12,12);
+            case CONCRETE -> new Protection(18,18);
+            case STEEL -> new Protection(24,25);
+            case COMPOSITE -> new Protection(30,30);
+            default -> BARE;
+        };
+        var id=BuiltInRegistries.BLOCK.getKey(sample.getBlock());
+        if(!id.getNamespace().equals("minecraft"))return BARE;
+        String key=id.getPath();
+        if(key.endsWith("_wool")||key.equals("snow_block"))return BARE;
+        if(key.endsWith("_planks")||key.endsWith("_log")||key.endsWith("_wood")||key.equals("bookshelf"))
+            return new Protection(3,6);
+        if(key.equals("iron_block")||key.equals("copper_block")||key.equals("cut_copper")||key.endsWith("_cut_copper"))
+            return new Protection(8,12);
+        return new Protection(5,8);
     }
     static void write(CompoundTag t,BlockState s){
         t.putString("lining",BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString());

@@ -43,7 +43,7 @@ final class VaultStock {
             for(var key:s.getComponentsPatch().entrySet())if(key.getKey()!=DataComponents.CUSTOM_DATA || key.getValue().isEmpty())return DATA;
             return null;
         }
-        if(Part.CUTTERS.is(s)){
+        if(Part.CUTTERS.is(s) || Part.LOCK_PROBE.is(s)){
             for(var key:s.getComponentsPatch().entrySet())if(key.getKey()!=DataComponents.DAMAGE || key.getValue().isEmpty())return DATA;
             return null;
         }

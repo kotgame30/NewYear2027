@@ -170,14 +170,14 @@ def build_bay():
         ('spruce_planks',64),('stone_bricks',64),('polished_tuff',64),('glass',32),
         ('waxed_cut_copper',16),('stripped_spruce_log',16),('bookshelf',20),('cobblestone',32),
         ('redstone',32),('repeater',8),('lever',8),('stone_pressure_plate',6),('comparator',4),
-        'iron_axe','iron_pickaxe','iron_shovel','crafting_table','@spanner','@tester','@cutters'])
+        'iron_axe','iron_pickaxe','iron_shovel','crafting_table','@spanner','@tester','@cutters',('@masonry',16),('@concrete',16),('@steel',16),('@composite',8)])
     box(13,['ТОК','Кабель','и приборы',''],[
         '@crank','@generator','@solar','@wind','@cell','@battery','@inlet','@charger',
         ('@cable',48),('@lamp',12),('@meter',3),('@distributor',2),('coal',32),
         '@pack','@pack','@pack','@pack','@drill','@fabricator'])
     box(16,['ПРОХОД','В настройках','ищи «Петли»',''],[
         '@lock','@shutter','@hatch','@secret','@remote','@bell','@trip','@call',
-        'feather','item_frame','spruce_door','spruce_trapdoor','@pass','@pass','@escape','@sequencer'])
+        'feather','item_frame','spruce_door','spruce_trapdoor','@pass','@pass','@escape','@sequencer','@lock_probe'])
     box(18,['ДОЗОР','Передатчик','и радиомодули',''],[
         '@patrol','@viewer','@dispatch','@watch','@beam','@geophone','@horn','@periscope','@lens',
         '@lens','@sentry','@snare','@moth','@notices','@finder','@aerial','@aerial',('@radio',6),
@@ -206,6 +206,16 @@ def build_bay():
     fill(30,61,45,30,64,45,'stripped_spruce_log')
     put(29,64,45,'stripped_spruce_log[axis=x]')
     post(29,63,45,'lens',I,'north')
+    # A finite working sample: bare, wood, stone, steel in the same live line.
+    # This is outside the registered bunker and safe to take apart.
+    kit(10,61,46,'cell',N,'north',charge=72000)
+    ranges.cable(X+11,61,46,N)
+    for x,mat in ((12,'minecraft:spruce_planks'),(13,'minecraft:stone_bricks'),(14,'frostbases:steel')):
+        ranges.cable(X+x,61,46,N)
+        cmd[-1]=cmd[-1].replace(']{owner:',',lined=true]{wallPaid:1b,lining:"'+mat+'",owner:')
+    kit(15,61,46,'lamp',N,'east')
+    put(12,61,47,'polished_tuff')
+    sign(12,62,47,['Кабельная линия','Голый · дерево','Камень · сталь','Ключ: стойкость'],'north','yellow')
     # One real wall with a 2x2 opening. No installed mechanisms or reserved space.
     for x in (4,32):
         for z in (36,44,52):
@@ -943,7 +953,7 @@ def pocket():
         ['',title('Камера без кабеля'),'Камера на столбе питается от батареи. Ключом открой отсек. На приёмнике выбери «Пост», нажми «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
         ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],
         ['',title('Обрушить дом'),'Только новая копия! Кассету из бочки вставь в пульт. Взвод, затем пуск. Беги на холм. Сейф останется. Отбой до нуля.\n\n',route('К бункеру','tp @s 144.5 61 6.5 0 1'),tab('‹ К опыту',1)],
-        ['',title('Свой свет'),'Из бочки возьми динамо, кабель и лампу. Соедини и покрути ручку. В рюкзаке: Shift — справка, W — показ Create.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
+        ['',title('Свой свет'),'Динамо, кабель и лампа из бочки. Соедини, покрути ручку. Рядом 4 образца обшивки: ключ показывает стойкость. W — урок Create.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
         ['',title('Пасека и смеси'),'Собери мёд пустым пузырьком у улья. В нагретой чаше смешай смолу. Для рецептов наведи на предмет и нажми R.\n\n',route('К пасеке','tp @s 161.5 61 16.3 0 8'),tab('‹ К опыту',1)],
         ['',title('Найти обрыв'),'Слот 6: ПКМ по плитке. Подсветится трасса. Слот 4: нажми у стыка двух плиток. Снова мультиметр. Для ремонта нажми по тому же краю.\n\n',route('К плиткам бункера','tp @s 146.5 61 18.3 -40 45'),tab('‹ К опыту',1)],
     ]
@@ -972,7 +982,7 @@ def finishing():
     sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь ток'])
     sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','В темноте','отдаст запас'])
     sign(6,62,12,['← ПУЛЬТ','Кассета','в бочке','Выбегай!'],'south','yellow')
-    crate(6,61,14,['frostbases:cassette',('frostbases:repair_kit',4),'frostbases:builders_chalk','frostbases:pass','frostbases:tester','frostbases:spanner',('coal',12)],'west')
+    crate(6,61,14,['frostbases:cassette',('frostbases:repair_kit',4),'frostbases:builders_chalk','frostbases:pass','frostbases:tester','frostbases:spanner',('coal',12),'frostbases:lock_probe'],'west')
     put(6,62,14,'lantern')
 
 

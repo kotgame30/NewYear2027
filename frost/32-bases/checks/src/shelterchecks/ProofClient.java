@@ -21,7 +21,8 @@ public final class ProofClient {
     private static int time;
     private static boolean joined;
     private static int aimed;
-    private static int privateTicks;
+    private static int privateTicks, raidTicks;
+    private static String raidClue;
     private static String capture;
     private static int captureTicks;
     private static int steady;
@@ -350,6 +351,23 @@ public final class ProofClient {
                 }
             }
         }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
+        if("raidTools".equals(System.getProperty("frostbases.capture",""))){
+            String clue=null;
+            var held=mc.player.getMainHandItem();
+            if(mc.screen instanceof AbstractContainerScreen<?> gui){
+                if(gui.getMenu() instanceof frostbases.FittingMenu m && m.lined()&&m.cableProtection().equals("Стойкость 24"))
+                    clue="armored-cable";
+                if(gui.getMenu() instanceof Panel m && m.view().style()==Panel.Style.BREACH){
+                    clue=frostbases.Part.LOCK_PROBE.is(held)?"manual-resonator":
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).toString().equals("frostbases:drill")?"powered-drill":held.is(net.minecraft.world.item.Items.IRON_PICKAXE)?"pick-refused":null;
+                }
+            }else if(mc.screen==null&&frostbases.Part.LOCK_PROBE.is(held))clue="resonator-in-hand";
+            if(!java.util.Objects.equals(clue,raidClue)){raidClue=clue;raidTicks=0;}
+            if(clue!=null&&++raidTicks>=9&&observations.add(clue)){
+                System.out.println("FROSTBASES SEEN "+clue);
+                Screenshot.grab(new File("."),clue+".png",mc.getMainRenderTarget(),msg->{});
+            }
+        }
         if("probePair".equals(System.getProperty("frostbases.capture","")))try{
             var renderer=Class.forName("frostbases.client.ProbeRenderer");
             var f=renderer.getDeclaredField("cues");f.setAccessible(true);

@@ -55,7 +55,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (nightRun || soloMode(mode) || Set.of("probePair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -234,7 +234,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("probePair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("raidTools") || mode.equals("probePair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -256,6 +256,7 @@ public final class Scenario {
                 if(mode.equals("nightReturn"))night.afterRestart();
                 else night.step();
             }
+            else if (mode.equals("raidTools")) raidTools();
             else if (mode.equals("probePair")) probePair();
             else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
@@ -268,6 +269,115 @@ public final class Scenario {
             if (soloMode(mode)) soloDone = true;
         }
     }
+    private ItemStack resonator;
+    private static final BlockPos LINER=CORE.west(5).south(4);
+    private void cableCover(BlockPos at,ItemStack material){
+        position(owner,at);place(owner,at,"cable_standard");
+        if(material.isEmpty())return;
+        hand(owner,Part.SPANNER.stack());owner.getInventory().setItem(14,material.copyWithCount(1));
+        use(owner,at);
+        check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+            m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+14),"mount real liner "+material);
+        check(owner.getInventory().getItem(14).isEmpty(),"paid liner");
+        owner.closeContainer();
+    }
+    private void raidTools() throws Exception {
+        var pickup=SAFE.east();
+        switch(phase){
+            case 1->{
+                place(owner,CORE,"core_standard");use(owner,CORE);next(1);
+            }
+            case 2->{
+                if(!RaidPolicy.permits(owner,CORE,READ_CONTROLLER))return;
+                position(owner,SAFE);place(owner,SAFE,"vault_phineas");use(owner,SAFE);click(owner,"Закрепить");owner.closeContainer();
+                hand(owner,new ItemStack(Items.DIAMOND,11));use(owner,SAFE);click(owner,"Вложить");owner.closeContainer();
+                position(owner,pickup);place(owner,pickup,"geophone_standard");
+                var f=Part.PACK.stack();f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+                hand(owner,f);use(owner,pickup);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable geophone");
+                owner.closeContainer();
+                cableCover(LINER,ItemStack.EMPTY);
+                cableCover(LINER.east(2),new ItemStack(Items.SPRUCE_PLANKS));
+                cableCover(LINER.east(4),new ItemStack(Items.STONE));
+                cableCover(LINER.east(6), recipe("steel"));
+                next(40);
+            }
+            case 3->{
+                hand(guest,new ItemStack(Items.IRON_PICKAXE));position(guest,LINER);
+                float naked=w.getBlockState(LINER).getDestroyProgress(guest,w,LINER);
+                check(naked>0,"normal cable mine progress");
+                for(int i=1;i<=3;i++){
+                    var at=LINER.east(2*i);float progress=w.getBlockState(at).getDestroyProgress(guest,w,at);
+                    double expected=new double[]{0,3,5,24}[i];
+                    check(Math.abs(naked/progress-expected/1.5)<.01,"material-specific progress "+i+" ratio="+naked/progress);
+                    float blast=w.getBlockState(at).getExplosionResistance(w,at,null);
+                    check(blast==new float[]{0,6,8,25}[i],"shell blast resistance "+blast);
+                    System.out.println("FROSTBASES ARMOR "+i+" progress ratio="+naked/progress+" blast="+blast);
+                }
+                // Owner's fitting UI shows the real material; guest cannot open it.
+                var armoured=LINER.east(6);
+                position(guest,armoured);hand(guest,Part.SPANNER.stack());use(guest,armoured);
+                check(guest.containerMenu==guest.inventoryMenu,"guest cannot remove casing");
+                position(owner,armoured);hand(owner,Part.SPANNER.stack());use(owner,armoured);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.cableProtection().equals("Стойкость 24"),"visible steel grade");
+                position(guest,SAFE);hand(guest,new ItemStack(Items.IRON_PICKAXE));use(guest,SAFE);
+                var m=panel(guest);check(!m.view().lines().get(2).enabled()&&!m.clickMenuButton(guest,m.code(2)),"vanilla pick cannot breach");
+                pass("armor grades and guest denial; vanilla pick refused");
+                next(35);
+            }
+            case 4->{
+                var at=LINER.east(6);var material=recipe("steel").getItem();
+                int before=owner.getInventory().countItem(material);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.clickMenuButton(owner,frostbases.FittingMenu.REMOVE_WALL),"remove armor in fitting menu");
+                check(!((frostbases.PowerNode)w.getBlockEntity(at)).lined()&&owner.getInventory().countItem(material)==before+1,
+                    "one paid liner recovered, live wire remains");
+                int slot=-1;for(int i=0;i<36;i++)if(owner.getInventory().getItem(i).is(material)){slot=i;break;}
+                check(slot>=0&&owner.containerMenu instanceof frostbases.FittingMenu m&&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+slot)&&owner.getInventory().countItem(material)==before,"refit same liner once");
+                owner.closeContainer();guest.closeContainer();
+                resonator=recipe("lock_probe");hand(guest,resonator);use(guest,SAFE);
+                check(panel(guest).view().lines().get(2).enabled(),"manual tool enabled");next(35);
+            }
+            case 5->{
+                click(guest,"Начать");
+                check(guest.getMainHandItem().getDamageValue()==12,"manual tool spent durability");
+                next(50);
+            }
+            case 6->{
+                check(countInVault()==11 && (((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"manual work is quiet");
+                hand(guest,ItemStack.EMPTY);next(5);
+            }
+            case 7->{
+                hand(guest,resonator);begin();check(resonator.getDamageValue()==24,"interruption costs wear");next(510);
+            }
+            case 8->{
+                check(panel(guest).view().style()==Panel.Style.RAID,"manual completion");
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"manual has no drill vibration");
+                click(guest,0);check(diamonds(guest)==1&&countInVault()==10,"manual receipt");
+                guest.closeContainer();hand(guest,ItemStack.EMPTY);next(5);
+            }
+            case 9->{
+                var drill=recipe("drill");hand(guest,drill);use(guest,SAFE);
+                check(!panel(guest).view().lines().get(2).enabled(),"empty drill denied");
+                guest.closeContainer();drill.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(6000,false);
+                use(guest,SAFE);next(35);
+            }
+            case 10->{click(guest,"Начать");next(310);}
+            case 11->{
+                check(panel(guest).view().style()==Panel.Style.RAID,"powered completion");
+                int left=guest.getMainHandItem().getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+                check(left==3600,"exact drill cost "+left);
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)!=0,"drill heard by geophone");
+                click(guest,0);
+                check(diamonds(guest)==2&&countInVault()==9&&!RaidPolicy.permits(guest,SAFE,BREACH),"shared cap across methods");
+                guest.closeContainer();position(guest,LINER.east(6));hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                check(guest.gameMode.destroyBlock(LINER.east(6))&&w.isEmptyBlock(LINER.east(6)),"online armored cable remains breakable");
+                pass("manual 25s / 12 wear, drill 15s / 2400 FE, real geophone, shared receipt; liner recovered/refitted and cable breakable");finish();
+            }
+        }
+    }
+
     // Two-client privacy acceptance, independent of the full night raid.
     private void probePair() {
         var root=CORE.east(3);
@@ -769,7 +879,7 @@ public final class Scenario {
                 owner.teleportTo(w, 128.5, 10, 96.5, 0, 0);
                 check(guest.gameMode.destroyBlock(WALL) && w.isEmptyBlock(WALL), "owner away, no online claim");
                 position(owner, CORE);
-                hand(guest, new ItemStack(Items.IRON_PICKAXE));
+                hand(guest, Part.LOCK_PROBE.stack());
                 begin();
                 pause = true;
                 next(3);
@@ -1145,7 +1255,7 @@ public final class Scenario {
                 owner.closeContainer();
                 hand(owner,new ItemStack(Items.IRON_INGOT,2));
                 use(owner,CORE); click(owner,"Ремонт");
-                hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                hand(guest,Part.LOCK_PROBE.stack());
                 use(guest,safe); click(guest,"Начать");
                 view(owner,-.76,0,-3.5,-.91,.92,.49);
                 frame(owner,name+"-alarm");

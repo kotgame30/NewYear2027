@@ -1349,6 +1349,14 @@ final class PowerTrial {
         });
         photo("camera-mounts",170.5,61,40.5,170.5,62.8,45.5);
         run(()->{
+            check(!node(yard(11,61,46)).lined() && node(yard(12,61,46)).lined() &&
+                node(yard(13,61,46)).lined() && node(yard(14,61,46)).lined() &&
+                node(yard(14,61,46)).cover().lower().getBlock().asItem()==kit("steel").getItem() &&
+                lit(yard(15,61,46)),"four live cable samples with real steel casing");
+        });
+        photo("cable-armor",156.5,61,43.8,156.5,61.65,46.6);
+
+        run(()->{
             prefab("tools");select(0);delay=52;
         });
         run(()->{

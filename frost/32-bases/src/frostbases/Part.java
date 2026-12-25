@@ -13,7 +13,7 @@ import net.neoforged.neoforge.registries.*;
 /** The handheld kit is common to all finishes. A tool is never consumed as a fee. */
 public enum Part {
     SPANNER(1), TESTER(1), CUTTERS(1), REPAIR_KIT(16),
-    SUBSTRATE, WINDING, OPTIC, BOARD, SERVO, RADIO, DRIVER, PACK(1), AERIAL(8), CASSETTE(8);
+    SUBSTRATE, WINDING, OPTIC, BOARD, SERVO, RADIO, DRIVER, PACK(1), AERIAL(8), CASSETTE(8), LOCK_PROBE(1);
 
     private static final net.minecraft.tags.TagKey<Item> WRENCH=net.minecraft.tags.TagKey.create(
         net.minecraft.core.registries.Registries.ITEM,
@@ -36,7 +36,7 @@ public enum Part {
 
     private static final class Tool extends Item {
         final Part kind;
-        Tool(Part p){super(p==CUTTERS?new Properties().durability(180):new Properties().stacksTo(p.limit));kind=p;}
+        Tool(Part p){super(p==CUTTERS?new Properties().durability(180):p==LOCK_PROBE?new Properties().durability(108):new Properties().stacksTo(p.limit));kind=p;}
         @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(
                 net.minecraft.world.level.Level w,net.minecraft.world.entity.player.Player p,net.minecraft.world.InteractionHand hand){
             var cell=p.getItemInHand(hand);

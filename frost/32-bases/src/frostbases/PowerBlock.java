@@ -314,6 +314,17 @@ class PowerBlock extends Block implements EntityBlock {
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
             return s.getValue(LINED)?Shapes.block():COLLISIONS[mask(s)];
         }
+        private static Conduit.Protection protection(BlockState state,BlockGetter view,BlockPos pos){
+            if(state.getValue(LINED) && view.getBlockEntity(pos) instanceof PowerNode node)
+                return Conduit.protection(node.lining);
+            return Conduit.BARE;
+        }
+        @Override protected float getDestroyProgress(BlockState state,Player p,BlockGetter w,BlockPos pos){
+            return super.getDestroyProgress(state,p,w,pos)*Conduit.BARE.hardness()/protection(state,w,pos).hardness();
+        }
+        @Override public float getExplosionResistance(BlockState state,BlockGetter w,BlockPos pos,Explosion explosion){
+            return protection(state,w,pos).blast();
+        }
         static BlockState wire(BlockState s, int mask, Line line) {
             s = s.setValue(LINE, line);
             for (Direction d : PowerGrid.SIDES) s = s.setValue(prop(d), (mask & 1 << d.ordinal()) != 0);
