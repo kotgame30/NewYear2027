@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -114,6 +114,7 @@ final class PowerTrial {
         else if(mode.equals("night"))night();
         else if(mode.equals("economy")) economyTrial();
         else if(mode.equals("economyEdge") || mode.equals("economyEdgeReturn")) new EconomyEdgeTrial(w,p,save).schedule(mode.endsWith("Return"),this::run,d->delay=d,this::open,this::flip,this::facing,this::place);
+        else if(mode.equals("chunkEdge")) new ChunkEdgeTrial(w,p).schedule(this::run,d->delay=d,this::place,this::fitLight,this::flip,this::open);
         else if(mode.equals("starter")) { run(()->{siteRecipes(); StarterCraftQa.run(p,yard(24,61,60));}); }
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
         else if (Set.of("handles","panels","leaves").contains(mode)) {
@@ -2378,10 +2379,11 @@ final class PowerTrial {
         run(()->{shot="smoke-button";});
         run(()->{
             check(!p.isCreative() && (node(nozzle).dial()>>23)==6,"six doses in survival");
-            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(nozzle).add(0,-.17,.5),Direction.SOUTH,nozzle,false));
-            delay=12;
+            // Aim at the actual right-hand discharge wheel (ControlFace.SPRAY),
+            // not the old central pre-physical-control hit coordinate.
+            pointer=true;view(161.37,61,7.47,160.684375,62.5125,4.826875);delay=8;
         });
+        click(12);
         run(()->{
             check((node(nozzle).dial()&4)!=0 && (node(nozzle).dial()>>23)==6,"lit during warning");
             view(161.58,61,10.94,160.57,62.54,4.51);delay=5;

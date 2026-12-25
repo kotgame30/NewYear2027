@@ -57,12 +57,12 @@ public final class Vapour {
             var frames=broad?FRAMES:FLAKES;
             setSprite(atlas.getSprite(frames[random.nextInt(frames.length)]));
             float tint=.74f+random.nextFloat()*.16f;
-            if(kind==AMBER)setColor(tint*1.15f,tint*.60f,tint*.17f);
+            if(kind==AMBER)setColor(Math.min(1f,tint*1.25f),tint*.54f,tint*.12f);
             else if(kind==FRAIL)setColor(tint*.81f,tint*.37f,tint*1.10f);
             else setColor(tint*.95f,tint,tint*1.04f);
             lifetime=(kind==WHITE?(broad?26:18):17)+random.nextInt(8);
-            quadSize=(kind==WHITE?(broad?1.04f:.72f):kind==AMBER?.88f:.76f)*(.86f+.34f*random.nextFloat());
-            opacity=kind==WHITE?(broad?.46f:.31f):kind==AMBER?.32f:.26f;
+            quadSize=(kind==WHITE?(broad?1.04f:.72f):kind==AMBER?.53f:.48f)*(.86f+.34f*random.nextFloat());
+            opacity=kind==WHITE?(broad?.46f:.31f):kind==AMBER?.42f:.37f;
             spin=(random.nextFloat()-.5f)*(broad?.065f:.12f);
             oRoll=roll=(random.nextFloat()-.5f)*1.25f;
             xd=(random.nextDouble()-.5)*.021;
@@ -93,8 +93,8 @@ public final class Vapour {
     }
     private static int used;
     private static long burst=Long.MIN_VALUE;
-    private static final ParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.54f,.08f),1.85f);
-    private static final ParticleOptions IRIS=new DustParticleOptions(new Vector3f(.71f,.32f,.96f),1.62f);
+    private static final ParticleOptions GOLD=new DustParticleOptions(new Vector3f(1,.58f,.12f),.99f);
+    private static final ParticleOptions IRIS=new DustParticleOptions(new Vector3f(.74f,.38f,.96f),.86f);
     private static ClientLevel scene;
     private static LocalPlayer viewer;
     private static int fresh;
@@ -133,17 +133,28 @@ public final class Vapour {
                     }
                 }
                 case AMBER -> {
-                    if(used<budget){mc.level.addParticle(GOLD,x,y,z,0,-.045,0);used++;}
-                    if(used<budget && !thin && atlas!=null && colourIndex++%2==0){
+                    // A low drifting amber veil with smaller warm motes, rather than a
+                    // screen full of huge dust squares. Preserve the exact server samples.
+                    int sample=colourIndex++;
+                    if(used<budget && atlas!=null && !thin){
                         mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,true,AMBER));used++;
-                    }else if(used<budget && wave.density()>0 && colourIndex%3==0){
-                        mc.level.addParticle(ParticleTypes.FALLING_HONEY,x,y,z,0,-.11,0);used++;
+                    }
+                    if(used<budget && (thin || atlas==null || sample%3!=2)){
+                        mc.level.addParticle(GOLD,x,y,z,0,-.035,0);used++;
+                    }
+                    if(used<budget && !thin && wave.density()>0 && sample%5==0){
+                        mc.level.addParticle(ParticleTypes.FALLING_HONEY,x,y,z,0,-.08,0);used++;
                     }
                 }
                 case FRAIL -> {
-                    if(used<budget){mc.level.addParticle(IRIS,x,y,z,0,.022,0);used++;}
-                    if(used<budget && !thin && atlas!=null && colourIndex++%3==0){
+                    // Thin violet wisps rise faster than amber. Fine motes preserve
+                    // a readable difference even on the minimum particle setting.
+                    int sample=colourIndex++;
+                    if(used<budget && !thin && atlas!=null){
                         mc.particleEngine.add(new Curl(mc.level,x,y,z,atlas,false,FRAIL));used++;
+                    }
+                    if(used<budget && (thin || atlas==null || sample%3!=2)){
+                        mc.level.addParticle(IRIS,x,y,z,0,.022,0);used++;
                     }
                 }
                 case SNOW -> {
