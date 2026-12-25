@@ -27,45 +27,75 @@ final class Collapse {
             service.reserved(p.blockPosition()) || RaidPolicy.held(service.world(),p.blockPosition()))return false;
         return p==owner || owner.canHarmPlayer(p) && p.canHarmPlayer(owner) && !owner.isAlliedTo(p);
     }
-    private static boolean clear(ServerLevel w,ServerPlayer p,Vec3 at){
+    private static boolean clear(ServerLevel w,ServerPlayer p,Vec3 at,boolean structural){
         var from=p.getEyePosition();
-        // Keep the entire check within the loaded, registered volume.
-        return w.clip(new ClipContext(from,at,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getType()==HitResult.Type.MISS;
+        var hit=w.clip(new ClipContext(from,at,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
+        // A charge seat or a fresh stump is itself the source, not a shield.
+        return hit.getType()==HitResult.Type.MISS || structural && hit.getBlockPos().equals(BlockPos.containing(at));
     }
-    // One short window per exposed player. A loose fitting at the edge cannot
-    // use up the hit before the ceiling reaches the same spot. Moving behind
-    // intact cover before the impact works, including in the last half second.
-    private record Contact(int entity,Vec3 shock,double score,long due){}
+
+    /** Legacy jobs have one capped contact. Current jobs accumulate the actual
+     * debris within a short window, then give a survivor a chance to move.
+     * Closer, heavier impacts win. Cosmetic trim cannot equal a collapsing roof. */
+    private record Contact(int entity,Vec3 shock,double score,long due,double mass,double strongest,boolean ignition){}
     private final Map<UUID,Contact> near=new HashMap<>();
-    private static final double REACH=5.5;
-    void reset(){near.clear();}
-    void sample(ShelterService service,Base home,Set<UUID> spent,BlockPos pos){
+    private final Map<UUID,Long> rest=new HashMap<>();
+    private static final double REACH=5.5,BLAST=8.5;
+    void reset(){near.clear();rest.clear();}
+    static double mass(Block block){
+        if(Dissolve.trim(block))return .06;
+        if(block instanceof PowerBlock b){
+            if(b.type==PowerType.CABLE || b.type==PowerType.LAMP)return .08;
+            if(b.type==PowerType.LAST_SEAL)return .28;
+            return b.type.paired()?1.6:b.type.wall()?.38:.84;
+        }
+        if(block instanceof SlabBlock || block instanceof IronBarsBlock || block instanceof FenceBlock)return .46;
+        return 1;
+    }
+    void sample(ShelterService service,Base home,Set<UUID> spent,BlockPos pos,double mass,boolean waves,boolean ignition){
         var w=service.world();
         if(Rules.SEAL_IMPACT.get()==0 || service.store.at(pos)!=home || !home.contains(pos) ||
             service.reserved(pos) || service.paused())return;
         if(!(w.getPlayerByUUID(home.owner()) instanceof ServerPlayer player))return;
-        var shock=Vec3.atCenterOf(pos).add(0,.35,0);
+        var shock=Vec3.atCenterOf(pos).add(0,ignition?.11:.35,0);
+        long now=w.getGameTime();
+        double range=ignition?BLAST:REACH;
         for(var p:w.players()){
             var eye=p.getEyePosition();
             double d=shock.distanceTo(eye);
-            if(d>REACH || spent.contains(p.getUUID()) || !vulnerable(service,home,player,p) ||
-                !home.contains(BlockPos.containing(eye)) || !clear(w,p,shock))continue;
+            if(d>range || spent.contains(p.getUUID()) || rest.getOrDefault(p.getUUID(),0L)>now ||
+                !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(eye)) || !clear(w,p,shock,waves))continue;
             var old=near.get(p.getUUID());
-            long until=w.getGameTime()+12;
+            long until=now+(ignition?0:waves?9:12);
+            double contribution=waves?mass*(1-.64*d/range):0;
+            double total=contribution;
             if(old!=null && old.entity==p.getId()){
-                if(old.score<=d)continue;
-                until=old.due;
+                if(!waves && old.score<=d)continue;
+                until=Math.min(until,old.due);
+                total+=old.mass;
+                if(waves && !ignition && old.strongest>=contribution){
+                    near.put(p.getUUID(),new Contact(old.entity,old.shock,old.score,until,total,old.strongest,old.ignition));
+                    continue;
+                }
             }
-            near.put(p.getUUID(),new Contact(p.getId(),shock,d,until));
+            near.put(p.getUUID(),new Contact(p.getId(),shock,d,until,total,contribution,ignition));
         }
     }
-    // Crouching, leaving the footprint, an intact wall, armour and shields
-    // remain useful. Never bypass vanilla damage immunity or a PvP veto.
-    private static float force(int cap,double distance,boolean crouching){
-        double fringe=Math.clamp((distance-1.6)/(REACH-1.6),0,1);
-        return (float)(cap*(1-.65*fringe*fringe)*(crouching?.70:1));
+
+    private static float force(int cap,double distance,boolean crouching,Contact c,boolean waves){
+        if(!waves){
+            double fringe=Math.clamp((distance-1.6)/(REACH-1.6),0,1);
+            return (float)(cap*(1-.65*fringe*fringe)*(crouching?.70:1));
+        }
+        if(c.ignition){
+            double fringe=Math.clamp((distance-2.2)/(BLAST-2.2),0,1);
+            return (float)(cap*(1-.93*fringe*fringe)*(crouching?.89:1));
+        }
+        double falloff=Math.clamp(1.14-distance/6.8,.12,1);
+        double load=Math.min(1,.34*Math.min(1,c.strongest*2)+c.mass*.21);
+        return (float)(cap*load*falloff*(crouching?.78:1));
     }
-    void resolve(ShelterService service,Base home,UUID operation,UUID device,Set<UUID> spent,int limit,boolean last){
+    void resolve(ShelterService service,Base home,UUID operation,UUID device,Set<UUID> spent,int limit,boolean last,boolean waves){
         if(near.isEmpty())return;
         var w=service.world();
         int cap=Math.min(limit,Rules.SEAL_IMPACT.get());
@@ -80,21 +110,28 @@ final class Collapse {
             if(spent.contains(id) || !(w.getPlayerByUUID(id) instanceof ServerPlayer p) || point.entity!=p.getId())continue;
             Vec3 shock=point.shock;
             var at=BlockPos.containing(shock);
+            double range=point.ignition?BLAST:REACH;
             if(service.store.at(at)!=home || !home.contains(at) || service.reserved(at) || RaidPolicy.held(w,at) ||
                 !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
-                shock.distanceTo(p.getEyePosition())>REACH || !clear(w,p,shock))continue;
+                shock.distanceTo(p.getEyePosition())>range || !clear(w,p,shock,waves))continue;
             var cause=ShelterEvents.Hazard.COLLAPSE;
             var before=new ShelterEvents.Defence(operation,home.owner(),home.id(),device,id,cause,false);
-            spent.add(id);
-            if(NeoForge.EVENT_BUS.post(before).isCanceled() || service.paused() || service.store.at(at)!=home ||
+            if(!waves)spent.add(id);
+            if(NeoForge.EVENT_BUS.post(before).isCanceled()){
+                // A protection plugin's decision covers this entire operation.
+                spent.add(id);continue;
+            }
+            if(service.paused() || service.store.at(at)!=home ||
                 !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
-                shock.distanceTo(p.getEyePosition())>REACH || !clear(w,p,shock))continue;
-            // Do not get a stronger hit by stepping *into* an old cloud of dust.
-            float amount=force(cap,Math.max(point.score,shock.distanceTo(p.getEyePosition())),p.isCrouching());
+                shock.distanceTo(p.getEyePosition())>range || !clear(w,p,shock,waves))continue;
+            float amount=force(cap,Math.max(point.score,shock.distanceTo(p.getEyePosition())),p.isCrouching(),point,waves);
+            if(amount<.5f)continue;
             var kind=w.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(IMPACT);
             DamageSource source=p==player?new DamageSource(kind,shock):new DamageSource(kind,null,player,shock);
+            if(waves)rest.put(id,w.getGameTime()+15);
             if(p.hurt(source,amount))NeoForge.EVENT_BUS.post(new ShelterEvents.Defence(
                 operation,home.owner(),home.id(),device,id,cause,true));
+            if(!p.isAlive())spent.add(id);
         }
     }
     static void dust(ServerLevel w,BlockPos pos,BlockState old,boolean burst){

@@ -217,7 +217,23 @@ def shred(m):
         b(x,12.71,6.51,x+.81,13.67,9.63,"pale",up="tread")
     m.part("body")
 
+def charge_latch():
+    # The slot in the base is empty until a server-backed cartridge is seated.
+    from night_shop import fittings, REC
+    for series in P.SERIES:
+        m=Form(series,"last_seal")
+        fittings(m,list(REC).index("last_seal"))
+        b=m.box
+        b(4.28,2.38,1.14,11.72,4.87,2.54,"edge",north="vents")
+        b(4.65,2.67,.96,11.35,4.57,1.17,"rubber")
+        m.part("count1")
+        b(4.8,2.76,.49,11.2,4.48,1.28,"copper",north="hazard")
+        for x in (4.72,10.38):b(x,2.63,.32,x+.9,4.66,1.21,"pale",north="tread")
+        b(6.74,2.9,.13,9.26,4.29,.54,"copper",north="latch")
+        bake(m)
+
 def generate():
+    charge_latch()
     tools()
     for key,build in [("fabricator",solder),("charger",dock),("shredder",shred)]:
         for series in P.SERIES:

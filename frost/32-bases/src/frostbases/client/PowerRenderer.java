@@ -51,7 +51,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if (type==CHARGER) keys.addAll(List.of("count1","count2"));
-                if (type==FABRICATOR) keys.add("count1");
+                if (type==FABRICATOR || type==LAST_SEAL) keys.add("count1");
                 if (type == SLUICE) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
@@ -184,7 +184,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     }
                     pose.pushPose();
                     pose.translate(.5,.639,.432);
-                    pose.mulPose(Axis.YP.rotationDegrees(180));pose.mulPose(Axis.XP.rotationDegrees(-14));
+                    pose.mulPose(Axis.XP.rotationDegrees(14));
                     pose.scale(.55f,.55f,.55f);
                     Minecraft.getInstance().getItemRenderer().renderStatic(stack,net.minecraft.world.item.ItemDisplayContext.NONE,
                         light,overlay,pose,buffer,n.getLevel(),0);
@@ -348,7 +348,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         pose.translate(.5, .5, .5);
         if (n.front().getAxis().isVertical()) pose.mulPose(Axis.XP.rotationDegrees(n.front() == Direction.UP ? 90 : -90));
         else pose.mulPose(Axis.YP.rotationDegrees(180f - n.front().toYRot()));
-        pose.translate(n.type().wide() ? -1.5 : -.5, -.5, -.5);
+        pose.translate(n.type().wide() ? -1.5 : -.5, -.5, -.5-(n.lined()?n.type().insetShift()/16:0));
         Draw r = new Draw(n, PARTS.get(n.type()).get(n.series()), pose, buf, light, overlay);
         if(n.type().station()) {
             double t=n.getLevel().getGameTime()+partial;
@@ -366,6 +366,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     pose.translate(0,lit?motion*.028:0,0);
                 }
                 case LAST_SEAL -> {
+                    if((bits & (1<<22))!=0)r.model("count1");
                     if(lit){
                         double speed=((bits>>11)&7)==2?.95:.5;
                         pose.translate(.5,(8.73+.37*Math.sin(t*.21))/16,.5);

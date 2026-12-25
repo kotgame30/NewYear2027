@@ -15,7 +15,7 @@ import net.minecraft.world.phys.AABB;
 import static frostbases.Dissolve.Work;
 import static frostbases.PowerType.LAST_SEAL;
 
-/** A paid, deliberate decision by a present human owner. Only a snapshot of
+/** A deliberate decision by a present human owner. Only a snapshot of
  * witnessed private placements ever becomes a work list. No chunk tickets, no
  * inventory access, real explosions, remote activation or replay after a replacement. */
 final class LastSeal extends SavedData {
@@ -29,7 +29,7 @@ final class LastSeal extends SavedData {
         UUID id,owner,originId,seal;
         BlockPos at;
         int radius,height,remain,total,skipped,removed,loss,wake;
-        boolean irreversible,asleep,impact;
+        boolean irreversible,asleep,impact,waves;
         int elapsed,frameEnd,nextBurst,emitted;
         final Set<UUID> struck=new HashSet<>();
         final Collapse collapse=new Collapse();
@@ -62,7 +62,7 @@ final class LastSeal extends SavedData {
             for(var p:w.players())if(box.contains(p.position()) && !beacon.getPlayers().contains(p))beacon.addPlayer(p);
             int seconds=(Math.max(remain,wake)+19)/20;
             beacon.setColor(loss>0 || wake>0?BossEvent.BossBarColor.YELLOW:BossEvent.BossBarColor.RED);
-            String name=loss>0?"Печать · нет тока, отсчёт замер":wake>0?"Обрушение продолжится через "+seconds+" с":
+            String name=loss>0?"Потеря питания · отсчёт остановлен":wake>0?"Обрушение продолжится через "+seconds+" с":
                 irreversible?"Обвал · прочь от стен":seconds<=5?"Уходи от стен! До обвала "+seconds+" с":
                     "Эвакуация · самоуничтожение через "+seconds+" с";
             beacon.setName(Component.literal(name));
@@ -107,8 +107,9 @@ final class LastSeal extends SavedData {
             job.elapsed=Math.clamp(tag.getInt("elapsed"),0,12000);
             // Old already-paid operations keep their original no-damage contract.
             job.impact=tag.getBoolean("impact");
+            job.waves=job.impact && tag.getBoolean("waves");
             // Legacy paid jobs used the old, lower ceiling. A server may always reduce it.
-            job.ceiling=tag.contains("ceiling")?Math.clamp(tag.getInt("ceiling"),0,18):8;
+            job.ceiling=tag.contains("ceiling")?Math.clamp(tag.getInt("ceiling"),0,job.waves?80:18):8;
             for(Tag entry:tag.getList("struck",Tag.TAG_INT_ARRAY))
                 if(entry instanceof IntArrayTag a && a.getAsIntArray().length==4)job.struck.add(NbtUtils.loadUUID(entry));
             byte[] map=tag.getByteArray("map");
@@ -126,7 +127,7 @@ final class LastSeal extends SavedData {
             t.putLong("point",job.at.asLong());t.putInt("wide",job.radius);t.putInt("high",job.height);t.putInt("size",job.total);
             t.putInt("gone",job.removed);t.putInt("saved",job.skipped);t.putBoolean("committed",job.irreversible);
             t.putInt("notice",job.remain);t.putInt("outage",job.loss);
-            t.putInt("elapsed",job.elapsed);t.putBoolean("impact",job.impact);t.putInt("ceiling",job.ceiling);
+            t.putInt("elapsed",job.elapsed);t.putBoolean("impact",job.impact);t.putBoolean("waves",job.waves);t.putInt("ceiling",job.ceiling);
             var hits=new ListTag();
             for(var id:job.struck)hits.add(NbtUtils.createUUID(id));
             t.put("struck",hits);t.putByteArray("map",job.map);
@@ -151,41 +152,31 @@ final class LastSeal extends SavedData {
             service.world().getServer().isPvpAllowed();
     }
 
-    /** Unpaid draft is scoped to a single menu. Closing the menu does not start anything. */
+    // A removable module lives on the console. The safety catch and the
+    // immutable plan belong to one local session. Closing the panel disarms.
     static final class Draft {
         private UUID owner,base,device;
-        private int radius,height,slot,structures,machines;
-        // A draft is tied to both slot and currency. No mixed payments,
-        // automatic fallback or re-pricing while the player reads the map.
-        private Item tender;
-        private int due;
-        private static int price(ItemStack hand){
-            if(!VaultActions.depositable(hand))return 0;
-            int amount=hand.is(Items.ENDER_EYE)?Rules.SEAL_PRICE.get():hand.is(Items.DIAMOND)?Rules.SEAL_GEMS.get():0;
-            return hand.getCount()>=amount?amount:0;
-        }
-        private long finish,timeout,touched=-100;
+        private int radius,height,structures,machines;
+        private long timeout;
+        private boolean inspected,armed;
         private String fail="";
         private final byte[] map=new byte[81];
         private final ArrayList<Work> list=new ArrayList<>();
-        private void reset(){list.clear();owner=base=device=null;finish=timeout=0;structures=machines=0;tender=null;due=0;}
+        private void reset(){list.clear();owner=base=device=null;armed=false;timeout=0;structures=machines=0;}
         private boolean reject(String reason){reset();fail=reason;return false;}
-        private boolean site(Station f,Base home,ServerPlayer p,boolean armed){
+        private boolean site(Station f,Base home,ServerPlayer p,boolean activating){
             if(!f.owner(p) || f.type!=LAST_SEAL || home==null || home.detached() || !f.service().online(home) ||
                 !home.owner().equals(p.getUUID()) || f.service().reserved(f.at) || !f.n.livePort() ||
-                f.level().getBlockEntity(f.at)!=f.n)return reject("Только хозяин на своей действующей базе");
-            if(armed && !available(f.service(),home))return reject("Запуск недоступен · защита или отключён PvP");
-            if(armed && (!f.live || f.jam))return reject(f.jam?"Уберите источник помех":f.n.diagnosis());
+                f.level().getBlockEntity(f.at)!=f.n)return reject("Нужен пульт на своей базе");
+            if(activating && !available(f.service(),home))return reject("Запуск блокирует защита игроков");
+            if(activating && (!f.live || f.jam))return reject(f.jam?"Радиопомехи":"Нет питания");
+            if(activating && !f.cassette)return reject("Вставь подрывную кассету");
             var proof=BuildLedger.get(f.level(),f.at);
             if(proof==null || proof.part() || !proof.base().equals(home.id()) || !f.n.getBlockState().is(proof.material()))
-                return reject("Установите печать после регистрации");
-            if(!present(f.level(),home))return reject("Подойдите к центру · дом загружен не весь");
-            var hand=p.getMainHandItem();
-            if(armed && (due<=0 || tender!=hand.getItem() || price(hand)!=due))
-                return reject("Плата изменилась · повтори сверку");
+                return reject("Установи пульт после регистрации базы");
+            if(!present(f.level(),home))return reject("Часть базы за пределами загрузки");
             if(base!=null && (!owner.equals(p.getUUID()) || !device.equals(f.serial) || !base.equals(home.id()) ||
-                radius!=home.radius() || height!=home.height() || p.getInventory().selected!=slot || f.clock()>timeout))
-                return reject("Условия изменились · повторите осмотр");
+                radius!=home.radius() || height!=home.height() || f.clock()>timeout))return reject("План устарел. Открой пульт заново");
             return true;
         }
         private static int pixel(Base b,BlockPos at){
@@ -193,8 +184,7 @@ final class LastSeal extends SavedData {
             return (at.getX()-b.min().getX())*9/span+9*((at.getZ()-b.min().getZ())*9/span);
         }
         private boolean collect(Station f,Base b,ServerPlayer p){
-            if(f.clock()-touched<30)return false;
-            reset();touched=f.clock();fail="";
+            reset();inspected=true;fail="";
             if(!site(f,b,p,false))return false;
             Arrays.fill(map,(byte)0);
             var min=b.min();var max=b.max();
@@ -226,45 +216,57 @@ final class LastSeal extends SavedData {
                 return dx*dx+dz*dz;
             }).thenComparingInt(a->BlockPos.getY(a.packed())));
             list.addAll(trim);list.addAll(gear);list.addAll(walls);list.addAll(panel);
-            if(panel.size()!=1 || list.size()<2 || list.size()>CAP)return reject("Нет других личных построек под печатью");
+            if(panel.size()!=1 || list.size()<2 || list.size()>CAP)return reject("Нет своих построек рядом с пультом");
             structures=walls.size()+trim.size();machines=gear.size()+1;
-            base=b.id();owner=b.owner();device=f.serial;slot=p.getInventory().selected;
-            radius=b.radius();height=b.height();
-            var hand=p.getMainHandItem();
-            due=price(hand);timeout=f.clock()+1200;
-            if(due==0)return true;
-            tender=hand.getItem();
-            if(!site(f,b,p,true))return false;
-            finish=f.service().store.until(Rules.SEAL_ARM.get()*20L);timeout=finish+400;
-            f.sealActive=f.clock()+8;
-            f.n.sound(EquipmentSeries.Signal.LATCH);
+            base=b.id();owner=b.owner();device=f.serial;
+            radius=b.radius();height=b.height();timeout=f.service().store.until(2400);
             return true;
+        }
+        static int stock(ServerPlayer p){
+            for(int i=0;i<36;i++)if(Part.CASSETTE.clean(p.getInventory().getItem(i)))return i;
+            return -1;
         }
         boolean click(Station f,ServerPlayer p,int action){
             var ledger=at(f.level());var b=f.service().store.at(f.at);
             if(action==StationMenu.BOUNDS && b!=null && b.owner().equals(p.getUUID()) && !b.detached() && !ledger.active(b)){
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new Survey(b.origin(),b.radius(),b.height(),260));
-                reset();p.closeContainer();f.hint(p,"Граница дома · в зоне риска только твои личные постройки");return true;
+                reset();p.closeContainer();return true;
             }
             if(action==StationMenu.ABORT){
                 if(ledger.active(b))return ledger.cancel(f,p,b);
-                reset();fail="Подготовка отменена";return true;
+                if(!armed)return false;
+                armed=false;f.sealActive=0;f.n.sound(EquipmentSeries.Signal.OFF);return true;
             }
             if(ledger.active(b))return false;
-            if(action==StationMenu.CENSUS)return collect(f,b,p);
-            if(action!=StationMenu.ACCEPT || base==null || finish==0 || f.clock()<finish || !site(f,b,p,true))return false;
+            if(action==StationMenu.CARTRIDGE){
+                if(armed || !site(f,b,p,false))return false;
+                if(f.cassette){
+                    f.cassette=false;
+                    Fittings.give(p,Part.CASSETTE.stack());
+                }else{
+                    int slot=stock(p);
+                    if(slot<0)return false;
+                    p.getInventory().removeItem(slot,1);f.cassette=true;
+                }
+                f.n.persist();f.n.sound(EquipmentSeries.Signal.RELOAD);
+                collect(f,b,p);return true;
+            }
+            if(action==StationMenu.CENSUS){
+                if(armed || !collect(f,b,p) || !site(f,b,p,true))return false;
+                armed=true;f.sealActive=f.clock()+8;
+                f.n.sound(EquipmentSeries.Signal.LATCH);return true;
+            }
+            if(action!=StationMenu.ACCEPT || !armed || base==null || !site(f,b,p,true))return false;
+            // Do not start a timer on an under-sized circuit.
+            if(f.n.allocated<Rules.SEAL_RUN.get()){fail="Нужно "+Rules.SEAL_RUN.get()+" FE/т под нагрузкой";return false;}
             var job=new Job();
             job.id=UUID.randomUUID();job.at=f.at;job.originId=b.id();job.owner=b.owner();job.seal=f.serial;
             job.radius=radius;job.height=height;job.queue.addAll(list);job.total=list.size();
-            job.remain=Rules.SEAL_WAIT.get()*20;job.impact=true;job.ceiling=Rules.SEAL_IMPACT.get();
+            job.remain=Rules.SEAL_WAIT.get()*20;job.impact=true;job.waves=true;job.ceiling=Rules.SEAL_IMPACT.get();
             System.arraycopy(map,0,job.map,0,map.length);
             if(ledger.jobs.putIfAbsent(base,job)!=null)return false;
             ledger.setDirty();
-            p.getMainHandItem().shrink(due);
-            p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
-            reset();fail="";job.signal(f.level(),b);
-            f.hint(p,"Отсчёт начался · отмена по печати до нуля");
-            return true;
+            reset();fail="";job.signal(f.level(),b);return true;
         }
         void read(CompoundTag out,Station f,ServerPlayer p){
             var b=f.service().store.at(f.at);
@@ -277,6 +279,7 @@ final class LastSeal extends SavedData {
             if(b!=null && ledger.active(b) && b.owner().equals(p.getUUID())){
                 var job=ledger.jobs.get(b.id());
                 out.putByteArray("map",job.map);
+                out.putBoolean("loaded",f.cassette);
                 out.putInt("stage",job.irreversible?3:2);
                 out.putInt("seconds",(Math.max(job.remain,job.wake)+19)/20);
                 out.putInt("left",job.queue.size());out.putInt("all",job.total);
@@ -284,19 +287,19 @@ final class LastSeal extends SavedData {
                     job.loss>0?"Нет питания · возможна отмена":job.irreversible?"Отменить уже нельзя":"Покинь убежище");
                 reset();return;
             }
-            if(base!=null && site(f,b,p,finish>0)){
+            if(!inspected)collect(f,b,p);
+            if(base!=null && site(f,b,p,armed)){
                 out.putByteArray("map",map);
-                if(finish>0)f.sealActive=f.clock()+8;
-                out.putInt("stage",finish>0?1:4);out.putInt("walls",structures);out.putInt("gear",machines);
-                out.putInt("seconds",Math.max(0,(int)((finish-f.clock()+19)/20)));
+                if(armed)f.sealActive=f.clock()+8;
+                out.putInt("stage",armed?1:f.cassette?4:0);
+                out.putInt("walls",structures);out.putInt("gear",machines);
+                out.putBoolean("ready",f.live && !f.jam && f.cassette && available(f.service(),b));
+                out.putBoolean("current",f.n.allocated>=Rules.SEAL_RUN.get());
             }
             out.putString("reason",fail);
-            out.putBoolean("fee",price(p.getMainHandItem())>0);
-            out.putInt("gems",Rules.SEAL_GEMS.get());
-            out.putBoolean("gem",p.getMainHandItem().is(Items.DIAMOND) && Rules.SEAL_GEMS.get()>0);
-            out.putInt("impact",Rules.SEAL_IMPACT.get());
-            out.putBoolean("risk",Rules.SEAL_IMPACT.get()>0);
-            out.putInt("price",Rules.SEAL_PRICE.get());out.putInt("evacuate",Rules.SEAL_WAIT.get());
+            out.putBoolean("loaded",f.cassette);
+            out.putBoolean("spare",stock(p)>=0);
+            out.putInt("evacuate",Rules.SEAL_WAIT.get());
             out.putInt("run",Rules.SEAL_RUN.get());
         }
     }
@@ -305,7 +308,7 @@ final class LastSeal extends SavedData {
         var job=jobs.get(b.id());
         if(job==null || job.irreversible || !b.owner().equals(p.getUUID()) || !f.owner(p) ||
             !job.seal.equals(f.serial) || !job.at.equals(f.at))return false;
-        end(f.service(),job,"Самоуничтожение отменено · плата не возвращается");
+        end(f.service(),job,"Самоуничтожение отменено");
         f.n.sound(EquipmentSeries.Signal.OFF);
         return true;
     }
@@ -314,6 +317,11 @@ final class LastSeal extends SavedData {
         jobs.remove(job.originId,job);setDirty();
         var p=service.world().getServer().getPlayerList().getPlayer(job.owner);
         if(p!=null)ShelterService.hint(p,reason);
+    }
+    // Once the charge went off, the owner's death must not freeze the ceiling
+    // mid-fall. A disconnect or a campaign pause still freezes every change.
+    private boolean continuing(ShelterService s,Base b,Job job){
+        return job.waves && job.irreversible?s.online(b) && s.world().getServer().isPvpAllowed():available(s,b);
     }
     void sleep(){for(var job:jobs.values())job.sleep();}
     void tick(ShelterService service){
@@ -325,9 +333,9 @@ final class LastSeal extends SavedData {
             Base b=service.store.at(job.at);
             if(b==null || b.detached() || !b.id().equals(job.originId) || !b.owner().equals(job.owner) ||
                 b.radius()!=job.radius || b.height()!=job.height || service.reserved(job.at)){
-                end(service,job,"Печать погасла · границы недействительны");continue;
+                end(service,job,"Пуск отменён · границы изменились");continue;
             }
-            if(!available(service,b) || !present(w,b)){job.sleep();continue;}
+            if(!continuing(service,b,job) || !present(w,b)){job.sleep();continue;}
             if(job.asleep){
                 job.asleep=false;
                 if(job.irreversible)job.wake=Rules.SEAL_RESUME.get()*20;
@@ -338,9 +346,9 @@ final class LastSeal extends SavedData {
                 job.seal.equals(node.station.serial) && job.owner.equals(node.owner()))f=node.station;
             if(f!=null)f.sealActive=f.clock()+6;
             if(!job.irreversible){
-                if(f==null || !f.live || !f.n.livePort() || f.jam || f.n.allocated<Rules.SEAL_RUN.get()){
+                if(f==null || job.waves && !f.cassette || !f.live || !f.n.livePort() || f.jam || f.n.allocated<Rules.SEAL_RUN.get()){
                     if(++job.loss>Rules.SEAL_OUTAGE.get()){
-                        end(service,job,"Печать сорвана · питание или прибор потеряны");continue;
+                        end(service,job,"Пуск отменён · нет питания или пульта");continue;
                     }
                     if(job.loss==1)job.notice=-1;
                     job.signal(w,b);setDirty();continue;
@@ -354,13 +362,19 @@ final class LastSeal extends SavedData {
                 if(job.remain>0)continue;
                 // The anchor, its energy-independent offline rule, mandates and loot
                 // ledger survive. The core itself needs an ordinary repair.
+                if(job.waves){
+                    // Physical commit point. Before zero a cancellation leaves the cartridge seated.
+                    f.cassette=false;
+                    f.n.persist();
+                }
                 job.irreversible=true;
                 if(!b.disabled()){service.store.put(b.disabled(true));service.reflectDevices(service.store.at(job.at));}
                 Collapse.onset(w,job.at);
+                if(job.waves && job.ceiling>0)job.collapse.sample(service,service.store.at(job.at),job.struck,job.at,1,true,true);
                 job.notice=-1;
                 job.signal(w,b);
             }
-            job.collapse.resolve(service,service.store.at(job.at),job.id,job.seal,job.struck,job.ceiling,false);
+            job.collapse.resolve(service,service.store.at(job.at),job.id,job.seal,job.struck,job.ceiling,false,job.waves);
             if(job.frame()){job.ready=true;ready.add(job);}
             setDirty();
         }
@@ -370,27 +384,28 @@ final class LastSeal extends SavedData {
         while(!ready.isEmpty() && budget-->0){
             Job job=ready.get(Math.floorMod(turn++,ready.size()));
             var b=service.store.at(job.at);
-            if(!job.ready || b==null || !job.originId.equals(b.id()) || !available(service,b)){
+            if(!job.ready || b==null || !job.originId.equals(b.id()) || !continuing(service,b,job)){
                 ready.remove(job);continue;
             }
             Work work=job.queue.peekFirst();
             if(work==null){ready.remove(job);end(service,job,"Распад завершён");continue;}
             if(!Dissolve.loaded(w,work.at())){ready.remove(job);job.sleep();continue;}
             boolean burst=job.elapsed>=job.nextBurst;
+            double weight=job.waves?Collapse.mass(w.getBlockState(work.at()).getBlock()):0;
             int removed=Dissolve.take(service,b,work,job.id,job.emitted<3,burst);
             job.queue.removeFirst();
             if(removed==0)job.skipped++;
             else{
                 job.emitted++;job.removed+=removed;
                 if(burst)job.nextBurst=job.elapsed+7;
-                if(job.impact && job.ceiling>0)job.collapse.sample(service,b,job.struck,work.at());
+                if(job.impact && job.ceiling>0)job.collapse.sample(service,b,job.struck,work.at(),weight,job.waves,false);
             }
             if(job.total-job.queue.size()>=job.frameEnd)ready.remove(job);
             setDirty();
             if(job.queue.isEmpty()){
-                job.collapse.resolve(service,b,job.id,job.seal,job.struck,job.ceiling,true);
+                job.collapse.resolve(service,b,job.id,job.seal,job.struck,job.ceiling,true,job.waves);
                 ready.remove(job);
-                end(service,job,"Разрушено · "+job.removed+"   Ядро повреждено · сейф сохранён");
+                end(service,job,"Ядро повреждено · сейф сохранён");
             }
         }
     }
@@ -416,6 +431,10 @@ final class LastSeal extends SavedData {
         if(b==null || !b.owner().equals(p.getUUID()) || b.detached()){f.hint(p,"Нужна своя зарегистрированная база");return;}
         var ledger=at(f.level());
         if(held.isEmpty() && !p.isShiftKeyDown() && ledger.active(b) && ledger.cancel(f,p,b))return;
+        if(!ledger.active(b) && !f.cassette && Part.CASSETTE.clean(held) && held==p.getMainHandItem() && f.n.livePort()){
+            held.shrink(1);p.getInventory().setChanged();f.cassette=true;f.n.persist();
+            f.n.sound(EquipmentSeries.Signal.RELOAD);
+        }
         StationMenu.open(f,p);
     }
 }

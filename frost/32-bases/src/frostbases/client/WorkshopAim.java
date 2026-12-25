@@ -52,7 +52,7 @@ public final class WorkshopAim {
         }
         if(type==LAST_SEAL){
             if(!sneak && hand.isEmpty() && lit && (bits>>11&7)==2 && (bits>>14&31)>0)return "cancel";
-            return hand.isEmpty() || hand.is(Items.ENDER_EYE) || hand.is(Items.DIAMOND)?"checkseal":null;
+            return hand.isEmpty()?"checkseal":Part.CASSETTE.is(hand)?"charge_seal":null;
         }
         if((type==MOTH || type==SNARE) && Part.CUTTERS.is(hand) && armed)return "nick";
         if(type==MOTH){

@@ -29,6 +29,20 @@ public enum PowerType {
             default -> false;
         };
     }
+    /** Front setback of the original wall bracket, compensated when the
+     * housing is recessed. Keep the whole live instrument at the reveal. */
+    public float insetShift(){
+        return switch(this){
+            case TRIP -> 8.86f;
+            case BEAM -> 8.02f;
+            case WATCH -> 5.86f;
+            case GEOPHONE -> 8.33f;
+            case BELL -> 5.72f;
+            case DISPATCH -> 6.72f;
+            case METER -> 7.19f;
+            default -> 0;
+        };
+    }
     public boolean portable(){return this==BEAM || this==WATCH || this==GEOPHONE || this==HORN || this==LENS;}
     public boolean camera() { return this==LENS || this==PERISCOPE; }
     public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal(); }

@@ -36,16 +36,24 @@ final class Dissolve {
     }
     private static boolean emptyAround(ShelterService service,BlockPos at,Set<BlockPos> assembly){
         var w=service.world();
-        // Keep the floor and immediate support of actors, vehicles, loose loot and frames.
+        // A loose drop or experience orb cannot prop up a building. Keep direct
+        // supports for living entities, hanging decorations and vehicles.
         if(!w.getEntities((net.minecraft.world.entity.Entity)null,new AABB(at).expandTowards(0,1.19,0).inflate(.024),
-                e->e.isAlive() && !e.isSpectator()).isEmpty())return false;
+                e->e.isAlive() && !e.isSpectator() &&
+                    !(e instanceof net.minecraft.world.entity.item.ItemEntity) &&
+                    !(e instanceof net.minecraft.world.entity.ExperienceOrb) &&
+                    !(e instanceof net.minecraft.world.entity.projectile.Projectile)).isEmpty())return false;
         for(var direction:PowerGrid.SIDES){
             var near=at.relative(direction);
             if(assembly.contains(near))continue;
             if(!loaded(w,near))return false;
             BlockState other=w.getBlockState(near);
             if(other.isAir() || other.getBlock() instanceof Rubble)continue;
-            if(!other.getFluidState().isEmpty() || other.getBlock() instanceof FallingBlock)return false;
+            if(!other.getFluidState().isEmpty())return false;
+            if(other.getBlock() instanceof FallingBlock){
+                if(direction==Direction.UP)return false;
+                continue;
+            }
             if(BuildLedger.masonry(other) && !trim(other.getBlock()))continue;
             if(other.is(Blocks.SNOW) && direction!=Direction.UP)continue;
             // Dry, player-placed vanilla foliage supports itself even if the last log goes.
@@ -61,6 +69,24 @@ final class Dissolve {
                 other.getBlock() instanceof ChestBlock || other.getBlock() instanceof BarrelBlock ||
                 other.is(Blocks.CRAFTING_TABLE) || other.is(Blocks.DIRT) || other.is(Blocks.GRASS_BLOCK) ||
                 other.is(Blocks.BEDROCK))continue;
+            // The neighboring block itself never joins the job. A solid,
+            // independent neighbor or a floor-mounted part beside this cell
+            // has no attachment here. Keep real supports and delicate machines.
+            Block adjacent=other.getBlock();
+            if(adjacent instanceof AbstractFurnaceBlock || adjacent instanceof DispenserBlock ||
+                adjacent instanceof HopperBlock || adjacent instanceof ShulkerBoxBlock ||
+                adjacent instanceof EnderChestBlock || adjacent instanceof NoteBlock ||
+                adjacent instanceof BeaconBlock || other.is(Blocks.ENCHANTING_TABLE) ||
+                adjacent instanceof CartographyTableBlock || adjacent instanceof LoomBlock)continue;
+            if(direction!=Direction.UP && (adjacent instanceof DiodeBlock || adjacent instanceof RedStoneWireBlock ||
+                adjacent instanceof CarpetBlock || adjacent instanceof BasePressurePlateBlock ||
+                adjacent instanceof StandingSignBlock || adjacent instanceof BushBlock ||
+                adjacent instanceof BaseRailBlock && !other.getValue(((BaseRailBlock)adjacent).getShapeProperty()).isAscending()))continue;
+            if((adjacent instanceof LadderBlock || adjacent instanceof WallSignBlock || adjacent instanceof WallTorchBlock) &&
+                other.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING)!=direction)continue;
+            if(!other.hasBlockEntity() && other.isCollisionShapeFullBlock(w,near) && !other.isSignalSource() &&
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(adjacent).getNamespace().equals("minecraft") &&
+                !other.is(Blocks.TNT) && !other.is(Blocks.MOVING_PISTON))continue;
             // Do not detach signs, torches, rails, neighboring wires, contraptions or unknown mod blocks.
             return false;
         }
@@ -77,8 +103,7 @@ final class Dissolve {
         Set<BlockPos> unit=new LinkedHashSet<>();
         unit.add(at);
         if(state.getBlock() instanceof PowerBlock){
-            if(!(w.getBlockEntity(at) instanceof PowerNode node) || !node.complete(w) || !b.owner().equals(node.owner()) ||
-                node.type().engine() && node.bank.pendingFuel())return null;
+            if(!(w.getBlockEntity(at) instanceof PowerNode node) || !node.complete(w) || !b.owner().equals(node.owner()))return null;
             for(int i=1;i<node.type().cells();i++)unit.add(PowerFoot.other(state,at,i));
         } else if(!BuildLedger.masonry(state) || w.getBlockEntity(at)!=null)return null;
         for(var p:unit){

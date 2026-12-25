@@ -120,6 +120,15 @@ final class LiningModel extends BakedModelWrapper<BakedModel> {
             face(trim,front,lip,lip,depth,16-lip,16-lip,depth);
         }
     }
+    private static BakedQuad slide(BakedQuad quad,Direction front,float shift){
+        if(shift==0)return quad;
+        int[] v=quad.getVertices().clone();
+        for(int i=front.getAxis().ordinal();i<v.length;i+=v.length/4){
+            float delta=shift/16*front.getAxisDirection().getStep();
+            v[i]=Float.floatToRawIntBits(Float.intBitsToFloat(v[i])+delta);
+        }
+        return new BakedQuad(v,quad.getTintIndex(),quad.getDirection(),quad.getSprite(),quad.isShade(),quad.hasAmbientOcclusion());
+    }
     private float shoulder(){
         return switch(type){
             case TRIP,BEAM -> 3.02f;
@@ -155,8 +164,8 @@ final class LiningModel extends BakedModelWrapper<BakedModel> {
         if(face!=null && face!=front)return model.getQuads(mat,face,rand,ModelData.EMPTY,layer);
         var result=new ArrayList<BakedQuad>();
         for(var q:super.getQuads(s,face,rand,data,layer))
-            if(!flush(q,front.getOpposite()))result.add(q);
-        if(face==null)new Well(result,front,rand,layer).fit(mat,shoulder(),depth());
+            if(!flush(q,front.getOpposite()))result.add(slide(q,front,type.insetShift()));
+        if(face==null)new Well(result,front,rand,layer).fit(mat,shoulder(),depth()-type.insetShift());
         return result;
     }
 }

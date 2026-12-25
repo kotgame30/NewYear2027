@@ -104,11 +104,8 @@ final class Rules {
     static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
     static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");
     static final ModConfigSpec.IntValue SEAL_RUN=number("sealPreparingFE",10,2,64,"Total FE/t from arming through the evacuation warning.");
-    static final ModConfigSpec.IntValue SEAL_GEMS=number("sealDiamonds",2,0,16,"Overworld alternative to Eyes of Ender at the moment of personal confirmation. Zero disables it.");
-    static final ModConfigSpec.IntValue SEAL_PRICE=number("sealEyes",2,1,16,"Eyes of Ender consumed once on personal confirmation, also after cancellation.");
-    static final ModConfigSpec.IntValue SEAL_ARM=number("sealArmSeconds",8,5,45,"Hold the authorization panel and eyes through this preparation.");
     static final ModConfigSpec.IntValue SEAL_WAIT=number("sealEvacuationSeconds",45,20,180,"Local countdown in active seconds. Power cut before the end prevents execution.");
-    static final ModConfigSpec.IntValue SEAL_IMPACT=number("sealImpact",16,0,18,"Prototype. Maximum health points per exposed player per operation. Zero disables impact damage.");
+    static final ModConfigSpec.IntValue SEAL_IMPACT=number("structuralImpact",34,0,80,"Maximum raw damage for a full blast or dense local wave of debris. Zero disables impacts. Old jobs retain their limits.");
     static final ModConfigSpec.IntValue SEAL_SCENE=number("sealCollapseSeconds",8,4,30,"Prototype. Target duration of the falling structure. Root budget and pauses still apply.");
     static final ModConfigSpec.IntValue SEAL_BUDGET=number("sealBudget",12,1,32,"Upper limit on checked roots per server tick across all bases. Four cells max per root.");
     static final ModConfigSpec.IntValue SEAL_RESUME=number("sealResumeSeconds",10,5,20,"Visible grace after pausing or restarting a live operation.");

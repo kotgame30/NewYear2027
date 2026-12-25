@@ -21,8 +21,8 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
-    static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("bench","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static volatile boolean press, pointer, tap, revive;
+    static boolean mode(String mode) { return Set.of("bench","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -42,7 +42,8 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if(mode.equals("bench"))workshopTrial();
+        if(mode.equals("control"))controlTrial();
+        else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
         else if(mode.equals("logic"))logic();
@@ -2819,45 +2820,62 @@ final class PowerTrial {
         });
     }
     private void sealTrial(){
+        var powered=new BlockPos(38,61,49);
         run(()->{
             select(0);p.setGameMode(GameType.SURVIVAL);
-            hand(new ItemStack(Items.ENDER_EYE,6));facing(SEAL);delay=76;
+            hand(new ItemStack(Items.ENDER_EYE,6));facing(SEAL);delay=42;
         });
         run(()->{
             check(w.getBlockState(MASON).getBlock().asItem()==kit("steel").getItem(),"actual fortification survives reload");
             check(w.getBlockState(FRIEND).is(net.minecraft.world.level.block.Blocks.BRICKS),"shared chalk");
             use(SEAL);delay=8;
         });
-        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"chunk proof after reload");delay=170;});
+        run(()->{
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.CENSUS) && p.getMainHandItem().getCount()==6,"no tender");
+            check(reading.contains("map") && reading.getInt("walls")>100,"automatic demolition map");
+            p.closeContainer();place(powered,"generator_standard");
+            hand(new ItemStack(Items.COAL));use(powered);
+            check(p.getMainHandItem().isEmpty(),"leave real fuel in idle generator");
+            var item=new net.minecraft.world.entity.item.ItemEntity(w,38.5,62.12,49.5,new ItemStack(Items.CLAY_BALL,7));
+            item.setNeverPickUp();w.addFreshEntity(item);
+            facing(SEAL);hand(Part.CASSETTE.stack());use(SEAL);
+            check(p.containerMenu instanceof StationMenu && p.getMainHandItem().isEmpty(),"cassette is seated");
+            shot="ui-loaded";
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"lift safety");
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"same tick rejected");
+            delay=8;
+        });
+        run(()->{check(reading.getInt("stage")==1 && !reading.contains("impact"),"map and live interlock");shot="ui-armed";});
         run(()->{
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm owner");
-            check(p.getMainHandItem().getCount()==4,"charged two eyes");
             check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"duplicate");
             shot="ui-abort";
         });
         run(()->{
-            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT) && p.getMainHandItem().getCount()==4,"stale button");
-            hand(ItemStack.EMPTY);p.closeContainer();use(SEAL);delay=11;
+            check(!p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"stale button");
+            p.closeContainer();use(SEAL);delay=11;
         });
         run(()->{
             check((node(SEAL).dial()&4)==0 && !w.getBlockState(MASON).isAir(),"owner cancelled");
-            pass("claim and placements persisted, payment once, hand cancellation");
-            hand(new ItemStack(Items.ENDER_EYE,4));use(SEAL);delay=8;
+            check((node(SEAL).dial()&1<<22)!=0,"cassette still seated");
+            pass("persisted claim, automatic plan, interlock, cancelled without losing a cartridge");
+            use(SEAL);delay=8;
         });
-        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"second census");delay=172;});
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.CENSUS),"second safety");delay=6;});
         run(()->{
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"real countdown");
             p.closeContainer();delay=26;
         });
         run(()->{
-            int severity=node(SEAL).dial()>>11&7;
-            check(severity==2 && p.getMainHandItem().getCount()==2,"paid again, real warning");
+            check((node(SEAL).dial()>>11&7)==2 && p.getMainHandItem().isEmpty(),"warning on empty hands");
             w.removeBlock(REMADE,false);
             w.setBlockAndUpdate(REMADE,net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState());
             wall(new BlockPos(49,61,44),Items.OBSIDIAN);
             p.getInventory().setItem(22,new ItemStack(Items.EMERALD,13));
             view(40.44,61,39.27,40,63,45.33);
-            pause.accept(true);amount=node(POWER).charge();delay=62;
+            pause.accept(true);amount=node(POWER).charge();delay=34;
         });
         run(()->{
             check(node(POWER).charge()==amount && !w.getBlockState(MASON).isAir(),"session pause");
@@ -2867,6 +2885,44 @@ final class PowerTrial {
             check((node(SEAL).dial()>>11&7)==2,"resumed warning");
             pass("replacement plus moved player, frozen draw during session pause, countdown resumes before save");
             shot="field-countdown";
+        });
+    }
+    private void controlTrial(){
+        sealTrial();
+        run(()->{
+            view(41.55,61,46.19,41.5,61.53,48.5);
+            p.getInventory().clearContent();
+            p.removeAllEffects();p.setHealth(p.getMaxHealth());
+            check(p.getArmorValue()==0 && p.getHealth()>=20,"unarmoured subject");
+            delay=1040;
+        });
+        run(()->{
+            check(!p.isAlive(),"direct fatal hazard, remaining "+p.getHealth());
+            check(!(w.getBlockEntity(new BlockPos(38,61,49)) instanceof PowerNode),"fuel and loose drops did not brace the generator");
+            var loose=w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(SEAL).inflate(9));
+            int fuel=0,clay=0;
+            for(var entity:loose){
+                var item=entity.getItem();
+                if(item.is(Items.COAL))fuel+=item.getCount();
+                if(item.is(Items.CLAY_BALL))clay+=item.getCount();
+            }
+            check(fuel==1 && clay==7,"loose items and pending fuel preserved once "+fuel+" "+clay);
+            check(!w.getBlockState(BOX).isAir() && !w.getBlockState(FRIEND).isAir(),"safe and shared work protected");
+            System.out.println("FROSTBASES CHUNKS "+w.hasChunkAt(SEAL)+" ticking="+w.shouldTickBlocksAt(ChunkPos.asLong(SEAL))+
+                " paused="+w.getServer().isPaused()+" time="+w.getGameTime()+" owner removed="+p.isRemoved());
+            revive=true;
+            delay=40;
+        });
+        run(()->{
+            var next=w.getServer().getPlayerList().getPlayer(p.getUUID());
+            check(next!=null && next!=p && next.isAlive(),"actual respawn");
+            next.setGameMode(GameType.CREATIVE);
+            next.teleportTo(40.44,61,39.27);
+            delay=425;
+        });
+        run(()->{
+            check(!(w.getBlockEntity(SEAL) instanceof PowerNode),"collapse completes across death and respawn");
+            pass("unarmoured direct exposure fatal, fuel dropped once, safe and unowned work survived");
         });
     }
     private void ashes(){

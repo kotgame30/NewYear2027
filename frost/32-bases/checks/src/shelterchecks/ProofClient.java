@@ -36,6 +36,11 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if (PowerTrial.revive && mc.player.isDeadOrDying() && mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen) {
+            PowerTrial.revive=false;
+            mc.player.respawn();
+            mc.setScreen(null);
+        }
         if ("plume".equals(System.getProperty("frostbases.check"))){
             try{
                 var field=frostbases.client.Vapour.class.getDeclaredField("amount");

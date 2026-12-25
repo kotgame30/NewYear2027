@@ -119,7 +119,7 @@ public final class ControlFace {
         }
         if (type==METER) {
             double x=switch(n.series()){case STANDARD->6.01;case DESPICABLE->7;case PHINEAS->8.29;};
-            var relay=pad(5,x+.87,2.09,9.96,4.12,2.9);
+            var relay=pad(5,x+.87,2.09,9.96-(n.lined()?type.insetShift():0),4.12,2.9);
             if (on(relay,n,eye,hit)) return relay;
         }
         if (type.storage() || type==WIND || type==SOLAR) {

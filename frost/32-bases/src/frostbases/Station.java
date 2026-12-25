@@ -27,7 +27,7 @@ final class Station {
     final PowerType type;
     final BlockPos at;
     UUID serial=UUID.randomUUID();
-    boolean enabled=true, live, lit, damaged, jam, previous;
+    boolean enabled=true, live, lit, damaged, jam, previous, cassette;
     int channel, mode, dial, output, charge, angle, pitch, delay=2;
     String label="";
     UUID guest;
@@ -155,6 +155,7 @@ final class Station {
         int next=(enabled?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
+        if(type==LAST_SEAL && cassette)next|=1<<22;
         publish(next);
     }
     private void publish(int next){
@@ -446,6 +447,7 @@ final class Station {
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
         if(type==PERISCOPE)t.putInt("drive",drive);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
+        if(type==LAST_SEAL && cassette)t.putBoolean("cassette",true);
         if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
         if(sluice!=null)sluice.save(t);
@@ -470,6 +472,7 @@ final class Station {
         if(type==PERISCOPE)drive=Math.clamp(t.getInt("drive"),0,2);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
+        cassette=type==LAST_SEAL && t.getBoolean("cassette");
         if(board!=null)board.load(t);
         if(escape!=null)escape.load(t);
         if(sluice!=null)sluice.load(t);

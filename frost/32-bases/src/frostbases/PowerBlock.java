@@ -191,6 +191,9 @@ class PowerBlock extends Block implements EntityBlock {
             boolean seal=Dissolve.erasing(w,pos);
             if(type==PowerType.SLUICE && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode node)node.station.sluice.failSafe();
             if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode unit && unit.fittings!=null)unit.fittings.release();
+            if(type==PowerType.LAST_SEAL && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode f && f.station.cassette){
+                f.station.cassette=false;Block.popResource(w,pos,Part.CASSETTE.stack());
+            }
             if (type.plant() && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n)n.plant.release();
             if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
