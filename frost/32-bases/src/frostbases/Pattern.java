@@ -28,5 +28,11 @@ public enum Pattern {
         return slot>=0 && slot<3 && !stack.isEmpty() && stack.is(ingredient(slot)) &&
             ItemStack.isSameItemSameComponents(stack,ingredient(slot).getDefaultInstance());
     }
+    public static boolean component(ItemStack s){
+        if(s.isEmpty())return false;
+        for(var jig:ALL)for(int i=0;i<3;i++)if(jig.accepts(i,s))return true;
+        return false;
+    }
+    private static final Pattern[] ALL=values();
     public ItemStack result(){return new ItemStack(product.item(),batch);}
 }

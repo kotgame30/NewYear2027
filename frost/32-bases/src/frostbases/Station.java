@@ -412,6 +412,12 @@ final class Station {
             if(knob.button()==ControlFace.FILL){still.tap(p);return;}
             if(still.press(p))return;
         }
+        // The small illuminated key is the instant action. Opening the
+        // housing on the way past must not silence an alarm, unpair a
+        // sensor, trip an interlock or reset a live redstone latch.
+        if(type==SNARE || ControlFace.pilot(type) && (hit==null || ControlFace.pick(n,p.getEyePosition(),hit)==null)){
+            StationMenu.open(this,p);return;
+        }
         if(logic!=null && (lit || started>=0) && (mode==Logic.LATCHED || mode==Logic.TIMER || mode==Logic.HOLD || logic.passage())){
             logic.reset();hint(p,"Память сброшена");return;
         }

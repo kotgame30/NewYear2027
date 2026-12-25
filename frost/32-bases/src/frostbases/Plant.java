@@ -31,16 +31,38 @@ final class Plant implements IEnergyStorage {
     Plant(PowerNode n){
         this.n=n;type=n.type();
         slots=new SimpleContainer(type==FABRICATOR?4:type==CHARGER?1:0);
-        slots.addListener(unused->n.persist());
+        slots.addListener(unused->{if(type==FABRICATOR && slots.isEmpty())work=0;n.persist();});
     }
     boolean open(){
         return !releasing && n.active && n.livePort() && !ShelterService.forLevel(n.getLevel()).reserved(n.getBlockPos());
     }
-    void use(ServerPlayer p,ItemStack held){
-        if(!n.permitted(p) || !p.containerMenu.getCarried().isEmpty()){
+    // A workpiece can go straight into an empty or matching gully. No
+    // click on the physical machine can silently change jigs, take from
+    // another inventory or spend a named stack. A miss shows the recipe.
+    private boolean input(ServerPlayer p,ItemStack hand){
+        for(int i=0;i<3;i++)if(valid(i,hand)){
+            var stack=slots.getItem(i);
+            if(!stack.isEmpty() && (!ItemStack.isSameItemSameComponents(hand,stack) || stack.getCount()>=stack.getMaxStackSize()))return false;
+            if(PhysicalPanel.repeating(n,p,72+i))return true;
+            slots.setItem(i,hand.copyWithCount(stack.getCount()+1));
+            hand.consume(1,p);p.getInventory().setChanged();
+            p.inventoryMenu.broadcastChanges();n.sound(CONTACT);return true;
+        }
+        return false;
+    }
+    void use(ServerPlayer p,ItemStack held){use(p,held,null);}
+    void use(ServerPlayer p,ItemStack held,net.minecraft.world.phys.BlockHitResult hit){
+        if(!n.permitted(p) || p.containerMenu!=p.inventoryMenu || !p.containerMenu.getCarried().isEmpty() || releasing){
             ShelterService.hint(p,"Пульт закрыт");return;
         }
-        if(type==CHARGER){
+        if(type==FABRICATOR && hit!=null && !p.isShiftKeyDown() && held==p.getMainHandItem() && open()){
+            if(!held.isEmpty() && input(p,held))return;
+            if(held.isEmpty() && !slots.getItem(3).isEmpty() && ControlFace.pick(n,p.getEyePosition(),hit)!=null){
+                p.setItemInHand(InteractionHand.MAIN_HAND,slots.removeItem(3,64));
+                p.inventoryMenu.broadcastChanges();n.sound(LATCH);return;
+            }
+        }
+        if(type==CHARGER && !p.isShiftKeyDown() && held==p.getMainHandItem() && open()){
             if(Part.Charge.accepts(held) && slots.isEmpty() && (!p.isCreative() || held.getComponentsPatch().isEmpty())){
                 slots.setItem(0,p.isCreative()?held.copy():held.split(1));n.sound(CONTACT);p.inventoryMenu.broadcastChanges();return;
             }
@@ -97,7 +119,7 @@ final class Plant implements IEnergyStorage {
     }
     boolean moving(long now){return now<rotorUntil;}
     int image(){return image;}
-    void image(int component){image=Math.clamp(component,0,3);}
+    void image(int component){image=Math.clamp(component,0,type==CHARGER?3:15);}
     void step(long now){
         int direct=type==SHREDDER?0:Math.min(want,buffer);
         int delivered=direct+n.allocated;
@@ -121,9 +143,16 @@ final class Plant implements IEnergyStorage {
             }else if(type==SHREDDER)buffer+=delivered;
             n.persist();
         }
-        if(type==CHARGER){
-            var tool=slots.getItem(0);
-            int kind=tool.isEmpty()?0:Part.PACK.is(tool)?1:tool.is(FrostBases.DRILL.get())?2:3;
+        if(type==CHARGER || type==FABRICATOR){
+            int kind=0;
+            if(type==CHARGER){
+                var tool=slots.getItem(0);
+                kind=tool.isEmpty()?0:Part.PACK.is(tool)?1:tool.is(FrostBases.DRILL.get())?2:3;
+            }else{
+                // The four visible flags are presence bits, never item data,
+                // product, recipe index, counts or public production progress.
+                for(int i=0;i<4;i++)if(!slots.getItem(i).isEmpty())kind|=1<<i;
+            }
             if(kind!=image){
                 image=kind;
                 n.getLevel().sendBlockUpdated(n.getBlockPos(),n.getBlockState(),n.getBlockState(),2);
@@ -170,12 +199,12 @@ final class Plant implements IEnergyStorage {
     void load(CompoundTag t,HolderLookup.Provider lookup){
         var m=t.getCompound("workshop");
         try{plan=Pattern.valueOf(m.getString("jig"));}catch(IllegalArgumentException ex){plan=Pattern.LOGIC;}
-        work=Math.clamp(m.getInt("work"),0,plan.work-1);
         buffer=Math.clamp(m.getInt("input"),0,BUFFER);
         automate=m.getBoolean("auto");
         protectReserve=type!=SHREDDER && m.getBoolean("keepReserve");
         for(int i=0;i<slots.getContainerSize();i++)
             slots.setItem(i,ItemStack.parseOptional(lookup,m.getCompound("bin"+i)));
+        work=slots.isEmpty()?0:Math.clamp(m.getInt("work"),0,plan.work-1);
     }
 
     // Only the assembly bench has an item capability. Opt-in hoppers and belts

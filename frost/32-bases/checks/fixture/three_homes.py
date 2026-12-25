@@ -36,11 +36,11 @@ def kit(x,y,z,t,s=N,face='north',charge=0,**kw):
     frontier.device(X+x,y,z,t,s,face,charge,**kw)
 def post(x,y,z,t,s=N,face='north',**kw):
     night_range.station(X+x,y,z,t,s,face,**kw)
-    if t in ('sequencer','trip','escape','lens','horn','periscope','sluice'):
-        liner('stripped_spruce_log' if x<0 else 'waxed_cut_copper' if t in ('sequencer','sluice') else 'polished_blackstone_bricks')
+    if t in ('sequencer','trip','escape','dispatch'):
+        liner('stripped_spruce_log' if x<0 else 'waxed_cut_copper' if t=='sequencer' else 'polished_blackstone_bricks')
 def liner(mat):
     assert cmd[-1].startswith('setblock ') and ']{owner:' in cmd[-1]
-    cmd[-1]=cmd[-1].replace(']{owner:',',lined=true]{lining:"minecraft:'+mat+'",owner:')
+    cmd[-1]=cmd[-1].replace(']{owner:',',lined=true]{wallPaid:1b,lining:"minecraft:'+mat+'",owner:')
 def cable(x,y,z,s=N):
     ranges.cable(X+x,y,z,s)
     if y<60:return
@@ -122,7 +122,7 @@ def courtyard():
     put(-14,61,8,'anvil[facing=east]')
     put(-13,62,8,'chiseled_tuff_bricks')
     put(-15,62,8,'spruce_planks')
-    sign(-15,62,7,['Кистью можно','зашить провод','Образец во','второй руке'],color='white')
+    sign(-15,62,7,['Спрячь кабель','Возьми ключ','Выбери блок','из рюкзака'],color='white')
     sign(-13,62,7,['Попробуй сам','В бочке детали','Поставь динамо','провод и лампу'],color='yellow')
     for x in (-15,-11):put(x,63,8,'lantern[hanging=true]')
     # A short approach to the observation ridge, outside the registered volume.
@@ -224,7 +224,8 @@ def bunker():
     place(1,61,10,'@trip_standard','west')
     place(-3,61,10,'@cable_standard')
     place(-3,62,10,'@cable_standard')
-    place(-3,63,10,'@horn_standard')
+    place(-3,63,10,'@cable_standard')
+    place(-3,63,9,'@horn_standard')
     place(-6,61,19,'@battery_standard')
     place(-3,61,17,'@generator_standard')
     # The motor and meter use rear sockets. The floor alone cannot feed them.
@@ -245,6 +246,115 @@ def bunker():
     for x in (-5,-4,-3,-2,2,3,4,5):place(x,61,16,'blue_carpet')
     for z in (11,14,17):
         for x in (-7,7):place(x,67,z,'lantern')
+
+def mill():
+    # An open machine bay opposite the laboratory. The two sides are one
+    # ordinary FE circuit. The New Age motor actually turns the press and mixer.
+    fill(9,58,-12,31,60,-2,'polished_tuff')
+    fill(9,61,-12,31,76,-2,'air')
+    fill(10,60,-11,30,60,-3,'smooth_stone')
+    fill(10,61,-11,20,61,-5,'polished_andesite')
+    fill(11,61,-10,19,61,-6,'andesite')
+    for x in range(10,21):put(x,61,-4,'polished_andesite_stairs[facing=north]')
+    for z in range(-10,-4):put(21,61,z,'polished_andesite_stairs[facing=west]')
+    for x in range(12,21):
+        for z in (-3,-2):put(x,60,z,'gravel')
+    for x in range(22,29):
+        for z in (-3,-2):put(x,60,z,'coarse_dirt')
+    fill(10,61,-11,30,66,-11,'deepslate_bricks')
+    for x in (10,16,22,30):
+        if x!=30:
+            fill(x+1,63,-11,x+4,65,-11,'orange_stained_glass')
+            put(x+2,66,-11,'sea_lantern')
+    for x in (10,21,30):
+        for z in (-11,-3):
+            fill(x,61,z,x,67,z,'polished_blackstone_bricks')
+            for y in (61,66):put(x,y,z,'waxed_cut_copper')
+            put(x,68,z,'dark_oak_slab')
+        fill(x,66,-10,x,66,-4,'stripped_dark_oak_log[axis=z]')
+    fill(11,66,-3,20,66,-3,'stripped_dark_oak_log[axis=x]')
+    fill(22,66,-3,29,66,-3,'stripped_dark_oak_log[axis=x]')
+    fill(10,67,-11,30,67,-3,'waxed_cut_copper')
+    for x in (13,18,24,28):fill(x,67,-9,x+1,67,-5,'glass')
+    for x in range(10,31):put(x,67,-2,'waxed_cut_copper_stairs[facing=north]')
+    for x in (12,16,20,23,27,29):
+        put(x,66,-5,'chain')
+        put(x,65,-5,'lantern[hanging=true]')
+    for x in (10,30):
+        for z in (-9,-6):
+            fill(x,62,z,x,65,z,'stripped_dark_oak_log')
+            put(x,66,z,'waxed_cut_copper')
+    sign(21,63,-2,['МАСТЕРСКАЯ','Пресс • Чаша','Платы • Зажим','Вход с дороги'],'south','yellow')
+    sign(10,63,-2,['ОТ ПРЕССА','К ПЛАТЕ','Детали внизу','под мотором'],'south','white')
+    sign(30,62,-2,['ЗАРЯДКА','Положи прибор','Забери','пустой рукой'],'south','yellow')
+    run(12,-9,28,-9,B)
+    run(12,-9,12,-8,B)
+    # The rear FE terminal feeds New Age. The right-angle step-up drives
+    # the small mixer from the shaft passing through the press.
+    for y in range(60,64):cable(12,y,-8,B)
+    kit(12,64,-8,'inlet',B,'west',extra='export:1b,tap:3,enabled:1b')
+    put(13,64,-8,'create_new_age:basic_motor[facing=east]')
+    put(14,64,-8,'create:shaft[axis=x]')
+    put(15,64,-8,'create:mechanical_press[facing=east]')
+    put(16,64,-8,'create:shaft[axis=x]')
+    put(17,64,-8,'create:gearbox[axis=z]')
+    put(17,65,-8,'create:large_cogwheel[axis=y]')
+    put(18,65,-7,'create:mechanical_mixer')
+    put(15,62,-8,'create:basin')
+    # A *filled* burner is installed from the Create item in survival, after
+    # this function. The player supplies one piece of fuel for the hot recipe.
+    put(18,63,-7,'create:basin')
+    crate(13,62,-8,[('brick',12),('create:copper_sheet',12),('redstone',16),('gold_nugget',12),
+                        ('create:iron_sheet',4),'create:wrench','create:goggles'],'south')
+    put(13,63,-8,'chiseled_tuff_bricks')
+    sign(13,63,-7,['В ПРЕСС','Кирпич, медь','листом,','красная пыль'],'south','white')
+    crate(20,62,-7,[('copper_ingot',8),('create:zinc_ingot',8),('coal',16),('create:wheat_flour',6),
+              ('paper',6),('charcoal',6),'water_bucket','water_bucket','create:honey_bucket',
+              ('spruce_log',6),('spruce_sapling',6),('snowball',4),('ice',4)],'south')
+    put(20,63,-7,'chiseled_tuff_bricks')
+    sign(20,63,-6,['В СМЕСИТЕЛЬ','Медь и цинк','Дай уголь','ифриту'],'south','yellow')
+    for x in (15,18):put(x,61,-6,'yellow_concrete')
+    fill(11,61,-10,11,66,-10,'oxidized_cut_copper')
+    run(11,-10,11,-9,B)
+    run(11,-9,12,-9,B)
+    for y in range(60,68):cable(11,y,-10,B)
+    run(11,-10,15,-10,B,67)
+    for x in range(11,16):kit(x,68,-10,'solar',B,'south')
+    riser(28,-9,61,B)
+    cable(28,61,-9,B)
+    kit(29,61,-9,'battery',B,'south',charge=411000)
+    cable(28,62,-9,B)
+    riser(26,-9,61,B)
+    cable(26,61,-9,B)
+    kit(26,61,-8,'generator',B,'south',primed=False)
+    kit(28,62,-8,'charger',B,'south')
+    put(28,61,-8,'waxed_cut_copper')
+    put(27,61,-7,'crafting_table')
+    crate(29,61,-7,['frostbases:pack','frostbases:drill','frostbases:tester','frostbases:spanner',
+                      ('coal',16),'frostbases:finder','frostbases:aerial','frostbases:radio'],'south')
+    # The brake never touches the charging circuit. Input is normally
+    # stopped by the lever on top of the adjacent insulated column.
+    for y in range(60,64):cable(24,y,-9,B)
+    cable(24,63,-8,B)
+    put(24,61,-7,'barrel[facing=south]')
+    put(24,62,-7,'create:chute')
+    kit(24,63,-7,'fabricator',B,'south',extra='workshop:{jig:"LOGIC",auto:1b}')
+    put(24,64,-7,'hopper[facing=down]{Items:[{Slot:0b,id:"frostbases:substrate",count:2},{Slot:1b,id:"minecraft:redstone",count:2},{Slot:2b,id:"minecraft:gold_nugget",count:2}]}')
+    fill(23,61,-7,23,62,-7,'waxed_cut_copper')
+    put(23,63,-7,'lever[face=floor,facing=south,powered=true]')
+    sign(23,62,-6,['СТОПОР ↑','Щёлкни рычаг','Платы выйдут','в бочку'],'south','yellow')
+    put(25,61,-7,'polished_blackstone')
+    put(25,62,-7,'chiseled_tuff_bricks')
+    crate(25,63,-7,[('frostbases:substrate',8),('redstone',8),('gold_nugget',8),
+             ('frostbases:board',4),('frostbases:winding',6),('frostbases:optic',4),
+             ('create:electron_tube',4),('create:precision_mechanism',2),
+             ('create:brass_sheet',8)],'south')
+    sign(25,62,-6,['В ВОРОНКУ','Подложка','Красная пыль','Самородок'],'south','white')
+    # The reserve lamp extinguishes when the battery runs dry.
+    put(30,61,-9,'comparator[facing=west]')
+    put(31,61,-9,'redstone_lamp')
+    sign(31,61,-8,['Есть запас','пока горит','эта лампа',''],'south')
+
 
 def laboratory():
     # Built as a communal annex. Only the test area, not the boiler shop,
@@ -347,12 +457,22 @@ def laboratory():
     for x,z,y in ((13,8,61),(15,9,62),(15,10,62),(17,12,61),(18,12,62),(16,15,63),
                   (19,5,62),(19,7,62),(21,9,62),(23,12,61),(23,14,62)):
         riser(x,z,y,I)
-    # First use needs no supply errands. A falling lever edge returns the water.
-    post(13,61,8,'sluice',I,line=3,mode=1,tank=72000,levels=3,zone='"Шлюз"')
+    # A pulse fills from both vessels. Returning the water is a separate
+    # decision at the valve. The access door is a sill, never a drain.
+    run(11,9,11,10,I)
+    riser(11,9,61,I)
+    post(11,61,9,'booster',I,'south',line=3,zone='"Напор"')
+    post(12,61,9,'cistern',I,'south',line=3,tank=54000,intake='1b',zone='"Резерв"')
+    post(12,61,8,'cistern',I,'west',line=3,zone='"Бак"')
+    post(13,61,8,'sluice',I,line=3,mode=1,tank=18000,levels=3,zone='"Шлюз"')
     put(13,62,8,'waxed_cut_copper')
+    put(12,62,9,'create:mechanical_pump[facing=down]')
+    put(12,63,9,'create:item_drain')
+    put(11,62,9,'create:cogwheel[axis=y]')
+    put(11,63,9,'create:hand_crank[facing=up]')
     put(13,61,9,'lever[face=floor,facing=north]')
-    sign(13,62,9,['ЗАТОПИТЬ','↓  Рычаг','выключи','для слива'],'south','yellow')
-    sign(8,63,6,['ДВЕРЬ СЛИВА','Открой её','и вода уйдёт','в бак'],'west','white')
+    sign(13,62,9,['ЗАТОПИТЬ ↓','Слив вручную','На затворе','«Осушить»'],'south','yellow')
+    sign(8,63,6,['ШЛЮЗ','Можно пройти','Вода останется','в отсеке'],'west','white')
     fill(8,60,9,10,60,9,'cyan_concrete')
     fill(8,60,6,8,60,8,'cyan_concrete')
     put(8,61,8,'waxed_cut_copper_stairs[facing=north]')
@@ -370,8 +490,8 @@ def laboratory():
     post(18,62,12,'escape',I,mode=1,seconds=4)
     post(15,62,10,'diffuser',I,'east',mode=2,stock=9,zone='"Янтарь"')
     # The vial kind is part of the node, not its public appearance tag.
-    cmd[-1]=cmd[-1].replace('post:{','brew:2,post:{')
-    liner('waxed_cut_copper')
+    cmd[-1]=cmd[-1].replace('post:{','brew:2,packets:9,post:{')
+    put(14,62,10,'waxed_cut_copper')
     riser(16,14,65,I)
     cable(16,64,13,I)
     cable(17,64,13,I)
@@ -381,10 +501,9 @@ def laboratory():
     post(19,62,5,'viewer',I,'west')
     riser(16,4,62,I)
     post(16,62,4,'diffuser',N,'south',line=5,stock=6,mode=0,zone='"Дым"')
-    cmd[-1]=cmd[-1].replace('post:{','brew:4,post:{')
-    liner('oxidized_cut_copper')
+    cmd[-1]=cmd[-1].replace('post:{','brew:4,packets:6,post:{')
     put(16,63,4,'oxidized_cut_copper')
-    sign(16,63,5,['БЕЛЫЙ ДЫМ','↓ Нажми колбу','Отойди к лучу','Стена укроет'],'south','white')
+    sign(16,63,5,['БЕЛЫЙ ДЫМ','Колесо справа','Выпуск • Стоп','Отойди к лучу'],'south','white')
     for z in (5,7):
         put(19,63,z,'waxed_cut_copper')
     sign(18,63,7,['ПОСТ ОХРАНЫ','Shift + ПКМ','Затем «Связи»','Экран рядом'],'west','white')
@@ -423,7 +542,7 @@ def laboratory():
     fill(11,60,9,12,60,9,'cyan_concrete')
     # Create's hand-driven pump. Feed a real drain above it. Set down the
     # bucket on the drain, then turn the crank. The full surface is reachable.
-    post(21,62,9,'diffuser',B,line=4,mode=0,zone='"Медовый кран"')
+    post(21,62,9,'diffuser',B,line=4,mode=0,zone='"Мерник"')
     cmd[-1]=cmd[-1].replace('post:{','pipe:1b,post:{').replace('on:1b','on:0b')
     put(21,63,9,'create:mechanical_pump[facing=down]')
     put(21,64,9,'create:item_drain')
@@ -431,10 +550,14 @@ def laboratory():
     put(22,62,9,'waxed_cut_copper')
     put(22,63,9,'create:cogwheel[axis=y]')
     put(22,64,9,'create:hand_crank[facing=up]')
-    crate(23,62,9,['create:honey_bucket','bucket','create:wrench',('honey_bottle',4),('glass_bottle',3)])
+    crate(23,62,9,['create:wrench',('glass_bottle',3)])
+    # Leave an unprocessed potion in the barrel. The drain, hand crank,
+    # pump, open intake and meter have to do the work in the world.
+    potions=','.join('{Slot:'+str(i)+'b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:slowness"}}}' for i in range(3,8))
+    cmd[-1]=cmd[-1].replace('{Items:[','{Items:['+potions+',')
     put(23,61,9,'polished_blackstone')
     put(23,63,9,'purple_terracotta')
-    sign(23,63,8,['Ведро мёда','в слив наверху','Зажми ручку','Колба внизу'])
+    sign(23,63,8,['Замедление','в слив наверху','Зажми ручку','Иней в колбе'])
     put(22,65,9,'glass')
     put(21,65,9,'glass')
     for x in (20,21,22):put(x,61,7,'waxed_cut_copper_stairs[facing=south]')
@@ -444,7 +567,7 @@ def laboratory():
     riser(22,12,61,I)
     kit(23,61,12,'battery',B,charge=416000)
     post(23,62,14,'diffuser',N,'west',stock=6,line=6,zone='"Иней"')
-    cmd[-1]=cmd[-1].replace('post:{','brew:1,post:{')
+    cmd[-1]=cmd[-1].replace('post:{','brew:1,packets:6,post:{')
     for x in (12,14):
         put(x,61,14,'polished_blackstone')
         put(x,62,14,'brewing_stand' if x==12 else 'water_cauldron[level=3]')
@@ -452,7 +575,7 @@ def laboratory():
         put(11,61,z,'waxed_cut_copper')
         put(11,62,z,'glass')
         put(11,63,z,'end_rod[facing=up]')
-    crate(13,61,14,[('frostbases:resin_dose',6),('frostbases:mist_dose',6),('snow_block',32),('spider_eye',4),('honey_bottle',6),('water_bucket',1),('bucket',3),'shears',('redstone',6)])
+    crate(13,61,14,[('frostbases:resin_dose',6),('frostbases:mist_dose',6),('frostbases:frost_dose',6),('snow_block',16),'frostbases:cutters','water_bucket','water_bucket',('bucket',3),'frostbases:spanner',('coal',12)])
     for x in (12,14):put(x,61,15,'crafting_table')
     put(22,62,16,'polished_blackstone')
     sign(22,62,15,['Ток с крыши','Ночью батарея','Дай уголь','если темно'],'north')
@@ -501,7 +624,7 @@ def apiary():
         put(x,60,18,'honeycomb_block')
         put(x,62,19,'stripped_spruce_log[axis=x]')
     sign(15,62,18,['↓ Возьми мёд','Пустой пузырёк','по улью','Костёр внизу'],color='yellow')
-    sign(19,62,18,['↓ Второй улей','Мёд в колбу','Три выпуска','Смола — один'],color='yellow')
+    sign(19,62,18,['↓ Второй улей','Мёд в чашу','Выйдет вдвое','больше смолы'],color='yellow')
     for x in (12,22):
         for z in (20,21,23,24):
             put(x,61,z,'flowering_azalea_leaves[persistent=true]')
@@ -512,13 +635,13 @@ def apiary():
         cmd.append(f'summon minecraft:bee {X+x+.5} {62.5+i*.3} {z+.5} {{PersistenceRequired:1b}}')
     # One accessible supply bench. Nothing refills by command.
     crate(12,61,17,[('glass_bottle',12),'shears',('spruce_log',12),('spruce_sapling',6),
-                  ('charcoal',12),('snowball',16),('snow_block',16),('spider_eye',6),
+                  ('charcoal',12),('snowball',16),('ice',16),('create:wheat_flour',6),('paper',8),'water_bucket',
                   ('frostbases:mist_dose',4),('frostbases:resin_dose',4)],'south')
     put(13,61,17,'crafting_table')
     put(12,62,17,'stripped_spruce_log')
-    sign(12,62,18,['↓ Припасы','Уголь из дров','4 снежка','Выйдет дым'],'south','white')
+    sign(12,62,18,['↓ Для дыма','Уголь из дров','Мука, бумага','Горячая чаша'],'south','white')
     put(13,62,16,'stripped_spruce_log')
-    sign(13,62,17,['Два бревна','Между ними','саженец ели','Снизу уголь'],'south','white')
+    sign(13,62,17,['Для смолы','Бревно ели','Саженец, вода','Или мёд'],'south','white')
     for x in (21,22):
         put(x,61,17,'spruce_planks')
         put(x,62,17,'potted_dandelion' if x==21 else 'lantern')
@@ -592,7 +715,7 @@ def lodge():
         put(col,64,6,'chain')
         put(col,63,6,'lantern[hanging=true]')
         put(col,64,12,'lantern[hanging=true]')
-    sign(-26,62,8,['Тронь перо','За полкой','маячок','и две камеры'],color='yellow')
+    sign(-26,62,8,['Тронь перо','За полкой','маячок','и три камеры'],color='yellow')
     put(-25,63,9,'gold_block')
     kit(-23,61,9,'secret',N,skin=5,
         extra='door:{lower:"minecraft:dark_oak_planks",upper:"minecraft:bookshelf",pull:[I;250922,200417,-29113,845628],angle:1,picture:"minecraft:feather"}')
@@ -603,7 +726,15 @@ def lodge():
     run(-21,2,-21,4)
     for col,row,y in ((-28,14,61),(-25,14,62),(-23,14,62),(-21,14,62),(-28,5,63),(-21,2,63)):
         riser(col,row,y)
-    # A concealed watch on the porch. Two sources share a screen, the
+    # A pair of autonomous units on the road, commissioned from inventory
+    # after registration. No buried feeder. Target the actual local dispatch.
+    for x in (-14,-13):
+        fill(x,61,3,x,63,3,'stripped_spruce_log')
+        put(x,64,3,'dark_oak_slab')
+    post(-14,62,2,'watch',N,line=6,mode=1,zone='"Дорога"')
+    post(-13,63,2,'lens',N,line=6,pitch=3,angle=4,zone='"Дорога"')
+    sign(-13,62,2,['РАДИОПОСТ','Ключом открой','отсек камеры','или датчика'],color='yellow')
+    # A concealed watch on the porch. Three sources share a screen, the
     # named contact selects just the front one when "On call" is enabled.
     put(-23,61,4,'spruce_door[facing=north,half=lower,hinge=left]')
     put(-23,62,4,'spruce_door[facing=north,half=upper,hinge=left]')
@@ -625,6 +756,7 @@ def lodge():
     post(-25,62,14,'patrol',N,line=6,mode=2,zone='"Лавка"')
     post(-23,62,14,'viewer',N,line=6)
     post(-21,62,14,'dispatch',N,line=6,zone='"Лавка"')
+    cmd[-1]=cmd[-1].replace('post:{','aerial:1b,post:{')
     for col in (-26,-24,-22):
         put(col,61,14,'dark_oak_planks')
         put(col,62,14,'spruce_slab')
@@ -640,18 +772,26 @@ def lodge():
     for row in (10,12):
         put(-18,62,row,'barrel[facing=west]')
         put(-18,63,row,'bookshelf')
-    put(-18,62,11,'candle[candles=3,lit=true]')
+    run(-20,14,-20,11)
+    run(-20,11,-18,11)
+    riser(-18,11,62)
+    kit(-18,62,11,'shredder',N,'west')
+    crate(-18,62,10,['writable_book','writable_book',('paper',8),'ink_sac','feather','book'],'west')
+    put(-18,63,11,'spruce_planks')
+    sign(-19,63,11,['УНИЧТОЖИТЕЛЬ','Подпиши книгу','Выбери её','в резаке'],'west','yellow')
+    riser(-20,13,61)
+    kit(-20,61,13,'charger',N,'north')
     for i in (0,1,2):put(-23+i,61,12,'cyan_carpet')
-    crate(-27,61,11,[('paper',16),'frostbases:moth','frostbases:finder','frostbases:mark','shears','amethyst_shard'],'east')
+    crate(-27,61,11,[('paper',16),'frostbases:moth','frostbases:finder','frostbases:mark','frostbases:cutters','frostbases:aerial','frostbases:spanner','frostbases:pack'],'east')
     put(-27,62,11,'spruce_planks')
     # The owner marks a spyglass in the real inventory during preparation.
-    sign(-26,62,12,['1  ПРОВЕРЬ','Трубу влево','5  Приёмник','Shift + ПКМ'],'east','white')
-    sign(-26,62,11,['2  СНИМИ','Труба слева','4  Ножницы','Shift + ПКМ'],'east','yellow')
-    sign(-26,62,10,['3  ПРИМАНКА','Брось маячок','Отойди. 5','Зажми ПКМ'],'east','white')
+    sign(-26,62,12,['1  ПРОВЕРЬ','Возьми трубу','На приёмнике','выбери «Вещи»'],'east','white')
+    sign(-26,62,11,['2  СНИМИ','Проверить всё','Затем труба','и «Снять»'],'east','yellow')
+    sign(-26,62,10,['3  ПРИМАНКА','Брось маячок','Отойди. Жми','«Слушать»'],'east','white')
     put(-26,60,11,'honeycomb_block')
     put(-27,63,11,'lantern')
-    sign(-26,61,12,['Метка села?', 'Сними. В бочке','есть запасная','ПКМ с трубой'],'east','white')
-    sign(-21,64,13,['В приёмнике','Shift + ПКМ','смена волны','Слушай пост'])
+    sign(-26,61,12,['Села метка?', 'Возьми новую','ПКМ, выбери','свою вещь'],'east','white')
+    sign(-21,64,13,['В приёмнике','выбери пост','и оповещения','Носи в поясе'])
 
 
 def pocket():
@@ -674,14 +814,18 @@ def pocket():
     def page(row):
         return json.dumps(row,ensure_ascii=False,separators=(',',':'))
     start=[
-        ['',title('ТРИ УБЕЖИЩА'),'Выбери место.\n\n',
-            route('Бункер','tp @s 144.5 61 6.5 0 1'),route('Лаборатория','tp @s 161.5 61 0.4 0 4'),
+        ['',title('ТРИ УБЕЖИЩА'),
+            route('Бункер','tp @s 144.5 61 6.5 0 1'),
+            route('Лаборатория','tp @s 161.5 61 0.4 0 4'),
+            route('Книжная лавка','tp @s 121.5 61 0.2 0 1'),
+            route('Цех у дороги','tp @s 162.5 61 -1.7 180 -4'),
             route('Пасека','tp @s 161.5 61 16.3 0 8'),
-            route('Лавка и маячок','tp @s 121.5 61 0.2 0 1'),route('Общий двор','tp @s 144.0 61 -2.35 0 -3'),
-            '\n',tab('Как устроено',5),tab('Мастерская',6),route('Старый полигон','tp @s 126.47 61 44.1 0 2')],
-        ['',title('Бункер'),'ПКМ по воротам. Мотор справа. Уголь в топку, рычаг под шкалой.\n\nПечать слева. Плата в бочке. Пуск обрушит дом.\n\n',tab('К тропам',1)],
-        ['',title('Лаборатория'),'У входа колба дыма. Нажми и отойди.\n\nЖёлтая черта даёт тревогу. Рычаг у стекла затопит зал. За мёдом\n',route('На пасеку','tp @s 161.5 61 16.3 0 8'),tab('К тропам',1)],
-        ['',title('Книжная лавка'),'Щёлкни по перу. Справа в бочке труба с маячком.\n\nПроверь, сними, брось маячок. Приёмник уже на его волне.\n\n',tab('К тропам',1)],
+            route('Радиодозор','tp @s 130.7 61 -1.3 0 -7'),
+            route('Площадь','tp @s 144.0 61 -2.35 0 -3'),
+            '\n',tab('Книга механика',5),tab('Производство',6),tab('Оборона',7)],
+        ['',title('Бункер'),'ПКМ по воротам. Уголь в топку. Рычаг под шкалой.\n\nВ бочке кассета. Вставь в пульт. После пуска беги на холм.\n\n',tab('К тропам',1)],
+        ['',title('Лаборатория'),'Включи рычаг у стекла. Из зала можно выйти через шлюз.\n\nВерни воду кнопкой «Осушить» на затворе.\n\n',tab('К тропам',1)],
+        ['',title('Книжная лавка'),'Тронь перо. В бочке за полкой — труба с меткой.\n\nНа приёмнике открой «Вещи». Проверь багаж.\n\n',tab('К тропам',1)],
     ]
     field['pages']=[page(x) for x in start]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
     field['title']='Три убежища'
@@ -690,11 +834,12 @@ def pocket():
 def welcome():
     rows=['tag @s add frostbases_playground','gamemode survival @s','spawnpoint @s 144 61 -2 0',
           'tp @s 144.0 61 -2.35 0 -3']
-    for slot,item in enumerate(['minecraft:air','minecraft:copper_ingot 3','minecraft:coal 8','minecraft:shears',
-          'frostbases:finder[minecraft:custom_data={fe:1600,capacity:1600,band:2}]','minecraft:paper 5','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
+    for slot,item in enumerate(['minecraft:air','frostbases:spanner','minecraft:coal 8','frostbases:cutters',
+          'frostbases:finder[minecraft:custom_data={fe:1600,capacity:1600,band:2}]','frostbases:tester','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
         rows.append(f'item replace entity @s hotbar.{slot} with '+item)
-    for slot,item in enumerate(['minecraft:bucket','frostbases:mist_dose 4','minecraft:feather','minecraft:clock',
-        'minecraft:brush','minecraft:redstone 4','minecraft:iron_ingot 6','frostbases:builders_chalk','minecraft:ender_eye 6']):
+    for slot,item in enumerate(['minecraft:water_bucket','frostbases:mist_dose 4','minecraft:paper 8','frostbases:aerial',
+        'frostbases:pack[minecraft:custom_data={fe:72000,capacity:72000}]','frostbases:repair_kit 3','minecraft:writable_book',
+        'frostbases:builders_chalk','frostbases:radio']):
         rows.append(f'item replace entity @s inventory.{slot} with '+item)
     return rows
 
@@ -703,11 +848,11 @@ def finishing():
     sign(5,62,7,['Крыша и запас','Уголь в топку','Пуск рычагом','под шкалой'])
     # A lit line leads back to the lock even during evacuation.
     sign(6,63,19,['СЕЙФ','Он уже','привязан'])
-    sign(3,63,19,['ЯДРО','Осмотри','свой дом'])
-    sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь расход'])
+    sign(3,63,19,['ЯДРО','Доступ','и границы'])
+    sign(-3,63,19,['МОТОР','Уголь в топку','Рычаг внизу','Замерь ток'])
     sign(-6,63,19,['БАТАРЕЯ','Днём от крыши','В темноте','отдаст запас'])
-    sign(6,62,12,['← ПЕЧАТЬ','Осмотр рукой','Плата в бочке','2 ока / алмаза'],'south','yellow')
-    crate(6,61,14,[('ender_eye',6),('diamond',2),('iron_ingot',8),'frostbases:builders_chalk','frostbases:pass'],'west')
+    sign(6,62,12,['← ПУЛЬТ','Кассета','в бочке','Выбегай!'],'south','yellow')
+    crate(6,61,14,['frostbases:cassette',('frostbases:repair_kit',4),'frostbases:builders_chalk','frostbases:pass','frostbases:tester','frostbases:spanner',('coal',12)],'west')
     put(6,62,14,'lantern')
 
 
@@ -720,11 +865,12 @@ def install(world,owner):
     shell.clear()
     courtyard()
     laboratory()
+    mill()
     apiary()
     lodge()
     bunker()
     fill(7,61,9,7,65,9,'polished_blackstone')
-    sign(8,62,9,['К СЛИВУ  →','за поворотом','бирюзовая','дверь'],'east','white')
+    sign(8,62,9,['К ШЛЮЗУ →','за поворотом','бирюзовая','дверь'],'east','white')
     # Pure physical service. These one-shot functions are left out of the released save.
     assert len(cmd)<5000 and all(row.split()[0] in ('setblock','fill','summon') for row in cmd)
     (folder/'common.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
@@ -734,7 +880,7 @@ def install(world,owner):
     (folder/'tools.mcfunction').write_text('\n'.join(welcome())+'\n','utf8')
     # Place layers from the bottom. Roof order grows from the supported edge.
     lines=[]
-    for (x,y,z),(material,side) in sorted(shell.items(),key=lambda r:(r[0][1],r[0][2],r[0][0])):
+    for (x,y,z),(material,side) in sorted(shell.items(),key=lambda r:(r[0][1],r[1][0].startswith('@horn'),r[0][2],r[0][0])):
         lines.append(f'{X+x} {y} {z} {side} {material}')
     (world/'shelter.plan').write_text('\n'.join(lines)+'\n','ascii')
     print('Personal site:',len(lines),'blocks. One local save, three shelters.')

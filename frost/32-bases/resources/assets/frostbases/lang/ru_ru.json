@@ -957,5 +957,8 @@
   "subtitles.frostbases.plume_smoke": "Распылитель выпускает дым",
   "subtitles.frostbases.plume_resin": "Разбрызгивается смола",
   "subtitles.frostbases.plume_frost": "Звенит ледяная взвесь",
-  "subtitles.frostbases.plume_weak": "Распылитель выпускает зелье"
+  "subtitles.frostbases.plume_weak": "Распылитель выпускает зелье",
+  "power.frostbases.aim.offer_part": "%s  ·  Подать деталь",
+  "power.frostbases.aim.collect": "%s  ·  Забрать партию",
+  "power.frostbases.aim.supply": "%s  ·  Зарядить"
 }

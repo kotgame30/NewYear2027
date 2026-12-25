@@ -52,7 +52,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if(type.portable())keys.addAll(List.of("count1","count2","count3","count4"));
             if (type==CHARGER) keys.addAll(List.of("count1","count2"));
-                if (type==FABRICATOR || type==LAST_SEAL || type==DISPATCH) keys.add("count1");
+                if (type==FABRICATOR) keys.addAll(List.of("count1","count2","count3","count4","count5"));
+                if (type==LAST_SEAL || type==DISPATCH) keys.add("count1");
                 if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
@@ -166,6 +167,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
         void bench(Motion m,double t){
             pose.pushPose();
             if(n.type()==FABRICATOR){
+                int mask=n.displayedTool();
+                for(int bit=0;bit<4;bit++)if((mask&1<<bit)!=0)model("count"+(bit+2),bit==3?light:LightTexture.FULL_BRIGHT);
                 double stroke=Math.sin(t*.21)*m.speed;
                 pose.translate(stroke*.154,-.041*m.speed*Math.abs(Math.sin(.56*t)),0);
                 if(n.moving())model("count1",LightTexture.FULL_BRIGHT);

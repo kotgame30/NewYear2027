@@ -152,7 +152,19 @@ def solder(m):
         b(.52,9.77,7.97,15.48,11.61,15.54,"rubber")
         for x in (1.77,12.83):b(x,2.93,.84,x+1.4,5.83,1.66,"accent",north="stitch")
     m.status(1.45,3.51,.73,1.63,1.47)
-    b(4.31,2.97,.64,11.69,4.32,1.31,"rubber",north="mesh")
+    b(3.76,2.76,.58,12.24,4.92,1.31,"rubber",north="mesh")
+    # Three aligned feed lamps and a return lip. Only occupancy bits enter
+    # the public model. A finished lot slides under the physical tray handle.
+    for i,x in enumerate((5.38,8,10.62)):
+        b(x-.84,4.86,.45,x+.84,5.69,1.22,"edge")
+        m.part("count"+str(2+i))
+        b(x-.62,5.03,.31,x+.62,5.57,.63,"cyan" if not lab else "hot",bright=14)
+        m.part("body")
+    b(4.22,2.54,.19,11.78,2.91,1.17,"steel")
+    m.part("count5")
+    b(4.47,2.94,.11,11.53,4.68,.78,"copper",north="tread")
+    b(5.97,3.12,.03,10.03,4.41,.5,"pale",north="latch")
+    b(4.36,3.11,.02,5.29,4.52,.62,"cyan",bright=14)
     m.part("act")
     b(6.12,10.18,2.58,9.88,13.68,5.64,"accent",north="coil")
     if crew:m.disc(8,12,2.24,1.91,2.78,"goggle","pale")
@@ -374,6 +386,38 @@ def aerial_fitting():
         b(7.55,9.46,6.94,8.45,10.47,7.64,"cyan",bright=8)
         bake(m)
 
+def pushbuttons():
+    # A two-position press cap replaces the painted indicators on equipment
+    # that supports a local stop. Regenerate only the four status submodels,
+    # leaving populated field fittings, hulls and other animations intact.
+    import re
+    source=(P.ART.parents[2]/"src/frostbases/ControlFace.java").read_text(encoding="utf-8")
+    keys=re.findall(r"^        bind\(([A-Z_]+),([\d.,]+)\);$",source,re.M)
+    assert len(keys)==12
+    home=P.ART/"models/block/power"
+    for name,args in keys:
+        x,y,z,w,h=map(float,args.split(','))
+        kind=name.lower()
+        for series in P.SERIES:
+            m=Form(series,kind)
+            b=m.box
+            for state,light in (("dark",0),("live",14),("low",13),("off",0)):
+                m.part("sign_"+state)
+                rim="copper" if series=="phineas" else "steel" if series=="standard" else "yellow"
+                depth=z-(.89 if state=="off" else .55)
+                b(x-.38,y-.28,z-.31,x+w+.38,y+h+.28,z+.13,"rubber")
+                b(x-.19,y-.14,depth+.07,x+w+.19,y+h+.14,z-.19,rim)
+                m.plaque(x,y,depth,w,h,state,"shadow",.12,light)
+                for dx in (x-.52,x+w+.28):
+                    b(dx,y-.14,z-.46,dx+.22,y+h+.14,z-.11,rim,north="knob")
+                b(x+w*.16,y-.29,z-.32,x+w*.84,y-.17,z-.05,"pale",bright=3)
+                which="sign_"+state
+                dest=home/(series+"_"+kind+"_"+which+".json")
+                doc=json.loads(dest.read_bytes())
+                doc["elements"]=m.parts[which]
+                P.write(dest,doc)
+
+
 def charge_latch():
     # The slot in the base is empty until a server-backed cartridge is seated.
     from night_shop import fittings, REC
@@ -432,6 +476,9 @@ def handbook(d,i):
         "power.frostbases.aim.bench": ("%s  ·  Открыть станок", "%s  ·  Open machine"),
         "power.frostbases.aim.charge_seal": ("%s  ·  Установить кассету", "%s  ·  Fit cartridge"),
         "power.frostbases.aim.press": ("%s  ·  Выбрать документ", "%s  ·  Choose a document"),
+        "power.frostbases.aim.supply": ("%s  ·  Зарядить", "%s  ·  Load magazine"),
+        "power.frostbases.aim.offer_part": ("%s  ·  Подать деталь", "%s  ·  Offer a part"),
+        "power.frostbases.aim.collect": ("%s  ·  Забрать партию", "%s  ·  Collect output"),
         "power.frostbases.aim.assemble": ("%s  ·  Выбрать изделие", "%s  ·  Choose a product"),
         "power.frostbases.use.inlet": ("Монтажный ключ меняет направление. Рукоять ограничивает поток.", "Reverse with a wrench. Turn the handle to limit power."),
         "power.frostbases.use.diffuser": ("Кран над стеклом открывает впуск. Маховик справа взводит и выпускает смесь. Корпус — заправка и настройка.", "Top tap for fluid input. Right wheel to arm and release. Use the housing to refill and adjust."),
@@ -453,6 +500,7 @@ def generate():
     field_fittings()
     aerial_fitting()
     charge_latch()
+    pushbuttons()
     tools()
     for key,build in [("fabricator",solder),("charger",dock),("shredder",shred),("cistern",cistern),("booster",booster),("sluice",headgate)]:
         for series in P.SERIES:

@@ -109,7 +109,14 @@ public final class WorkshopAim {
             return new Focus(n,type.embedded() || type.portable()?"mount":"settings",null,end,null);
         }
         if(type.plant()){
-            if(type==CHARGER && hand.isEmpty() && n.displayedTool()!=0)return new Focus(n,"retrieve",null,end,null);
+            if(type==FABRICATOR && !p.isShiftKeyDown()){
+                if(frostbases.Pattern.component(hand))return new Focus(n,"offer_part",null,end,null);
+                if(hand.isEmpty() && (n.displayedTool()&8)!=0){
+                    var tray=ControlFace.pick(n,eye,hit);
+                    if(tray!=null)return new Focus(n,"collect",tray,end,null);
+                }
+            }
+            if(type==CHARGER && hand.isEmpty() && n.displayedTool()!=0 && !p.isShiftKeyDown())return new Focus(n,"retrieve",null,end,null);
             if(type==CHARGER && Part.chargeable(hand))
                 return new Focus(n,"dock",null,end,null);
             return hand.isEmpty()?new Focus(n,type==SHREDDER?"press":type==FABRICATOR?"assemble":"bench",null,end,null):null;
@@ -126,6 +133,14 @@ public final class WorkshopAim {
                 if(tap==null)return new Focus(n,"settings",null,end,null);
                 return new Focus(n,tap.button()==ControlFace.FILL?((n.dial()&ControlFace.TAP_OPEN)==0?"tap":"tapseal"):
                     instrument(n,hand,false),tap,end,null);
+            }
+            if(hand.isEmpty() && !p.isShiftKeyDown()){
+                if(type==SNARE || type==SENTRY && (n.dial()&1)==0 && (n.dial()>>23&63)==0)
+                    return new Focus(n,type.guard() && (n.dial()&1)==0 && (n.dial()>>23&63)==0?"supply":"settings",null,end,null);
+                if(ControlFace.pilot(type)){
+                    var key=ControlFace.pick(n,eye,hit);
+                    return new Focus(n,key==null?"settings":instrument(n,hand,false),key,end,null);
+                }
             }
             String key=instrument(n,hand,p.isShiftKeyDown());
             return key==null?null:new Focus(n,key,null,end,null);

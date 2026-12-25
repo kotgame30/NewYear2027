@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -64,6 +64,7 @@ final class PowerTrial {
         else if(mode.equals("notices"))notices();
         else if(mode.equals("camp"))camp();
         else if(mode.equals("visit"))visit();
+        else if(mode.equals("mill"))mill();
         else if(mode.equals("breachDemo") || mode.equals("breachLegacy"))breachDemo(mode.equals("breachLegacy"));
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("dial"))dial();
@@ -1160,23 +1161,26 @@ final class PowerTrial {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(p).withSuppressedOutput(),
             "function playground:"+name);
     }
-    // Exercise the same brush gesture a player can use on existing wiring.
+    // Place real wall blocks via the same mounting tray used in survival.
     private void dress(BlockPos pos,String mat){
         var n=node(pos);
-        check(!n.lined(),"already covered "+pos);
+        check(!n.lined() && n.type().embedded(),"wrong housing "+pos);
         var item=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(mat));
-        hand(new ItemStack(Items.BRUSH));
-        p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(item));
+        hand(Part.SPANNER.stack());
+        p.getInventory().setItem(12,new ItemStack(item));
         for(var d:List.of(n.front(),Direction.NORTH,Direction.SOUTH,Direction.WEST,Direction.EAST,Direction.UP,Direction.DOWN)){
-            var eye=Vec3.atCenterOf(pos).relative(d,.98);
+            var eye=Vec3.atCenterOf(pos).relative(d,1.08);
             p.setPos(eye.x,eye.y-p.getEyeHeight(),eye.z);
             var hit=new BlockHitResult(Vec3.atCenterOf(pos).relative(d,.32),d,pos,false);
             p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+            if(p.containerMenu instanceof FittingMenu m){
+                m.clickMenuButton(p,FittingMenu.INSERT+12);
+                p.closeContainer();
+            }
             if(n.lined())break;
         }
-        check(n.lined() && n.cover().lower().getBlock().asItem()==item && p.getOffhandItem().getCount()==1,"brush finish "+pos+" "+mat);
+        check(n.lined() && n.cover().lower().getBlock().asItem()==item && p.getInventory().getItem(12).isEmpty(),"mount "+pos+" "+mat);
         hand(ItemStack.EMPTY);
-        p.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
     }
     private void campBlock(String line){
         var fields=line.split(" ");
@@ -1193,6 +1197,7 @@ final class PowerTrial {
         var block=((BlockItem)stack.getItem()).getBlock();
         for(var dir:List.of(Direction.DOWN,Direction.WEST,Direction.EAST,Direction.SOUTH,Direction.NORTH)){
             var anchor=pos.relative(dir);
+            if(name.equals("@horn_standard") && dir!=face.getOpposite())continue;
             if(w.isEmptyBlock(anchor))continue;
             Direction side=dir.getOpposite();
             var stance=pos.relative(face.getAxis().isVertical()?Direction.NORTH:face,2);
@@ -1209,12 +1214,17 @@ final class PowerTrial {
             }finally{p.setShiftKeyDown(false);}
             if(w.getBlockEntity(pos) instanceof PowerNode device){
                 int y=pos.getY(),z=pos.getZ();
-                if(device.type()==PowerType.CABLE || device.type()==PowerType.TRIP || device.type()==PowerType.HORN)
+                if(device.type()==PowerType.CABLE || device.type()==PowerType.TRIP)
                     dress(pos,y>=65 || y==61 && z==10?"polished_deepslate":z==10?"polished_tuff":z==12?"deepslate_bricks":"oxidized_cut_copper");
             }
             return;
         }
         throw new AssertionError("no foundation "+line);
+    }
+    private float rpm(BlockPos at){
+        var be=w.getBlockEntity(at);check(be!=null,"missing drive "+at+" "+w.getBlockState(at));
+        try{return ((Number)be.getClass().getMethod("getSpeed").invoke(be)).floatValue();}
+        catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
     }
     private void camp(){
         List<String> plan;
@@ -1229,6 +1239,12 @@ final class PowerTrial {
         run(()->{prefab("common");delay=64;});
         run(()->{
             check(node(yard(13,61,8)).type()==PowerType.SLUICE,"common annex installed");
+            var furnace=yard(18,62,-7);
+            view(162.5,62,-5.7,162.5,62,-6.5);
+            hand(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:blaze_burner"))));
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(furnace.below()).add(0,.5,0),Direction.UP,furnace.below(),false));
+            check(p.getMainHandItem().isEmpty() && !w.isEmptyBlock(furnace),"burner installed");
             facing(HOME);hand(kit("core_standard"));
             var hit=new BlockHitResult(Vec3.atCenterOf(HOME.below()).add(0,.5,0),Direction.UP,HOME.below(),false);
             p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
@@ -1258,12 +1274,27 @@ final class PowerTrial {
         }
         run(()->{
             prefab("finishing");
+            var press=yard(15,64,-8);var mixer=yard(18,65,-7);
+            System.out.println("FROSTBASES MACHINE "+node(yard(12,64,-8)).localRate()+" FE to New Age, press "+rpm(press)+" mixer "+rpm(mixer));
+            check(Math.abs(rpm(press))>=16 && Math.abs(rpm(mixer))>=32,"actual craft drive");
+            select(0);radioUnit(yard(-14,62,2),11);delay=10;
+        });
+        run(()->{
+            var m=(FittingMenu)p.containerMenu;
+            check(m.using() && m.reception(),"road sensor "+m.air());
+            p.closeContainer();radioUnit(yard(-13,63,2),12);delay=12;
+        });
+        run(()->{
+            var m=(FittingMenu)p.containerMenu;
+            check(m.using() && m.reception(),"road lens "+m.air());
+            p.closeContainer();
             var bin=yard(-27,61,11);facing(bin);
             var barrel=(net.minecraft.world.Container)w.getBlockEntity(bin);
             check(barrel!=null && barrel.getItem(8).isEmpty(),"shop equipment");
-            hand(kit("mark"));p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.SPYGLASS));air();
-            check(p.getMainHandItem().isEmpty() && p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tagged spyglass");
-            barrel.setItem(8,p.getInventory().removeItemNoUpdate(40));
+            hand(kit("mark"));p.getInventory().setItem(12,new ItemStack(Items.SPYGLASS));air();
+            rx(ReceiverMenu.SELECT+12);rx(ReceiverMenu.FIT);
+            check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(12).has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tagged spyglass");
+            barrel.setItem(8,p.getInventory().removeItemNoUpdate(12));
             var spare=kit("finder");
             net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                 spare,t->{t.putInt("fe",1600);t.putInt("capacity",1600);});
@@ -1279,8 +1310,8 @@ final class PowerTrial {
             }
             for(ItemStack item:List.of(new ItemStack(Items.SPRUCE_DOOR),new ItemStack(Items.AMETHYST_BLOCK),
                 kit("resin_dose"),new ItemStack(Items.REDSTONE,8),
-                new ItemStack(Items.CLOCK),new ItemStack(Items.CHARCOAL,16),
-                new ItemStack(Items.SPRUCE_PLANKS,8),new ItemStack(Items.STONE_BRICKS,8),new ItemStack(Items.BRUSH)))
+                Part.CUTTERS.stack(),new ItemStack(Items.CHARCOAL,16),
+                new ItemStack(Items.SPRUCE_PLANKS,8),new ItemStack(Items.STONE_BRICKS,8),Part.SPANNER.stack()))
                 sandbox.setItem(i++,item);
             sandbox.setChanged();
             prefab("tools");select(0);delay=52;
@@ -1294,13 +1325,16 @@ final class PowerTrial {
             }
             check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"hand and guide");
             check(w.getBlockState(yard(9,61,6)).is(net.minecraft.world.level.block.Blocks.WARPED_DOOR),"water gate");
-            check((node(yard(21,62,9)).dial()&ControlFace.TAP_OPEN)!=0,"open honey feed");
+            check((node(yard(21,62,9)).dial()&ControlFace.TAP_OPEN)!=0,"open potion feed");
             for(var pt:List.of(yard(-6,67,12),yard(-24,61,17),yard(20,67,4))){
                 var solar=node(pt);
                 System.out.println("FROSTBASES SOLAR "+pt+" "+solar.status()+" "+solar.localRate());
                 check(solar.type()==PowerType.SOLAR && solar.status()!=PowerNode.State.COVERED,"roof panel clear");
             }
-            pass("common shop, separate powered shelters and real survivor's claim and safe");
+            check(node(yard(12,61,9)).type()==PowerType.CISTERN && node(yard(11,61,9)).type()==PowerType.BOOSTER,"pump and reserve");
+            check(w.hasNeighborSignal(yard(24,63,-7)) && ((net.minecraft.world.Container)w.getBlockEntity(yard(24,61,-7))).isEmpty(),"workshop waiting for a player");
+            check(p.getInventory().getItem(8).get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT).pages().size()>=57,"bound guide");
+            pass("real heated mixer and press drive, remote road camera and watch, separate powered shelters and survivor's claim and safe");
             shot="arrival";
         });
     }
@@ -1449,6 +1483,130 @@ final class PowerTrial {
         });
     }
 
+    // Start from the released survival inventory and the contents of the
+    // demo barrels. No creative shaft, invisible energy supply or /give.
+    private void mill(){
+        var press=yard(15,62,-8);var mixer=yard(18,63,-7);
+        var bench=yard(24,63,-7);var stop=yard(23,63,-7);var dock=yard(28,62,-8);
+        var output=bench.below(2);
+        var items=net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var brass=items.get(ResourceLocation.parse("create:brass_ingot"));
+        var parts=new ItemStack[]{ItemStack.EMPTY};
+        run(()->{
+            check(!p.isCreative() && p.getInventory().getItem(8).is(Items.WRITTEN_BOOK),"start with the player");
+            view(164.04,61,.03,163.6,63.26,-7.12);delay=31;
+        });
+        photo("mill",163.14,61,-.63,163.72,63.1,-8.51);
+        photo("shaft",156.42,62,-4.89,159.54,64.03,-8.17);
+        photo("feed-line",170.32,61,-2.61,168.61,62.94,-7.23);
+        run(()->{
+            check(Math.abs(rpm(press.above(2)))==16 && Math.abs(rpm(mixer.above(2)))==32,"load real motor on reload");
+            var bin=(net.minecraft.world.Container)w.getBlockEntity(yard(13,62,-8));
+            var hot=(net.minecraft.world.Container)w.getBlockEntity(yard(20,62,-7));
+            for(var pos:new BlockPos[]{press,mixer}){
+                var port=w.getCapability(Capabilities.ItemHandler.BLOCK,pos,Direction.UP);
+                check(port!=null,"real Create bowl");
+                int input=pos.equals(press)?3:2;
+                for(int slot=0;slot<input;slot++){
+                    var rest=(pos.equals(press)?bin:hot).removeItem(slot,1);
+                    check(!rest.isEmpty(),"starter stock "+slot);
+                    for(int i=0;i<port.getSlots() && !rest.isEmpty();i++)rest=port.insertItem(i,rest,false);
+                    check(rest.isEmpty(),"material rejected");
+                }
+            }
+            view(167.5,61,-4.48,167.52,63.33,-6.47);
+            check(w.hasNeighborSignal(bench),"production hold");
+            use(stop);delay=17;
+        });
+        run(()->{
+            check(!w.hasNeighborSignal(bench),"starter disengaged");
+            view(168.87,61,-4.35,168.46,63.45,-6.51);delay=7;
+            shot="field-soldering";
+        });
+        run(()->{
+            select(4);
+            view(172.76,61,-5.58,172.5,62.58,-7.48);
+            touch(dock,Direction.SOUTH,.5,.5,.96);
+            check(p.getMainHandItem().isEmpty(),"radio goes into the demo dock");
+            select(0);delay=120;
+        });
+        run(()->{
+            check(node(dock).displayedTool()==3,"seated receiver");
+            parts[0]=takeFromBasin(press,Part.SUBSTRATE.item());
+            check(parts[0].getCount()==2,"pressed real samples "+parts[0]);
+            check(takeFromBasin(mixer,brass).isEmpty(),"no unheated brass");
+            pass("a real New Age motor drove a Create press and left the cold batch untouched");
+            view(173.43,61,-5.41,172.21,62.38,-7.66);shot="dock-and-drive";
+        });
+        run(()->{
+            select(4);use(dock);
+            check(p.getMainHandItem().is(kit("finder").getItem()),"same type of tool back");
+            select(0);
+            var hot=(net.minecraft.world.Container)w.getBlockEntity(yard(20,62,-7));
+            view(162.94,62,-4.87,162.48,62.47,-6.15);
+            hand(hot.removeItem(2,1));touch(mixer.below(),Direction.SOUTH,.53,.42,.99);
+            check(p.getMainHandItem().isEmpty(),"coal accepted");
+            delay=40;
+        });
+        photo("hot-brass",160.37,62,-5.11,161.95,63.79,-7.23);
+        run(()->{
+            var result=(net.minecraft.world.Container)w.getBlockEntity(output);
+            check(result.countItem(Part.BOARD.item())==6,"two actual orders "+result.getItem(0));
+            view(168.5,61,-4.55,168.41,63.52,-6.13);use(bench);delay=8;
+        });
+        run(()->{
+            check(p.containerMenu instanceof PlantMenu b && b.empty() && b.automated(),"clean chute-fed assembly");
+            labButton(PlantMenu.PORTS);
+            p.closeContainer();hand(parts[0]);touch(bench,Direction.SOUTH,.5,.5,.98);
+            check(p.getMainHandItem().getCount()==1,"feed one item");
+            p.getInventory().setItem(22,p.getInventory().removeItemNoUpdate(0));delay=8;
+        });
+        for(int i=1;i<=2;i++){
+            int slot=i;
+            run(()->{
+                var bin=(net.minecraft.world.Container)w.getBlockEntity(yard(25,63,-7));
+                hand(bin.removeItem(slot,1));touch(bench,Direction.SOUTH,.5,.5,.98);
+                check(p.getMainHandItem().isEmpty(),"manual feed "+slot);delay=9;
+            });
+        }
+        run(()->{delay=95;});
+        run(()->{
+            var warm=takeFromBasin(mixer,brass);
+            check(warm.getCount()==2,"one brass batch "+warm);
+            check(node(bench).displayedTool()==8,"only a ready tray is visible "+node(bench).displayedTool());
+            view(168.45,61,-4.5,168.44,63.24,-6.14);shot="field-tray";
+        });
+        run(()->{
+            touch(bench,Direction.SOUTH,.5,.22,1);
+            check(p.getMainHandItem().is(Part.BOARD.item()) && p.getMainHandItem().getCount()==3,"withdraw finished lot");
+            check(!RaidPolicy.held(w,bench),"workbench remains local");
+            pass("heated brass at speed, six automatic boards and three more fed and collected by hand");
+        });
+        var eye=yard(-14,62,2);
+        run(()->{
+            p.getInventory().setItem(24,p.getInventory().removeItemNoUpdate(0));
+            view(130.52,61,.03,130.5,62.24,2.54);delay=10;
+            shot="field-pilot";
+        });
+        run(()->{
+            check((node(eye).dial()&1)!=0,"armed on return");
+            touch(eye,Direction.NORTH,.5,.61,.44);
+            check(p.containerMenu instanceof StationMenu,"use the housing");delay=9;
+        });
+        run(()->{
+            check((node(eye).dial()&1)!=0,"opening settings did not unarm");p.closeContainer();
+            touch(eye,Direction.NORTH,.5,.28,.44);delay=9;
+        });
+        run(()->{
+            check((node(eye).dial()&1)==0 && p.containerMenu==p.inventoryMenu,"pilot cuts only the sensor");
+            touch(eye,Direction.NORTH,.5,.28,.44);delay=14;
+        });
+        run(()->{
+            check((node(eye).dial()&(1<<27))!=0,"radio and coverage back after local stop");
+            pass("a click on the housing opens the controls, the physical pilot disengages and restores a remote watch");
+        });
+    }
+
     private void visit(){
         var plate=yard(13,61,9);var valve=yard(13,61,8);var inside=yard(13,61,6);
         var patrol=yard(19,62,7);var viewer=yard(19,62,5);var lock=yard(17,61,12);
@@ -1466,7 +1624,7 @@ final class PowerTrial {
             delay=12;
         });
         run(()->{
-            check((node(yard(-3,63,10)).dial()&4)!=0,"opening contact sounds exterior horn");
+            check((node(yard(-3,63,9)).dial()&4)!=0,"opening contact sounds exterior horn");
             pass("battery-fed airlock, opening sensor and sounder");
             view(144.7,61,6.2,144,62.38,11);shot="airlock";
         });
@@ -1481,7 +1639,7 @@ final class PowerTrial {
             check(p.containerMenu instanceof Panel && RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"safe on reload");
             p.closeContainer();
         });
-        photo("laboratory",159.07,61,-6.47,162.9,63.61,8.52);
+        photo("laboratory",159.37,61,-1.45,162.9,63.13,8.52);
         var shop=yard(17,61,3);var relay=yard(18,61,3);
         run(()->{
             check(!w.getBlockState(shop).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"shop initially shut");
@@ -1508,13 +1666,13 @@ final class PowerTrial {
         var flask=yard(21,62,9);var reservoir=flask.above(2);var wheel=reservoir.east();
         run(()->{
             var bin=(net.minecraft.world.Container)w.getBlockEntity(yard(23,62,9));
-            check(bin!=null && !bin.getItem(0).isEmpty(),"honey supplied in barrel");
-            hand(bin.removeItemNoUpdate(0));bin.setChanged();
+            check(bin!=null && bin.getItem(3).is(Items.POTION),"slowness supplied in barrel "+bin);
+            hand(bin.removeItemNoUpdate(3));bin.setChanged();
             view(165.95,62,7.37,165.48,64.4,9.56);
             touch(reservoir,Direction.NORTH,.54,.35,.08);delay=14;
         });
         run(()->{
-            check(p.getMainHandItem().is(Items.BUCKET),"Create drain took honey");
+            check(p.getMainHandItem().is(Items.GLASS_BOTTLE) || p.getMainHandItem().isEmpty(),"Create drain took potion "+p.getMainHandItem());
             hand(ItemStack.EMPTY);
             view(165.98,62,7.28,166.46,64.47,9.27);
         });
@@ -1522,43 +1680,53 @@ final class PowerTrial {
         run(()->{
             var tank=w.getCapability(Capabilities.FluidHandler.BLOCK,reservoir,Direction.DOWN);
             int left=tank==null?-1:tank.getFluidInTank(0).getAmount(),stock=node(flask).dial()>>23;
-            System.out.println("FROSTBASES LAB honey="+left+" mix="+stock);
-            check(left==250 && stock==9,"hand crank fed nine servings");
-            pass("a bucket from the actual lab barrel fed the working hand crank and pump");
+            System.out.println("FROSTBASES LAB potion="+left+" mix="+stock);
+            check(left==0 && stock==3,"hand crank fed three doses from one potion");
+            pass("a single potion from the lab barrel fed the working hand crank and pump");
             view(164.46,62,7.16,166.15,64.04,9.46);shot="pipebench";
         });
         run(()->{
-            view(156.67,61,10.94,157.5,61.16,9.5);
-            check(p.getInventory().getItem(14).is(Items.REDSTONE),"dust in actual backpack");
-            hand(p.getInventory().removeItemNoUpdate(14));
-            use(valve);delay=12;
+            view(157.4,61,10.38,157.5,61.45,8.68);touch(valve,Direction.SOUTH,.5,.5,.98);delay=14;
         });
         run(()->{
-            check(p.containerMenu instanceof StationMenu && reading.getInt("lineOffer")==4 &&
-                reading.getInt("dialLine")==3 && reading.getString("zone").contains("Шлюз"),"dust only previews a named line");
-            shot="ui-offer";
+            check(p.containerMenu instanceof StationMenu && reading.getInt("boosters")==1 &&
+                reading.getInt("cisterns")==2 && reading.getInt("reserve")==72,"one gallery including branch "+reading);
+            shot="ui-manifold";
         });
         run(()->{
             p.closeContainer();
-            p.getInventory().setItem(14,p.getInventory().removeItemNoUpdate(p.getInventory().selected));
-            p.inventoryMenu.broadcastChanges();delay=8;
+            view(157.43,61,10.73,157.5,61.12,9.52);
+            use(plate);delay=53;
         });
-        run(()->{use(plate);delay=86;});
         run(()->{
             check(!w.getFluidState(inside).isEmpty() && w.getFluidState(inside.above(2)).isEmpty(),"lower layer fills first");
-            view(155.47,61,13.43,156.40,62.49,6.35);shot="water-rise";delay=57;
+            view(156.57,61,11.86,156.93,62.15,7.44);shot="water-rise";delay=80;
         });
         run(()->{
-            check(!w.getFluidState(inside.above(2)).isEmpty() && w.getFluidState(inside.above(3)).isEmpty() &&
-                node(valve).dial()>>23==12,"sixty cells and a dry breathing course");
-            view(155.47,61,13.43,156.40,62.49,6.35);shot="well";
+            check(!w.getFluidState(inside.above(2)).isEmpty() && w.getFluidState(inside.above(3)).isEmpty(),"sixty cells and a dry breathing course");
+            view(158.74,61,10.96,156.22,62.46,6.41);shot="well";
         });
         run(()->{
             view(151.67,61,6.48,153.48,61.82,6.48);use(yard(9,61,6));delay=77;
         });
         run(()->{
-            check(w.getFluidState(inside).isEmpty() && node(valve).dial()>>23==72,"door drained basin");
-            pass("lever flood 5x4x3, clear headroom, gate and tank recovered");
+            check(w.getBlockState(yard(9,61,6)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN) &&
+                !w.getFluidState(inside.above(2)).isEmpty(),"leaving through the door is not a drain");
+            shot="threshold";
+        });
+        run(()->{
+            view(157.45,61,10.67,157.5,61.45,8.56);use(plate);delay=96;
+        });
+        run(()->{touch(valve,Direction.SOUTH,.5,.5,.98);delay=14;});
+        run(()->{
+            check(reading.getInt("wet")==60 && reading.getInt("reserve")==12 && reading.getBoolean("full"),"manual return only "+reading);
+            shot="ui-flooded";
+        });
+        run(()->{labButton(StationMenu.FLOOD);delay=111;});
+        run(()->{
+            check(w.getFluidState(inside).isEmpty() && reading.getInt("reserve")==72,"all connected water recovered "+reading);
+            p.closeContainer();
+            pass("lever flood 5x4x3, clear headroom, open door and explicit return");
             check(p.getMainHandItem().isEmpty(),"drain passage left hand free "+p.getMainHandItem());
             view(161.36,61,7.36,163.54,62.51,7.54);
             p.setShiftKeyDown(true);
@@ -1615,14 +1783,21 @@ final class PowerTrial {
             var barrel=(net.minecraft.world.Container)w.getBlockEntity(bin);
             var scope=barrel.removeItemNoUpdate(8);barrel.setChanged();
             check(scope.is(Items.SPYGLASS) && scope.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"counterintelligence");
-            p.setItemInHand(InteractionHand.OFF_HAND,scope);select(4);
+            p.getInventory().setItem(22,scope);select(4);
             view(119.63,61,11.76,117.37,62.29,11.58);
-            p.setShiftKeyDown(true);air();p.setShiftKeyDown(false);delay=6;
+            air();delay=6;
         });
-        run(()->{shot="field-bug";});
-        run(()->{select(3);shear();
-            check(!p.getOffhandItem().has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"tag removed");
-            pass("a marked optical instrument is recoverable");});
+        run(()->{
+            rx(ReceiverMenu.BAG);rx(ReceiverMenu.SCAN);rx(ReceiverMenu.SELECT+22);
+            check(((ReceiverMenu)p.containerMenu).found(22),"notice on the right item");
+            shot="ui-road-tag";
+        });
+        run(()->{
+            rx(ReceiverMenu.REMOVE);
+            check(!p.getInventory().getItem(22).has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) &&
+                p.getOffhandItem().isEmpty(),"tag removed from bag");
+            pass("marked optical instrument recovered with the starting kit");
+        });
     }
 
 
@@ -2163,7 +2338,7 @@ final class PowerTrial {
         });
     }
     private void radioUnit(BlockPos pos,int slot){
-        above(pos);
+        if(pos.getY()>70)above(pos);else facing(pos);
         ItemStack pack=Part.PACK.stack();
         var storage=pack.getCapability(Capabilities.EnergyStorage.ITEM);
         check(storage!=null,"battery");

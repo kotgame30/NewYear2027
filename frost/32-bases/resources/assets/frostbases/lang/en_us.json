@@ -957,5 +957,8 @@
   "subtitles.frostbases.plume_smoke": "Smoke vents",
   "subtitles.frostbases.plume_resin": "Resin sputters",
   "subtitles.frostbases.plume_frost": "Frost crackles",
-  "subtitles.frostbases.plume_weak": "Potion sprays"
+  "subtitles.frostbases.plume_weak": "Potion sprays",
+  "power.frostbases.aim.offer_part": "%s  ·  Offer a part",
+  "power.frostbases.aim.collect": "%s  ·  Collect output",
+  "power.frostbases.aim.supply": "%s  ·  Load magazine"
 }

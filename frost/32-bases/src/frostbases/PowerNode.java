@@ -520,7 +520,7 @@ public final class PowerNode extends BlockEntity {
         if (type != CABLE) tag.putInt("dials", visual);
         if(lined())Conduit.write(tag,lining);
         if(mast())tag.putBoolean("mast",true);
-        if(type==CHARGER && plant.image()!=0)tag.putInt("tool",plant.image());
+        if((type==CHARGER || type==FABRICATOR) && plant.image()!=0)tag.putInt("tool",plant.image());
         if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
@@ -542,7 +542,7 @@ public final class PowerNode extends BlockEntity {
             }
         }
         if(type==DISPATCH)fittings.aerial=data.getBoolean("mast");
-        if(type==CHARGER)plant.image(data.getInt("tool"));
+        if(type==CHARGER || type==FABRICATOR)plant.image(data.getInt("tool"));
         if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
         if (type==SECRET || type==LOCK) access.mirrored=data.getBoolean("mirror");
