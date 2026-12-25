@@ -21,7 +21,19 @@ TERMS = {
     "tripwire_hook":"Натяжной датчик","piston":"Поршень","furnace":"Печь","blast_furnace":"Плавильная печь",
     "lever":"Рычаг","bow":"Лук","crossbow":"Арбалет","bucket":"Ведро","chest":"Сундук",
     "glass_bottle":"Пузырёк","lightning_rod":"Громоотвод","note_block":"Нотный блок",
-    "stone_button":"Каменная кнопка","dispenser":"Раздатчик"
+    "stone_button":"Каменная кнопка","dispenser":"Раздатчик",
+    "daylight_detector":"Датчик света","book":"Книга","leather":"Кожа","barrel":"Бочка",
+    "amethyst_shard":"Осколок аметиста","tnt":"Динамит","gunpowder":"Порох","ice":"Лёд",
+    "quartz":"Кварц Нижнего мира","andesite":"Андезит","brick":"Кирпич",
+    "stone_pressure_plate":"Каменная плита","water250":"Вода · 250 мБ","slime_ball":"Слизь",
+    "create:iron_sheet":"Железный лист","create:copper_sheet":"Медный лист","create:golden_sheet":"Золотой лист",
+    "create:brass_sheet":"Латунный лист","create:brass_ingot":"Латунь","create:zinc_ingot":"Цинк",
+    "create:andesite_alloy":"Андезитовый сплав","create:mechanical_pump":"Механическая помпа",
+    "create:fluid_tank":"Бак Create","create:fluid_pipe":"Труба Create",
+    "create:shaft":"Вал","create:cogwheel":"Шестерня","create:rose_quartz":"Розовый кварц",
+    "create:electron_tube":"Электронная лампа","create:polished_rose_quartz":"Полированный кварц",
+    "create:steam_engine":"Паровой двигатель","create:precision_mechanism":"Точный механизм",
+    "create:wheat_flour":"Пшеничная мука"
 }
 
 
@@ -35,7 +47,7 @@ def catalog():
             continue
         slug = key.split(":")[1]
         if slug == "mechanics_journal":
-            names[key] = "Журнал механика"
+            names[key] = "Книга механика"
         else:
             names[key] = labels.get("block.frostbases."+slug) or labels["item.frostbases."+slug]
         if slug+"_standard" in m.recipes:
@@ -44,24 +56,30 @@ def catalog():
         recipe=m.recipes.get(slug+"_standard",m.recipes.get(slug))
         parts=m.CRAFTS[key][1]
         shapes[slug]=[""]*9
-        for y,row in enumerate(m.normalized(recipe)):
-            for x,opts in enumerate(row):
-                if not opts:
-                    continue
-                choices=[v.removeprefix("minecraft:") for v in opts]
-                if choices[0].startswith("spruce_") and slug!="mechanics_journal":
-                    assert choices[0].replace("spruce_","birch_") in choices
-                shapes[slug][3*y+x]=next(c for c in choices if c in parts)
+        if slug in m.PROCESS:
+            for x,item in enumerate(m.PROCESS[slug]["items"]):
+                shapes[slug][x]=item
+        else:
+            for y,row in enumerate(m.normalized(recipe)):
+                for x,opts in enumerate(row):
+                    if not opts:continue
+                    choices=[v.removeprefix("minecraft:") for v in opts]
+                    shapes[slug][3*y+x]=next(c for c in choices if c in parts)
         cost = m.power({slug:1})
         loads[slug] = [cost[a] for a in ("idle","alarm","peak","capacity","out","source","variable_peak")]
         for item in m.bill({slug:1}):
             assert item in names, item
-    for name in loads:
-        for ingredient in m.CRAFTS["frostbases:"+name][1]:
-            assert ingredient in names, ingredient
+    for part in m.CRAFTS:
+        if part.startswith("create:"):assert part in names,part
+        if part.startswith("frostbases:"):
+            for ingredient in m.CRAFTS[part][1]:
+                assert ingredient in names,ingredient
     return dict(catalog=m.CRAFTS, names=names, families=finishes, loads=loads, presets=m.cases, shapes=shapes,
-                line=m.rules["LINE"], coal=m.rules["COAL"], diamonds=m.rules["SEAL_GEMS"],
-                eyes=m.rules["SEAL_PRICE"], tank=m.rules["FLOOD_CAP"])
+                process=m.PROCESS,line=m.rules["LINE"], coal=m.rules["COAL"], tank=m.rules["FLOOD_CAP"],
+                charge=m.rules["DOCK_RATE"], solder=m.rules["SOLDER_RATE"], pump=m.rules["PUMP_RUN"],
+                port=m.rules["LOCAL_FE"], local=m.rules["LOCAL_PORTS"], mast=m.rules["MAST_FE"],
+                pack=m.rules["PACK"], cistern=m.rules["CISTERN_CAP"], valve=m.rules["FLOOD_RUN"],
+                seal=m.rules["SEAL_WAIT"]*20*m.rules["SEAL_RUN"])
 
 
 def export(path):

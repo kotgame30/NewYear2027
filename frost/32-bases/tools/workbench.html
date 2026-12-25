@@ -60,6 +60,14 @@ aside{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
 summary{cursor:pointer;color:var(--mint)}details{margin-top:15px}details p{margin:7px 0}
 footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{padding:23px 0}
 .jump{display:none;color:var(--mint);margin:0 auto 16px}
+.helper{border:1px solid var(--line);border-radius:8px;margin:12px 0;padding:12px 14px;background:var(--base)}
+.helper summary{font-weight:600;color:var(--mint)}.helper .actions{margin:8px 0}
+.helper input{background:var(--panel);color:var(--paper);border:1px solid var(--line);font:inherit;border-radius:4px;padding:7px;min-width:0;width:100%}
+.helper .row{margin-top:4px}.helper .row input{width:85px}.helper .row span{flex:1}
+.helper .row button{min-height:32px}.sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#estimate{color:var(--paper)}#route p{margin:6px 0;font-size:14px}#route strong{color:var(--accent)}
+.cellrow.process span{border-bottom:2px solid var(--mint);min-height:54px}.cellrow.process{grid-template-columns:repeat(auto-fit,minmax(85px,1fr))}
+#summary{scrollbar-gutter:stable}.actions>select{max-width:100%}
 @media(min-width:851px) and (min-height:600px){#summary{position:sticky;top:15px;max-height:calc(100vh - 30px);overflow:auto;scrollbar-width:thin}}
 @media(max-width:850px){.jump{display:inline-block}.columns{grid-template-columns:1fr}.choices{display:grid;grid-template-columns:1fr 1fr;gap:13px}.choices label:first-child{grid-column:span 2}main{padding:18px 16px}.sheet{padding:17px}.brand{font-size:11px}.row{gap:6px}}
 @media(max-width:480px){.choices{display:flex;align-items:stretch;flex-direction:column}.sheet{padding:13px}.item{grid-template-columns:1fr}.step .remove{width:35px}.materials{grid-template-columns:1fr}.major{padding:7px}.major span{font-size:12px}.brand{letter-spacing:1px}.major b{font-size:23px}header{flex-wrap:wrap}}
@@ -69,87 +77,121 @@ footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{
 <header><div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
 <path d="M3 25V12L16 4l13 8v13h-9v-9h-8v9z"/><path d="M3 29h26M16 8v5M13 10.5h6" stroke="#f9c583"/></svg>Frost War　/　Мастерская</div><button class="flat" id="print">Печать сметы ↗</button></header>
 <h1>Смета убежища</h1>
-<p>Выбери постройку и подстрой её под себя. Нажми на название детали, чтобы увидеть рецепт.</p>
+<p>Выбери пример, подгони набор под дом и проверь запас тока. Нажми на деталь, чтобы увидеть, где и как её изготовить.</p>
 <div class="choices">
 <label><small>За основу</small><select id="preset"></select></label>
 <label><small>Отделка</small><select id="trim">
 <option value="snow_block">Север · снег</option><option value="gold_nugget">Миньоны · самородок</option><option value="lapis_lazuli">Инаторы · лазурит</option></select></label>
-<label><small>Порода дерева</small><select id="tree"><option value="spruce">Ель</option><option value="birch">Берёза</option></select></label>
+<label><small>Расчёт Create</small><select id="purchase"><option value="ore">Листы и узлы с нуля</option><option value="ready">Готовые детали</option></select></label>
+<label><small>Для обшивки</small><select id="tree"><option value="spruce">Ель</option><option value="birch">Берёза</option></select></label>
 </div>
 <a href="#summary" class="jump">К списку материалов ↓</a>
 <div class="columns">
 <section class="sheet"><div class="row"><h2>Что построим</h2><button class="flat" id="clear">Очистить</button></div>
 <div class="actions"><select id="choice" aria-label="Деталь для добавления"></select><button class="cta" id="add">Добавить</button></div>
+<details class="helper" id="reservoir"><summary>Подобрать баки для одного зала</summary>
+<p>Внутренние размеры без стен. Сверху оставь сухой ряд. Фигурное помещение измерь тестером в игре.</p>
+<div class="sizes"><label>Ширина<input id="span" type="number" min="1" max="1024" value="7"></label><label>Длина<input id="depth" type="number" min="1" max="1024" value="13"></label><label>Слоёв<input id="layers" type="number" min="1" max="8" value="4"></label></div>
+<p id="estimate" aria-live="polite"></p>
+<button type="button" class="flat" id="extend">Добавить недостающее</button>
+</details>
 <div id="items"></div><div id="fabricate"></div>
-<p class="minor">Задай число готовых предметов. Калькулятор учтёт выход с верстака и округлит общую потребность до целых партий.</p>
+<p class="minor">Задай число готовых предметов. На верстаке, у паяльника и в чаше выход разный. Общая потребность округляется до целых партий.</p>
 </section>
 <section class="sheet" id="summary"><div class="row"><h2>Взять с собой</h2><small id="variety"></small></div>
 <div aria-live="polite">
 <div class="majors" id="majors"></div><div class="materials" id="goods"></div>
 <p class="minor" id="spare"></p>
-<aside><h3>Энергия на одной линии</h3><div id="load"></div>
+<details id="inventory" class="helper"><summary>Уже есть в мастерской</summary>
+<p>Вычти готовые узлы, материалы или целые приборы. Остатки учитываются для всех наборов, пока открыта страница.</p>
+<div class="actions"><select id="have" aria-label="Что уже есть"></select><button class="flat" id="credit">Учесть</button></div><div id="stock"></div></details>
+<div id="route"></div>
+<aside><h3>Нагрузка мастерской</h3><div id="load"></div>
 <div class="track" aria-hidden="true"><div id="rest"></div><div id="extra"></div></div>
 <p class="minor" id="supply"></p><div id="tips"></div></aside>
 </div>
 <details><summary>Что входит в расчёт</summary>
-<p>Считаем с пустого склада. Для одинаковых деталей суммируем потребность до округления. Для луча добавляем отражатель из полированного андезита. Доски, камень, стекло и шерсть считаем готовыми. Палка и доска остаются разными материалами.</p>
-<p>Показан один доступный рецепт для каждой отделки. Для кабеля выбрана нить, вместо неё подойдёт редстоун. Для книги и основы доски объявлений используем табличку. Все замены видны в EMI.</p>
-<p>В смету входят выбранные стены и расходники. Плата за пуск печати, заправка бака и обслуживание в итог не входят. В расчёт энергии входят включённые приборы, по одной камере и одному экрану на каждый возможный сеанс и одновременный запуск защиты. Не учтены накопленная внутри приборов энергия, потери на конкретной трассе, навыки и другие моды. Все значения из стартовой конфигурации.</p>
-</details>
+<p>Сначала вычитаем указанный запас и только потом округляем партии. Все узлы добавлены в смету один раз. Для луча учтён отражатель из полированного андезита. Палка, доска, бревно, лёд, печной кирпич, гладкий камень, стекло и шерсть считаются готовыми.</p>
+<p>«С нуля» раскрывает постоянные рецепты Create 6.0.10. Сплав — на верстаке, латунь — только с нагревом. Точный механизм и мука остаются готовыми. Для них смотри производство и побочные результаты в JEI. Вариант «Готовые детали» удобен для заказов инженеру. Мастерская, горелка, топливо, источники вращения и износ инструмента в стоимость самих деталей не входят.</p>
+<p>Для кабеля выбрана нить, вместо неё подойдёт красная пыль. В доске объявлений и пропуске выбран деревянный вариант. В рецепте смолы нужна именно ель. Рецепты для других машин и увеличенная партия смолы с мёдом доступны отдельно. Резерв воды в смету не включён.</p>
+<p>Ток рассчитан для всего включённого оборудования. В комплекте свободные радиомодули по возможности ставятся на подходящие приборы, антенны в первую очередь на передатчики. В тревогу учтены активные камеры, защита и насосы. Пик включает пуск печати, одновременную зарядку и пайку. Нагрузка показана суммарно, даже если на месте прибор работает от отдельного аккумулятора. Внешние источники FE, разводка, навыки и настройки сервера могут изменить результат.</p></details>
 </section></div>
-<footer class="minor">FrostBases 0.8.1 · Расчёт прототипа для выживания. Работает без сети. При выборе другого набора список обновится.</footer>
+<footer class="minor">FrostBases 0.9.0 · Расчёт прототипа для выживания. Работает без сети. При выборе другого набора список обновится.</footer>
 </main><script>
 "use strict";
 const D=/* DATA */null;
 const id=x=>"frostbases:"+x, one=key=>document.getElementById(key);
 const ordinary=["iron_ingot","copper_ingot","redstone"];
 const entries=Object.entries;
-function calc(q,trim){
+function waterPlan(a,b,c,kit){
+  const water=a*b*c,tanks=Math.max(0,Math.ceil((water-D.tank)/D.cistern)),pumps=Math.max(0,c-3);
+  const missing={};
+  for(const [k,n] of entries({sluice:1,cistern:tanks,booster:pumps}))if(n>(kit[k]||0))missing[k]=n-(kit[k]||0);
+  return {water,tanks,pumps,missing,power:D.valve+pumps*D.pump,valid:tanks+pumps+1<=96 && water<=49152 && c<=8};
+}
+function calc(q,trim,packed=false,stock={}){
   const costs={},left={},jobs={},e=[0,0,0,0,0,0,0];
   const add=(name,count)=>{if(count>0)costs[name]=(costs[name]||0)+count};
   for(const [k,n] of entries(q)){
     add(id(k),n);
     D.loads[k].forEach((value,i)=>e[i]+=value*n);
   }
+  for(const [k,n] of entries(stock))costs[k]=(costs[k]||0)-n;
+  const local=Math.min(q.radio||0,["beam","watch","lens","geophone","horn"].reduce((t,k)=>t+(q[k]||0),0));
+  const overhead=D.port*local+D.mast*Math.min(q.aerial||0,q.dispatch||0);
+  for(const i of [0,1,2])e[i]+=overhead;
   const channels=2*Math.min((q.lens||0)+(q.periscope||0),q.viewer||0);
   e[1]+=channels;e[2]+=channels;
   add("polished_andesite",q.beam||0);
+  const createJobs={};let solder=0;
   for(const [key,[count,parts]] of entries(D.catalog)){
+    if(packed&&key.startsWith("create:"))continue;
     const total=costs[key];
-    if(!total)continue;
+    if(!total||total<0)continue;
     const batches=Math.ceil(total/count),unused=batches*count-total;
     if(unused)left[key]=unused;
     if(key.startsWith("frostbases:"))jobs[key.slice(11)]={total,count,batches,unused};
+    if(key.startsWith("create:"))createJobs[key]=batches*count;
+    if(D.process[key.slice(11)])solder+=D.process[key.slice(11)].fe*batches;
     delete costs[key];
     for(const [name,qty] of entries(parts))add(name==="snow_block"&&D.families.includes(key.slice(11))?trim:name,qty*batches);
   }
-  return {costs,left,e,jobs};
+  for(const [k,n] of entries(costs))if(n<=0)delete costs[k];
+  return {costs,left,e,jobs,local,createJobs,solder};
 }
 const label=k=>{
   let t=D.names[k]||k;
-  if(one("tree").value==="birch")t=t.replace("Еловые","Берёзовые").replace("Еловая","Берёзовая").replace("Еловое","Берёзовое").replace("Саженец ели","Саженец берёзы");
+  if(one("tree").value==="birch"&&k!=="spruce_log"&&k!=="spruce_sapling")t=t.replace("Еловые","Берёзовые").replace("Еловая","Берёзовая").replace("Еловое","Берёзовое").replace("Саженец ели","Саженец берёзы");
   return t;
 };
 const create=(tag,cls="",name="")=>{const el=document.createElement(tag);el.className=cls;el.textContent=name;return el};
 const num=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:1});
 let list={},openPart="";
+const stock={};
 function recipe(k){
   const fig=create("figure"),grid=create("div","cellrow");
+  const plan=D.process[k];
+  if(plan)grid.classList.add("process");
   for(const field of D.shapes[k]){
+    if(plan&&!field)continue;
     const finish=field==="snow_block"&&D.families.includes(k);
     grid.append(create("span",finish?"swatch":"",field?label(finish?one("trim").value:field):""));
   }
-  fig.append(grid,create("figcaption","","Верстак 3 × 3"+(D.families.includes(k)?" · золотой контур отмечает сменную отделку":"")));
+  const src=plan?{solder:"Паяльная станция · "+num(plan.fe)+" FE на партию",compacting:"Пресс над чашей",sandpaper_polishing:"Полировка наждачной бумагой",mixing:"Смеситель над чашей",heated:"Смеситель · подогрев горелкой"}[plan.kind]:"Верстак 3 × 3";
+  fig.append(grid,create("figcaption","",src+(D.families.includes(k)?" · золотой контур отмечает сменную отделку":"")));
   return fig;
 }
 function showTotals(){
-  const {costs,left,e,jobs}=calc(list,one("trim").value);
+  const {costs,left,e,jobs,local,createJobs,solder}=calc(list,one("trim").value,one("purchase").value==="ready",stock);
+  updateRoom();
+  for(const k of Object.keys(list))one("note-"+k).textContent="Уже есть на складе";
   const [idle,alarm,peak,cap,out,engine,variable]=e;
   const sub=one("fabricate"),labels=new Set(Array.from(sub.querySelectorAll("details[open]")).map(s=>s.id));
   sub.replaceChildren();
-  for(const [k,{total,count,batches,unused}] of entries(jobs)){
-    const spent=total-(list[k]||0);
-    const desc="За раз "+count+" шт.  ·  Крафтов "+batches;
+  for(const [k,{total,count,batches,unused}] of entries(jobs).reverse()){
+    const direct=Math.min(total,Math.max(0,(list[k]||0)-(stock[id(k)]||0)));
+    const spent=total-direct;
+    const desc="Выход "+count+" шт.  ·  Партий "+batches;
     if(list[k]){
       const note=one("note-"+k);
       note.textContent=desc;
@@ -161,7 +203,7 @@ function showTotals(){
     const part=create("details");
     part.id="base-"+k;part.open=labels.has(part.id);
     part.append(create("summary","",label(id(k))+" × "+batches*count+"  ·  "+desc),
-      create("p","minor","На детали уйдёт "+spent+" шт. Для постройки "+(list[k]||0)+". В запасе "+unused+". Всё уже учтено в материалах."),
+      create("p","minor","На детали уйдёт "+spent+" шт. Для постройки "+direct+". В запасе "+unused+". Всё уже учтено в материалах."),
       recipe(k));
     sub.append(part);
   }
@@ -172,7 +214,7 @@ function showTotals(){
   }));
   one("goods").replaceChildren(...entries(costs).filter(([k])=>!ordinary.includes(k))
     .sort(([a],[b])=>label(a).localeCompare(label(b),"ru")).map(([k,n])=>{
-      const row=create("div","sum");row.append(create("span","",label(k)),create("b","",num(n)));return row;
+      const row=create("div","sum");row.append(create("span","",k==="water250"?"Вода":label(k)),create("b","",k==="water250"?num(n*250)+" мБ":num(n)));return row;
     }));
   const remain=entries(left).map(([k,n])=>label(k)+" × "+num(n)).join(", ");
   one("spare").textContent=remain?"Останется в запасе • "+remain:"";
@@ -186,18 +228,36 @@ function showTotals(){
   if(idle&&cap&&idle<=Math.min(out,D.line))supply.push("В покое без генерации хватит примерно на "+num(cap/(idle*1200))+" мин.");
   if(list.generator&&idle&&idle<=Math.min(engine,D.line)&&!list.turbo)supply.push("При ровной нагрузке один уголь даёт около "+num(D.coal/(idle*1200))+" мин работы.");
   one("supply").textContent=supply.join(" ");
+  const path=one("route");path.replaceChildren();
+  if(solder){
+    const p=create("p","");
+    p.append(create("strong","","Пайка · "+num(solder)+" FE"),document.createTextNode(" за все партии. На одной станции при "+D.solder+" FE/т это около "+num(solder/D.solder/20)+" с без пауз."));
+    path.append(p);
+  }
+  if(Object.keys(createJobs).length){
+    const p=create("details");
+    p.append(create("summary","","Заказ в цех Create"),create("p","minor",entries(createJobs).reverse().map(([k,n])=>label(k)+" × "+num(n)).join(" · ")));
+    path.append(p);
+  }
   const tips=[];
+  if(solder&&!list.fabricator)tips.push("Понадобится доступ к паяльной станции или обмен с инженером.");
+  if(createJobs["create:brass_ingot"]||jobs.resin_dose||jobs.mist_dose)tips.push("Смесителю нужна рабочая горелка с ифритом.");
+  if(costs["create:precision_mechanism"])tips.push("Точные механизмы заказывай с запасом на брак при сборке Create.");
+  if(local)tips.push("Выносных приборов с радиомодулем — "+local+". На передатчиках доступно мест — "+(list.dispatch||0)*D.local+". Нужны своя линия и питание.");
+  if(list.pack)tips.push("Аккумулятор на "+num(D.pack)+" FE при расходе "+(D.loads.watch[0]+D.port)+" FE/т у датчика с радиомодулем даёт около "+num(D.pack/1200/(D.loads.watch[0]+D.port))+" мин.");
+  if(list.charger||list.fabricator)tips.push("Пайка и зарядка замедлятся при нехватке энергии. Отдели цех щитком от охраны.");
+
   if(peak>D.line)tips.push("Раздели цепь. Один участок кабеля пропустит до "+D.line+" FE/т.");
   if(peak>out+engine+variable&&!list.inlet)tips.push("Для пика не хватает "+num(peak-out-engine-variable)+" FE/т. Добавь источник или батарею.");
   else if(peak>out&&peak)tips.push("При отключении генерации батареи не выдержат пиковую нагрузку.");
   if(cap&&!engine&&!variable&&!list.inlet)tips.push("Накопитель нужно зарядить от отдельного источника.");
   if(list.inlet)tips.push("Внешний источник через преобразователь в цифры не включён.");
   if(list.beam)tips.push("По одному отражателю на луч уже в смете.");
-  if(list.sluice)tips.push("Для зала 5 × 4 в три слоя нужны 60 вёдер воды или снежных блоков сверх сборки. Бак на "+D.tank+" вёдер.");
-  if(list.diffuser)tips.push("Сухая порция даёт один выпуск. Мёд даёт три янтарных выпуска. Запас смеси выбирай отдельно.");
-  if(list.last_seal)tips.push("Отдельная плата за каждый запуск печати — "+D.diamonds+" алмаза или "+D.eyes+" ока Эндера. При отмене она сгорает.");
+  if(list.sluice)tips.push("Общая вместимость "+num(D.tank*list.sluice+D.cistern*(list.cistern||0))+" вёдер. При расчёте оставь воздух над водой.");
+  if(list.diffuser)tips.push("На один выпуск нужна порция готовой смеси или заряд совместимого зелья.");
+  if(list.last_seal)tips.push((list.cassette?"Кассета сгорит только в конце отсчёта.":"Добавь подрывную кассету.")+" Только пульту на время отсчёта нужно "+num(D.seal)+" FE.");
   if(list.finder||list.drill)tips.push("Заряди переносные инструменты перед выходом. Их заряд в расход сети не входит.");
-  if(list.cable)tips.push("Кистью можно закрыть провод под цвет стены. Образец во второй руке не расходуется.");
+  if(list.cable)tips.push("Чтобы спрятать провод, открой отсек ключом. На каждую врезку возьми блок стены отдельно.");
   one("tips").replaceChildren(...tips.map(s=>create("p","",s)));
 }
 function draw(){
@@ -230,6 +290,47 @@ function draw(){
   }
   showTotals();
 }
+function updateRoom(){
+  const dims=["span","depth","layers"].map(key=>one(key).valueAsNumber);
+  const el=one("estimate"),btn=one("extend");
+  if(dims.some((n,i)=>!Number.isInteger(n)||n<1||n>(i===2?8:1024))){
+    el.textContent="Ширина и длина от 1 до 1024, глубина от 1 до 8.";btn.disabled=true;return;
+  }
+  const plan=waterPlan(...dims,list);
+  if(!plan.valid){
+    el.textContent="Раздели зал шлюзами. Для такого объёма не хватит одного контура.";
+    btn.disabled=true;return;
+  }
+  const need=entries(plan.missing);
+  el.textContent=num(plan.water)+" вёдер. Один затвор, дополнительных баков "+plan.tanks+", насосов "+plan.pumps+". Питание при заливе "+plan.power+" FE/т. "+
+    (need.length?"Добавить "+need.map(([k,n])=>label(id(k)).toLowerCase()+" × "+n).join(", ")+".":"В наборе уже достаточно оборудования.");
+  btn.disabled=!need.length;
+  btn.onclick=()=>{for(const [k,n] of need)list[k]=(list[k]||0)+n;one("preset").value="";draw()};
+}
+for(const key of ["span","depth","layers"])one(key).oninput=updateRoom;
+function stockRows(){
+  const bag=one("stock");bag.replaceChildren();
+  for(const [k,n] of entries(stock)){
+    const row=create("div","row"),field=create("input"),remove=create("button","flat","×");
+    field.type="number";field.min=0;field.max=99999;field.value=n;
+    field.setAttribute("aria-label",label(k)+" в запасе");
+    field.onchange=()=>{field.value=stock[k]=Math.max(0,Math.min(99999,Math.floor(field.valueAsNumber)||0));showTotals()};
+    remove.setAttribute("aria-label","Не учитывать "+label(k));
+    remove.onclick=()=>{delete stock[k];stockRows();showTotals()};
+    row.append(create("span","",label(k)),field,remove);bag.append(row);
+  }
+  showTotals();
+}
+function stockChoices(){
+  const el=one("have"),current=el.value;
+  el.replaceChildren();
+  for(const k of Object.keys(D.names).filter(k=>!["snow_block","lapis_lazuli","gold_nugget"].includes(k)||k==="gold_nugget"||one("trim").value===k)
+      .sort((a,b)=>label(a).localeCompare(label(b),"ru")))el.add(new Option(label(k),k));
+  el.value=current&&entries(D.names).some(([k])=>k===current)?current:"frostbases:board";
+  if(el.selectedIndex<0)el.selectedIndex=0;
+}
+one("credit").onclick=()=>{const key=one("have").value;if(!key)return;stock[key]=Math.min(99999,1+(stock[key]||0));stockRows()};
+stockChoices();
 for(const name of Object.keys(D.presets))one("preset").add(new Option(name,name));
 for(const [k] of entries(D.loads).sort(([a],[b])=>label(id(a)).localeCompare(label(id(b)),"ru")))
   one("choice").add(new Option(label(id(k)),k));
@@ -237,7 +338,8 @@ one("preset").add(new Option("Свой набор",""));
 one("preset").onchange=()=>{
   list={...D.presets[one("preset").value]};openPart="";draw();
 };
-one("tree").onchange=one("trim").onchange=draw;
+one("purchase").onchange=draw;
+one("tree").onchange=one("trim").onchange=()=>{stockChoices();draw();stockRows()};
 one("add").onclick=()=>{
   one("preset").value="";
   const k=one("choice").value;

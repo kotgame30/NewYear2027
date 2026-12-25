@@ -7,38 +7,67 @@ from pathlib import Path
 import re
 
 ROOT=Path(__file__).resolve().parents[1]
-recipes={p.stem:json.loads(p.read_bytes()) for p in (ROOT/"resources/data/frostbases/recipe").glob("*.json")}
+DATA=ROOT/"resources/data/frostbases/recipe"
+recipes={p.stem:r for p in DATA.glob("*.json")
+         if (r:=json.loads(p.read_bytes()))["type"]=="minecraft:crafting_shaped"}
 text=(ROOT/"src/frostbases/Rules.java").read_text(encoding="utf-8")
 rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s*number\("[^"]+",\s*(\d+)',text)}
 cases={
     "Свой дом и тайник":dict(core=1,vault=1),
-    "Ночной дозор":dict(beam=1,lens=1,viewer=1,patrol=1,battery=1,horn=1,cable=12),
-    "Белая завеса":dict(diffuser=1,cell=1,mist_dose=4,cable=3,crank=1),
-    "Первый рейд":dict(drill=1,wedge=1,finder=1),
-    "Последняя печать":dict(last_seal=1,battery=1,cable=6),
-    "Заправка без пасеки":dict(diffuser=1,resin_dose=6,mist_dose=4,cell=1,cable=2,crank=1),
-    "Стена с бойницей":dict(steel=5,steel_slab=4,steel_panel=3,armour_glass=2),
-    "Набор для поиска":dict(finder=1),
-    "Метка на одну вещь":dict(mark=1),
-    "Контроль входа":dict(lock=1,escape=1,trip=1,bell=1,cable=6,cell=1),
-    "Дым (4 выпуска)":dict(mist_dose=4),
-    "Янтарь (4 выпуска)":dict(resin_dose=4),
-    "Бассейн на 60 вёдер":dict(sluice=1,battery=1,cable=6,crank=1),
     "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
+    "Свет от рукоятки":dict(crank=1,cell=1,cable=6,lamp=1),
     "Землянка":dict(core=1,vault=1,hatch=1,trip=2,bell=1,cable=6,timber=8),
-    "Свет от рукоятки":dict(crank=1,battery=1,cable=6,lamp=1),
+    "Ключи и монтаж":dict(spanner=1,cutters=1,tester=1,repair_kit=2,builders_chalk=1),
+    "Свой цех":dict(fabricator=1,generator=1,cable=8,distributor=1,charger=1,meter=1,battery=1),
+    "Первая пайка":dict(board=3,servo=2,pack=1),
+    "Ночной дозор":dict(beam=1,lens=1,viewer=1,patrol=1,battery=1,horn=1,cable=12),
+    "Дозор без кабеля во дворе":dict(watch=1,lens=1,radio=2,pack=2,charger=1,dispatch=1,
+        viewer=1,patrol=1,battery=1,horn=1,cable=8,spanner=1),
+    "Дальняя связь":dict(finder=1,dispatch=1,aerial=2,trip=1,cable=6,generator=1),
+    "Контроль входа":dict(lock=1,escape=1,trip=1,bell=1,cable=6,cell=1,**{"pass":1}),
+    "Белая завеса":dict(diffuser=1,cell=1,mist_dose=4,cable=3,crank=1),
+    "Составы без пасеки":dict(resin_dose=6,mist_dose=4,frost_dose=4),
+    "Тамбур на 60 вёдер":dict(sluice=1,battery=1,cable=6,crank=1),
+    "Зал 7 × 13 на четыре слоя":dict(sluice=1,cistern=2,booster=1,battery=1,generator=1,cable=12),
     "Шлюз с водой и завесой":dict(generator=1,battery=1,cable=16,lock=1,sluice=1,
-        trip=1,horn=1,patrol=1,diffuser=1,escape=1),
+        trip=1,horn=1,patrol=1,diffuser=1,mist_dose=4,escape=1),
+    "Стена с бойницей":dict(steel=5,steel_slab=4,steel_panel=3,armour_glass=2),
+    "Метку в багаж":dict(finder=1,mark=1,cutters=1,pack=1),
+    "Первый рейд":dict(drill=1,wedge=1,finder=1),
+    "Последняя печать":dict(last_seal=1,cassette=1,battery=1,cable=6),
     "Мастерская":dict(core=1,vault=1,lock=1,hatch=1,generator=1,battery=1,distributor=1,
-        cable=23,lamp=2,beam=1,watch=1,patrol=1,horn=1,lens=1,viewer=1,masonry=8,armour_glass=6),
+        cable=23,lamp=2,beam=1,watch=1,patrol=1,horn=1,lens=1,viewer=1,masonry=8,
+        armour_glass=6,fabricator=1,charger=1,spanner=1,tester=1),
     "Бункер":dict(core=1,vault=1,lock=1,hatch=1,shutter=1,secret=1,remote=1,generator=1,bank=1,
         distributor=2,cable=47,lamp=3,trip=2,bell=1,beam=1,watch=1,geophone=1,patrol=1,horn=1,
         periscope=1,lens=1,viewer=1,dispatch=1,sequencer=1,snare=1,sentry=1,diffuser=1,
-        escape=1,last_seal=1,masonry=24,steel=6,armour_glass=6,baffle=4)
+        escape=1,last_seal=1,cassette=1,masonry=24,steel=6,armour_glass=6,baffle=4)
 }
 # Selected vanilla conversions. Sticks, planks, smelted stone, wool and glass are
 # purchasing units, not an estimate of travel, tool wear, furnace fuel or logs.
 parts={
+    # Ordinary Create 6.0.10 recipes on the accessible crafting route.
+    # Treat a random precision mechanism as one purchased unit. Expanding
+    # a successful roll as a guaranteed input would hide failures.
+    "create:iron_sheet":(1,dict(iron_ingot=1)),
+    "create:copper_sheet":(1,dict(copper_ingot=1)),
+    "create:golden_sheet":(1,dict(gold_ingot=1)),
+    "create:brass_sheet":(1,{"create:brass_ingot":1}),
+    "create:brass_ingot":(2,{"copper_ingot":1,"create:zinc_ingot":1}),
+    "create:andesite_alloy":(1,dict(andesite=2,iron_nugget=2)),
+    "create:shaft":(8,{"create:andesite_alloy":2}),
+    "create:cogwheel":(1,{"create:shaft":1,"planks":1}),
+    "create:fluid_tank":(1,{"create:copper_sheet":2,"barrel":1}),
+    "create:fluid_pipe":(4,{"create:copper_sheet":2,"copper_ingot":1}),
+    "create:mechanical_pump":(1,{"create:fluid_pipe":1,"create:cogwheel":1}),
+    "create:steam_engine":(1,{"create:golden_sheet":1,"copper_block":1,"create:andesite_alloy":1}),
+    "create:electron_tube":(1,{"create:iron_sheet":1,"create:polished_rose_quartz":1}),
+    "create:polished_rose_quartz":(1,{"create:rose_quartz":1}),
+    "create:rose_quartz":(1,dict(quartz=1,redstone=8)),
+    "barrel":(1,dict(planks=6,spruce_slab=2)),
+    "book":(1,dict(paper=3,leather=1)),
+    "daylight_detector":(1,dict(glass=3,quartz=3,spruce_slab=3)),
+    "tnt":(1,dict(gunpowder=5,sand=4)),
     "lapis_block":(1,dict(lapis_lazuli=9)),
     "gold_nugget":(9,dict(gold_ingot=1)), "white_banner":(1,dict(white_wool=6,stick=1)),
     "spruce_sign":(3,dict(spruce_planks=6,stick=1)),
@@ -58,12 +87,45 @@ parts={
     "sticky_piston":(1,dict(slime_ball=1,piston=1)), "spruce_slab":(6,dict(spruce_planks=3)),
     "chest":(1,dict(planks=8)), "stone_button":(1,dict(stone=1))
 }
+TAGS={"c:plates/iron":"create:iron_sheet","c:plates/brass":"create:brass_sheet",
+      "c:plates/copper":"create:copper_sheet","minecraft:spruce_logs":"minecraft:spruce_log"}
+def material(obj):
+    if "item" in obj:return obj["item"]
+    if "tag" in obj:return TAGS[obj["tag"]]
+    if "fluid" in obj:
+        assert obj["fluid"]=="minecraft:water" and obj["amount"]==250
+        return "water250"
+    raise ValueError(obj)
+
+# Product, batch, inputs, process and work come from the same data as the game.
+def processes():
+    source=(ROOT/"src/frostbases/Pattern.java").read_text("utf8")
+    plans={}
+    for result,n,fe,fill in re.findall(r'^[ ]+[A-Z_]+\(([A-Z_]+),\s*(\d+),\s*(\d+), (.+)\)[,;]',source,re.M):
+        parts=[]
+        for value in fill.split(', '):
+            if value.startswith("Items."): item=value[6:].lower()
+            elif value.startswith('"'): item="create:"+value.strip('"')
+            else: item='frostbases:'+value.lower()
+            parts.append(item)
+        assert len(parts)==3 and result not in plans
+        plans[result.lower()]=dict(count=int(n),items=parts,kind="solder",fe=int(fe))
+    assert len(plans)==6
+    for stem in ("compacting/substrate","sandpaper_polishing/optic","resin_dose","mist_dose","frost_dose"):
+        recipe=json.loads((DATA/(stem+".json")).read_bytes())
+        out=recipe['results'][0]
+        parts=[material(x).removeprefix('minecraft:') for x in recipe['ingredients']]
+        kind=recipe["type"].split(':')[-1]
+        if recipe.get("heat_requirement")=="heated":kind="heated"
+        plans[out['id'].split(':')[-1]]=dict(count=out.get("count",1),items=parts,kind=kind,fe=0)
+    return plans
+PROCESS=processes()
 def normalized(recipe):
     pattern=recipe["pattern"]
     def key(c):
         if c==" ":return ()
         obj=recipe["key"][c]
-        return tuple(v["item"] for v in (obj if isinstance(obj,list) else [obj]))
+        return tuple(material(v) for v in (obj if isinstance(obj,list) else [obj]))
     return tuple(tuple(key(c) for c in row) for row in pattern)
 
 def check():
@@ -89,16 +151,12 @@ def check():
             assert alt["result"]["id"]==value["result"]["id"] and alt["result"]["count"]==value["result"]["count"]
             assert alt["group"]==value["group"]
         count+=1
-    # No mandatory expedition outside the winter overworld or into a geode.
-    rare={"soul_sand","glowstone","blaze_powder","blaze_rod","ender_eye","nether_star",
-        "amethyst_shard","honey_bottle","honeycomb","magma_cream","quartz","spyglass",
-        "daylight_detector","comparator","slime_ball","sticky_piston","honey_block"}
-    for recipe,shape in used.items():
-        for row in shape:
-            for slot in row:
-                if not slot:continue
-                allowed={v.split(':')[-1] for v in slot}
-                assert allowed-rare,(recipe,allowed)
+    assert count==46 and len(recipes)==176
+    assert used['solar_standard'][1][0]==('minecraft:daylight_detector',)
+    assert PROCESS['driver']['items'][2]=='create:electron_tube'
+    assert PROCESS['mist_dose']['kind']==PROCESS['resin_dose']['kind']=='heated'
+    assert PROCESS['frost_dose']['kind']=='mixing'
+    assert "create:precision_mechanism" in {x for line in used['last_seal_standard'] for cell in line for x in cell}
     return count
 
 # Batch accounting covers every workstation output including walls cut into
@@ -121,12 +179,17 @@ def catalog():
                     item = next((v for v in choice if v in ("minecraft:spruce_sign", "minecraft:spruce_slab")), item)
                 cost[item.removeprefix("minecraft:")] += 1
         table["frostbases:" + name] = (recipe["result"].get("count", 1), dict(cost))
+    for part,plan in PROCESS.items():
+        key='frostbases:'+part
+        assert key not in table
+        table[key]=(plan['count'],dict(Counter(plan['items'])))
     # Process parents before children so all requests for a component are
     # merged before rounding up the number of crafts.
     order = []
     remaining = set(table)
     while remaining:
         children = {c for k in remaining for c in table[k][1]}
+        if any("snow_block" in table[k][1] for k in remaining):children.add("gold_nugget")
         layer = remaining - children
         if not layer:
             raise ValueError("Cycle in ingredient graph")
@@ -138,16 +201,23 @@ def catalog():
 CRAFTS = catalog()
 
 
-def bill(setup):
+def bill(setup,trim="snow_block",packed=False,inventory=None):
     cost = Counter({"frostbases:" + key:qty for key,qty in setup.items()})
     if not set(cost) <= CRAFTS.keys() or any(type(q) is not int or q < 0 for q in cost.values()):
         raise ValueError("Unknown device or count")
     # Include the reflector a working beam needs. No assumption of a geode.
     cost["polished_andesite"] += setup.get("beam", 0)
+    if trim not in ("snow_block","gold_nugget","lapis_lazuli"):raise ValueError(trim)
+    if inventory:
+        for name,qty in inventory.items():
+            if type(qty)!=int or qty<0:raise ValueError(qty)
+            cost[name]-=qty
     for name, (size, ingredients) in CRAFTS.items():
-        batches = math.ceil(cost.pop(name, 0) / size)
+        if packed and name.startswith("create:"):continue
+        batches = math.ceil(max(0,cost.pop(name, 0)) / size)
         if batches:
             for item,qty in ingredients.items():
+                if item=="snow_block" and name.startswith("frostbases:"):item=trim
                 cost[item] += qty * batches
     assert all(not k.startswith("frostbases:") for k in cost)
     return +cost
@@ -161,10 +231,16 @@ def power(setup):
         viewer=rules["CAMERA_FE"],periscope=rules["CAMERA_FE"]+1,sentry=rules["GUARD_IDLE"],
         diffuser=rules["MIST_IDLE"],sluice=1,last_seal=rules["SEAL_COST"])
     idle=sum(n[k]*rate for k,rate in fixed.items())
+    # Loose radio boards are fitted to the available field devices first.
+    # Includes their draw in the total even if supplied by their own cells.
+    radio=min(n["radio"],sum(n[k] for k in ("beam","watch","lens","geophone","horn")))
+    idle+=radio*rules["LOCAL_FE"]+min(n["aerial"],n["dispatch"])*rules["MAST_FE"]
     # One live feed, not every camera. Alarm load is a transient upper bound.
     alarm=idle+2*min(n["lens"]+n["periscope"],n["viewer"])+n["dispatch"]+n["sentry"]*rules["GUARD_ACTIVE"]+n["diffuser"]*rules["MIST_FLOW"]
     alarm+=n["sluice"]*(rules["FLOOD_RUN"]-1)
-    peak=alarm+n["last_seal"]*(rules["SEAL_RUN"]-rules["SEAL_COST"])
+    alarm+=n["booster"]*rules["PUMP_RUN"]
+    peak=alarm+n["fabricator"]*rules["SOLDER_RATE"]+n["charger"]*rules["DOCK_RATE"]+n["shredder"]*16
+    peak+=n["last_seal"]*(rules["SEAL_RUN"]-rules["SEAL_COST"])
     capacity=n["cell"]*rules["CELL_CAP"]+n["battery"]*rules["STORAGE"]+n["bank"]*rules["BANK_CAP"]
     out=n["cell"]*rules["CELL_OUT"]+n["battery"]*rules["DISCHARGE"]+n["bank"]*rules["BANK_OUT"]
     source=n["generator"]*rules["GENERATION"]+n["turbo"]*rules["TURBO"]
@@ -177,13 +253,20 @@ def power(setup):
                 full_peak_supply=peak<=min(out,rules["LINE"]))
 if __name__=="__main__":
     groups=check()
-    # Six steel blocks in total means a single batch, not two.
+    # Wall shapes share the same 8-plate batch.
     assert bill(dict(steel=3,steel_slab=6))==bill(dict(steel=6))
     assert bill(dict(steel=3,steel_panel=1))==bill(dict(steel=7))
+    assert bill(dict(steel=9))==bill(dict(steel=16))
+    assert bill(dict(board=3))==dict(copper_ingot=1,brick=1,redstone=2,gold_ingot=1)
+    assert bill(dict(board=3),inventory={"frostbases:substrate":1})==dict(redstone=1,gold_ingot=1)
+    assert bill(dict(mark=1),packed=True)["amethyst_shard"]==1
+    assert bill(dict(cassette=1))["gunpowder"]==5
+    assert bill(dict(booster=1))["create:zinc_ingot"]==1
+    assert bill(dict(mist_dose=5))["water250"]==2
     assert bill(dict(cable=1))==bill(dict(cable=12)) and bill(dict(cable=13))["string"]==2
     for part in CRAFTS:
         if part.startswith("frostbases:"):
             assert bill({part.split(":")[1]:1})
     results={k:dict(setup=v,materials=bill(v),energy=power(v)) for k,v in cases.items()}
     print(json.dumps(dict(recipes=len(recipes),equal_groups=groups,scan_samples=rules["FINDER_CAP"]//rules["SCAN_COST"],
-        seal_charge=rules["SEAL_RUN"]*(rules["SEAL_ARM"]+rules["SEAL_WAIT"])*20,cases=results),ensure_ascii=False,indent=2))
+        seal_charge=rules["SEAL_RUN"]*rules["SEAL_WAIT"]*20,cases=results),ensure_ascii=False,indent=2))

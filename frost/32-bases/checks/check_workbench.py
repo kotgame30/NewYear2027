@@ -17,10 +17,15 @@ with tempfile.TemporaryDirectory() as work:
 subprocess.run(["node", "--check"], input=code.encode(), check=True)
 # Run the calculator before it connects to the browser. No DOM shim or remote code.
 raw = code.split("const label=")[0] + """
-const run=(q,ix)=>calc(q,['snow_block','gold_nugget','lapis_lazuli'][ix]);
+const run=(q,ix)=>{
+    const trim=['snow_block','gold_nugget','lapis_lazuli'][ix%3];
+    return calc(q,trim,ix>2,ix>2?{"frostbases:board":4,iron_ingot:3,"create:iron_sheet":2,"frostbases:pack":1}:{});
+};
+if(waterPlan(7,13,4,{}).tanks!==2||waterPlan(7,13,4,{}).pumps!==1||
+   waterPlan(4,5,3,{sluice:1}).tanks||waterPlan(400,200,5,{}).valid)throw Error("reservoir plan");
 const sets=[...Object.values(D.presets),...Object.keys(D.loads).map(k=>({[k]:1})),
   ...Object.keys(D.loads).map(k=>({[k]:13})),Object.fromEntries(Object.keys(D.loads).map(k=>[k,33]))];
-console.log(JSON.stringify({orders:sets.map(q=>[q,[0,1,2].map(n=>run(q,n))]),grids:D.shapes}));
+console.log(JSON.stringify({orders:sets.map(q=>[q,[0,1,2,3,4,5].map(n=>run(q,n))]),grids:D.shapes}));
 """
 res = json.loads(subprocess.run(["node"], input=raw.encode(), capture_output=True, check=True).stdout)
 for name, cells in res["grids"].items():
@@ -40,18 +45,14 @@ for name, cells in res["grids"].items():
 
 for setup, results in res["orders"]:
     for skin, row in enumerate(results):
-        cost = m.Counter(m.bill(setup))
-        stats = m.power(setup)
-        if skin:
-            need = cost.pop("snow_block", 0)
-            if skin == 1:
-                spare = results[0]["left"].get("gold_nugget", 0)
-                cost["gold_ingot"] += max(0, (need-spare+8)//9)
-            else:
-                cost["lapis_lazuli"] += need
+        ready=skin>2
+        stock={"frostbases:board":4,"iron_ingot":3,"create:iron_sheet":2,"frostbases:pack":1} if ready else {}
+        cost=m.bill(setup,["snow_block","gold_nugget","lapis_lazuli"][skin%3],ready,stock)
+        stats=m.power(setup)
+        assert row["solder"]==sum(m.PROCESS[k]["fe"]*j["batches"] for k,j in row["jobs"].items() if k in m.PROCESS)
         assert row["costs"] == +cost, (skin, setup, row["costs"], cost)
         assert row["e"] == [stats[a] for a in ("idle","alarm","peak","capacity","out","source","variable_peak")], setup
         if setup == m.cases["Стена с бойницей"]:
-            assert row["jobs"]["steel"] == {"total":12, "count":6, "batches":2, "unused":0}
-            assert "frostbases:steel" not in row["left"]
-print("Checked", len(res["orders"])*3, "bills + load and", len(res["grids"]), "craft grids")
+            assert row["jobs"]["steel"] == {"total":12, "count":8, "batches":2, "unused":4}
+            assert row["left"]["frostbases:steel"]==4
+print("Checked", len(res["orders"])*6, "bills + load and", len(res["grids"]), "craft grids")
