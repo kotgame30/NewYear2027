@@ -50,6 +50,8 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type.storage() || type==SOLAR || type==WIND) keys.addAll(List.of("rocker","mark_on","mark_off"));
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
+                if (type==CHARGER) keys.addAll(List.of("count1","count2"));
+                if (type==FABRICATOR) keys.add("count1");
                 if (type == SLUICE) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
@@ -157,6 +159,40 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 model("briquette");
                 pose.popPose();
             }
+        }
+        /** Only a shape index is public. Never render an actual inventory stack or its data. */
+        private static final net.minecraft.world.item.ItemStack[] EXAMPLES=new net.minecraft.world.item.ItemStack[4];
+        void bench(Motion m,double t){
+            pose.pushPose();
+            if(n.type()==FABRICATOR){
+                double stroke=Math.sin(t*.21)*m.speed;
+                pose.translate(stroke*.154,-.041*m.speed*Math.abs(Math.sin(.56*t)),0);
+                if(n.moving())model("count1",LightTexture.FULL_BRIGHT);
+            }else if(n.type()==SHREDDER){
+                pose.translate(Math.sin(t*1.65)*m.speed*.026,0,0);
+            }else{
+                int tool=n.displayedTool();
+                m.aim+=(tool>0?1-m.aim:-m.aim)*.28f;
+                double jaw=.062*m.aim;
+                pose.translate(-jaw,0,0);model("count1");pose.translate(2*jaw,0,0);model("count2");pose.translate(-jaw,0,0);
+                if(tool>0){
+                    var stack=EXAMPLES[tool];
+                    if(stack==null){
+                        String id=tool==1?"pack":tool==2?"drill":"finder";
+                        EXAMPLES[tool]=stack=new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                            ResourceLocation.fromNamespaceAndPath(FrostBases.ID,id)));
+                    }
+                    pose.pushPose();
+                    pose.translate(.5,.639,.432);
+                    pose.mulPose(Axis.YP.rotationDegrees(180));pose.mulPose(Axis.XP.rotationDegrees(-14));
+                    pose.scale(.55f,.55f,.55f);
+                    Minecraft.getInstance().getItemRenderer().renderStatic(stack,net.minecraft.world.item.ItemDisplayContext.NONE,
+                        light,overlay,pose,buffer,n.getLevel(),0);
+                    pose.popPose();
+                }
+                pivot(4,4,70-140*m.gauge);
+            }
+            model("act");pose.popPose();
         }
         void engine(Motion m, double t) {
             feed(m,t);
@@ -446,6 +482,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
             motion.step(n, time);
             if (n.type().storage() || n.type()==SOLAR || n.type()==WIND) r.rocker(motion);
             switch (n.type()) {
+                case FABRICATOR,CHARGER,SHREDDER -> r.bench(motion,time);
                 case GENERATOR, TURBO -> r.engine(motion, time);
                 case CELL, BANK, WIND, SOLAR, CRANK -> r.auxiliary(motion,time);
                 case INLET -> r.inlet(motion);

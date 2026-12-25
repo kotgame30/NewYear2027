@@ -2,36 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "UMI",
-    "CWC",
-    " R "
+    " O ",
+    "PWP",
+    " B "
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "O": {
+      "item": "frostbases:optic"
     },
-    "M": [
-      {
-        "item": "minecraft:glass"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
     },
-    "U": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:spyglass"
-      }
-    ],
     "W": [
       {
         "item": "minecraft:purple_wool"

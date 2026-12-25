@@ -2,25 +2,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IXI",
-    "rWr",
-    "CMC"
+    "OXH",
+    "SWS",
+    "DMZ"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "D": {
+      "item": "frostbases:driver"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "M": [
-      {
-        "item": "minecraft:dispenser"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
     "W": [
       {
         "item": "minecraft:snow_block"
@@ -38,8 +39,8 @@
     "X": {
       "item": "minecraft:crossbow"
     },
-    "r": {
-      "item": "minecraft:repeater"
+    "Z": {
+      "tag": "c:plates/brass"
     }
   },
   "result": {

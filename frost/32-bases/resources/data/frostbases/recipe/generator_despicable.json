@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "FWF",
-    "IRI"
+    "HFH",
+    "xWx",
+    "ARA"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "A": {
+      "item": "create:andesite_alloy"
     },
     "F": {
-      "item": "minecraft:furnace"
+      "item": "frostbases:winding"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
     "R": {
       "item": "minecraft:redstone"
@@ -29,7 +29,10 @@
       {
         "item": "minecraft:gold_nugget"
       }
-    ]
+    ],
+    "x": {
+      "item": "minecraft:furnace"
+    }
   },
   "result": {
     "id": "frostbases:generator",

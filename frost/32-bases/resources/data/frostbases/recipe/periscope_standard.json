@@ -2,31 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "PIP",
-    "UWU",
-    "CJC"
+    "OGO",
+    "SWS",
+    "ZMZ"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "J": {
+    "G": {
       "item": "minecraft:glass"
     },
-    "P": {
-      "item": "minecraft:piston"
+    "M": {
+      "item": "create:precision_mechanism"
     },
-    "U": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:spyglass"
-      }
-    ],
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
     "W": [
       {
         "item": "minecraft:snow_block"
@@ -40,7 +32,10 @@
       {
         "item": "minecraft:green_dye"
       }
-    ]
+    ],
+    "Z": {
+      "tag": "c:plates/brass"
+    }
   },
   "result": {
     "id": "frostbases:periscope",

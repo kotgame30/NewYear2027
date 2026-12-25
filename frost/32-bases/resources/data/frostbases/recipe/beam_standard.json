@@ -2,27 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "GMG",
-    "CWC",
-    " R "
+    "OTO",
+    "PWP",
+    " B "
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "G": {
-      "item": "minecraft:glass"
+    "O": {
+      "item": "frostbases:optic"
     },
-    "M": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "item": "minecraft:redstone_torch"
     },
     "W": [
       {

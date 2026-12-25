@@ -65,6 +65,8 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
         if (WallCover.lined(state))return Shapes.block();
         if (type.station()) return Station.shape(type,state.getValue(Equipment.FACING));
+        if (type == PowerType.CHARGER)return box(1,0,1,15,12,15);
+        if (type == PowerType.SHREDDER)return box(1,0,1,15,14,15);
         if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
         if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
         if (type != PowerType.METER && type != PowerType.REMOTE && type != PowerType.CALL) return Shapes.block();
@@ -88,6 +90,10 @@ class PowerBlock extends Block implements EntityBlock {
         if(type.recess() && stack.is(Items.BRUSH) && !p.isShiftKeyDown()){
             if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 Conduit.fit(node,sp,hand);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if(type.plant() && !p.isShiftKeyDown() && !(stack.getItem() instanceof BlockItem)){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)node.plant.use(sp,stack);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
@@ -153,7 +159,8 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
         if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) {
-            if(n.station!=null)n.station.use(p,p.getMainHandItem(),hit);
+            if(n.plant!=null)n.plant.use(p,p.getMainHandItem());
+            else if(n.station!=null)n.station.use(p,p.getMainHandItem(),hit);
             else PhysicalPanel.use(n,p,hit);
         }
         return InteractionResult.sidedSuccess(w.isClientSide);
@@ -182,6 +189,7 @@ class PowerBlock extends Block implements EntityBlock {
         if (!next.is(this)) {
             boolean seal=Dissolve.erasing(w,pos);
             if(type==PowerType.SLUICE && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode node)node.station.sluice.failSafe();
+            if (type.plant() && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n)n.plant.release();
             if (!seal && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);

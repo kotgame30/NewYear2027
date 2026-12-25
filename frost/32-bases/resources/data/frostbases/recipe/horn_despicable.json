@@ -2,22 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "INI",
-    "CWC",
-    " R "
+    " Xa",
+    "PWP",
+    " B "
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "N": {
-      "item": "minecraft:note_block"
-    },
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
     },
     "W": [
       {
@@ -29,7 +23,13 @@
       {
         "item": "minecraft:gold_nugget"
       }
-    ]
+    ],
+    "X": {
+      "item": "minecraft:note_block"
+    },
+    "a": {
+      "item": "create:andesite_alloy"
+    }
   },
   "result": {
     "id": "frostbases:horn",

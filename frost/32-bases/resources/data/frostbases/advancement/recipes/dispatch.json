@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:lightning_rod"
+            "items": "frostbases:radio"
           }
         ]
       }

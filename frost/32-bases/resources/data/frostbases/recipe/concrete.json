@@ -1,13 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "BBB",
-    "IRI",
-    "GGG"
+    "xxx",
+    "IrI",
+    "yyy"
   ],
   "key": {
-    "B": [
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "r": {
+      "item": "minecraft:iron_bars"
+    },
+    "x": [
       {
         "item": "minecraft:smooth_stone"
       },
@@ -60,13 +66,7 @@
         "item": "minecraft:yellow_concrete"
       }
     ],
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:iron_bars"
-    },
-    "G": [
+    "y": [
       {
         "item": "minecraft:gravel"
       },

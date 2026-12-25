@@ -5,11 +5,11 @@ license="All Rights Reserved"
 config="frostbases-checks.mixins.json"
 [[mods]]
 modId="frostbases_checks"
-version="0.8.1"
+version="0.9.0"
 displayName="FrostBases isolated scenario (test only)"
 [[dependencies.frostbases_checks]]
 modId="frostbases"
 type="required"
-versionRange="[0.8.1]"
+versionRange="[0.9.0]"
 ordering="AFTER"
 side="BOTH"

@@ -46,6 +46,7 @@ public final class FrostBases {
     private static final Map<PowerType, DeferredHolder<Item, PowerKit>> KITS = new EnumMap<>(PowerType.class);
     static {
         Fort.register(BLOCKS, ITEMS);
+        Part.register(ITEMS);
         for (PowerType type : PowerType.values()) {
             var block = BLOCKS.register(type.id(), () -> PowerBlock.create(type));
             MACHINES.put(type, block);
@@ -91,6 +92,8 @@ public final class FrostBases {
         MENUS.register("paper_print", () -> IMenuTypeExtension.create(PrintMenu::new));
     public static final DeferredHolder<MenuType<?>, MenuType<StationMenu>> STATION =
         MENUS.register("station", () -> IMenuTypeExtension.create(StationMenu::new));
+    public static final DeferredHolder<MenuType<?>,MenuType<PlantMenu>> PLANT =
+        MENUS.register("workshop_bench", () -> IMenuTypeExtension.create(PlantMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
         TABS.register("workshop",()->CreativeModeTab.builder()
@@ -150,7 +153,11 @@ public final class FrostBases {
             boolean first=series==EquipmentSeries.STANDARD;
             event.accept(CORE_KIT.get().stack(series));
             event.accept(VAULT_KIT.get().stack(series));
-            if(first)event.accept(CHALK.get());
+            if(first){
+                event.accept(CHALK.get());
+                for(Part part:Part.values())event.accept(part.item());
+            }
+            show(event,series,PowerType.FABRICATOR,PowerType.CHARGER,PowerType.SHREDDER);
             show(event,series,PowerType.HATCH,PowerType.TRIP,PowerType.BELL,PowerType.CABLE,PowerType.CRANK,PowerType.LAMP);
             show(event,series,PowerType.GENERATOR,PowerType.CELL,PowerType.BATTERY,PowerType.DISTRIBUTOR,
                 PowerType.METER,PowerType.SOLAR,PowerType.WIND,PowerType.TURBO,PowerType.BANK);
@@ -183,6 +190,10 @@ public final class FrostBases {
                 (n.station.sluice!=null?n.station.sluice:n.station.still):null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
-        // No item capability: a vault is never an automation inventory.
+        event.registerItem(Capabilities.EnergyStorage.ITEM,(stack,ctx)->new Part.Charge(stack),
+            FINDER.get(),DRILL.get(),Part.PACK.item());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK,MACHINE.get(),
+            (node,side)->node.plant==null?null:node.plant.items(side));
+        // A vault is deliberately absent from the automation registrations.
     }
 }

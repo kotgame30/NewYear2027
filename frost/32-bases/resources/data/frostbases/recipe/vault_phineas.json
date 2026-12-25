@@ -4,14 +4,14 @@
   "pattern": [
     "III",
     "CWC",
-    "ISI"
+    "IXI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "C": {
       "item": "minecraft:copper_ingot"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "W": [
       {
@@ -24,7 +24,7 @@
         "item": "minecraft:lapis_lazuli"
       }
     ],
-    "S": {
+    "X": {
       "item": "minecraft:chest"
     }
   },

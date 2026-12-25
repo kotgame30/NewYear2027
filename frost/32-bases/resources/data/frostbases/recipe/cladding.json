@@ -1,12 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "PPP",
+    "ppp",
     "INI"
   ],
   "key": {
-    "P": [
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "p": [
       {
         "item": "minecraft:spruce_planks"
       },
@@ -34,13 +40,7 @@
       {
         "item": "minecraft:bamboo_planks"
       }
-    ],
-    "I": {
-      "item": "minecraft:stick"
-    },
-    "N": {
-      "item": "minecraft:iron_ingot"
-    }
+    ]
   },
   "result": {
     "id": "frostbases:cladding",

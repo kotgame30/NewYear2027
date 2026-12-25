@@ -3,20 +3,12 @@
   "category": "redstone",
   "pattern": [
     "CWC",
-    " R "
+    " y "
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": [
-      {
-        "item": "minecraft:string"
-      },
-      {
-        "item": "minecraft:redstone"
-      }
-    ],
     "W": [
       {
         "item": "minecraft:purple_wool"
@@ -26,6 +18,14 @@
       },
       {
         "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "y": [
+      {
+        "item": "minecraft:string"
+      },
+      {
+        "item": "minecraft:redstone"
       }
     ]
   },

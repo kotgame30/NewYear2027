@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "minecraft:blast_furnace"
+            "items": "create:steam_engine"
           }
         ]
       }

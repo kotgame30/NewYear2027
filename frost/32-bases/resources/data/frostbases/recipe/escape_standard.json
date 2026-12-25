@@ -4,14 +4,17 @@
   "pattern": [
     " L ",
     "CWC",
-    "BRB"
+    "bRb"
   ],
   "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
     "L": {
       "item": "minecraft:lever"
     },
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "R": {
+      "item": "minecraft:redstone"
     },
     "W": [
       {
@@ -27,11 +30,8 @@
         "item": "minecraft:green_dye"
       }
     ],
-    "B": {
+    "b": {
       "item": "minecraft:iron_bars"
-    },
-    "R": {
-      "item": "minecraft:redstone"
     }
   },
   "result": {

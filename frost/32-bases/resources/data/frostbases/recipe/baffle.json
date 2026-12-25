@@ -1,12 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "WWW",
-    "PPP"
+    "yyy",
+    "ppp"
   ],
   "key": {
-    "P": [
+    "p": [
       {
         "item": "minecraft:spruce_slab"
       },
@@ -35,7 +35,7 @@
         "item": "minecraft:bamboo_slab"
       }
     ],
-    "W": [
+    "y": [
       {
         "item": "minecraft:white_wool"
       },

@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "TYT",
+    "XYX",
     "YWI",
     "pCp"
   ],
@@ -12,9 +12,6 @@
     },
     "I": {
       "item": "minecraft:iron_ingot"
-    },
-    "T": {
-      "item": "minecraft:tripwire_hook"
     },
     "W": [
       {
@@ -30,6 +27,9 @@
         "item": "minecraft:green_dye"
       }
     ],
+    "X": {
+      "item": "minecraft:tripwire_hook"
+    },
     "Y": {
       "item": "minecraft:string"
     },

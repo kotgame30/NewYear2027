@@ -1,176 +1,148 @@
-"""Apply the 0.8 workshop pass last, also after a fresh run of the older art tools.
-No new tiers. Keep old identifiers, output components and all three skin slots."""
+"""Generate all engineering recipes as an overlay in the frostbases namespace.
+No replacement data or alternate recipes for Create's own products.
+The single W is the finish, never a part of the production cost."""
 from pathlib import Path
 import json
 
 root=Path(__file__).resolve().parents[1]/'resources/data/frostbases/recipe'
-def material(*items):
-    return [{'item':'minecraft:'+name} for name in items]
-def one(name):
-    return material(name)[0]
-styles={
-    'standard':material('snow_block','white_wool','green_wool','green_dye'),
-    'despicable':material('yellow_wool','yellow_dye','gold_nugget'),
-    'phineas':material('purple_wool','purple_dye','lapis_lazuli'),
-}
-wood=('spruce','oak','birch','dark_oak','acacia','mangrove','cherry','jungle','bamboo')
-planks=material(*(tree+'_planks' for tree in wood))
-dyes='white gray black light_gray brown green lime cyan blue light_blue purple magenta pink red orange yellow'.split()
-def tinted(*prefix,sort):
-    return material(*prefix,*(hue+'_'+sort for hue in dyes))
-
 def write(file,data):
-    file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
-def consumable(name,pattern,count,**ingredients):
-    key={s:material(*item) if isinstance(item,tuple) else one(item) for s,item in ingredients.items()}
-    write(root/(name+'.json'),dict(type='minecraft:crafting_shaped',category='misc',pattern=pattern,
-        key=key,result=dict(id='frostbases:'+name,count=count)))
-    trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items='minecraft:charcoal')]))
+    file.parent.mkdir(exist_ok=True,parents=True)
+    file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8',newline='\n')
+
+def ident(name):
+    if name.startswith('+'):return 'create:'+name[1:]
+    if name.startswith('@'):return 'frostbases:'+name[1:]
+    return name if ':' in name else 'minecraft:'+name
+def obj(name):
+    if isinstance(name,tuple):return [obj(x) for x in name]
+    if name.startswith('#'):return {'tag':name[1:]}
+    return {'item':ident(name)}
+def mc(name,n=1):return dict(id=ident(name),count=n)
+styles={
+    'standard':('snow_block','white_wool','green_wool','green_dye'),
+    'despicable':('yellow_wool','yellow_dye','gold_nugget'),
+    'phineas':('purple_wool','purple_dye','lapis_lazuli'),
+}
+rows={}
+def recipe(name,shape,discovery='copper_ingot',qty=1,**parts):
+    pattern=shape.split('/')
+    common=dict(I='iron_ingot',H='#c:plates/iron',C='copper_ingot',P='#c:plates/copper',R='redstone',G='glass',
+        T='redstone_torch',N='iron_nugget',B='@board',A='+andesite_alloy',S='@servo',O='@optic',
+        F='@winding',D='@driver',Z='#c:plates/brass',U='@radio',M='+precision_mechanism')
+    symbols=set(''.join(pattern))-{' '}
+    assert not set(parts)-symbols,name
+    assert len({len(row) for row in pattern})==1 and max(map(len,pattern))<=3 and len(pattern)<=3,name
+    assert 'W' not in symbols or shape.count('W')==1,name
+    ids=[]
+    for i,series in enumerate(styles if 'W' in symbols else (None,)):
+        table={**common,**parts}
+        if series:table['W']=styles[series]
+        key={c:obj(table[c]) for c in sorted(symbols)}
+        item=mc('@'+name,qty)
+        result=dict(type='minecraft:crafting_shaped',category='redstone',pattern=pattern,key=key,result=item)
+        if series:
+            result["group"]='frostbases:'+name
+            item["components"]={"minecraft:block_state":{"series":series},"minecraft:custom_model_data":i+1}
+        stem=name+'_'+series if series else name
+        ids.append('frostbases:'+stem)
+        assert stem not in rows
+        rows[stem]=result
+        write(root/(stem+'.json'),result)
+    unlock=[ident(x) for x in discovery] if isinstance(discovery,tuple) else ident(discovery)
+    trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items=unlock)]))
     write(root.parent/'advancement/recipes'/(name+'.json'),dict(parent='minecraft:recipes/root',
-        criteria=dict(material=trigger),rewards=dict(recipes=['frostbases:'+name])))
-consumable('mist_dose',[' S ','SCS',' S '],1,C='charcoal',S='snowball')
-consumable('resin_dose',['LSL',' C '],2,L=('spruce_log','birch_log'),
-           S=('spruce_sapling','birch_sapling'),C='charcoal')
+        criteria=dict(material=trigger),rewards=dict(recipes=ids)))
 
-for file in sorted(root.glob('*.json')):
-    part,_,style=file.stem.rpartition('_')
-    recipe=json.loads(file.read_text('utf8'))
-    slots=recipe['key']
-    if style in styles:
-        assert sum(row.count('W') for row in recipe['pattern'])==1,file
-        slots['W']=styles[style]
-        # One entry per function in the recipe book. All finishes remain craftable.
-        recipe['group']='frostbases:'+part
-    if part=='core':
-        slots['S']=material('stone','smooth_stone')
-    if part=='trip':
-        slots['R']=material('stick','redstone')
-    if part=='bell':
-        slots['K']=material('stone_button','oak_button','spruce_button','birch_button')
-    if part=='crank':
-        slots['S']=material('cobblestone','stone')
-    if part=='cable':
-        slots['R']=material('string','redstone')
-    if part in ('hatch','secret') or file.stem=='timber':
-        slots['P']=planks
-    if part=='hatch':
-        slots['B']=material('iron_nugget','iron_bars')
-    if part=='secret':
-        slots['S']=material('piston','sticky_piston')
-    if part=='lens':
-        recipe['pattern']=[' I ','UWG','CRC']
-        slots['U']=material('gold_ingot','spyglass')
-        slots['G']=material('glass','spyglass')
-    if part=='viewer':
-        recipe['pattern']=['GGG','rWR','ICI']
-        slots['R']=material('redstone','repeater')
-    # The low-tech line has an overworld bill of materials, including
-    # one use of each safety release. Automation still requires redstone.
-    if part in ('snare','notices'):
-        slots['p']=planks
-    if part=='notices':
-        slots['a']=material('paper','spruce_sign','birch_sign')
-    if file.stem=='cladding':slots['P']=planks
-    if file.stem=='baffle':
-        slots['P']=material(*(tree+'_slab' for tree in wood))
-        slots['W']=tinted(sort='wool')
-    if file.stem=='pass':slots['P']=material('paper','spruce_slab','birch_slab')
-    if file.stem=='builders_chalk':slots['P']=material('paper','string')
-    if file.stem=='mechanics_journal':slots['B']=material('book','spruce_sign','birch_sign')
-    if part=='wind':slots['A']=tinted(sort='banner')
-    if part=='escape':
-        recipe['pattern']=[' L ','CWC','BRB']
-        recipe['key']={'L':one('lever'),'C':one('copper_ingot'),'W':slots['W'],
-                       'B':one('iron_bars'),'R':one('redstone')}
-    if part=='inlet':slots['H']=one('lightning_rod')
-    if part=='beam':slots['M']=material('gold_ingot','amethyst_shard')
-    if part=='patrol':slots['Z']=material('redstone_torch','clock')
-    if part=='diffuser':slots['M']=material('piston','amethyst_shard')
-    if part=='sluice':
-        recipe['pattern']=['PBP','GWG','CRC']
-        recipe['key']={'P':one('piston'),'B':one('bucket'),'G':one('glass'),'W':slots['W'],
-                       'C':one('copper_ingot'),'R':one('redstone')}
-    if part=='geophone':slots['M']=material('repeater','amethyst_shard')
-    if part in ('dispatch','moth'):slots['M']=material('gold_ingot','amethyst_shard')
-    if file.stem=='finder':
-        slots['M']=material('glass','amethyst_shard')
-        slots['I']=one('iron_nugget')
-    if file.stem=='mark':
-        slots['D']=one('compass')
-        slots['M']=material('redstone_torch','amethyst_shard')
-    # One two-wide shutter replaces two personal locks. A panel of steel
-    # should consume metal, not destroy a pair of workshop machines.
-    if part=='shutter':
-        recipe['pattern']=['IPI','OWO','rHr']
-        recipe['key']={'I':one('iron_ingot'),'P':one('piston'),'O':one('obsidian'),
-                       'W':slots['W'],'r':one('repeater'),'H':one('iron_block')}
-    if file.stem=='steel':
-        recipe['pattern']=['IRI','ICI','IRI']
-        slots.pop('B',None)
-    if file.stem=='concrete':
-        recipe['pattern']=['BBB','IRI','GGG']
-        slots['B']=tinted('smooth_stone',sort='concrete')
-        slots['G']=tinted('gravel',sort='concrete')
-    if part=='last_seal':slots['M']=material('redstone_block','amethyst_shard')
-    # An optical build and a sentry should be expensive without requiring
-    # a geode inside the campaign border. A moving periscope still needs
-    # two good lenses and two pistons.
-    if part=='watch':
-        slots['U']=material('gold_ingot','spyglass')
-        slots['M']=material('glass','amethyst_shard')
-    if part=='periscope':
-        slots['U']=material('gold_ingot','spyglass')
-        slots['J']=one('glass')
-    if part=='sentry':slots['M']=material('dispenser','amethyst_shard')
-    if file.stem=='wedge':slots['S']=material('repeater','amethyst_shard')
-    if part=='solar':slots['Q']=material('lapis_block','amethyst_shard','daylight_detector')
-    assert set(recipe['key'])==set(''.join(recipe['pattern']))-{' '},file
-    if json.loads(file.read_text('utf8'))!=recipe:write(file,recipe)
+def process(kind,name,parts,out,qty,**kw):
+    write(root/kind/(name+'.json'),dict(type='create:'+kind,ingredients=[obj(p) if isinstance(p,str) else p for p in parts],
+         results=[mc('@'+out,qty)],**kw))
 
-# Stagger the vanilla book by familiar parts. The former pile of copper
-# unlocks hid the simple doorbell. The starter devices and journal stay
-# visible with the first copper. These are hints, not crafting gates.
-unlocks={
-    'mark':'compass','pass':'copper_ingot','concrete':'iron_bars','baffle':'white_wool',
-    'wind':'white_wool','turbo':'blast_furnace','bank':'diamond','last_seal':'obsidian',
-    'solar':'lapis_lazuli','beam':'glass','lens':'glass','viewer':'repeater',
-    'watch':'redstone','inlet':'lightning_rod','diffuser':'glass_bottle',
-    'sluice':'bucket','periscope':'piston','sentry':'crossbow','snare':'tripwire_hook',
-    'sequencer':'clock','patrol':'repeater','dispatch':'lightning_rod','horn':'note_block',
-    'moth':'redstone','notices':'spruce_planks','geophone':'redstone',
-    'cell':'redstone','distributor':'lever','meter':'glass','generator':'furnace',
-    'battery':'redstone','shutter':'obsidian','secret':'piston'}
-for name,item in unlocks.items():
-    file=root.parent/'advancement/recipes'/(name+'.json')
-    data=json.loads(file.read_text('utf8'))
-    sources={'notices':('spruce_planks','birch_planks'),
-             'wind':tuple(hue+'_wool' for hue in dyes),'baffle':tuple(hue+'_wool' for hue in dyes)}.get(name,(item,))
-    ids=['minecraft:'+v for v in sources]
-    trigger=dict(trigger='minecraft:inventory_changed',conditions=dict(items=[dict(items=ids[0] if len(ids)==1 else ids)]))
-    data['criteria']=dict(material=trigger)
-    write(file,data)
-
-for language in ('ru_ru','en_us'):
-    path=root.parents[2]/'assets/frostbases/lang'/(language+'.json')
-    strings=json.loads(path.read_text('utf8'))
-    strings['power.frostbases.use.last_seal']='Только хозяин. Осмотр бесплатный. Сверка с алмазами или оком Эндера. Пустая рука отменяет отсчёт до нуля.'
-    strings['power.frostbases.use.sluice']='Ведро или снег в бак. Медь проверит зал. Shift + ПКМ меняет глубину. Вентиль запускает воду.'
-    strings['item.frostbases.resin_dose']='Смоляная порция' if language=='ru_ru' else 'Resin dose'
-    strings['item.frostbases.mist_dose']='Дымовая порция' if language=='ru_ru' else 'Mist dose'
-    for op,phrase in {
-        'splice':'Изолировать или вернуть стык',
-        'trace':'Найти разрыв линии',
-        'branch':'Нагрузка · медью ищи обрыв',
-        'dose':'Вложить одну порцию',
-        'melt':'Растопить снег в баке',
-        'sheathe':'Зашить · образец можно взять во вторую руку',
-        'unsheathe':'Снять обшивку',
-        'takein':'Принимать ток от машины',
-        'sendout':'Подать ток на машину',
-        'patrol':'Журнал и связи',
-    }.items():
-        strings['power.frostbases.aim.'+op]='%s  ·  '+phrase
-    path.write_text(json.dumps(strings,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+wood=('spruce','oak','birch','dark_oak','acacia','mangrove','cherry','jungle','bamboo')
+planks=tuple(tree+'_planks' for tree in wood)
+colours='white gray black light_gray brown green lime cyan blue light_blue purple magenta pink red orange yellow'.split()
+def tinted(*prefix,sort):return (*prefix,*(hue+'_'+sort for hue in colours))
+# Hand tools and the first shelter need no powered workshop.
+recipe('core','IRI/CWC/IXI',X=('stone','smooth_stone'))
+recipe('vault','III/CWC/IXI',X='chest')
+recipe('builders_chalk','X/Y/C',X='bone_meal',Y=('paper','string'))
+recipe('mechanics_journal','C/Y',Y=('book','spruce_sign','birch_sign'))
+recipe('notices','pYp/aWa/pIp',('spruce_planks','birch_planks'),p=planks,Y='string',a=('paper','spruce_sign','birch_sign'))
+recipe('spanner','I I/ C / I ','iron_ingot')
+recipe('cutters','I I/ N /L L','iron_ingot',L='stick')
+recipe('tester','NTN/CGC/ R ','redstone')
+recipe('repair_kit','INN/CRL','iron_ingot',2,L='string')
+recipe('hatch','pIp/nWn/pIp',p=planks,n=('iron_nugget','iron_bars'))
+recipe('trip',' X /CWC/ Y ',qty=2,X='tripwire_hook',Y=('stick','redstone'))
+recipe('bell',' C /CWC/ K ',K=('stone_button','oak_button','spruce_button','birch_button'))
+recipe('snare','XYX/YWI/pCp','tripwire_hook',X='tripwire_hook',Y='string',p=planks)
+recipe('escape',' L /CWC/bRb',L='lever',b='iron_bars')
+recipe('call',' K /CWC/ X ',K='stone_button',X='note_block')
+recipe('pass','pp/NC',p=('paper','spruce_slab','birch_slab'))
+recipe('cable','CWC/ y ',qty=12,y=('string','redstone'))
+recipe('crank',' L /CWC/ x ',L='lever',x=('cobblestone','stone'))
+recipe('lamp',' G /GWG/ C ',qty=2)
+recipe('distributor','LLL/CWC/IRI','lever',L='lever')
+recipe('cell',' C /RWR/ C ','redstone')
+recipe('meter',' G /CWC/ R ','glass')
+# Press, basin and sandpaper. A ceramic insulator under a copper sheet,
+# a winding on an axle, a ground optical element. No unheated brass.
+process('compacting','substrate',['brick','#c:plates/copper','redstone'],'substrate',2)
+process('sandpaper_polishing','optic',['glass'],'optic',1)
+recipe('winding',' P /PaP/ P ','+copper_sheet',4,a='+shaft')
+recipe('fabricator','TPT/HWH/AFR','+copper_sheet')
+recipe('generator','HFH/xWx/ARA','furnace',x='furnace')
+recipe('charger',' P /FWF/HRH','@winding')
+recipe('battery','HFH/rWr/HPH','@winding',r='redstone_block')
+recipe('inlet','HPH/lWl/FRF','lightning_rod',l='lightning_rod')
+recipe('wind','yAy/FWF/HSH','white_wool',y=tinted(sort='banner'))
+recipe('secret','pIp/SpW/pIp','@servo',p=planks)
+recipe('lock','HBH/bWb/HSH','@servo',b='iron_bars')
+recipe('remote',' l /PWP/ B ','@board',l='lever')
+recipe('tuner',' G /NBN/PCP','@board')
+recipe('horn',' Xa/PWP/ B ','note_block',X='note_block',a='+andesite_alloy')
+recipe('watch',' O /PWP/ B ','@board')
+recipe('beam','OTO/PWP/ B ','@board')
+recipe('geophone',' x /FWF/HBH','@board',x='stone_pressure_plate')
+recipe('sequencer','rqr/PWP/HBH','@board',q='clock',r='repeater')
+recipe('shredder','hSh/HWH/ B ','@servo',h='iron_trapdoor')
+recipe('lens',' O /GWS/PBP','@optic')
+recipe('viewer','GGG/BWB/HPH','@board')
+recipe('shutter','HSH/oWo/BbB','@servo',o='obsidian',b='iron_block')
+recipe('sluice','xFx/GWG/HBH','bucket',x='+mechanical_pump')
+recipe('diffuser','vtv/SWS/HPB','glass_bottle',v='glass_bottle',t='+fluid_tank')
+recipe('mark',' N /PUP/ R ','@radio',2)
+recipe('finder',' lG/HUK/BFH','@radio',l='lightning_rod',K='compass')
+recipe('moth',' T /PWP/NUN','@radio')
+recipe('dispatch',' l /BWB/PUF','@radio',l='lightning_rod')
+recipe('patrol','GqG/BWB/HPH','@board',q='clock')
+# Precision line. Existing Create components retain their own production,
+# resource and heating requirements. Assembly is the last operation only.
+recipe('aerial','ZXZ/ F / U ','+brass_ingot',X='+shaft')
+recipe('periscope','OGO/SWS/ZMZ','+precision_mechanism')
+recipe('sentry','OXH/SWS/DMZ','+precision_mechanism',X='crossbow')
+recipe('last_seal','ZLZ/DWD/oMo','+precision_mechanism',L='lever',o='obsidian')
+recipe('solar','GGG/dWd/PDP','daylight_detector',d='daylight_detector')
+recipe('turbo','xYx/FWF/HDH','+steam_engine',x='blast_furnace',Y='+steam_engine')
+recipe('bank','HcH/DWD/HcH','@driver',c='copper_block')
+recipe('drill','XAH/FMH/ LD','+precision_mechanism',X='diamond',L='lever')
+recipe('wedge','HSH/ISI/HRH','@servo')
+recipe('cladding','ppp/INI','spruce_planks',6,p=planks)
+recipe('baffle','yyy/ppp','white_wool',4,p=tuple(tree+'_slab' for tree in wood),y=tinted(sort='wool'))
+recipe('steel','HrH/ICI/HrH','+iron_sheet',8,r='iron_bars')
+recipe('concrete','xxx/IrI/yyy','iron_bars',8,x=tinted('smooth_stone',sort='concrete'),r='iron_bars',y=tinted('gravel',sort='concrete'))
+recipe('composite','HHH/oZo/HHH','+brass_sheet',6,o='obsidian')
+recipe('blast_panel','HoH/HZH','+brass_sheet',4,o='obsidian')
+# For operators with other machinery already installed. Output per operation
+# is lower than a specialised jig or equivalent to the matching press path.
+def optional(mod,name,data):
+    data['neoforge:conditions']=[{'type':'neoforge:mod_loaded','modid':mod}]
+    write(root/'integration'/(name+'.json'),data)
+optional('mekanism','infused_board',dict(type='mekanism:metallurgic_infusing',
+        chemical_input={'amount':20,'tag':'mekanism:redstone'},
+        item_input={'count':1,'item':'frostbases:substrate'},output=mc('@board',2),per_tick_usage=False))
+optional('immersiveengineering','wound_shaft',dict(type='minecraft:crafting_shaped',category='redstone',
+        pattern=[' x ','xax',' x '],key={'x':obj('immersiveengineering:wire_copper'),'a':obj('+shaft')},
+        result=mc('@winding',2)))
 
 # Two tiny, hand-drawn inventory sprites. Same copper crimp, different
 # silhouette, wax and stamp so they remain distinct without colour.

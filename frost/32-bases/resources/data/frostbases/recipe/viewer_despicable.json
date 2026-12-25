@@ -3,18 +3,21 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "rWR",
-    "ICI"
+    "BWB",
+    "HPH"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
     "G": {
       "item": "minecraft:glass"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
     },
     "W": [
       {
@@ -25,17 +28,6 @@
       },
       {
         "item": "minecraft:gold_nugget"
-      }
-    ],
-    "r": {
-      "item": "minecraft:repeater"
-    },
-    "R": [
-      {
-        "item": "minecraft:redstone"
-      },
-      {
-        "item": "minecraft:repeater"
       }
     ]
   },

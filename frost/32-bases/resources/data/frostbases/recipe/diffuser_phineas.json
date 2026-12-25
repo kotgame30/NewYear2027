@@ -2,24 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "VtV",
-    "CWC",
-    "rMC"
+    "vtv",
+    "SWS",
+    "HPB"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "M": [
-      {
-        "item": "minecraft:piston"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "V": {
-      "item": "minecraft:glass_bottle"
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "S": {
+      "item": "frostbases:servo"
     },
     "W": [
       {
@@ -32,11 +30,11 @@
         "item": "minecraft:lapis_lazuli"
       }
     ],
-    "r": {
-      "item": "minecraft:repeater"
-    },
     "t": {
-      "item": "minecraft:iron_trapdoor"
+      "item": "create:fluid_tank"
+    },
+    "v": {
+      "item": "minecraft:glass_bottle"
     }
   },
   "result": {

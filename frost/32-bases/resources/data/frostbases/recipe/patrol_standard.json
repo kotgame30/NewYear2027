@@ -2,19 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "GZG",
-    "rWr",
-    "ICI"
+    "GqG",
+    "BWB",
+    "HPH"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
     "G": {
       "item": "minecraft:glass"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
     },
     "W": [
       {
@@ -30,16 +33,8 @@
         "item": "minecraft:green_dye"
       }
     ],
-    "Z": [
-      {
-        "item": "minecraft:redstone_torch"
-      },
-      {
-        "item": "minecraft:clock"
-      }
-    ],
-    "r": {
-      "item": "minecraft:repeater"
+    "q": {
+      "item": "minecraft:clock"
     }
   },
   "result": {

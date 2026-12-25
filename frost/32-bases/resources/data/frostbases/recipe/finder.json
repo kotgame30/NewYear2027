@@ -1,34 +1,32 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    " LM",
-    "CKC",
-    "IRI"
+    " lG",
+    "HUK",
+    "BFH"
   ],
   "key": {
-    "L": {
-      "item": "minecraft:lightning_rod"
+    "B": {
+      "item": "frostbases:board"
     },
-    "M": [
-      {
-        "item": "minecraft:glass"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "H": {
+      "tag": "c:plates/iron"
     },
     "K": {
       "item": "minecraft:compass"
     },
-    "I": {
-      "item": "minecraft:iron_nugget"
+    "U": {
+      "item": "frostbases:radio"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "l": {
+      "item": "minecraft:lightning_rod"
     }
   },
   "result": {

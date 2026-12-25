@@ -2,27 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " S ",
-    "MWM",
-    "CRC"
+    " x ",
+    "FWF",
+    "HBH"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "M": [
-      {
-        "item": "minecraft:repeater"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "R": {
-      "item": "minecraft:redstone"
+    "F": {
+      "item": "frostbases:winding"
     },
-    "S": {
-      "item": "minecraft:stone"
+    "H": {
+      "tag": "c:plates/iron"
     },
     "W": [
       {
@@ -34,7 +26,10 @@
       {
         "item": "minecraft:lapis_lazuli"
       }
-    ]
+    ],
+    "x": {
+      "item": "minecraft:stone_pressure_plate"
+    }
   },
   "result": {
     "id": "frostbases:geophone",

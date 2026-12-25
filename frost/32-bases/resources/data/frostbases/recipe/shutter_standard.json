@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IPI",
-    "OWO",
-    "rHr"
+    "HSH",
+    "oWo",
+    "BbB"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "P": {
-      "item": "minecraft:piston"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "O": {
-      "item": "minecraft:obsidian"
+    "S": {
+      "item": "frostbases:servo"
     },
     "W": [
       {
@@ -30,11 +30,11 @@
         "item": "minecraft:green_dye"
       }
     ],
-    "r": {
-      "item": "minecraft:repeater"
-    },
-    "H": {
+    "b": {
       "item": "minecraft:iron_block"
+    },
+    "o": {
+      "item": "minecraft:obsidian"
     }
   },
   "result": {

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " P ",
+    "PaP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "a": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "frostbases:winding",
+    "count": 4
+  }
+}

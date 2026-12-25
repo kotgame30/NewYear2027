@@ -63,7 +63,7 @@ public final class PowerKit extends BlockItem {
         boolean expanded=BenchNotes.detail(out,type.id(),finish);
         if(expanded)BenchNotes.rating(out,type);
         if(expanded && finish==EquipmentSeries.PHINEAS &&
-            !type.station() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
+            !type.station() && !type.plant() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         var data=stack.get(DataComponents.CUSTOM_DATA);
         if(type==PowerType.SLUICE && data!=null && data.copyTag().getInt("tank")>0)

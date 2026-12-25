@@ -3,21 +3,22 @@
   "category": "redstone",
   "pattern": [
     " l ",
-    "rWr",
-    "CMC"
+    "BWB",
+    "PUF"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "M": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "U": {
+      "item": "frostbases:radio"
+    },
     "W": [
       {
         "item": "minecraft:yellow_wool"
@@ -31,9 +32,6 @@
     ],
     "l": {
       "item": "minecraft:lightning_rod"
-    },
-    "r": {
-      "item": "minecraft:repeater"
     }
   },
   "result": {

@@ -2,28 +2,26 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " I ",
-    "UWG",
-    "CRC"
+    " O ",
+    "GWS",
+    "PBP"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "G": {
+      "item": "minecraft:glass"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "O": {
+      "item": "frostbases:optic"
     },
-    "U": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:spyglass"
-      }
-    ],
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
     "W": [
       {
         "item": "minecraft:purple_wool"
@@ -33,14 +31,6 @@
       },
       {
         "item": "minecraft:lapis_lazuli"
-      }
-    ],
-    "G": [
-      {
-        "item": "minecraft:glass"
-      },
-      {
-        "item": "minecraft:spyglass"
       }
     ]
   },

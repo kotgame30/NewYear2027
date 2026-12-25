@@ -14,6 +14,7 @@ final class PowerCircuit {
     final List<PowerNode> entrances = new ArrayList<>();
     final SignalLine line=new SignalLine();
     private final List<PowerNode> lamps = new ArrayList<>();
+    private final List<PowerNode> workshop = new ArrayList<>();
     private final List<PowerNode> outlets = new ArrayList<>();
     private final List<PowerNode> batteries = new ArrayList<>();
     private final List<Tap> controllers = new ArrayList<>();
@@ -38,6 +39,7 @@ final class PowerCircuit {
     void add(PowerNode n) {
         cells.add(n);
         if(n.station!=null) line.add(n.station);
+        if(n.plant!=null) workshop.add(n);
         if (n.type() == LAMP) lamps.add(n);
         if (n.access != null) entrances.add(n);
         if (n.type().storage()) batteries.add(n);
@@ -168,6 +170,14 @@ final class PowerCircuit {
                 count(PowerMenu.Load.WORKSHOP,sent,sent);
                 consumed += sent;
             }
+        }
+        for(var n:workshop){
+            int request=n.plant.demand();
+            n.allocated=request<=0?0:flow.deliver(n.point,request,true,false);
+            demand+=request;
+            consumed+=n.allocated;
+            count(PowerMenu.Load.WORKSHOP,request,n.allocated);
+            n.plant.step(now);
         }
         // Doors, lights and the base controller have priority over external machinery.
         int machines=outlets.size();
@@ -330,6 +340,14 @@ final class PowerCircuit {
             state=!f.enabled?OFF:!f.live?noPower(n):f.fault()?JAMMED:run?RUNNING:READY;
             steps=f.gauge();
             local=n.allocated;
+        }
+        if(n.plant!=null){
+            local=n.plant.used;
+            steps=n.plant.gauge();
+            run=n.plant.moving(now);
+            boolean stalled=n.plant.want>0 && local==0;
+            state=stalled?noPower(n):run?RUNNING:steps==10?FULL:IDLE;
+            face=stalled?LOW:run || steps>0?LIVE:DARK;
         }
         if(n.type()==LAMP)n.warning=run?line.alarm(n):0;
         n.show(state, face, steps, run, local, now);

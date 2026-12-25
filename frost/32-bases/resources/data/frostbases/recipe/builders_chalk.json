@@ -1,26 +1,26 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    " B ",
-    " P ",
-    " C "
+    "X",
+    "Y",
+    "C"
   ],
   "key": {
-    "B": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "X": {
       "item": "minecraft:bone_meal"
     },
-    "P": [
+    "Y": [
       {
         "item": "minecraft:paper"
       },
       {
         "item": "minecraft:string"
       }
-    ],
-    "C": {
-      "item": "minecraft:copper_ingot"
-    }
+    ]
   },
   "result": {
     "id": "frostbases:builders_chalk",

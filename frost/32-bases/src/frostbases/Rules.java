@@ -102,7 +102,6 @@ final class Rules {
     static final ModConfigSpec.IntValue DEEP_HOLD=number("sluiceDeepSeconds",10,4,11,"Prototype. Two-deep hold. Three high drains two seconds sooner. Always leave an air course.");
     static final ModConfigSpec.IntValue FLOOD_WARN=number("sluiceWarning",32,24,80,"Warning ticks before a metered release.");
     static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
-    static final ModConfigSpec.IntValue SHRED=number("shredSeconds",10,6,60,"Uninterrupted seconds before an owner can confirm sacrificing a personally signed original.");
     static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");
     static final ModConfigSpec.IntValue SEAL_RUN=number("sealPreparingFE",10,2,64,"Total FE/t from arming through the evacuation warning.");
     static final ModConfigSpec.IntValue SEAL_GEMS=number("sealDiamonds",2,0,16,"Overworld alternative to Eyes of Ender at the moment of personal confirmation. Zero disables it.");
@@ -151,6 +150,10 @@ final class Rules {
     static final ModConfigSpec.IntValue LOG=number("logMinutes",20,1,120,"Maximum event history, active minutes.");
     static final ModConfigSpec.IntValue LINK=number("signalRange",36,6,64,"Maximum separation in the same wired group.");
     static final ModConfigSpec.IntValue PARTICLES=number("localParticles",1,0,2,"Local cosmetic particle density. Zero disables optional effects.");
+    static { B.pop(); B.push("engineering"); }
+    static final ModConfigSpec.IntValue PACK=number("portableCapacity",24000,800,400000,"Removable field battery in FE.");
+    static final ModConfigSpec.IntValue DOCK_RATE=number("chargeRate",96,1,1024,"Maximum workbench charging FE/t.");
+    static final ModConfigSpec.IntValue SOLDER_RATE=number("benchRate",32,1,256,"Soldering current in FE/t. Smaller supplies take longer.");
     static { B.pop(); }
     static final ModConfigSpec SPEC = B.build();
 

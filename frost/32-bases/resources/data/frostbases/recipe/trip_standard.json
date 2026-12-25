@@ -2,24 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " T ",
+    " X ",
     "CWC",
-    " R "
+    " Y "
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
-    },
-    "R": [
-      {
-        "item": "minecraft:stick"
-      },
-      {
-        "item": "minecraft:redstone"
-      }
-    ],
-    "T": {
-      "item": "minecraft:tripwire_hook"
     },
     "W": [
       {
@@ -33,6 +22,17 @@
       },
       {
         "item": "minecraft:green_dye"
+      }
+    ],
+    "X": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "Y": [
+      {
+        "item": "minecraft:stick"
+      },
+      {
+        "item": "minecraft:redstone"
       }
     ]
   },

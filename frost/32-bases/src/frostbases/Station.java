@@ -353,7 +353,6 @@ final class Station {
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
         if(escape!=null){
-            if(held.is(Items.WRITTEN_BOOK)){escape.shred(p,held);return;}
             if(held.isEmpty() && enabled){escape.pull(p);return;}
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }

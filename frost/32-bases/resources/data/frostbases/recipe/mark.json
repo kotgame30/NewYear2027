@@ -1,35 +1,27 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    " M ",
-    "JDJ",
-    "CRC"
+    " N ",
+    "PUP",
+    " R "
   ],
   "key": {
-    "M": [
-      {
-        "item": "minecraft:redstone_torch"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "D": {
-      "item": "minecraft:compass"
+    "N": {
+      "item": "minecraft:iron_nugget"
     },
-    "J": {
-      "item": "minecraft:gold_ingot"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "P": {
+      "tag": "c:plates/copper"
     },
     "R": {
       "item": "minecraft:redstone"
+    },
+    "U": {
+      "item": "frostbases:radio"
     }
   },
   "result": {
     "id": "frostbases:mark",
-    "count": 1
+    "count": 2
   }
 }

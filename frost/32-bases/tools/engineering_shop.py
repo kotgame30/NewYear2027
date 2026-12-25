@@ -1,0 +1,240 @@
+"""Own pressed housings and assembly tools for 0.9. Uses the existing workshop atlases.
+Run from an existing checkout after the earlier tools. No external models or images."""
+from night_shop import P, Form, bake
+from make_tools import model
+import json
+
+NAMES={
+"spanner": ("Монтажный ключ","Fitting spanner","Петли, реле, вводы и монтаж в стену."),
+"tester": ("Тестер сети","Line tester","Показывает контакты, связи и зону действия."),
+"cutters": ("Диэлектрические кусачки","Insulated cutters","Изолируют ветвь кабеля. Перерезают тяги ловушек."),
+"repair_kit": ("Ремкомплект","Repair kit","Поставь запчасти через панель повреждённого узла."),
+"substrate": ("Текстолит","Copper laminate","Заготовка для печатных плат."),
+"winding": ("Медная обмотка","Field winding","Катушка для моторов, зарядки и радиосвязи."),
+"optic": ("Объектив","Polished objective","Оптика наблюдения и прицеливания."),
+"board": ("Плата управления","Control board","Логика датчиков и автоматики."),
+"servo": ("Сервопривод","Servo","Двигает засовы, клапаны и поворотные опоры."),
+"radio": ("Радиомодуль","Radio module","Настроенный контур передачи и поиска."),
+"driver": ("Силовой модуль","Power module","Управляет большой нагрузкой."),
+"pack": ("Полевой аккумулятор","Field battery","Заряди в зажиме. Вставь в автономный прибор."),
+"aerial": ("Направленная антенна","Directional antenna","Усиливает связь с постом и поиск меток."),
+"cassette": ("Подрывная кассета","Demolition cassette","Вставляется в пульт подрыва до взведения."),
+}
+BLOCKS={
+"fabricator": ("Паяльная станция","Сборочная артель","Спаиватель-инатор","Soldering bench","Выбери изделие и подай детали. Питание сзади или снизу."),
+"charger": ("Зарядный зажим","Зарядная люлька","Зарядоинатор","Charging dock","Вставь прибор. Забери пустой рукой."),
+"shredder": ("Уничтожитель бумаг","Бумагоед","Секретоинатор","Paper shredder","Только свои подписанные оригиналы."),
+}
+
+def tools():
+    for key in NAMES:
+        m=Form("standard",key)
+        b=m.box
+        d=m.disc
+        if key=="spanner":
+            b(6.7,.45,7,9.3,12.42,9,"steel")
+            for y in (1,2.4,3.8,5.2):
+                b(6.3,y,6.51,9.7,y+1.05,9.49,"rubber",north="tread")
+            b(5.1,10.22,6.7,10.9,12.43,9.3,"pale",north="rib")
+            for x in (4.11,9.94):
+                b(x,11.1,6.46,x+1.95,15.77,9.54,"pale")
+            b(6.12,8.69,6.65,9.88,10.03,9.35,"copper")
+            d(8,11.12,.91,6.37,6.78,"pin")
+        elif key=="cutters":
+            for side in (-1,1):
+                def jaw(x,y,w,h,tile,a,z):
+                    u=8+side*x
+                    b(u-w/2,y-h/2,z,u+w/2,y+h/2,z+1.9,tile,angle=a*side)
+                jaw(2.07,5.21,1.22,8,"steel",-22.5,6.87+.22*side)
+                jaw(2.96,3.52,2.23,5.34,"hot",-22.5,6.52)
+                jaw(1.37,11.42,1.73,6.31,"steel",22.5,6.87+.16*side)
+                jaw(1.18,13.61,1.46,3.72,"pale",-22.5,6.66)
+            d(8,9,1.82,6.05,9.73,"pin","rubber")
+        elif key=="tester":
+            m.chamfer(4.5,1.06,5.5,11.5,11.35,10.51,"accent",.62,"shell")
+            m.plaque(5.31,6.84,5.22,5.38,3.54,"network")
+            d(8,4.35,1.92,4.98,5.58,"dial","steel")
+            for x,t in ((5.4,"hot"),(9.4,"rubber")):
+                b(x,10.67,6.7,x+1.24,13.2,9.3,t)
+                b(x+.31,12.88,7.36,x+.93,15.88,8.64,"pale")
+        elif key=="repair_kit":
+            m.chamfer(1,2.77,4.06,15,11.74,11.94,"steel",.67,"shell")
+            b(1.35,8.21,3.61,14.65,10.37,12.39,"accent")
+            for x in (3.4,11.1):b(x,6.94,3.17,x+1.5,10.94,4.16,"pale",north="latch")
+            b(5,11.25,7,11,13.66,9,"rubber")
+            b(6,11.68,6.93,10,12.75,9.07,"shadow")
+        elif key=="optic":
+            for i,(r,tile) in enumerate(((5,"steel"),(5.6,"copper"),(6.2,"rubber"))):
+                d(8,8,r,8.8-i*1.93,11.1-i*1.93,"mesh",tile)
+            d(8,8,4.97,4.68,5.07,"glass","cyan")
+            b(5.82,9.34,4.55,7.32,11.12,4.87,"pale")
+        elif key=="winding":
+            for y in (1.87,12.06):b(1.53,y,3.61,14.47,y+2.03,12.39,"steel",up="drumcap")
+            for i in range(6):
+                b(2.6,3.88+i*1.35,4.15,13.4,5.15+i*1.35,11.85,"copper",north="coil")
+            b(11.9,4.86,3.67,14.82,6.19,7.07,"copper")
+        elif key=="aerial":
+            b(7.23,.38,7.14,8.77,15.42,8.86,"steel")
+            for i,w in enumerate((7.31,5.94,4.57,3.2)):
+                y=5.81+i*2.71
+                b(8-w,y,7.31,8+w,y+.77,8.69,"pale")
+                b(6.78,y-.22,6.63,9.22,y+1.04,9.37,"copper")
+            b(5.48,1.67,6.16,10.52,4.83,9.84,"rubber",north="network")
+        elif key in ("pack","cassette"):
+            charge=key=="pack"
+            m.chamfer(3.1,1.52,4.27,12.91,13.93,11.73,"steel",.71,"shell" if charge else "hazard")
+            for x in (4.35,9.19):b(x,13.76,6.67,x+2.46,15.4,9.33,"copper")
+            for y in (2.31,11.39):b(2.87,y,3.86,13.13,y+1.55,12.14,"rubber")
+            m.plaque(5.21,4.32,3.88,5.58,6.45,"cell" if charge else "warning","steel")
+            for x in (3.46,11.3):b(x,3.87,3.65,x+1.24,11.31,4.71,"cyan" if charge else "hot")
+        elif key=="servo":
+            m.chamfer(1.38,3.81,4.5,13.16,12.19,11.53,"steel",1,"vents")
+            d(9,8,5.76,4.13,11.96,"fly","copper")
+            d(9,8,2.63,2.45,4.42,"pin","steel")
+            b(1.82,4.24,4.15,3.16,11.76,11.85,"copper")
+        else:
+            tile={"board":"blue","radio":"lilac","driver":"hot"}.get(key,"shell")
+            b(1.51,2.3,7.12,14.49,13.7,8.88,tile)
+            for x in (2.25,4.11,5.97,7.83,9.69,11.55):
+                b(x,1.71,6.89,x+1,4.72,8.16,"copper")
+            for y in (6.14,8.57,11.42):
+                b(2.44,y,6.79,13.56,y+.56,7.39,"pale" if key=="board" else "copper")
+            if key!="substrate":b(5.16,5.66,5.43,10.84,11.34,7.22,"rubber",north="network")
+            if key=="radio":b(11.46,8.66,6.34,12.72,15.82,8.36,"pale")
+            if key=="driver":
+                for x in (3.09,11.71):b(x,4.67,4.36,x+1.2,12.42,7.47,"steel",north="rib")
+        model(m)
+
+def stand(m):
+    b=m.box
+    for x in (1.43,11.32):
+        for z in (1.38,11.23):b(x,0,z,x+3.25,1.79,z+3.26,"rubber")
+    b(1.04,1.12,1.23,14.96,3.23,14.77,"steel",up="tread",north="rib")
+    b(5.62,0,6.26,10.38,1.36,11.02,"rubber",down="inlet")
+    b(5.62,1.32,14.35,10.38,6.08,16,"rubber",south="inlet")
+
+def solder(m):
+    b=m.box
+    crew=m.series=="despicable"
+    lab=m.series=="phineas"
+    stand(m)
+    m.chamfer(.62,2.38,6.33,15.38,14.81,15.46,"shell",1.17 if crew else .51,"stitch" if crew else "vents")
+    b(1,2.96,1.05,15,5.77,10.92,"steel",north="stripe" if not lab else "hazard",up="tread")
+    b(3.41,5.6,1.33,12.59,6.13,8.21,"rubber",up="network")
+    b(4.14,6,2.01,11.86,6.28,7.21,"blue",up="coil")
+    # Open loading chute, rear bus, tool rail and a mobile twin solder head.
+    b(5.4,14.44,8.61,10.6,15.18,13.81,"rubber",up="mesh")
+    for x in (4.78,10.52):b(x,14.54,8.12,x+.7,16,14.22,"copper")
+    for z in (8.08,13.54):b(5.41,14.56,z,10.47,15.97,z+.67,"steel")
+    b(.73,10.64,4.89,15.27,13.54,9.33,"edge",north="stitch" if crew else "rib")
+    b(1.63,10.94,4.51,14.37,12.23,5.42,"shadow")
+    for x in (1.72,12.97):
+        b(x,4.86,3.63,x+1.31,12.85,5.49,"steel")
+        b(x-.38,6.49,3.19,x+1.69,7.89,5.92,"copper")
+    if lab:
+        b(.2,6.03,7.48,1.15,15.53,9.86,"copper")
+        for y in (9.13,11.24,13.35):b(.11,y,6.98,2.61,y+.71,10.41,"cyan")
+        m.plaque(10.03,12.94,4.89,3.38,2.13,"warning")
+    if crew:
+        b(.52,9.77,7.97,15.48,11.61,15.54,"rubber")
+        for x in (1.77,12.83):b(x,2.93,.84,x+1.4,5.83,1.66,"accent",north="stitch")
+    m.status(1.45,3.51,.73,1.63,1.47)
+    b(4.31,2.97,.64,11.69,4.32,1.31,"rubber",north="mesh")
+    m.part("act")
+    b(6.12,10.18,2.58,9.88,13.68,5.64,"accent",north="coil")
+    if crew:m.disc(8,12,2.24,1.91,2.78,"goggle","pale")
+    for x in (6.61,8.5):
+        b(x,8.37,3.44,x+.89,10.49,4.58,"copper")
+        b(x+.22,7.12,3.67,x+.67,8.47,4.35,"pale")
+    m.part("count1")
+    b(6.71,6.81,3.42,7.4,7.43,4.59,"cyan",bright=14)
+    b(8.61,6.81,3.42,9.3,7.43,4.59,"hot",bright=14)
+    m.part("body")
+
+def dock(m):
+    b=m.box
+    crew=m.series=="despicable"
+    lab=m.series=="phineas"
+    stand(m)
+    m.chamfer(1,2.38,1.12,15,5.64,14.88,"shell",.69,"stitch" if crew else "vents")
+    b(3.42,5.47,3.54,12.58,6.18,11.31,"rubber",up="cell")
+    for x in (4.39,9.82):
+        b(x,6.02,6.36,x+1.79,6.75,8.35,"copper")
+    b(2.07,5.37,10.34,13.93,10.06,14.28,"steel",north="coil")
+    if lab:
+        for i in range(3):b(1.11,6.23+i*1.41,9.18,14.89,6.89+i*1.41,12.09,"lilac",north="rib")
+        b(6.54,9.78,10.83,9.46,12.48,13.75,"cyan",up="gem")
+    elif crew:
+        for x in (4.67,11.33):m.disc(x,9.22,2.64,9.27,10.88,"goggle","pale")
+        b(1.98,7.99,10.23,14.02,9.87,14.46,"rubber")
+    else:
+        for x in (2.43,10.37):b(x,6.35,10.02,x+3.2,9.68,13.15,"copper",north="rib")
+    m.status(10.49,3.28,.86,2.53,1.42)
+    m.disc(4,4,1.76,.91,1.84,"dial","steel")
+    # The front needle and the sliding jaws follow the actual device in the slot.
+    m.part("act")
+    b(3.89,3.81,.68,4.11,5.37,.96,"hot")
+    for idx,x in enumerate((1.12,12.81)):
+        m.part("count"+str(idx+1))
+        b(x,5.39,4.77,x+2.07,9.37,9.44,"accent")
+        b(x-.34,7.13,4.45,x+2.41,8.66,9.65,"copper")
+    m.part("body")
+
+def shred(m):
+    b=m.box
+    stand(m)
+    crew=m.series=="despicable"
+    lab=m.series=="phineas"
+    m.chamfer(1.64,2.24,2.24,14.36,10.33,13.78,"steel",.67,"stitch" if crew else "vents")
+    b(3,3.16,1.84,13,9.46,2.81,"rubber",north="glass")
+    for i,x in enumerate((3.62,5.08,6.54,8.01,9.47,10.93)):
+        b(x,3.91,1.61,x+.88,5.05+(i*3%4)*.43,1.98,"pale",angle=22.5 if i%2 else -22.5)
+    b(1.04,9.21,1.12,14.96,12.82,14.88,"shell",north="hazard" if lab else "stripe")
+    b(2.63,12.69,5.31,13.37,13.33,10.69,"rubber",up="mesh")
+    for z in (4.62,9.96):b(2.37,12.78,z,13.63,13.99,z+1.25,"edge")
+    for x in (1.21,13.11):b(x,2.51,2.13,x+1.68,9.63,12.13,"shell",north="rib")
+    if crew:
+        b(.97,10.09,1,15.03,11.94,15,"rubber")
+        for x in (6.19,9.81):m.disc(x,11.16,1.78,.53,1.27,"goggle","pale")
+    if lab:
+        b(12.81,10.78,10.86,14.79,15.48,13.12,"copper")
+        b(12.55,13.86,10.54,15.06,15.96,13.52,"hot",north="gem")
+    m.status(2.06,10.34,.57,1.91,1.42)
+    m.part("act")
+    for i in range(8):
+        x=3.12+i*1.27
+        b(x,12.71,6.51,x+.81,13.67,9.63,"pale",up="tread")
+    m.part("body")
+
+def generate():
+    tools()
+    for key,build in [("fabricator",solder),("charger",dock),("shredder",shred)]:
+        for series in P.SERIES:
+            m=Form(series,key)
+            build(m)
+            bake(m)
+        P.states(key)
+    for i,language in enumerate(("ru_ru","en_us")):
+        path=P.ART/"lang"/(language+".json")
+        d=json.loads(path.read_text(encoding="utf-8"))
+        for key,(title,en,tip) in NAMES.items():
+            d["item.frostbases."+key]=(title,en)[i]
+            d["part.frostbases."+key]=(tip,{
+                "spanner":"Adjust hinges, redstone and fittings.", "tester":"Check contacts, wiring and detection area.",
+                "cutters":"Isolate a wire or cut a trap linkage.", "repair_kit":"Replace damaged control parts.",
+                "substrate":"Copper clad panel for the soldering bench.", "winding":"Coil for motors and radio equipment.",
+                "optic":"Optical element for a camera or sight.", "board":"Sensor and automation logic.",
+                "servo":"Moves bolts, valves and pivots.", "radio":"Tuned transmitter and receiver.",
+                "driver":"Switches a heavy load.", "pack":"Charge in a dock and insert in a field device.",
+                "aerial":"Extends radio and tag reception.", "cassette":"Insert in the demolition console before arming."
+            }[key])[i]
+        d["part.frostbases.solder"]=("Паяльная станция","Soldering bench")[i]
+        for k,row in BLOCKS.items():
+            base="block.frostbases."+k
+            d[base]=row[3] if i else row[0]
+            for j,series in enumerate(P.SERIES):d[base+"."+series]=row[3]+(" · North"," · Banana"," · Lab")[j] if i else row[j]
+            d["power.frostbases.port."+k]=("Контакты · сзади и снизу","Power from the back and below")[i]
+            d["power.frostbases.use."+k]=row[4] if not i else "Use the front of the machine."
+        P.write(path,d)
+
+if __name__=="__main__":generate()

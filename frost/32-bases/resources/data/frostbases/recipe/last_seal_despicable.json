@@ -2,24 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "MDM",
-    "OWO",
-    "rOr"
+    "ZLZ",
+    "DWD",
+    "oMo"
   ],
   "key": {
     "D": {
-      "item": "minecraft:diamond"
+      "item": "frostbases:driver"
     },
-    "M": [
-      {
-        "item": "minecraft:redstone_block"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "O": {
-      "item": "minecraft:obsidian"
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
     },
     "W": [
       {
@@ -32,8 +27,11 @@
         "item": "minecraft:gold_nugget"
       }
     ],
-    "r": {
-      "item": "minecraft:repeater"
+    "Z": {
+      "tag": "c:plates/brass"
+    },
+    "o": {
+      "item": "minecraft:obsidian"
     }
   },
   "result": {

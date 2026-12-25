@@ -4,14 +4,17 @@
   "pattern": [
     "IRI",
     "CWC",
-    "ISI"
+    "IXI"
   ],
   "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "R": {
+      "item": "minecraft:redstone"
     },
     "W": [
       {
@@ -27,17 +30,14 @@
         "item": "minecraft:green_dye"
       }
     ],
-    "S": [
+    "X": [
       {
         "item": "minecraft:stone"
       },
       {
         "item": "minecraft:smooth_stone"
       }
-    ],
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    ]
   },
   "result": {
     "id": "frostbases:core",

@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "rZr",
-    "CWC",
-    "IRI"
+    "rqr",
+    "PWP",
+    "HBH"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "B": {
+      "item": "frostbases:board"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
     },
     "W": [
       {
@@ -27,7 +27,7 @@
         "item": "minecraft:lapis_lazuli"
       }
     ],
-    "Z": {
+    "q": {
       "item": "minecraft:clock"
     },
     "r": {

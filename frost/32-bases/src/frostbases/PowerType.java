@@ -8,7 +8,8 @@ public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
     HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL,
-    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY, DIFFUSER, ESCAPE, LAST_SEAL, NOTICES, SLUICE;
+    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY, DIFFUSER, ESCAPE, LAST_SEAL, NOTICES, SLUICE,
+    FABRICATOR, CHARGER, SHREDDER;
 
     public boolean guard(){return this==SNARE || this==SENTRY;}
     /** Flush backing keeps controls facing the room. A loose trap, spy decoy
@@ -21,7 +22,8 @@ public enum PowerType {
         };
     }
     public boolean camera() { return this==LENS || this==PERISCOPE; }
-    public boolean station() { return ordinal()>=TRIP.ordinal(); }
+    public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal(); }
+    public boolean plant(){return this==FABRICATOR || this==CHARGER || this==SHREDDER;}
     public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }
     public boolean mechanical() { return this==TRIP || this==BELL || this==MOTH || this==SNARE || this==ESCAPE || this==NOTICES; }
     public boolean sourceSignal() { return detector() || this==PATROL || this==SEQUENCER || this==ESCAPE; }
@@ -48,6 +50,7 @@ public enum PowerType {
      * the owner's pre-build estimate. A disconnected device has no demand. */
     int operatingDraw(boolean busy) {
         if(this==LAMP)return Rules.LIGHT.get();
+        if(plant())return !busy?0:this==FABRICATOR?Rules.SOLDER_RATE.get():this==CHARGER?Rules.DOCK_RATE.get():16;
         if(!station())return upkeep();
         if(mechanical())return 0;
         return switch(this){
@@ -99,7 +102,7 @@ public enum PowerType {
     }
     public boolean socket(Direction front, Direction side) {
         if (this==MOTH || this==NOTICES)return false;
-        if (station()) return side==Direction.DOWN || side==front.getOpposite();
+        if (plant() || station()) return side==Direction.DOWN || side==front.getOpposite();
         return switch (this) {
             default -> false;
             case GENERATOR, TURBO, BANK -> side == Direction.DOWN && this == BANK || side == front.getOpposite() || side == front.getClockWise();

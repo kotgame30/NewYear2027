@@ -2,12 +2,35 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "AIA",
-    "CWC",
-    "IRI"
+    "yAy",
+    "FWF",
+    "HSH"
   ],
   "key": {
-    "A": [
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "y": [
       {
         "item": "minecraft:white_banner"
       },
@@ -55,26 +78,6 @@
       },
       {
         "item": "minecraft:yellow_banner"
-      }
-    ],
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "W": [
-      {
-        "item": "minecraft:yellow_wool"
-      },
-      {
-        "item": "minecraft:yellow_dye"
-      },
-      {
-        "item": "minecraft:gold_nugget"
       }
     ]
   },

@@ -1,32 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
+    "HSH",
     "ISI",
-    "DPD",
-    "IRI"
+    "HRH"
   ],
   "key": {
+    "H": {
+      "tag": "c:plates/iron"
+    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "D": {
-      "item": "minecraft:gold_ingot"
-    },
-    "P": {
-      "item": "minecraft:piston"
-    },
     "R": {
-      "item": "minecraft:redstone_block"
+      "item": "minecraft:redstone"
     },
-    "S": [
-      {
-        "item": "minecraft:repeater"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ]
+    "S": {
+      "item": "frostbases:servo"
+    }
   },
   "result": {
     "id": "frostbases:wedge",

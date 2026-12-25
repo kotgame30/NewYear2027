@@ -35,6 +35,8 @@ public final class PowerNode extends BlockEntity {
     final DoorControl access;
     final PhysicalPanel panel;
     final Station station;
+    final Plant plant;
+    public int displayedTool(){return plant==null?0:plant.image();}
     public int dial() { return station==null?0:station.dial; }
     private boolean enabled;
     private int switches = 7;
@@ -61,6 +63,7 @@ public final class PowerNode extends BlockEntity {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
         station=type.station()?new Station(this):null;
+        plant=type.plant()?new Plant(this):null;
         access = type.access() ? new DoorControl(this) : null;
         enabled = !type.engine();
         panel = type == INLET || type == METER || type == CALL ? new PhysicalPanel(this) : null;
@@ -279,6 +282,7 @@ public final class PowerNode extends BlockEntity {
         return complete(w) && editableFootprint();
     }
     IEnergyStorage port(Direction side) {
+        if (plant!=null) return side!=null && socket(side)?plant:null;
         if (type == INLET) return side == front().getOpposite() ? bank : null;
         return side != null && socket(side) ? bank : null;
     }
@@ -316,6 +320,7 @@ public final class PowerNode extends BlockEntity {
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
+        if (plant!=null) {plant.use(p,p.getMainHandItem());return;}
         if (station!=null) { station.use(p,p.getMainHandItem(),null);return; }
         if (access != null) { access.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); return; }
         if (type == CABLE) {
@@ -441,6 +446,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.save(data, lookup);
         if (panel != null) panel.save(data);
         if (access != null) access.save(data);
+        if (plant!=null) plant.save(data,lookup);
         if (station!=null) {station.save(data);if(station.still!=null)station.still.save(data,lookup);}
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
@@ -453,6 +459,7 @@ public final class PowerNode extends BlockEntity {
         if (bank != null) bank.load(data, lookup);
         if (panel != null) panel.load(data);
         if (access != null) access.load(data);
+        if (plant!=null) plant.load(data,lookup);
         if (station!=null) {station.load(data);if(station.still!=null)station.still.load(data,lookup);}
     }
     private boolean liningSynced;
@@ -475,6 +482,7 @@ public final class PowerNode extends BlockEntity {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
         if(lined())Conduit.write(tag,lining);
+        if(type==CHARGER && plant.image()!=0)tag.putInt("tool",plant.image());
         if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
@@ -495,6 +503,7 @@ public final class PowerNode extends BlockEntity {
                 requestModelDataUpdate();wallListener.accept(this);
             }
         }
+        if(type==CHARGER)plant.image(data.getInt("tool"));
         if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
         if (type==SECRET || type==LOCK) access.mirrored=data.getBoolean("mirror");

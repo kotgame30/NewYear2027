@@ -4,7 +4,7 @@
   "pattern": [
     " K ",
     "CWC",
-    " N "
+    " X "
   ],
   "key": {
     "C": {
@@ -12,9 +12,6 @@
     },
     "K": {
       "item": "minecraft:stone_button"
-    },
-    "N": {
-      "item": "minecraft:note_block"
     },
     "W": [
       {
@@ -26,7 +23,10 @@
       {
         "item": "minecraft:lapis_lazuli"
       }
-    ]
+    ],
+    "X": {
+      "item": "minecraft:note_block"
+    }
   },
   "result": {
     "id": "frostbases:call",

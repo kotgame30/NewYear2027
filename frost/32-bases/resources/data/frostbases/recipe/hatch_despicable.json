@@ -2,12 +2,34 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "PIP",
-    "BWB",
-    "PIP"
+    "pIp",
+    "nWn",
+    "pIp"
   ],
   "key": {
-    "P": [
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "n": [
+      {
+        "item": "minecraft:iron_nugget"
+      },
+      {
+        "item": "minecraft:iron_bars"
+      }
+    ],
+    "p": [
       {
         "item": "minecraft:spruce_planks"
       },
@@ -34,28 +56,6 @@
       },
       {
         "item": "minecraft:bamboo_planks"
-      }
-    ],
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "B": [
-      {
-        "item": "minecraft:iron_nugget"
-      },
-      {
-        "item": "minecraft:iron_bars"
-      }
-    ],
-    "W": [
-      {
-        "item": "minecraft:yellow_wool"
-      },
-      {
-        "item": "minecraft:yellow_dye"
-      },
-      {
-        "item": "minecraft:gold_nugget"
       }
     ]
   },

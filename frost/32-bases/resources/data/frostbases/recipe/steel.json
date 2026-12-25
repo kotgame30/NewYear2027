@@ -1,24 +1,27 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "IRI",
+    "HrH",
     "ICI",
-    "IRI"
+    "HrH"
   ],
   "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "R": {
+    "r": {
       "item": "minecraft:iron_bars"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
     }
   },
   "result": {
     "id": "frostbases:steel",
-    "count": 6
+    "count": 8
   }
 }

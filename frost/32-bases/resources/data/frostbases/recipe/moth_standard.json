@@ -2,24 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    " M ",
-    "CWC",
-    "iRi"
+    " T ",
+    "PWP",
+    "NUN"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "N": {
+      "item": "minecraft:iron_nugget"
     },
-    "M": [
-      {
-        "item": "minecraft:gold_ingot"
-      },
-      {
-        "item": "minecraft:amethyst_shard"
-      }
-    ],
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "item": "minecraft:redstone_torch"
+    },
+    "U": {
+      "item": "frostbases:radio"
     },
     "W": [
       {
@@ -34,10 +32,7 @@
       {
         "item": "minecraft:green_dye"
       }
-    ],
-    "i": {
-      "item": "minecraft:iron_nugget"
-    }
+    ]
   },
   "result": {
     "id": "frostbases:moth",

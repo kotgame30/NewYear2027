@@ -4,7 +4,7 @@
   "pattern": [
     " L ",
     "CWC",
-    " S "
+    " x "
   ],
   "key": {
     "C": {
@@ -13,14 +13,6 @@
     "L": {
       "item": "minecraft:lever"
     },
-    "S": [
-      {
-        "item": "minecraft:cobblestone"
-      },
-      {
-        "item": "minecraft:stone"
-      }
-    ],
     "W": [
       {
         "item": "minecraft:purple_wool"
@@ -30,6 +22,14 @@
       },
       {
         "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "x": [
+      {
+        "item": "minecraft:cobblestone"
+      },
+      {
+        "item": "minecraft:stone"
       }
     ]
   },

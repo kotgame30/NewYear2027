@@ -2,19 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IHI",
+    "HcH",
     "DWD",
-    "IHI"
+    "HcH"
   ],
   "key": {
     "D": {
-      "item": "minecraft:diamond"
+      "item": "frostbases:driver"
     },
     "H": {
-      "item": "minecraft:copper_block"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:plates/iron"
     },
     "W": [
       {
@@ -29,7 +26,10 @@
       {
         "item": "minecraft:green_dye"
       }
-    ]
+    ],
+    "c": {
+      "item": "minecraft:copper_block"
+    }
   },
   "result": {
     "id": "frostbases:bank",
