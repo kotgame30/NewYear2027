@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -114,6 +114,7 @@ final class PowerTrial {
         else if(mode.equals("night"))night();
         else if(mode.equals("economy")) economyTrial();
         else if(mode.equals("economyEdge") || mode.equals("economyEdgeReturn")) new EconomyEdgeTrial(w,p,save).schedule(mode.endsWith("Return"),this::run,d->delay=d,this::open,this::flip,this::facing,this::place);
+        else if(mode.equals("reserveUi"))reserveUi();
         else if(mode.equals("chunkEdge")) new ChunkEdgeTrial(w,p).schedule(this::run,d->delay=d,this::place,this::fitLight,this::flip,this::open);
         else if(mode.equals("starter")) { run(()->{siteRecipes(); StarterCraftQa.run(p,yard(24,61,60));}); }
         else if (mode.equals("power") || mode.equals("powerReturn")) exercise(mode.equals("powerReturn"));
@@ -5697,6 +5698,25 @@ final class PowerTrial {
         var tag=battery.saveWithoutMetadata(w.registryAccess());
         tag.putInt("fe",charge);
         battery.loadCustomOnly(tag,w.registryAccess());
+    }
+    private void reserveUi(){
+        run(()->{
+            var engine=open(ENGINE);boolean enabled=engine.read(ENABLED)!=0;p.closeContainer();if(enabled)flip(ENGINE,0);
+            var battery=open(STORE);check(battery.read(RESERVE_MODE)==0,"fresh test battery no reserve");amount=battery.read(MAX);p.closeContainer();
+            // Fixed display fixture; no production energy injection or gameplay changes.
+            var n=node(STORE);var tag=n.saveWithoutMetadata(w.registryAccess());tag.putInt("fe",amount*36/100);n.loadCustomOnly(tag,w.registryAccess());n.setChanged();
+            flip(STORE,7);delay=10;
+        });
+        run(()->{var battery=open(STORE);check(battery.read(RESERVE_MODE)==1 && battery.read(LEVEL)>amount/4,"25% reserve with ordinary charge");shot="ui-reserve-25";});
+        run(()->{var battery=(PowerMenu)p.containerMenu;check(battery.clickMenuButton(p,7),"50% reserve selection");delay=10;});
+        run(()->{var battery=(PowerMenu)p.containerMenu;check(battery.read(RESERVE_MODE)==2 && battery.read(LEVEL)<amount/2,"charge below configured 50% floor");shot="ui-reserve-50-low";});
+        run(()->{
+            p.closeContainer();var n=node(STORE);var tag=n.saveWithoutMetadata(w.registryAccess());tag.putInt("fe",amount*75/100);n.loadCustomOnly(tag,w.registryAccess());n.setChanged();delay=10;
+        });
+        run(()->{var battery=open(STORE);check(battery.read(RESERVE_MODE)==2&&battery.read(LEVEL)>amount/2,"50% reserve plus usable charge");shot="ui-reserve-50";});
+        run(()->{var battery=(PowerMenu)p.containerMenu;check(battery.clickMenuButton(p,7),"reserve off selection");delay=10;});
+        run(()->{var battery=(PowerMenu)p.containerMenu;check(battery.read(RESERVE_MODE)==0,"no reserve marker in off mode");shot="ui-reserve-off";});
+        run(()->{p.closeContainer();pass("real battery screen 25%, 50%, below floor, and off; underlying menu values verified");});
     }
     private void economyTrial(){
         run(()->{

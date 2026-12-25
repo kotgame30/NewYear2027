@@ -119,6 +119,36 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             g.fill(a,y+7,b,y+8,0x48000000);
         }
     }
+    /** The amber section is the configured protected floor, even when it is
+     * currently empty. The threshold is continuous rather than rounded to one
+     * whole segment; the color of actual charge above it remains the usual green. */
+    private void batteryReserveBar(GuiGraphics g,int x,int y,int w,int value,int total,int mode) {
+        if(total<=0||mode<=0){bar(g,x,y,w,value,total,armed()?ON:MUTED);return;}
+        int span=w-3, parts=25, left=x+2;
+        int floor=left+(int)Math.round(span*Math.clamp(mode/4.0,0,1));
+        int current=left+(int)Math.round(span*Math.clamp((double)value/total,0,1));
+        g.fill(x,y,x+w,y+10,INK);
+        for(int i=0;i<parts;i++){
+            int a=left+i*span/parts,b=x+1+(i+1)*span/parts;
+            if(b<=a)continue;
+            g.fill(a,y+2,b,y+8,0xff39434a);
+            int reserveEnd=Math.min(b,floor);
+            if(reserveEnd>a)g.fill(a,y+2,reserveEnd,y+8,0xff60482d);
+            int filled=Math.min(b,current);
+            if(filled>a){
+                int goldEnd=Math.min(filled,floor);
+                if(goldEnd>a)g.fill(a,y+2,goldEnd,y+8,armed()?GOLD:0xffb49b73);
+                int regularStart=Math.max(a,floor);
+                if(filled>regularStart)g.fill(regularStart,y+2,filled,y+8,armed()?ON:MUTED);
+                g.fill(a,y+2,filled,y+3,0x66ffffff);
+            }
+            g.fill(a,y+7,b,y+8,0x48000000);
+        }
+        if(floor>left&&floor<x+w-1){
+            // High-contrast marker continues through the gap between segments.
+            g.fill(floor,y+1,floor+1,y+9,PAPER);
+        }
+    }
     private void status(GuiGraphics g,int x,int width) {
         int index=signal();
         g.blit(SIGNALS,x,40,index*16f,0f,16,16,64,16);
@@ -172,8 +202,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
         if(!readingLoads && menu.type.engine() && isHovering(164,113,77,14,mx,my))
             g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("economy_help")),Component.literal(t("economy_fallback"))),mx,my);
-        if(!readingLoads && menu.type.storage() && isHovering(24,134,119,22,mx,my))
+        if(!readingLoads && menu.type.storage() && (isHovering(24,134,119,22,mx,my) || v(RESERVE_MODE)>0 && isHovering(22,75,220,10,mx,my)))
             g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("reserve_help")),Component.literal(t("reserve_external"))),mx,my);
+        if(!readingLoads && menu.type.storage() && isHovering(23,110,218,14,mx,my))
+            g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("battery_network_help")),Component.literal(t("battery_network_help_local"))),mx,my);
         if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
             g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
     }
@@ -293,12 +325,12 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         middle(g,t("rate",signed(v(FLOW))),204,44,78,accent);
         label(g,t("total",num(v(LEVEL)),num(v(MAX))),23,62,171,PAPER);
         middle(g,percent(v(LEVEL),v(MAX)),220,62,46,accent);
-        bar(g,22,75,220,v(LEVEL),v(MAX),armed()? ON : MUTED);
+        batteryReserveBar(g,22,75,220,v(LEVEL),v(MAX),v(RESERVE_MODE));
         label(g,t("battery_rates",v(RATE_IN),v(RATE_OUT)),23,89,218,MUTED);
         String note=!armed()?t("battery_keep"):menu.state()==PowerNode.State.UNPLUGGED ?
             t("port."+menu.type.id()):signal()==2 ? hint() : t("battery_move");
-        label(g,v(RESERVE_MODE)>0?t("reserve_local",num(Math.min(v(LEVEL),v(MAX)*v(RESERVE_MODE)/4))):note,23,101,218,PAPER);
-        middle(g,estimate(),132,112,213,accent);
+        label(g,v(RESERVE_MODE)>0?t("reserve_local",num(Math.min(v(LEVEL),v(MAX)*v(RESERVE_MODE)/4))):note,23,101,218,v(RESERVE_MODE)>0?GOLD:PAPER);
+        middle(g,shared()?t("battery_network_forecast",estimate()):estimate(),132,112,213,accent);
     }
     private void auxiliary(GuiGraphics g) {
         boolean hand=menu.type==CRANK;
