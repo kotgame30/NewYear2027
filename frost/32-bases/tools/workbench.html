@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Смета убежища · FROST WAR</title>
+<style>
+:root{color-scheme:dark;--base:#0d191b;--panel:#142729;--light:#203b3d;--line:#355455;--paper:#f8f2dd;--dim:#b3cbc5;--mint:#8bdbc5;--accent:#f9c583}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--paper);font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1190px,100%);margin:auto;padding:28px 34px 34px}
+header,.row,.sum,.actions,.step,.choices{display:flex;align-items:center;gap:12px}
+header{border-bottom:1px solid var(--line);padding-bottom:15px;justify-content:space-between}
+.brand,.overline,small{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:650;color:var(--mint)}
+.brand{display:flex;align-items:center;gap:11px}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(38px,5vw,56px)/1.12 Georgia,serif;margin:26px 0 7px;letter-spacing:-.03em}
+h2{font:normal 26px/1.3 Georgia,serif}h3{font-size:17px}
+p,details,.minor{color:var(--dim)}.minor,details{font-size:14px}
+button,input,select{border-radius:5px;border:1px solid var(--line);font:inherit;background:var(--light);color:inherit;min-height:38px}
+select{max-width:100%;width:100%;padding:5px 9px}button{padding:6px 13px;cursor:pointer;font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover,select:hover{border-color:var(--mint)}button:active{transform:translateY(1px)}
+button.cta{background:var(--mint);color:var(--base);border-color:transparent}
+button.cta:hover{background:#a7f3db}
+button.flat{padding:2px 6px;border-color:transparent;background:transparent;color:var(--dim);font-size:14px}
+button.flat:hover{color:var(--accent)}
+.choices{align-items:flex-end;gap:18px;margin:26px 0}
+.choices label{flex:1;min-width:0;display:grid;gap:6px}.choices label:first-child{flex:1.55}
+.choices select{font-size:16px;min-height:45px}
+.columns{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:start}
+section{min-width:0}
+.sheet{background:var(--panel);border:1px solid var(--line);padding:21px;border-radius:10px}
+.row{justify-content:space-between}.actions{margin:17px 0 15px;gap:8px}.actions select{flex:1;min-width:0}
+.part{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.item button.name{min-height:26px;text-align:left;background:transparent;border:none;color:var(--paper);padding:0}
+.item button.name:hover,.item button.name[aria-expanded=true]{color:var(--mint)}
+.name:after{content:" ＋";font-size:12px;color:var(--mint)}.name[aria-expanded=true]:after{content:" －"}
+.step{gap:4px;font-variant-numeric:tabular-nums}
+.step button{padding:0;width:33px;min-height:33px}.step input{width:53px;min-height:33px;text-align:center;appearance:textfield;background:var(--base)}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:none}
+.step .remove{width:23px;margin-left:4px;font-size:19px}
+.note{font-size:14px;color:var(--dim);padding:0 6px 0 0}.note strong{color:var(--accent);font-weight:550}
+#fabricate:not(:empty){border-top:1px solid var(--line);margin:7px 0 18px;padding-top:12px}
+figure{margin:8px 0 5px}
+figcaption{font-size:14px;color:var(--dim);margin-top:7px}.cellrow{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:444px}
+.cellrow span{overflow-wrap:anywhere;min-width:0;background:var(--light);padding:5px;min-height:46px;display:grid;place-items:center;border-radius:4px;text-align:center;font-size:14px;line-height:1.18}
+.cellrow span:empty{background:#102022}.cellrow .swatch{color:var(--accent);box-shadow:inset 0 0 0 1px #b1814f}
+.majors{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:16px 0}
+.major{border-top:2px solid var(--mint);background:var(--light);padding:8px 11px 10px}
+.major:nth-child(2){border-color:#e7a577}.major:nth-child(3){border-color:#fa8078}
+.major b{font-size:26px;line-height:1.18;display:block;font-variant-numeric:tabular-nums;font-weight:500;overflow-wrap:anywhere}
+.major span{font-size:14px;color:var(--dim)}
+.materials{display:grid;grid-template-columns:1fr 1fr;gap:3px 20px}
+.sum{padding:4px 0;justify-content:space-between;border-bottom:1px dotted var(--line);gap:6px;font-size:14px}.sum b{font-weight:550;color:var(--mint)}
+aside{margin-top:20px;padding-top:17px;border-top:1px solid var(--line)}
+#load{font-size:15px;color:var(--accent);margin-top:8px}
+.track{display:flex;height:8px;background:var(--light);border-radius:8px;overflow:hidden;margin:12px auto}
+#rest{background:var(--mint)}#extra{background:var(--accent)}
+#supply,#spare,#tips{margin-top:9px}#tips p{font-size:14px;padding-top:5px}
+summary{cursor:pointer;color:var(--mint)}details{margin-top:15px}details p{margin:7px 0}
+footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{padding:23px 0}
+.jump{display:none;color:var(--mint);margin:0 auto 16px}
+@media(min-width:851px) and (min-height:600px){#summary{position:sticky;top:15px;max-height:calc(100vh - 30px);overflow:auto;scrollbar-width:thin}}
+@media(max-width:850px){.jump{display:inline-block}.columns{grid-template-columns:1fr}.choices{display:grid;grid-template-columns:1fr 1fr;gap:13px}.choices label:first-child{grid-column:span 2}main{padding:18px 16px}.sheet{padding:17px}.brand{font-size:11px}.row{gap:6px}}
+@media(max-width:480px){.choices{display:flex;align-items:stretch;flex-direction:column}.sheet{padding:13px}.item{grid-template-columns:1fr}.step .remove{width:35px}.materials{grid-template-columns:1fr}.major{padding:7px}.major span{font-size:12px}.brand{letter-spacing:1px}.major b{font-size:23px}header{flex-wrap:wrap}}
+@media print{#summary{overflow:visible;position:static;max-height:none}.jump{display:none}body{--paper:#202020;--dim:#363636;--accent:#8b411e;--mint:#174945;--base:white;--light:white;--panel:white;--line:#bbb}button,.actions,.step button,header button{display:none}.item button.name{display:block}.name:after{display:none}.columns{display:block}.sheet{margin-bottom:20px}.part,.sum{break-inside:avoid}select{color:#111}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M3 25V12L16 4l13 8v13h-9v-9h-8v9z"/><path d="M3 29h26M16 8v5M13 10.5h6" stroke="#f9c583"/></svg>Frost War　/　Мастерская</div><button class="flat" id="print">Печать сметы ↗</button></header>
+<h1>Смета убежища</h1>
+<p>Выбери постройку и подстрой её под себя. Нажми на название детали, чтобы увидеть рецепт.</p>
+<div class="choices">
+<label><small>За основу</small><select id="preset"></select></label>
+<label><small>Отделка</small><select id="trim">
+<option value="snow_block">Север · снег</option><option value="gold_nugget">Миньоны · самородок</option><option value="lapis_lazuli">Инаторы · лазурит</option></select></label>
+<label><small>Порода дерева</small><select id="tree"><option value="spruce">Ель</option><option value="birch">Берёза</option></select></label>
+</div>
+<a href="#summary" class="jump">К списку материалов ↓</a>
+<div class="columns">
+<section class="sheet"><div class="row"><h2>Что построим</h2><button class="flat" id="clear">Очистить</button></div>
+<div class="actions"><select id="choice" aria-label="Деталь для добавления"></select><button class="cta" id="add">Добавить</button></div>
+<div id="items"></div><div id="fabricate"></div>
+<p class="minor">Задай число готовых предметов. Калькулятор учтёт выход с верстака и округлит общую потребность до целых партий.</p>
+</section>
+<section class="sheet" id="summary"><div class="row"><h2>Взять с собой</h2><small id="variety"></small></div>
+<div aria-live="polite">
+<div class="majors" id="majors"></div><div class="materials" id="goods"></div>
+<p class="minor" id="spare"></p>
+<aside><h3>Энергия на одной линии</h3><div id="load"></div>
+<div class="track" aria-hidden="true"><div id="rest"></div><div id="extra"></div></div>
+<p class="minor" id="supply"></p><div id="tips"></div></aside>
+</div>
+<details><summary>Что входит в расчёт</summary>
+<p>Считаем с пустого склада. Для одинаковых деталей суммируем потребность до округления. Для луча добавляем отражатель из полированного андезита. Доски, камень, стекло и шерсть считаем готовыми. Палка и доска остаются разными материалами.</p>
+<p>Показан один доступный рецепт для каждой отделки. Для кабеля выбрана нить, вместо неё подойдёт редстоун. Для книги и основы доски объявлений используем табличку. Все замены видны в EMI.</p>
+<p>В смету входят выбранные стены и расходники. Плата за пуск печати, заправка бака и обслуживание в итог не входят. В расчёт энергии входят включённые приборы, по одной камере и одному экрану на каждый возможный сеанс и одновременный запуск защиты. Не учтены накопленная внутри приборов энергия, потери на конкретной трассе, навыки и другие моды. Все значения из стартовой конфигурации.</p>
+</details>
+</section></div>
+<footer class="minor">FrostBases 0.8.1 · Расчёт прототипа для выживания. Работает без сети. При выборе другого набора список обновится.</footer>
+</main><script>
+"use strict";
+const D=/* DATA */null;
+const id=x=>"frostbases:"+x, one=key=>document.getElementById(key);
+const ordinary=["iron_ingot","copper_ingot","redstone"];
+const entries=Object.entries;
+function calc(q,trim){
+  const costs={},left={},jobs={},e=[0,0,0,0,0,0,0];
+  const add=(name,count)=>{if(count>0)costs[name]=(costs[name]||0)+count};
+  for(const [k,n] of entries(q)){
+    add(id(k),n);
+    D.loads[k].forEach((value,i)=>e[i]+=value*n);
+  }
+  const channels=2*Math.min((q.lens||0)+(q.periscope||0),q.viewer||0);
+  e[1]+=channels;e[2]+=channels;
+  add("polished_andesite",q.beam||0);
+  for(const [key,[count,parts]] of entries(D.catalog)){
+    const total=costs[key];
+    if(!total)continue;
+    const batches=Math.ceil(total/count),unused=batches*count-total;
+    if(unused)left[key]=unused;
+    if(key.startsWith("frostbases:"))jobs[key.slice(11)]={total,count,batches,unused};
+    delete costs[key];
+    for(const [name,qty] of entries(parts))add(name==="snow_block"&&D.families.includes(key.slice(11))?trim:name,qty*batches);
+  }
+  return {costs,left,e,jobs};
+}
+const label=k=>{
+  let t=D.names[k]||k;
+  if(one("tree").value==="birch")t=t.replace("Еловые","Берёзовые").replace("Еловая","Берёзовая").replace("Еловое","Берёзовое").replace("Саженец ели","Саженец берёзы");
+  return t;
+};
+const create=(tag,cls="",name="")=>{const el=document.createElement(tag);el.className=cls;el.textContent=name;return el};
+const num=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:1});
+let list={},openPart="";
+function recipe(k){
+  const fig=create("figure"),grid=create("div","cellrow");
+  for(const field of D.shapes[k]){
+    const finish=field==="snow_block"&&D.families.includes(k);
+    grid.append(create("span",finish?"swatch":"",field?label(finish?one("trim").value:field):""));
+  }
+  fig.append(grid,create("figcaption","","Верстак 3 × 3"+(D.families.includes(k)?" · золотой контур отмечает сменную отделку":"")));
+  return fig;
+}
+function showTotals(){
+  const {costs,left,e,jobs}=calc(list,one("trim").value);
+  const [idle,alarm,peak,cap,out,engine,variable]=e;
+  const sub=one("fabricate"),labels=new Set(Array.from(sub.querySelectorAll("details[open]")).map(s=>s.id));
+  sub.replaceChildren();
+  for(const [k,{total,count,batches,unused}] of entries(jobs)){
+    const spent=total-(list[k]||0);
+    const desc="За раз "+count+" шт.  ·  Крафтов "+batches;
+    if(list[k]){
+      const note=one("note-"+k);
+      note.textContent=desc;
+      if(spent)note.append(create("strong","","  ·  Включая "+spent+" шт. на детали"));
+      if(unused)note.append(create("strong","","  ·  Запас "+unused));
+    }
+    if(!spent)continue;
+    if(!sub.childNodes.length)sub.append(create("h3","","Сначала изготовь"));
+    const part=create("details");
+    part.id="base-"+k;part.open=labels.has(part.id);
+    part.append(create("summary","",label(id(k))+" × "+batches*count+"  ·  "+desc),
+      create("p","minor","На детали уйдёт "+spent+" шт. Для постройки "+(list[k]||0)+". В запасе "+unused+". Всё уже учтено в материалах."),
+      recipe(k));
+    sub.append(part);
+  }
+  one("variety").textContent="Позиций "+Object.keys(costs).length;
+  one("majors").replaceChildren(...ordinary.map(key=>{
+    const col=create("div","major");
+    col.append(create("b","",num(costs[key]||0)),create("span","",label(key)));return col;
+  }));
+  one("goods").replaceChildren(...entries(costs).filter(([k])=>!ordinary.includes(k))
+    .sort(([a],[b])=>label(a).localeCompare(label(b),"ru")).map(([k,n])=>{
+      const row=create("div","sum");row.append(create("span","",label(k)),create("b","",num(n)));return row;
+    }));
+  const remain=entries(left).map(([k,n])=>label(k)+" × "+num(n)).join(", ");
+  one("spare").textContent=remain?"Останется в запасе • "+remain:"";
+  one("load").textContent=peak?"Покой "+num(idle)+" · Тревога "+num(alarm)+" · Пик "+num(peak)+" FE/т":"Нет постоянной нагрузки";
+  const scale=Math.max(D.line,peak);
+  one("rest").style.width=(idle/scale*100)+"%";one("extra").style.width=((peak-idle)/scale*100)+"%";
+  const supply=[];
+  if(engine)supply.push("На топливе до "+num(engine)+" FE/т.");
+  if(variable)supply.push("Солнце, ветер или рукоятка дают до "+num(variable)+" FE/т при идеальных условиях.");
+  if(cap)supply.push("Заряд "+num(cap)+" FE. Отдача до "+num(out)+" FE/т.");
+  if(idle&&cap&&idle<=Math.min(out,D.line))supply.push("В покое без генерации хватит примерно на "+num(cap/(idle*1200))+" мин.");
+  if(list.generator&&idle&&idle<=Math.min(engine,D.line)&&!list.turbo)supply.push("При ровной нагрузке один уголь даёт около "+num(D.coal/(idle*1200))+" мин работы.");
+  one("supply").textContent=supply.join(" ");
+  const tips=[];
+  if(peak>D.line)tips.push("Раздели цепь. Один участок кабеля пропустит до "+D.line+" FE/т.");
+  if(peak>out+engine+variable&&!list.inlet)tips.push("Для пика не хватает "+num(peak-out-engine-variable)+" FE/т. Добавь источник или батарею.");
+  else if(peak>out&&peak)tips.push("При отключении генерации батареи не выдержат пиковую нагрузку.");
+  if(cap&&!engine&&!variable&&!list.inlet)tips.push("Накопитель нужно зарядить от отдельного источника.");
+  if(list.inlet)tips.push("Внешний источник через преобразователь в цифры не включён.");
+  if(list.beam)tips.push("По одному отражателю на луч уже в смете.");
+  if(list.sluice)tips.push("Для зала 5 × 4 в три слоя нужны 60 вёдер воды или снежных блоков сверх сборки. Бак на "+D.tank+" вёдер.");
+  if(list.diffuser)tips.push("Сухая порция даёт один выпуск. Мёд даёт три янтарных выпуска. Запас смеси выбирай отдельно.");
+  if(list.last_seal)tips.push("Отдельная плата за каждый запуск печати — "+D.diamonds+" алмаза или "+D.eyes+" ока Эндера. При отмене она сгорает.");
+  if(list.finder||list.drill)tips.push("Заряди переносные инструменты перед выходом. Их заряд в расход сети не входит.");
+  if(list.cable)tips.push("Кистью можно закрыть провод под цвет стены. Образец во второй руке не расходуется.");
+  one("tips").replaceChildren(...tips.map(s=>create("p","",s)));
+}
+function draw(){
+  const root=one("items");root.replaceChildren();
+  if(!Object.keys(list).length)root.append(create("div","empty","Выбери набор сверху или добавь первую деталь."));
+  for(const [k,n] of entries(list)){
+    const title=label(id(k)), row=create("div","part"), line=create("div","item"),step=create("div","step");
+    const toggle=create("button","name",title);
+    toggle.setAttribute("aria-expanded",String(openPart===k));
+    toggle.onclick=()=>{openPart=openPart===k?"":k;draw();one("name-"+k).focus({preventScroll:true})};
+    toggle.id="name-"+k;
+    const input=create("input");input.type="number";input.min=1;input.max=2048;input.value=n;
+    input.setAttribute("aria-label",title+" · количество");
+    const output=create("div","note");output.id="note-"+k;
+    function edit(value){
+      list[k]=Math.max(1,Math.min(2048,Math.floor(value)||1));
+      input.value=list[k];one("preset").value="";showTotals();
+    }
+    input.oninput=()=>{if(input.value!=="")edit(input.valueAsNumber)};
+    input.onchange=()=>edit(input.valueAsNumber);
+    function control(text,name,action,cls=""){
+      const b=create("button",cls,text);b.setAttribute("aria-label",name+" · "+title);b.onclick=action;return b;
+    }
+    step.append(control("−","Уменьшить",()=>edit(list[k]-1)),input,
+      control("+","Увеличить",()=>edit(list[k]+1)),
+      control("×","Убрать",()=>{one("preset").value="";delete list[k];if(openPart===k)openPart="";draw()},"flat remove"));
+    line.append(toggle,step);row.append(line,output);
+    if(k===openPart)row.append(recipe(k));
+    root.append(row);
+  }
+  showTotals();
+}
+for(const name of Object.keys(D.presets))one("preset").add(new Option(name,name));
+for(const [k] of entries(D.loads).sort(([a],[b])=>label(id(a)).localeCompare(label(id(b)),"ru")))
+  one("choice").add(new Option(label(id(k)),k));
+one("preset").add(new Option("Свой набор",""));
+one("preset").onchange=()=>{
+  list={...D.presets[one("preset").value]};openPart="";draw();
+};
+one("tree").onchange=one("trim").onchange=draw;
+one("add").onclick=()=>{
+  one("preset").value="";
+  const k=one("choice").value;
+  list[k]=Math.min(2048,(list[k]||0)+1);openPart=k;draw();
+  one("name-"+k).focus({preventScroll:true});
+  if(one("name-"+k).getBoundingClientRect().bottom>innerHeight-60)one("name-"+k).scrollIntoView({block:"center"});
+};
+one("clear").onclick=()=>{one("preset").value="";one("preset").onchange()};
+one("print").onclick=()=>window.print();
+one("choice").value="cable";
+one("preset").value="Землянка";
+one("preset").onchange();
+</script></body></html>

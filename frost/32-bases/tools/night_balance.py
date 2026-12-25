@@ -12,6 +12,12 @@ text=(ROOT/"src/frostbases/Rules.java").read_text(encoding="utf-8")
 rules={name:int(value) for name,value in re.findall(r'IntValue\s+([A-Z_]+)\s*=\s*number\("[^"]+",\s*(\d+)',text)}
 cases={
     "Свой дом и тайник":dict(core=1,vault=1),
+    "Ночной дозор":dict(beam=1,lens=1,viewer=1,patrol=1,battery=1,horn=1,cable=12),
+    "Белая завеса":dict(diffuser=1,cell=1,mist_dose=4,cable=3,crank=1),
+    "Первый рейд":dict(drill=1,wedge=1,finder=1),
+    "Последняя печать":dict(last_seal=1,battery=1,cable=6),
+    "Заправка без пасеки":dict(diffuser=1,resin_dose=6,mist_dose=4,cell=1,cable=2,crank=1),
+    "Стена с бойницей":dict(steel=5,steel_slab=4,steel_panel=3,armour_glass=2),
     "Набор для поиска":dict(finder=1),
     "Метка на одну вещь":dict(mark=1),
     "Контроль входа":dict(lock=1,escape=1,trip=1,bell=1,cable=6,cell=1),
@@ -34,6 +40,8 @@ cases={
 # purchasing units, not an estimate of travel, tool wear, furnace fuel or logs.
 parts={
     "lapis_block":(1,dict(lapis_lazuli=9)),
+    "gold_nugget":(9,dict(gold_ingot=1)), "white_banner":(1,dict(white_wool=6,stick=1)),
+    "spruce_sign":(3,dict(spruce_planks=6,stick=1)),
     "dispenser":(1,dict(cobblestone=7,redstone=1,bow=1)), "bow":(1,dict(string=3,stick=3)),
     "compass":(1,dict(iron_ingot=4,redstone=1)), "bucket":(1,dict(iron_ingot=3)),
     "redstone_torch":(1,dict(redstone=1,stick=1)),
@@ -93,32 +101,55 @@ def check():
                 assert allowed-rare,(recipe,allowed)
     return count
 
-def bill(setup):
-    cost=Counter()
-    for part,qty in setup.items():
-        recipe=recipes.get(part+"_standard",recipes.get(part))
-        batches=math.ceil(qty/recipe["result"].get("count",1))
+# Batch accounting covers every workstation output including walls cut into
+# stairs, slabs and panels. Keep separate namespaces for devices and parts.
+def catalog():
+    table = {name:(size, dict(inputs)) for name, (size, inputs) in parts.items()}
+    for key in sorted(recipes):
+        if key.endswith(("_despicable", "_phineas")):
+            continue
+        name = key.removesuffix("_standard")
+        recipe = recipes[key]
+        cost = Counter()
         for row in normalized(recipe):
             for choice in row:
-                if not choice:continue
-                ingredient=choice[0]
-                assert ingredient.startswith("minecraft:"),ingredient
-                cost[ingredient.split(":")[-1]]+=batches
-    # A beam must actually terminate on a reflector. Count ready-to-use
-    # stone in the same units as the smooth stone in the standard core.
-    cost["polished_andesite"]+=setup.get("beam",0)
-    # Merge all identical ingredients before rounding a batch. Convert parent
-    # parts before their children, e.g. all crossbows before all tripwire hooks.
-    todo=set(parts)
-    while todo:
-        children={child for key in todo for child in parts[key][1]}
-        layer=todo-children
-        assert layer
-        for key in layer:
-            yield_,ingredients=parts[key]
-            batches=math.ceil(cost.pop(key,0)/yield_)
-            for item,qty in ingredients.items():cost[item]+=qty*batches
-        todo-=layer
+                if not choice:
+                    continue
+                item = choice[0]
+                # Use the wood alternative when a winter sign or slab works.
+                if item in ("minecraft:paper", "minecraft:book"):
+                    item = next((v for v in choice if v in ("minecraft:spruce_sign", "minecraft:spruce_slab")), item)
+                cost[item.removeprefix("minecraft:")] += 1
+        table["frostbases:" + name] = (recipe["result"].get("count", 1), dict(cost))
+    # Process parents before children so all requests for a component are
+    # merged before rounding up the number of crafts.
+    order = []
+    remaining = set(table)
+    while remaining:
+        children = {c for k in remaining for c in table[k][1]}
+        layer = remaining - children
+        if not layer:
+            raise ValueError("Cycle in ingredient graph")
+        order.extend(sorted(layer))
+        remaining -= layer
+    return {k:table[k] for k in order}
+
+
+CRAFTS = catalog()
+
+
+def bill(setup):
+    cost = Counter({"frostbases:" + key:qty for key,qty in setup.items()})
+    if not set(cost) <= CRAFTS.keys() or any(type(q) is not int or q < 0 for q in cost.values()):
+        raise ValueError("Unknown device or count")
+    # Include the reflector a working beam needs. No assumption of a geode.
+    cost["polished_andesite"] += setup.get("beam", 0)
+    for name, (size, ingredients) in CRAFTS.items():
+        batches = math.ceil(cost.pop(name, 0) / size)
+        if batches:
+            for item,qty in ingredients.items():
+                cost[item] += qty * batches
+    assert all(not k.startswith("frostbases:") for k in cost)
     return +cost
 
 def power(setup):
@@ -136,15 +167,23 @@ def power(setup):
     peak=alarm+n["last_seal"]*(rules["SEAL_RUN"]-rules["SEAL_COST"])
     capacity=n["cell"]*rules["CELL_CAP"]+n["battery"]*rules["STORAGE"]+n["bank"]*rules["BANK_CAP"]
     out=n["cell"]*rules["CELL_OUT"]+n["battery"]*rules["DISCHARGE"]+n["bank"]*rules["BANK_OUT"]
-    source=n["generator"]*rules["GENERATION"]
+    source=n["generator"]*rules["GENERATION"]+n["turbo"]*rules["TURBO"]
+    variable=n["crank"]*rules["HAND_OUT"]+n["solar"]*rules["SOLAR"]+n["wind"]*rules["WIND"]
     minutes=lambda cap,use:round(cap/use/1200,1) if use else None
-    return dict(idle=idle,alarm=alarm,peak=peak,source=source,capacity=capacity,out=out,
+    return dict(idle=idle,alarm=alarm,peak=peak,source=source,variable_peak=variable,capacity=capacity,out=out,
                 normal_minutes=minutes(capacity,idle),peak_minutes=minutes(capacity,peak),
                 coal_minutes=minutes(rules["COAL"],idle),
                 ten_second_peak=capacity//(peak*200) if peak else None,
                 full_peak_supply=peak<=min(out,rules["LINE"]))
 if __name__=="__main__":
     groups=check()
+    # Six steel blocks in total means a single batch, not two.
+    assert bill(dict(steel=3,steel_slab=6))==bill(dict(steel=6))
+    assert bill(dict(steel=3,steel_panel=1))==bill(dict(steel=7))
+    assert bill(dict(cable=1))==bill(dict(cable=12)) and bill(dict(cable=13))["string"]==2
+    for part in CRAFTS:
+        if part.startswith("frostbases:"):
+            assert bill({part.split(":")[1]:1})
     results={k:dict(setup=v,materials=bill(v),energy=power(v)) for k,v in cases.items()}
     print(json.dumps(dict(recipes=len(recipes),equal_groups=groups,scan_samples=rules["FINDER_CAP"]//rules["SCAN_COST"],
         seal_charge=rules["SEAL_RUN"]*(rules["SEAL_ARM"]+rules["SEAL_WAIT"])*20,cases=results),ensure_ascii=False,indent=2))
