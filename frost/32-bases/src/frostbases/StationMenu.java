@@ -40,15 +40,9 @@ public final class StationMenu extends AbstractContainerMenu {
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
     public static final int SWITCH=1,MODE=2,CHANNEL=3,TEST=4,RESET=5,PERMIT=6,DELAY=7;
-    private int proposedLine=-1;
-    static void open(Station f,ServerPlayer p) {previewLine(f,p,-1);}
-    static void previewLine(Station f,ServerPlayer p,int line) {
+    static void open(Station f,ServerPlayer p) {
         if(!f.canRead(p))return;
-        p.openMenu(new SimpleMenuProvider((id,inv,user)->{
-            var panel=new StationMenu(id,inv,f,f.type,f.n.series());
-            if(f.owner(p) && line>=0 && line<SettingDial.size(f.type,SettingDial.LINE))panel.proposedLine=line;
-            return panel;
-        },
+        p.openMenu(new SimpleMenuProvider((id,inv,user)->new StationMenu(id,inv,f,f.type,f.n.series()),
             f.n.kit(false).getHoverName()),buf->{buf.writeEnum(f.type);buf.writeEnum(f.n.series());});
     }
     public StationMenu(int id,Inventory inv,RegistryFriendlyByteBuf buf) {
@@ -88,7 +82,30 @@ public final class StationMenu extends AbstractContainerMenu {
         slips.publish(p,r.text(),r.category(),r.signed(),r.version());
         next=0;broadcastChanges();
     }
+    /** Engrave the plate under the current owner's hand. Neither the name
+     * nor a matching camera gives a right to use another player's device. */
+    public record Plate(int window,int channel,String was,String text) implements CustomPacketPayload {
+        static final Type<Plate> TYPE=new Type<>(FrostBases.key("plate"));
+        static final StreamCodec<io.netty.buffer.ByteBuf,Plate> CODEC=StreamCodec.composite(
+            ByteBufCodecs.VAR_INT,Plate::window,ByteBufCodecs.VAR_INT,Plate::channel,
+            ByteBufCodecs.stringUtf8(18),Plate::was,ByteBufCodecs.stringUtf8(18),Plate::text,Plate::new);
+        @Override public Type<Plate> type(){return TYPE;}
+    }
+    private void engrave(ServerPlayer p,Plate mark){
+        if(post==null || viewer!=p || p.containerMenu!=this || !post.owner(p) || !SettingDial.labelable(type) ||
+            !getCarried().isEmpty() || choosing || plan || p.level().getGameTime()<nextAction ||
+            mark.window()!=containerId || mark.channel()!=post.channel || !mark.was().equals(post.label) ||
+            !post.n.livePort() || post.service().reserved(post.at))return;
+        String nextName=Station.clean(mark.text(),18);
+        if(!nextName.equals(mark.text()) || nextName.equals(post.label))return;
+        nextAction=p.level().getGameTime()+3;
+        post.rename(nextName);
+        next=0;broadcastChanges();
+    }
     static void register(RegisterPayloadHandlersEvent e){
+        e.registrar("1").playToServer(Plate.TYPE,Plate.CODEC,(r,ctx)->{
+            if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.engrave(p,r);
+        });
         e.registrar("1").playToServer(Slip.TYPE,Slip.CODEC,(r,ctx)->{
             if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.postSlip(p,r);
         });
@@ -181,7 +198,6 @@ public final class StationMenu extends AbstractContainerMenu {
         if(f.owner(p)){
             if(!choosing && !plan){
                 SettingDial.survey(f,tag);
-                if(proposedLine>=0)tag.putInt("lineOffer",proposedLine);
             }
             if(choosing) {
                 tag.putBoolean("choose",true);

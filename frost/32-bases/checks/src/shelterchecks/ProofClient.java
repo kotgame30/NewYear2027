@@ -155,6 +155,23 @@ public final class ProofClient {
                   gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.SupplyMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
         if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
+            if(id.equals("ui-place-name") || id.equals("ui-copy-zone")){
+                for(var point:new int[][]{{176,16},id.equals("ui-place-name")?new int[]{238,65}:new int[]{67,109}}){
+                    double x=sheet.getGuiLeft()+point[0],y=sheet.getGuiTop()+point[1];
+                    if(!sheet.mouseClicked(x,y,0))throw new AssertionError("plate selector "+x+","+y);
+                    sheet.mouseReleased(x,y,0);
+                }
+                if(id.equals("ui-place-name")){
+                    double x=sheet.getGuiLeft()+42,y=sheet.getGuiTop()+65;
+                    sheet.mouseClicked(x,y,0);sheet.mouseReleased(x,y,0);
+                    for(char letter:"Тропа".toCharArray())sheet.charTyped(letter,0);
+                }
+            }
+            if(id.equals("ui-placed") || id.equals("ui-finished-zone")){
+                double x=sheet.getGuiLeft()+162,y=sheet.getGuiTop()+186;
+                if(!sheet.mouseClicked(x,y,0))throw new AssertionError("confirm label");
+                sheet.mouseReleased(x,y,0);
+            }
             if(id.equals("ui-draft")){
                 double x=sheet.getGuiLeft()+40,y=sheet.getGuiTop()+183;
                 sheet.mouseClicked(x,y,0);sheet.mouseReleased(x,y,0);

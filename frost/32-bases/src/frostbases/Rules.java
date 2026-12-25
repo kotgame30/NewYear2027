@@ -154,7 +154,7 @@ final class Rules {
     static final ModConfigSpec.IntValue VIEW_RANGE=number("watchRange",8,3,14,"Presence sensor reach in blocks.");
     static final ModConfigSpec.IntValue ALARM_HOLD=number("alarmSeconds",8,3,30,"Alarm hold per rising edge.");
     static final ModConfigSpec.IntValue LOG=number("logMinutes",20,1,120,"Maximum event history, active minutes.");
-    static final ModConfigSpec.IntValue LINK=number("signalRange",36,6,64,"Maximum separation in the same wired group.");
+    static final ModConfigSpec.IntValue LINK=number("signalRange",0,0,2048,"Optional separation limit within one continuous wired group. 0 uses the loaded wire circuit. Radio limits are separate.");
     static final ModConfigSpec.IntValue PARTICLES=number("localParticles",1,0,2,"Local cosmetic particle density. Zero disables optional effects.");
     static { B.pop(); B.push("engineering"); }
     static final ModConfigSpec.IntValue PACK=number("portableCapacity",72000,800,400000,"Removable field battery in FE.");

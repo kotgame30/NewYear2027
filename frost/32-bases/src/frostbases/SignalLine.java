@@ -95,7 +95,7 @@ final class SignalLine {
             if(d.live && d.lit && !d.fault() && f.linked(d))count++;
         return count;
     }
-    private static boolean paired(Station sensor,Station lens){
+    static boolean paired(Station sensor,Station lens){
         if(!sensor.linked(lens) || !lens.live || lens.jam)return false;
         if(!sensor.label.isBlank())return sensor.label.equalsIgnoreCase(lens.label);
         // A first camera works without two anvil names. Never guess on a

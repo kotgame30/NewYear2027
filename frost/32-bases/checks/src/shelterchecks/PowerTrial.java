@@ -1605,6 +1605,29 @@ final class PowerTrial {
             check((node(eye).dial()&(1<<27))!=0,"radio and coverage back after local stop");
             pass("a click on the housing opens the controls, the physical pilot disengages and restores a remote watch");
         });
+        var camera=yard(-13,63,2);
+        run(()->{
+            touch(eye,Direction.NORTH,.5,.61,.44);delay=10;
+        });
+        run(()->{
+            check(reading.getString("plate").equals("Дорога") && reading.getString("rf").contains("связь"),"read original plate");
+            shot="ui-place-name";
+        });
+        run(()->{shot="ui-placed";delay=10;});
+        run(()->{
+            check(reading.getString("plate").equals("Тропа") && reading.getInt("dialLine")==6,"handwritten label, same channel "+reading);
+            p.closeContainer();facing(camera);use(camera);delay=12;
+        });
+        run(()->{
+            check(reading.getString("match0").equals("Тропа"),"reachable detector offered to the linked lens "+reading);
+            shot="ui-copy-zone";
+        });
+        run(()->{shot="ui-finished-zone";delay=10;});
+        run(()->{
+            check(reading.getString("plate").equals("Тропа") && reading.getInt("routes")==1,"plate committed on both, one live pair");
+            p.closeContainer();
+            pass("a handwritten private zone on the remote detector, reused from the camera tray");
+        });
     }
 
     private void visit(){

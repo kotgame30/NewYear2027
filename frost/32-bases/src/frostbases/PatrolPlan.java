@@ -82,7 +82,7 @@ final class PatrolPlan {
         mist.put(t,3,"Можно добавить колбу");
         water.put(t,4,"Нет затвора на линии");
         Row.put(t,5,lenses==0 && screens==0?EMPTY:lenses==0 || screens==0 || paired==0?CHECK:READY,
-            lenses==0?"Подключи камеру":screens==0?"Подключи экран":paired==0?"Дай ту же бирку":paired+" → «По сигналу»");
+            lenses==0?"Подключи камеру":screens==0?"Подключи экран":paired==0?"Сверь названия зон":paired+" → «По сигналу»");
         if(grid!=null && grid.readable(post.n)){
             int charge=grid.capacity>0?(int)(grid.stored*100L/grid.capacity):0;
             Row.put(t,6,grid.capacity==0?EMPTY:grid.stored==0 || grid.shortfall>0?CHECK:grid.balance<0?ACTIVE:READY,
@@ -96,7 +96,7 @@ final class PatrolPlan {
             post.mode==1 && healthy<2?"Дома · нужен второй датчик":
             healthy<post.expected?"Потерян датчик · осмотри провод":
             post.lit?"Тревога · проверь вход":post.testUntil>post.level().getGameTime()?"Учения · только рупор":
-            "Готов к тревоге · связь до "+Rules.LINK.get()+" бл.";
+            Rules.LINK.get()==0?"Проводная линия готова":"Проводная линия · до "+Rules.LINK.get()+" бл.";
         t.putString("brief",detail);
     }
 }

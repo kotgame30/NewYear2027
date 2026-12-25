@@ -105,7 +105,11 @@ final class Station {
         if(other==null || group==null || group!=other.group || !n.active || !other.n.active ||
             n.circuit==null || n.circuit.oversize || channel!=other.channel || n.owner()==null || !n.owner().equals(other.n.owner()))return false;
         if(wireless() || other.wireless())return LocalRadio.linked(this,other);
-        return n.circuit==other.n.circuit && at.closerThan(other.at,Rules.LINK.get()+.01);
+        return wired(other);
+    }
+    boolean wired(Station other){
+        int limit=Rules.LINK.get();
+        return n.circuit!=null && n.circuit==other.n.circuit && (limit==0 || at.closerThan(other.at,limit+.01));
     }
     int cost() {
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
@@ -197,21 +201,10 @@ final class Station {
         long min=clock()-1200L*Rules.LOG.get();
         while(!journal.isEmpty() && journal.peekLast().time<min)journal.removeLast();
     }
-    private void directLine(ServerPlayer p,int proposed){
-        if(proposed==channel){hint(p,line());return;}
-        if(sluice!=null && sluice.busy()){hint(p,"Сначала осуши помещение");return;}
-        // A stray touch with a dye or a piece of redstone used to silently
-        // discard a custom zone and revoke the guest's active assignment.
-        if(!label.isBlank() || guest!=null && guestEnd>clock()){
-            StationMenu.previewLine(this,p,proposed);
-            return;
-        }
-        changeChannel(proposed);n.sound(CONTACT);hint(p,line());
-    }
     void changeChannel(int c) {
         if(c==channel)return;
         if(still!=null)still.closePort();
-        channel=c; expected=0; group=null; label="";revoke();
+        channel=c; expected=0; group=null; calledAt=-1;revoke();
         stop();
         if(n.grid!=null)n.grid.dirty();
         n.persist();
@@ -387,7 +380,7 @@ final class Station {
         if(guard!=null && guard.refill(p,held))return;
         if(guard!=null && charge==0 && !enabled && held.isEmpty()){SupplyMenu.open(this,p);return;}
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
-            calledAt=-1;label=clean(held.getHoverName().getString(),18);n.persist();hint(p,"Зона · "+zone());return;
+            rename(clean(held.getHoverName().getString(),18));hint(p,"Зона · "+zone());return;
         }
         if(PhysicalPanel.selector(held)){
             if(sluice!=null){sluice.review(p,false);return;}
@@ -432,10 +425,16 @@ final class Station {
         if(guard!=null){hint(p,(enabled?"На взводе · "+choices()[mode]:"Снято")+" · "+guard.stock());return;}
         hint(p,line()+"  ·  "+(enabled?"Включено":"Выключено"));
     }
+    void rename(String next){
+        if(label.equals(next))return;
+        calledAt=-1;label=next;n.persist();n.sound(CONTACT);
+    }
     String line(){return (channel+1)+" · "+zone();}
     static String clean(String value,int limit) {
         String s=value.replaceAll("[^\\p{L}\\p{N} _.,!+?()/#=—–-]","").strip();
-        return s.substring(0,Math.min(limit,s.length()));
+        int end=Math.min(limit,s.length());
+        if(end>0 && Character.isHighSurrogate(s.charAt(end-1)))end--;
+        return s.substring(0,end);
     }
     // Only the spent-for material moves with a salvaged kit. Never copy a post:
     // no owner, settings, bindings, security journal, target or remote permission.

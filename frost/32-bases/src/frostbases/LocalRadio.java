@@ -123,7 +123,7 @@ final class LocalRadio {
             if(!b.radio.ready())return false;
             receiver=b.radio.hub;
         }
-        return left.hub.n.circuit==receiver.n.circuit && left.hub.at.closerThan(receiver.at,Rules.LINK.get()+.01);
+        return left.hub.wired(receiver);
     }
     static int emergency(Station horn){
         var link=horn.radio;

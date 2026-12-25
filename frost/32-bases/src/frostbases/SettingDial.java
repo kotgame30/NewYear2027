@@ -33,23 +33,49 @@ public final class SettingDial {
         for(int i=0;i<TIMES.length;i++)if(TIMES[i]==delay)return i;
         return -1;
     }
-    /** Count only installed peers the owner could already reach on this
-     * private segment. Skip unreadable, stale, mixed or over-limit grids.
-     * No ownership data, names, inventories or coordinates leave the server. */
+    private static void count(byte[] meters,Station peer){
+        int k=4*peer.channel;
+        if(meters[k]<127)meters[k]++;
+        int j=peer.type.detector()?1:peer.type==PATROL?2:peer.type.camera()?3:0;
+        if(j>0 && meters[k+j]<127)meters[k+j]++;
+    }
+    static boolean labelable(PowerType type){
+        return type!=LAST_SEAL && type!=NOTICES && type!=MOTH && type!=VIEWER && !type.hydraulic();
+    }
+    /** Count the private wire segment, plus radio peers actually reaching
+     * this channel. Never scan nearby homes or advertise their feed names. */
     static void survey(Station f,CompoundTag out){
         out.putInt("dialLine",f.channel);
         out.putInt("dialTime",index(f.type,f.delay));
+        if(labelable(f.type))out.putString("plate",f.label);
         var bus=f.n.circuit;
         if(bus==null || !bus.readable(f.n) || f.n.grid==null || !f.n.grid.current() || !f.n.active)return;
         byte[] meters=new byte[32];
-        for(var peer:bus.line.posts){
-            if(peer==f || peer.group==null || !peer.n.active || peer.n.circuit!=bus ||
-               !Objects.equals(f.n.owner(),peer.n.owner()) || !f.at.closerThan(peer.at,Rules.LINK.get()+.01))continue;
-            int k=4*peer.channel;
-            if(meters[k]<127)meters[k]++;
-            int j=peer.type.detector()?1:peer.type==PATROL?2:peer.type.camera()?3:0;
-            if(j>0 && meters[k+j]<127)meters[k+j]++;
+        if(!f.wireless())for(var peer:bus.line.posts){
+            if(peer==f || peer.group==null || !peer.n.active || peer.wireless() || !f.wired(peer) ||
+                !Objects.equals(f.n.owner(),peer.n.owner()))continue;
+            count(meters,peer);
         }
+        // A named area is a convenient selection on a video console, never
+        // a credential. Use at most four distinct presets from live links.
+        int pairs=0,peers=0;
+        var names=new java.util.TreeMap<String,Double>(String.CASE_INSENSITIVE_ORDER);
+        if(f.group!=null)for(var peer:f.group.posts){
+            if(peer==f || !f.linked(peer))continue;
+            if(f.wireless() || peer.wireless())count(meters,peer);
+            if(!peer.live || peer.jam ||
+                !(f.type.camera() && peer.type.detector() || f.type.detector() && peer.type.camera()))continue;
+            peers++;
+            if(f.live && !f.jam && (f.type.camera()?SignalLine.paired(peer,f):SignalLine.paired(f,peer)))pairs++;
+            if(peer.label.isBlank())continue;
+            names.merge(peer.label,f.at.distSqr(peer.at),Math::min);
+        }
+        if(f.type.detector() || f.type.camera()){out.putInt("routes",pairs);out.putInt("partners",peers);}
+        // Prefer the nearest detector, then a stable alphabetical tie-breaker.
+        var closest=names.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue())
+            .limit(4).map(java.util.Map.Entry::getKey).toList();
+        for(int i=0;i<closest.size();i++)out.putString("match"+i,closest.get(i));
+        if(f.wireless())out.putString("rf",f.radio.ready()?"Радиосвязь с постом":"Нет связи с постом");
         out.putByteArray("dialPeers",meters);
     }
     // Called only after StationMenu has rechecked owner, reach and active view.

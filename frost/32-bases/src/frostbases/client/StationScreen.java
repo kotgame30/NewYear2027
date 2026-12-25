@@ -78,7 +78,60 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     // never reset a real relay, a service clock, somebody's pass or the alarm.
     private static final int LEAVE=76, APPLY=77;
     private int dial,selectedPosition=-1;
-    private boolean suggested;
+    private static final int PLATE=84,SAVE_LABEL=85,QUIT_LABEL=86,ERASE_LABEL=87,PEER=88;
+    private boolean naming;
+    private int nameChannel;
+    private String previousName="",nextName="";
+    private final String[] presets=new String[4];
+    private boolean canName(){return built && !choosing && !routing && dial==0 && menu.panel.contains("plate");}
+    private void labelControls(){
+        entry=new net.minecraft.client.gui.components.EditBox(font,leftPos+21,topPos+56,183,18,Component.literal("Название зоны"));
+        entry.setMaxLength(18);
+        entry.setFilter(s->s.matches("[\\p{L}\\p{N} _.,!+?()/#=—–-]*"));
+        entry.setHint(Component.literal("Например, Склад"));
+        entry.setValue(nextName);
+        entry.setResponder(text->nextName=text);addRenderableWidget(entry);setFocused(entry);
+        key(ERASE_LABEL,207,55,54);
+        for(int i=0;i<4;i++)if(!presets[i].isBlank())key(PEER+i,20+(i%2)*122,99+(i/2)*22,120);
+        key(QUIT_LABEL,13,176,99);key(SAVE_LABEL,113,176,156);
+    }
+    private void labelCard(GuiGraphics g){
+        ink(g,"ТАБЛИЧКА  /  Линия "+(nameChannel+1),17,14,230,PAPER);
+        g.fill(13,34,269,170,PAPER);
+        ink(g,"Название зоны",21,42,148,BLACK);
+        ink(g,nextName.length()+" / 18",211,42,48,0xff78452a);
+        String other=menu.type.camera()?"С датчиков":menu.type.detector()?"С камер":"";
+        if(!presets[0].isBlank()){
+            ink(g,other+" на этой линии",21,85,236,0xff6a3923);
+        }else if(other.isEmpty()){
+            ink(g,"Название видно на приборе.",21,91,236,BLACK);
+            ink(g,"Оставь строку пустой для имени линии.",21,107,236,BLACK);
+        }else{
+            ink(g,"На линии пока нет подписанной пары.",21,94,236,BLACK);
+            ink(g,"Дай имя здесь и выбери его на втором",21,111,236,BLACK);
+            ink(g,"приборе.",21,122,236,BLACK);
+        }
+        g.fill(20,146,262,147,0x55477977);
+        ink(g,other.isEmpty()?"Права и номер линии сохранятся.":"Одна зона свяжет камеру и датчик.",21,154,236,0xff6b3627);
+    }
+    private boolean nameAction(int id){
+        if(!canName())return false;
+        if(!naming){
+            if(id!=PLATE)return false;
+            previousName=nextName=menu.panel.getString("plate");
+            nameChannel=menu.panel.getInt("dialLine");
+            for(int i=0;i<4;i++)presets[i]=menu.panel.getString("match"+i);
+            naming=true;build();return true;
+        }
+        if(id==ERASE_LABEL || id>=PEER && id<PEER+4){
+            entry.setValue(id==ERASE_LABEL?"":presets[id-PEER]);setFocused(entry);
+            return true;
+        }
+        if(id==SAVE_LABEL && !nextName.strip().equals(previousName))
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new StationMenu.Plate(
+                menu.containerId,nameChannel,previousName,nextName.strip()));
+        naming=false;entry=null;build();return true;
+    }
     private static final int WRITE=81,POST=82,CLOSE_NOTE=83;
     private boolean composing;
     private String draftText="";
@@ -149,6 +202,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         dial=which;selectedPosition=current();build();return true;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(naming){
+            if(key==256){push(QUIT_LABEL);return true;}
+            if(key==257 || key==335){push(SAVE_LABEL);return true;}
+            if(entry!=null && entry.isFocused()){entry.keyPressed(key,scan,mods);return true;}
+        }
         if(key==256 && composing){push(CLOSE_NOTE);return true;}
         if(composing && entry!=null && entry.isFocused()){
             if(key==257 || key==335){if(readyToPost())push(POST);return true;}
@@ -199,7 +257,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if(row+8>178)break;
             g.drawString(font,part,19,row,BLACK,false);row+=9;
         }
-        String warning=line?"Смена сбросит имя и допуск прибора":
+        String warning=line?"Смена линии отзовёт допуск прибора":
             (menu.type.guard() || menu.type==DIFFUSER)?"Смена режима снимет взвод и заказ":
             menu.type==PATROL?"Смена режима сбросит тревогу":"";
         if(!packed && !warning.isBlank() && selectedPosition!=current())
@@ -212,14 +270,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         choosing=menu.panel.getBoolean("choose");
         routing=menu.type==PATROL && built && menu.panel.getBoolean("plan");
         if(!built || routing || choosing || jammed())dial=0;
-        else if(!suggested && menu.panel.contains("lineOffer")){
-            suggested=true;
-            int offer=menu.panel.getInt("lineOffer");
-            if(offer>=0 && offer<SettingDial.size(menu.type,SettingDial.LINE)){
-                dial=SettingDial.LINE;selectedPosition=offer;
-            }
-        }
         if(dial!=0){positions();return;}
+        if(!canName())naming=false;
+        if(naming){labelControls();return;}
+        if(canName())key(PLATE,147,8,66);
         if(routing){
             key(ROUTE,13,175,125);key(TEST,139,175,130);return;
         }
@@ -288,17 +342,25 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         if(composing && revision!=menu.panel.getInt("revision")){
             draftText="";composing=false;entry=null;build();
         }
+        if(naming && (nameChannel!=menu.panel.getInt("dialLine") || !previousName.equals(menu.panel.getString("plate")))){
+            naming=false;entry=null;build();
+        }
         if(dial!=0 && jammed()){dial=0;build();}
         if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         super.render(g,mx,my,partial);
-        if(dial==0 && !choosing && menu.type!=NOTICES && isHovering(218,10,53,16,mx,my))
+        if(!naming && dial==0 && !choosing && menu.type!=NOTICES && isHovering(218,10,53,16,mx,my))
             PowerScreen.units(g,font,mx,my);
     }
     private String caption(int id) {
         var t=menu.panel;
+        if(id==PLATE)return "Зона";
+        if(id==QUIT_LABEL)return "Назад";
+        if(id==SAVE_LABEL)return nextName.isBlank()?"Без названия":"Подписать";
+        if(id==ERASE_LABEL)return "Стереть";
+        if(id>=PEER && id<PEER+4)return presets[id-PEER];
         if(id==LEAVE)return "Назад";
         if(id==APPLY)return selectedPosition==current()?"Без изменений":"Применить";
         if(position(id)){
@@ -345,7 +407,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case SUPPLY -> menu.type==DIFFUSER?"Заправка":"Магазин";
             case PUFF -> t.getBoolean("spray")?"Закрыть":"Выпуск";
             case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
-            case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Зона";
+            case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Охват";
             case PERMIT -> menu.type==SLUICE || menu.type==DIFFUSER?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
             case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
@@ -411,7 +473,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 return;
             }
         }
-        if(select(action))return;
+        if(nameAction(action) || select(action))return;
         if(action==APPLY){
             if(dial==0 || selectedPosition<0 || selectedPosition==current() || jammed())return;
             action=dial+selectedPosition;
@@ -419,6 +481,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(action==ISSUE && menu.panel.contains("confirm"))action=menu.panel.getInt("confirm");
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
+        if(action==TEST && menu.type!=PATROL)onClose();
     }
     private String tip(){
         if(menu.type==TRIP)return menu.panel.getInt("function")==3?
@@ -461,7 +524,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         var t=menu.panel;
         if(dial!=0){dialPlate(g);g.pose().popPose();return;}
-        ink(g,title.getString(),17,14,192,PAPER);
+        if(naming){labelCard(g);g.pose().popPose();return;}
+        ink(g,title.getString(),17,14,canName()?127:192,PAPER);
         if(choosing){passCard(g);g.pose().popPose();return;}
         if(menu.type==NOTICES){
             ink(g,t.getInt("posted")+" / "+t.getInt("limit"),222,14,48,BRASS);
@@ -580,8 +644,15 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 }
                 ink(g,"Режим · порядок входов",23,123,238,0xff5d3b2b);
             } else {
-                ink(g,"Редстоун · смена линии",23,111,230,0xff5d3b2b);
-                ink(g,"Бирка с именем · название зоны",23,123,230,0xff5d3b2b);
+                ink(g,t.contains("rf")?t.getString("rf"):"Корпус · настройки линии",23,111,230,0xff5d3b2b);
+                if(t.contains("routes")){
+                    int links=t.getInt("routes");
+                    String peer=menu.type.camera()?"Датчиков":"Камер";
+                    String line=links>0?peer+" в паре · "+links:
+                        t.getInt("partners")>0 && t.getBoolean("live")?"Для пары выбери общую зону":
+                        t.getInt("partners")==0?peer+" на линии нет":"Нет активной пары";
+                    ink(g,line,23,123,230,links>0?0xff285740:0xff6e4228);
+                }else if(!built)ink(g,"Управление у владельца",23,123,230,0xff5d3b2b);
             }
         }
         if(!built){
@@ -758,16 +829,17 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ACCEPT -> "Начать эвакуацию. Когда время истечёт, постройки рухнут.";
                 case ABORT -> "Вернуть предохранитель или прервать отсчёт. Кассета останется в гнезде.";
                 case PERMIT -> "Выбор гостя или отзыв текущего допуска.";
-                case CHANNEL -> "Посмотреть свои приборы по линиям. Смена номера сбросит название и допуск.";
+                case CHANNEL -> "Посмотреть свои приборы по линиям. Смена номера отзовёт допуск.";
+                case PLATE -> "Задать имя. Для вызова по тревоге выбери одинаковую зону у камеры и датчика.";
                 case MODE -> fixedMode()?"":"Сравнить режимы. До подтверждения ничего не изменится.";
                 case DELAY -> menu.type==ESCAPE?"Какую ветку отключить при сбросе.":"Задать время для выбранного режима.";
                 case ROUTE -> routing?"Вернуться к записям.":"Какие приборы подключены к этому посту и что им мешает.";
-                case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Показать область только вам.";
+                case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Закрыть панель и показать границы действия только вам.";
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
                 case NEXT -> "Следующая камера. Возврат к ручному управлению.";
                 case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
                 case PRINT -> "Потратить лист на один снимок. Его сможет рассмотреть любой, кто получит отпечаток.";
-                case ON_CALL -> "С одной камерой бирки не нужны. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
+                case ON_CALL -> "Для одной камеры достаточно линии. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
                 case FLOOD -> "Наполнить отсек. Второй нажим вернёт воду в баки даже без питания.";
@@ -788,6 +860,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
+            if(id==SAVE_LABEL)active=!nextName.strip().equals(previousName);
+            if(id==ERASE_LABEL)active=!nextName.isEmpty();
             if(id==PRINT)active=menu.panel.getBoolean("paper") && image!=null &&
                 age-frameTick<=Math.max(25,2*menu.panel.getInt("interval"));
             if(id==ASSIGN)active=menu.panel.getBoolean("assignable");
@@ -828,7 +902,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             if(id==LOWER)active &= menu.panel.getInt("height")>1;
             if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
             boolean hot=active && isHoveredOrFocused();
-            boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1 ||
+            boolean selected=id>=PEER && id<PEER+4 && nextName.equalsIgnoreCase(presets[id-PEER]) || card && menu.panel.getInt("pressed")==id-CARD+1 ||
                 position(id) && id-dial==selectedPosition;
             int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;
             g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
