@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap;
-    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -56,7 +56,7 @@ final class PowerTrial {
         else if(mode.equals("notices"))notices();
         else if(mode.equals("camp"))camp();
         else if(mode.equals("visit"))visit();
-        else if(mode.equals("breachDemo"))breachDemo();
+        else if(mode.equals("breachDemo") || mode.equals("breachLegacy"))breachDemo(mode.equals("breachLegacy"));
         else if(mode.equals("flood") || mode.equals("floodReturn"))flood(mode.equals("floodReturn"));
         else if(mode.equals("dial"))dial();
         else if(mode.equals("plume"))plume();
@@ -1732,14 +1732,18 @@ final class PowerTrial {
         });
     }
 
-    private void breachDemo(){
+    private void breachDemo(boolean legacy){
         var casing=yard(-1,64,10);var frame=yard(0,61,10);
         run(()->{
             check(!p.isCreative() && p.getInventory().getItem(17).is(Items.ENDER_EYE),"private prepared owner, eyes in backpack");
             select(0);
+            if(legacy){
+                p.getInventory().setItem(0,p.getInventory().removeItemNoUpdate(17));
+                view(149.43,61,14.74,149.5,61.63,12.61);delay=53;return;
+            }
             view(148.43,61,14.74,150.5,61.55,14.5);delay=26;
         });
-        run(()->{
+        if(!legacy)run(()->{
             use(yard(6,61,14));
             check(p.containerMenu instanceof net.minecraft.world.inventory.ChestMenu,"payment barrel in reach");
             check(p.getMainHandItem().isEmpty() && p.containerMenu.getSlot(1).getItem().is(Items.DIAMOND),"actual diamond supply");
@@ -1755,8 +1759,10 @@ final class PowerTrial {
         });
         run(()->{shot="ui-evacuation";});
         run(()->{
+            if(legacy)check(reading.getInt("impact")==8 && !reading.getBoolean("gem"),"old profile has its own damage cap and price "+reading);
             check(p.containerMenu.clickMenuButton(p,StationMenu.ACCEPT),"confirm demolition on the copy");
-            check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
+            if(legacy)check(p.getMainHandItem().is(Items.ENDER_EYE) && p.getMainHandItem().getCount()==4,"two eyes once");
+            else check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(17).getCount()==6,"two diamonds, no mixed payment");
             p.closeContainer();select(1);delay=20;
         });
         run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});
@@ -1787,7 +1793,7 @@ final class PowerTrial {
             check(!(w.getBlockEntity(FUSE) instanceof PowerNode),"controller spent");
             check(!(w.getBlockEntity(frame) instanceof PowerNode),"gate lost");
             check(w.getBlockEntity(SAFE_BOX)!=null && !RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"no remote withdrawal from the ridge");
-            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==72 &&
+            check(p.getHealth()==p.getMaxHealth() && node(yard(13,61,8)).dial()>>23==(legacy?22:72) &&
                 node(yard(-23,62,14)).type()==PowerType.VIEWER,"left in time, neighboring exhibits intact");
             var rubble=net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:rubble"));
             int sites=0;
