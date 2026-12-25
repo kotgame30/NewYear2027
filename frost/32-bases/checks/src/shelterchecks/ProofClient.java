@@ -48,6 +48,11 @@ public final class ProofClient {
                 PowerTrial.haze=field.getFloat(null);
             }catch(ReflectiveOperationException error){throw new AssertionError(error);}
         }
+        if ("radio".equals(System.getProperty("frostbases.check")))try {
+            var field=frostbases.client.FieldDial.class.getDeclaredField("sample");
+            field.setAccessible(true);
+            if(field.get(null) instanceof frostbases.FieldPing ping)PowerTrial.ping=ping;
+        }catch(ReflectiveOperationException error){throw new AssertionError(error);}
         if ("wireless".equals(System.getProperty("frostbases.check")) || "bees".equals(System.getProperty("frostbases.check"))){
             mc.options.keyUse.setDown(PowerTrial.useHeld);
             if(PowerTrial.useHeld)try {
@@ -137,7 +142,7 @@ public final class ProofClient {
         if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
               !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.PlantMenu ||
-                  gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
+                  gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
         if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
             int[][] path=switch(id){
@@ -275,6 +280,15 @@ public final class ProofClient {
         if (mc.player == null || mc.level == null || mc.getCurrentServer() == null ||
             !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) return;
         joined = true;
+        if("radioPair".equals(System.getProperty("frostbases.capture","")))try{
+            for(String key:List.of("sample","alert")){
+                var field=frostbases.client.FieldDial.class.getDeclaredField(key);field.setAccessible(true);
+                if(field.get(null) instanceof frostbases.FieldPing ping && ping.bars()>0){
+                    String clue="radio-"+(key.equals("sample")?"bearing":"alarm");
+                    if(observations.add(clue))System.out.println("FROSTBASES SEEN "+clue);
+                }
+            }
+        }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
         if(System.getProperty("frostbases.capture","").startsWith("night"))watch(mc);
         if ("frontierPair".equals(System.getProperty("frostbases.capture")) && mc.screen==null &&
                 mc.player.getMainHandItem().is(net.minecraft.world.item.Items.CLOCK) &&

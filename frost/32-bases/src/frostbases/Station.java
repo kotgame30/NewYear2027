@@ -103,6 +103,7 @@ final class Station {
     }
     int cost() {
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
+        if(type==DISPATCH)return type.operatingDraw(lit)+(n.mast()?Rules.MAST_FE.get():0);
         return type.operatingDraw(switch(type){
             case SLUICE -> sluice.pumping();
             case BOOSTER -> water.running();

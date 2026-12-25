@@ -51,7 +51,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type != LAMP && (type != DISTRIBUTOR || series == PHINEAS)) keys.add("act");
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if (type==CHARGER) keys.addAll(List.of("count1","count2"));
-                if (type==FABRICATOR || type==LAST_SEAL) keys.add("count1");
+                if (type==FABRICATOR || type==LAST_SEAL || type==DISPATCH) keys.add("count1");
                 if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
@@ -452,7 +452,10 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     pose.translate(0,m.aim/16,0);
                 }
                 case MOTH -> r.pivot(8,8.29f,(bits>>7&3)*90+motion*21);
-                case DISPATCH -> r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
+                case DISPATCH -> {
+                    if(n.mast())r.model("count1");
+                    r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
+                }
                 case TRIP -> pose.translate(0,0,lit?.052:0);
                 case BEAM -> pose.translate(0,0,lit?-.019:.018);
                 case GEOPHONE -> pose.translate(0,.086*motion,0);

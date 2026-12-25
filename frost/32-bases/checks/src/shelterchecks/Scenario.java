@@ -39,7 +39,9 @@ public final class Scenario {
     private final String mode = System.getProperty("frostbases.check", "");
     private final boolean deliveryRun=mode.equals("cargo");
     private CargoTrip cargo;
-    private final boolean nightRun=deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
+    private final boolean radioRun=mode.equals("radioPair");
+    private RadioPair fieldRadio;
+    private final boolean nightRun=radioRun || deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
     private NightPair night;
     private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
@@ -231,7 +233,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -242,7 +244,10 @@ public final class Scenario {
                 position(guest, SAFE);
                 next(115); return;
             }
-            if(deliveryRun){
+            if(radioRun){
+                if(fieldRadio==null)fieldRadio=new RadioPair(this,w);
+                fieldRadio.step();
+            }else if(deliveryRun){
                 if(cargo==null)cargo=new CargoTrip(this,w);
                 cargo.step();
             } else if(nightRun){
@@ -274,7 +279,7 @@ public final class Scenario {
         p.inventoryMenu.broadcastChanges();
     }
     void place(ServerPlayer actor, BlockPos pos, String path) {
-        hand(actor, recipe(path));
+        hand(actor, recipe(path).copyWithCount(1));
         BlockPos foot = pos.below();
         var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
         var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);

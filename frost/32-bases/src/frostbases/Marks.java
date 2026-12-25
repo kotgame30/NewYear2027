@@ -20,17 +20,19 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /** Optional, additive overworld ledger. The permanent record contains neither a carrier
  * nor a position. Only an opaque random reference travels with the vanilla item. */
 public final class Marks extends SavedData {
     private static final String KEY="frostbases_tuning";
     private static final int CAP=256;
-    private static final Set<Item> TRADE=Set.of(Items.IRON_AXE,Items.IRON_PICKAXE,Items.IRON_SWORD,
-        Items.DIAMOND_AXE,Items.DIAMOND_PICKAXE,Items.DIAMOND_SWORD,Items.DIAMOND_SHOVEL,
-        Items.DIAMOND_HELMET,Items.DIAMOND_BOOTS,Items.DIAMOND_CHESTPLATE,Items.DIAMOND_LEGGINGS,
-        Items.BOW,Items.CROSSBOW,Items.SHIELD,Items.SPYGLASS,Items.FISHING_ROD);
+    // A clip may sit on named or trimmed equipment. A vault's deposit
+    // policy is stricter and must not be changed just to accept a clip.
+    private static boolean trade(Item item){
+        if(!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft") || item instanceof BlockItem)return false;
+        return item==Items.SPYGLASS || item.components().has(DataComponents.MAX_DAMAGE);
+    }
     private record Row(UUID key,UUID owner,int slot,Item target,long end,boolean loose) {
         boolean matches(ItemStack s){
             return s.getCount()==1 && (loose?s.is(FrostBases.MARK.get()):s.is(target)) && key.equals(id(s));
@@ -46,6 +48,7 @@ public final class Marks extends SavedData {
     }
     private final Map<UUID,Row> rows=new LinkedHashMap<>();
     private final Map<UUID,Contact> active=new HashMap<>();
+    private final Map<UUID,List<WeakReference<ItemEntity>>> drops=new HashMap<>();
     private final Map<UUID,Long> conflict=new HashMap<>();
     private static final Factory<Marks> FACTORY=new Factory<>(Marks::new,Marks::load);
     private static Marks at(ServerLevel w){return w.getDataStorage().computeIfAbsent(FACTORY,"frostbases_tuning");}
@@ -57,7 +60,7 @@ public final class Marks extends SavedData {
             var code=ResourceLocation.tryParse(n.getString("kind"));
             if(code==null || !n.hasUUID("key") || !n.hasUUID("owner") || n.getInt("slot")<0 || n.getInt("slot")>3)continue;
             var item=BuiltInRegistries.ITEM.get(code);
-            if(!TRADE.contains(item))continue;
+            if(!trade(item))continue;
             UUID id=n.getUUID("key");
             data.rows.put(id,new Row(id,n.getUUID("owner"),n.getInt("slot"),item,n.getLong("end"),n.getBoolean("loose")));
         }
@@ -75,7 +78,7 @@ public final class Marks extends SavedData {
     }
     private void prune(long now){
         if(rows.values().removeIf(t->t.end<=now)){
-            active.keySet().retainAll(rows.keySet());conflict.keySet().retainAll(rows.keySet());setDirty();
+            drops.keySet().retainAll(rows.keySet());active.keySet().retainAll(rows.keySet());conflict.keySet().retainAll(rows.keySet());setDirty();
         }
     }
     private Row select(UUID person,int index) {
@@ -94,20 +97,58 @@ public final class Marks extends SavedData {
         long left=Math.max(0,(row.end-now+19)/20);
         return (left/60)+":"+(left%60<10?"0":"")+left%60;
     }
-    private static void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
-    private static void attach(ServerPlayer p,ItemStack kit){
-        var service=ShelterService.forLevel(p.level());
-        if(service==null || !service.player(p) || p.containerMenu!=p.inventoryMenu || !p.containerMenu.getCarried().isEmpty())return;
-        if(id(kit)!=null){hint(p,"Снятый маячок · оставьте как приманку или погасите ножницами");return;}
-        ItemStack cargo=p.getOffhandItem();
-        if(!TRADE.contains(cargo.getItem()) || cargo.getCount()!=1 || cargo.getMaxStackSize()!=1 ||
-                !VaultActions.depositable(cargo) || cargo.has(DataComponents.CUSTOM_DATA)){
-            hint(p,"В другую руку · один обычный инструмент, оружие или доспех без особых данных");return;
+
+    static final int EMPTY=0,CLEAR=1,DEAD=2,LIVE=3,LOOSE=4;
+    static boolean loose(ItemStack s){return s.is(FrostBases.MARK.get()) && id(s)!=null;}
+    static boolean newKit(ItemStack s){return s.is(FrostBases.MARK.get()) && s.getCount()==1 && s.getComponentsPatch().isEmpty();}
+    static boolean candidate(ItemStack s){return s.getCount()==1 && (trade(s.getItem()) || loose(s));}
+    static boolean suitable(ItemStack s){
+        if(!candidate(s) || !trade(s.getItem()) || s.getMaxStackSize()!=1 ||
+            s.has(DataComponents.CUSTOM_DATA) || s.has(DataComponents.CONTAINER) ||
+            s.has(DataComponents.BUNDLE_CONTENTS) || s.has(DataComponents.BLOCK_ENTITY_DATA))return false;
+        for(var part:s.getComponentsPatch().entrySet()){
+            var key=part.getKey();
+            if(key!=DataComponents.CUSTOM_NAME && key!=DataComponents.DAMAGE && key!=DataComponents.ENCHANTMENTS &&
+                key!=DataComponents.REPAIR_COST && key!=DataComponents.TRIM && key!=DataComponents.DYED_COLOR)return false;
         }
+        return true;
+    }
+    static int scan(ServerPlayer p,ItemStack s){
+        if(!candidate(s))return EMPTY;
+        UUID key=id(s);if(key==null)return CLEAR;
+        var item=at(p.serverLevel()).rows.get(key);
+        if(loose(s))return LOOSE;
+        return item!=null && item.end>ShelterService.forLevel(p.level()).store.now && item.matches(s)?LIVE:DEAD;
+    }
+    // A frequency shows its original equipment and time remaining. It gives
+    // no way to detect a substituted lure or to identify the current carrier.
+    static void channels(ServerPlayer p,net.minecraft.world.inventory.ContainerData view,int start){
+        var state=at(p.serverLevel());
+        long now=ShelterService.forLevel(p.level()).store.now;
+        state.prune(now);
+        for(int i=0;i<Rules.TAG_LIMIT.get();i++){
+            var row=state.select(p.getUUID(),i);
+            view.set(start+2*i,row==null?0:Item.getId(row.target));
+            view.set(start+2*i+1,row==null?0:(int)Math.clamp((row.end-now+19)/20,0L,32767L));
+        }
+    }
+    private void forget(UUID key){
+        drops.remove(key);active.remove(key);conflict.remove(key);
+        rows.remove(key);setDirty();
+    }
+    static boolean release(ServerPlayer p,int slot){
+        var data=at(p.serverLevel());
+        var row=data.select(p.getUUID(),slot);
+        if(row==null)return false;
+        data.forget(row.key);return true;
+    }
+    static int attach(ServerPlayer p,ItemStack cargo,ItemStack kit){
+        if(!newKit(kit) || !suitable(cargo))return -1;
+        var service=ShelterService.forLevel(p.level());
         var state=at(p.serverLevel());state.prune(service.store.now);
         int slot=0;
         while(slot<Rules.TAG_LIMIT.get() && state.select(p.getUUID(),slot)!=null)slot++;
-        if(slot>=Rules.TAG_LIMIT.get() || state.rows.size()>=CAP){hint(p,"Нет свободной частоты");return;}
+        if(slot>=Rules.TAG_LIMIT.get() || state.rows.size()>=CAP)return -1;
         var key=UUID.randomUUID();
         var end=service.store.until(Rules.TAG_TIME.get()*1200L);
         Row row=new Row(key,p.getUUID(),slot,cargo.getItem(),end,false);
@@ -115,49 +156,47 @@ public final class Marks extends SavedData {
         state.rows.put(key,row);state.setDirty();
         p.getInventory().setChanged();
         p.playNotifySound(SoundEvents.TRIPWIRE_CLICK_ON,SoundSource.PLAYERS,.6f,.87f);
-        p.displayClientMessage(Component.literal("Метка "+(slot+1)+" · ").append(cargo.getHoverName()).append(" · "+time(row,service.store.now)),true);
+        return slot;
     }
-    static void inspect(ServerPlayer p,ItemStack s){
-        UUID key=id(s);
-        if(key==null){hint(p,"Следов маячка нет");return;}
-        var item=at(p.serverLevel()).rows.get(key);
-        long now=ShelterService.forLevel(p.level()).store.now;
-        String signal=item==null || item.end<=now || !item.matches(s)?"разряжен":"ещё "+time(item,now);
-        hint(p,"Маячок · "+signal+"  /  ножницы + Shift + ПКМ");
-        p.playNotifySound(SoundEvents.LEVER_CLICK,SoundSource.PLAYERS,.28f,.8f);
-    }
-    @SubscribeEvent public static void shear(PlayerInteractEvent.RightClickItem e){
-        if(e.getHand()!=InteractionHand.MAIN_HAND || !e.getItemStack().is(Items.SHEARS) ||
-            !e.getEntity().isShiftKeyDown() || !(e.getEntity() instanceof ServerPlayer p))return;
-        var service=ShelterService.forLevel(p.level());
-        if(service==null || !service.player(p) || p.containerMenu!=p.inventoryMenu || !p.containerMenu.getCarried().isEmpty())return;
-        var cargo=p.getOffhandItem();
+    static boolean remove(ServerPlayer p,ItemStack cargo,ItemStack cutters){
         UUID key=id(cargo);
-        if(key==null || cargo.getCount()!=1 || !(TRADE.contains(cargo.getItem()) || cargo.is(FrostBases.MARK.get())))return;
-        var data=at(p.serverLevel());data.prune(service.store.now);
+        boolean loose=loose(cargo);
+        if(key==null || !candidate(cargo) || !loose && !Part.CUTTERS.is(cutters))return false;
+        var data=at(p.serverLevel());
+        data.prune(ShelterService.forLevel(p.level()).store.now);
         var r=data.rows.get(key);
-        boolean loose=cargo.is(FrostBases.MARK.get());
         boolean alive=r!=null && r.matches(cargo);
-        // Never create a copy of the object. Strip only our data key and move the one
-        // live signal to a non-reusable housing. A second cut destroys that housing.
+        // Keep the entire object. Only our private reference is transferred,
+        // never its name, components, original durability or enchantments.
         if(loose)cargo.shrink(1);
-        else CustomData.update(DataComponents.CUSTOM_DATA,cargo,n->n.remove(KEY));
+        else {
+            CustomData.update(DataComponents.CUSTOM_DATA,cargo,n->n.remove(KEY));
+            cutters.hurtAndBreak(1,p.serverLevel(),p,it->p.playNotifySound(SoundEvents.ITEM_BREAK,SoundSource.PLAYERS,.65f,.91f));
+        }
         if(alive){
-            data.active.remove(key);data.conflict.remove(key);
-            if(loose)data.rows.remove(key);
-            else {
+            data.forget(key);
+            if(!loose){
                 data.rows.put(key,new Row(key,r.owner,r.slot,r.target,r.end,true));
                 ItemStack lure=new ItemStack(FrostBases.MARK.get());
                 seal(lure,key);
-                if(p.getInventory().getFreeSlot()<0 || !p.getInventory().add(lure))p.drop(lure,false);
+                Fittings.give(p,lure);
             }
-            data.setDirty();
         }
         p.getInventory().setChanged();
         p.playNotifySound(SoundEvents.SHEEP_SHEAR,SoundSource.PLAYERS,.45f,.85f);
-        e.getItemStack().hurtAndBreak(1,p,EquipmentSlot.MAINHAND);
-        hint(p,loose?"Маячок погашен":alive?"Снят · сигнал в маячке. Разрежьте его или оставьте как приманку":"Пустой корпус снят");
-        e.setCancellationResult(InteractionResult.CONSUME);e.setCanceled(true);
+        return true;
+    }
+    @SubscribeEvent public static void dropped(EntityJoinLevelEvent e){
+        if(!(e.getEntity() instanceof ItemEntity item) || !(e.getLevel() instanceof ServerLevel w))return;
+        UUID key=id(item.getItem());
+        if(key==null)return;
+        var data=at(w);
+        var row=data.rows.get(key);
+        if(row==null || !row.matches(item.getItem()))return;
+        var list=data.drops.computeIfAbsent(key,k->new ArrayList<>(2));
+        list.removeIf(ref->{var old=ref.get();return old==null || old==item || old.isRemoved();});
+        if(list.size()<4)list.add(new WeakReference<>(item));
+        else data.conflict.put(key,w.getGameTime()+20);
     }
 
     /** Called from the item's own vanilla update. No extra player inventory walk. The
@@ -178,7 +217,7 @@ public final class Marks extends SavedData {
             data.conflict.put(key,time+20);
         data.active.put(key,new Contact(new WeakReference<>(p),slot,time));
     }
-    static FieldPing listen(ServerPlayer p,int index){
+    static FieldPing listen(ServerPlayer p,int index,int range){
         var w=p.serverLevel();
         var service=ShelterService.forLevel(w);
         var data=at(w);
@@ -191,19 +230,26 @@ public final class Marks extends SavedData {
         band+=" · "+time(r,now);
         FieldPing absent=new FieldPing(band,name+" · нет связи",-1,0);
         if(data.conflict.getOrDefault(r.key,-1L)>w.getGameTime())return absent;
-        int range=Rules.TAG_RANGE.get();
         var match=data.active.get(r.key);
         var user=match==null?null:match.current(r,w,w.getGameTime());
-        // Dropped items are queried only inside the small receiver window, and only on demand.
-        List<ItemEntity> drops=new ArrayList<>(2);
-        w.getEntities(EntityType.ITEM,p.getBoundingBox().inflate(range),drop->r.matches(drop.getItem()),drops,2);
-        if(drops.size()+(user==null?0:1)!=1)return absent;
-        Entity source=user!=null?user:drops.getFirst();
+        // Only the live carriers of this random reference. No radius query,
+        // world enumeration, force-loading or last-known position.
+        Entity source=user;
+        var drops=data.drops.get(r.key);
+        if(drops!=null)for(var reference:drops){
+            var drop=reference.get();
+            if(drop==null || !drop.isAlive() || drop.isRemoved() || drop.level()!=w ||
+                !r.matches(drop.getItem()))continue;
+            if(source!=null)return absent;
+            source=drop;
+        }
+        if(source==null || source==p)return source==p?new FieldPing(band,name+" · у вас",8,4):absent;
         if(!source.isAlive() || source.isRemoved() || source.isSpectator() || user!=null && !service.player(user) ||
             w!=source.level() || !w.hasChunkAt(source.blockPosition()) ||
             !w.shouldTickBlocksAt(ChunkPos.asLong(source.blockPosition())) ||
-            RaidPolicy.frozen(w,source.blockPosition()) || service.reserved(source.blockPosition()))return absent;
-        double distance=Radio.loss(w,p.getEyePosition(),source.getBoundingBox().getCenter(),range);
+            RaidPolicy.frozen(w,source.blockPosition()) || service.reserved(source.blockPosition()) ||
+            Radio.jammed(w,source.blockPosition()))return absent;
+        double distance=Radio.path(w,p.getEyePosition(),source.getBoundingBox().getCenter(),range);
         if(distance>range)return absent;
         return new FieldPing(band,name,Radio.bearing(p,source.position()),Radio.bars(distance/range));
     }
@@ -215,7 +261,7 @@ public final class Marks extends SavedData {
         @Override public InteractionResultHolder<ItemStack> use(Level w,Player p,InteractionHand hand){
             var kit=p.getItemInHand(hand);
             if(hand!=InteractionHand.MAIN_HAND)return InteractionResultHolder.pass(kit);
-            if(p instanceof ServerPlayer sp)attach(sp,kit);
+            if(p instanceof ServerPlayer sp)ReceiverMenu.open(sp,kit);
             return InteractionResultHolder.sidedSuccess(kit,w.isClientSide);
         }
         @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {

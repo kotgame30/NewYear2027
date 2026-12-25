@@ -81,6 +81,18 @@ final class PowerGrid {
     private final Set<Station> coils=new LinkedHashSet<>();
     private final Map<UUID,Station> onAir=new HashMap<>();
     static PowerGrid existing(ServerLevel w){return LEVELS.get(w);}
+    // Index only transmitters that have actually reported. No radius scan
+    // through tens of thousands of empty or unloaded chunks for a distant post.
+    private final Map<UUID,Set<Station>> transmitters=new HashMap<>();
+    void registerTransmitter(Station f){
+        transmitters.computeIfAbsent(f.n.owner(),k->new LinkedHashSet<>()).add(f);
+    }
+    void receive(UUID owner,java.util.function.Consumer<Station> sink){
+        var set=transmitters.get(owner);
+        if(set!=null)for(var f:set)if(f.live && f.n.active && !f.n.isRemoved())sink.accept(f);
+        var coil=onAir.get(owner);
+        if(coil!=null && coil.enabled && coil.n.active && !coil.n.isRemoved())sink.accept(coil);
+    }
     boolean occupied(Station f){
         var old=onAir.get(f.n.owner());
         if(old!=null && old!=f && old.enabled && old.n.active && !old.n.isRemoved())return true;
@@ -128,6 +140,10 @@ final class PowerGrid {
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
         if(n.type()==DIFFUSER)clouds.remove(n.station.still);
+        if(n.type()==DISPATCH){
+            var group=transmitters.get(n.owner());
+            if(group!=null){group.remove(n.station);if(group.isEmpty())transmitters.remove(n.owner());}
+        }
         if(n.type()==MOTH){coils.remove(n.station);onAir.remove(n.owner(),n.station);}
         neighbors.remove(n);
         pulls.remove(n.access);

@@ -13,10 +13,13 @@ import net.neoforged.neoforge.client.event.*;
 public final class FieldDial {
     private static ClientLevel scene;
     private static FieldPing sample;
-    private static long end;
+    private static FieldPing alert;
+    private static long end,bellEnd;
     public static void show(FieldPing ping){
         scene=Minecraft.getInstance().level;
-        if(scene!=null){sample=ping;end=scene.getGameTime()+21;}
+        if(scene==null)return;
+        if("ТРЕВОГА".equals(ping.band())){alert=ping;bellEnd=scene.getGameTime()+66;}
+        else{sample=ping;end=scene.getGameTime()+21;}
     }
     private static final int PAPER=0xffffdfa5,TEAL=0xff87e3c5,BRASS=0xffb47740,DARK=0xff15242a;
     private static final String[] BEARING={"Впереди","Справа впереди","Справа","Справа сзади",
@@ -58,13 +61,21 @@ public final class FieldDial {
     }
     @SubscribeEvent public static void hud(RenderGuiEvent.Post event){
         var mc=Minecraft.getInstance();
-        if(sample==null)return;
-        if(mc.player==null || mc.level!=scene || scene.getGameTime()>end ||
-            !(mc.player.getUseItem().getItem() instanceof Finder)){
-            sample=null;scene=null;return;
+        if(mc.player==null || mc.level!=scene || scene==null){
+            sample=alert=null;scene=null;return;
         }
+        if(alert!=null && scene.getGameTime()>bellEnd)alert=null;
+        if(sample!=null && (scene.getGameTime()>end || !(mc.player.getMainHandItem().getItem() instanceof Finder)))sample=null;
         if(mc.options.hideGui || mc.screen!=null)return;
         var g=event.getGuiGraphics();
+        if(alert!=null){
+            int right=g.guiWidth()-9;
+            housing(g,right-168,11,168,30,4,0xffae5f38);
+            housing(g,right-166,13,164,26,3,DARK);
+            label(g,"ВЫЗОВ С ПОСТА",right-161,16,154,0xffffa56a);
+            label(g,alert.text(),right-161,27,154,PAPER);
+        }
+        if(sample==null)return;
         int w=224,x=(g.guiWidth()-w)/2,y=g.guiHeight()-108;
         housing(g,x-1,y+1,w+2,46,5,0x76201a17);
         housing(g,x,y,w,45,5,0xff38251e);

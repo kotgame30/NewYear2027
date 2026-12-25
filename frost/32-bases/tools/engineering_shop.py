@@ -314,6 +314,25 @@ def booster(m):
     b(7.68,11.19,1.59,8.32,12.41,2.14,"yellow" if crew else "cyan")
     m.part("body")
 
+def aerial_fitting():
+    # The folded dipole fits inside the reveal even when the post is flush.
+    from night_shop import fittings, REC
+    for series in P.SERIES:
+        m=Form(series,"dispatch")
+        fittings(m,list(REC).index("dispatch"))
+        b=m.box
+        m.part("count1")
+        b(6.91,8.52,7.62,9.09,14.01,9.56,"steel",north="coil")
+        b(7.43,10.07,7.16,8.57,15.91,8.31,"copper")
+        for j in range(3):
+            y=11.11+j*1.95
+            start=1.67+j*1.24
+            b(start,y,7.51,16-start,y+.59,8.26,"edge" if j==0 else "pale")
+            for x in (start,15.21-start):
+                b(x,y-.22,7.26,x+.79,y+.81,8.51,"copper",north="knob")
+        b(7.55,9.46,6.94,8.45,10.47,7.64,"cyan",bright=8)
+        bake(m)
+
 def charge_latch():
     # The slot in the base is empty until a server-backed cartridge is seated.
     from night_shop import fittings, REC
@@ -330,6 +349,7 @@ def charge_latch():
         bake(m)
 
 def generate():
+    aerial_fitting()
     charge_latch()
     tools()
     for key,build in [("fabricator",solder),("charger",dock),("shredder",shred),("cistern",cistern),("booster",booster),("sluice",headgate)]:

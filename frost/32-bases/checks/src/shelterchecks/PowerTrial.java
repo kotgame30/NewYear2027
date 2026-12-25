@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -44,6 +44,7 @@ final class PowerTrial {
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
+        else if(mode.equals("radio"))radioTrial();
         else if(mode.startsWith("reservoir"))reservoir(mode.equals("reservoirReturn"));
         else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
@@ -1961,6 +1962,98 @@ final class PowerTrial {
             check(p.getInventory().countItem(Items.DIAMOND)==3,"exact quantity after collapse");
             p.closeContainer();
             pass("exactly three diamonds recovered at safe by owner");
+        });
+    }
+
+    private void rx(int code){
+        check(p.containerMenu instanceof ReceiverMenu m && m.clickMenuButton(p,code),"receiver command "+code+" menu "+p.containerMenu);
+    }
+    private void radioTrial(){
+        var cargo=new ItemStack(Items.DIAMOND_PICKAXE);
+        cargo.setDamageValue(424);
+        cargo.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,net.minecraft.network.chat.Component.literal("Северный перевал"));
+        var original=cargo.copy();
+        var handset=kit("finder");
+        var clip=kit("mark");
+        var inv=p.getInventory();
+        run(()->{
+            workshopFloor();inv.setItem(12,cargo);
+            inv.setItem(13,new ItemStack(Items.IRON_AXE));inv.setItem(1,Part.AERIAL.stack());
+            inv.setItem(2,Part.CUTTERS.stack());inv.setItem(4,new ItemStack(Items.SHIELD));
+            inv.setItem(9,new ItemStack(Items.BREAD,8));inv.setItem(15,new ItemStack(Items.BOW));
+            inv.setItem(16,new ItemStack(Items.COOKED_COD,4));inv.setItem(18,new ItemStack(Items.SPYGLASS));
+            inv.setItem(22,new ItemStack(Items.IRON_INGOT,18));inv.setItem(25,new ItemStack(Items.IRON_PICKAXE));
+            hand(clip);delay=10;
+        });
+        run(()->{air();delay=9;});
+        run(()->{
+            check(p.containerMenu instanceof ReceiverMenu m && !m.receiver && !m.accepts(9),"do not mark a stack");
+            rx(ReceiverMenu.SELECT+12);shot="ui-clip";
+        });
+        run(()->{
+            rx(ReceiverMenu.FIT);
+            check(p.getMainHandItem().isEmpty() && cargo.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) &&
+                p.getOffhandItem().isEmpty(),"mount via bag with no second hand");
+            hand(handset);
+            var charge=handset.getCapability(Capabilities.EnergyStorage.ITEM);
+            check(charge!=null,"battery connection");
+            for(int i=0;i<80;i++)charge.receiveEnergy(100,false);
+            p.inventoryMenu.broadcastChanges();delay=12;
+        });
+        run(()->{air();delay=7;});
+        run(()->{
+            rx(ReceiverMenu.BAND+2);
+            var m=(ReceiverMenu)p.containerMenu;
+            check(m.used(2) && !m.used(3) && m.range()>=160 && !m.found(12),"assigned frequency without free detector");
+            shot="ui-wave";
+        });
+        run(()->{
+            rx(ReceiverMenu.PARTS);
+            rx(ReceiverMenu.ANTENNA);
+            check(inv.getItem(1).isEmpty() && ((ReceiverMenu)p.containerMenu).antenna(),"one fitted aerial");
+            shot="ui-dipole";
+        });
+        run(()->{
+            rx(ReceiverMenu.AIR);
+            check(((ReceiverMenu)p.containerMenu).range()>=1000,"range lift");
+            rx(ReceiverMenu.BAND+1);rx(ReceiverMenu.ALERTS);
+            shot="ui-post";
+        });
+        run(()->{
+            rx(ReceiverMenu.BAND+2);rx(ReceiverMenu.LISTEN);
+            ping=null;delay=30;
+        });
+        run(()->{
+            check(ping!=null && ping.bars()==4 && ping.sector()==8,"paid local reception "+ping);
+            check(charge(handset)<1600 && charge(handset)>0,"energy spent");
+            pass("primary-hand dial, real battery, aerial and selected signal");
+            shot="field-receiver";
+        });
+        run(()->{air();delay=9;});
+        run(()->{
+            rx(ReceiverMenu.BAG);rx(ReceiverMenu.SELECT+12);
+            check(!p.containerMenu.clickMenuButton(p,ReceiverMenu.REMOVE),"no blind cut");
+            rx(ReceiverMenu.SCAN);
+            check(((ReceiverMenu)p.containerMenu).found(12),"sweep detected tool");shot="ui-scan";
+        });
+        run(()->{
+            var m=(ReceiverMenu)p.containerMenu;
+            inv.setItem(12,new ItemStack(Items.DIAMOND_PICKAXE));
+            rx(ReceiverMenu.REMOVE);
+            check(inv.getItem(2).getDamageValue()==0 && m.pick()<0,"replacement cannot be cut");
+            inv.setItem(12,cargo);rx(ReceiverMenu.SCAN);rx(ReceiverMenu.REMOVE);
+            check(ItemStack.matches(original,inv.getItem(12)) && inv.getItem(2).getDamageValue()==1,"only the transmitter removed");
+            int loose=-1;
+            for(int j=0;j<36;j++)if(inv.getItem(j).is(kit("mark").getItem())){loose=j;break;}
+            check(loose>=0 && inv.countItem(kit("mark").getItem())==1,"one decoy");
+            rx(ReceiverMenu.SELECT+loose);shot="ui-decoy";
+        });
+        run(()->{
+            rx(ReceiverMenu.REMOVE);
+            check(inv.countItem(kit("mark").getItem())==0 && !((ReceiverMenu)p.containerMenu).used(2),"extinguish loose tag");
+            rx(ReceiverMenu.PARTS);rx(ReceiverMenu.ANTENNA);
+            check(inv.countItem(Part.AERIAL.item())==1,"antenna returned once");p.closeContainer();
+            pass("scanned bag, no stale removal, damage and custom name intact, decoy and frequency released once");
         });
     }
 

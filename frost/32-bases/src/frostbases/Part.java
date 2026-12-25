@@ -36,6 +36,14 @@ public enum Part {
     private static final class Tool extends Item {
         final Part kind;
         Tool(Part p){super(p==CUTTERS?new Properties().durability(180):new Properties().stacksTo(p.limit));kind=p;}
+        @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(
+                net.minecraft.world.level.Level w,net.minecraft.world.entity.player.Player p,net.minecraft.world.InteractionHand hand){
+            var cell=p.getItemInHand(hand);
+            if(kind!=PACK || hand!=net.minecraft.world.InteractionHand.MAIN_HAND)
+                return net.minecraft.world.InteractionResultHolder.pass(cell);
+            if(p instanceof net.minecraft.server.level.ServerPlayer server)ReceiverMenu.open(server,cell);
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(cell,w.isClientSide);
+        }
         @Override public boolean isBarVisible(ItemStack s){return kind==PACK;}
         @Override public int getBarColor(ItemStack s){return Charge.value(s,"fe")>0?0x63d4bc:0xf67142;}
         @Override public int getBarWidth(ItemStack s){

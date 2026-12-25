@@ -19,6 +19,9 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     final int shell,edge;
     final Inventory pack;
     int mouseX,mouseY;
+    private String help="";
+    private long showHelp;
+    private boolean helping;
     WorkDesk(M menu,Inventory inv,Component title,EquipmentSeries finish){
         super(menu,inv,title);pack=inv;imageWidth=244;imageHeight=208;
         shell=switch(finish){case STANDARD->0xff384950;case DESPICABLE->0xff344a67;case PHINEAS->0xff453953;};
@@ -51,6 +54,12 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
         pad(g,35,115,174,86,0xff586365,edge);
         for(int i=0;i<2;i++){
             int x=i==0?11:216;
+            if(menu instanceof ReceiverMenu){
+                if(i==0){bolt(g,16,193);continue;}
+                bolt(g,221,122);bolt(g,221,162);
+                for(int j=0;j<4;j++)g.fill(217,133+j*6,229,136+j*6,FRAME);
+                continue;
+            }
             bolt(g,x+3,119);bolt(g,x+3,192);
             for(int j=0;j<7;j++){
                 int y=134+j*7;g.fill(x,y+1,x+13,y+4,edge);g.fill(x,y,x+13,y+3,FRAME);
@@ -75,11 +84,16 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     }
     @Override protected void renderLabels(GuiGraphics g,int x,int y){}
     @Override public void render(GuiGraphics g,int x,int y,float partial){
-        super.render(g,x,y,partial);renderTooltip(g,x,y);
+        helping=false;super.render(g,x,y,partial);renderTooltip(g,x,y);
+        if(!helping)help="";
     }
     boolean over(int x,int y,int w,int h){return isHovering(x,y,w,h,mouseX,mouseY);}
     void tip(GuiGraphics g,String s){
-        if(!s.isEmpty())g.renderTooltip(font,font.split(Component.literal(s),202),mouseX,mouseY);
+        if(s.isEmpty())return;
+        helping=true;
+        long now=net.minecraft.Util.getMillis();
+        if(!help.equals(s)){help=s;showHelp=now+420;}
+        if(now>=showHelp)g.renderTooltip(font,font.split(Component.literal(s),202),mouseX,mouseY);
     }
     void key(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,int color){
         addRenderableWidget(new Key(leftPos+x,topPos+y,w,h,action,label,enabled,color));

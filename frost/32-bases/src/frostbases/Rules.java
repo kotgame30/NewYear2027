@@ -117,7 +117,10 @@ final class Rules {
     static final ModConfigSpec.IntValue BOARD_COOL=number("boardPause",30,5,300,"Personal pause between publications on a board.");
     static final ModConfigSpec.IntValue RESERVE=number("reserveTrip",15,3,80,"Percent of usable FE. Five-point hysteresis.");
     static final ModConfigSpec.IntValue SCAN_RANGE=number("surveyRadius",10,4,16,"Active technical signals in a short forward cone.");
-    static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",48,8,64,"Local receiver and door contact. No remote chunk loading.");
+    static final ModConfigSpec.IntValue RADIO_RANGE=number("wirelessRadius",192,8,1024,"Post and contact radius with stock antennas.");
+    static final ModConfigSpec.IntValue RADIO_CHOICE=number("aerialRadius",640,48,2048,"Post range with the receiver antenna.");
+    static final ModConfigSpec.IntValue RADIO_MAST=number("mastRadius",1024,64,4096,"Transmitter antenna range. Two upgraded ends double this value.");
+    static final ModConfigSpec.IntValue MAST_FE=number("mastCost",4,1,16,"Extra load of the high-gain mast in FE/t.");
     static final ModConfigSpec.IntValue RADIO_MEMORY=number("transmitterHold",32,4,90,"Last alarm retained in a powered transmitter in seconds.");
     static final ModConfigSpec.IntValue HAZE_PRICE=number("interferenceCharge",400,40,4000,"Prepaid FE. No direct disabling of power or access control.");
     static final ModConfigSpec.IntValue LURE_PRICE=number("decoyCharge",120,20,4000,"FE cost of a physical lure.");
@@ -131,7 +134,8 @@ final class Rules {
     static final ModConfigSpec.IntValue SCAN_COST=number("surveyCharge",8,1,100,"One sample, including negative readings.");
     static final ModConfigSpec.IntValue TAG_TIME=number("tagMinutes",25,2,90,"Duration in active campaign minutes. No retrospective readings.");
     static final ModConfigSpec.IntValue TAG_LIMIT=number("personalTags",2,1,4,"Simultaneous personal item markers.");
-    static final ModConfigSpec.IntValue TAG_RANGE=number("markerRadius",36,6,56,"Local range of one selected item.");
+    static final ModConfigSpec.IntValue TAG_RANGE=number("markerRadius",192,6,1024,"Selected item on the stock receiver.");
+    static final ModConfigSpec.IntValue TAG_LONG=number("markerAerialRadius",1024,36,4096,"Receiver antenna range for the selected item.");
     static final ModConfigSpec.IntValue PRINT_MINUTES=number("printMinutes",30,2,120,"Active minutes before a paper exposure fades. No film history.");
     static final ModConfigSpec.IntValue PRINT_LIMIT=number("printsPerPlayer",3,1,8,"Exposures per maker, including sold ones. Server limit 48.");
     static final ModConfigSpec.IntValue CAMERA_WIDTH=number("cameraWidth",128,64,128,"Maximum sampling width in multiples of 16. The viewer can reduce it.");
