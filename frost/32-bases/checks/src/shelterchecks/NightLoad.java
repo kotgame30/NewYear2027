@@ -72,6 +72,19 @@ final class NightLoad {
             ticks[ticks.length-1]*1e-6,size("nodes"),installed,size("circuits"),size("chunks"),
             level.getChunkSource().getLoadedChunksCount(),forced.size(),live,size("watchers"),seq);
     }
+    /** Full batteries are an explicit synthetic load fixture, not survival progression. */
+    void seedSuppliesForSoak(){
+        try{
+            var capacity=PowerType.class.getDeclaredMethod("volume");capacity.setAccessible(true);
+            for(var node:supplies){int max=(int)capacity.invoke(node.type());var tag=node.saveWithoutMetadata(level.registryAccess());tag.putInt("fe",max);node.loadCustomOnly(tag,level.registryAccess());node.setChanged();if(node.charge()!=max)throw new AssertionError("soak fixture capacity");}
+            telemetry(0);
+        }catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
+    }
+    void telemetry(int minute){
+        long min=supplies.stream().mapToInt(PowerNode::charge).min().orElseThrow(),max=supplies.stream().mapToInt(PowerNode::charge).max().orElseThrow();
+        long heap=(Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/(1024*1024);
+        System.out.printf(Locale.ROOT,"FROSTBASES SOAK minute %d | minFE %d maxFE %d | used heap %d MiB (snapshot, not leak measurement)%n",minute,min,max,heap);
+    }
     void verifyClosed(){
         if(size("watchers")!=0)throw new AssertionError("stale live screen");
     }

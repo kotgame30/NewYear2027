@@ -116,7 +116,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (mode.equals("tour") ? 4400 : mode.equals("visit") ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("workloadSoak") ? 14000 : mode.equals("tour") ? 4400 : mode.equals("visit") ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");

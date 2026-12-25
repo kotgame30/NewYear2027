@@ -23,7 +23,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -108,7 +108,7 @@ final class PowerTrial {
         }
         else if(mode.equals("journal"))journal();
         else if(mode.equals("homes"))homes();
-        else if(mode.equals("workload"))workload();
+        else if(mode.equals("workload") || mode.equals("workloadSoak"))workload(mode.equals("workloadSoak"));
         else if(mode.equals("honey"))honey();
         else if(mode.equals("kettle"))kettle();
         else if(mode.equals("night"))night();
@@ -4367,7 +4367,7 @@ final class PowerTrial {
             p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";
         });
     }
-    private void workload(){
+    private void workload(boolean soak){
         var desk=new BlockPos(125,62,50);
         var lab=new NightLoad[1];
         run(()->{
@@ -4384,13 +4384,23 @@ final class PowerTrial {
             reserveBefore=reading.getInt("seq");
         });
         for(int i=0;i<20;i++){int index=i;run(()->lab[0].row(index));}
-        run(()->delay=148);
+        if(soak)run(()->{lab[0].seedSuppliesForSoak();delay=148;});else run(()->delay=148);
         run(()->{
             viewCheck(1,true);
             check(reading.getInt("seq")>reserveBefore+8,"camera starved");
             lab[0].measure("20-circuits",reading.getInt("seq"));
-            p.closeContainer();delay=15;
+            reserveBefore=reading.getInt("seq");
         });
+        if(soak)for(int minute=1;minute<=8;minute++){
+            int lap=minute;
+            run(()->delay=1200);
+            run(()->{
+                viewCheck(1,true);
+                int seq=reading.getInt("seq");check(seq>reserveBefore+15,"live camera slowed or stalled during soak");
+                lab[0].measure("soak-minute-"+lap,seq);lab[0].telemetry(lap);reserveBefore=seq;
+            });
+        }
+        run(()->{p.closeContainer();delay=15;});
         run(()->{
             lab[0].verifyClosed();
             pass("240 live sensors, 240 cables, 20 accumulators, feed and clean release");
