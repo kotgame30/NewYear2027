@@ -58,6 +58,7 @@ final class SignalLine {
         for(var f:posts)if(f.live && f.group!=null && f.type==PATROL)desk(f,time);
         for(var f:posts)if(f.live && f.group!=null && f.logic!=null)f.logic.step(time);
         for(var f:posts) {
+            if(f.water!=null)f.water.tick();
             if(f.sluice!=null)f.sluice.step();
             if(f.live && f.group!=null) {
                 if(f.guard!=null)f.guard.step(time);

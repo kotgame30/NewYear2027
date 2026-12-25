@@ -42,10 +42,11 @@ public final class WorkshopAim {
         var type=n.type();int bits=n.dial(),mode=bits>>7&15;
         boolean armed=(bits&1)!=0,live=(bits&2)!=0,lit=(bits&4)!=0;
         if(type==NOTICES)return hand.is(Items.PAPER)?"post":hand.isEmpty()?"notice":null;
-        if(type==SLUICE && !sneak){
-            if(hand.is(Items.SNOW_BLOCK))return "melt";
+        if(type==BOOSTER && hand.isEmpty())return "settings";
+        if((type==SLUICE || type==CISTERN) && !sneak){
             if(hand.is(Items.WATER_BUCKET))return "bucket_in";
             if(hand.is(Items.BUCKET))return "bucket_out";
+            if(type==CISTERN)return hand.isEmpty()?"settings":null;
             if(Part.TESTER.is(hand))return "basin";
             if(Part.CUTTERS.is(hand) && lit)return "spill";
             if(hand.isEmpty())return "tank";

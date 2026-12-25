@@ -21,6 +21,8 @@ NAMES={
 "cassette": ("Подрывная кассета","Demolition cassette","Вставляется в пульт подрыва до взведения."),
 }
 BLOCKS={
+"cistern": ("Секционный бак","Бак бригады","Резервуар-инатор","Modular water tank","Стыкуй баки бок о бок с затвором. Наполни ведром или по трубе."),
+"booster": ("Напорный насос","Помпа бригады","Нагнетатель-инатор","Pressure booster","Приставь к баку или затвору. Подведи питание. Каждый добавит блок напора."),
 "fabricator": ("Паяльная станция","Сборочная артель","Спаиватель-инатор","Soldering bench","Выбери изделие и подай детали. Питание сзади или снизу."),
 "charger": ("Зарядный зажим","Зарядная люлька","Зарядоинатор","Charging dock","Вставь прибор. Забери пустой рукой."),
 "shredder": ("Уничтожитель бумаг","Бумагоед","Секретоинатор","Paper shredder","Только свои подписанные оригиналы."),
@@ -217,6 +219,101 @@ def shred(m):
         b(x,12.71,6.51,x+.81,13.67,9.63,"pale",up="tread")
     m.part("body")
 
+def bulkhead(m):
+    # A structural tailpiece fills the wall all the way to the adjoining
+    # block. The machinery sits proud of the gasket, with real rear sockets.
+    b=m.box
+    b(0,0,12.88,16,16,15.92,"steel",south="hatch",north="tread")
+    b(.21,.19,12.57,15.79,15.81,13.07,"rubber",north="rib")
+    for x in (.29,14.61):
+        for y in (.22,14.65):b(x,y,12.36,x+1.1,y+1.07,12.75,"copper",north="knob")
+
+def headgate(m):
+    from hydraulics import form
+    form(m)
+    bulkhead(m)
+
+def sideflanges(m,y):
+    # A continuous coupling between adjacent iron cabinets.
+    for x,X in [(0,2.1),(13.9,16)]:
+        m.box(x,y-2.27,5.72,X,y+2.27,10.28,"copper",east="both",west="both")
+        u=.63 if x==0 else 14.43
+        m.box(u,y-2.73,5.27,u+.94,y+2.73,10.73,"steel",north="rib")
+
+def cistern(m):
+    bulkhead(m)
+    crew=m.series=="despicable"
+    lab=m.series=="phineas"
+    b=m.box
+    d=m.disc
+    for y in (.16,12.77):
+        m.chamfer(.67,y,.84,15.33,y+2.07,15.16,"steel",.74,"stitch" if crew else "rib")
+    m.chamfer(1.11,1.56,2.41,14.89,13.42,14.76,"shell",1.24,"glass")
+    sideflanges(m,5.87)
+    for x in (1.17,7.23):
+        b(x,1.88,1.6,x+.75,13.16,4.27,"copper")
+    b(1.89,2.01,2.09,7.28,13.01,2.66,"rubber",north="glass")
+    for j in range(10):
+        y=2.61+j*1.03
+        b(5.47 if j%2==0 else 6.43,y,1.42,7.44,y+.19,1.77,"pale")
+    b(8.27,2.19,1.92,14.57,12.85,4.21,"shell",north="stitch" if crew else "rib")
+    d(11.62,10.42,2.91,1.06,2.61,"dial","steel")
+    b(9,3.2,1.49,14.05,7.06,2.62,"edge",north="tread")
+    if lab:
+        for i in range(3):b(9.54+i*1.38,3.59,1.05,10.25+i*1.38,6.6-i*.61,1.7,"lilac",north="coil")
+        b(10.47,12.84,8.1,13.05,15.85,10.7,"copper",up="knob")
+    elif crew:
+        for i in range(2):d(10.28+i*2.52,5.59,1.18,.92,1.81,"goggle","pale")
+    else:
+        b(9.33,4.01,1.17,13.76,6.37,1.65,"steel",north="warning")
+    b(5.46,14.36,5.46,10.54,16,10.54,"copper",up="inlet")
+    b(5.48,0,5.48,10.52,.68,10.52,"copper",down="both")
+    b(5.38,3.82,14.42,10.62,9.06,16,"copper",south="both")
+    m.status(10.08,.57,.46,3.01,1.14)
+    m.part("act")
+    b(11.46,10.01,.57,11.81,12.5,1.13,"hot")
+    d(11.62,10.42,.51,.29,.88,"pin","pale",5)
+    m.part("count1")
+    b(2.01,2.10,1.85,7.22,12.71,2.33,"cyan",north="cyan")
+    b(2.04,12.29,1.789,7.18,12.76,2.03,"pale")
+    m.part("tap")
+    b(6.39,14.98,5.19,9.61,15.7,5.49,"cyan",bright=12)
+    m.part("body")
+
+def booster(m):
+    bulkhead(m)
+    b=m.box
+    d=m.disc
+    stand(m)
+    crew=m.series=="despicable"
+    lab=m.series=="phineas"
+    m.chamfer(1.3,2.47,6.28,14.7,13.76,14.53,"shell",1.42,"coil" if lab else "rib")
+    sideflanges(m,5.87)
+    # The pump housing, rear motor, pipes and removable front impeller.
+    d(8,8.35,6.33,3.54,8.52,"drumcap","steel")
+    d(8,8.35,5.31,3.12,3.71,"goggle" if crew else "mesh","copper")
+    for x in (1.63,12.1):
+        for y in (3.01,11.71):
+            b(x,y,3.41,x+2.27,y+2.31,7.74,"copper",north="knob")
+    b(1.48,12.19,8.39,3.98,15.42,10.77,"copper")
+    b(12.04,12.26,8.41,14.53,15.44,10.77,"copper")
+    b(1.8,13.82,8.6,14.25,15.61,10.61,"edge" if crew else "copper",north="tread")
+    if lab:
+        b(5.82,12.89,7.76,10.18,15.77,11.4,"lilac",north="hazard")
+        d(8,14.18,1.37,6.88,8.19,"dial","copper")
+    if crew:
+        for x in (5.94,10.06):d(x,13.55,1.91,6.57,9.24,"goggle","edge")
+    m.status(6.07,1.28,.97,3.86,1.57)
+    m.part("act")
+    for angle in (0,45):
+        b(3.21,7.87,1.98+angle*.001,12.79,8.83,2.78+angle*.001,"lilac" if lab else "pale",
+            north="stripe" if crew else "rib",angle=angle,pivot=(8,8.35,2.1))
+        b(7.52,3.56,1.87+angle*.001,8.48,13.14,2.89+angle*.001,"accent",
+            north="hazard" if lab else "tread",angle=angle,pivot=(8,8.35,2.1))
+    d(8,8.35,1.42,1.26,3.52,"pin","copper")
+    b(7.68,11.19,1.59,8.32,12.41,2.14,"yellow" if crew else "cyan")
+    m.part("body")
+
 def charge_latch():
     # The slot in the base is empty until a server-backed cartridge is seated.
     from night_shop import fittings, REC
@@ -235,7 +332,7 @@ def charge_latch():
 def generate():
     charge_latch()
     tools()
-    for key,build in [("fabricator",solder),("charger",dock),("shredder",shred)]:
+    for key,build in [("fabricator",solder),("charger",dock),("shredder",shred),("cistern",cistern),("booster",booster),("sluice",headgate)]:
         for series in P.SERIES:
             m=Form(series,key)
             build(m)
@@ -262,6 +359,7 @@ def generate():
             for j,series in enumerate(P.SERIES):d[base+"."+series]=row[3]+(" · North"," · Banana"," · Lab")[j] if i else row[j]
             d["power.frostbases.port."+k]=("Контакты · сзади и снизу","Power from the back and below")[i]
             d["power.frostbases.use."+k]=row[4] if not i else "Use the front of the machine."
+            if k=="cistern":d["power.frostbases.port."+k]=("Вода сверху · самотёк","Top water inlet · passive")[i]
         P.write(path,d)
 
 if __name__=="__main__":generate()

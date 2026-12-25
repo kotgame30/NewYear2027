@@ -34,7 +34,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
-    public static final int FLOOD=45, HEIGHT=46, ROOM=47, ROUTE=48;
+    public static final int FLOOD=45, HEIGHT=46, ROOM=47, ROUTE=48, LOWER=78;
     public static final int CENSUS=15,ACCEPT=16,ABORT=17,BOUNDS=44,CARTRIDGE=49;
     public static final int NEXT=8,LEFT=9,RIGHT=10,TILT=11,QUALITY=12,ZOOM=13,PIPE=14;
     private long next, nextAction;
@@ -122,7 +122,7 @@ public final class StationMenu extends AbstractContainerMenu {
         CompoundTag tag=new CompoundTag();
         if(slips!=null){slips.read(tag,p);return tag;}
         tag.putString("zone",f.line());
-        tag.putString("status",!f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
+        tag.putString("status",!type.hydraulic() && !f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
         tag.putBoolean("live",f.live);
         tag.putBoolean("on",f.enabled);
         tag.putBoolean("warn",f.fault());
@@ -138,6 +138,7 @@ public final class StationMenu extends AbstractContainerMenu {
             draft.read(tag,f,p);return tag;
         }
         if(f.sluice!=null)f.sluice.read(tag);
+        else if(f.water!=null)f.water.read(tag);
         if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
         if(f.still!=null){
             tag.putString("stock",f.still.stock());
@@ -239,8 +240,9 @@ public final class StationMenu extends AbstractContainerMenu {
         if(draft!=null){
             boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
         }
+        if(type.extension() && id!=SWITCH && id!=PIPE)return false;
         if(plan && id!=ROUTE && id!=TEST)return false;
-        if(f.sluice!=null && f.sluice.busy() && (id==MODE || id==CHANNEL || id==HEIGHT || id==PIPE))return false;
+        if(f.sluice!=null && f.sluice.busy() && (id==MODE || id==CHANNEL || id==HEIGHT || id==LOWER))return false;
         if(id>=SettingDial.FUNCTION && id<SettingDial.END){
             if(!SettingDial.commit(f,id))return false;
             f.n.persist();next=0;broadcastChanges();return true;
@@ -248,10 +250,10 @@ public final class StationMenu extends AbstractContainerMenu {
         switch(id) {
             case ROUTE -> {if(type!=PATROL)return false;plan=!plan;}
             case FLOOD -> {if(f.sluice==null)return false;f.sluice.review(p,true);}
-            case HEIGHT -> {if(f.sluice==null)return false;f.sluice.height(p);}
+            case HEIGHT,LOWER -> {if(f.sluice==null)return false;f.sluice.height(p,id==HEIGHT?1:-1);}
             case ROOM -> {if(f.sluice==null)return false;f.sluice.review(p,false);}
             case PIPE -> {
-                if(f.sluice!=null)f.sluice.intake(p);
+                if(f.water!=null && type!=BOOSTER)f.water.intake(p);
                 else if(f.still!=null)f.still.togglePort();
                 else return false;
             }

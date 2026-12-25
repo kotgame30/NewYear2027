@@ -171,7 +171,7 @@ public final class FrostBases {
             show(event,series,PowerType.WATCH,PowerType.BEAM,PowerType.GEOPHONE,PowerType.PATROL,PowerType.HORN,
                 PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
             show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
-                PowerType.SLUICE,PowerType.LAST_SEAL,PowerType.MOTH);
+                PowerType.SLUICE,PowerType.CISTERN,PowerType.BOOSTER,PowerType.LAST_SEAL,PowerType.MOTH);
             if(first){event.accept(WHITE_DOSE.get());event.accept(AMBER_DOSE.get());}
             if(first){event.accept(FINDER.get());event.accept(MARK.get());}
             show(event,series,PowerType.NOTICES);
@@ -189,7 +189,7 @@ public final class FrostBases {
             (node, side) -> node.core() ? node.input() : null);
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK,MACHINE.get(),
             (n,side)->side==net.minecraft.core.Direction.UP && n.station!=null?
-                (n.station.sluice!=null?n.station.sluice:n.station.still):null);
+                (n.station.water!=null?(n.type()==PowerType.BOOSTER?null:n.station.water):n.station.still):null);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, MACHINE.get(), PowerNode::port);
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIRE.get(), PowerNode::port);
         event.registerItem(Capabilities.EnergyStorage.ITEM,(stack,ctx)->new Part.Charge(stack),

@@ -50,17 +50,24 @@ final class FloodWater extends Block implements EntityBlock {
     // Orphan sweep is per cell and staggered. No ticking BE, ticket, map of
     // positions on the client or forced load of the pump's chunk.
     @Override protected void onPlace(BlockState s,Level w,BlockPos p,BlockState old,boolean moving){
-        if(!w.isClientSide && !old.is(this))w.scheduleTick(p,this,12+Math.floorMod(p.hashCode(),11));
+        if(!w.isClientSide && !old.is(this))w.scheduleTick(p,this,30+Math.floorMod(p.hashCode(),90));
+    }
+    private static Sluice owner(ServerLevel w,BlockPos at,Cell cell){
+        return w.getBlockEntity(cell.pump) instanceof PowerNode node && node.type()==PowerType.SLUICE &&
+            node.station.sluice.owns(at,cell.cycle)?node.station.sluice:null;
+    }
+    @Override protected void neighborChanged(BlockState s,Level level,BlockPos pos,Block neighbor,BlockPos from,boolean moving){
+        if(level instanceof ServerLevel w && w.getBlockEntity(pos) instanceof Cell cell && cell.pump!=null &&
+                w.hasChunkAt(cell.pump)){
+            var tank=owner(w,pos,cell);
+            if(tank!=null)tank.boundary(pos,from);
+        }
     }
     @Override protected void tick(BlockState state,ServerLevel w,BlockPos at,RandomSource random){
         if(w.getBlockEntity(at) instanceof Cell cell && cell.pump!=null && cell.cycle!=null &&
-                cell.pump.closerThan(at,13) && w.hasChunkAt(cell.pump) &&
-                w.getBlockEntity(cell.pump) instanceof PowerNode node && node.type()==PowerType.SLUICE &&
-                node.station.sluice.owns(at,cell.cycle)){
-            var tank=node.station.sluice;
-            if(!tank.safe())tank.failSafe();
-            if(w.getBlockState(at).is(this))w.scheduleTick(at,this,16+random.nextInt(7));
-        }else if(!recede(w,at))w.scheduleTick(at,this,20);
+                (!w.hasChunkAt(cell.pump) || owner(w,at,cell)!=null)){
+            w.scheduleTick(at,this,90+random.nextInt(90));
+        }else if(!recede(w,at))w.scheduleTick(at,this,40);
     }
     private record Release(ServerLevel level,BlockPos cell){}
     private static final ThreadLocal<Release> RELEASING=new ThreadLocal<>();
@@ -95,7 +102,7 @@ final class FloodWater extends Block implements EntityBlock {
         }
         @Override public void onLoad(){
             super.onLoad();
-            if(level instanceof ServerLevel w)w.scheduleTick(worldPosition,getBlockState().getBlock(),18);
+            if(level instanceof ServerLevel w)w.scheduleTick(worldPosition,getBlockState().getBlock(),30+Math.floorMod(worldPosition.hashCode(),90));
         }
     }
 }

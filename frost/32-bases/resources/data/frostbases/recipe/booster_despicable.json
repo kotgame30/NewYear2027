@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "hFh",
+    "ZWZ",
+    "xSx"
+  ],
+  "key": {
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "Z": {
+      "tag": "c:plates/brass"
+    },
+    "h": {
+      "item": "create:fluid_pipe"
+    },
+    "x": {
+      "item": "create:mechanical_pump"
+    }
+  },
+  "result": {
+    "id": "frostbases:booster",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:booster"
+}

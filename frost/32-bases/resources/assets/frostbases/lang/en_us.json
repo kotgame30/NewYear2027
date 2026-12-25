@@ -878,5 +878,17 @@
   "block.frostbases.shredder.despicable": "Paper shredder · Banana",
   "block.frostbases.shredder.phineas": "Paper shredder · Lab",
   "power.frostbases.port.shredder": "Power from the back and below",
-  "power.frostbases.use.shredder": "Use the front of the machine."
+  "power.frostbases.use.shredder": "Use the front of the machine.",
+  "block.frostbases.cistern": "Modular water tank",
+  "block.frostbases.cistern.standard": "Modular water tank · North",
+  "block.frostbases.cistern.despicable": "Modular water tank · Banana",
+  "block.frostbases.cistern.phineas": "Modular water tank · Lab",
+  "power.frostbases.port.cistern": "Top water inlet · passive",
+  "power.frostbases.use.cistern": "Use the front of the machine.",
+  "block.frostbases.booster": "Pressure booster",
+  "block.frostbases.booster.standard": "Pressure booster · North",
+  "block.frostbases.booster.despicable": "Pressure booster · Banana",
+  "block.frostbases.booster.phineas": "Pressure booster · Lab",
+  "power.frostbases.port.booster": "Power from the back and below",
+  "power.frostbases.use.booster": "Use the front of the machine."
 }

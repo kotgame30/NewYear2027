@@ -96,10 +96,11 @@ final class Rules {
     static final ModConfigSpec.IntValue MIST_CAP=number("diffuserCapacity",9,4,24,"Total available servings per vessel.");
     static final ModConfigSpec.IntValue MIST_DOSE=number("diffuserYield",3,1,4,"Servings per 250 mB of recognised brew.");
     static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
-    static final ModConfigSpec.IntValue FLOOD_CAP=number("sluiceBuckets",96,4,128,"Prototype. One bucket per closed air cell. Up to three high, within 8 blocks of the valve.");
-    static final ModConfigSpec.IntValue FLOOD_RUN=number("sluiceRunningFE",6,1,16,"Total pump FE per tick while pressurised. Return is passive.");
-    static final ModConfigSpec.IntValue FLOOD_HOLD=number("sluiceHold",22,4,60,"Hold in seconds at knee height.");
-    static final ModConfigSpec.IntValue DEEP_HOLD=number("sluiceDeepSeconds",10,4,11,"Prototype. Two-deep hold. Three high drains two seconds sooner. Always leave an air course.");
+    static final ModConfigSpec.IntValue FLOOD_CAP=number("sluiceBuckets",96,4,128,"Local water storage in the valve, in buckets. Adjacent tanks expand it.");
+    static final ModConfigSpec.IntValue FLOOD_RUN=number("sluiceRunningFE",6,1,16,"Total FE/t while priming or filling. A standing column and gravity return both work without FE.");
+    static final ModConfigSpec.IntValue CISTERN_CAP=number("manifoldBuckets",256,16,512,"Capacity of each extra tank. An issued bucket reserves room until it returns.");
+    static final ModConfigSpec.IntValue PUMP_RATE=number("hydraulicTransfer",2,1,4,"Buckets per three ticks at the valve and per powered booster.");
+    static final ModConfigSpec.IntValue PUMP_RUN=number("boosterFE",10,2,64,"FE/t per additional working pump. A booster adds one course of lift.");
     static final ModConfigSpec.IntValue FLOOD_WARN=number("sluiceWarning",32,24,80,"Warning ticks before a metered release.");
     static final ModConfigSpec.IntValue TRIP_TICKS=number("escapePulse",18,6,40,"Local release in ticks. Reset by hand, no automatic re-energising.");
     static final ModConfigSpec.IntValue SEAL_COST=number("sealIdleFE",2,1,16,"Charge seal controller FE each tick.");

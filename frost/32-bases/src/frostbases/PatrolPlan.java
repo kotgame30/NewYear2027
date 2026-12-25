@@ -72,8 +72,8 @@ final class PatrolPlan {
                 mist.add(reason,f.lit,f.lit?f.status():f.still.stock());
             } else if(f.sluice!=null){
                 if(reason.isEmpty())reason=needs(f,post,2,healthy);
-                if(reason.isEmpty() && f.sluice.stored()<1000 && !f.sluice.busy())reason="Долей воду";
-                water.add(reason,f.sluice.busy(),f.sluice.busy()?f.sluice.status():"Проверь зал медью");
+                if(reason.isEmpty() && new Hydraulics.Rack(f).buckets()==0 && !f.sluice.busy())reason="Долей воду";
+                water.add(reason,f.sluice.busy(),f.sluice.busy()?f.sluice.status():"Проверь зал тестером");
             }
         }
         sense.put(t,0,"Подключи датчик");

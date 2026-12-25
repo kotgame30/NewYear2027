@@ -9,96 +9,93 @@ import net.minecraft.sounds.*;
 import net.minecraft.world.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import static frostbases.EquipmentSeries.Signal.*;
+import static frostbases.Hydraulics.volume;
 
-/** One closed room. The valve knows no coordinates until a local, bounded
- * survey. Only air can be filled. Only the exact cell issued by this valve
- * in this cycle can be credited. Recovery needs gravity, never a live FE line. */
-final class Sluice implements IFluidHandler {
-    static final int BUCKET=1000;
-    private static final int IDLE=0, PRIME=1, FILL=2, FULL=3, DRAIN=4;
+/** One discharge point per compartment. Survey in courses, from the bottom
+ * upwards. Water already in the room is passive, including after redstone,
+ * FE, owner presence or the loaded-chunk set changes. No tickets. */
+final class Sluice {
+    static final int MAX_ROWS=8, MAX_PUMPS=8;
+    private static final int IDLE=0, PRIME=1, FILL=2, FULL=3, DRAIN=4, SURVEY=5;
+    // Storage/scheduling guard only. 96 tanks of at most 512 buckets.
+    private static final int MAX_CELLS=96*512, PROBES=64;
     private final Station f;
-    private final List<BlockPos> plan=new ArrayList<>();
-    private int water,rows=1,phase,placed;
+    private List<BlockPos> plan=new ArrayList<>();
+    private final Set<BlockPos> issued=new HashSet<>();
+    private int rows=1,phase,placed,check,drained,lost;
     private UUID cycle;
-    private boolean sampled,previous,pipe,automatic;
-    private long next,hold,lock,report;
-    private String note="";
+    private boolean sampled,previous,complete;
+    private long next,lock,report;
+    private String note="",stall="";
+    private Survey probe;
+    private BlockPos leak;
+    private Direction hole;
     Sluice(Station f){this.f=f;}
-    private int capacity(){return Rules.FLOOD_CAP.get()*BUCKET;}
-    int stored(){return water;}
+    int stored(){return f.water.stored();}
     int rows(){return rows;}
-    boolean pipe(){return pipe;}
+    boolean pipe(){return f.water.pipe();}
     boolean busy(){return phase!=IDLE;}
     boolean draining(){return phase==DRAIN;}
-    boolean owns(BlockPos at,UUID token){
-        int i=plan.indexOf(at);
-        return token!=null && token.equals(cycle) && i>=0 && i<placed;
-    }
+    boolean pumping(){return phase==PRIME || phase==FILL;}
+    boolean claims(UUID token){return token!=null && token.equals(cycle);}
+    boolean owns(BlockPos at,UUID token){return claims(token) && issued.contains(at);}
     void save(CompoundTag t){
-        t.putInt("tank",water);t.putInt("levels",rows);t.putBoolean("intake",pipe);t.putLong("relief",lock);
+        t.putInt("levels",rows);t.putLong("relief",lock);
         if(placed>0 && cycle!=null){
             t.putUUID("cycle",cycle);
             t.putLongArray("recover",plan.stream().limit(placed).mapToLong(BlockPos::asLong).toArray());
+            t.putBoolean("draining",draining());t.putBoolean("settled",complete);
+            t.putInt("lost",lost);
         }
     }
     void load(CompoundTag t){
-        water=Math.clamp(t.getInt("tank"),0,capacity());
-        rows=Math.clamp(t.getInt("levels"),1,3);
-        pipe=t.getBoolean("intake");lock=t.getLong("relief");
-        // Never replay the rising edge or spend another bucket after a reload.
+        rows=Math.clamp(t.getInt("levels"),1,MAX_ROWS);
+        lock=t.getLong("relief");
+        plan.clear();issued.clear();cycle=null;placed=0;phase=IDLE;
+        // Never start a new release on load. Retain the actual metered cells,
+        // including older 0.8 reservoirs. Resume an explicit return only.
         if(t.hasUUID("cycle")){
             cycle=t.getUUID("cycle");
             for(long raw:t.getLongArray("recover")){
+                if(plan.size()>=MAX_CELLS)break;
                 var pos=BlockPos.of(raw);
-                if(plan.size()>=128 || !near(pos) || plan.contains(pos))continue;
+                int y=pos.getY()-f.at.getY();
+                if(y<0 || y>=rows || Math.abs((long)pos.getX()-f.at.getX())>MAX_CELLS ||
+                   Math.abs((long)pos.getZ()-f.at.getZ())>MAX_CELLS || !issued.add(pos))continue;
                 plan.add(pos);
             }
-            placed=plan.size();
-            if(placed>0)phase=DRAIN;
+            placed=plan.size();complete=t.getBoolean("settled");
+            lost=Math.clamp(t.getInt("lost"),0,MAX_CELLS);
+            if(placed>0)phase=t.getBoolean("draining")?DRAIN:FULL;
+            else cycle=null;
         }
-        gauge();
+        f.water.gauge();
     }
-    void restore(int remaining){water=Math.clamp(remaining,0,capacity());gauge();}
-    private void gauge(){
-        f.charge=(water+BUCKET-1)/BUCKET;
-        f.angle=Math.clamp((int)Math.ceil(water*31d/capacity()),0,31);
-        f.pitch=rows|(pipe?4:0);
-    }
-    String stock(){
-        int units=water/BUCKET;
-        return units+(water%BUCKET==0?"":","+String.format(Locale.ROOT,"%03d",water%BUCKET).replaceFirst("0+$",""))+
-            " / "+volume(Rules.FLOOD_CAP.get());
-    }
-    private static String volume(int count){
-        int n=count%10,teens=count%100;
-        return count+(teens>=11 && teens<=14?" вёдер":n==1?" ведро":n>=2 && n<=4?" ведра":" вёдер");
-    }
-    private int holdSeconds(){
-        return rows==1?Rules.FLOOD_HOLD.get():Math.max(4,Rules.DEEP_HOLD.get()-(rows==3?2:0));
-    }
-    // A broad room gets a front of several adjoining cells per step instead
-    // of a trickle lasting half a minute. Even the largest layer has a cap.
-    private int wave(){return Math.clamp((plan.size()/rows+9)/10,1,8);}
+    String stock(){return f.water.stock();}
     String status(){
-        if(phase==DRAIN)return "Осушение · "+placed;
+        if(draining())return !stall.isBlank()?stall:"Возврат · в зале "+placed;
+        if(phase==SURVEY)return "Замер · "+probe.result.size();
+        if(phase==FULL){
+            if(leak!=null)return "Пролом · уходит вода";
+            return complete?"Уровень держится":"Неполный залив · слив вручную";
+        }
         if(!f.enabled)return "Отсечено";
-        if(!f.live)return "Нет тока";
+        if(!f.live)return pumping()?"Пауза · нет тока":"Нет тока";
         if(f.clock()<lock)return "Сброс · "+((lock-f.clock()+19)/20)+" с";
         if(f.jam)return "Помеха · проверь сигнал";
-        if(phase==PRIME)return "Отойди от затвора";
+        if(pumping() && !stall.isBlank())return stall;
+        if(phase==PRIME)return "Пуск через "+Math.max(1,(next-f.clock()+19)/20)+" с";
         if(phase==FILL)return "Залив · "+placed+" из "+plan.size();
-        if(phase==FULL)return "До слива "+Math.max(1,(hold-f.clock()+19)/20)+" с";
-        return water<BUCKET?"Налей воду":f.mode==0?"Готов · вентиль":f.mode==1?"Жду редстоун":"Жду тревогу";
+        return f.mode==0?"Готов · вентиль":f.mode==1?"Жду редстоун":"Жду тревогу";
     }
     void read(CompoundTag tag){
-        tag.putString("stock",stock());tag.putInt("hold",holdSeconds());
-        tag.putInt("water",water);tag.putInt("tank",capacity());tag.putInt("height",rows);
-        tag.putBoolean("pipe",pipe);tag.putBoolean("flood",busy());tag.putBoolean("drain",draining());
+        f.water.read(tag);
+        tag.putInt("height",rows);
+        tag.putBoolean("flood",busy());tag.putBoolean("drain",draining());
+        tag.putBoolean("survey",phase==SURVEY);
+        tag.putBoolean("full",phase==FULL);
         tag.putInt("wet",placed);tag.putInt("planned",plan.size());
         tag.putString("result",report>f.clock()?note:"");
         tag.putInt("power",Rules.FLOOD_RUN.get());
@@ -123,86 +120,16 @@ final class Sluice implements IFluidHandler {
         if(b!=null && (!b.owner().equals(f.n.owner()) || !s.online(b) || b.detached()))return "Нет доступа к участку";
         return null;
     }
-    boolean safe(){return unavailable()==null;}
-    private boolean port(){
-        if(!pipe || busy() || !(f.n.getLevel() instanceof ServerLevel w) || !w.getServer().isSameThread() || !safe())return false;
-        var top=f.at.above();
-        return f.here(top) && !RaidPolicy.held(w,top) && !f.service().reserved(top) &&
-            f.service().store.at(top)==f.service().store.at(f.at);
-    }
-    @Override public int getTanks(){return 1;}
-    @Override public FluidStack getFluidInTank(int i){
-        return i==0 && port() && water>0?new FluidStack(Fluids.WATER,water):FluidStack.EMPTY;
-    }
-    @Override public int getTankCapacity(int i){return i==0?capacity():0;}
-    @Override public boolean isFluidValid(int i,FluidStack s){
-        return i==0 && !s.isEmpty() && s.getFluid()==Fluids.WATER && s.getComponentsPatch().isEmpty();
-    }
-    @Override public int fill(FluidStack s,FluidAction action){
-        if(!port() || !isFluidValid(0,s))return 0;
-        int n=Math.min(capacity()-water,s.getAmount());
-        if(n>0 && action.execute()){water+=n;gauge();f.n.persist();}
-        return n;
-    }
-    @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
-    @Override public FluidStack drain(FluidStack stack,FluidAction action){return FluidStack.EMPTY;}
-    // In winter one packed snow block stands for a bucket of meltwater.
-    // The intake uses the real free volume. Never split the last block or
-    // accept a shulker/custom item. No transformation without a live pump.
-    boolean snow(ServerPlayer p,ItemStack held){
-        if(!held.is(Items.SNOW_BLOCK))return false;
-        if(!f.owner(p) || busy()){f.hint(p,"Подожди до окончания слива");return true;}
-        if(!ItemStack.isSameItemSameComponents(held,held.getItem().getDefaultInstance())){
-            f.hint(p,"Нужен обычный блок снега");return true;
-        }
-        var why=unavailable();
-        if(why!=null){report(why,p);return true;}
-        int count=Math.min((capacity()-water)/BUCKET,held.getCount());
-        if(count==0){f.hint(p,"Для снега нужно место хотя бы на ведро");return true;}
-        water+=count*BUCKET;
-        if(!p.hasInfiniteMaterials())held.shrink(count);
-        f.n.persist();gauge();
-        f.level().playSound(null,f.at,SoundEvents.SNOW_BREAK,SoundSource.BLOCKS,.74f,.85f);
-        f.n.sound(FUEL);report("Талый снег · "+stock(),p);return true;
-    }
-    boolean bucket(ServerPlayer p,ItemStack held){
-        if(!held.is(Items.WATER_BUCKET) && !held.is(Items.BUCKET))return false;
-        if(!f.owner(p) || busy()){f.hint(p,"Подожди до конца слива");return true;}
-        boolean add=held.is(Items.WATER_BUCKET);
-        if(!ItemStack.isSameItemSameComponents(held,held.getItem().getDefaultInstance())){
-            f.hint(p,"Нужно обычное ведро");return true;
-        }
-        if(add && water>capacity()-BUCKET || !add && water<BUCKET){f.hint(p,add?"Бак полон":"В баке меньше ведра");return true;}
-        InteractionHand hand=held==p.getMainHandItem()?InteractionHand.MAIN_HAND:InteractionHand.OFF_HAND;
-        if(p.getItemInHand(hand)!=held)return true;
-        water+=add?BUCKET:-BUCKET;
-        if(!p.hasInfiniteMaterials()){
-            var out=new ItemStack(add?Items.BUCKET:Items.WATER_BUCKET);
-            held.shrink(1);
-            if(held.isEmpty())p.setItemInHand(hand,out);
-            else if(!p.addItem(out))p.drop(out,false);
-        }
-        f.n.persist();gauge();
-        f.level().playSound(null,f.at,add?SoundEvents.BUCKET_EMPTY:SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.64f,1);
-        report(stock()+" · медь покажет границы",p);return true;
-    }
-    boolean relief(ServerPlayer p,ItemStack shears){
-        if(!busy() || draining() || !f.cuttable(p,shears))return false;
+    boolean relief(ServerPlayer p,ItemStack cutters){
+        if(!busy() || draining() || !f.cuttable(p,cutters))return false;
         startReturn("Перерезана тяга");lock=f.clock()+180;
-        f.cut(p,shears);f.hint(p,"Запущен слив · клапан закрыт на 9 с");return true;
+        f.cut(p,cutters);f.hint(p,"Аварийный сброс · 9 с до пуска");return true;
     }
-    void height(ServerPlayer p){
+    void height(ServerPlayer p,int change){
         if(busy()){f.hint(p,"Сначала осуши помещение");return;}
-        rows=rows%3+1;gauge();f.n.persist();f.n.sound(CONTACT);
+        rows=Math.clamp(rows+change,1,new Hydraulics.Rack(f).head());f.water.gauge();f.n.persist();f.n.sound(CONTACT);
         review(p,false);
     }
-    void intake(ServerPlayer p){
-        if(busy()){f.hint(p,"Кран закрыт до конца слива");return;}
-        pipe=!pipe;gauge();f.n.persist();f.n.sound(CONTACT);
-        report(pipe?"Труба с водой · сверху":"Подача из трубы закрыта",p);
-    }
-    private boolean near(BlockPos pos){return pos.getY()>=f.at.getY() && pos.getY()<=f.at.getY()+2 &&
-        Math.abs((long)pos.getX()-f.at.getX())<=8 && Math.abs((long)pos.getZ()-f.at.getZ())<=8;}
     private boolean within(Base b,BlockPos pos){
         return f.here(pos) && !f.level().isOutsideBuildHeight(pos) && f.level().getWorldBorder().isWithinBounds(pos) &&
             f.service().store.at(pos)==b && (b==null || !b.anchor(pos)) && !f.service().reserved(pos);
@@ -214,12 +141,14 @@ final class Sluice implements IFluidHandler {
         if(pos.equals(f.at))return f.level().getBlockEntity(pos)==f.n;
         var s=f.level().getBlockState(pos);
         if(!s.getFluidState().isEmpty())return false;
-        if(s.getBlock() instanceof GateBlock || s.getBlock() instanceof GateLeaf)return !GateBlock.open(s);
-        if(WallCover.lined(s))return f.level().getBlockEntity(pos) instanceof PowerNode n &&
-            Objects.equals(n.owner(),f.n.owner()) && n.type()!=PowerType.SLUICE;
-        if(s.getBlock() instanceof DoorBlock)return !s.getValue(DoorBlock.OPEN);
-        return !s.hasBlockEntity() && !(s.getBlock() instanceof FallingBlock) &&
-            !(s.getBlock() instanceof Rubble) && s.isCollisionShapeFullBlock(f.level(),pos);
+        // A door frame is the sill of a pressure compartment. The moving
+        // door leaf is an escape route, not a drain command.
+        if(s.getBlock() instanceof GateBlock || s.getBlock() instanceof GateLeaf || s.getBlock() instanceof DoorBlock)return true;
+        if(s.getBlock() instanceof PowerBlock)return f.level().getBlockEntity(pos) instanceof PowerNode n &&
+            Objects.equals(n.owner(),f.n.owner()) && (n.type().hydraulic() || WallCover.lined(s));
+        return !(s.getBlock() instanceof FallingBlock) && !(s.getBlock() instanceof Rubble) &&
+            (!s.hasBlockEntity() || s.getBlock() instanceof BarrelBlock || s.getBlock() instanceof AbstractFurnaceBlock)
+            && s.isCollisionShapeFullBlock(f.level(),pos);
     }
     private boolean protectedHere(BlockPos pos){
         for(var who:f.level().players()){
@@ -234,158 +163,230 @@ final class Sluice implements IFluidHandler {
         return false;
     }
     private static final Direction[] DIRECTIONS={Direction.NORTH,Direction.SOUTH,Direction.WEST,Direction.EAST};
-    private String problem;
-    private BlockPos leak;
-    private boolean issue(BlockPos where,String reason){leak=where;problem=reason;return false;}
-    private boolean survey(List<BlockPos> out){
-        leak=null;problem=null;
-        var b=f.service().store.at(f.at);
-        if(b!=null && (!b.owner().equals(f.n.owner()) || !f.service().online(b) || b.detached()))return issue(f.at,"Нет доступа к участку");
-        var first=f.at.relative(f.n.front());
-        var q=new ArrayDeque<BlockPos>();
-        var seen=new HashSet<BlockPos>();
-        q.add(first);seen.add(first);
-        while(!q.isEmpty()){
-            var pos=q.removeFirst();
-            if(!within(b,pos))return issue(f.at,"Нужна комната в одной зоне");
-            if(!near(pos))return issue(pos,"Не вижу стены · до 8 блоков");
-            var s=f.level().getBlockState(pos);
-            if(!s.isAir() && !mine(pos))return issue(pos,"Освободи устье у пола");
-            if(!within(b,pos.below()) || !rim(pos.below()) || !f.level().getBlockState(pos.below()).isFaceSturdy(
-                    f.level(),pos.below(),Direction.UP))return issue(pos,"Нужен цельный сухой пол");
-            for(int y=0;y<rows;y++){
-                var cell=pos.above(y);
-                if(!within(b,cell))return issue(f.at,"Нужна комната в одной зоне");
-                if(!f.level().getBlockState(cell).isAir() && !mine(cell))return issue(cell,"Убери преграду над водой");
-                if(protectedHere(cell))return issue(f.at,"Защищённый игрок внутри");
-            }
-            var head=pos.above(rows);
-            if(!within(b,head) || !f.level().getFluidState(head).isEmpty() ||
-                    !f.level().getBlockState(head).getCollisionShape(f.level(),head).isEmpty())
-                return issue(pos,"Нужен воздух над водой");
-            out.add(pos);
-            if(out.size()*rows>Rules.FLOOD_CAP.get())return issue(pos,"Хватит на "+(Rules.FLOOD_CAP.get()/rows)+" клеток пола · проверь стены");
-            for(var side:DIRECTIONS){
-                var near=pos.relative(side);
-                if(seen.contains(near))continue;
-                if(!within(b,near))return issue(f.at,"Оставь стены внутри участка");
-                if(f.level().getBlockState(near).isAir() || mine(near)){
-                    seen.add(near);q.add(near);continue;
-                }
-                for(int y=0;y<rows;y++){
-                    var wall=near.above(y);
-                    if(!within(b,wall) || !rim(wall))return issue(wall,"Закрой проём или щель в стене");
-                }
-            }
-        }
-        int width=out.size();
-        for(int y=1;y<rows;y++)for(int i=0;i<width;i++)out.add(out.get(i).above(y));
-        return true;
-    }
     private void mark(ServerPlayer p,BlockPos at,boolean pass){
         if(p==null || !f.here(at))return;
         f.level().sendParticles(p,pass?ParticleTypes.SPLASH:ParticleTypes.ANGRY_VILLAGER,false,
             at.getX()+.5,at.getY()+.38,at.getZ()+.5,pass?5:3,.2,.13,.2,.014);
     }
+
+    /** Each layer starts from the water immediately below. A shelf or a
+     * sealed column displaces volume instead of counting as a bucket. */
+    private final class Survey {
+        final UUID viewer;
+        final boolean start;
+        final UUID home;
+        final int limit;
+        final List<BlockPos> result=new ArrayList<>();
+        final Set<BlockPos> seen=new HashSet<>();
+        ArrayDeque<BlockPos> queue=new ArrayDeque<>(),raised=new ArrayDeque<>();
+        Survey(ServerPlayer p,boolean start,Hydraulics.Rack rack){
+            viewer=p==null?null:p.getUUID();this.start=start;
+            var base=f.service().store.at(f.at);home=base==null?null:base.id();
+            // The preview may measure a larger room before extra tanks are fitted.
+            limit=start?Math.max(1,rack.volume()):MAX_CELLS;
+            var first=f.at.relative(f.n.front());
+            seen.add(first);queue.add(first);
+        }
+        ServerPlayer audience(){
+            var p=viewer==null?null:f.level().getServer().getPlayerList().getPlayer(viewer);
+            return p!=null && f.owner(p)?p:null;
+        }
+        void reject(BlockPos pos,String reason){
+            var p=audience();
+            if(pos!=null)mark(p,pos,false);
+            probe=null;phase=IDLE;
+            report(reason,p);
+        }
+        void step(){
+            Base b=f.service().store.at(f.at);
+            if(!Objects.equals(home,b==null?null:b.id()) || b!=null && (!b.owner().equals(f.n.owner()) ||
+                    !f.service().online(b) || b.detached())){
+                reject(null,"Нет доступа к участку");return;
+            }
+            if(start){
+                String why=unavailable();
+                if(why!=null){reject(null,why);return;}
+            }
+            for(int i=0;i<PROBES;i++){
+                if(queue.isEmpty() && !raised.isEmpty()){
+                    // Swap by cursor, without rechecking an entire completed layer.
+                    var next=queue;queue=raised;raised=next;
+                }
+                if(queue.isEmpty()){ready();return;}
+                var pos=queue.removeFirst();
+                if(!within(b,pos)){reject(null,"Нужна комната в одной загруженной зоне");return;}
+                var w=f.level();
+                if(!w.getBlockState(pos).isAir()){
+                    reject(pos,"Освободи устье или проход для воды");return;
+                }
+                int level=pos.getY()-f.at.getY();
+                var floor=pos.below();
+                if(!within(b,floor) || (level==0 || !seen.contains(floor)) &&
+                    (!rim(floor) || !w.getBlockState(floor).isFaceSturdy(w,floor,Direction.UP))){
+                    reject(floor,"Нужен цельный сухой пол");return;
+                }
+                if(protectedHere(pos)){reject(null,"Защищённый игрок внутри");return;}
+                var head=pos.above();
+                if(!within(b,head) || !w.getFluidState(head).isEmpty() ||
+                        (level<rows-1?!w.getBlockState(head).isAir():!w.getBlockState(head).getCollisionShape(w,head).isEmpty())){
+                    reject(head,"Оставь над водой ряд для воздуха");return;
+                }
+                result.add(pos);
+                if(result.size()>limit){
+                    reject(pos,start?"Объём свыше "+volume(limit)+" · добавь баки или шлюз":"Раздели отсеки шлюзом");return;
+                }
+                if(level<rows-1 && seen.add(head))raised.addLast(head);
+                for(var d:DIRECTIONS){
+                    var n=pos.relative(d);
+                    if(seen.contains(n))continue;
+                    if(!within(b,n)){reject(pos,"Оставь стены внутри участка");return;}
+                    if(w.getBlockState(n).isAir()){seen.add(n);queue.addLast(n);}
+                    else if(!rim(n)){reject(n,"Заделай щель или поставь дверь");return;}
+                }
+            }
+        }
+        private void ready(){
+            var p=audience();
+            if(p!=null)for(int i=0;i<result.size();i+=Math.max(1,(result.size()+35)/36))mark(p,result.get(i),true);
+            phase=IDLE;probe=null;
+            int need=result.size();
+            var rack=new Hydraulics.Rack(f);
+            if(rows>rack.head()){report("Добавь насос для верхнего ряда",p);return;}
+            if(need>rack.volume()){
+                report("Нужно "+volume(need)+" · ещё баков × "+((need-rack.volume()+Rules.CISTERN_CAP.get()-1)/Rules.CISTERN_CAP.get()),p);
+                return;
+            }
+            if(!start || need>rack.buckets()){
+                report(need>rack.buckets()?"Долей "+volume(need-rack.buckets())+" · всего "+volume(need):
+                    "Вместимость зала · "+volume(need),p);return;
+            }
+            // Transfer ownership of the list in O(1), then give a warning.
+            plan=result;cycle=UUID.randomUUID();placed=lost=drained=check=0;phase=PRIME;
+            complete=false;leak=null;stall="";next=f.clock()+Rules.FLOOD_WARN.get();
+            f.n.sound(TRIP_WARNING);f.n.persist();
+            report("Пуск · вентиль закроет подачу и осушит зал",p);
+            SignalLine.report(f,"Затвор · "+f.zone());
+        }
+    }
+
     void review(ServerPlayer p,boolean start){
         if(busy()){
-            if(start && !draining()){startReturn("Ручной слив");if(p!=null)f.hint(p,"Закрыто · вода уходит в бак");}
-            else if(p!=null)f.hint(p,status()+" · "+stock());
+            if(start && !draining()){
+                if(phase==SURVEY){finish();report("Замер отменён",p);return;}
+                startReturn("Возврат воды в баки");
+                if(p!=null)f.hint(p,placed==0?"Пуск отменён":"Вода уходит в баки");
+            }else if(p!=null)f.hint(p,status()+" · "+stock());
             return;
         }
         if(start){
-            var reason=unavailable();
-            if(reason!=null){report(reason,p);return;}
+            var why=unavailable();
+            if(why!=null){report(why,p);return;}
             if(f.clock()<lock){report("Идёт сброс · "+((lock-f.clock()+19)/20)+" с",p);return;}
         }
-        var survey=new ArrayList<BlockPos>();
-        if(!survey(survey)){
-            mark(p,leak,false);report(problem,p);return;
-        }
-        // Private survey. Highlight floor and waterline without a column
-        // of packets for every interior block of a large chamber.
-        if(p!=null){
-            int footprint=survey.size()/rows;
-            for(int i=0;i<footprint;i+=Math.max(1,(footprint+35)/36)){
-                var at=survey.get(i);mark(p,at.above(rows-1),true);
-                if(rows>1 && i%4==0)mark(p,at,true);
-            }
-        }
-        int requested=survey.size();
-        if(!start || requested*BUCKET>water){
-            report(requested*BUCKET>water?"Долей "+volume(requested-water/BUCKET)+" · всего "+volume(requested):
-                "Пол "+(requested/rows)+" × "+rows+" по высоте · "+volume(requested),p);return;
-        }
-        automatic=p==null;
-        plan.clear();plan.addAll(survey);cycle=UUID.randomUUID();placed=0;phase=PRIME;
-        next=f.clock()+Rules.FLOOD_WARN.get();
-        f.n.sound(TRIP_WARNING);f.n.persist();
-        report("Подача воды · вентиль вернёт её в бак",p);
-        SignalLine.report(f,"Затвор · "+f.zone());
+        var rack=new Hydraulics.Rack(f);
+        if(rows>rack.head()){report("Нужен насос · напор до "+rack.head()+" бл.",p);return;}
+        phase=SURVEY;
+        probe=new Survey(p,start,rack);probe.step();
     }
-    private boolean matches(){
-        List<BlockPos> found=new ArrayList<>();
-        if(!survey(found) || !found.equals(plan))return false;
-        for(int i=0;i<placed;i++)if(!mine(plan.get(i)))return false;
-        return true;
-    }
-    private boolean fillOne(){
-        if(placed>=plan.size() || water<BUCKET || cycle==null)return false;
+
+    private boolean fillOne(Hydraulics.Rack rack,boolean effect){
+        if(placed>=plan.size() || cycle==null)return false;
         var pos=plan.get(placed);
         var w=f.level();
-        if(!w.getBlockState(pos).isAir() || !w.setBlock(pos,FrostBases.BASIN.get().defaultBlockState(),Dissolve.FLAGS))return false;
-        if(!(w.getBlockEntity(pos) instanceof FloodWater.Cell cell)){FloodWater.recede(w,pos);return false;}
+        var area=f.service().store.at(f.at);
+        if(!within(area,pos) || !within(area,pos.above()) || !within(area,pos.below())){
+            stall="Часть зала вне доступа";return false;
+        }
+        if(!w.getBlockState(pos).isAir() || protectedHere(pos)){
+            stall="Преграда на пути воды";return false;
+        }
+        if(!issued.contains(pos.below()) && !rim(pos.below()) ||
+            !w.getBlockState(pos.above()).getCollisionShape(w,pos.above()).isEmpty()){
+            stall="Изменился пол или потолок";return false;
+        }
+        if(!rack.debit(cycle)){stall="Долей воду в бак";return false;}
+        if(!w.setBlock(pos,FrostBases.BASIN.get().defaultBlockState(),Dissolve.FLAGS) ||
+                !(w.getBlockEntity(pos) instanceof FloodWater.Cell cell)){
+            if(w.getBlockState(pos).is(FrostBases.BASIN.get()))FloodWater.recede(w,pos);
+            rack.credit(cycle,true);stall="Участок закрыт для залива";return false;
+        }
         cell.sign(f.at,cycle);
-        placed++;water-=BUCKET;gauge();f.n.persist();
-        w.sendParticles(ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.86,pos.getZ()+.5,11,.27,.11,.27,.031);
-        if(placed%Math.max(3,wave())==1)w.playSound(null,pos,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.56f,1.14f);
+        placed++;issued.add(pos);f.n.persist();
+        if(effect){
+            w.sendParticles(ParticleTypes.SPLASH,pos.getX()+.5,pos.getY()+.86,pos.getZ()+.5,13,.27,.11,.27,.031);
+            if(placed%4==1)w.playSound(null,pos,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.56f,1.14f);
+        }
         return true;
-    }
-    private void turbulence(long t){
-        if(placed==0 || phase==DRAIN || t%5!=0)return;
-        // A rolling column at the mouth and an occasional second one on the
-        // floor. Never turn either into a jet block or push an entity.
-        int feet=Math.min(placed,plan.size()/rows);
-        var w=f.level();
-        var pos=plan.get(t%10==0?0:w.random.nextInt(feet));
-        if(!w.hasChunkAt(pos) || !mine(pos))return;
-        w.sendParticles(ParticleTypes.BUBBLE_COLUMN_UP,pos.getX()+.5,pos.getY()+.17,pos.getZ()+.5,
-            6,.2,.05,.22,.025);
-        if(t%40==0)w.playSound(null,f.at,SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT,SoundSource.BLOCKS,.56f,1.08f);
     }
     private void startReturn(String why){
         if(!busy() || draining())return;
-        phase=DRAIN;next=0;
-        f.n.persist();f.n.sound(ESCAPE_TRIP);
-        report(why,null);
+        if(placed==0){finish();report("Пуск отменён",null);return;}
+        new Hydraulics.Rack(f).stop(cycle);
+        phase=DRAIN;next=0;stall="";leak=null;
+        f.n.persist();f.n.sound(ESCAPE_TRIP);report(why,null);
     }
-    void suspend(){
-        sampled=false;
-        if(busy() && !draining()){phase=DRAIN;next=0;f.n.persist();}
-    }
-    private void returnOne(){
-        if(placed<=0){finish();return;}
+    // A disconnected controller cannot create a fresh edge or empty a flooded room.
+    void suspend(){sampled=false;}
+    private boolean take(Hydraulics.Rack rack,boolean recover){
         var pos=plan.get(placed-1);
-        // Losing a cell to replacement or chunk separation can lose a bucket.
-        // Never credit a missing, foreign, unloaded or independently supplied fluid.
-        if(f.level().hasChunkAt(pos) && mine(pos) && FloodWater.recede(f.level(),pos)){
-            water=Math.min(capacity(),water+BUCKET);
-            if(placed%Math.max(3,wave())==1)f.level().playSound(null,pos,SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.58f,.81f);
+        if(!f.here(pos)){stall="Часть зала не загружена";return false;}
+        boolean actual=mine(pos);
+        if(actual){
+            if(recover && !rack.room(cycle)){
+                stall="Нужен свободный бак для возврата";return false;
+            }
+            if(!FloodWater.recede(f.level(),pos)){stall="Выпуск перекрыт";return false;}
         }
-        placed--;gauge();f.n.persist();
-        if(placed==0)finish();
+        if(rack.credit(cycle,recover && actual) && recover && actual)drained++;
+        else lost++;
+        issued.remove(pos);placed--;f.n.persist();stall="";
+        if(placed==0){finish();return false;}
+        return true;
     }
     private void finish(){
+        if(cycle!=null)new Hydraulics.Rack(f).stop(cycle);
         if(f.n.getLevel() instanceof ServerLevel && !f.n.isRemoved())f.n.sound(LATCH);
-        phase=IDLE;plan.clear();cycle=null;placed=0;hold=0;
+        if(phase==DRAIN || leak!=null)
+            report("Возврат · "+volume(drained)+(lost>0?" · утечка "+lost:""),null);
+        phase=IDLE;plan=new ArrayList<>();issued.clear();cycle=null;placed=0;probe=null;leak=null;stall="";complete=false;
         f.lit=false;f.severity=0;
         f.n.persist();
     }
     void failSafe(){
-        if(!busy())return;
-        suspend();
-        while(placed>0)returnOne();
-        if(busy())finish();
+        // Removal does not credit a detached kit. Signed orphan cells clean
+        // themselves up in staggered scheduled ticks, including across unloads.
+        phase=IDLE;cycle=null;probe=null;issued.clear();placed=0;plan=new ArrayList<>();
+    }
+    // A real breach vents the rows above its sill. Repair the hole to stop
+    // the loss. Never place water on a neighbour's land. A moving door leaf
+    // is still a valid sill. No time-based return, even at maximum depth.
+    private boolean open(BlockPos pos,Direction out){
+        var n=pos.relative(out);
+        return f.here(pos) && f.here(n) && mine(pos) && !issued.contains(n) &&
+            (f.level().getBlockState(n).isAir() || !rim(n) && f.level().getBlockState(n).getCollisionShape(f.level(),n).isEmpty());
+    }
+    void boundary(BlockPos at,BlockPos near){
+        if(phase!=FULL || !complete || leak!=null || !issued.contains(at))return;
+        for(var d:PowerGrid.SIDES)if(d!=Direction.UP && at.relative(d).equals(near) && open(at,d)){
+            leak=at;hole=d;break;
+        }
+    }
+    private void inspect(long now){
+        if(!complete || placed==0 || !f.n.livePort() || RaidPolicy.held(f.level(),f.at))return;
+        // A rolling sample catches edits that did not send neighbour updates.
+        // Never traverse the whole building in a tick.
+        if(leak==null && now%5==0)for(int i=0;i<Math.min(5,placed);i++){
+            var p=plan.get(check++%placed);
+            for(var side:PowerGrid.SIDES)if(side!=Direction.UP && open(p,side)){leak=p;hole=side;break;}
+            if(leak!=null)break;
+            if(check>=placed)check=0;
+        }
+        if(leak==null || now%5!=0)return;
+        if(!open(leak,hole) || plan.get(placed-1).getY()<leak.getY()){leak=null;return;}
+        var p=leak.relative(hole);
+        f.level().sendParticles(ParticleTypes.SPLASH,p.getX()+.5,p.getY()+.35,p.getZ()+.5,9,.3,.28,.3,.03);
+        if(now%20==0)f.level().playSound(null,p,SoundEvents.BUCKET_EMPTY,SoundSource.BLOCKS,.61f,.93f);
+        take(new Hydraulics.Rack(f),false);
     }
     private boolean input(){
         if(!f.live || f.group==null || f.jam)return false;
@@ -397,33 +398,40 @@ final class Sluice implements IFluidHandler {
             default->false;
         };
     }
+
+    private void supply(long t){
+        if(t%3!=0)return;
+        String reason=unavailable();
+        if(reason!=null){stall=reason;return;}
+        if(f.n.allocated<Rules.FLOOD_RUN.get()){stall="Не хватает тока под нагрузкой";return;}
+        var rack=new Hydraulics.Rack(f);
+        int pressure=rack.run(cycle);stall="";
+        if(rows>3+pressure){stall="Включи ещё насосов · "+(rows-3-pressure);return;}
+        if(t<next)return;
+        if(phase==PRIME){phase=FILL;f.n.sound(ROTOR);}
+        int count=Rules.PUMP_RATE.get()*(pressure+1);
+        for(int i=0;i<count && placed<plan.size();i++)if(!fillOne(rack,i==0))return;
+        if(placed==plan.size()){
+            phase=FULL;complete=true;
+            f.n.sound(LATCH);rack.stop(cycle);
+            f.n.persist();
+        }
+    }
     void step(){
         long t=f.clock();
         boolean signal=input();
-        if(!draining() && busy() && (!safe() || automatic && f.mode==1 && !signal))startReturn("Слив по защите");
+        if(phase==SURVEY)probe.step();
         if(!busy() && signal && !previous && sampled && t>=lock)review(null,true);
         previous=signal;sampled=f.live && !f.jam;
-        if(busy() && !draining() && (t%6==0 || phase==FILL && t>=next || phase==PRIME && t>=next)){
-            if(!matches())startReturn(problem==null?"Слив · изменился контур":"Слив · "+problem);
-        }
-        if(phase==PRIME && t>=next){phase=FILL;f.n.sound(ROTOR);}
-        if(phase==FILL && t>=next){
-            next=t+3;
-            int layer=plan.size()/rows;
-            int count=Math.min(wave(),layer-placed%layer);
-            for(int i=0;i<count && phase==FILL;i++)if(!fillOne())startReturn("Слив · потеря воды");
-            if(phase==FILL && placed==plan.size()){
-                phase=FULL;hold=t+holdSeconds()*20L;
-                f.n.sound(LATCH);
-            }
-        }
-        if(phase==FILL || phase==FULL)turbulence(t);
-        if(phase==FULL && t>=hold)startReturn("Вода возвращена");
-        if(draining() && t>=next){
-            int count=Math.max(2,wave());
-            for(int i=0;i<count && draining();i++)returnOne();
+        if(pumping())supply(t);
+        if(phase==FULL)inspect(t);
+        if(draining() && t>=next && f.n.livePort()){
+            var rack=new Hydraulics.Rack(f);
+            if(t%12==0 && placed>0)f.level().playSound(null,f.at,SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.56f,.81f);
+            int count=2*Rules.PUMP_RATE.get()+Math.min(6,rack.tanks());
+            for(int i=0;i<count && draining();i++)if(!take(rack,true))break;
             next=t+2;
         }
-        f.lit=busy();f.severity=phase;
+        f.lit=busy() && phase!=SURVEY;f.severity=phase;
     }
 }

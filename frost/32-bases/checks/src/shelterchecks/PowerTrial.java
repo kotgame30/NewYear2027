@@ -22,7 +22,7 @@ final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("bench","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
+    static boolean mode(String mode) { return Set.of("bench","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","honey","kettle","night").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -44,6 +44,7 @@ final class PowerTrial {
         check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
         if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
+        else if(mode.startsWith("reservoir"))reservoir(mode.equals("reservoirReturn"));
         else if(mode.equals("optics"))optics();
         else if(mode.equals("wireless"))wireless();
         else if(mode.equals("logic"))logic();
@@ -1963,6 +1964,141 @@ final class PowerTrial {
         });
     }
 
+    private void reservoir(boolean back){
+        var valve=new BlockPos(74,75,72);
+        var left=valve.west();var right=valve.west(2);var pump=valve.east();
+        var battery=valve.south().east(2);
+        var door=valve.north(13).east(4);
+        var wall=net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState();
+        var glass=net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
+        var water=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,256000);
+        var execute=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        var sim=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE;
+        java.util.function.Function<BlockPos,net.neoforged.neoforge.fluids.capability.IFluidHandler> inlet =
+            at->w.getCapability(Capabilities.FluidHandler.BLOCK,at,Direction.UP);
+        Runnable panel=()->{
+            hand(ItemStack.EMPTY);above(valve);
+            p.setShiftKeyDown(true);try{use(valve);}finally{p.setShiftKeyDown(false);}
+            check(p.containerMenu instanceof StationMenu,"access to valve");
+        };
+        java.util.function.IntSupplier level=()->{
+            int count=0;
+            for(var at:BlockPos.betweenClosed(valve.offset(-3,0,-13),valve.offset(3,3,-1))){
+                var state=w.getFluidState(at);
+                if(state.is(net.minecraft.tags.FluidTags.WATER) && !state.isSource())count++;
+            }
+            return count;
+        };
+        if(back){
+            run(()->{
+                check(!p.isCreative(),"real player after reload");
+                view(80.48,75,68.5,73.75,76.32,66.84);delay=73;
+            });
+            run(()->{
+                check(level.getAsInt()==364 && (node(valve).dial()&2)==0,"364 cells saved with power off, wet "+level.getAsInt());
+                pass("reload preserves standing head, unpowered and open to escape");
+                panel.run();delay=8;
+            });
+            run(()->{
+                check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"owner return without FE");
+                delay=165;
+            });
+            run(()->{
+                check(level.getAsInt()==0,"all water back");
+                check(inlet.apply(left).getFluidInTank(0).getAmount()==256000 &&
+                    inlet.apply(right).getFluidInTank(0).getAmount()==256000,"both modules refilled without duplicates");
+                check(inlet.apply(left).fill(water,execute)==0,"no excess");
+                pass("one manual return, two tanks back to 512 buckets, intake closed by capacity");
+                p.closeContainer();above(left);hand(new ItemStack(Items.BUCKET));use(left);
+                check(p.getMainHandItem().is(Items.WATER_BUCKET),"actual bucket taken");
+            });
+            return;
+        }
+        run(()->{workshopFloor();delay=18;});
+        run(()->{
+            above(battery);var charged=kit("battery_standard");
+            net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                charged,t->t.putInt("remaining_fe",382000));
+            hand(charged);
+            p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(battery.below()).add(0,.5,0),Direction.UP,battery.below(),false));
+            check(node(battery).charge()==382000,"fixture accumulator");
+            installBench(valve.south(),"cable_standard");installBench(pump.south(),"cable_standard");
+            installBench(valve,"sluice_standard");installBench(pump,"booster_phineas");
+            installBench(left,"cistern_despicable");installBench(right,"cistern_standard");
+            check(node(valve).front()==Direction.NORTH,"orientation");
+            for(int x=-4;x<=4;x++)for(int z=-14;z<=0;z++){
+                var a=valve.offset(x,0,z);
+                w.setBlockAndUpdate(a.below(),(x==0 || z%4==0)?wall:net.minecraft.world.level.block.Blocks.DARK_PRISMARINE.defaultBlockState());
+                if(Math.abs(x)!=4 && z!=0 && z!=-14)continue;
+                for(int y=0;y<4;y++)if(!(w.getBlockEntity(a.above(y)) instanceof PowerNode))
+                    w.setBlockAndUpdate(a.above(y),x==4 && z!=-14 && z!=0 || y==2 && (x!=4 || z==0)?glass:wall);
+            }
+            var lower=net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState();
+            w.setBlock(door,lower,2);
+            w.setBlockAndUpdate(door.above(),lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            delay=12;
+        });
+        run(()->{
+            check((node(valve).dial()&2)!=0,"initial feed "+node(battery).charge()+" "+node(valve).status()+" "+node(pump).status());
+        });
+        for(var tank:new BlockPos[]{left,right}){
+            run(()->{
+                above(tank);hand(ItemStack.EMPTY);use(tank);delay=7;
+                check(inlet.apply(tank).fill(water,execute)==0,"closed top");
+                check(w.getCapability(Capabilities.FluidHandler.BLOCK,tank,Direction.NORTH)==null,"no front intake");
+            });
+            run(()->{
+                check(p.containerMenu.clickMenuButton(p,StationMenu.PIPE),"consent");
+                var tap=inlet.apply(tank);
+                check(tap.fill(water,sim)==256000 && tap.getFluidInTank(0).isEmpty(),"simulation");
+                check(tap.fill(water,execute)==256000 && tap.drain(1000,execute).isEmpty(),"water injection");
+                delay=10;
+            });
+            run(()->{if(tank.equals(left))shot="ui-cistern";});
+        }
+        photo("pumps",71.37,75,69.16,73.75,75.44,72.50);
+        run(()->{panel.run();delay=9;});
+        for(int i=0;i<3;i++)run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.HEIGHT),"lift "+reading);delay=16;
+        });
+        run(()->{
+            check(reading.getInt("reserve")==512 && reading.getInt("height")==4 && reading.getInt("boosters")==1 &&
+                reading.getString("result").contains("364"),"actual four-course volume "+reading);
+            shot="ui-reservoir";
+        });
+        run(()->{
+            check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"open");delay=22;
+        });
+        run(()->{
+            check(level.getAsInt()==0 && reading.getBoolean("flood"),"siren before liquid "+reading);
+            view(80.2,75,68.42,72.65,76,67.63);
+            delay=120;
+        });
+        run(()->{
+            check(level.getAsInt()>24 && level.getAsInt()<364,"powered front "+level.getAsInt()+" dial "+node(valve).dial());
+            check((node(pump).dial()&4)!=0,"pump working under load");
+            shot="rising";
+        });
+        run(()->{delay=221;});
+        run(()->{
+            check(level.getAsInt()==364,"full at four levels "+level.getAsInt());
+            check(inlet.apply(left).fill(water,execute)==0 && inlet.apply(right).fill(water,execute)==0,"reserve room for return");
+            check(inlet.apply(left).getFluidInTank(0).getAmount()+inlet.apply(right).getFluidInTank(0).getAmount()==148000,"364 buckets taken");
+            var gate=w.getBlockState(door);
+            ((net.minecraft.world.level.block.DoorBlock)gate.getBlock()).setOpen(p,w,gate,door,true);
+            w.removeBlock(battery,false);
+            view(80.41,75,69.41,75.12,76.17,64.13);delay=262;
+        });
+        run(()->{
+            check((node(valve).dial()&2)==0 && w.getBlockState(door).getValue(BlockStateProperties.OPEN),"no power and door open");
+            check(level.getAsInt()==364 && w.getFluidState(door.east()).isEmpty(),"manual only "+level.getAsInt());
+            pass("7 x 13 x 4, two extra tanks, one active booster, above old footprint and depth, no spill or timed drain");
+            shot="headwater";
+        });
+    }
+
     private void flood(boolean returned){
         var pump=new BlockPos(39,61,49);
         var feed=pump.south(2);
@@ -1986,22 +2122,24 @@ final class PowerTrial {
         run(()->{select(0);p.setGameMode(GameType.SURVIVAL);hand(ItemStack.EMPTY);facing(pump);delay=69;});
         if(returned){
             run(()->{
+                check(w.getFluidState(high).is(net.minecraft.tags.FluidTags.WATER) && node(pump).dial()>>23==0,
+                    "redstone latch held on reload");
+                panel.run();
+            });
+            run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"owner return");p.closeContainer();delay=68;});
+            run(()->{
                 dry.run();
-                check((node(pump).dial()&4)==0,"no spontaneous restart");
+                check((node(pump).dial()&4)==0,"held signal cannot retrigger");
                 hand(new ItemStack(Items.BUCKET));use(pump);delay=9;
             });
             run(()->{
                 check(p.getMainHandItem().is(Items.WATER_BUCKET) && node(pump).dial()>>23==23,"recovered bucket on return");
-                pass("saved pressure discharged exactly once, no repeating edge, bucket recovered");
+                pass("saved pressure held until one command, no repeating edge, actual bucket recovered");
                 hand(new ItemStack(Items.SNOW_BLOCK,12));use(pump);delay=8;
             });
             run(()->{
-                check(p.getMainHandItem().isEmpty() && node(pump).dial()>>23==35,"twelve snow blocks in a live tank");
-                hand(new ItemStack(Items.SNOW_BLOCK,64));use(pump);delay=8;
-            });
-            run(()->{
-                check(p.getMainHandItem().getCount()==3 && node(pump).dial()>>23==96,"never overfill or waste a snow block");
-                pass("snow intake, partial stack, 96 buckets");
+                check(p.getMainHandItem().getCount()==12 && node(pump).dial()>>23==23,"no free snow conversion");
+                check(w.getRecipeManager().byKey(ResourceLocation.parse("frostbases:mixing/melt_water")).isPresent(),"heated route");
             });
             return;
         }
@@ -2032,6 +2170,11 @@ final class PowerTrial {
             hand(ItemStack.EMPTY);delay=25;
         });
         run(()->{
+            var port=w.getCapability(Capabilities.EnergyStorage.BLOCK,feed,Direction.DOWN);
+            int before=node(feed).charge();
+            int flowIn=port.receiveEnergy(48,false);
+            check(flowIn==48 && node(feed).charge()==before+48 && port.extractEnergy(1,false)==0,
+                "top up while drawing internal FE without external echo");
             var side=w.getCapability(cap,pump,Direction.NORTH);
             var top=w.getCapability(cap,pump,Direction.UP);
             check(side==null && top!=null && top.fill(flow,how)==0,"closed top");
@@ -2068,13 +2211,18 @@ final class PowerTrial {
             check(node(pump).dial()>>23==0 && w.getFluidState(breach.east()).isEmpty(),"spent exactly one tank");
             shot="field-water";
         });
-        run(()->{w.setBlockAndUpdate(breach,air);delay=61;});
+        run(()->{w.setBlockAndUpdate(breach.above(),air);delay=105;});
         run(()->{
-            dry.run();
-            check(w.getBlockState(breach).isAir(),"no rebuilding the opening");
-            w.setBlockAndUpdate(breach,glass);
-            pass("sealed 3x4x2, 1 manual + 23 from pipe, no flow through breach, return");
+            check(w.getFluidState(high).isEmpty() && !w.getFluidState(high.below()).isEmpty(),"only upper course leaks");
+            check(w.getBlockState(breach.above()).isAir() && w.getFluidState(breach.east()).isEmpty(),"no rebuilding or side flood");
+            w.setBlockAndUpdate(breach.above(),glass);
             panel.run();
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"recover lower course");delay=18;});
+        run(()->{
+            check(node(pump).dial()>>23==12,"lost water not duplicated");
+            check(w.getCapability(cap,pump,Direction.UP).fill(flow.copyWithAmount(12000),how)==12000,"top up");
+            pass("3x4x2, upper wall breach vents one layer only, 12 recovered, 12 replenished");
         });
         run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.MODE),"redstone");p.closeContainer();delay=8;});
         run(()->{w.setBlockAndUpdate(pump.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());delay=71;});
@@ -2083,9 +2231,14 @@ final class PowerTrial {
             w.setBlockAndUpdate(feed,air);delay=62;
         });
         run(()->{
-            dry.run();
-            pass("passive recovery on cut");
+            check(!w.getFluidState(high).isEmpty(),"held after wire cut");
             w.setBlockAndUpdate(pump.above(),glass);
+            panel.run();
+        });
+        run(()->{check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"manual drain after power cut");delay=38;});
+        run(()->{
+            dry.run();p.closeContainer();
+            pass("manual recovery on cut");
             var stock=kit("cell_standard");
             net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
                 stock,t->t.putInt("remaining_fe",65000));
@@ -2094,9 +2247,9 @@ final class PowerTrial {
             p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
             hand(ItemStack.EMPTY);delay=25;
         });
-        run(()->{w.setBlockAndUpdate(pump.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());delay=60;});
+        run(()->{w.setBlockAndUpdate(pump.above(),net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());delay=90;});
         run(()->{
-            check(!w.getFluidState(pump.north()).isEmpty(),"partial fill before exit");
+            check(!w.getFluidState(high).isEmpty(),"full before exit");
             pass("leaving during flood with redstone still on");
         });
     }

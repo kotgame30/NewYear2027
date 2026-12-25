@@ -201,8 +201,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         if(!built)return;
+        if(menu.type.extension()){
+            key(SWITCH,13,160,119);
+            if(menu.type==CISTERN)key(PIPE,134,160,135);
+            return;
+        }
         if(menu.type==SLUICE){
-            key(FLOOD,13,136,68);key(ROOM,82,136,70);key(HEIGHT,153,136,53);key(PIPE,207,136,62);
+            key(FLOOD,13,136,66);key(ROOM,80,136,65);key(LOWER,146,136,26);key(HEIGHT,173,136,26);key(PIPE,200,136,69);
             key(SWITCH,13,161,68);key(MODE,82,161,84);key(CHANNEL,167,161,49);key(PERMIT,217,161,52);
             return;
         }
@@ -275,9 +280,10 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case ZOOM -> "Оптика";
             case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
             case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
-            case FLOOD -> t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
-            case ROOM -> "Проверка";
-            case HEIGHT -> t.getInt("height")>1?t.getInt("height")+" слоя":"1 слой";
+            case FLOOD -> t.getBoolean("survey")?"Отмена":t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
+            case ROOM -> "Замер";
+            case HEIGHT -> "+";
+            case LOWER -> "−";
             case PIPE -> t.getBoolean("pipe")?"Труба ✓":"Труба ×";
             case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Зона";
             case PERMIT -> menu.type==SLUICE?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
@@ -391,7 +397,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
         if(routing){route(g);g.pose().popPose();return;}
-        if(menu.type==SLUICE){sluice(g);g.pose().popPose();return;}
+        if(menu.type.hydraulic()){sluice(g);g.pose().popPose();return;}
         if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
             g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
@@ -570,31 +576,46 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     private void sluice(GuiGraphics g){
         var t=menu.panel;
         int wet=t.getInt("wet"),wanted=t.getInt("planned"),water=t.getInt("water");
-        boolean busy=t.getBoolean("flood"),high=t.getInt("height")>=2;
+        boolean busy=t.getBoolean("flood"),tank=menu.type==CISTERN,motor=menu.type==BOOSTER;
+        int depth=t.getInt("height"),units=t.getInt("boosters");
         g.fill(12,33,270,99,BLACK);
         g.fill(16,37,266,95,0xff192b32);
         g.fill(21,42,45,90,0xff091d25);
         int y=88-water*44/Math.max(1,t.getInt("tank"));
         g.fill(23,y,43,88,0xff2583a3);
         if(water>0)g.fill(23,y,43,y+1,0xff98f9fe);
-        for(int i=0;i<9;i++)g.fill(23,45+i*5,i%2==0?31:27,46+i*5,0xffbbd2c2);
-        ink(g,"Бак · "+t.getString("stock"),53,43,207,0xffa4e7ef);
-        ink(g,t.getString("status"),53,57,207,t.getBoolean("live")?PAPER:HAZARD);
-        String action=busy?"В комнате · "+wet+" / "+wanted:
-            t.getInt("height")+(high?" слоя":" слой")+" · слив через "+t.getInt("hold")+" с";
-        ink(g,action+" · "+t.getInt("power")+" FE/т",53,70,207,BRASS);
-        ink(g,"Линия "+t.getString("zone"),53,83,207,edge);
+        for(int i=0;i<9;i++){
+            int cap=t.getInt("depth");
+            boolean active=motor?i>8-cap:!tank && i>8-depth;
+            g.fill(23,45+i*5,active?43:i%2==0?31:27,46+i*5,active?BRASS:0xffbbd2c2);
+        }
+        ink(g,motor?"Напор до "+t.getInt("depth")+" бл.":tank?"Бак · "+t.getString("stock"):
+            "Вода · "+t.getInt("reserve")+" / "+t.getInt("volume")+" вёд.",53,43,207,0xffa4e7ef);
+        ink(g,t.getString("status"),53,56,207,t.getBoolean("live") || t.getBoolean("full")?PAPER:HAZARD);
+        String action=tank?"Под возврат · "+t.getInt("held")+" вёд.":motor?
+            "При подаче · "+t.getInt("power")+" FE/т":busy && !t.getBoolean("survey")?
+            "В зале · "+wet+" / "+wanted+" вёд.":"Глубина · "+depth+" из "+t.getInt("depth")+" бл.";
+        ink(g,action,53,69,207,BRASS);
+        ink(g,"Баков "+t.getInt("cisterns")+"   Насосов "+units+"   Затворов "+t.getInt("outlets"),53,82,207,edge);
+        if(tank || motor){
+            ink(g,t.getInt("outlets")==0?"Приставь корпус к затвору или его бакам":
+                "В системе · "+t.getInt("reserve")+" из "+t.getInt("volume")+" вёд.",16,106,252,GOOD);
+            ink(g,motor?"Каждый насос поднимает воду ещё на блок":"Ведро в руку или труба с водой сверху",16,120,252,PAPER);
+            ink(g,motor?"Подведи ток сзади или снизу":"Для возврата оставь бак подключённым",16,134,252,PAPER);
+            return;
+        }
         String tip=t.getString("result");
-        if(tip.isBlank())tip=busy?"Открой дверь или срежь тягу ножницами":
-            water==0?"Блоки снега, ведро или труба сверху":switch(t.getInt("function")){
-                case 1->"Дай сигнал для пуска, убери для слива";
+        if(tip.isBlank())tip=t.getBoolean("survey")?"Измеряем объём свободного пространства":
+            busy?"Двери держат воду. Вентиль вернёт её в бак":
+            t.getInt("reserve")==0?"Наполни баки из ведра или трубы сверху":switch(t.getInt("function")){
+                case 1->"Импульс начнёт залив. Слив вручную";
                 case 2->"Начнёт при тревоге на этой линии";
                 case 3->"Нужны два датчика на этой линии";
-                default->"Медь покажет щель. Вентиль вернёт воду";
+                default->"Сначала измерь, сколько воды войдёт";
             };
         ink(g,tip,16,104,252,PAPER);
-        ink(g,footnote(busy?"Повторный пуск после осушения":"Высота от "+(t.getInt("height")+1)+" блоков · сверху воздух"),16,118,252,
-            high?HAZARD:GOOD);
+        ink(g,footnote(busy?"При пробоине вода уходит до края пролома":
+            "Нужен воздух сверху · высота от "+(depth+1)+" бл."),16,118,252,depth>1?HAZARD:GOOD);
         if(!built)ink(g,"Только просмотр",16,152,246,edge);
     }
     private void irreversible(GuiGraphics g){
@@ -677,10 +698,11 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ON_CALL -> "С одной камерой бирки не нужны. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
                 case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
-                case FLOOD -> "Открой вентиль после осмотра. Второй нажим осушит комнату даже без питания.";
-                case ROOM -> "Сухой осмотр. Брызги отметят пол, красная метка укажет на щель. Воды нужно по ведру на клетку.";
-                case HEIGHT -> "Меняет глубину от одного до трёх блоков. Оставь над водой один сухой ряд. Открытая дверь запустит слив.";
-                case PIPE -> menu.type==SLUICE?"Принимай воду по трубе сверху, когда бак в покое. Нужен ток. Вывести воду можно только ведром.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
+                case FLOOD -> "Наполнить отсек. Второй нажим вернёт воду в баки даже без питания.";
+                case ROOM -> "Брызги отметят объём. Красная метка укажет на щель. Воды нужно по ведру на клетку.";
+                case LOWER -> "Снизить уровень на один блок.";
+                case HEIGHT -> "Поднять уровень. Приставь дополнительный насос к затвору или баку, подведи питание. Каждый добавит один блок напора.";
+                case PIPE -> menu.type.hydraulic()?"Впуск сверху для трубы с водой. Место для возврата остаётся свободным.":"Кран над стеклом. Нужен ток. Из трубы четверть ведра на порцию заправки, можно без взвода.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
                 case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
@@ -724,7 +746,9 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 };
             }
             if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
-                active=id==PERMIT || id==SWITCH || id==FLOOD && !menu.panel.getBoolean("drain");
+                active=id==PERMIT || id==SWITCH || id==PIPE || id==FLOOD && !menu.panel.getBoolean("drain");
+            if(id==HEIGHT)active &= menu.panel.getInt("height")<menu.panel.getInt("depth");
+            if(id==LOWER)active &= menu.panel.getInt("height")>1;
             if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
             boolean hot=active && isHoveredOrFocused();
             boolean selected=card && menu.panel.getInt("pressed")==id-CARD+1 ||

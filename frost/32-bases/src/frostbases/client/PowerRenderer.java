@@ -52,7 +52,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if (type == NOTICES) for(int i=1;i<=3;i++)keys.add("count"+i);
                 if (type==CHARGER) keys.addAll(List.of("count1","count2"));
                 if (type==FABRICATOR || type==LAST_SEAL) keys.add("count1");
-                if (type == SLUICE) keys.addAll(List.of("count1","tap"));
+                if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
                 if (type == WIND) keys.add("tower");
                 if (type == CALL) for (int i=1;i<=4;i++) keys.add("count"+i);
@@ -380,6 +380,23 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     m.aim+=((lit?-2.21:2.21)-m.aim)*ease;
                     pose.translate(0,m.aim/16,0);
                 }
+                case BOOSTER -> {
+                    var m=animations.computeIfAbsent(n,k->new Motion());
+                    float elapsed=m.last<0?0:(float)Math.min(4,Math.max(0,t-m.last));m.last=t;
+                    m.tilt+=((lit?19f:0f)-m.tilt)*(1-(float)Math.exp(-.32f*elapsed));
+                    m.aim=(m.aim+elapsed*m.tilt)%360f;
+                    r.pivot(8,8.35,m.aim);
+                }
+                case CISTERN -> {
+                    int fill=bits>>14&31;
+                    if(fill>0){
+                        pose.pushPose();
+                        pose.translate(0,2.1/16,0);pose.scale(1,fill/31f,1);pose.translate(0,-2.1/16,0);
+                        r.model("count1",light);pose.popPose();
+                    }
+                    if((bits&(4<<19))!=0)r.model("tap",LightTexture.FULL_BRIGHT);
+                    r.pivot(11.62,10.42,-68+(fill*4.4f));
+                }
                 case SLUICE -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());
                     float ease=m.last<0?1:1-(float)Math.exp(-.32*Math.max(0,t-m.last));m.last=t;
@@ -393,7 +410,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                         pose.popPose();
                     }
                     if((bits&(4<<19))!=0)r.model("tap",LightTexture.FULL_BRIGHT);
-                    r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+motion*1.8f);
+                    r.pivot(ControlFace.WHEEL_X,ControlFace.WHEEL_Y,m.aim+(phase==2?motion*1.8f:0));
                 }
                 case DIFFUSER -> {
                     var m=animations.computeIfAbsent(n,k->new Motion());

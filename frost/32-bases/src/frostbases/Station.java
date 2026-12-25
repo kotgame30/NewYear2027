@@ -21,6 +21,7 @@ final class Station {
     final Guard guard;
     final Still still;
     final Sluice sluice;
+    final Hydraulics water;
     final Escape escape;
     final NoticeBoard board;
     long staticUntil,sealActive,calledAt=-1;
@@ -50,6 +51,7 @@ final class Station {
         board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
+        water=type.hydraulic()?new Hydraulics(this):null;
         sluice=type==SLUICE?new Sluice(this):null;
         if(still!=null)enabled=false;
         guard=type.guard()?new Guard(this):null;
@@ -60,6 +62,7 @@ final class Station {
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
+        if(t.hydraulic())return Block.box(0,0,0,16,16,16);
         if(t==SNARE)return Block.box(1,0,1,15,2.2,15);
         double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
         double depth=switch(t) { case LENS,PERISCOPE -> 14; case NOTICES -> 4; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
@@ -101,7 +104,8 @@ final class Station {
     int cost() {
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
         return type.operatingDraw(switch(type){
-            case SLUICE -> sluice.busy() && !sluice.draining();
+            case SLUICE -> sluice.pumping();
+            case BOOSTER -> water.running();
             case LAST_SEAL -> sealActive>clock();
             case SENTRY -> started>=0;
             default -> lit;
@@ -289,6 +293,7 @@ final class Station {
     String status() {
         if(coil!=null)return coil.status();
         if(sluice!=null)return sluice.status();
+        if(water!=null)return water.status();
         if(!enabled && still!=null && still.connected())return live?"Заправка · без взвода":"Нужен ток для подачи";
         if(!enabled)return "Выключено";
         if(!live)return "Нет тока · проверь контакты";
@@ -357,7 +362,9 @@ final class Station {
             if(held.isEmpty() && enabled){escape.pull(p);return;}
             if(PhysicalPanel.selector(held)){hint(p,escape.display()+" · "+choices()[mode]);return;}
         }
-        if(sluice!=null && (sluice.snow(p,held) || sluice.bucket(p,held)))return;
+        if(water!=null && water.bucket(p,held))return;
+        if(water!=null && held.is(Items.SNOW_BLOCK)){hint(p,"Растопи снег в подогретом смесителе");return;}
+        if(type.extension()){StationMenu.open(this,p);return;}
         if(still!=null && (still.pour(p,held) || Part.CUTTERS.is(held) && still.flush(p)))return;
         if(guard!=null && guard.refill(p,held))return;
         if(held.is(Items.NAME_TAG) && held.has(DataComponents.CUSTOM_NAME)){
@@ -406,8 +413,8 @@ final class Station {
     // Only the spent-for material moves with a salvaged kit. Never copy a post:
     // no owner, settings, bindings, security journal, target or remote permission.
     void pack(ItemStack kit){
-        if(sluice!=null){
-            int water=sluice.stored();
+        if(this.water!=null){
+            int water=this.water.stored();
             if(water>0)net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.putInt("tank",water));
             return;
         }
@@ -425,9 +432,9 @@ final class Station {
         net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.put("supply",bag));
     }
     void unpack(ItemStack kit){
-        if(sluice!=null){
+        if(water!=null){
             var fill=kit.get(DataComponents.CUSTOM_DATA);
-            if(fill!=null)sluice.restore(fill.copyTag().getInt("tank"));
+            if(fill!=null)water.restore(fill.copyTag().getInt("tank"));
             return;
         }
         if(guard==null && still==null)return;
@@ -450,6 +457,7 @@ final class Station {
         if(type==LAST_SEAL && cassette)t.putBoolean("cassette",true);
         if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
+        if(water!=null)water.save(t);
         if(sluice!=null)sluice.save(t);
         if(guard!=null)guard.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
@@ -475,6 +483,7 @@ final class Station {
         cassette=type==LAST_SEAL && t.getBoolean("cassette");
         if(board!=null)board.load(t);
         if(escape!=null)escape.load(t);
+        if(water!=null)water.load(t);
         if(sluice!=null)sluice.load(t);
         if(guard!=null)guard.load(t);
         if(coil!=null){

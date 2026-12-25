@@ -20,6 +20,7 @@ final class PowerBank implements IEnergyStorage {
     private PowerNode.State obstruction;
     private long sampleAt = Long.MIN_VALUE, strokeAt = Long.MIN_VALUE;
     private int in, out, fraction;
+    private boolean exported;
     private long coastUntil, nextClick, nextHint;
 
     PowerBank(PowerNode node) {
@@ -81,7 +82,7 @@ final class PowerBank implements IEnergyStorage {
     void begin(long time) {
         if (epoch == time) return;
         epoch = time;
-        in = out = 0;
+        in = out = 0;exported=false;
         if (type.ambient() && time >= sampleAt) {
             var reading = Exposure.measure(node);
             potential = reading.available();
@@ -105,7 +106,10 @@ final class PowerBank implements IEnergyStorage {
         };
     }
     int room() {
-        if (!node.enabled() || type.storage() && out != 0) return 0;
+        // A running lamp or valve must not prevent a charger behind the
+        // battery from topping it up. Forbid opposite *external* transfers
+        // in one tick. The circuit still skips internal storage-to-storage.
+        if (!node.enabled() || type.storage() && exported) return 0;
         int rate = type == PowerType.INLET ? node.panel.limit() : type.input();
         return Math.max(0, Math.min(capacity() - stored, rate - in));
     }
@@ -155,7 +159,10 @@ final class PowerBank implements IEnergyStorage {
         // internal real-load path can debit in that tick, never a second external adapter.
         if (request <= 0 || !canExtract() || type.storage() && in != 0) return 0;
         int amount = Math.min(request, offer());
-        if (!simulate) debit(amount);
+        if (!simulate && amount>0) {
+            debit(amount);
+            if(type.storage())exported=true;
+        }
         return amount;
     }
 

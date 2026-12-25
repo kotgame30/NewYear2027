@@ -878,5 +878,17 @@
   "block.frostbases.shredder.despicable": "Бумагоед",
   "block.frostbases.shredder.phineas": "Секретоинатор",
   "power.frostbases.port.shredder": "Контакты · сзади и снизу",
-  "power.frostbases.use.shredder": "Только свои подписанные оригиналы."
+  "power.frostbases.use.shredder": "Только свои подписанные оригиналы.",
+  "block.frostbases.cistern": "Секционный бак",
+  "block.frostbases.cistern.standard": "Секционный бак",
+  "block.frostbases.cistern.despicable": "Бак бригады",
+  "block.frostbases.cistern.phineas": "Резервуар-инатор",
+  "power.frostbases.port.cistern": "Вода сверху · самотёк",
+  "power.frostbases.use.cistern": "Стыкуй баки бок о бок с затвором. Наполни ведром или по трубе.",
+  "block.frostbases.booster": "Напорный насос",
+  "block.frostbases.booster.standard": "Напорный насос",
+  "block.frostbases.booster.despicable": "Помпа бригады",
+  "block.frostbases.booster.phineas": "Нагнетатель-инатор",
+  "power.frostbases.port.booster": "Контакты · сзади и снизу",
+  "power.frostbases.use.booster": "Приставь к баку или затвору. Подведи питание. Каждый добавит блок напора."
 }
