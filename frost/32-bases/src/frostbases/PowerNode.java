@@ -79,7 +79,7 @@ public final class PowerNode extends BlockEntity {
     }
     boolean maySabotage(ServerPlayer p) {
         var service=ShelterService.forLevel(level);
-        return owner!=null && !p.getUUID().equals(owner) && !p.isCreative() && p.mayBuild() &&
+        return owner!=null && !YardPractice.owns(p,owner) && !p.isCreative() && p.mayBuild() &&
             service!=null && service.player(p) && !service.protectedPlayer(p) &&
             !service.reserved(worldPosition) && p.containerMenu.getCarried().isEmpty() &&
             livePort() && inReach(p);
@@ -414,7 +414,7 @@ public final class PowerNode extends BlockEntity {
     }
     boolean permitted(ServerPlayer p) {
         var service = ShelterService.forLevel(level);
-        return service != null && service.player(p) && p.getUUID().equals(owner) &&
+        return service != null && service.player(p) && YardPractice.owns(p,owner) &&
             editableFootprint() && inReach(p);
     }
     void open(ServerPlayer p) {

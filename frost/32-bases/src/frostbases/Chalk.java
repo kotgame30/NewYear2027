@@ -22,7 +22,7 @@ final class Chalk extends Item {
             var service=ShelterService.forLevel(w);var pos=ctx.getClickedPos();
             if(service==null || !service.player(p) || !p.canInteractWithBlock(pos,0) || !w.hasChunkAt(pos))return InteractionResult.FAIL;
             var base=service.store.at(pos);
-            if(base==null || base.detached() || !p.getUUID().equals(base.owner()) || !service.online(base) || service.reserved(pos)){
+            if(base==null || base.detached() || !YardPractice.owns(p,base.owner()) || !service.online(base) || service.reserved(pos)){
                 ShelterService.hint(p,"Нужна своя зарегистрированная база");return InteractionResult.SUCCESS;
             }
             var state=w.getBlockState(pos);

@@ -30,6 +30,7 @@ final class ShelterService {
     private Campaign campaign;
     BaseStore store;
     VaultActions vaults;
+    final YardPractice yard = new YardPractice();
     private Console console;
     private boolean paused, stopping;
 
@@ -39,6 +40,7 @@ final class ShelterService {
     }
     @SubscribeEvent public void start(ServerStartingEvent event) {
         server = event.getServer();
+        yard.clear();
         try { store = new BaseStore(server); }
         catch (IOException e) { throw new IllegalStateException("Cannot open FrostBases ledger safely", e); }
         campaign = new Campaign();
@@ -66,6 +68,7 @@ final class ShelterService {
 
     @SubscribeEvent public void tick(ServerTickEvent.Pre event) {
         if (current != this || stopping) return;
+        if(YardPractice.ENABLED)yard.tick(this);
         paused = NeoForge.EVENT_BUS.post(new ShelterEvents.Session(server)).isCanceled();
         if (paused()) {
             LastSeal.at(world()).sleep();
@@ -108,12 +111,14 @@ final class ShelterService {
     @SubscribeEvent public void join(PlayerEvent.PlayerLoggedInEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p && !(p instanceof FakePlayer)) {
             disconnected.remove(p.getUUID());
+            yard.reset(p);
             invalidatePorts(store.owned(p.getUUID()));
         }
     }
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (current != this || !(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         disconnected.add(p.getUUID());
+        yard.reset(p);
         FieldTools.stop(p);
         vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
@@ -131,10 +136,14 @@ final class ShelterService {
         }
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
-        if (current == this && event.getEntity() instanceof ServerPlayer p) vaults.interrupt(p.getUUID(), true);
+        if (current == this && event.getEntity() instanceof ServerPlayer p) {
+            yard.reset(p);vaults.interrupt(p.getUUID(), true);
+        }
     }
     @SubscribeEvent public void travel(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (current == this && event.getEntity() instanceof ServerPlayer p) vaults.interrupt(p.getUUID(), false);
+        if (current == this && event.getEntity() instanceof ServerPlayer p) {
+            yard.reset(p);vaults.interrupt(p.getUUID(), false);
+        }
     }
 
     private void invalidatePorts(Base b) {
@@ -211,6 +220,7 @@ final class ShelterService {
 
     boolean mayPlace(ServerPlayer p, BlockPos pos, boolean core) {
         if (!player(p) || campaign.reserved(world(), pos)) return refuse(p, "Здесь установка недоступна");
+        if (YardPractice.raiding(p)) return refuse(p, "Для монтажа верни роль хозяина.");
         Base b = store.at(pos);
         // Creative players can compare unregistered equipment side by side. Server registration,
         // inventory access and the per-owner limit still require an exact physical binding.
@@ -230,6 +240,9 @@ final class ShelterService {
     void interact(ServerPlayer p, Node n) {
         if (!near(p, n) || !p.containerMenu.getCarried().isEmpty()) return;
         Base b = store.at(n.getBlockPos());
+        if(YardPractice.raiding(p) && (n.core() || b==null || !b.matches(n))){
+            hint(p,"Нет доступа к управлению");return;
+        }
         if (b == null) {
             if (n.core() && p.getUUID().equals(n.installer()) && store.owned(p.getUUID()) == null)
                 console.setup(p, n, console.selection(p, n));
@@ -372,10 +385,10 @@ final class ShelterService {
     void disable(ServerPlayer p, Node n, Base b) {
         if (!b.matches(n) || !n.core() || !live(p, n, b)) return;
         if (b.disabled()) {
-            if (b.owner().equals(p.getUUID())) hint(p,"Для переезда почини ядро ремкомплектом");
+            if (YardPractice.owns(p,b.owner())) hint(p,"Для переезда почини ядро ремкомплектом");
             return;
         }
-        if (b.owner().equals(p.getUUID())) {
+        if (YardPractice.owns(p,b.owner())) {
             hint(p, "ПКМ по ядру → Управление → Переезд."); return;
         }
         Base off = b.disabled(true);

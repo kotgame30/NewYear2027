@@ -99,6 +99,11 @@ public final class RaidPolicy {
     static boolean allows(ShelterService s, ServerPlayer p, Node n, Base b, Action action) {
         if (b == null || !s.live(p, n, b) || !b.matches(n) || !s.online(b)) return false;
         UUID who = p.getUUID();
+        // In the private yard the same actor can rehearse the real, metered
+        // breach on their own vault. Never grant a new right over another vault.
+        if(who.equals(b.owner()) && YardPractice.raiding(p))
+            return action==Action.BREACH && !b.detached() && !n.core() && !p.isCreative() &&
+                b.vault().budget(s.store.now)>0;
         if (b.detached()) return !n.core() && b.owner().equals(who) && action == Action.WITHDRAW;
         return switch (action) {
             case CONFIGURE -> n.core() && !b.disabled() && !b.switchedOff() && who.equals(b.owner());

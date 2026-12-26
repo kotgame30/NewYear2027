@@ -29,6 +29,16 @@ public final class ProofClient {
     private static String requested;
     private static boolean capturing;
     private static net.minecraft.client.resources.sounds.SoundInstance shopLoop;
+    // Sample after lookup and decoding, when the client really opened an audio channel.
+    @SubscribeEvent public static void bell(net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent event) {
+        if (!Boolean.getBoolean("frostbases.clientCheck")) return;
+        var cue=event.getSound();
+        if(cue!=null && cue.getLocation().toString().equals("frostbases:device.standard.contact_bell") &&
+            Math.abs(cue.getX()-171.5)<.2 && Math.abs(cue.getZ()-56.5)<.2 && !cue.isLooping() && cue.getVolume()>=.99f){
+            PowerTrial.yardRings++;
+            System.out.println("FROSTBASES CABIN bell "+PowerTrial.yardRings+" gain="+cue.getVolume());
+        }
+    }
     @SubscribeEvent public static void sound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
         if (!Boolean.getBoolean("frostbases.clientCheck") || !"photos".equals(System.getProperty("frostbases.check"))) return;
         var cue=event.getSound();
@@ -107,7 +117,8 @@ public final class ProofClient {
                 PowerTrial.blocked="no JEI page for "+key+" -> "+mc.screen;return;
             }
         }
-        boolean kit = catalog || id.equals("inventory") || id.equals("guide") || manualBook || lesson;
+        boolean kit = catalog || id.equals("inventory") || id.equals("guide") || id.equals("field-roles") || manualBook || lesson;
+        if(id.equals("field-roles") && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen))return;
         if(lesson && steady==0){
             String key=id.substring(7);
             var item=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("frostbases",key);
@@ -238,6 +249,8 @@ public final class ProofClient {
             } else if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
                     mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
                 if (!guide.mouseClicked(guide.width/2.0-38,72,0)) throw new AssertionError("guide click");
+            } else if (id.equals("field-roles") && mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
+                if (!guide.mouseClicked(guide.width/2.0-38,126,0)) throw new AssertionError("role fallback link");
             } else if (kit) mc.setScreen(null);
             capturing = false;
             PowerTrial.shot = null;

@@ -938,25 +938,26 @@ def pocket():
     def page(row):
         return json.dumps(row,ensure_ascii=False,separators=(',',':'))
     start=[
-        ['',title('БЫСТРАЯ ПРОБА'),
+        ['',dict(text='БЫСТРАЯ ПРОБА\n',bold=True,color='#833629'),
             tab('1. Сделать плату',2),
             tab('2. Залить отсек',3),
             tab('3. Иней на себе',4),
-            tab('4. Камера без кабеля',5),
+            tab('4. Радиокамера',5),
             tab('5. Найти маячок',6),
             tab('6. Обрушить дом',7),
-            tab('7. Своя схема',8),
+            tab('7. Тайник',8),
             tab('8. Пасека и смеси',9),
             tab('9. Найти обрыв',10),
+            route('Сменить роль','tag @s add frostbases_flip'),
             route('На площадь','tp @s 144.0 61 -2.35 0 -3'),
-            tab('Книга механика',11)],
+            dict(tab('Книга механика',11),text='Книга механика')],
         ['',title('Плата за минуту'),'Найди знак «Стопор». Потяни рычаг над ним. Подожди и забери платы из нижней бочки.\n\n',route('Перейти в цех','tp @s 162.5 61 -1.7 180 -4'),tab('‹ К опыту',1)],
-        ['',title('Вода в отсеке'),'Рычаг у стекла наполнит зал. Открой шлюз: вода останется. Заднее колесо вернёт воду. Жёлтый луч — манекен из запасов.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
+        ['',title('Вода и охрана'),'Рычаг заливает зал. Заднее колесо осушает.\n\nЖетон в слоте 8. Стань нарушителем, пройди через жёлтый луч.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
         ['',title('Иней на себе'),'Зелье из бочки в верхний слив. Крути ручку до 3 порций. Правый маховик колбы: нажми дважды. Стой перед соплом на полу.\n\n',route('К колбе','tp @s 165.5 62 7.4 0 0'),tab('‹ К опыту',1)],
         ['',title('Камера без кабеля'),'Ключ — батарея и радио. Перемычка из бочки: ПКМ по кнопке камеры, поймай 3 импульса. Приёмник: «Пост», «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
         ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],
         ['',title('Обрушить дом'),'Только новая копия! Кассету из бочки вставь в пульт. Взвод, затем пуск. Беги на холм. Сейф останется. Отбой до нуля.\n\n',route('К бункеру','tp @s 144.5 61 6.5 0 1'),tab('‹ К опыту',1)],
-        ['',title('Своя схема'),'Динамо, кабель, лампа. Ключ: Shift+ПКМ — снять своё.\n\nРядом тайник с пломбой и муляжи.\n\n',route('К площадке','tp @s 154.7 61 43.8 180 9'),route('К тайнику','tp @s 169.5 61 52.3 0 0'),tab('‹ К опыту',1)],
+        ['',title('Тайник и звонок'),'Пломба справа.\nОткрой и закрой дверь. ПКМ жетоном (8). Убери жетон. Войди снова.\n\nВерни роль, проверь пломбу.\n',route('К тайнику','tp @s 169.5 61 50.3 0 0'),route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
         ['',title('Пасека и смеси'),'Собери мёд пустым пузырьком у улья. В нагретой чаше смешай смолу. Для рецептов наведи на предмет и нажми R.\n\n',route('К пасеке','tp @s 161.5 61 16.3 0 8'),tab('‹ К опыту',1)],
         ['',title('Найти обрыв'),'Слот 6: ПКМ по плитке. Подсветится трасса. Слот 4: нажми у стыка двух плиток. Снова мультиметр. Для ремонта нажми по тому же краю.\n\n',route('К плиткам бункера','tp @s 146.5 61 18.3 -40 45'),tab('‹ К опыту',1)],
     ]
@@ -968,11 +969,12 @@ def welcome():
     rows=['tag @s add frostbases_playground','gamemode survival @s','spawnpoint @s 144 61 -2 0',
           'tp @s 144.0 61 -2.35 0 -3']
     for slot,item in enumerate(['minecraft:air','frostbases:spanner','minecraft:coal 8','frostbases:cutters',
-          'frostbases:finder[minecraft:custom_data={fe:1600,capacity:1600,band:2}]','frostbases:tester','minecraft:bread 8','minecraft:iron_pickaxe',pocket()]):
+          'frostbases:finder[minecraft:custom_data={fe:1600,capacity:1600,band:2}]','frostbases:tester','minecraft:bread 8',
+          'frostbases:pass[minecraft:custom_data={yard_badge:1b},minecraft:custom_model_data=81,minecraft:custom_name=\'{"text":"Жетон · Хозяин","color":"gold","italic":false}\']',pocket()]):
         rows.append(f'item replace entity @s hotbar.{slot} with '+item)
     for slot,item in enumerate(['minecraft:water_bucket','frostbases:mist_dose 4','minecraft:paper 8','frostbases:aerial',
         'frostbases:pack[minecraft:custom_data={fe:72000,capacity:72000}]','frostbases:repair_kit 3','minecraft:writable_book',
-        'frostbases:builders_chalk','frostbases:radio']):
+        'frostbases:builders_chalk','frostbases:radio','minecraft:iron_pickaxe']):
         rows.append(f'item replace entity @s inventory.{slot} with '+item)
     return rows
 
@@ -990,53 +992,76 @@ def finishing():
 
 
 def first_hideout():
-    # A finite, powerless starter area beyond the existing engineering pad.
-    # No owner controller or electricity. The player places the seal/decoys exactly as in survival.
+    # A real, repeatable first-day installation. The spruce jambs are solid.
+    # A surface contact above the entry and an indoor gong share a timber duct.
     fill(20,59,54,30,59,62,'stone')
     fill(20,60,54,30,60,62,'snow_block')
-    fill(20,61,54,30,66,62,'air')
+    fill(20,61,54,30,70,62,'air')
     fill(22,60,55,28,60,61,'spruce_planks')
-    fill(22,61,55,22,63,61,'stripped_spruce_log')
-    fill(28,61,55,28,63,61,'stripped_spruce_log')
-    fill(23,61,61,27,63,61,'spruce_planks')
-    fill(23,61,55,27,63,55,'spruce_planks')
-    fill(23,61,56,23,63,60,'spruce_planks')
-    fill(27,61,56,27,63,60,'spruce_planks')
-    # A slightly asymmetric lean-to; do not obstruct free camera mounts in front.
-    fill(21,64,54,29,64,62,'spruce_slab[type=top]')
-    fill(21,65,57,29,65,62,'snow_block')
+    fill(23,60,54,27,60,54,'spruce_log[axis=x]')
+    fill(24,60,52,26,60,53,'polished_tuff')
+    for x in (22,28):
+        fill(x,61,56,x,63,60,'spruce_planks')
+        for z in (55,61):
+            put(x,61,z,'stone_bricks')
+            fill(x,62,z,x,64,z,'spruce_log')
+        for z in (57,58):
+            put(x,62,z,'glass')
+        fill(x,64,54,x,64,62,'dark_oak_log[axis=z]')
+    for z in (55,61):
+        fill(23,61,z,27,63,z,'spruce_planks')
+        for x in (24,26):
+            fill(x,61,z,x,62,z,'stripped_spruce_log')
+        fill(23,63,z,27,63,z,'stripped_dark_oak_log[axis=x]')
+    fill(23,63,55,27,63,55,'dark_oak_planks')
+    # A timber gable with deep eaves. No rear access gap, even in the roof.
+    for i in range(4):
+        y=64+i
+        for z in (55,61):
+            fill(23+i//2,y,z,27-i//2,y,z,'spruce_planks')
+        for x,side in ((21+i,'east'),(29-i,'west')):
+            fill(x,y,54,x,y,62,f'dark_oak_stairs[facing={side}]')
+            fill(x+1 if side=='east' else x-1,y,54,x+1 if side=='east' else x-1,y,62,'spruce_log[axis=z]')
+            if i>=1:
+                fill(x,y+1,55,x,y+1,61,'snow_block')
+    fill(25,68,54,25,68,62,'dark_oak_slab[type=top]')
+    fill(25,69,55,25,69,61,'snow[layers=3]')
+    for x in (23,27):
+        fill(x,64,54,x,64,62,'stripped_dark_oak_log[axis=z]')
+        put(x,63,54,'lantern[hanging=true]')
+    fill(24,64,54,26,64,54,'stripped_dark_oak_log[axis=x]')
+    fill(23,64,58,27,64,58,'dark_oak_log[axis=x]')
+    put(25,63,58,'lantern[hanging=true]')
+    put(25,65,55,'orange_stained_glass')
+    put(25,65,56,'shroomlight')
     for half,y in (('lower',61),('upper',62)):
         put(25,y,55,'spruce_door[half='+half+',facing=north,hinge=left]')
-    put(25,63,55,'stripped_spruce_log[axis=x]')
-    # Real unpowered mechanical circuit at the upper half of the door.
-    night_range.station(X+26,62,55,'trip',N,'west',mode=0,zone='"Тайник"')
-    ranges.cable(X+27,62,55,N)
-    liner('spruce_planks')
-    night_range.station(X+28,62,55,'bell',N,'east',mode=0,zone='"Тайник"')
-    put(24,62,54,'air')
-    put(26,62,54,'air')
+    for x in range(25,28):
+        ranges.cable(X+x,63,55,N)
+        liner('dark_oak_planks')
+    # Both backs are attached to a complete beam. Only the cable is lined.
+    night_range.station(X+25,63,56,'trip',N,'south',mode=0,zone='"Тайник"')
+    night_range.station(X+27,63,56,'bell',N,'south',mode=0,zone='"Тайник"')
     put(25,61,60,'chest[facing=north]')
     put(24,61,60,'crafting_table')
-    put(26,63,59,'lantern[hanging=true]')
-    # A tiny board and a finite box ready for crafting/experimentation.
-    crate(21,61,54,[('frostbases:mechanical_seal',4),('frostbases:cable',12),'frostbases:trip','frostbases:bell','frostbases:decoy_lens','spruce_trapdoor','paper','string','iron_nugget'],'north')
-    put(21,61,55,'stripped_spruce_log')
-    put(21,62,55,'stripped_spruce_log')
-    sign(21,62,54,['ТАЙНИК БЕЗ FE','Припасы внизу','Пломба: Shift','ПКМ по двери'],'north','yellow')
-    put(26,61,54,'lever[face=wall,facing=north]')
-    sign(24,62,54,['РЫЧАГ','Проба вскрытия','Закрой дверь','пломбу поставь'],'north','yellow')
-    sign(27,62,54,['МУЛЯЖ','Поставь камеру','на стену','для отвлечения'],'north','white')
-    put(29,61,55,'stripped_spruce_log')
-    put(29,62,55,'stripped_spruce_log')
-    sign(29,62,54,['КРАФТ ЗВОНКА','1 железо','7 меди','без редстоуна'],'north','yellow')
-    sign(24,62,60,['КОНТАКТ','Язычком к двери','Провод под ним','Звонок на линии'],'north','white')
+    put(23,61,59,'spruce_stairs[facing=west]')
+    put(23,61,60,'bookshelf')
+    put(23,62,60,'lantern')
+    put(27,61,60,'furnace[facing=north]')
+    put(27,62,60,'flower_pot')
+    fill(25,61,57,25,61,59,'red_carpet')
+    # Put the two supply boxes on the porch, not in holes in the front wall.
+    crate(21,61,54,[('frostbases:mechanical_seal',4),('frostbases:cable',12),'frostbases:trip','frostbases:bell','frostbases:decoy_lens','spruce_trapdoor','paper','string','iron_nugget'],'up')
+    fill(21,61,55,21,63,55,'stripped_spruce_log')
+    sign(21,62,54,['ПЛОМБЫ','Закрой дверь','Shift + ПКМ','по створке'],'north','white')
+    fill(29,61,55,29,63,55,'stripped_spruce_log')
+    sign(29,62,54,['МУЛЯЖИ','Три серии','Пол • Стена','Потолок'],'north','yellow')
+    sign(27,62,54,['СМЕНА РОЛИ','ПКМ жетоном','в слоте 8','Убери жетон'],'north','yellow')
+    sign(24,62,60,['НАД ДВЕРЬЮ','Концевик','и звонок','ПКМ по чаше'],'north','white')
     # Dummy kits with the same finish components as normal equipment kits.
-    put(30,61,55,'barrel[facing=north]{Items:[{Slot:0b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"standard"},"minecraft:custom_model_data":1}},{Slot:1b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"despicable"},"minecraft:custom_model_data":2}},{Slot:2b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"phineas"},"minecraft:custom_model_data":3}}]}')
-    put(30,61,56,'stripped_spruce_log')
-    put(30,62,56,'stripped_spruce_log')
-    sign(30,62,55,['ТРИ СЕРИИ','Муляжи в бочке','Сравни крепления','пол / стена'],'north','white')
+    put(29,61,54,'barrel[facing=up]{Items:[{Slot:0b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"standard"},"minecraft:custom_model_data":1}},{Slot:1b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"despicable"},"minecraft:custom_model_data":2}},{Slot:2b,id:"frostbases:decoy_lens",count:1,components:{"minecraft:block_state":{series:"phineas"},"minecraft:custom_model_data":3}}]}')
     crate(26,61,60,[('iron_ingot',2),('copper_ingot',8),('snow_block',4),('string',2),'paper',('stick',2),('spruce_planks',2),'stone','glass'],'north')
-    sign(26,62,60,['СОБЕРИ САМ','Сырьё в бочке','Верстак слева','R - рецепт'],'north','yellow')
+    sign(26,62,60,['СОБЕРИ САМ','Сырьё в бочке','Верстак справа','R - рецепт'],'north','yellow')
 
 
 def install(world,owner):

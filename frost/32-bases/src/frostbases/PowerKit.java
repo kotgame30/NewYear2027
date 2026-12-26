@@ -103,7 +103,7 @@ public final class PowerKit extends BlockItem {
         // The field coil is mechanically separate. It has no FE socket or path into a foreign bus.
         if (type==PowerType.MOTH || !type.access() && !type.station()) return true;
         Base here = s.store.at(p);
-        return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
+        return here == s.store.at(ctx.getClickedPos()) && (here == null || YardPractice.owns(sp,here.owner()));
     }
     boolean supported(BlockPlaceContext ctx,BlockPos at) {
         var w=ctx.getLevel();

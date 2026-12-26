@@ -22,8 +22,9 @@ import static frostbases.PowerMenu.Reading.*;
 final class PowerTrial {
     static volatile String shot,blocked;
     static volatile float haze;
+    static volatile int yardRings;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","yard","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -43,7 +44,7 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("probe","camp","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
+            check(Set.of("probe","camp","yard","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
                 p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
@@ -70,6 +71,7 @@ final class PowerTrial {
         else if(mode.equals("ashes"))ashes();
         else if(mode.equals("notices"))notices();
         else if(mode.equals("camp"))camp();
+        else if(mode.equals("yard"))yardTrial();
         else if(mode.equals("visit"))visit();
         else if(mode.equals("lifeline"))lifeline();
         else if(mode.equals("mill"))mill();
@@ -2088,12 +2090,74 @@ final class PowerTrial {
             check((node(yard(-13,63,2)).dial()&2)!=0,"aborted local practice leaves camera active");
             pass("solo demo practice on road camera, real circuit and one spent module");
         });
+        hideout();
+    }
+    private void badge(boolean raid){
+        select(7);
+        var token=p.getMainHandItem();
+        check(token.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("frostbases:pass"))),"slot 8 badge");
+        p.gameMode.useItem(p,w,token,InteractionHand.MAIN_HAND);
+        check(token.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).value()==(raid?82:81),"badge changed role");
+        select(0);
+    }
+    private void yardTrial(){
+        run(()->{view(144,61,-2.35,144,63,12);delay=46;});
+        run(()->{select(8);p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);shot="guide";});
+        run(()->{select(0);view(170.5,61,47.41,170.5,61.49,45.38);delay=24;});
+        photo("lens-rear",170.9,61,46.94,170.5,61.55,45.47);
+        photo("lens-back-quarter",169.27,61,46.69,170.5,61.51,45.46);
+        photo("hideout-porch",169.58,61,45.95,169.51,64,55.25);
+        hideout();
+        run(()->{
+            view(149.62,61,15.46,150.5,61.66,17.5);delay=30;
+        });
+        run(()->{
+            check(RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"original host access before drill");
+            badge(true);delay=14;
+        });
+        run(()->{
+            check(!RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW) &&
+                RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.BREACH),"visitor must actually raid the vault");
+            hand(ItemStack.EMPTY);use(SAFE_BOX);
+            check(p.containerMenu instanceof Panel m && m.view().style()==Panel.Style.BREACH,"real raid menu");
+            p.closeContainer();badge(false);
+            check(RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"owner rights returned");
+            pass("role switch keeps the registered owner online; normal raid access only, then owner rights");
+            view(161.42,61,9.47,159.66,62.43,10.4);delay=48;
+        });
+        var mist=yard(15,62,10);
+        var beam=yard(15,62,9);
+        run(()->{
+            check((node(beam).dial()&4)==0 && node(mist).dial()>>23==9,"clean owner walk across lab");
+            view(161.42,61,8.35,161.42,61.9,9.5);badge(true);delay=14;
+        });
+        run(()->{view(161.42,61,9.47,159.66,62.43,10.4);delay=9;});
+        run(()->{
+            check((node(beam).dial()&4)!=0 && (node(mist).dial()&4)!=0,"visitor really arms the trap");
+            view(161.42,61,10.43,159.7,62.4,10.43);delay=36;
+        });
+        run(()->{
+            check(node(mist).dial()>>23==8 && p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),
+                "one real dose reaches disguised player");
+            pass("walk-through owner -> raider -> amber exposure on same account");
+            shot="field-raider";
+        });
+        run(()->{
+            select(8);p.gameMode.useItem(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND);
+            shot="field-roles";delay=10;
+        });
+        run(()->{
+            check(p.getInventory().getItem(7).get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).value()==81 &&
+                !p.getTags().contains("frostbases_flip"),"book fallback restores holder");
+        });
+    }
+    private void hideout(){
         var hideDoor=yard(25,61,55);var witness=hideDoor.north();
-        var probeLever=yard(26,61,54);var hideBell=yard(28,62,55);var hideTrip=yard(26,62,55);
-        var supply=yard(21,61,54);var boxDecoys=yard(30,61,55);
+        var hideBell=yard(27,63,56);var hideTrip=yard(25,63,56);
+        var supply=yard(21,61,54);var boxDecoys=yard(29,61,54);
         var reserveSeal=new ItemStack[]{ItemStack.EMPTY};
         run(()->{
-            view(169.5,61,52.35,169.5,62.12,55.0);delay=20;
+            yardRings=0;view(169.5,61,51.25,169.5,62.12,55.0);delay=20;
         });
         run(()->{
             check(w.getBlockState(hideDoor).is(Blocks.SPRUCE_DOOR) && w.getBlockState(yard(25,61,60)).is(Blocks.CHEST),
@@ -2124,16 +2188,56 @@ final class PowerTrial {
         });
         run(()->{
             check(!w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"close starter door");
-            view(170.5,61,52.6,170.5,61.5,54.15);
-            touch(probeLever,Direction.NORTH,.5,.5,0);delay=8;
+            check(w.getBlockState(yard(26,62,55)).is(Blocks.STRIPPED_SPRUCE_LOG)
+                && w.getBlockState(yard(28,62,55)).is(Blocks.SPRUCE_LOG) &&
+                w.isEmptyBlock(yard(26,61,54)) && !node(hideTrip).lined() && !node(hideBell).lined() &&
+                (node(hideTrip).dial()&(1<<22))!=0,"solid jamb and real surface-mounted instruments");
+            check(yardRings==0,"own opening must be silent");
+            pointer=true;select(7);view(169.5,61,52.2,169.5,62.33,55.8);delay=10;
+        });
+        click(14);
+        run(()->{
+            check(!w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN) &&
+                p.getMainHandItem().get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).value()==82,
+                "aimed role change must not open the door");
+            shot="field-badge";
+        });
+        run(()->{select(0);delay=6;});
+        click(8);
+        run(()->{
+            check(w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"same hand opens as a visitor");
+            check(w.getBlockState(witness).toString().contains("broken=true") && (node(hideBell).dial()&4)!=0,
+                "visitor marks seal and rings unpowered bell");
+            check(node(hideBell).localRate()==0,"no hidden power supply");
+            shot="seal-broken";delay=45;
         });
         run(()->{
-            check(w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"physical lever opens door anonymously");
-            check(w.getBlockState(witness).toString().contains("broken=true") && (node(hideBell).dial()&4)!=0,
-                "unattributed physical open marks seal and rings unpowered bell");
-            shot="seal-broken";delay=8;
+            check(yardRings==1,"one local sound cycle per held door, got "+yardRings);
+            touch(hideDoor.above(),Direction.NORTH,.28,.5,0);delay=8;
         });
-        run(()->{touch(probeLever,Direction.NORTH,.5,.5,0);delay=7;});
+        run(()->{
+            view(170.82,61,58.8,171.51,63.59,56.35);
+            select(1);p.setShiftKeyDown(true);
+            try{touch(hideBell,Direction.SOUTH,.5,.5,.55);}finally{p.setShiftKeyDown(false);}
+            check(w.getBlockEntity(hideBell) instanceof PowerNode,"visitor cannot wrench owner equipment");
+            select(0);badge(false);delay=16;
+        });
+        photo("bell-wall",170.4,61,58.8,170.43,63.3,56.21);
+        run(()->{
+            view(171.5,61,58.2,171.5,63.62,56.42);
+            var hit=w.clip(new ClipContext(p.getEyePosition(),Vec3.atCenterOf(hideBell).add(0,.1,-.12),
+                ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+            check(hit.getBlockPos().equals(hideBell) && hit.getDirection()==Direction.SOUTH,"physical bell surface");
+            delay=12;
+        });
+        click(13);
+        run(()->{
+            pointer=false;
+            check(p.containerMenu==p.inventoryMenu,"cup press must not open settings");
+            check(yardRings==2 && (node(hideBell).dial()&1)!=0,"manual acoustic test without disarming the line");
+            pass("closed wall; no owner sound; visitor tears seal and rings once; manual bowl works");
+            shot="bell-close";
+        });
         run(()->{
             check(!w.getBlockState(hideDoor).getValue(BlockStateProperties.OPEN),"close before re-seal");
             view(169.5,61,52.4,169.5,61.5,54.4);hand(reserveSeal[0]);

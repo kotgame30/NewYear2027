@@ -196,6 +196,8 @@ public final class BuildLedger {
     @SubscribeEvent(priority=EventPriority.LOWEST)
     public static void witnessed(BlockEvent.EntityPlaceEvent event){
         if(event.isCanceled() || !(event.getEntity() instanceof ServerPlayer p) || !(event.getLevel() instanceof ServerLevel w))return;
+        // A training intruder has no second persistent builder identity.
+        if(YardPractice.raiding(p))return;
         var service=ShelterService.forLevel(w);
         if(service==null || !service.player(p))return;
         var home=service.store.at(event.getPos());

@@ -94,7 +94,7 @@ final class FieldTools extends Item {
             boolean changed=destroy?w.destroyBlock(root,false,p):scar<2 &&
                 w.setBlock(root,initial.setValue(Fort.SCAR,scar+1),Block.UPDATE_ALL);
             if (!changed) return false;
-            if (b!=null && !b.owner().equals(p.getUUID())) DamageBook.of(w).spent(b.id(),ShelterService.forLevel(w).store.now);
+            if (b!=null && !YardPractice.owns(p,b.owner())) DamageBook.of(w).spent(b.id(),ShelterService.forLevel(w).store.now);
             particles(w,false); sound(w,EquipmentSeries.Signal.SPLIT);
             return true;
         }
@@ -102,7 +102,7 @@ final class FieldTools extends Item {
 
     private static boolean allowed(ServerPlayer p,Base b) {
         if (!p.mayBuild()) return false;
-        if (b==null || b.owner().equals(p.getUUID())) return true;
+        if (b==null || YardPractice.owns(p,b.owner())) return true;
         var level=p.serverLevel();
         return ShelterService.forLevel(level).online(b) && DamageBook.of(level).left(b.id(),ShelterService.forLevel(level).store.now)>0;
     }
@@ -229,7 +229,7 @@ final class FieldTools extends Item {
         if (t==null || t.charging || Fort.scar(t.initial)==0) return false;
         var w=p.serverLevel();
         var b=ShelterService.forLevel(w).store.at(t.root);
-        if (b!=null && !b.owner().equals(p.getUUID()) || t.node!=null && !t.node.access.owner(p) || !t.same(p)) return false;
+        if (YardPractice.raiding(p) || b!=null && !b.owner().equals(p.getUUID()) || t.node!=null && !t.node.access.owner(p) || !t.same(p)) return false;
         if (!w.setBlock(t.root,t.initial.setValue(Fort.SCAR,0),Block.UPDATE_ALL)) return false;
         stack.consume(1,p);
         w.playSound(null,hit,SoundEvents.ANVIL_USE,SoundSource.BLOCKS,.38f,1.35f);

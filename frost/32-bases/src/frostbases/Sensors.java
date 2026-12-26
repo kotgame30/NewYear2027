@@ -46,7 +46,7 @@ final class Sensors {
         if(e instanceof ServerPlayer p && !f.service().player(p))return false;
         return !RaidPolicy.frozen(f.level(),e.blockPosition()) && !f.service().reserved(e.blockPosition());
     }
-    static boolean trusted(Station f,Entity e) {return e!=null && trusted(f,e.getUUID());}
+    static boolean trusted(Station f,Entity e) {return trusted(f,YardPractice.actor(e));}
     static boolean trusted(Station f,UUID id) {
         return id!=null && (id.equals(f.n.owner()) || f.guestRole==GuestRole.VIEW && id.equals(f.guest) && f.guestEnd>f.clock());
     }
@@ -80,7 +80,7 @@ final class Sensors {
         events.values().removeIf(x->x.until()<t);
         if(events.size()>=256)events.clear();
         var cause=e.getCause();
-        events.put(pos.immutable(),new DoorPulse(cause==null?null:cause.getUUID(),t+4,e.getVanillaEvent()==GameEvent.BLOCK_OPEN));
+        events.put(pos.immutable(),new DoorPulse(YardPractice.actor(cause),t+4,e.getVanillaEvent()==GameEvent.BLOCK_OPEN));
     }
     private static UUID doorActor(Station f,BlockPos pos,BlockState state,boolean open){
         var level=f.level();

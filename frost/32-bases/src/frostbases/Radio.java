@@ -317,7 +317,7 @@ final class Radio {
     private static double distance(ServerPlayer p,Station f,int range){
         if(!f.n.livePort() || f.service().reserved(f.at) || f.jam || !f.enabled ||
             f.type==DISPATCH && !f.live || f.type==MOTH && (f.damaged || f.mode!=2) ||
-            !p.getUUID().equals(f.n.owner()) || !p.blockPosition().closerThan(f.at,range+2.0))return Double.MAX_VALUE;
+            !YardPractice.owns(p,f.n.owner()) || !p.blockPosition().closerThan(f.at,range+2.0))return Double.MAX_VALUE;
         return jammed(f.level(),f.at)?Double.MAX_VALUE:path(f.level(),p.getEyePosition(),Vec3.atCenterOf(f.at),range);
     }
     // Push only a change actually heard by a charged receiver in the owner's

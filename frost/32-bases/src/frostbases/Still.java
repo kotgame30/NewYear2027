@@ -306,7 +306,7 @@ final class Still implements IFluidHandler {
         List<LivingEntity> candidates=new ArrayList<>(12);
         f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(f.at).inflate(Rules.MIST_RADIUS.get()+1),
             e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) &&
-                (!e.getUUID().equals(f.n.owner()) || selfTest) && plume.touches(e),
+                (!e.getUUID().equals(f.n.owner()) || selfTest || e instanceof ServerPlayer p && YardPractice.raiding(p)) && plume.touches(e),
             candidates,12);
         for(var e:candidates){
             if(treated.size()>=12)break;

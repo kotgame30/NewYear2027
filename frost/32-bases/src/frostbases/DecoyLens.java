@@ -102,7 +102,7 @@ final class DecoyLens extends Block {
                 if(!(ctx.getPlayer() instanceof ServerPlayer p) || service==null || !service.mayWire(p,at) ||
                     !ctx.getLevel().getFluidState(at).isEmpty())return InteractionResult.FAIL;
                 var home=service.store.at(at);
-                if(home!=null&&!home.owner().equals(p.getUUID()))return InteractionResult.FAIL;
+                if(home!=null&&!YardPractice.owns(p,home.owner()))return InteractionResult.FAIL;
             }
             return super.place(ctx);
         }

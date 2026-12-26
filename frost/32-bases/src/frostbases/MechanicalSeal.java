@@ -121,7 +121,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
             return;
         }
         if(!entrance(s))return;
-        UUID actor=e.getCause()==null?null:e.getCause().getUUID();
+        UUID actor=YardPractice.actor(e.getCause());
         notifyAround(w,at,opened,actor);
         if(s.getBlock() instanceof DoorBlock){
             var other=s.getValue(DoorBlock.HALF)==DoubleBlockHalf.UPPER?at.below():at.above();
@@ -150,12 +150,12 @@ final class MechanicalSeal extends Block implements EntityBlock {
             p.containerMenu.getCarried().isEmpty();
     }
     private static void read(ServerPlayer p,Witness seal){
-        if(!p.getUUID().equals(seal.owner)){ShelterService.hint(p,"Чужая пломба.");return;}
+        if(!YardPractice.owns(p,seal.owner)){ShelterService.hint(p,"Чужая пломба.");return;}
         ShelterService.hint(p,seal.getBlockState().getValue(BROKEN)?"Пломба нарушена.":"Пломба цела.");
     }
     @Override protected InteractionResult useWithoutItem(BlockState s,Level w,BlockPos pos,Player who,BlockHitResult hit){
         if(who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof Witness seal && accessible(p,pos)){
-            if(p.isShiftKeyDown() && p.getUUID().equals(seal.owner))seal.mark(p.serverLevel());
+            if(p.isShiftKeyDown() && YardPractice.owns(p,seal.owner))seal.mark(p.serverLevel());
             read(p,seal);
         }
         return InteractionResult.sidedSuccess(w.isClientSide);
@@ -164,7 +164,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
         InteractionHand hand,BlockHitResult hit){
         if(held.is(FrostBases.MECHANICAL_SEAL_KIT.get())){
             if(who instanceof ServerPlayer p && w instanceof ServerLevel level && level.getBlockEntity(pos) instanceof Witness seal){
-                if(!accessible(p,pos) || !p.getUUID().equals(seal.owner)){ShelterService.hint(p,"Чужая пломба.");return ItemInteractionResult.SUCCESS;}
+                if(!accessible(p,pos) || !YardPractice.owns(p,seal.owner)){ShelterService.hint(p,"Чужая пломба.");return ItemInteractionResult.SUCCESS;}
                 var door=pos.relative(state.getValue(FACE));
                 if(state.getValue(BROKEN) && permittedDoor(p, pos,door) && closed(level.getBlockState(door))){
                     if(level.setBlock(pos,state.setValue(BROKEN,false),Block.UPDATE_CLIENTS)){
@@ -180,6 +180,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
         return held.isEmpty()?ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION:ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
     private static boolean permittedDoor(ServerPlayer p,BlockPos at,BlockPos door){
+        if(YardPractice.raiding(p))return false;
         var w=p.serverLevel();var service=ShelterService.forLevel(w);
         if(service==null || !service.mayWire(p,at) || !w.hasChunkAt(door) || !service.mayWire(p,door) || !p.mayBuild())return false;
         var here=service.store.at(at);var target=service.store.at(door);

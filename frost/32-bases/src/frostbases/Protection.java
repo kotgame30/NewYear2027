@@ -51,7 +51,7 @@ public final class Protection {
             if (n.core()) s.disable(p, n, s.store.at(pos));
             else {
                 var home=s.store.at(pos);
-                if(home!=null && home.owner().equals(p.getUUID()))
+                if(home!=null && YardPractice.owns(p,home.owner()))
                     ShelterService.hint(p,home.detached()?"Забери вещи из сейфа по ПКМ":
                         home.disabled()?"Почини ядро ремкомплектом, чтобы снять крепления":
                         !home.switchedOff()?"Опустоши сейф · у ядра открой «Управление» и отключи его":
@@ -76,6 +76,10 @@ public final class Protection {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void right(PlayerInteractEvent.RightClickBlock e) {
         Level w = e.getLevel();
+        if(YardPractice.badge(e.getItemStack())){
+            if(e.getEntity() instanceof ServerPlayer p)YardPractice.flip(p);
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (!(e.getEntity() instanceof ServerPlayer p) || ShelterService.forLevel(w) == null) return;
         BlockPos pos = e.getPos();
         if (frozen(w,pos) && e.getItemStack().isEmpty() && DoorControl.exitFrozen(p,pos)) {
@@ -109,6 +113,9 @@ public final class Protection {
             Assembly.resolve(w,pos):null;
         boolean armour=state.getBlock() instanceof Fort.Armour;
         if(machine==null && anchor==null && !armour || anchor!=null && held(w,pos))return false;
+        if(YardPractice.raiding(p)){
+            ShelterService.hint(p,"Нарушитель не может снять прибор ключом.");return true;
+        }
         var home=service.store.at(pos);
         boolean valid=service.player(p) && p.mayBuild() && p.containerMenu.getCarried().isEmpty() &&
             p.canInteractWithBlock(pos,0) && w.mayInteract(p,pos) && !held(w,pos) && !service.reserved(pos) &&

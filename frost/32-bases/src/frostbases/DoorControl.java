@@ -68,7 +68,7 @@ final class DoorControl {
     }
     boolean isOpen() { return node.type().door() && node.getBlockState().getValue(OPEN); }
     boolean acceptsCode() { return code>=0; }
-    boolean owner(ServerPlayer p) { return p.getUUID().equals(node.owner()); }
+    boolean owner(ServerPlayer p) { return YardPractice.owns(p,node.owner()); }
     int revision() { return revision; }
     private BaseStore clock() { return ShelterService.forLevel(level()).store; }
     long now() { return clock().now; }
@@ -163,7 +163,7 @@ final class DoorControl {
     private boolean move(boolean open,boolean force,ServerPlayer actor,boolean explicit) {
         if (!node.type().door() || isOpen()==open || !node.complete(level()) || open && !live()) return false;
         var state=node.getBlockState();
-        UUID who=actor==null?null:actor.getUUID();
+        UUID who=YardPractice.actor(actor);
         if(!open && explicit){pendingActor=who;pendingSet=true;}
         if (!open && !force) {
             if (occupied(state)) { sliding=0; closeAt=now()+8; return false; }
@@ -400,7 +400,7 @@ final class DoorControl {
         }
         boolean invited=invited(p);
         if (invited && live()) {
-            boolean rehearsal=owner(p) && p.getTags().contains("frostbases_playground") &&
+            boolean rehearsal=owner(p) && !YardPractice.privateYard(p) && p.getTags().contains("frostbases_playground") &&
                 !level().getServer().isDedicatedServer() && !level().getServer().isPublished() &&
                 level().getServer().isSingleplayerOwner(p.getGameProfile());
             if (knock!=null && (!owner(p) || rehearsal) && !isOpen() && !inside(p)) {
