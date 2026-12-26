@@ -62,7 +62,7 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [P01](specs/progression.md#p01) | Сравнение и совместный выбор модов | P0 | — | REVIEW | Роман · 27.12.26 · docs/p01-selection-04 · [04, состав для стенда](skills-04/README.md) утверждён для отдельной проверки на 0.9.13-whiteforest.1 · [04.1](skills-04/TRIAL.md) впереди · [испытания 0.9.13 и W11](../frost/36-skill-check/README.md) · [№36](https://github.com/kotgame30/NewYear2027/issues/36) |
+| [P01](specs/progression.md#p01) | Сравнение и совместный выбор модов | P0 | — | IN PROGRESS | Роман · 27.12.26 · qa/p01-trial-041 · 04.1, отдельные клиент и сервер · frost/41-skill-trial, STATUS, CHANGELOG, реестр · [состав 04](skills-04/README.md) · [план](skills-04/TRIAL.md) |
 | [P02](specs/progression.md#p02) | Боевой стенд на отдельной карте | P1 | P01 | BLOCKED | — |
 | [P03](specs/progression.md#p03) | Связанное дерево, устойчивые ID, UI и миграция | P1 | P01 | DESIGN | — |
 | [P04](specs/progression.md#p04) | Источники, бюджет на 10 реальных дней и антифарм | P1 | W01 | DESIGN | — |
