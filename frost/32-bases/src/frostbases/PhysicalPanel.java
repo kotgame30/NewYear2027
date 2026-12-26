@@ -21,12 +21,7 @@ final class PhysicalPanel {
     private long settle, start = Long.MIN_VALUE, nextCall;
     boolean auto, cut, export;
     int request;
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> WRENCH = net.minecraft.tags.TagKey.create(
-        net.minecraft.core.registries.Registries.ITEM,
-        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c","tools/wrench"));
-    static boolean selector(ItemStack stack) {
-        return stack.is(net.minecraft.world.item.Items.COPPER_INGOT) || stack.is(WRENCH);
-    }
+    static boolean selector(ItemStack stack) {return Part.TESTER.is(stack);}
     void reverse(ServerPlayer p) {
         if (n.type()!=INLET || !p.containerMenu.getCarried().isEmpty() || !n.permitted(p)) { hint(p,"denied"); return; }
         if (repeating(n,p,6)) return;
@@ -140,6 +135,7 @@ final class PhysicalPanel {
     private void ring() {
         long now = n.getLevel().getGameTime();
         if (now < nextCall || !n.livePort()) return;
+        if(n.grid!=null)n.grid.drill(n);
         start = now;
         nextCall = now+100;
         n.sound(EquipmentSeries.Signal.CONTACT);

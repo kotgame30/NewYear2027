@@ -34,9 +34,61 @@ public final class PowerNode extends BlockEntity {
     final PowerBank bank;
     final DoorControl access;
     final PhysicalPanel panel;
+    final Station station;
+    final Plant plant;
+    final Fittings fittings;
+    public static final int FLOWING=1<<22;
+    public boolean mast(){return fittings!=null && fittings.aerial;}
+    public int displayedTool(){return plant==null?0:plant.image();}
+    public int dial() { return station==null?0:station.dial; }
     private boolean enabled;
+    private boolean mountTracked;
+    private UUID interfering;
+    private int interferenceKey;
+    private long interferenceStart,interferenceLast;
+    /** A physical action advances only with repeated valid use on the same
+     * exposed control. A single packet or rapid clicks cannot advance time. */
+    boolean interference(ServerPlayer p,int key,int duration,String action){
+        long now=level.getGameTime();
+        if(!p.getUUID().equals(interfering) || key!=interferenceKey || now-interferenceLast>10){
+            interfering=p.getUUID();interferenceKey=key;interferenceStart=now;
+            sound(CONTACT);
+        }
+        interferenceLast=now;
+        long elapsed=now-interferenceStart;
+        if(elapsed<duration){
+            ShelterService.hint(p,action+" · удерживай ПКМ "+((duration-elapsed+19)/20)+" с");
+            return false;
+        }
+        interfering=null;
+        return true;
+    }
+    // New installations and old equipment observed on a real support are managed.
+    boolean trackedMount(){return mountTracked;}
+    boolean unsupported() {
+        return type.bracket() && !lined() && (mountTracked || type.camera()) &&
+            PowerBlock.cameraMount(level,worldPosition,front())==null;
+    }
+    void checkMount() {
+        if(!(level instanceof ServerLevel w) || !type.bracket() || owner==null || lined())return;
+        if(PowerBlock.cameraMount(w,worldPosition,front())!=null || type.camera()){
+            if(!mountTracked){mountTracked=true;persist();}
+        }
+        if(unsupported() && mountTracked && PowerBlock.mountAreaLoaded(w,worldPosition,front()))
+            w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+    }
+    boolean maySabotage(ServerPlayer p) {
+        var service=ShelterService.forLevel(level);
+        return owner!=null && !YardPractice.owns(p,owner) && !p.isCreative() && p.mayBuild() &&
+            service!=null && service.player(p) && !service.protectedPlayer(p) &&
+            !service.reserved(worldPosition) && p.containerMenu.getCarried().isEmpty() &&
+            livePort() && inReach(p);
+    }
     private int switches = 7;
     private int sleeves;
+    // A public texture sample only. No item or behaviour of the copied block.
+    BlockState lining=Conduit.DEFAULT;
+    public boolean lined(){return WallCover.lined(getBlockState());}
     int bypass;
     private int visual;
     private long touched = Long.MIN_VALUE, lastCue = Long.MIN_VALUE;
@@ -55,6 +107,9 @@ public final class PowerNode extends BlockEntity {
     PowerNode(BlockPos pos, BlockState block) {
         super((((PowerBlock)block.getBlock()).type == CABLE ? FrostBases.WIRE : FrostBases.MACHINE).get(), pos, block);
         type = ((PowerBlock)block.getBlock()).type;
+        fittings=type.recess() || type.portable()?new Fittings(this):null;
+        station=type.station()?new Station(this):null;
+        plant=type.plant()?new Plant(this):null;
         access = type.access() ? new DoorControl(this) : null;
         enabled = !type.engine();
         panel = type == INLET || type == METER || type == CALL ? new PhysicalPanel(this) : null;
@@ -69,6 +124,8 @@ public final class PowerNode extends BlockEntity {
             getBlockState().getValue(((PowerBlock)getBlockState().getBlock()).facingKey());
     }
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
+    int warning;
+    public int evacuation(){return (visual>>>21)&3;}
     public int segments() { return (visual >> 2) & 15; }
     public int contacts() { return (visual >> 6) & 7; }
     public boolean automatic() { return (visual & 65536) != 0; }
@@ -84,6 +141,34 @@ public final class PowerNode extends BlockEntity {
     public boolean disconnected() { return (visual & 2048) != 0; }
     public int connectedBranches() { return (visual >> 12) & 7; }
     public State status() { return state; }
+    // Private fault readout. A guest may see that the local device has stopped
+    // but never gets another owner's fuel or battery readings.
+    String diagnosis() {
+        if(unsupported())return "Нет опоры · установи крепление";
+        if(station!=null && station.sabotaged())return station.status();
+        if(!active || grid==null || !grid.current())return "Проверяю контакты";
+        if(circuit!=null && circuit.oversize)return "Линия велика · раздели её";
+        if(physical==0)return switch(type){
+            case GENERATOR,TURBO -> "Провод слева или сзади";
+            case LAMP -> "Лампу ставь прямо на провод";
+            case METER,REMOTE -> "Подведи провод сзади";
+            case SHUTTER,LOCK -> "Провод под порогом";
+            case INLET -> "Подведи провод сбоку";
+            case DISTRIBUTOR -> "Провод сзади · ветки по бокам и сверху";
+            default -> "Нет контакта · провод сзади или снизу";
+        };
+        if(circuit==null || !circuit.readable(this))return "Нет тока · проверь свою ветку";
+        return switch(state){
+            case ISOLATED,CLOSED -> "Проверь рычаг и муфту на проводе";
+            case NO_SOURCE -> "Нет источника · проверь линию тестером";
+            case SOURCE_OFF -> "Включи источник или резерв";
+            case NO_FUEL -> "В моторе нет угля";
+            case EMPTY -> "Запас пуст · включи генератор";
+            case INSUFFICIENT,LOW -> "Не хватает тока · отключи часть нагрузки";
+            case OFF -> "Прибор выключен";
+            default -> "Нет тока · коснись провода тестером";
+        };
+    }
     public int localRate() { return rate; }
     public int charge() { return bank == null ? 0 : bank.stored(); }
 
@@ -98,7 +183,10 @@ public final class PowerNode extends BlockEntity {
             if ((physical & (1 << side.ordinal())) != 0) linked |= PowerType.contact(front(), side);
         return linked;
     }
-    boolean socket(Direction side) { return type.socket(front(), side); }
+    public boolean socket(Direction side) { return type.socket(front(), side); }
+    public Direction cameraMount() {
+        return type.camera() && level!=null && !lined()?PowerBlock.cameraMount(level,worldPosition,front()):null;
+    }
     boolean conducts(Direction side) {
         if (type != DISTRIBUTOR) return true;
         int contact = PowerType.contact(front(), side);
@@ -111,10 +199,11 @@ public final class PowerNode extends BlockEntity {
     boolean isolated() { return unlatched != 0; }
     boolean insulated(Direction side) { return type == CABLE && (sleeves & (1 << side.ordinal())) != 0; }
 
-    /** Shears work on a physical arm, including a short missing arm near the edge of a collar.
+    /** Cutters work on a physical arm, including a short missing arm near the edge of a collar.
      * Only cable-to-cable junctions can be insulated. An exposed FE socket is never rewritten. */
     void adjust(ServerPlayer p, BlockHitResult hit) {
-        if (type != CABLE || !permitted(p)) {
+        boolean own=permitted(p);
+        if (type != CABLE || !own && (lined() || !maySabotage(p))) {
             p.displayClientMessage(Component.translatable("power.frostbases.no_access"),true);
             return;
         }
@@ -122,7 +211,18 @@ public final class PowerNode extends BlockEntity {
         if (Math.abs(delta.x) > .501 || Math.abs(delta.y) > .501 || Math.abs(delta.z) > .501) return;
         Direction side = Direction.getNearest(delta.x,delta.y,delta.z);
         double radius = Math.max(Math.abs(delta.x),Math.max(Math.abs(delta.y),Math.abs(delta.z)));
-        if (radius < .20) {
+        // A lined block is a full cube. Its clicked face normal usually points
+        // out into the room, not along the cable. Pick the nearest edge on the face.
+        if (lined()) {
+            side=hit.getDirection();
+            double edge=.18;
+            for(Direction d:PowerGrid.SIDES) if(d.getAxis()!=hit.getDirection().getAxis()){
+                double offset=delta.dot(Vec3.atLowerCornerOf(d.getNormal()));
+                if(offset>edge){edge=offset;side=d;}
+            }
+            if(edge==.18 && Integer.bitCount(sleeves)==1)
+                side=Direction.from3DDataValue(Integer.numberOfTrailingZeros(sleeves));
+        } else if (radius < .20) {
             side = hit.getDirection();
             // The missing arm is air. A click on a collar with a single sleeve is
             // unambiguous. A click on an intact arm can still sleeve that arm.
@@ -135,10 +235,16 @@ public final class PowerNode extends BlockEntity {
                 if (offset > proximity) { proximity = offset; side = d; }
             }
         }
+        // A non-owner can sever an exposed junction, never restore it or inspect a concealed arm.
+        if(!own && insulated(side)) {
+            ShelterService.hint(p,"Соединение уже разомкнуто.");
+            return;
+        }
         if (!insulated(side)) {
             var next = worldPosition.relative(side);
             if (!level.hasChunkAt(next) || RaidPolicy.held(level,next) ||
-                    !(level.getBlockEntity(next) instanceof PowerNode other) || other.type()!=CABLE) {
+                    !(level.getBlockEntity(next) instanceof PowerNode other) || other.type()!=CABLE ||
+                    !own && (other.lined() || ShelterService.forLevel(level).reserved(next))) {
                 p.displayClientMessage(Component.translatable("power.frostbases.aim_arm"),true);
                 return;
             }
@@ -147,8 +253,17 @@ public final class PowerNode extends BlockEntity {
                 return;
             }
         }
-        if (PhysicalPanel.repeating(this,p,9)) return;
+        if(own ? PhysicalPanel.repeating(this,p,9) :
+            !interference(p,side.ordinal(),60,"Перекусывание стыка"))return;
         sleeves ^= 1 << side.ordinal();
+        if(!own){
+            var tool=p.getMainHandItem();
+            boolean main=Part.CUTTERS.is(tool);
+            if(!main)tool=p.getOffhandItem();
+            if(Part.CUTTERS.is(tool))tool.hurtAndBreak(4,p,main?
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND:net.minecraft.world.entity.EquipmentSlot.OFFHAND);
+            PowerGrid.cut(p.serverLevel(),worldPosition,p);
+        }
         if (grid != null) grid.dirty();
         persist();
         sound(CONTACT);
@@ -158,7 +273,7 @@ public final class PowerNode extends BlockEntity {
 
     @Override public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel w) PowerGrid.attach(w, this);
+        if (level instanceof ServerLevel w) {PowerGrid.attach(w, this);checkMount();}
     }
     private void leave() {
         if (grid != null) grid.detach(this);
@@ -174,13 +289,19 @@ public final class PowerNode extends BlockEntity {
     }
     void install(ServerPlayer p, int left) {
         owner = p.getUUID();
+        if(type.bracket())mountTracked=true;
+        // On the floor the installer needs an upward view. A lintel mount
+        // looks down. Only first placement uses this rule, never loading a save.
+        if(station!=null && type.camera())station.pitch=Math.clamp(worldPosition.getY()-p.getBlockY(),0,4);
         if (bank != null) bank.restore(left);
         if (grid != null) grid.dirty();
         setChanged();
         if (type != CABLE) sound(INSTALL);
     }
     ItemStack kit(boolean transfer) {
-        return FrostBases.kit(type).stack(series(), transfer && bank != null ? bank.stored() : 0);
+        var result=FrostBases.kit(type).stack(series(),transfer && bank!=null?bank.stored():0);
+        if(transfer && station!=null)station.pack(result);
+        return result;
     }
     void releaseFuel() {
         if (type.engine()) bank.dropFuel();
@@ -188,10 +309,30 @@ public final class PowerNode extends BlockEntity {
 
     // The intake is a visual receipt for one server-approved feed. Never transmit
     // slot data, and never spawn an item entity or predict an inventory debit.
-    private static final int FEED=149;
+    private static final int FEED=149, STRIKE=157, TAP=158;
     private long fedAt=Long.MIN_VALUE;
+    private long struckAt=Long.MIN_VALUE;
+    private boolean singleTap;
+    void ringBell(boolean quiet){
+        if(type!=BELL || level==null || level.isClientSide)return;
+        sound(quiet?QUIET_TAP:CONTACT_BELL);
+        level.blockEvent(worldPosition,getBlockState().getBlock(),quiet?TAP:STRIKE,0);
+    }
+    // Transient only. A late chunk load or a held input cannot replay a strike.
+    public float hammerAngle(double time){
+        double t=time-struckAt;
+        if(t<0 || t>=21 || singleTap && t>=5)return 0;
+        if(t>=14)t-=14;
+        else if(t>=6)t-=6;
+        if(t>5)return 0;
+        return (float)(t<1?10*t:10*Math.cos((t-1)*1.95)*Math.exp(-(t-1)*.92));
+    }
     void fed() { level.blockEvent(worldPosition,getBlockState().getBlock(),FEED,0); }
-    boolean intakeEvent(int event) {
+    boolean motionEvent(int event) {
+        if(type==BELL && (event==STRIKE || event==TAP)){
+            if(level.isClientSide){struckAt=level.getGameTime();singleTap=event==TAP;}
+            return true;
+        }
         if (event!=FEED || !type.engine()) return false;
         if (level.isClientSide) fedAt=level.getGameTime();
         return true;
@@ -237,9 +378,10 @@ public final class PowerNode extends BlockEntity {
                 !w.shouldTickBlocksAt(ChunkPos.asLong(worldPosition)) || circuit != null && circuit.oversize) return false;
         for (int i = 1; i < type.cells(); i++)
             if (!w.shouldTickBlocksAt(ChunkPos.asLong(PowerFoot.other(getBlockState(), worldPosition, i)))) return false;
-        return complete(w) && editableFootprint();
+        return complete(w) && editableFootprint() && !unsupported();
     }
     IEnergyStorage port(Direction side) {
+        if (plant!=null) return side!=null && socket(side)?plant:null;
         if (type == INLET) return side == front().getOpposite() ? bank : null;
         return side != null && socket(side) ? bank : null;
     }
@@ -253,7 +395,8 @@ public final class PowerNode extends BlockEntity {
             if (offset.getX()!=0 || offset.getZ()!=0) jamb=jamb.getOpposite();
             aim=aim.add(Vec3.atLowerCornerOf(jamb.getNormal()).scale(.46));
         }
-        if (type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
+        if(type==SNARE)aim=aim.add(0,-.45,0);
+        if (type.wall() || type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -271,11 +414,13 @@ public final class PowerNode extends BlockEntity {
     }
     boolean permitted(ServerPlayer p) {
         var service = ShelterService.forLevel(level);
-        return service != null && service.player(p) && p.getUUID().equals(owner) &&
+        return service != null && service.player(p) && YardPractice.owns(p,owner) &&
             editableFootprint() && inReach(p);
     }
     void open(ServerPlayer p) {
         if (!p.containerMenu.getCarried().isEmpty()) return;
+        if (plant!=null) {plant.use(p,p.getMainHandItem());return;}
+        if (station!=null) { station.use(p,p.getMainHandItem(),null);return; }
         if (access != null) { access.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); return; }
         if (type == CABLE) {
             if (!(level instanceof ServerLevel w) || !complete(w) || !withinReach(p, worldPosition)) return;
@@ -296,6 +441,8 @@ public final class PowerNode extends BlockEntity {
         });
     }
     boolean toggle(int button) {
+        if(button==7 && type.storage()){bank.cycleReserve();sound(CONTACT);return true;}
+        if(button==7 && type.engine()){bank.toggleEconomy();sound(CONTACT);return true;}
         if (button == 6 && type == INLET) { panel.reverse(); return true; }
         if (button == 5 && (type == INLET || type == METER)) { panel.adjust(); return true; }
         if (button == 0 && type.switchable()) enabled = !enabled;
@@ -310,7 +457,7 @@ public final class PowerNode extends BlockEntity {
 
     void sound(EquipmentSeries.Signal cue) {
         var sound = BuiltInRegistries.SOUND_EVENT.get(FrostBases.key(series().soundPath(cue)));
-        level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, .52f, 1f);
+        level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, cue==CONTACT_BELL?1f:.52f, 1f);
     }
     private void sounds(State next, boolean run, long now) {
         if (!sounded) {
@@ -331,10 +478,12 @@ public final class PowerNode extends BlockEntity {
     /** A loaded but protected machine is electrically absent. Keep inventory, switches and
      * contacts untouched. One cosmetic update turns off the lamp or the cable indicator. */
     void suspend() {
+        if (station!=null) station.stop();
         if (access != null) access.power(false,true);
         if (panel != null) panel.sleep();
         if (sleeping) return;
         sleeping = true;
+        if(type.comparator())compare(0);
         lastWire = -1;
         working = sounded = false;
         state = State.ISOLATED;
@@ -356,9 +505,39 @@ public final class PowerNode extends BlockEntity {
     }
     boolean dimming(BlockState next) { return !active && dimming != null && dimming == next; }
 
+    /** Coarse signals at the root block only. They are readings for comparators,
+     * not strong redstone outputs. Nothing reveals names, inventories or rights.
+     * Reserve 15 for fully charged or a complete batch, 0 for an empty gauge. */
+    private int analog=-1;
+    int indication(){return active && !sleeping?Math.max(0,analog):0;}
+    private static int fraction(int value,int full){
+        if(full<=0 || value<=0)return 0;
+        return value>=full?15:1+(int)(14L*value/full);
+    }
+    private int gauge(){
+        if(type.storage())return fraction(bank.stored(),type.volume());
+        return switch(type){
+            case FABRICATOR -> plant.slots.getItem(3).isEmpty()?fraction(plant.progress(),plant.goal()):15;
+            case CHARGER -> fraction(plant.progress(),plant.goal());
+            case SLUICE,CISTERN -> fraction(station.water.stored(),station.water.capacity());
+            case DIFFUSER -> fraction(station.charge,Rules.MIST_CAP.get());
+            case SENTRY,SNARE -> fraction(station.charge,station.guard.capacity());
+            default -> 0;
+        };
+    }
+    private void compare(int signal){
+        if(analog==signal)return;
+        analog=signal;
+        // Never run neighbour callbacks inside allocation or an item transfer.
+        if(level instanceof ServerLevel w && !isRemoved() && w.getChunkSource().getChunkNow(
+            worldPosition.getX()>>4,worldPosition.getZ()>>4)!=null)
+            w.scheduleTick(worldPosition,getBlockState().getBlock(),1);
+    }
+
     /** Only transitions change block states. Animated motion itself is client-side. */
     void show(State next, Face face, int steps, boolean run, int local, long time) {
         sleeping = false;
+        if(type.comparator())compare(next==State.OVERSIZE?0:gauge());
         var current = getBlockState();
         BlockState update = current;
         rate = local;
@@ -383,7 +562,7 @@ public final class PowerNode extends BlockEntity {
         visual = face.ordinal() | (Math.clamp(steps, 0, 10) << 2) | (switches << 6) | (run ? 512 : 0) |
             (enabled ? 1024 : 0) | (next == State.UNPLUGGED || next == State.ISOLATED || next == State.NO_SOURCE ? 2048 : 0) |
             (branchMask() << 12) | (access!=null && access.closing()?32768:0) |
-            (panel == null ? 0 : panel.dials());
+            (panel == null ? 0 : panel.dials()) | ((type==LAMP && run?warning:0)<<21);
         if (current != update) level.setBlock(worldPosition, update, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         else if (type != CABLE && previous != visual) level.sendBlockUpdated(worldPosition, current, current, Block.UPDATE_CLIENTS);
     }
@@ -392,48 +571,81 @@ public final class PowerNode extends BlockEntity {
     @Override protected void saveAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.saveAdditional(data, lookup);
         if (owner != null) data.putUUID("owner", owner);
+        if(mountTracked)data.putBoolean("mountTracked",true);
+        if(lined())Conduit.write(data,lining);
         if (sleeves != 0) data.putInt("sleeves",sleeves);
         data.putBoolean("enabled", enabled);
         if (type == DISTRIBUTOR) data.putInt("contacts", switches);
         if (bank != null) bank.save(data, lookup);
         if (panel != null) panel.save(data);
         if (access != null) access.save(data);
+        if (fittings!=null) fittings.save(data,lookup);
+        if (plant!=null) plant.save(data,lookup);
+        if (station!=null) {station.save(data);if(station.still!=null)station.still.save(data,lookup);}
     }
     @Override protected void loadAdditional(CompoundTag data, HolderLookup.Provider lookup) {
         super.loadAdditional(data, lookup);
         owner = data.hasUUID("owner") ? data.getUUID("owner") : null;
+        mountTracked=data.getBoolean("mountTracked");
+        if(type.recess())lining=Conduit.read(data);
         if (type == CABLE) sleeves = data.getInt("sleeves") & 63;
         if (data.contains("enabled") && type.switchable()) enabled = data.getBoolean("enabled");
         if (data.contains("contacts") && type == DISTRIBUTOR) switches = data.getInt("contacts") & 7;
         if (bank != null) bank.load(data, lookup);
         if (panel != null) panel.load(data);
         if (access != null) access.load(data);
+        if (fittings!=null) fittings.load(data,lookup);
+        if (plant!=null) plant.load(data,lookup);
+        if (station!=null) {station.load(data);if(station.still!=null)station.still.load(data,lookup);}
+    }
+    private boolean liningSynced;
+    @Override public void setBlockState(BlockState next){
+        boolean was=lined();
+        super.setBlockState(next);
+        if(type!=null && type.recess() && was!=lined()){
+            liningSynced=false;
+            if(level!=null && level.isClientSide){requestModelDataUpdate();wallListener.accept(this);}
+        }
     }
     private static java.util.function.Consumer<PowerNode> wallListener = n -> {};
     public static void onWallDisplay(java.util.function.Consumer<PowerNode> listener) { wallListener=listener; }
-    public WallCover cover() { return type==SECRET ? access.swatches : WallCover.FALLBACK; }
+    public WallCover cover() { return type==SECRET ? access.swatches : lined()?new WallCover(lining,lining):WallCover.FALLBACK; }
     @Override public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
-        return type==SECRET ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
+        return type==SECRET || lined() ? net.neoforged.neoforge.client.model.data.ModelData.of(WallCover.SWATCH,cover()) :
             net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
     }
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag tag = new CompoundTag();
         if (type != CABLE) tag.putInt("dials", visual);
+        if(lined())Conduit.write(tag,lining);
+        if(mast())tag.putBoolean("mast",true);
+        if((type==CHARGER || type==FABRICATOR) && plant.image()!=0)tag.putInt("tool",plant.image());
+        if(station!=null) tag.putInt("instrument",station.dial);
         if (type == SECRET && GateBlock.skin(getBlockState())==WallCover.CUSTOM) cover().write(tag);
         if (type.door() && GateBlock.open(getBlockState())) tag.putLong("openedTick",openingTick());
-        if (type==SECRET && mirrored()) tag.putBoolean("mirror",true);
+        if ((type==SECRET || type==LOCK) && mirrored()) tag.putBoolean("mirror",true);
         return tag;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return type == CABLE ? null : ClientboundBlockEntityDataPacket.create(this);
+        return type == CABLE && !lined() ? null : ClientboundBlockEntityDataPacket.create(this);
     }
     private static java.util.function.Consumer<PowerNode> motorListener = n -> {};
     public static void onMotorDisplay(java.util.function.Consumer<PowerNode> listener) { motorListener = listener; }
     @Override public void handleUpdateTag(CompoundTag data, HolderLookup.Provider lookup) {
         visual = data.getInt("dials");
+        if(type.recess() && data.contains("lining")){
+            var next=Conduit.read(data);
+            if(!next.equals(lining) || !liningSynced){
+                lining=next;liningSynced=true;
+                requestModelDataUpdate();wallListener.accept(this);
+            }
+        }
+        if(type==DISPATCH)fittings.aerial=data.getBoolean("mast");
+        if(type==CHARGER || type==FABRICATOR)plant.image(data.getInt("tool"));
+        if(station!=null) station.dial=data.getInt("instrument");
         if (type.door()) access.openedTick=data.getLong("openedTick");
+        if (type==SECRET || type==LOCK) access.mirrored=data.getBoolean("mirror");
         if (type==SECRET) {
-            access.mirrored=data.getBoolean("mirror");
             var next=WallCover.read(data);
             if (!next.equals(access.swatches)) {
                 access.swatches=next;
@@ -441,7 +653,7 @@ public final class PowerNode extends BlockEntity {
                 wallListener.accept(this);
             }
         }
-        if (type.engine()) motorListener.accept(this);
+        if (type.engine() || type==SLUICE) motorListener.accept(this);
     }
     @Override public void onDataPacket(net.minecraft.network.Connection c, ClientboundBlockEntityDataPacket data,
             HolderLookup.Provider lookup) { handleUpdateTag(data.getTag(), lookup); }

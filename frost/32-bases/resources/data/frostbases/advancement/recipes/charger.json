@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "frostbases:winding"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "frostbases:charger_standard",
+      "frostbases:charger_despicable",
+      "frostbases:charger_phineas"
+    ]
+  }
+}

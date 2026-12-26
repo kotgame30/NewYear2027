@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "IOI",
-    "ICI"
+    "HoH",
+    "HZH"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "O": {
+    "Z": {
+      "tag": "c:plates/brass"
+    },
+    "o": {
       "item": "minecraft:obsidian"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

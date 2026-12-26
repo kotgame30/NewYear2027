@@ -22,13 +22,14 @@ import net.minecraft.world.phys.shapes.*;
 
 class PowerBlock extends Block implements EntityBlock {
     final PowerType type;
+    static final BooleanProperty LINED=BooleanProperty.create("lined");
 
     static PowerBlock create(PowerType type) {
         return switch (type) {
             case CABLE -> new Wire();
             case HATCH, LOCK, SHUTTER, SECRET -> new GateBlock(type);
             case LAMP -> new Lamp();
-            default -> new PowerBlock(type);
+            default -> type.recess()?new Recess(type):new PowerBlock(type);
         };
     }
 
@@ -36,12 +37,14 @@ class PowerBlock extends Block implements EntityBlock {
         super(properties(type));
         this.type = type;
         var state = defaultBlockState().setValue(Equipment.SERIES, EquipmentSeries.STANDARD);
+        if(type.recess())state=state.setValue(LINED,false);
         if (type != PowerType.CABLE) state = state.setValue(facingKey(), Direction.NORTH);
         registerDefaultState(state);
     }
     private static Properties properties(PowerType type) {
-        var p = Properties.of().strength(type == PowerType.CABLE ? .6f : 3f, type.paired() ? 1200f : 6f)
+        var p = Properties.of().strength(type == PowerType.CABLE ? Conduit.BARE.hardness() : 5f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
+        if(type.recess())p.isRedstoneConductor((s,w,pos)->false);
         if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);
         return type == PowerType.LAMP ? p.lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 15 : 0) : p;
     }
@@ -49,17 +52,36 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(Equipment.SERIES, Equipment.FACING);
     }
+    /** Public physical support, independent of owner, power and style. */
+    static Direction cameraMount(Level world,BlockPos pos,Direction front) {
+        for (Direction side : new Direction[]{front.getOpposite(),Direction.DOWN,Direction.UP}) {
+            var at=pos.relative(side);
+            if(!world.hasChunkAt(at))continue;
+            var support=world.getBlockState(at);
+            if(support.isFaceSturdy(world,at,side.getOpposite()) || side!=Direction.UP &&
+                support.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE) return side;
+        }
+        return null;
+    }
+    static boolean mountAreaLoaded(Level world,BlockPos pos,Direction front){
+        return world.hasChunkAt(pos.relative(front.getOpposite())) && world.hasChunkAt(pos.below()) &&
+            world.hasChunkAt(pos.above());
+    }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var state = defaultBlockState().setValue(Equipment.SERIES, Equipment.Kit.series(ctx.getItemInHand()));
         if (type == PowerType.CABLE) return state;
         // A wall panel follows its supporting surface even when placed at an angle.
         var face = ctx.getClickedFace();
-        var facing = type == PowerType.LAMP || (type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
+        var facing = type == PowerType.LAMP || (type.wall() || type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
             ? face : ctx.getHorizontalDirection().getOpposite();
         return state.setValue(facingKey(), facing);
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
+        if (WallCover.lined(state))return Shapes.block();
+        if (type.station()) return Station.shape(type,state.getValue(Equipment.FACING));
+        if (type == PowerType.CHARGER)return box(1,0,1,15,12,15);
+        if (type == PowerType.SHREDDER)return box(1,0,1,15,14,15);
         if (type == PowerType.SOLAR) return box(0,0,0,16,13,16);
         if (type == PowerType.CRANK || type == PowerType.CELL) return box(1,0,1,15,14,15);
         if (type != PowerType.METER && type != PowerType.REMOTE && type != PowerType.CALL) return Shapes.block();
@@ -73,20 +95,39 @@ class PowerBlock extends Block implements EntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new PowerNode(pos, state); }
 
     @Override public void setPlacedBy(Level w, BlockPos pos, BlockState state, LivingEntity who, ItemStack stack) {
-        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n)
+        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) {
             n.install(p, PowerKit.carried(stack, type));
+            if(n.station!=null)n.station.unpack(stack);
+        }
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
+        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
+                type==PowerType.DISPATCH && Part.AERIAL.is(stack))){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node){
+                if(node.fittings!=null && (node.lined() || type.embedded() || type.portable()))FittingMenu.open(node,sp);
+                else if(type==PowerType.INLET)node.panel.reverse(sp);
+                else if(type.access())node.access.interact(sp,hand);
+                else if(node.station!=null && type!=PowerType.LAST_SEAL && node.permitted(sp))StationMenu.open(node.station,sp);
+                else node.open(sp);
+            }
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if(type.plant() && !p.isShiftKeyDown() && (!(stack.getItem() instanceof BlockItem) ||
+            type==PowerType.FABRICATOR && Pattern.component(stack))){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)node.plant.use(sp,stack,hit);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if (stack.getItem() instanceof Finder) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if (type.station() && ((type==PowerType.SLUICE || type==PowerType.CISTERN) && stack.is(Items.SNOW_BLOCK) && !p.isShiftKeyDown() || type==PowerType.SNARE && stack.is(net.minecraft.world.item.Items.STRING) || !(stack.getItem() instanceof BlockItem)) && !(stack.getItem() instanceof FieldTools)) {
+            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                node.station.use(sp,stack,hit);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
         if (stack.getItem() instanceof FieldTools) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (LineProbe.supports(type) && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
                 LineProbe.start(node,sp);
-            return ItemInteractionResult.sidedSuccess(w.isClientSide);
-        }
-        if (type == PowerType.INLET && !p.isShiftKeyDown() && PhysicalPanel.selector(stack)) {
-            if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
-                node.panel.reverse(sp);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
         if (type.engine() && !p.isShiftKeyDown() && PowerNode.fuel(stack)) {
@@ -104,7 +145,7 @@ class PowerBlock extends Block implements EntityBlock {
                 if (!InatorButton.press(node,sp,hit)) node.access.interact(sp, hand);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
-        if (type == PowerType.CABLE && stack.is(Items.SHEARS)) {
+        if (type == PowerType.CABLE && Part.CUTTERS.is(stack)) {
             if (p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode n) n.adjust(sp, hit);
             return ItemInteractionResult.sidedSuccess(w.isClientSide);
         }
@@ -116,7 +157,7 @@ class PowerBlock extends Block implements EntityBlock {
                 hit.getDirection().getAxis().isHorizontal()) {
             Direction face = hit.getDirection(), front = s.getValue(facingKey());
             if (type.socket(front, face)) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-            if (face != front) return guide(type,p,w);
+            if (type!=PowerType.SECRET && (face!=front || !p.isShiftKeyDown())) return guide(type,p,w);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -130,35 +171,71 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
         var be=level.getBlockEntity(pos);
-        return be instanceof PowerNode n && n.intakeEvent(id) || LineProbe.event(be,id,value) ||
+        return be instanceof PowerNode n && n.motionEvent(id) || LineProbe.event(be,id,value) ||
             InatorButton.event(be,id) || super.triggerEvent(state,level,pos,id,value);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
-        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) PhysicalPanel.use(n,p,hit);
+        if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) {
+            if(n.plant!=null)n.plant.use(p,p.getMainHandItem(),hit);
+            else if(n.station!=null)n.station.use(p,p.getMainHandItem(),hit);
+            else PhysicalPanel.use(n,p,hit);
+        }
         return InteractionResult.sidedSuccess(w.isClientSide);
     }
-    @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER; }
+    @Override protected boolean hasAnalogOutputSignal(BlockState state){return type!=null && type.comparator();}
+    @Override protected int getAnalogOutputSignal(BlockState state,Level level,BlockPos pos){
+        return type.comparator() && level.getBlockEntity(pos) instanceof PowerNode n?n.indication():0;
+    }
+    @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER || type.sourceSignal(); }
     @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
+        if((type==PowerType.SEQUENCER || type==PowerType.ESCAPE) && dir!=state.getValue(Equipment.FACING).getOpposite())return 0;
+        // SignalGetter asks from the receiver towards the source. Never feed
+        // the monitored door, even when the contact stays closed for minutes.
+        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING).getOpposite())return 0;
+        if(type.sourceSignal() && level.getBlockEntity(pos) instanceof PowerNode unit)
+            return unit.active && unit.station!=null ? unit.station.output : 0;
         return type == PowerType.METER && dir != state.getValue(Equipment.FACING) &&
             level.getBlockEntity(pos) instanceof PowerNode n && n.panel.cut && n.active ? 15 : 0;
     }
     @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level,
             BlockPos pos, net.minecraft.util.RandomSource random) {
-        if (type == PowerType.METER) level.updateNeighborsAt(pos,this);
+        if(type.bracket() && level.getBlockEntity(pos) instanceof PowerNode n && n.trackedMount() &&
+            n.unsupported() && mountAreaLoaded(level,pos,n.front())){
+            var service=ShelterService.forLevel(level);
+            if(service!=null && !service.paused() && !service.reserved(pos) && n.editableFootprint()){
+                level.destroyBlock(pos,true);
+                return;
+            }
+        }
+        if (type == PowerType.METER || type.sourceSignal()) level.updateNeighborsAt(pos,this);
+        if(type.comparator())level.updateNeighbourForOutputSignal(pos,this);
     }
     @Override protected void neighborChanged(BlockState s, Level w, BlockPos p, Block neighbor, BlockPos from, boolean moving) {
-        if (w.getBlockEntity(p) instanceof PowerNode n) n.neighbor(from);
+        if (w.getBlockEntity(p) instanceof PowerNode n) {
+            n.neighbor(from);
+            n.checkMount();
+        }
     }
     @Override protected void onRemove(BlockState s, Level w, BlockPos pos, BlockState next, boolean moving) {
         if (!next.is(this)) {
+            boolean seal=Dissolve.erasing(w,pos);
+            if(type==PowerType.SLUICE && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode node)node.station.sluice.failSafe();
+            if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode unit && unit.fittings!=null)unit.fittings.release();
+            if(type==PowerType.LAST_SEAL && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode f && f.station.cassette){
+                f.station.cassette=false;Block.popResource(w,pos,Part.CASSETTE.stack());
+            }
+            if (type.plant() && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n)n.plant.release();
             if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);
-                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) w.removeBlock(other, false);
+                if (w.hasChunkAt(other) && w.getBlockState(other) == PowerFoot.part(s, i)) {
+                    if(seal)w.setBlock(other,net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),Dissolve.FLAGS);
+                    else w.removeBlock(other,false);
+                }
             }
         }
         super.onRemove(s, w, pos, next, moving);
-        if (!w.isClientSide && type == PowerType.METER && !next.is(this)) w.updateNeighborsAt(pos,this);
+        if (!w.isClientSide && (type == PowerType.METER || type.sourceSignal()) && !next.is(this) && !Dissolve.erasing(w,pos)) w.updateNeighborsAt(pos,this);
     }
     @Override public boolean onDestroyedByPlayer(BlockState state, Level w, BlockPos pos, Player player,
             boolean harvest, FluidState fluid) {
@@ -175,6 +252,13 @@ class PowerBlock extends Block implements EntityBlock {
         if (!(be instanceof PowerNode n) || n.getLevel() == null || RaidPolicy.held(n.getLevel(), n.getBlockPos()))
             return List.of();
         return List.of(n.kit(true));
+    }
+
+    private static final class Recess extends PowerBlock {
+        Recess(PowerType type){super(type);}
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){
+            b.add(Equipment.SERIES,Equipment.FACING,LINED);
+        }
     }
 
     private static final class Lamp extends PowerBlock {
@@ -227,7 +311,7 @@ class PowerBlock extends Block implements EntityBlock {
         }
         private static BooleanProperty prop(Direction side) { return PipeBlock.PROPERTY_BY_DIRECTION.get(side); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-            b.add(Equipment.SERIES, LINE, BAND);
+            b.add(Equipment.SERIES, LINE, BAND, LINED);
             for (Direction side : PowerGrid.SIDES) b.add(prop(side));
         }
         @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
@@ -237,10 +321,21 @@ class PowerBlock extends Block implements EntityBlock {
             return mask;
         }
         @Override protected VoxelShape getShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
-            return SHAPES[mask(s)];
+            return s.getValue(LINED)?Shapes.block():SHAPES[mask(s)];
         }
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
-            return COLLISIONS[mask(s)];
+            return s.getValue(LINED)?Shapes.block():COLLISIONS[mask(s)];
+        }
+        private static Conduit.Protection protection(BlockState state,BlockGetter view,BlockPos pos){
+            if(state.getValue(LINED) && view.getBlockEntity(pos) instanceof PowerNode node)
+                return Conduit.protection(node.lining);
+            return Conduit.BARE;
+        }
+        @Override protected float getDestroyProgress(BlockState state,Player p,BlockGetter w,BlockPos pos){
+            return super.getDestroyProgress(state,p,w,pos)*Conduit.BARE.hardness()/protection(state,w,pos).hardness();
+        }
+        @Override public float getExplosionResistance(BlockState state,BlockGetter w,BlockPos pos,Explosion explosion){
+            return protection(state,w,pos).blast();
         }
         static BlockState wire(BlockState s, int mask, Line line) {
             s = s.setValue(LINE, line);

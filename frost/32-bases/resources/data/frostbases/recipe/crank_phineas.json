@@ -4,7 +4,7 @@
   "pattern": [
     " L ",
     "CWC",
-    " S "
+    " x "
   ],
   "key": {
     "C": {
@@ -13,12 +13,25 @@
     "L": {
       "item": "minecraft:lever"
     },
-    "S": {
-      "item": "minecraft:stone"
-    },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "x": [
+      {
+        "item": "minecraft:cobblestone"
+      },
+      {
+        "item": "minecraft:stone"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:crank",
@@ -29,5 +42,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:crank"
 }

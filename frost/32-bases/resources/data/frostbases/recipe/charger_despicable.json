@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " P ",
+    "FWF",
+    "HRH"
+  ],
+  "key": {
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:charger",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:charger"
+}

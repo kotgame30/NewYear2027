@@ -3,29 +3,32 @@
   "category": "redstone",
   "pattern": [
     "GGG",
-    "QWQ",
-    "CRC"
+    "dWd",
+    "PDP"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "D": {
+      "item": "frostbases:driver"
     },
     "G": {
       "item": "minecraft:glass"
     },
-    "Q": [
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "W": [
       {
-        "item": "minecraft:amethyst_shard"
+        "item": "minecraft:yellow_wool"
       },
       {
-        "item": "minecraft:daylight_detector"
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
       }
     ],
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "W": {
-      "item": "minecraft:yellow_wool"
+    "d": {
+      "item": "minecraft:daylight_detector"
     }
   },
   "result": {
@@ -37,5 +40,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:solar"
 }

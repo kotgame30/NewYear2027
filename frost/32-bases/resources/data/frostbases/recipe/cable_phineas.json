@@ -3,18 +3,31 @@
   "category": "redstone",
   "pattern": [
     "CWC",
-    " R "
+    " y "
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "W": {
-      "item": "minecraft:purple_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "y": [
+      {
+        "item": "minecraft:string"
+      },
+      {
+        "item": "minecraft:redstone"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:cable",
@@ -25,5 +38,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:cable"
 }

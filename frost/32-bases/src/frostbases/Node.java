@@ -17,8 +17,40 @@ public final class Node extends BlockEntity {
     private DeviceEnergy buffer;
     private long tick = Long.MIN_VALUE;
     private int received;
+    private long contact=Long.MIN_VALUE,discharged=Long.MIN_VALUE;
+    private int standbyDraw;
+    // This is a private last-resort circuit, never an extractable FE
+    // capability. One physical contact exclusively below a registered core.
+    int offer(PowerNode lead,long now,boolean ownLine){
+        if(!port.canReceive() || installer==null || !installer.equals(lead.owner()) || !lead.livePort() ||
+            Rules.STANDBY.get()==0 || discharged==now)return 0;
+        var s=ShelterService.forLevel(level);
+        var b=s.store.at(worldPosition);
+        if(b==null || !installer.equals(b.owner()) || b.detached() || s.reserved(worldPosition))return 0;
+        contact=now;
+        standbyDraw=ownLine?0:-2;
+        if(!ownLine)return 0;
+        int available=storage().getEnergyStored()-(tick==now?received:0);
+        return Math.min(Rules.STANDBY.get(),Math.max(0,available));
+    }
+    void discharge(int amount,long now){
+        if(amount<=0 || contact!=now || discharged==now || !storage().spend(amount))
+            throw new IllegalStateException("Invalid emergency debit");
+        discharged=now;standbyDraw=amount;
+    }
+    int standby(){
+        return level!=null && contact>=level.getGameTime()-1?standbyDraw:-1;
+    }
     private int saved;
     private final Port port = new Port();
+
+    /** Placement-only geometry. No access to other devices, owners or the server ledger. */
+    public static boolean shelterKit(net.minecraft.world.item.ItemStack item){return item.getItem() instanceof Equipment.Kit;}
+    public static java.util.List<BlockPos> footprint(net.minecraft.world.item.context.BlockPlaceContext ctx){
+        if(!(ctx.getItemInHand().getItem() instanceof Equipment.Kit item) || !ctx.canPlace())return java.util.List.of();
+        return Assembly.cells(ctx.getClickedPos().immutable(),ctx.getHorizontalDirection().getOpposite(),
+            ((Equipment)item.getBlock()).core);
+    }
 
     // Only this coarse physical posture travels to nearby clients. No ACL, loot, owner or charge.
     public enum Display { NORMAL, OFF, DAMAGED, ALARM, OPEN, BREACHED, SEALED }
@@ -114,6 +146,7 @@ public final class Node extends BlockEntity {
         @Override public int receiveEnergy(int amount, boolean simulate) {
             if (!canReceive() || amount < 1) return 0;
             long now = level.getGameTime();
+            if(discharged==now)return 0;
             if (tick != now) { tick = now; received = 0; }
             int actual = storage().receiveEnergy(Math.min(amount, Rules.RATE.get() - received), simulate);
             if (!simulate) received += actual;

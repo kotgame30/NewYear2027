@@ -4,24 +4,37 @@
   "pattern": [
     "IRI",
     "CWC",
-    "ISI"
+    "IXI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    },
-    "S": {
-      "item": "minecraft:smooth_stone"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "R": {
       "item": "minecraft:redstone"
-    }
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "X": [
+      {
+        "item": "minecraft:stone"
+      },
+      {
+        "item": "minecraft:smooth_stone"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:core",
@@ -32,5 +45,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:core"
 }

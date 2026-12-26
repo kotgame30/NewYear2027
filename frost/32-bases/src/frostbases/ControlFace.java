@@ -95,10 +95,69 @@ public final class ControlFace {
         }
         return null;
     }
+    // The small butterfly above the glass is independent of the discharge wheel.
+    // Keep the entire swept area clickable even during the short quarter turn.
+    public static final int FILL=6,SPRAY=7;
+    private static final Target VALVE=pad(SPRAY,10.95,8.2,2.77,5.04,5.04);
+    public static final int TAP_OPEN=1<<19, PARTIAL=1<<20, COOLING=1<<21;
+    public static final double TAP_X=4.84, TAP_Y=12.78;
+    private static final Target TAP=pad(FILL,TAP_X,TAP_Y,1.63,4.76,4.76);
+    public static final double WHEEL_X=9.95, WHEEL_Y=7.65;
+    public static final int RETURN=10;
+    public static final double REAR_X=8,REAR_Y=11.38;
+    private static final Target BYPASS=pad(RETURN,REAR_X,REAR_Y,.07,6.91,6.91);
+    private static final Target WHEEL=pad(FILL,WHEEL_X,WHEEL_Y,1.14,6.8,6.8);
+    // The pilot is a physically separate pushbutton. Coordinates also drive
+    // the generator for all three finishes in tools/engineering_shop.py.
+    private static final Target[] READY=new Target[PowerType.values().length];
+    private static final Target[] RECESSED=new Target[PowerType.values().length];
+    private static void bind(PowerType type,double x,double y,double z,double w,double h){
+        double width=Math.max(3.41,w+1.16),height=Math.max(2.83,h+.96);
+        READY[type.ordinal()]=pad(9,x+w*.5,y+h*.5,z-.53,width,height);
+        RECESSED[type.ordinal()]=pad(9,x+w*.5,y+h*.5,z-.53-type.insetShift(),width,height);
+    }
+    static {
+        bind(TRIP,7.28,5.4,11.43,1.38,1.38);
+        bind(BEAM,6.79,4.51,10.03,2.29,0.89);
+        bind(WATCH,6.6,3.43,9.33,2.8,1.48);
+        bind(GEOPHONE,6.46,3.23,10.66,3.11,1.32);
+        bind(BELL,4.04,2.54,10.6,1.7,1.7);
+        bind(HORN,6.33,1.82,9.84,3.39,1.94);
+        bind(PATROL,11.14,2.03,1.06,2.15,2.15);
+        bind(PERISCOPE,7.04,2.19,4.76,1.87,1.74);
+        bind(DISPATCH,8.13,2.34,9.23,3.8,1.25);
+        bind(SEQUENCER,6.11,2.34,3.47,3.78,1.31);
+        bind(SENTRY,6.33,1.62,5.32,3.34,1.47);
+        bind(LENS,7.04,2.19,4.76,1.87,1.74);
+    }
+    public static float handleOffset(boolean down){return down?-2.21f:2.21f;}
+    public static boolean pilot(PowerType type){return READY[type.ordinal()]!=null;}
+    private static Target button(PowerNode n){
+        return (n.lined()?RECESSED:READY)[n.type().ordinal()];
+    }
     public static Target pick(PowerNode n,Vec3 eye,BlockHitResult hit) {
+        if(n.type()==SLUICE && hit.getDirection()==n.front().getOpposite()){
+            var pt=project(n.getBlockPos(),hit.getDirection(),eye,hit.getLocation(),BYPASS.z);
+            return pt.disc(REAR_X,REAR_Y,3.83)?BYPASS:null;
+        }
         if (hit.getDirection()!=n.front()) return null;
         var type=n.type();
         boolean armed=n.getLevel().isClientSide?n.armed():n.enabled();
+        if (pilot(type)){
+            var switchCap=button(n);
+            return on(switchCap,n,eye,hit)?switchCap:null;
+        }
+        if (type==ESCAPE){
+            // The grab bar follows the two mechanical stops, shared with the renderer.
+            var bar=pad(11,8,8+handleOffset((n.dial()&4)!=0),1.36,12.25,3.8);
+            return on(bar,n,eye,hit)?bar:null;
+        }
+        if (type==FABRICATOR){
+            var tray=pad(8,8,3.54,.23,8.64,3.31);
+            return on(tray,n,eye,hit)?tray:null;
+        }
+        if (type==SLUICE) return on(WHEEL,n,eye,hit)?WHEEL:null;
+        if (type==DIFFUSER) return on(TAP,n,eye,hit)?TAP:on(VALVE,n,eye,hit)?VALVE:null;
         if (type.engine()) return engine(n,armed,eye,hit);
         if (type==DISTRIBUTOR) return breaker(n,eye,hit);
         if (type==INLET) {
@@ -109,7 +168,7 @@ public final class ControlFace {
         }
         if (type==METER) {
             double x=switch(n.series()){case STANDARD->6.01;case DESPICABLE->7;case PHINEAS->8.29;};
-            var relay=pad(5,x+.87,2.09,9.96,4.12,2.9);
+            var relay=pad(5,x+.87,2.09,9.96-(n.lined()?type.insetShift():0),4.12,2.9);
             if (on(relay,n,eye,hit)) return relay;
         }
         if (type.storage() || type==WIND || type==SOLAR) {

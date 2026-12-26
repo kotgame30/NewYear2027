@@ -1,0 +1,7 @@
+{
+  "parent": "frostbases:block/power/despicable_lamp_fire",
+  "textures": {
+    "skin": "minecraft:block/redstone_block",
+    "print": "minecraft:block/red_concrete"
+  }
+}

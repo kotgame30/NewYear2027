@@ -2,25 +2,39 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "HWH",
-    "CRC"
+    "HPH",
+    "lWl",
+    "FRF"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "F": {
+      "item": "frostbases:winding"
     },
     "H": {
-      "item": "minecraft:copper_block"
+      "tag": "c:plates/iron"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "P": {
+      "tag": "c:plates/copper"
     },
     "R": {
       "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "minecraft:green_wool"
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "l": {
+      "item": "minecraft:lightning_rod"
     }
   },
   "result": {
@@ -32,5 +46,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:inlet"
 }

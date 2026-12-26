@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class OptionalTargets implements IMixinConfigPlugin {
     @Override public List<String> getMixins() {
         return LoadingModList.get().getModFileById("create") == null ? List.of() :
-            List.of("CreateChecksMixin", "CreateBreakMixin", "CreateDisassemblyMixin");
+            List.of("CreateChecksMixin", "CreateBreakMixin", "CreateDisassemblyMixin",
+                "CreateDriveMixin", "CreateSocketMixin");
     }
     @Override public void onLoad(String pkg) {}
     @Override public String getRefMapperConfig() { return null; }

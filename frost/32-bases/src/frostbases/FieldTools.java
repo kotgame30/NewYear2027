@@ -39,6 +39,12 @@ final class FieldTools extends Item {
             t.putInt("capacity",Rules.DRILL_CAP.get());
         });
     }
+    static boolean spend(ItemStack s,int cost){
+        if(!s.is(FrostBases.DRILL.get()) || cost<=0)return false;
+        int fe=new Part.Charge(s).getEnergyStored();
+        if(fe<cost)return false;
+        write(s,fe-cost);return true;
+    }
     @Override public boolean isBarVisible(ItemStack s) { return drill; }
     @Override public int getBarColor(ItemStack s) { return stored(s)>0?0x60debc:0xe28349; }
     @Override public int getBarWidth(ItemStack s) {
@@ -46,8 +52,7 @@ final class FieldTools extends Item {
     }
     @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> lines,TooltipFlag flag) {
         if (drill) lines.add(Component.literal(stored(s)+" FE").withStyle(ChatFormatting.AQUA));
-        lines.add(Component.translatable("door.frostbases."+(drill?"drill_use":"wedge_use")).withStyle(ChatFormatting.GOLD));
-        if (drill) lines.add(Component.translatable("door.frostbases.drill_fill").withStyle(ChatFormatting.GRAY));
+        BenchNotes.detail(lines,drill?"drill":"wedge",null);
     }
 
     private record Target(BlockPos hit,BlockPos root,BlockState initial,PowerNode node,boolean charging,UUID base) {
@@ -89,7 +94,7 @@ final class FieldTools extends Item {
             boolean changed=destroy?w.destroyBlock(root,false,p):scar<2 &&
                 w.setBlock(root,initial.setValue(Fort.SCAR,scar+1),Block.UPDATE_ALL);
             if (!changed) return false;
-            if (b!=null && !b.owner().equals(p.getUUID())) DamageBook.of(w).spent(b.id(),ShelterService.forLevel(w).store.now);
+            if (b!=null && !YardPractice.owns(p,b.owner())) DamageBook.of(w).spent(b.id(),ShelterService.forLevel(w).store.now);
             particles(w,false); sound(w,EquipmentSeries.Signal.SPLIT);
             return true;
         }
@@ -97,7 +102,7 @@ final class FieldTools extends Item {
 
     private static boolean allowed(ServerPlayer p,Base b) {
         if (!p.mayBuild()) return false;
-        if (b==null || b.owner().equals(p.getUUID())) return true;
+        if (b==null || YardPractice.owns(p,b.owner())) return true;
         var level=p.serverLevel();
         return ShelterService.forLevel(level).online(b) && DamageBook.of(level).left(b.id(),ShelterService.forLevel(level).store.now)>0;
     }
@@ -202,6 +207,7 @@ final class FieldTools extends Item {
         write(stack,energy-rate);
         if (job.progress%8==0) {
             target.sound(job.level,EquipmentSeries.Signal.DRILL);
+            PowerGrid.boring(job.level,target.hit,p);
             target.particles(job.level,true);
             info(p,"cut",job.progress*100/job.time,energy-rate);
         }
@@ -218,12 +224,12 @@ final class FieldTools extends Item {
     }
 
     static boolean repair(ServerPlayer p,BlockPos hit,ItemStack stack) {
-        if (!p.isShiftKeyDown() || !stack.is(Items.IRON_INGOT)) return false;
+        if (!Part.REPAIR_KIT.clean(stack)) return false;
         Target t=find(p,hit);
         if (t==null || t.charging || Fort.scar(t.initial)==0) return false;
         var w=p.serverLevel();
         var b=ShelterService.forLevel(w).store.at(t.root);
-        if (b!=null && !b.owner().equals(p.getUUID()) || t.node!=null && !t.node.access.owner(p) || !t.same(p)) return false;
+        if (YardPractice.raiding(p) || b!=null && !b.owner().equals(p.getUUID()) || t.node!=null && !t.node.access.owner(p) || !t.same(p)) return false;
         if (!w.setBlock(t.root,t.initial.setValue(Fort.SCAR,0),Block.UPDATE_ALL)) return false;
         stack.consume(1,p);
         w.playSound(null,hit,SoundEvents.ANVIL_USE,SoundSource.BLOCKS,.38f,1.35f);

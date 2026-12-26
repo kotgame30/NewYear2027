@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " l ",
+    "BWB",
+    "PUF"
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "U": {
+      "item": "frostbases:radio"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "l": {
+      "item": "minecraft:lightning_rod"
+    }
+  },
+  "result": {
+    "id": "frostbases:dispatch",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:dispatch"
+}

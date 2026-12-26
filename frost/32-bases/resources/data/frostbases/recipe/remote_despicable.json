@@ -2,28 +2,30 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "BLB",
-    "CWC",
-    "IRI"
+    " l ",
+    "PWP",
+    " B "
   ],
   "key": {
     "B": {
-      "item": "minecraft:stone"
+      "item": "frostbases:board"
     },
-    "L": {
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "l": {
       "item": "minecraft:lever"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:repeater"
-    },
-    "W": {
-      "item": "minecraft:yellow_wool"
     }
   },
   "result": {
@@ -35,5 +37,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:remote"
 }

@@ -25,7 +25,10 @@ public final class InatorButton {
         if (be instanceof Node n) return n.series()!=EquipmentSeries.PHINEAS || !n.tall()?null:n.core()?CORE:SAFE;
         if (!(be instanceof PowerNode n) || n.series()!=EquipmentSeries.PHINEAS) return null;
         if (n.type().door() && GateBlock.skin(n.getBlockState())!=0) return null;
-        return FITTINGS[n.type().ordinal()];
+        var fitting=FITTINGS[n.type().ordinal()];
+        if(fitting!=null && n.lined() && n.type().insetShift()>0)
+            return new Fitting(fitting.x,fitting.y,fitting.z-n.type().insetShift(),fitting.size,fitting.gag);
+        return fitting;
     }
     private static Fitting make(PowerType type) {
         return switch (type) {
@@ -69,6 +72,13 @@ public final class InatorButton {
         if (now>=NEXT.getOrDefault(be,0L)) {
             NEXT.put(be,now+90);
             level.blockEvent(be.getBlockPos(),be.getBlockState().getBlock(),CUE,0);
+            ShelterService.hint(p,switch(fitting(be).gag()){
+                case 0 -> "Бутафория · опять сработала только лампочка";
+                case 1 -> "Бутафория · отмена отменена";
+                case 2 -> "Бутафория · драматическая пауза";
+                case 3 -> "Бутафория · нужен ещё один рычаг";
+                default -> "Бутафория · самоуничтожилась инструкция";
+            });
         }
         return true;
     }

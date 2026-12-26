@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " lG",
+    "HUK",
+    "BFH"
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "K": {
+      "item": "minecraft:compass"
+    },
+    "U": {
+      "item": "frostbases:radio"
+    },
+    "l": {
+      "item": "minecraft:lightning_rod"
+    }
+  },
+  "result": {
+    "id": "frostbases:finder",
+    "count": 1
+  }
+}

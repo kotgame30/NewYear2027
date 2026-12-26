@@ -6,7 +6,9 @@ from array import array
 import json
 import subprocess
 import sys
-from prepare_audio_pack import CUES
+from prepare_audio_pack import CUES as ALL_CUES
+# This generator owns the first family of hardware recordings only.
+CUES = ALL_CUES[:26]
 
 ASSETS = Path(__file__).resolve().parents[1] / "resources/assets/frostbases"
 RATE = 24000
@@ -182,7 +184,8 @@ def hardware(series, cue):
 
 
 def main(codec):
-    sounds = {}
+    manifest=ASSETS/"sounds.json"
+    sounds=json.loads(manifest.read_text("utf8")) if manifest.is_file() else {}
     for j, name in enumerate(("standard", "despicable", "phineas")):
         for i, cue in enumerate(CUES):
             stem = f"hardware/{name}/{cue}"

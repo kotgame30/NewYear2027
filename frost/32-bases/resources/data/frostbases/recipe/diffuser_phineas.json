@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "vtv",
+    "SWS",
+    "HPB"
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "t": {
+      "item": "create:fluid_tank"
+    },
+    "v": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "id": "frostbases:diffuser",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  },
+  "group": "frostbases:diffuser"
+}

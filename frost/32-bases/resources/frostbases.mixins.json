@@ -5,8 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "frostbases.mixin.OptionalTargets",
   "mixins": [
-    "WorldMixin", "MenuMixin", "FluidMixin", "FireMixin", "HopperMixin", "DispenserMixin",
-    "CapabilityMixin", "HostStorageAccess"
+    "WorldMixin", "BuildLedgerMixin", "MenuMixin", "FluidMixin", "FireMixin", "HopperMixin", "DispenserMixin",
+    "CapabilityMixin", "HostStorageAccess", "CarriedMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

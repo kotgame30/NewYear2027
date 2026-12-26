@@ -79,6 +79,11 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         hover = null;
         super.render(g, mx, my, partial);
+        if(v.style()==HOME && mx>=leftPos+17 && mx<leftPos+129 && my>=topPos+119 && my<topPos+178) {
+            String hint=menu.standby()==-2?"Резерв отключён. Отдели свою сеть от чужой.":
+                "Свой кабель снизу. После разрядки батарей ядро поддержит вход, тревогу и свет. Защита после выхода сохраняется без питания.";
+            g.renderTooltip(font,font.split(Component.literal(hint),196),mx,my);
+        }
         if (hover != null && !hover.close) {
             ItemStack item = hover.item();
             if (!item.isEmpty()) {
@@ -99,7 +104,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         g.blit(caseArt, x, y, 0f, 0f, 312, 222, 312, 222);
         icon(g, switch(v.style()) {
             case HOME, SETUP -> SCOPE; case FAULT -> REPAIR; case GRID, BIND -> LOCK;
-            case RAID, BREACH -> PICK; default -> KEY;
+            case RAID -> PICK; case BREACH -> LOCK; default -> KEY;
         }, x+23, y+16, PAPER);
         String title = switch (v.series()) {
             case STANDARD -> v.title();
@@ -160,12 +165,16 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         icon(g, USER, x+20, y+107, accent);
         String owner = v.occupied() < 0 && v.lines().size() < 4 ? "Гостевой доступ" : inventory.player.getGameProfile().getName();
         g.drawString(font, font.plainSubstrByWidth(owner, 92), x+35, y+109, PAPER, false);
-        icon(g, CHECK, x+20, y+121, GREEN);
-        g.drawString(font, "Ядро исправно", x+35, y+123, GREEN, false);
+        int stateColor=menu.standby()==0 && menu.charge()>0?GREEN:accent;
+        String supply=menu.standby()>0?"Резерв −"+menu.standby()+" FE/т":menu.standby()==-2?"Чужая сеть":
+            menu.standby()<0?"Кабель снизу":menu.charge()==0?"Резерв пуст":"Резерв готов";
+        icon(g, CHECK, x+20, y+121, stateColor);
+        g.drawString(font,font.plainSubstrByWidth(supply,93),x+35,y+123,stateColor,false);
         icon(g, LOCK, x+20, y+135, accent);
         String state = v.occupied() < 0 ? (v.lines().size()<4 ? "Доступ к ядру" : "Без сейфа") : "Сейф  " + v.occupied() + " / " + v.slots();
         g.drawString(font, state, x+35, y+137, MUTED, false);
         String power = menu.charge() + " / " + v.capacity() + " FE";
+        if(font.width(power)>104)power=menu.charge()+" FE";
         g.drawString(font, power, x+21, y+152, PAPER, false);
         meter(g, x+21, y+165, 104, menu.charge(), Math.max(1, v.capacity()), accent);
     }

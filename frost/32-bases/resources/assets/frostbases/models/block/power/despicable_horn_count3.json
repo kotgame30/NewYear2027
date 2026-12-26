@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "skin": "frostbases:block/power/night_despicable",
+    "print": "frostbases:block/power/night_marks_despicable",
+    "particle": "frostbases:block/power/chip_despicable"
+  },
+  "elements": [
+    {"from":[13.01,3.05,4.23],"to":[14.34,3.98,4.45],"faces":{"north":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"south":{"texture":"#skin","uv":[4.025,2.025,5.975,3.975]},"east":{"texture":"#skin","uv":[4.76935,2.025,5.23065,3.975]},"west":{"texture":"#skin","uv":[4.76935,2.025,5.23065,3.975]},"up":{"texture":"#skin","uv":[4.025,2.83872,5.975,3.16128]},"down":{"texture":"#skin","uv":[4.025,2.83872,5.975,3.16128]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}}
+  ]
+}

@@ -88,7 +88,7 @@ public final class Panel extends AbstractContainerMenu {
     }
     private final View view;
     private final Page page;
-    private final int[] energy = new int[2];
+    private final int[] energy = new int[3];
     private boolean used;
     public Panel(int id, Inventory inventory, RegistryFriendlyByteBuf input) { this(id, View.read(input), null); }
     private Panel(int id, View view, Page page) {
@@ -96,15 +96,17 @@ public final class Panel extends AbstractContainerMenu {
         this.view = view; this.page = page;
         if (view.capacity > 0) {
             updateEnergy();
-            addDataSlot(DataSlot.shared(energy, 0)); addDataSlot(DataSlot.shared(energy, 1));
+            for(int i=0;i<energy.length;i++)addDataSlot(DataSlot.shared(energy,i));
         }
     }
     private void updateEnergy() {
         if (page == null || view.capacity <= 0) return;
         int current = page.node.charge();
         energy[0] = current & 65535; energy[1] = current >>> 16;
+        energy[2]=page.node.standby();
     }
     @Override public void broadcastChanges() { updateEnergy(); super.broadcastChanges(); }
+    public int standby(){return energy[2];}
     public int charge() { return (energy[0] & 65535) | (energy[1] << 16); }
     Node device() { return page == null ? null : page.node; }
     public View view() { return view; }

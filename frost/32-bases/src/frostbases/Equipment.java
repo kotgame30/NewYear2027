@@ -101,17 +101,7 @@ final class Equipment extends Block implements EntityBlock {
         }
         @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context,
                 java.util.List<Component> tooltip, TooltipFlag flag) {
-            EquipmentSeries series = series(stack);
-            var brand = switch (series) {
-                case STANDARD -> net.minecraft.ChatFormatting.GOLD;
-                case DESPICABLE -> net.minecraft.ChatFormatting.YELLOW;
-                case PHINEAS -> net.minecraft.ChatFormatting.LIGHT_PURPLE;
-            };
-            tooltip.add(Component.translatable("item.frostbases.series."+series.getSerializedName()).withStyle(brand));
-            if (series == EquipmentSeries.PHINEAS)
-                tooltip.add(Component.translatable("item.frostbases.phineas.studio").withStyle(net.minecraft.ChatFormatting.AQUA));
-            tooltip.add(Component.translatable(((Equipment)getBlock()).core ?
-                "item.frostbases.footprint.core" : "item.frostbases.footprint.vault").withStyle(net.minecraft.ChatFormatting.GRAY));
+            BenchNotes.detail(tooltip,((Equipment)getBlock()).core?"core":"vault",series(stack));
         }
         @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
             if (!Assembly.fits(ctx, state)) {

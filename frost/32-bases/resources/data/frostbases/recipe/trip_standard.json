@@ -1,0 +1,50 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " X ",
+    "CWC",
+    " Y "
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "X": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "Y": [
+      {
+        "item": "minecraft:stick"
+      },
+      {
+        "item": "minecraft:redstone"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:trip",
+    "count": 2,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:trip"
+}

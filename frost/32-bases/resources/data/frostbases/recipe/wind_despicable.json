@@ -2,26 +2,84 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "AIA",
-    "CWC",
-    "IRI"
+    "yAy",
+    "FWF",
+    "HSH"
   ],
   "key": {
     "A": {
-      "item": "minecraft:white_banner"
+      "item": "create:andesite_alloy"
     },
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "F": {
+      "item": "frostbases:winding"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "S": {
+      "item": "frostbases:servo"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
-    }
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "y": [
+      {
+        "item": "minecraft:white_banner"
+      },
+      {
+        "item": "minecraft:gray_banner"
+      },
+      {
+        "item": "minecraft:black_banner"
+      },
+      {
+        "item": "minecraft:light_gray_banner"
+      },
+      {
+        "item": "minecraft:brown_banner"
+      },
+      {
+        "item": "minecraft:green_banner"
+      },
+      {
+        "item": "minecraft:lime_banner"
+      },
+      {
+        "item": "minecraft:cyan_banner"
+      },
+      {
+        "item": "minecraft:blue_banner"
+      },
+      {
+        "item": "minecraft:light_blue_banner"
+      },
+      {
+        "item": "minecraft:purple_banner"
+      },
+      {
+        "item": "minecraft:magenta_banner"
+      },
+      {
+        "item": "minecraft:pink_banner"
+      },
+      {
+        "item": "minecraft:red_banner"
+      },
+      {
+        "item": "minecraft:orange_banner"
+      },
+      {
+        "item": "minecraft:yellow_banner"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:wind",
@@ -32,5 +90,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:wind"
 }

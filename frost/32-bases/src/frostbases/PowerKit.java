@@ -15,7 +15,28 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Moving a machine in survival carries its exact remaining FE, never its owner or switches. */
-final class PowerKit extends BlockItem {
+public final class PowerKit extends BlockItem {
+    /** Construction geometry only. Do not query ownership or claim boundaries when aiming. */
+    public record Fitting(PowerType type,net.minecraft.core.Direction facing,List<BlockPos> cells,boolean clear) {}
+    public static Fitting fitting(BlockPlaceContext ctx){
+        if(!(ctx.getItemInHand().getItem() instanceof PowerKit kit) || !ctx.canPlace() || kit.type.door())return null;
+        var state=kit.getBlock().getStateForPlacement(ctx);
+        if(state==null)return null;
+        var dir=kit.type==PowerType.CABLE?net.minecraft.core.Direction.NORTH:
+            state.getValue(((PowerBlock)kit.getBlock()).facingKey());
+        var root=ctx.getClickedPos().immutable();
+        var cells=new java.util.ArrayList<BlockPos>(4);
+        var w=ctx.getLevel();
+        boolean clear=true;
+        for(int i=0;i<kit.type.cells();i++){
+            var at=i==0?root:PowerFoot.other(state,root,i);
+            cells.add(at);
+            clear&=w.hasChunkAt(at) && !w.isOutsideBuildHeight(at) && w.getWorldBorder().isWithinBounds(at) &&
+                w.getFluidState(at).isEmpty() && (i==0 || w.getBlockState(at).canBeReplaced());
+        }
+        if(kit.type.bracket() && PowerBlock.cameraMount(w,root,dir)==null)clear=false;
+        return new Fitting(kit.type,dir,cells,clear);
+    }
     final PowerType type;
 
     PowerKit(PowerBlock block) {
@@ -40,24 +61,26 @@ final class PowerKit extends BlockItem {
     }
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> out, TooltipFlag flag) {
         EquipmentSeries finish = Equipment.Kit.series(stack);
-        out.add(Component.translatable("power.frostbases.brand." + finish.getSerializedName()).withStyle(switch (finish) {
-            case STANDARD -> ChatFormatting.GOLD;
-            case DESPICABLE -> ChatFormatting.YELLOW;
-            case PHINEAS -> ChatFormatting.LIGHT_PURPLE;
-        }));
-        if (finish == EquipmentSeries.PHINEAS)
-            out.add(Component.translatable("item.frostbases.phineas.studio").withStyle(ChatFormatting.AQUA));
-        out.add(Component.translatable("power.frostbases.use." + type.id()).withStyle(ChatFormatting.GRAY));
-        out.add(Component.translatable("power.frostbases.port." + type.id()).withStyle(ChatFormatting.DARK_AQUA));
-        if (type.door() || !type.access() && type!=PowerType.CALL && type!=PowerType.CABLE)
-            out.add(Component.translatable("power.frostbases.action." + (type.door() ? "manage" : "inspect"))
-                .withStyle(ChatFormatting.DARK_GRAY));
-        if (LineProbe.supports(type))
-            out.add(Component.translatable("power.frostbases.action.trace").withStyle(ChatFormatting.AQUA));
-        if (type==PowerType.SECRET)
-            out.add(Component.translatable("door.frostbases.feather_tip").withStyle(ChatFormatting.GOLD));
-        if (finish==EquipmentSeries.PHINEAS && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
-            out.add(Component.translatable("power.frostbases.action.red_key").withStyle(ChatFormatting.RED));
+        boolean expanded=BenchNotes.detail(out,type.id(),finish);
+        if(expanded)BenchNotes.rating(out,type);
+        if(expanded && finish==EquipmentSeries.PHINEAS &&
+            !type.station() && !type.plant() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
+            out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
+        var data=stack.get(DataComponents.CUSTOM_DATA);
+        if((type==PowerType.SLUICE || type==PowerType.CISTERN) && data!=null && data.copyTag().getInt("tank")>0)
+            out.add(Component.literal("В баке · "+data.copyTag().getInt("tank")/1000+" полных вёдер").withStyle(ChatFormatting.AQUA));
+        if(data!=null && (type.guard() || type==PowerType.DIFFUSER)){
+            var bag=data.copyTag().getCompound("supply");
+            if(bag.contains("stock")){
+                String title=switch(type){
+                    case SNARE->"Нити";
+                    case SENTRY->"Снежки";
+                    default->Still.name(bag.getInt("brew"));
+                };
+                out.add(Component.literal(title+" · "+bag.getInt("stock")+(bag.contains("measure")?" + остаток":"")+
+                        " · без взвода").withStyle(ChatFormatting.GREEN));
+            }
+        }
         int left = carried(stack, type);
         if (left > 0) out.add(Component.translatable("power.frostbases.carried", left).withStyle(ChatFormatting.GREEN));
     }
@@ -77,11 +100,12 @@ final class PowerKit extends BlockItem {
         var s = ShelterService.forLevel(w);
         if (w.isClientSide) return true;
         if (s == null || !(player instanceof ServerPlayer sp) || !s.mayWire(sp,p)) return false;
-        if (!type.access()) return true;
+        // The field coil is mechanically separate. It has no FE socket or path into a foreign bus.
+        if (type==PowerType.MOTH || !type.access() && !type.station()) return true;
         Base here = s.store.at(p);
-        return here == s.store.at(ctx.getClickedPos()) && (here == null || here.owner().equals(player.getUUID()));
+        return here == s.store.at(ctx.getClickedPos()) && (here == null || YardPractice.owns(sp,here.owner()));
     }
-    private boolean supported(BlockPlaceContext ctx,BlockPos at) {
+    boolean supported(BlockPlaceContext ctx,BlockPos at) {
         var w=ctx.getLevel();
         var floor=at.below();
         if (!w.hasChunkAt(floor)) return false;
@@ -92,7 +116,7 @@ final class PowerKit extends BlockItem {
     @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
         var w = ctx.getLevel();
         var root = ctx.getClickedPos();
-        if (type.access() && !free(ctx,root)) {
+        if ((type.access() || type.station()) && !free(ctx,root)) {
             if (ctx.getPlayer() instanceof ServerPlayer p)
                 ShelterService.hint(p, "Для монтажа нужен свободный участок или своё убежище.");
             return false;
@@ -103,6 +127,11 @@ final class PowerKit extends BlockItem {
         }
         if (type.door() && (!supported(ctx,root) || type.wide() && !supported(ctx,PowerFoot.other(state,root,1)))) {
             if (ctx.getPlayer() instanceof ServerPlayer p) PhysicalPanel.hint(p,"support");
+            return false;
+        }
+        if(type.bracket() && PowerBlock.cameraMount(w,root,state.getValue(((PowerBlock)getBlock()).facingKey()))==null){
+            if(ctx.getPlayer() instanceof ServerPlayer p)
+                ShelterService.hint(p,"Прибору нужна опора: стена сзади, пол или потолок.");
             return false;
         }
         if (!type.paired()) return super.placeBlock(ctx, state);

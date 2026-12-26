@@ -2,33 +2,39 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "BWB",
-    "DRD"
+    "HSH",
+    "oWo",
+    "BbB"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_block"
+    "B": {
+      "item": "frostbases:board"
     },
-    "C": [
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
       {
-        "item": "minecraft:repeater"
+        "item": "minecraft:snow_block"
       },
       {
-        "item": "minecraft:comparator"
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
       }
     ],
-    "B": {
+    "b": {
+      "item": "minecraft:iron_block"
+    },
+    "o": {
       "item": "minecraft:obsidian"
-    },
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "R": {
-      "item": "minecraft:redstone_block"
-    },
-    "W": {
-      "item": "minecraft:green_wool"
     }
   },
   "result": {
@@ -40,5 +46,6 @@
       },
       "minecraft:custom_model_data": 1
     }
-  }
+  },
+  "group": "frostbases:shutter"
 }

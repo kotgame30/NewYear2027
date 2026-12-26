@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OTO",
+    "PWP",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "item": "minecraft:redstone_torch"
+    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:beam",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  },
+  "group": "frostbases:beam"
+}

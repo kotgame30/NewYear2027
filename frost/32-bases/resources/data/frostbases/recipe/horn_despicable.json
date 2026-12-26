@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " Xa",
+    "PWP",
+    " B "
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "X": {
+      "item": "minecraft:note_block"
+    },
+    "a": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "result": {
+    "id": "frostbases:horn",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:horn"
+}

@@ -54,7 +54,7 @@ final class Console {
         var page = new Panel.Page(p, n, () -> s.live(p, n, null) && p.getUUID().equals(n.installer()),
             "Новое убежище", size(b), available ?
             "Пока вы в игре, чужие могут ломать стены и открывать обычные сундуки." :
-            "Недоступная область. Уменьшите размер или перенесите ядро.");
+            "Чужая постройка, занятая или незагруженная область. Уменьшите размер или перенесите ядро.");
         page.style = Panel.Style.SETUP;
         page.radius = r; page.height = b.height();
         for (int radius : new LinkedHashSet<>(List.of(Rules.SMALL.get(), Rules.LARGE.get()))) {
@@ -92,10 +92,10 @@ final class Console {
         if (b.disabled() && b.owner().equals(p.getUUID())) {
             var page = new Panel.Page(p, n, () -> s.live(p, n, b) && b.matches(n),
                 "Ядро повреждено", "Управление отключено",
-                    "Возьмите железо в основную руку. Владение и защита после выхода сохранены.");
+                    "Ремкомплект берётся из рюкзака. Владение и защита сохранены.");
             page.style = Panel.Style.FAULT;
             page.option(LOCK, "Ручной замок исправен", null);
-            page.option(REPAIR, "Ремонт за " + Rules.REPAIR.get() + " слит.", () -> s.repair(p, n, b));
+            page.option(REPAIR, "Ремкомплект × " + Rules.REPAIR.get(), () -> s.repair(p, n, b));
             surveyOption(page, p, b);
             page.open();
             return;
@@ -110,7 +110,7 @@ final class Console {
         boolean owner = p.getUUID().equals(b.owner());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, READ_CONTROLLER),
             "Ядро убежища", size(b), !owner ? "Гостевой просмотр. Управление доступно владельцу." :
-                "Защита включится после выхода. Заряд нужен только устройствам.");
+                "Защита без тока. Кабель снизу питает двери, тревогу и свет при аварии.");
         page.style = Panel.Style.HOME;
         page.radius = b.radius(); page.height = b.height(); page.capacity = Rules.CAPACITY.get();
         if (owner) {
@@ -143,13 +143,13 @@ final class Console {
         if (!off && other != b.radius())
             page.option(SIZE, "Изменить границы", () -> resize(p, n, b, other));
         if (off && b.vault() != null) page.option(BOX, "Снять сейф", () -> release(p, n, b, true));
-        page.option(REPAIR, "Переезд и ликвидация", () -> release(p, n, b, false));
+        page.option(REPAIR, "Переезд", () -> release(p, n, b, false));
         if (!off) page.option(BACK, "Назад", () -> home(p, n, b));
         page.open();
     }
     private void resize(ServerPlayer p, Node n, Base b, int r) {
         boolean free = s.canResize(b, r) && !s.vaults.busy(b);
-        String note = !free ? "Область занята, идёт рейд или сейф не помещается целиком." :
+        String note = !free ? "Область занята или незагружена, есть чужая постройка, рейд или не помещается сейф." :
             r < b.radius() || Rules.heightFor(r) < b.height() ? "За новыми границами защита после выхода перестанет действовать!" :
             "Внутрь попадут и обычные постройки. Сейф и пропуска сохранятся.";
         var page = service(p, n, b, "Изменить границы", size(b) + " сейчас", note);
@@ -171,13 +171,13 @@ final class Console {
             !empty ? "Заберите содержимое у сейфа. Дистанционной выдачи нет." :
             !safe ? "Во время вскрытия и до конца окна добычи перенос закрыт." :
             vaultOnly ? "Пропуска сейфа перестанут действовать. Ядро останется на месте." :
-            "Для переезда снимите регистрацию, заберите приборы киркой и установите их на новом месте.";
-        var page = service(p, n, b, vaultOnly ? "Снять сейф" : "Переезд и ликвидация", reason, detail);
+            "Снимите регистрацию. Стены останутся. Приборы можно забрать киркой.";
+        var page = service(p, n, b, vaultOnly ? "Снять сейф" : "Переезд", reason, detail);
         if (!b.switchedOff()) page.option(SCOPE, "Отключить ядро", () -> s.switchPower(p, n, b));
-        else if (safe) page.option(REVOKE, vaultOnly ? "Снять крепления" : "Ликвидировать базу", () -> {
+        else if (safe) page.option(REVOKE, vaultOnly ? "Снять крепления" : "Снять регистрацию", () -> {
             var confirmation = service(p, n, b, "Подтверждение", vaultOnly ? "Снятие сейфа" : "Снятие регистрации",
                 vaultOnly ? "Пустой сейф можно будет забрать киркой." :
-                "Защита и все пропуска исчезнут. Постройки и приборы останутся!");
+                "Пропуска и защита исчезнут. Стены и техника останутся. Заберите их киркой.");
             confirmation.option(BACK, "Отмена", () -> manage(p, n, b));
             confirmation.option(REVOKE, vaultOnly ? "Да, снять сейф" : "Да, снять защиту", () -> s.release(p, n, b, vaultOnly));
             confirmation.open();

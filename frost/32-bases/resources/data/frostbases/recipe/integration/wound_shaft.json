@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " x ",
+    "xax",
+    " x "
+  ],
+  "key": {
+    "x": {
+      "item": "immersiveengineering:wire_copper"
+    },
+    "a": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "frostbases:winding",
+    "count": 2
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "immersiveengineering"
+    }
+  ]
+}
