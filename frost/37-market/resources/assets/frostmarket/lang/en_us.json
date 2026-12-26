@@ -1,0 +1,6 @@
+{
+  "block.frostmarket.board": "Noticeboard",
+  "item.frostmarket.wallet": "Lucky purse",
+  "tooltip.frostmarket.board": "Use to browse requests, orders and private replies",
+  "tooltip.frostmarket.wallet": "Use to deposit or withdraw coins"
+}
