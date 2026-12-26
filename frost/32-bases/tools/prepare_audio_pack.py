@@ -22,14 +22,14 @@ CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost",
         "radio_lock", "plume_smoke", "plume_resin", "plume_frost", "plume_weak")
 
 
-RANGE={"watch_alarm":23,"contact_bell":13,"quiet_tap":5,"drill_call":12,"line_fault":10,"line_live":9,"black_out":9,"trip_ready":8,"trip_warning":12,"reload":9,"mist_prime":10,"interference":8,"escape_trip":14,"evacuation":24,"paper_pin":7,"paper_print":6,
+RANGE={"watch_alarm":23,"contact_bell":20,"quiet_tap":5,"drill_call":12,"line_fault":10,"line_live":9,"black_out":9,"trip_ready":8,"trip_warning":12,"reload":9,"mist_prime":10,"interference":8,"escape_trip":14,"evacuation":24,"paper_pin":7,"paper_print":6,
     "sluice_fill":13,"sluice_return":12,"valve":10,"solder":7,"charged":7,"paper_cut":9,
     "cartridge":8,"radio_lock":6,"plume_smoke":11,"plume_resin":11,"plume_frost":11,"plume_weak":11}
 
 # Sound-level modifiers match the stock manifest for both humorous series.
 # Retaining these keeps their relative audibility and warning character even
 # when the source file changes. The test checks the table against resources.
-STYLE={"watch_alarm":(1.14,1.26),"contact_bell":(1.39,1.04),"quiet_tap":(.79,.65),
+STYLE={"watch_alarm":(1.14,1.26),"quiet_tap":(.79,.65),
     "drill_call":(1.33,.93),"line_fault":(.75,1),"line_live":(1.17,.92),
     "black_out":(1.18,.88),"trip_ready":(1.17,.93),"trip_warning":(.73,1.3),
     "reload":(1.22,.91),"interference":(.68,.74),"escape_trip":(.74,1.09),

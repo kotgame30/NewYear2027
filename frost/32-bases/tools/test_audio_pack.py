@@ -66,14 +66,17 @@ class AudioPack(unittest.TestCase):
     def manifest(self,spec):
         (self.clips/"clips.json").write_text(json.dumps(spec),"utf8")
 
-    def test_metadata_matches_all_108_stock_events(self):
+    def test_metadata_matches_all_stock_events(self):
         stock=json.loads((RESOURCES/"sounds.json").read_text("utf8"))
         languages=[json.loads(path.read_text("utf8")) for path in (RESOURCES/"lang").glob("*.json")]
         self.assertEqual(len(stock),162)
         self.assertEqual(len(pack.CUES),54)
         self.assertEqual(len(pack.CUES),len(set(pack.CUES)))
-        self.assertEqual(len(pack.STYLE),15)
+        self.assertEqual(len(pack.STYLE),14)
+        self.assertNotIn("contact_bell",pack.STYLE)
         for series in pack.SERIES:
+            bell=stock[f"device.{series}.contact_bell"]["sounds"]
+            self.assertEqual(bell,[dict(name=f"frostbases:engineering/{series}/contact_bell",attenuation_distance=20)])
             for cue in pack.CUES:
                 key=f"device.{series}.{cue}"
                 row=pack.sound_entry(f"{series}/{cue}")
@@ -177,7 +180,7 @@ class AudioPack(unittest.TestCase):
                 self.assertEqual(float(b["data-rate"]),source.get("pitch",1))
                 self.assertEqual(float(b["data-gain"]),source.get("volume",1))
         self.assertIn("preservesPitch=false",page)
-        self.assertEqual(len(list((out/"preview").rglob("*.ogg"))),117)
+        self.assertEqual(len(list((out/"preview").rglob("*.ogg"))),120)
 
 
 if __name__=="__main__":

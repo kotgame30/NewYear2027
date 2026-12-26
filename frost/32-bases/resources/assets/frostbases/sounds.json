@@ -738,10 +738,8 @@
     "subtitle": "subtitles.frostbases.contact_bell",
     "sounds": [
       {
-        "name": "frostbases:hardware/standard/sensor_trip",
-        "pitch": 1.39,
-        "volume": 1.04,
-        "attenuation_distance": 13
+        "name": "frostbases:engineering/standard/contact_bell",
+        "attenuation_distance": 20
       }
     ]
   },
@@ -749,10 +747,8 @@
     "subtitle": "subtitles.frostbases.contact_bell",
     "sounds": [
       {
-        "name": "frostbases:hardware/despicable/sensor_trip",
-        "pitch": 1.39,
-        "volume": 1.04,
-        "attenuation_distance": 13
+        "name": "frostbases:engineering/despicable/contact_bell",
+        "attenuation_distance": 20
       }
     ]
   },
@@ -760,10 +756,8 @@
     "subtitle": "subtitles.frostbases.contact_bell",
     "sounds": [
       {
-        "name": "frostbases:hardware/phineas/sensor_trip",
-        "pitch": 1.39,
-        "volume": 1.04,
-        "attenuation_distance": 13
+        "name": "frostbases:engineering/phineas/contact_bell",
+        "attenuation_distance": 20
       }
     ]
   },

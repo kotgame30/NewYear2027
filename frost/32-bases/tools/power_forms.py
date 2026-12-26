@@ -64,14 +64,15 @@ class Form:
     def plaque(self,x,y,z,w,h,texture,rim="steel", depth=.35, bright=0):
         self.box(x,y,z,x+w,y+h,z+depth,rim,north=texture,south=None,bright=bright)
 
-    def disc(self,x,y,r,z,Z,face,rim="edge", steps=9,bright=0):
-        # UV continues across the strips of a stepped circle. Cull touching internal surfaces.
+    def disc(self,x,y,r,z,Z,face,rim="edge", steps=9,bright=0,*,back=None):
+        # A dial buried in a panel needs only its front. A moving or freestanding
+        # drum also needs a continuous rear cap, with one UV island for all strips.
         for j in range(steps):
             side=sqrt(1-((j+.5)*2/steps-1)**2)
             width=round(r*side,3)
             region=((1-side)/2,1-(j+1)/steps,(1+side)/2,1-j/steps)
             self.box(x-width,y-r+2*r*j/steps,z,x+width,y-r+2*r*(j+1)/steps,Z,rim,
-                     north=(face,region),south=None,up=rim if j>=steps//2 else None,
+                     north=(face,region),south=(back,region) if back else None,up=rim if j>=steps//2 else None,
                      down=rim if j<=steps//2 else None,bright=bright)
 
     def chamfer(self,x,y,z,X,Y,Z,key,c=1,face=None):

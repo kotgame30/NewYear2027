@@ -26,6 +26,7 @@ TYPES={
     "plume_resin":(11,1.23,"Разбрызгивается смола","Resin sputters"),
     "plume_frost":(11,1.42,"Звенит ледяная взвесь","Frost crackles"),
     "plume_weak":(11,1.16,"Распылитель выпускает зелье","Potion sprays"),
+    "contact_bell":(20,1.96,"Звенит дверной звонок","Door bell rings"),
 }
 
 def take(style,name,seconds):
@@ -70,7 +71,23 @@ def take(style,name,seconds):
             idx=np.arange(at,at+length)
             if periodic:y[idx%n]+=grit
             else:y[idx[idx<n]]+=grit[:n-at]
-    if name.startswith('sluice_'):
+    if name=="contact_bell":
+        # A spring unwinds against a steel stop. The same three impacts at
+        # 1/7/15 ticks drive the visible hammer. One sound request preserves
+        # local overrides and does not repeat long user clips three times.
+        pitch=(1.,1.09,.92)[style]
+        hit(.003,.32,218,.032)
+        for at,energy in ((.05,1.),(.35,.91),(.75,.82)):
+            hit(at-.018,.22,343,.034)
+            hit(at,.63,688,.030,1.35)
+            u=np.maximum(0,t-at)
+            # Two nearly degenerate modes of the bowl beat against each other.
+            for hz,level,decay in ((709,.16,.31),(1103,.48,.42),(1107,.23,.38),
+                                   (1823,.32,.28),(2759,.24,.18),(4193,.18,.09),(5723,.085,.046)):
+                y+=energy*level*np.sin(2*pi*hz*pitch*u)*np.exp(-u/decay)*(1-np.exp(-u/.001))
+            hit(at+.064,.083,312,.032)
+        y*=gate(0,seconds,.001,.18)
+    elif name.startswith('sluice_'):
         down=name.endswith("return")
         pressure=.83+.12*np.sin(2*pi*phase*(10 if down else 15))+.06*np.sin(2*pi*3*phase)
         y+=pressure*(.23*noise(69,510)+.11*noise(515 if down else 960,3110))
@@ -131,7 +148,7 @@ def take(style,name,seconds):
         hit(.033,.52,391,.062);hit(.089,.71,632,.11)
         y+=gate(.112,.319,.018,.23)*.082*np.sin(2*pi*1322*scale*t)
     else:raise KeyError(name)
-    if not name.startswith("sluice_"):
+    if not name.startswith("sluice_") and name!="contact_bell":
         # Different housings ring and settle differently. Distinguish the
         # operation first. The family flourish never covers the warning.
         if style==1:
@@ -143,14 +160,15 @@ def take(style,name,seconds):
             hit(seconds*.58,.15,1013,.11)
         y*=gate(0,seconds,.001,.067)
     y-=y.mean()
-    gain=min(.17/np.std(y),.91/np.max(np.abs(y)))
+    gain=(.216/np.std(y) if name=="contact_bell" else min(.17/np.std(y),.91/np.max(np.abs(y))))
     return np.round(32767*np.tanh(y*gain)).astype("<i2").tobytes()
 
-def build(codec):
+def build(codec,only=None):
     manifest=ART/"sounds.json"
     d=json.loads(manifest.read_text("utf8"))
     for j,fam in enumerate(FAMILIES):
         for name,(distance,duration,*_) in TYPES.items():
+            if only and name!=only:continue
             stem="engineering/"+fam+"/"+name
             dest=ART/"sounds"/(stem+".ogg")
             dest.parent.mkdir(exist_ok=True,parents=True)
@@ -165,7 +183,8 @@ def build(codec):
     for i,language in enumerate(("ru_ru","en_us")):
         path=ART/"lang"/(language+".json")
         labels=json.loads(path.read_text(encoding="utf8"))
-        for key,row in TYPES.items():labels["subtitles.frostbases."+key]=row[2+i]
+        for key,row in TYPES.items():
+            if not only or key==only:labels["subtitles.frostbases."+key]=row[2+i]
         write(path,labels)
 
 if __name__=="__main__":build(sys.argv[1] if len(sys.argv)>1 else "ffmpeg")

@@ -178,10 +178,12 @@ final class SignalLine {
         }
         boolean on=input||alert||drill;
         if(on && !f.previous && t>=f.lastRing){
-            f.until=t+(f.type==BELL?13:44);
-            f.lastRing=t+(f.type==BELL?22:64);
-            if(f.type==BELL)f.n.sound(f.mode==0?CONTACT_BELL:QUIET_TAP);
-            else if(f.mode!=1) f.n.sound(drill?DRILL_CALL:WATCH_ALARM);
+            if(f.type==BELL)f.strike(t);
+            else{
+                f.until=t+44;
+                f.lastRing=t+64;
+                if(f.mode!=1) f.n.sound(drill?DRILL_CALL:WATCH_ALARM);
+            }
         }
         f.previous=on;
         f.lit=on || t<f.until;

@@ -309,10 +309,30 @@ public final class PowerNode extends BlockEntity {
 
     // The intake is a visual receipt for one server-approved feed. Never transmit
     // slot data, and never spawn an item entity or predict an inventory debit.
-    private static final int FEED=149;
+    private static final int FEED=149, STRIKE=157, TAP=158;
     private long fedAt=Long.MIN_VALUE;
+    private long struckAt=Long.MIN_VALUE;
+    private boolean singleTap;
+    void ringBell(boolean quiet){
+        if(type!=BELL || level==null || level.isClientSide)return;
+        sound(quiet?QUIET_TAP:CONTACT_BELL);
+        level.blockEvent(worldPosition,getBlockState().getBlock(),quiet?TAP:STRIKE,0);
+    }
+    // Transient only. A late chunk load or a held input cannot replay a strike.
+    public float hammerAngle(double time){
+        double t=time-struckAt;
+        if(t<0 || t>=21 || singleTap && t>=5)return 0;
+        if(t>=14)t-=14;
+        else if(t>=6)t-=6;
+        if(t>5)return 0;
+        return (float)(t<1?10*t:10*Math.cos((t-1)*1.95)*Math.exp(-(t-1)*.92));
+    }
     void fed() { level.blockEvent(worldPosition,getBlockState().getBlock(),FEED,0); }
-    boolean intakeEvent(int event) {
+    boolean motionEvent(int event) {
+        if(type==BELL && (event==STRIKE || event==TAP)){
+            if(level.isClientSide){struckAt=level.getGameTime();singleTap=event==TAP;}
+            return true;
+        }
         if (event!=FEED || !type.engine()) return false;
         if (level.isClientSide) fedAt=level.getGameTime();
         return true;
@@ -437,7 +457,7 @@ public final class PowerNode extends BlockEntity {
 
     void sound(EquipmentSeries.Signal cue) {
         var sound = BuiltInRegistries.SOUND_EVENT.get(FrostBases.key(series().soundPath(cue)));
-        level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, .52f, 1f);
+        level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, cue==CONTACT_BELL?1f:.52f, 1f);
     }
     private void sounds(State next, boolean run, long now) {
         if (!sounded) {

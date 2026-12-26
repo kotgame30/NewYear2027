@@ -14,7 +14,7 @@ public enum EquipmentSeries implements StringRepresentable {
         CONTACT("contact"), FUEL("fuel"), RESERVE("reserve"), LOW("low"), LOAD_LOST("load_lost"),
         CRANK("crank"), ROTOR("rotor"), LATCH("latch"), SEAL("seal"), LINK("link"), DRILL("drill"), SPLIT("split"),
         WATCH_ALARM("watch_alarm", 23),
-        CONTACT_BELL("contact_bell", 13),
+        CONTACT_BELL("contact_bell", 20),
         QUIET_TAP("quiet_tap", 5),
         DRILL_CALL("drill_call", 12),
         LINE_FAULT("line_fault", 10),

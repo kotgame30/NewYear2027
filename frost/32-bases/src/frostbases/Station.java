@@ -71,6 +71,7 @@ final class Station {
     }
     final PowerType type;
     final BlockPos at;
+    BlockPos contactDoor;
     UUID serial=UUID.randomUUID();
     boolean enabled=true, live, lit, damaged, jam, previous, cassette;
     int channel, mode, dial, output, charge, angle, pitch, delay=2;
@@ -183,7 +184,7 @@ final class Station {
         calledAt=-1;
         severity=faultTicks=0;
         until=alarmUntil=testUntil=0;
-        started=-1;lastReading=0;callZone="";
+        started=-1;lastReading=0;callZone="";contactDoor=null;
         output(0);
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
@@ -217,6 +218,7 @@ final class Station {
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
         if(type==LAST_SEAL && cassette)next|=1<<22;
+        if(type==TRIP && contactDoor!=null && contactDoor.getY()<at.getY())next|=1<<22;
         if(sluice!=null && sluice.flowing())next|=PowerNode.FLOWING;
         if(type.portable()){
             if(wireless()){next|=1<<26;if(radio.ready())next|=1<<27;}
@@ -290,7 +292,7 @@ final class Station {
             case GEOPHONE -> new String[]{"Слом блока","Строительство","Шаги и удар"};
             case PATROL -> new String[]{"Дежурный","Дома · два","Тихий","Сервис 60 с"};
             case HORN -> new String[]{"Сирена","Только свет","Два сигнала"};
-            case BELL -> new String[]{"Звонок","Тихий удар"};
+            case BELL -> new String[]{"Три удара","Тихий удар"};
             default -> new String[]{"Основной"};
         };
     }
@@ -367,6 +369,7 @@ final class Station {
         if(guard!=null)return guard.status();
         if(logic!=null)return logic.status();
         if(type==TRIP && mode==3)return output==0?"Закрыто · выход 0":"Открыто · выход 15";
+        if(type==TRIP && !lit && contactDoor!=null)return contactDoor.getY()<at.getY()?"Над дверью":"Напротив створки";
         if(type.camera() && live)return (int)Optics.yaw(this)+"°  /  "+(int)Optics.tilt(this)+"°";
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
         if(severity==5)return "Покинь убежище!";
@@ -374,6 +377,12 @@ final class Station {
         if(severity==3)return "Неисправность";
         if(severity==2)return "Подтверждено";
         return lit?"Сигнал":"Дежурство";
+    }
+    void strike(long t){
+        if(type!=BELL || !live || t<lastRing)return;
+        until=t+(mode==0?22:6);
+        lastRing=t+(mode==0?42:22);
+        n.ringBell(mode!=0);
     }
     void hint(ServerPlayer p,String text){ShelterService.hint(p,text);}
     boolean cuttable(ServerPlayer p,ItemStack shears){
@@ -423,6 +432,12 @@ final class Station {
             return;
         }
         if(!owner(p) || p.isShiftKeyDown()){StationMenu.open(this,p);return;}
+        if(type==BELL && held.isEmpty() && hit!=null && hit.getDirection()==n.front() &&
+            ControlFace.project(at,n.front(),p.getEyePosition(),hit.getLocation(),9.1-(n.lined()?type.insetShift():0)).disc(8,9.83,5.08)){
+            if(!live)hint(p,status());
+            else strike(level().getGameTime());
+            return;
+        }
         if(escape!=null){
             if(held.isEmpty()){
                 if(enabled && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)escape.pull(p);

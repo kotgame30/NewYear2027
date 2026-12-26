@@ -5,7 +5,6 @@ import make_power as P
 # Existing recording, speed, gain, local falloff, subtitles
 EVENTS={
     "watch_alarm": ("alarm", 1.14, 1.26, 23, "Рупор сообщает о тревоге", "Intrusion horn sounds"),
-    "contact_bell": ("sensor_trip", 1.39, 1.04, 13, "Звенит пружина", "Contact bell rings"),
     "quiet_tap": ("contact", 0.79, 0.65, 5, "Пост тихо щёлкает", "Panel clicks quietly"),
     "drill_call": ("install", 1.33, 0.93, 12, "Пробная тревога", "Siren test"),
     "line_fault": ("load_lost", 0.75, 1, 10, "На линии обрыв", "Connection lost"),

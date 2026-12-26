@@ -51,11 +51,11 @@ TEXT={
  "lens":("Дозорная оптика","Глазок бригады","Смотринатор","Наклон меняет высоту обзора. По одной линии с монитором. Стена закрывает обзор.","Fixed camera"),
  "periscope":("Поворотная оптика","Крутоглаз","Панораминатор","ПКМ повернёт объектив. Часы включат обход или поворот от боковых контактов.","Pan camera"),
  "viewer":("Видеопост","Телевизор смены","Глядинатор","Камеры на одной линии. Бумага во второй руке даёт снимок владельцу. Гость только смотрит.","Camera monitor"),
- "trip":("Концевик","Щёлк-клик","Двереслушинатор","К двери или люку. Импульс на 2,4 с или сигнал до закрытия. Ток не нужен.","Door contact"),
+ "trip":("Концевик","Щёлк-клик","Двереслушинатор","Прикрепи к стене прямо над дверью или направь язычок на створку. Ток не нужен.","Door contact"),
  "beam":("Световая нить","Луч-ловушка","Пересекатор","Напротив поставьте блок аметиста или полированного андезита. Медь покажет луч.","Light curtain"),
  "watch":("Сторожевой глаз","Круглый дежурный","Не-топай-инатор","Смотрит вперёд. Медленный шаг вдали обманет первый режим. Стена закроет обзор.","Watch sensor"),
  "geophone":("Сейсмоконтакт","Ухогайка","Шумоподозреватор","Слышит ломку блоков в шести шагах. Шерсть глушит вибрации. Режимы добавляют шум.","Vibration pickup"),
- "bell":("Пружинный звонок","Дзынь-бокс","Дверезвонинатор","Соедините с концевиком кабелем или подведите редстоун. Один звонок без питания.","Spring bell"),
+ "bell":("Пружинный звонок","Дзынь-бокс","Дверезвонинатор","От концевика или редстоуна без питания. ПКМ по чаше — проба. Shift + ПКМ — режим.","Spring bell"),
  "horn":("Рупор тревоги","Мегафон бригады","Переполохинатор","На общей линии с датчиком или пультом. Вход от красной пыли работает отдельно.","Alarm horn"),
  "patrol":("Пост охраны","Будка бригадира","Паникопульт","Подключите датчики под полом. Одна линия, один сектор. ПКМ снимет тревогу.","Watch desk")
 }
@@ -191,13 +191,19 @@ def mount(m,i):
 def fittings(m,i):
     b=m.box;d=m.disc
     lab=m.series=="phineas";crew=m.series=="despicable"
-    if m.kind not in ('snare','last_seal','notices'):mount(m,i)
+    if m.kind not in ('snare','last_seal','notices','bell'):mount(m,i)
     if m.kind=="trip":
         b(4.29,5.2,12.01,11.67,10.81,14.61,"shell",north="stripe" if not crew else "stitch")
         b(5,5.8,11.88,11,10.33,12.21,"rubber",north="clip")
         m.part("act");b(5.72,7.06,10.85,10.2,8.94,12.3,"copper",north="edge")
         if lab:b(6.7,8.81,11.1,9.34,11.48,11.82,"pale",north="warning")
         if crew:d(7.7,8,1.43,10.32,10.83,"pin")
+        # Only present above a doorway. The feeler runs to the lower edge
+        # of the lintel, without occupying the walking or door-swing cell.
+        m.part("count1")
+        b(6.41,.63,14.4,9.59,5.46,15.87,"rubber",north="clip")
+        b(7.21,.08,13.89,8.79,4.21,14.58,"copper")
+        b(6.85,.03,13.77,9.15,.84,15.92,"edge",north="pin")
         m.part("body");m.status(7.28,5.4,11.43,1.38)
     elif m.kind=="beam":
         if crew:d(8,8,3.95,11,14.72,"yellow","shell")
@@ -234,15 +240,34 @@ def fittings(m,i):
         b(7.32,6.93,9.83,8.69,9.17,10.24,"copper")
         m.part("body");m.status(6.46,3.23,10.66,3.11,1.32)
     elif m.kind=="bell":
-        b(3.61,2.17,11.37,12.39,12.01,14.63,"shell",north="stitch" if crew else "mesh")
-        d(8,9.44,4.82,9.69,11.84,"copper" if not lab else "pale","steel")
-        d(8,9.44,4.23,8.34,9.74,"edge" if not crew else "shell","copper")
-        d(8,9.44,3.12,7.65,8.53,"@9" if crew else "copper","pale")
-        d(8,9.44,.95,7.29,7.7,"pin","steel",5)
+        # A surface-mounted wind-up gong. The narrow spine and two mounting
+        # ears leave the real wall visible, including in an unlined installation.
+        metal="yellow" if crew else "lilac" if lab else "copper"
+        m.chamfer(5.15,1.5,14.34,10.85,14.95,15.99,"steel",.74,"rib")
+        m.chamfer(3.51,1.4,11.22,12.49,4.83,15.12,"shell",.63,"stitch" if crew else "hatch")
+        for u in (3.4,11.4):
+            b(u,7.81,14.56,u+1.2,12.27,15.99,"steel",north="rib")
+            for v in (8,11):b(u+.09,v,14.29,u+1.11,v+1,14.57,"edge",north="pin")
+        b(6.6,6.17,11.82,9.41,12.1,14.6,"rubber",east="coil",west="coil")
+        # Flared lip, domed brass bowl, separate boss and centre fastener.
+        d(8,9.83,4.96,11.74,12.89,"steel","rubber",11,back="steel")
+        d(8,9.83,5.06,10.88,11.89,"edge",metal,11,back=metal)
+        d(8,9.83,4.6,9.53,11.05,metal,metal,11)
+        d(8,9.83,3.96,8.57,9.58,metal,"edge",11)
+        d(8,9.83,3.04,8,8.62,"@9" if crew else metal,metal)
+        d(8,9.83,1.27,7.45,8.07,"bevel","rubber",7)
+        b(7.37,9.2,7.16,8.63,10.46,7.58,"steel",north="pin")
         if lab:
-            for u in (2.88,13.12): d(u,12.8,1.71,9.89,12.45,"bevel","pale",7)
-        m.part("act");b(7.62,1.65,8.2,8.4,5.5,9.17,"steel")
-        b(6.29,4.01,7.67,9.71,5.38,9.34,"rubber")
+            for u in (4.62,10.57):b(u,12.9,12.92,u+.81,14.92,14.98,"copper",north="coil")
+        # Keep the pilot in the same place as ControlFace and rotate the
+        # striker about its physical screw. Its head meets the lower lip.
+        b(10.21,1.75,9.54,11.79,3.33,12.1,"steel")
+        m.part("act")
+        b(7.18,2.23,9.98,11.35,2.85,10.76,"edge",north="copper")
+        b(7.17,2.78,10.06,7.89,3.56,10.77,"steel")
+        b(6.53,3.17,9.58,8.53,4.41,11.43,"rubber",north="steel")
+        b(6.56,3.94,9.53,8.5,4.36,11.47,metal)
+        b(10.34,1.88,9.13,11.66,3.2,10.05,"edge",north="pin")
         m.part("body");m.status(4.04,2.54,10.6,1.7)
     elif m.kind=="horn":
         b(5.16,2.71,11.13,11.21,12.26,14.69,"steel",north="vents")
@@ -289,7 +314,14 @@ def fittings(m,i):
         m.status(7.04,2.19,4.76,1.87,1.74)
         m.part("act")
         if crew:
-            d(8,9.35,4.43,4.02,9.28,"shell","shell")
+            d(8,9.35,4.43,4.02,9.28,"shell","shell",back="shell")
+            # The rear travels with the optic, not the wall shoe. Retain the
+            # dark goggle strap around the can and a removable vented hatch.
+            b(3.57,8.43,7.14,12.43,10.27,9.49,"rubber")
+            b(5.35,7.66,9.25,10.65,11.04,9.72,"accent",south="stitch")
+            b(5.79,8.14,9.67,10.21,10.56,9.95,"steel",south="vents")
+            for u in (4.28,10.9):
+                b(u,8.94,9.46,u+.82,9.76,9.81,"edge",south="pin")
             b(3.47,8.17,5.76,12.5,10.71,7.46,"rubber")
             for x in (3.23,11.67):b(x,8.1,5.01,x+1.06,10.85,7.32,"steel",north="pin")
             b(7.46,13.3,6.48,8.6,14.99,7.87,"accent")
@@ -583,7 +615,7 @@ def localize(ru):
         data[base]=name if ru else english
         for i,series in enumerate(P.SERIES):
             data[base+"."+series]=(name,crew,lab)[i] if ru else english+(" · North"," · Banana"," · Lab")[i]
-        data["power.frostbases.use."+kind]=tip if ru else {'trip': 'Attach to a door to report opening.', 'watch': 'Adjust the motion detector; the tester previews its field.', 'geophone': 'Detects nearby strikes and drilling.', 'bell': 'Connect a contact or detector with a signal line.', 'horn': 'Connect to a guard desk for audible alarms.', 'patrol': 'Configure the patrol route at the guard desk.', 'lens': 'Power the camera and link it to a monitor; a battery and radio allow remote placement.', 'sentry': 'Load the device and preview its detection field with the tester.', 'escape': 'Check manual emergency release and reset.'}.get(kind, "Use to operate; sneak-use for settings.")
+        data["power.frostbases.use."+kind]=tip if ru else {'trip': 'Mount directly above a door or face a hatch or door. No power needed.', 'watch': 'Adjust the motion detector; the tester previews its field.', 'geophone': 'Detects nearby strikes and drilling.', 'bell': 'Door contact or redstone. Use the bowl to test, sneak-use to configure.', 'horn': 'Connect to a guard desk for audible alarms.', 'patrol': 'Configure the patrol route at the guard desk.', 'lens': 'Power the camera and link it to a monitor; a battery and radio allow remote placement.', 'sentry': 'Load the device and preview its detection field with the tester.', 'escape': 'Check manual emergency release and reset.'}.get(kind, "Use to operate; sneak-use for settings.")
         data["power.frostbases.port."+kind]=("Контакты · сзади и снизу" if ru else "Sockets · rear and bottom")
     for key,value in SPECIAL.items():
         data[key]=value[0 if ru else 1]

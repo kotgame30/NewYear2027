@@ -49,7 +49,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
             case DOWN->box(4,0,4,12,3,12);
         };
     }
-    private static boolean entrance(BlockState s){
+    static boolean entrance(BlockState s){
         return s.hasProperty(BlockStateProperties.OPEN) &&
             (s.getBlock() instanceof DoorBlock || s.getBlock() instanceof TrapDoorBlock ||
              s.getBlock() instanceof FenceGateBlock || s.getBlock() instanceof GateBlock || s.getBlock() instanceof GateLeaf);

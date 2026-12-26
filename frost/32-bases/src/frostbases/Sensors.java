@@ -148,18 +148,36 @@ final class Sensors {
         }
         f.started=-1;return false;
     }
+    // Legacy contacts point into a neighbouring door. A wall-mounted unit can
+    // also sit on the lintel, with a short feeler reaching DOWN the exposed jamb.
+    // Do not sample across a solid partition or invent an edge when retargeted.
+    private static BlockPos contactTarget(Station f){
+        var w=f.level();
+        var ahead=f.at.relative(f.n.front());
+        if(!f.here(ahead))return null;
+        if(w.getBlockState(ahead).hasProperty(BlockStateProperties.OPEN))return ahead;
+        var backing=f.at.relative(f.n.front().getOpposite());
+        var jamb=backing.below();
+        if(f.n.lined() || !f.here(backing) || !f.here(jamb) ||
+            RaidPolicy.frozen(w,backing) || f.service().reserved(backing))return null;
+        var mount=w.getBlockState(backing);
+        if(!mount.isFaceSturdy(w,backing,f.n.front()) &&
+            !(mount.getBlock() instanceof PowerBlock wire && wire.type==CABLE))return null;
+        var clearance=w.getBlockState(f.at.below());
+        if(!clearance.isAir() && !(clearance.getBlock() instanceof MechanicalSeal))return null;
+        return MechanicalSeal.entrance(w.getBlockState(jamb))?jamb:null;
+    }
     private static boolean contact(Station f) {
-        var p=f.at.relative(f.n.front());
-        if(!f.here(p) || RaidPolicy.frozen(f.level(),p)){
-            f.damaged=true;f.started=-1;f.message="Контакт недоступен";return false;
+        var p=contactTarget(f);
+        if(p==null || RaidPolicy.frozen(f.level(),p) || f.service().reserved(p)){
+            f.damaged=true;f.started=-1;f.contactDoor=null;
+            f.message="Поставь над дверью или язычком к ней";return false;
         }
         var s=f.level().getBlockState(p);
-        var prop=BlockStateProperties.OPEN;
-        f.damaged=!s.hasProperty(prop);
-        f.message="Перед язычком нет двери";
-        if(f.damaged){f.started=-1;return false;}
-        int next=s.getValue(prop)?1:0;
-        boolean edge=f.started!=-1 && f.started!=next;
+        f.damaged=false;
+        int next=s.getValue(BlockStateProperties.OPEN)?1:0;
+        boolean edge=p.equals(f.contactDoor) && f.started!=-1 && f.started!=next;
+        f.contactDoor=p;
         f.started=next;
         return edge && !trusted(f,doorActor(f,p,s,next==1)) && (f.mode==2 || next==(f.mode==1?0:1));
     }
@@ -223,7 +241,16 @@ final class Sensors {
         }
     }
     static void survey(Station f,ServerPlayer p){
-        int len=f.type==BEAM?reflector(f)-1:f.type==TRIP?1:f.type==GEOPHONE?6:Rules.VIEW_RANGE.get();
+        if(f.type==TRIP){
+            var door=f.contactDoor;
+            if(door!=null && f.here(door)){
+                var start=Vec3.atCenterOf(f.at);
+                var end=Vec3.atCenterOf(door);
+                for(int i=1;i<=5;i++)mark(f,p,start.lerp(end,i/5.));
+            }
+            return;
+        }
+        int len=f.type==BEAM?reflector(f)-1:f.type==GEOPHONE?6:Rules.VIEW_RANGE.get();
         var dir=front(f);var side=new Vec3(-dir.z,0,dir.x);var base=Vec3.atCenterOf(f.at);
         if(f.type==GEOPHONE) {
             for(int i=0;i<24;i++)mark(f,p,base.add(Math.cos(i*Math.PI/12)*len,0,Math.sin(i*Math.PI/12)*len));

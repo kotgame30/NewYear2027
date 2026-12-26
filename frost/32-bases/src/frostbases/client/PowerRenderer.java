@@ -56,7 +56,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                 if(type.camera())keys.addAll(List.of("mount_wall","mount_floor","mount_ceiling","mount_plate"));
             if (type==CHARGER) keys.addAll(List.of("count1","count2"));
                 if (type==FABRICATOR) keys.addAll(List.of("count1","count2","count3","count4","count5"));
-                if (type==LAST_SEAL || type==DISPATCH) keys.add("count1");
+                if (type==LAST_SEAL || type==DISPATCH || type==TRIP) keys.add("count1");
                 if (type == SLUICE || type==CISTERN) keys.addAll(List.of("count1","tap"));
         if (type==SLUICE) keys.addAll(List.of("count2","count3"));
                 if (type == DIFFUSER) {keys.add("tap");for(int i=1;i<=4;i++)keys.add("count"+i);}
@@ -488,10 +488,13 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                     if(n.mast())r.model("count1");
                     r.pivot(5.33f,5.99f,lit?40+motion*14:-35);
                 }
-                case TRIP -> pose.translate(0,0,lit?.052:0);
+                case TRIP -> {
+                    if((bits&(1<<22))!=0)r.model("count1");
+                    pose.translate(0,0,lit?.052:0);
+                }
                 case BEAM -> pose.translate(0,0,lit?-.019:.018);
                 case GEOPHONE -> pose.translate(0,.086*motion,0);
-                case BELL -> r.pivot(8,2,26*motion);
+                case BELL -> r.pivot(11,2.54,n.hammerAngle(t));
                 case HORN -> pose.translate(0,0,-.021*motion);
                 case PATROL -> pose.translate(((bits&1)==0?-2.8:lit?1.4:0)/16d,0,0);
                 case LENS, PERISCOPE -> {

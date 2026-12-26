@@ -171,7 +171,7 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int value) {
         var be=level.getBlockEntity(pos);
-        return be instanceof PowerNode n && n.intakeEvent(id) || LineProbe.event(be,id,value) ||
+        return be instanceof PowerNode n && n.motionEvent(id) || LineProbe.event(be,id,value) ||
             InatorButton.event(be,id) || super.triggerEvent(state,level,pos,id,value);
     }
     @Override protected InteractionResult useWithoutItem(BlockState s, Level w, BlockPos pos, Player who, BlockHitResult hit) {
