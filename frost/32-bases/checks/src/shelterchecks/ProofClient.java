@@ -49,6 +49,10 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("sprint".equals(System.getProperty("frostbases.check"))) {
+            mc.options.keyUp.setDown(PowerTrial.sprintRun);
+            mc.options.keySprint.setDown(PowerTrial.sprintRun);
+        }
         if (PowerTrial.revive && mc.player.isDeadOrDying() && mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen) {
             PowerTrial.revive=false;
             mc.player.respawn();

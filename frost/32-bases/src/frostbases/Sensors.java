@@ -221,6 +221,11 @@ final class Sensors {
                 default -> false;
             };
             f.nextSample=t+(f.type==BEAM?2:5);
+            // Distinguish a new crossing from a person remaining in a live beam.
+            if(f.type==BEAM){
+                if(hit && !f.beamOccupied)f.crossedAt=t;
+                f.beamOccupied=hit;
+            }
             if(hit)pulse(f,t,switch(f.type){
                 case TRIP -> f.started==1?"Дверь открыта":"Дверь закрыта";
                 case BEAM -> f.mode==3?"Прошёл транспорт":"Пересечение луча";

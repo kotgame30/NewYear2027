@@ -30,6 +30,17 @@ final class Still implements IFluidHandler {
     private static final Hazard[] CAUSES={null,Hazard.MIST,Hazard.FATIGUE,Hazard.FRAILTY,Hazard.GLIMMER};
     private final Station f;
     private boolean pipe,manual,initialized,selfTest;
+    boolean configured;
+    private boolean fast;
+    private int pressure;
+    private boolean primed(){return f.enabled && f.live && !f.jam && f.mode!=0 && f.charge>0 &&
+        pressure>=Rules.JET_PRIME.get() && f.clock()>=ready && !busy();}
+    void firstArm(){
+        // A newly placed dispenser paired to a sensor needs no menu ceremony.
+        // A saved manual setup and any explicit mode choice always win.
+        if(!configured && f.mode==0 && SignalLine.count(f,false)>0)f.mode=2;
+        configured=true;
+    }
     private FluidStack vial=FluidStack.EMPTY;
     private long ready,until,previous=-1;
     private int kind,packed;
@@ -195,7 +206,7 @@ final class Still implements IFluidHandler {
     boolean connected(){return pipe;}
     int gauge(){
         return (pipe?ControlFace.TAP_OPEN:0) | (vial.isEmpty()?0:ControlFace.PARTIAL) |
-            (ready>0 && f.clock()<ready?ControlFace.COOLING:0);
+            (ready>0 && f.clock()<ready?ControlFace.COOLING:0) | (primed()?1<<22:0);
     }
     void save(CompoundTag root,HolderLookup.Provider lookup){
         root.putInt("packets",packed);
@@ -203,6 +214,7 @@ final class Still implements IFluidHandler {
         if(!vial.isEmpty())root.put("measure",vial.save(lookup));
     }
     void load(CompoundTag root,HolderLookup.Provider lookup){
+        configured=root.contains("post");
         kind=Math.clamp(root.getInt("brew"),0,WHITE);
         f.charge=kind==EMPTY?0:Math.min(f.charge,Rules.MIST_CAP.get());
         f.angle=kind;ready=root.getLong("settles");pipe=root.getBoolean("pipe");
@@ -242,19 +254,21 @@ final class Still implements IFluidHandler {
         SignalLine.report(f,text);
     }
     private int warning(){
+        if(fast)return Rules.JET_OPEN.get();
         return kind==WHITE?Rules.MIST_WARN.get():Math.max(16,Rules.MIST_WARN.get()*3/4);
     }
     String status(){
-        if(f.started>=0)return "Отойди! "+Math.max(1,(warning()-(f.level().getGameTime()-f.started)+19)/20)+" с";
+        if(f.started>=0)return fast?"Сброс давления":"Отойди! "+Math.max(1,(warning()-(f.level().getGameTime()-f.started)+19)/20)+" с";
         if(problemUntil>f.clock())return problem;
         if(f.lit)return "Идёт выпуск";
         if(f.clock()<ready)return "Ожидание · "+((ready-f.clock()+19)/20)+" с";
+        if(f.charge>0 && f.mode!=0 && f.live)return primed()?"Под давлением · "+NAMES[kind]:"Набор давления";
         return f.charge>0?NAMES[kind]:"Нужна заправка";
     }
     boolean busy(){return f.lit || f.started>=0;}
     void idle(){
         if(f.n.grid!=null)f.n.grid.clouds.remove(this);
-        manual=false;initialized=false;selfTest=false;until=0;plume=null;
+        manual=false;initialized=false;selfTest=false;until=0;plume=null;pressure=0;fast=false;
         treated.clear();f.started=-1;f.lit=false;f.severity=0;
     }
     boolean press(ServerPlayer p){
@@ -316,6 +330,7 @@ final class Still implements IFluidHandler {
             if(!Guard.allowed(f,e,CAUSES[kind],op,false) || !Guard.boundary(f,home,e,true) || !f.lit)continue;
             var effect=kind==AMBER?MobEffects.DIG_SLOWDOWN:kind==FRAIL?MobEffects.WEAKNESS:MobEffects.MOVEMENT_SLOWDOWN;
             if(e.addEffect(new MobEffectInstance(effect,Rules.MIST_TIME.get(),0,false,true))){
+                if(kind==AMBER)e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,Rules.RESIN_GRIP.get(),1,false,true));
                 Guard.protect(f,e);Guard.allowed(f,e,CAUSES[kind],op,true);
                 if(e instanceof ServerPlayer player && f.n.owner().equals(player.getUUID()))
                     f.hint(player,NAMES[kind]+" · эффект получен");
@@ -334,6 +349,8 @@ final class Still implements IFluidHandler {
         if(!f.enabled)return; // A powered inlet by itself must never fire.
         if(previous+1!=t){boolean press=manual,trial=selfTest;idle();manual=press;selfTest=press && trial;}
         previous=t;
+        if(f.jam || f.charge<=0)pressure=0;
+        else if(f.mode!=0 && !busy() && pressure<Rules.JET_PRIME.get())pressure++;
         if(busy() && (!f.n.grid.clouds.contains(this) || f.jam || !f.n.livePort() || plume==null ||
             f.service().reserved(f.at) || f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)){
             idle();return;
@@ -349,8 +366,8 @@ final class Still implements IFluidHandler {
                 if(!stop.isEmpty()){blocked(stop);idle();return;}
                 f.charge--;
                 packed=Math.min(packed,f.charge); // use the open liquid first
-                f.started=-1;release=t;until=t+Rules.MIST_LIFE.get();
-                ready=f.service().store.until(Rules.MIST_COOL.get());
+                f.started=-1;release=t;until=t+(fast?Rules.JET_LIFE.get():Rules.MIST_LIFE.get());
+                ready=f.service().store.until(fast?Rules.JET_RECOVERY.get():Rules.MIST_COOL.get());
                 f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
                 f.n.sound(switch(kind){
                     case WHITE->PLUME_SMOKE;
@@ -381,7 +398,7 @@ final class Still implements IFluidHandler {
         var desk=f.group.desk(f);
         if(desk!=null && (!desk.live || desk.mode==3 || f.mode>=2 && desk.mode==2))signal=false;
         boolean byHand=manual;
-        boolean edge=byHand || initialized && signal && !f.previous;
+        boolean edge=byHand || initialized && signal && (!f.previous || f.mode>=2 && SignalLine.freshBeam(f,t));
         manual=false;f.previous=signal;initialized=true;
         if(!edge || !byHand && f.mode==1 && !hostileAtNozzle() || f.charge<=0 || f.clock()<ready || f.jam || f.service().reserved(f.at) || !f.n.livePort() ||
             f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)return;
@@ -389,6 +406,7 @@ final class Still implements IFluidHandler {
         var spray=new Plume(f,kind);
         var stop=spray.blockage();
         if(!stop.isEmpty()){blocked(stop);return;}
+        fast=!byHand && primed();pressure=0;
         plume=spray;problemUntil=0;
         f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
         f.n.sound(MIST_PRIME);

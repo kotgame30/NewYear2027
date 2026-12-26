@@ -98,6 +98,11 @@ final class Rules {
     static final ModConfigSpec.IntValue MIST_CAP=number("diffuserCapacity",9,4,24,"Total available servings per vessel.");
     static final ModConfigSpec.IntValue MIST_DOSE=number("diffuserYield",3,1,4,"Servings per 250 mB of recognised brew.");
     static final ModConfigSpec.IntValue MIST_LIMIT=number("diffuserLimit",8,1,16,"Maximum simultaneous loaded clouds per level. No pending queue.");
+    static final ModConfigSpec.IntValue JET_PRIME=number("jetChargeTicks",30,10,160,"Powered idle ticks to preload the automatic valve.");
+    static final ModConfigSpec.IntValue JET_OPEN=number("jetOpenTicks",2,1,8,"Delay from a fresh sensor signal to the preloaded jet.");
+    static final ModConfigSpec.IntValue JET_RECOVERY=number("jetRecoveryTicks",120,60,600,"Automatic pressure chamber recovery. Held signals never spend extra doses.");
+    static final ModConfigSpec.IntValue JET_LIFE=number("jetCloudTicks",44,16,120,"Short directional automatic burst. Full manual venting has its own duration.");
+    static final ModConfigSpec.IntValue RESIN_GRIP=number("resinGripTicks",34,8,60,"Brief boot drag on direct amber contact, in ticks.");
     static final ModConfigSpec.IntValue FLOOD_CAP=number("sluiceBuckets",96,4,128,"Local water storage in the valve, in buckets. Adjacent tanks expand it.");
     static final ModConfigSpec.IntValue FLOOD_RUN=number("sluiceRunningFE",6,1,16,"Total FE/t while priming or filling. A standing column and gravity return both work without FE.");
     static final ModConfigSpec.IntValue CISTERN_CAP=number("manifoldBuckets",256,16,512,"Capacity of each extra tank. An issued bucket reserves room until it returns.");

@@ -24,7 +24,11 @@ final class PowerTrial {
     static volatile float haze;
     static volatile int yardRings;
     static volatile boolean press, pointer, tap, revive;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","yard","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
+    static volatile boolean sprintRun;
+    private double lastZ,hitZ;
+    private boolean crossedAtSpeed;
+    private int beamTick,gripTick;
+    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","yard","sprint","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
     private final ServerLevel w;
     private final ServerPlayer p;
     private final Path save;
@@ -44,7 +48,7 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("probe","camp","yard","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
+            check(Set.of("probe","camp","yard","sprint","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
                 p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
@@ -72,6 +76,7 @@ final class PowerTrial {
         else if(mode.equals("notices"))notices();
         else if(mode.equals("camp"))camp();
         else if(mode.equals("yard"))yardTrial();
+        else if(mode.equals("sprint"))sprintTrial();
         else if(mode.equals("visit"))visit();
         else if(mode.equals("lifeline"))lifeline();
         else if(mode.equals("mill"))mill();
@@ -172,6 +177,18 @@ final class PowerTrial {
     private static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
     private void run(Runnable task) { steps.add(task); }
     boolean tick() {
+        if(sprintRun){
+            double z=p.getZ();
+            if(z>=8.75 && z<=9.8 && p.isSprinting() && z-lastZ>.25)crossedAtSpeed=true;
+            if(beamTick==0 && (node(yard(15,62,9)).dial()&4)!=0)beamTick=p.tickCount;
+            if(hitZ==0 && p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                && p.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN)){
+                hitZ=z;gripTick=p.tickCount;
+            }
+            System.out.printf(java.util.Locale.ROOT,"FROSTBASES STRIDE %d z=%.3f dz=%.3f sprint=%s beam=%d grip=%d%n",
+                p.tickCount,z,z-lastZ,p.isSprinting(),beamTick,gripTick);
+            lastZ=z;
+        }
         if(blocked!=null)throw new AssertionError("unexpected screen during field test "+blocked);
         if (shot!=null || press || tap || delay-- > 0) return false;
         if (steps.isEmpty()) return true;
@@ -2099,6 +2116,24 @@ final class PowerTrial {
         p.gameMode.useItem(p,w,token,InteractionHand.MAIN_HAND);
         check(token.get(net.minecraft.core.component.DataComponents.CUSTOM_MODEL_DATA).value()==(raid?82:81),"badge changed role");
         select(0);
+    }
+    // Keys are held by the real client. No repositioning or pauses anywhere in the beam.
+    private void sprintTrial(){
+        var nozzle=yard(15,62,10);
+        run(()->{view(161.45,61,5.75,161.45,62,15);delay=56;});
+        run(()->{badge(true);delay=12;});
+        run(()->{
+            check((node(nozzle).dial()&(1<<22))!=0 && node(nozzle).dial()>>23==9,"preloaded amber nozzle");
+            lastZ=p.getZ();sprintRun=true;delay=29;
+        });
+        run(()->{
+            sprintRun=false;
+            check(crossedAtSpeed,"actual client sprint through beam");
+            check(beamTick>0 && gripTick>=beamTick && hitZ>9 && hitZ<11.7,"amber contact before the gate");
+            check(node(nozzle).dial()>>23==8,"single dose, no double firing");
+            pass("W+sprint held through beam, grip at z="+hitZ+" after "+(gripTick-beamTick)+" ticks");
+            shot="field-sprint";
+        });
     }
     private void yardTrial(){
         run(()->{view(144,61,-2.35,144,63,12);delay=46;});

@@ -461,7 +461,7 @@ public final class PowerRenderer implements BlockEntityRenderer<PowerNode> {
                         r.model("count"+kind,lit?LightTexture.FULL_BRIGHT:light);
                         pose.popPose();
                     }
-                    r.pivot(10.95f,8.2f,lit?55+motion*11:(bits&1)!=0?0:-45);
+                    r.pivot(10.95f,8.2f,lit?55+motion*11:(bits&(1<<22))!=0?32:(bits&1)!=0?0:-45);
                 }
                 case SNARE -> pose.translate(0,lit?(bits>>11&7)==2?.16:.051:0,0);
                 case SENTRY -> {

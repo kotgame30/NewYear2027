@@ -152,6 +152,12 @@ final class SignalLine {
         if(d!=null) return d.live && d.mode!=3 && d.mode!=2 && d.lit;
         return hits(f)>0;
     }
+    static boolean freshBeam(Station f,long t){
+        if(f.group==null)return false;
+        for(var d:f.group.detectors)
+            if(d.type==BEAM && d.crossedAt==t && d.live && !d.fault() && f.linked(d))return true;
+        return false;
+    }
     private void bell(Station f,long t) {
         int emergency=f.type==HORN?(f.wireless()?LocalRadio.emergency(f):alarm(f.n)):0;
         if(emergency>0){

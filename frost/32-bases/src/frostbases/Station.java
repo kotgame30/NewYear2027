@@ -82,6 +82,8 @@ final class Station {
     GuestRole guestRole=GuestRole.VIEW;
     long until, lastRing, serviceEnd, alarmUntil, testUntil;
     long lastStatus, started=-1, nextSample;
+    long crossedAt=Long.MIN_VALUE;
+    boolean beamOccupied;
     int drive,direction=1;
     long nextTurn;
     int faultTicks, expected, severity, lastReading;
@@ -192,6 +194,7 @@ final class Station {
         if(sluice!=null)sluice.suspend();
         if(escape!=null)escape.idle();
         nextSample=nextTurn=0;
+        crossedAt=Long.MIN_VALUE;beamOccupied=false;
         publish(0);
     }
     boolean busy(){return lit;}
@@ -264,6 +267,7 @@ final class Station {
         }
         if(!enabled && guard!=null && !guard.arm(p))return false;
         if(!enabled && still!=null && !still.readyToArm(p))return false;
+        if(!enabled && still!=null)still.firstArm();
         toggle();
         return true;
     }
@@ -331,6 +335,7 @@ final class Station {
     }
     void tilt(){pitch=(pitch+1)%5;n.persist();n.sound(CONTACT);}
     void mode(int value) {
+        if(still!=null)still.configured=true;
         revokeOrder();
         mode=Math.floorMod(value,choices().length);
         previous=false;
