@@ -39,6 +39,10 @@
 | 24.12.26 | [Fzzy Config 0.7.7+fix1+1.21+neoforge](https://modrinth.com/mod/fzzy-config/version/jRuOkBAG) · release | [LicenseRef-TDL-M](https://modrinth.com/mod/fzzy-config) | sword, dual · обе стороны | Загружена с указанными модами. Отдельная совместимость всех функций не проверялась. |
 | 24.12.26 | [Architectury API 13.0.12+neoforge](https://modrinth.com/mod/architectury-api/version/xGfBrBzj) · release | [LGPL-3.0-only](https://modrinth.com/mod/architectury-api) | sword, dual · обе стороны | Загружена с указанными модами. Отдельная совместимость всех функций не проверялась. |
 
+## E02–E04 и доска M09 · 27 декабря 2026
+
+[FrostMarket 0.1.0](../frost/37-market/README.md) · обе стороны 0.9.13 · NeoForge 21.1.268, Groundwork 0.9.8, Traveler’s Backpack 10.1.41, лист Полевого атласа 0.9.0. В [Secure Trade 1.4.0](https://github.com/Navielon/SecureTrade/blob/f2fdd5589f5c2d18c856df34ff5048a930d4a3f0/common/src/main/java/com/securetrade/network/TradeLockPacket.java) пакет согласия содержит флаг. Нужны привязка к версии, сохранение двух инвентарей и скрытый лист, обмен опытом исключён. Применён собственный мод без добавочных библиотек. Автоматический маршрут пройден на сервере. Визуал и удобство требуют приёмки на клиентах.
+
 ## Состав 0.9.6
 
 Minecraft Java 1.21.1, NeoForge 21.1.268, Java 21. Источник — `mods.lock.json` в Server Setup [v0.9.6](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.6). 18 декабря сверены SHA-512 семи локальных файлов с этим списком. В [№34](https://github.com/kotgame30/NewYear2027/pull/34) и [№35](https://github.com/kotgame30/NewYear2027/pull/35) их ранее запускали с изменённым LuckyGroundwork на локальных клиентах. Нового игрового прогона 18 декабря не было. Сверка файла не доказывает работоспособность каждого сценария.

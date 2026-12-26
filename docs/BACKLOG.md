@@ -99,7 +99,7 @@
 | [M06](specs/maps.md#m06) | Уничтожение отдельного экземпляра | P2 | M04, M05 | DESIGN | — |
 | [M07](specs/maps.md#m07) | Разведывательные следы без всеведения | P1 | P01 | DESIGN | — |
 | [M08](specs/maps.md#m08) | Контрразведка и ложные следы | P2 | M07, P05, B06 | DESIGN | — |
-| [M09](specs/maps.md#m09) | Личные сделки, союзы и временные договоры | P1 | E04 | IN PROGRESS | Олег · 27.12.26 · rost/market-oleg · только доска, заказы и личные договорённости · frost/37-market |
+| [M09](specs/maps.md#m09) | Личные сделки, союзы и временные договоры | P1 | E04 | REVIEW | Олег · 27.12.26 · frost/market-oleg · [FrostMarket 0.1.0](../frost/37-market/README.md) · только доска, заказы и встречи. Союзы отдельно |
 | [M10](specs/maps.md#m10) | Приватность №34 · два клиента 0.9.7 пройдены, нужна живая проверка | P0 | — | REVIEW | — |
 | [M11](specs/maps.md#m11) | Сквозная торговля информацией | P1 | M04, M05, M07, M09, M10 | BLOCKED | — |
 
@@ -153,9 +153,9 @@
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
 | [E01](specs/economy.md#e01) | Аудит валюты, доходов и торговцев | P1 | — | READY | — |
-| [E02](specs/economy.md#e02) | Источники денег и полезные расходы | P1 | E01, W01 | IN PROGRESS | Олег · 27.12.26 · rost/market-oleg · изолированная сборка по решению Олега, без приёмки W01 и финальных цен · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md |
-| [E03](specs/economy.md#e03) | Специализированные услуги персонажей | P1 | E02 | IN PROGRESS | Олег · 27.12.26 · rost/market-oleg · торговцы и спрос в пробной сборке E02 · frost/37-market |
-| [E04](specs/economy.md#e04) | Безопасное подтверждение сделки | P1 | E01 | IN PROGRESS | Олег · 27.12.26 · rost/market-oleg · обмен на месте · frost/37-market |
+| [E02](specs/economy.md#e02) | Источники денег и полезные расходы | P1 | E01, W01 | REVIEW | Олег · 27.12.26 · frost/market-oleg · [FrostMarket 0.1.0](../frost/37-market/README.md) · отдельная сборка. Баланс и W01 открыты |
+| [E03](specs/economy.md#e03) | Специализированные услуги персонажей | P1 | E02 | REVIEW | Олег · 27.12.26 · frost/market-oleg · [FrostMarket 0.1.0](../frost/37-market/README.md) · 6 продавцов. Странствующий персонаж отдельно |
+| [E04](specs/economy.md#e04) | Безопасное подтверждение сделки | P1 | E01 | REVIEW | Олег · 27.12.26 · frost/market-oleg · [FrostMarket 0.1.0](../frost/37-market/README.md) · обмен и лист проверены на сервере. Нужны два клиента |
 | [E05](specs/economy.md#e05) | Технологические цепочки и стоимость вещей | P1 | E02, P08 | BLOCKED | — |
 | [E06](specs/economy.md#e06) | Повторные убийства и защита от эксплуатации | P1 | D03 | DESIGN | — |
 | [E07](specs/economy.md#e07) | Закрытая оценка успешности без слежки | P3 | D03, P01, P04 | DESIGN | — |
