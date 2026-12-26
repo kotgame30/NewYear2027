@@ -152,7 +152,7 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [E01](specs/economy.md#e01) | Аудит валюты, доходов и торговцев | P1 | — | IN PROGRESS | Олег · 27.12.26 · `frost/economy-oleg` · `docs/BACKLOG.md`, `docs/E01.md`, `STATUS.md`, `CHANGELOG.md` · только анализ 0.9.13 |
+| [E01](specs/economy.md#e01) | Аудит валюты, доходов и торговцев | P1 | — | REVIEW | Олег · 27.12.26 · `frost/economy-oleg` · [0.9.13, код и расчёты](E01.md) · [№58](https://github.com/kotgame30/NewYear2027/pull/58) · без игры, сверить темп с W01 |
 | [E02](specs/economy.md#e02) | Источники денег и полезные расходы | P1 | E01, W01 | DESIGN | — |
 | [E03](specs/economy.md#e03) | Специализированные услуги персонажей | P1 | E02 | BLOCKED | — |
 | [E04](specs/economy.md#e04) | Безопасное подтверждение сделки | P1 | E01 | DESIGN | — |
