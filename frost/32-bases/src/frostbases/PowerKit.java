@@ -22,7 +22,7 @@ public final class PowerKit extends BlockItem {
         if(!(ctx.getItemInHand().getItem() instanceof PowerKit kit) || !ctx.canPlace() || kit.type.door())return null;
         var state=kit.getBlock().getStateForPlacement(ctx);
         if(state==null)return null;
-        var dir=kit.type==PowerType.CABLE?net.minecraft.core.Direction.NORTH:
+        var dir=(kit.type==PowerType.CABLE || kit.type==PowerType.DUCT)?net.minecraft.core.Direction.NORTH:
             state.getValue(((PowerBlock)kit.getBlock()).facingKey());
         var root=ctx.getClickedPos().immutable();
         var cells=new java.util.ArrayList<BlockPos>(4);
@@ -67,6 +67,7 @@ public final class PowerKit extends BlockItem {
             !type.station() && !type.plant() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         var data=stack.get(DataComponents.CUSTOM_DATA);
+        if(type.air())AirUnit.tooltip(type,data,out);
         if((type==PowerType.SLUICE || type==PowerType.CISTERN) && data!=null && data.copyTag().getInt("tank")>0)
             out.add(Component.literal("В баке · "+data.copyTag().getInt("tank")/1000+" полных вёдер").withStyle(ChatFormatting.AQUA));
         if(data!=null && (type.guard() || type==PowerType.DIFFUSER)){

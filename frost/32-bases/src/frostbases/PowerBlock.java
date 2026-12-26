@@ -29,6 +29,8 @@ class PowerBlock extends Block implements EntityBlock {
             case CABLE -> new Wire();
             case HATCH, LOCK, SHUTTER, SECRET -> new GateBlock(type);
             case LAMP -> new Lamp();
+            case DAMPER, GRILLE -> new AirBlock(type);
+            case DUCT -> new AirBlock.Pipe();
             default -> type.recess()?new Recess(type):new PowerBlock(type);
         };
     }
@@ -38,13 +40,14 @@ class PowerBlock extends Block implements EntityBlock {
         this.type = type;
         var state = defaultBlockState().setValue(Equipment.SERIES, EquipmentSeries.STANDARD);
         if(type.recess())state=state.setValue(LINED,false);
-        if (type != PowerType.CABLE) state = state.setValue(facingKey(), Direction.NORTH);
+        if (type != PowerType.CABLE && type != PowerType.DUCT) state = state.setValue(facingKey(), Direction.NORTH);
         registerDefaultState(state);
     }
     private static Properties properties(PowerType type) {
         var p = Properties.of().strength(type == PowerType.CABLE ? Conduit.BARE.hardness() : 5f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
         if(type.recess())p.isRedstoneConductor((s,w,pos)->false);
+        if(type.airway())p.isSuffocating((s,l,b)->false).isViewBlocking((s,l,b)->false).isRedstoneConductor((s,l,b)->false);
         if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);
         return type == PowerType.LAMP ? p.lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 15 : 0) : p;
     }
@@ -72,7 +75,7 @@ class PowerBlock extends Block implements EntityBlock {
         if (type == PowerType.CABLE) return state;
         // A wall panel follows its supporting surface even when placed at an angle.
         var face = ctx.getClickedFace();
-        var facing = type == PowerType.LAMP || (type.wall() || type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
+        var facing = type.airway() || type == PowerType.LAMP || (type.wall() || type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
             ? face : ctx.getHorizontalDirection().getOpposite();
         return state.setValue(facingKey(), facing);
     }
@@ -102,7 +105,10 @@ class PowerBlock extends Block implements EntityBlock {
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
-        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
+        if (stack.getItem() instanceof BlockItem && (type.air() ||
+            type==PowerType.DIFFUSER && stack.getItem() instanceof PowerKit part && part.type.air()))
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if(!type.air() && !p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
                 type==PowerType.DISPATCH && Part.AERIAL.is(stack))){
             if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node){
                 if(node.fittings!=null && (node.lined() || type.embedded() || type.portable()))FittingMenu.open(node,sp);

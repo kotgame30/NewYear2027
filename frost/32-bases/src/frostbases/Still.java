@@ -210,11 +210,12 @@ final class Still implements IFluidHandler {
     }
     void save(CompoundTag root,HolderLookup.Provider lookup){
         root.putInt("packets",packed);
+        if(!configured)root.putBoolean("newValve",true);
         root.putInt("brew",kind);root.putBoolean("pipe",pipe);root.putLong("settles",ready);
         if(!vial.isEmpty())root.put("measure",vial.save(lookup));
     }
     void load(CompoundTag root,HolderLookup.Provider lookup){
-        configured=root.contains("post");
+        configured=root.contains("post") && !root.getBoolean("newValve");
         kind=Math.clamp(root.getInt("brew"),0,WHITE);
         f.charge=kind==EMPTY?0:Math.min(f.charge,Rules.MIST_CAP.get());
         f.angle=kind;ready=root.getLong("settles");pipe=root.getBoolean("pipe");

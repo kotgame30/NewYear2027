@@ -179,7 +179,7 @@ final class PowerCircuit {
             if(!n.type().portable() || n.fittings.stored()<need)shortfall+=need-n.allocated;
             count(switch(n.type()) {
                 case VIEWER,LENS,PERISCOPE->PowerMenu.Load.CAMERAS;
-                case SENTRY,DIFFUSER,SLUICE,BOOSTER,LAST_SEAL->PowerMenu.Load.DEFENCE;
+                case SENTRY,DIFFUSER,BLOWER,SLUICE,BOOSTER,LAST_SEAL->PowerMenu.Load.DEFENCE;
                 default->PowerMenu.Load.ALARM;
             },need,n.allocated);
             boolean powered=n.allocated==need;

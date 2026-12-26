@@ -88,7 +88,9 @@ final class PowerGrid {
     }
     private int size;
     final Set<Still> clouds=new LinkedHashSet<>();
+    final AirWorks air=new AirWorks();
     boolean veil(BlockPos pos){
+        if(air.veil(pos))return true;
         if(!clouds.isEmpty())for(var c:clouds)if(c.veil(pos))return true;
         return false;
     }
@@ -146,6 +148,7 @@ final class PowerGrid {
         if (previous != null && previous != n) grid.detach(previous);
         n.grid = grid;
         if(n.type()==MOTH)grid.coils.add(n.station);
+        if(n.type().air())grid.air.attach(n.station.air);
         grid.pulls.index(n.access);
         grid.chunks.computeIfAbsent(ChunkPos.asLong(n.getBlockPos()), k -> new LinkedHashSet<>()).add(n);
         grid.dirty();
@@ -154,6 +157,7 @@ final class PowerGrid {
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
         if(n.type()==DIFFUSER)clouds.remove(n.station.still);
+        if(n.type().air())air.detach(n.station.air);
         if(n.type()==DISPATCH){
             var group=transmitters.get(n.owner());
             if(group!=null){group.remove(n.station);if(group.isEmpty())transmitters.remove(n.owner());}
@@ -206,6 +210,7 @@ final class PowerGrid {
         grid.step(service);
     }
     private void pausePosts(){
+        air.clear();
         if(resting)return;
         resting=true;
         // Force fresh topology/automation sampling on the first resumed tick.
@@ -272,6 +277,7 @@ final class PowerGrid {
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.prepare(time);
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.sense(time);
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.alert(time);
+        air.step(level,service,time);
         for(var c:circuits)if(!c.oversize)c.display(time);
     }
 

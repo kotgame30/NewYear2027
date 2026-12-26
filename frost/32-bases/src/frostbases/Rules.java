@@ -103,6 +103,19 @@ final class Rules {
     static final ModConfigSpec.IntValue JET_RECOVERY=number("jetRecoveryTicks",120,60,600,"Automatic pressure chamber recovery. Held signals never spend extra doses.");
     static final ModConfigSpec.IntValue JET_LIFE=number("jetCloudTicks",44,16,120,"Short directional automatic burst. Full manual venting has its own duration.");
     static final ModConfigSpec.IntValue RESIN_GRIP=number("resinGripTicks",34,8,60,"Brief boot drag on direct amber contact, in ticks.");
+    // Ventilation. The size of an installation is governed by throughput, not a room cuboid.
+    static final ModConfigSpec.IntValue AIR_RUN=number("blowerFlowFE",9,1,80,"Electrical blower draw per tick under load.");
+    static final ModConfigSpec.IntValue AIR_IDLE=number("blowerIdleFE",2,1,16,"Electrical demand when monitoring or drawing clean air.");
+    static final ModConfigSpec.IntValue AIR_RATE=number("blowerRate",6,1,32,"Cubic cells supplied in a quarter second at nominal flow. Extraction is faster.");
+    static final ModConfigSpec.IntValue AIR_DOSE=number("blowerVolume",48,8,192,"Cubic cells in one metered portion before losses.");
+    static final ModConfigSpec.IntValue AIR_LIFE=number("airSettle",900,160,3600,"Lifetime of suspended particles in a sheltered room, in active ticks.");
+    static final ModConfigSpec.IntValue AIR_SEARCH=number("airSearchBudget",1536,64,8192,"Maximum connected air positions searched per flow step and machine.");
+    static final ModConfigSpec.IntValue AIR_LIMIT=number("airCellsPerLevel",8192,128,32768,"Safety cap for suspended cells per dimension. Excess remains in the tank.");
+    static final ModConfigSpec.IntValue AIR_DUCT=number("airDuctBudget",96,8,256,"Maximum network segments traced per manifold. Cycles count once.");
+    static final ModConfigSpec.IntValue AIR_PORTS=number("airPorts",8,1,16,"Maximum outlets per reversible blower.");
+    static final ModConfigSpec.IntValue JET_PORTS=number("nozzleCount",4,1,8,"Maximum outlets per pressurised trap. Each outlet spends a portion.");
+    static final ModConfigSpec.IntValue AIR_OVERRIDE=number("airOverrideTicks",320,60,900,"Duration of a successful temporary blower or damper override.");
+    static final ModConfigSpec.IntValue AIR_RECOVER=number("airFilterRatio",4,3,12,"Exhaust volumes required per clean re-packed portion of the same kind.");
     static final ModConfigSpec.IntValue FLOOD_CAP=number("sluiceBuckets",96,4,128,"Local water storage in the valve, in buckets. Adjacent tanks expand it.");
     static final ModConfigSpec.IntValue FLOOD_RUN=number("sluiceRunningFE",6,1,16,"Total FE/t while priming or filling. A standing column and gravity return both work without FE.");
     static final ModConfigSpec.IntValue CISTERN_CAP=number("manifoldBuckets",256,16,512,"Capacity of each extra tank. An issued bucket reserves room until it returns.");

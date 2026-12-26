@@ -120,7 +120,7 @@ public final class PowerNode extends BlockEntity {
     public PowerType type() { return type; }
     public EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
     public Direction front() {
-        return type == CABLE ? Direction.NORTH :
+        return type == CABLE || type == DUCT ? Direction.NORTH :
             getBlockState().getValue(((PowerBlock)getBlockState().getBlock()).facingKey());
     }
     public Face face() { return switch (visual & 3) { case 1 -> Face.LIVE; case 2 -> Face.LOW; default -> Face.DARK; }; }
@@ -398,6 +398,15 @@ public final class PowerNode extends BlockEntity {
         if(type==SNARE)aim=aim.add(0,-.45,0);
         if (type.wall() || type == METER || type == REMOTE || type == CALL) aim = aim.subtract(Vec3.atLowerCornerOf(front().getNormal()).scale(.32));
         if (aim.distanceToSqr(p.getEyePosition()) > max*max) return false;
+        if(type.airway()){
+            // A hollow duct has no selectable centre. Trace to its real rim.
+            for(double x:new double[]{.032,.968})for(double y:new double[]{.032,.968})for(double z:new double[]{.032,.968}){
+                var edge=Vec3.atLowerCornerOf(pos).add(x,y,z);
+                if(edge.distanceToSqr(p.getEyePosition())>max*max)continue;
+                var ray=level.clip(new ClipContext(p.getEyePosition(),edge,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+                if(ray.getType()==HitResult.Type.BLOCK && ray.getBlockPos().equals(pos))return true;
+            }
+        }
         var hit = level.clip(new ClipContext(p.getEyePosition(), aim, type.door() ? ClipContext.Block.OUTLINE : ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
         if (hit.getBlockPos().equals(worldPosition)) return true;
@@ -520,7 +529,7 @@ public final class PowerNode extends BlockEntity {
             case FABRICATOR -> plant.slots.getItem(3).isEmpty()?fraction(plant.progress(),plant.goal()):15;
             case CHARGER -> fraction(plant.progress(),plant.goal());
             case SLUICE,CISTERN -> fraction(station.water.stored(),station.water.capacity());
-            case DIFFUSER -> fraction(station.charge,Rules.MIST_CAP.get());
+            case BLOWER,DIFFUSER -> fraction(station.charge,Rules.MIST_CAP.get());
             case SENTRY,SNARE -> fraction(station.charge,station.guard.capacity());
             default -> 0;
         };

@@ -70,6 +70,8 @@ public final class FrostBases {
     private static final DeferredHolder<Item, Portion> AMBER_DOSE = ITEMS.register("resin_dose",()->new Portion("resin_dose"));
     private static final DeferredHolder<Item, Portion> WHITE_DOSE = ITEMS.register("mist_dose",()->new Portion("mist_dose"));
     private static final DeferredHolder<Item, Portion> FROST_DOSE = ITEMS.register("frost_dose",()->new Portion("frost_dose"));
+    static final DeferredHolder<Item, Respirator> MASK=ITEMS.register("respirator",Respirator::new);
+    static final DeferredHolder<Item, Respirator.Cartridge> FILTER=ITEMS.register("air_filter",Respirator.Cartridge::new);
     public static boolean portion(ItemStack stack){return dose(stack)!=0;}
     static int dose(ItemStack stack){
         if(stack.is(AMBER_DOSE.get()))return Still.AMBER;
@@ -153,6 +155,7 @@ public final class FrostBases {
         NeoForge.EVENT_BUS.register(new ShelterService());
         NeoForge.EVENT_BUS.register(new Protection());
         NeoForge.EVENT_BUS.register(PowerGrid.class);
+        NeoForge.EVENT_BUS.register(AirBlock.class);
         NeoForge.EVENT_BUS.register(Marks.class);
         NeoForge.EVENT_BUS.register(BuildLedger.class);
         NeoForge.EVENT_BUS.register(MechanicalSeal.class);
@@ -185,6 +188,7 @@ public final class FrostBases {
             event.accept(DECOY_LENS_KIT.get().stack(series));
             if(first){
                 event.accept(CHALK.get());
+                event.accept(MASK.get());event.accept(FILTER.get());
                 event.accept(MECHANICAL_SEAL_KIT.get());
                 for(Part part:Part.values())event.accept(part.item());
             }

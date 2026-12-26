@@ -24,7 +24,7 @@ final class Sensors {
     static Vec3 origin(Station f){return Vec3.atCenterOf(f.at).add(front(f).scale(.51));}
     static boolean clear(Station f,Vec3 source,Vec3 end) {
         if(!open(f,source,end))return false;
-        if(f.n.grid!=null && !f.n.grid.clouds.isEmpty()){
+        if(f.n.grid!=null && (!f.n.grid.clouds.isEmpty() || f.n.grid.air.haze())){
             int steps=Math.max(1,(int)Math.ceil(source.distanceTo(end)*1.6));
             for(int i=0;i<=steps;i++)if(f.n.grid.veil(BlockPos.containing(source.lerp(end,(double)i/steps))))return false;
         }

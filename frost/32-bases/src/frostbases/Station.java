@@ -21,6 +21,7 @@ final class Station {
     final Guard guard;
     final Still still;
     final Sluice sluice;
+    final AirUnit air;
     final Hydraulics water;
     final Escape escape;
     final NoticeBoard board;
@@ -41,11 +42,11 @@ final class Station {
      * an isolated timing exercise and no device configuration or network data. */
     private boolean sabotage(ServerPlayer p,ItemStack held,BlockHitResult hit){
         if(!sabotageKind() || p.isShiftKeyDown() || hit==null ||
-            ControlFace.pick(n,p.getEyePosition(),hit)==null || !bypassActor(p))return false;
+            air==null && ControlFace.pick(n,p.getEyePosition(),hit)==null || !bypassActor(p))return false;
         if(!SabotageMenu.tool(held) || held!=p.getMainHandItem()){
             hint(p,"Нужен модуль «Перемычка» · наведи на выключатель.");return true;
         }
-        if(!enabled || !live || sabotaged() || clock()<sabotageReady){
+        if(!enabled || !live || sabotaged() || air!=null && air.overridden() || clock()<sabotageReady){
             hint(p,"Контакты заблокированы · повтор позже.");return true;
         }
         if(PhysicalPanel.repeating(n,p,72))return true;
@@ -55,10 +56,11 @@ final class Station {
         return true;
     }
     boolean sabotagePresent(ServerPlayer p){
-        return sabotageKind() && enabled && live && !sabotaged() && bypassActor(p);
+        return sabotageKind() && enabled && live && !sabotaged() && (air==null || !air.overridden()) && bypassActor(p);
     }
     void completeSabotage(ServerPlayer p){
         if(!sabotagePresent(p))return;
+        if(air!=null){air.override(p);return;}
         sabotageUntil=clock()+320;
         SignalLine.report(this,"Ручное отключение прибора");
         stop();n.persist();n.sound(OFF);
@@ -102,6 +104,8 @@ final class Station {
         board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
+        air=type.air()?new AirUnit(this):null;
+        if(type==BLOWER)enabled=false;
         water=type.hydraulic()?new Hydraulics(this):null;
         sluice=type==SLUICE?new Sluice(this):null;
         if(still!=null)enabled=false;
@@ -114,7 +118,7 @@ final class Station {
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
-        if(t.hydraulic())return Block.box(0,0,0,16,16,16);
+        if(t.hydraulic() || t.air())return Block.box(0,0,0,16,16,16);
         if(t==SNARE)return Block.box(1,0,1,15,2.2,15);
         double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
         double depth=switch(t) { case LENS,PERISCOPE -> 14; case NOTICES -> 4; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
@@ -162,6 +166,7 @@ final class Station {
     int cost() {
         if(sabotaged())return 0;
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
+        if(air!=null)return air.demand();
         if(type==DISPATCH)return type.operatingDraw(lit)+(n.mast()?Rules.MAST_FE.get():0);
         return (wireless()?Rules.LOCAL_FE.get():0)+type.operatingDraw(switch(type){
             case SLUICE -> sluice.pumping();
@@ -191,6 +196,7 @@ final class Station {
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
         if(still!=null)still.idle();
+        if(air!=null)air.idle();
         if(sluice!=null)sluice.suspend();
         if(escape!=null)escape.idle();
         nextSample=nextTurn=0;
@@ -220,6 +226,7 @@ final class Station {
         int next=(enabled && !sabotaged()?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
+        if(air!=null)next=air.dial(next);
         if(type==LAST_SEAL && cassette)next|=1<<22;
         if(type==TRIP && contactDoor!=null && contactDoor.getY()<at.getY())next|=1<<22;
         if(sluice!=null && sluice.flowing())next|=PowerNode.FLOWING;
@@ -283,6 +290,9 @@ final class Station {
         return switch(type) {
             case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала"};
             case DIFFUSER,SLUICE -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
+            case BLOWER -> new String[]{"Вытяжка","Подача","Тревога","Редстоун"};
+            case DAMPER -> new String[]{"Открыта","Закрыта"};
+            case GRILLE -> new String[]{"Заперта","Открыта"};
             case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
             case SEQUENCER -> Logic.MODES;
             case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
@@ -357,6 +367,7 @@ final class Station {
         output(0);
     }
     String status() {
+        if(air!=null)return air.status();
         if(n.unsupported())return "Нет опоры · установи крепление";
         if(sabotaged())return "Ручное отключение · "+((sabotageUntil-clock()+19)/20)+" с";
         if(coil!=null)return coil.status();
@@ -401,6 +412,10 @@ final class Station {
         n.sound(SPLIT);n.persist();
     }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
+        if(air!=null){
+            if((!owner(p) || SabotageMenu.tool(held) && practice(p)) && SabotageMenu.tool(held) && sabotage(p,held,hit))return;
+            air.use(p,held,hit);return;
+        }
         if(sluice!=null && Part.CUTTERS.is(held)){sluice.relief(p,held,hit);return;}
         if(still!=null && Part.CUTTERS.is(held) && still.interrupt(p,held))return;
         if((coil!=null || type==SNARE) && Part.CUTTERS.is(held)){
@@ -519,6 +534,7 @@ final class Station {
     // Only the spent-for material moves with a salvaged kit. Never copy a post:
     // no owner, settings, bindings, security journal, target or remote permission.
     void pack(ItemStack kit){
+        if(air!=null){air.pack(kit);return;}
         if(this.water!=null){
             int water=this.water.stored();
             if(water>0)net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.putInt("tank",water));
@@ -538,6 +554,7 @@ final class Station {
         net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.put("supply",bag));
     }
     void unpack(ItemStack kit){
+        if(air!=null){air.unpack(kit);return;}
         if(water!=null){
             var fill=kit.get(DataComponents.CUSTOM_DATA);
             if(fill!=null)water.restore(fill.copyTag().getInt("tank"));
@@ -568,6 +585,7 @@ final class Station {
         if(water!=null)water.save(t);
         if(sluice!=null)sluice.save(t);
         if(guard!=null)guard.save(t);
+        if(air!=null)air.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
@@ -595,6 +613,7 @@ final class Station {
         if(water!=null)water.load(t);
         if(sluice!=null)sluice.load(t);
         if(guard!=null)guard.load(t);
+        if(air!=null)air.load(t);
         if(coil!=null){
             coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);
             charge=(coil.ticks+19)/20;enabled=enabled && charge>0;

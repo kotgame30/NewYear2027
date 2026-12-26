@@ -9,7 +9,11 @@ public enum PowerType {
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
     HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL,
     TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY, DIFFUSER, ESCAPE, LAST_SEAL, NOTICES, SLUICE,
-    FABRICATOR, CHARGER, SHREDDER, CISTERN, BOOSTER;
+    FABRICATOR, CHARGER, SHREDDER, CISTERN, BOOSTER,
+    BLOWER, DUCT, DAMPER, GRILLE;
+
+    public boolean air(){return this==BLOWER || airway();}
+    public boolean airway(){return this==DUCT || this==DAMPER || this==GRILLE;}
 
     public boolean guard(){return this==SNARE || this==SENTRY;}
     /** Flush backing keeps controls facing the room. A loose trap, spy decoy
@@ -45,7 +49,7 @@ public enum PowerType {
     }
     public boolean portable(){return this==BEAM || this==WATCH || this==GEOPHONE || this==HORN || this==LENS;}
     public boolean camera() { return this==LENS || this==PERISCOPE; }
-    public boolean sabotageable(){return camera() || detector() || this==BELL || this==HORN;}
+    public boolean sabotageable(){return this==BLOWER || this==DAMPER || camera() || detector() || this==BELL || this==HORN;}
     /** Bracket-mounted instruments, not floor-standing machinery or traps. */
     public boolean bracket() {
         return switch(this){
@@ -53,14 +57,14 @@ public enum PowerType {
             default -> false;
         };
     }
-    public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal() || extension(); }
+    public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal() || extension() || air(); }
     public boolean hydraulic(){return this==SLUICE || extension();}
     public boolean extension(){return this==CISTERN || this==BOOSTER;}
     public boolean plant(){return this==FABRICATOR || this==CHARGER || this==SHREDDER;}
     public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }
-    public boolean mechanical() { return this==CISTERN || this==TRIP || this==BELL || this==MOTH || this==SNARE || this==ESCAPE || this==NOTICES; }
+    public boolean mechanical() { return airway() || this==CISTERN || this==TRIP || this==BELL || this==MOTH || this==SNARE || this==ESCAPE || this==NOTICES; }
     public boolean sourceSignal() { return detector() || this==PATROL || this==SEQUENCER || this==ESCAPE; }
-    public boolean wall() { return station() && !hydraulic() && this!=LAST_SEAL && this!=PATROL && this!=VIEWER && this!=SNARE; }
+    public boolean wall() { return station() && !air() && !hydraulic() && this!=LAST_SEAL && this!=PATROL && this!=VIEWER && this!=SNARE; }
     int priority() { return this==PATROL ? 0 : detector() ? 1 : this==HORN || this==SEQUENCER || this==DISPATCH ? 2 : 3; }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
@@ -87,6 +91,7 @@ public enum PowerType {
         if(!station())return upkeep();
         if(mechanical())return 0;
         return switch(this){
+            case BLOWER -> busy?Rules.AIR_RUN.get():Rules.AIR_IDLE.get();
             case BOOSTER -> busy?Rules.PUMP_RUN.get():0;
             case SLUICE -> busy?Rules.FLOOD_RUN.get():1;
             case LAST_SEAL -> busy?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
@@ -141,11 +146,11 @@ public enum PowerType {
         };
     }
     public boolean comparator(){
-        return storage() || this==FABRICATOR || this==CHARGER || this==SLUICE ||
+        return this==BLOWER || storage() || this==FABRICATOR || this==CHARGER || this==SLUICE ||
             this==CISTERN || this==DIFFUSER || this==SENTRY || this==SNARE;
     }
     public boolean socket(Direction front, Direction side) {
-        if (this==CISTERN || this==MOTH || this==NOTICES)return false;
+        if (airway() || this==CISTERN || this==MOTH || this==NOTICES)return false;
         if (plant() || station()) return side==Direction.DOWN || side==front.getOpposite();
         return switch (this) {
             default -> false;
