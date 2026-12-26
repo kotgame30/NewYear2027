@@ -2,6 +2,14 @@
 
 [Очередь](BACKLOG.md) · [Сборка двух модов FROST WAR](SOURCE-MAP.md) · [Предыдущие исследования с точными публикациями](MOD-REVIEW-2026-12-14.md)
 
+## P01 · Выбор для этапа 04.1 · 27 декабря 2026
+
+[Обоснование и перевод](skills-04/README.md) · [Файлы и версии](skills-04/selection.json) · [Все пункты ТЗ](skills-04/routes.tsv) · [Пять профилей](skills-04/TRIAL.md)
+
+Роман утвердил для пробы на 0.9.13-whiteforest.1 Better Combat 2.4.0, playerAnimator 2.0.4, Cloth Config 15.0.166 и TaCZ 1.2.0-hotfix2. На первом стенде оставить только Glock 17, СКС и M870. KeepItSecret 1.0.3 — отдельно. Create и FrostBases сохраняются. Алхимия использует штатную стойку, магию планируем в FROST WAR. Ars Nouveau и Curios оставлены для сравнения. Simply Swords, SecurityCraft и Better Brewing отложены.
+
+Решение касается отбора для проверки. Измерения ниже относятся к более ранним конфигурациям. Баланс и общий запуск с Белым лесом предстоит проверить на копии.
+
 ## P01 · Проверка навыков 24 декабря 2026
 
 [Технический итог](../frost/36-skill-check/README.md) · [Механики и ограничения](../frost/36-skill-check/CHECKS.md) · [24 файла сборки](../frost/36-skill-check/modules.tsv) · [127 узлов](../frost/36-skill-check/coverage.tsv) · [16 особых правил](../frost/36-skill-check/special.tsv) · [Зависимости и SHA-512](../frost/36-skill-check/qa/profiles.json) · [Протокол](../frost/36-skill-check/results.json)
