@@ -14,6 +14,7 @@ import nbtlib as n
 HERE = Path(__file__).resolve().parent
 PORT = 39486
 JVM = [
+    '-Dfrost.market.place=true',
     '-Dfrost.lodge=false', '-Dfrost.magpie=true', '-Dfrost.snowTheatre=true', '-Dfrost.fjord=true',
     '-Dfrost.greenMerchant=true', '-Dfrost.banya=true', '-Dfrost.crowTower=true',
     '-Dfrost.walrus=true', '-Dfrost.beaver=true', '-Dfrost.expand5500=true',
@@ -50,7 +51,7 @@ def prepare(src, stage, dst):
     (dst/'server.properties').write_text(properties, 'utf8')
     for name in MODS:
         shutil.copy2(stage/(name+'.jar'), dst/'mods')
-    require(len(list((dst/'mods').glob('*.jar'))) == 27, 'Expected exactly 27 production modules')
+    require(len(list((dst/'mods').glob('*.jar'))) == 27 + int((dst/'mods/FrostMarket.jar').exists()), 'Unexpected production module count')
     (dst/'.qa-allow').touch()
 
 

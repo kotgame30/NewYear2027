@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "ZLZ",
+    "DWD",
+    "oMo"
+  ],
+  "key": {
+    "D": {
+      "item": "frostbases:driver"
+    },
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "Z": {
+      "tag": "c:plates/brass"
+    },
+    "o": {
+      "item": "minecraft:obsidian"
+    }
+  },
+  "result": {
+    "id": "frostbases:last_seal",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:last_seal"
+}

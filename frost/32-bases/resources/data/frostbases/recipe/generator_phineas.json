@@ -2,25 +2,36 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "FWF",
-    "IRI"
+    "HFH",
+    "xWx",
+    "ARA"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "A": {
+      "item": "create:andesite_alloy"
     },
     "F": {
-      "item": "minecraft:furnace"
+      "item": "frostbases:winding"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
     "R": {
       "item": "minecraft:redstone"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "x": {
+      "item": "minecraft:furnace"
     }
   },
   "result": {
@@ -32,5 +43,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:generator"
 }

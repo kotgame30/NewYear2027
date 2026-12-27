@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " T ",
+    "PWP",
+    "NUN"
+  ],
+  "key": {
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "item": "minecraft:redstone_torch"
+    },
+    "U": {
+      "item": "frostbases:radio"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:moth",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:moth"
+}

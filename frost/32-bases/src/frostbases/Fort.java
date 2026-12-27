@@ -68,6 +68,12 @@ public final class Fort {
             @Override public void appendHoverText(ItemStack s, TooltipContext c, List<Component> lines, TooltipFlag flag) {
                 lines.add(Component.translatable("fort.frostbases."+m.id()).withStyle(ChatFormatting.GOLD));
                 if (getBlock() instanceof Plate) lines.add(Component.translatable("fort.frostbases.mount").withStyle(ChatFormatting.GRAY));
+                else if (getBlock() instanceof Slab) lines.add(Component.literal("Две плиты образуют целый блок.").withStyle(ChatFormatting.GRAY));
+                else if (getBlock() instanceof Steps) lines.add(Component.literal("Повтори форму ступеней в прочной стене.").withStyle(ChatFormatting.GRAY));
+                if(BenchNotes.expanded.getAsBoolean()) {
+                    lines.add(Component.literal("Трещины ускоряют пролом.").withStyle(ChatFormatting.GOLD));
+                    lines.add(Component.literal("Shift + ПКМ железом — ремонт.").withStyle(ChatFormatting.AQUA));
+                }else lines.add(Component.literal("Shift · ремонт").withStyle(ChatFormatting.GOLD));
             }
         }));
         return block;

@@ -22,7 +22,13 @@ import static frostbases.RaidPolicy.*;
 public final class Protection {
     private record Use(Level world, BlockPos pos, int tick, AbstractContainerMenu opened) {}
     private static final Map<ServerPlayer, Use> USES = new WeakHashMap<>();
-    static void forget(ServerPlayer p) { USES.remove(p); }
+    private record Journey(Entity carrier,AbstractContainerMenu menu){}
+    private static final Map<ServerPlayer,Journey> TRAVEL=new WeakHashMap<>();
+    static void forget(ServerPlayer p) { USES.remove(p);TRAVEL.remove(p); }
+    public static void boarding(Player who,Entity carrier){
+        if(who instanceof ServerPlayer p && p.containerMenu!=p.inventoryMenu && ShelterService.forLevel(p.level())!=null)
+            TRAVEL.put(p,new Journey(carrier,p.containerMenu));
+    }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void left(PlayerInteractEvent.LeftClickBlock e) {
@@ -32,7 +38,7 @@ public final class Protection {
     public void breaking(BlockEvent.BreakEvent e) {
         if (!(e.getLevel() instanceof Level w)) return;
         BlockPos pos = e.getPos();
-        if (frozen(w, pos) || closedDouble(w, pos)) { e.setCanceled(true); return; }
+        if (frozen(w, pos) || closedDouble(w, pos) || CreateBridge.locked(w,pos)) { e.setCanceled(true); return; }
         ShelterService s = ShelterService.forLevel(w);
         if (s == null || !held(w, pos)) return;
         if (e.getPlayer() instanceof ServerPlayer p && Assembly.resolve(w, pos) != null) {
@@ -43,7 +49,15 @@ public final class Protection {
                 return;
             }
             if (n.core()) s.disable(p, n, s.store.at(pos));
-            else ShelterService.hint(p, "Сейф закреплён. Для вскрытия нажмите ПКМ с киркой.");
+            else {
+                var home=s.store.at(pos);
+                if(home!=null && YardPractice.owns(p,home.owner()))
+                    ShelterService.hint(p,home.detached()?"Забери вещи из сейфа по ПКМ":
+                        home.disabled()?"Почини ядро ремкомплектом, чтобы снять крепления":
+                        !home.switchedOff()?"Опустоши сейф · у ядра открой «Управление» и отключи его":
+                        "Опустоши сейф · на ядре выбери «Снять сейф»");
+                else ShelterService.hint(p, "Сейф закреплён. Используйте ручной резонатор или заряженный бур.");
+            }
         }
         e.setCanceled(true);
     }
@@ -62,6 +76,10 @@ public final class Protection {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void right(PlayerInteractEvent.RightClickBlock e) {
         Level w = e.getLevel();
+        if(YardPractice.badge(e.getItemStack())){
+            if(e.getEntity() instanceof ServerPlayer p)YardPractice.flip(p);
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (!(e.getEntity() instanceof ServerPlayer p) || ShelterService.forLevel(w) == null) return;
         BlockPos pos = e.getPos();
         if (frozen(w,pos) && e.getItemStack().isEmpty() && DoorControl.exitFrozen(p,pos)) {
@@ -72,10 +90,71 @@ public final class Protection {
             (e.getFace() != null && !e.getItemStack().isEmpty() && frozen(w, pos.relative(e.getFace())))) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.FAIL); return;
         }
+        // A deliberate maintenance action; never relax the normal break or loot
+        // rules for an attacker, guest, protected anchor, or foreign installation.
+        if(p.isShiftKeyDown() && Part.SPANNER.is(e.getItemStack()) &&
+            e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && quickRemove(p,pos)){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (FieldTools.repair(p,pos,e.getItemStack())) {
             e.setCancellationResult(InteractionResult.SUCCESS); e.setCanceled(true); return;
         }
         USES.put(p, new Use(w, pos.immutable(), p.tickCount, null));
+    }
+    private static boolean quickRemove(ServerPlayer p,BlockPos pos){
+        var w=p.serverLevel();
+        var service=ShelterService.forLevel(w);
+        if(!w.hasChunkAt(pos))return false;
+        var state=w.getBlockState(pos);
+        PowerNode machine=state.getBlock() instanceof GateLeaf?GateBlock.root(w,pos):
+            state.getBlock() instanceof PowerFoot?PowerFoot.resolve(w,state,pos):
+            w.getBlockEntity(pos) instanceof PowerNode n?n:null;
+        Node anchor=state.getBlock() instanceof Assembly || state.getBlock() instanceof Equipment?
+            Assembly.resolve(w,pos):null;
+        boolean armour=state.getBlock() instanceof Fort.Armour;
+        if(machine==null && anchor==null && !armour || anchor!=null && held(w,pos))return false;
+        if(YardPractice.raiding(p)){
+            ShelterService.hint(p,"Нарушитель не может снять прибор ключом.");return true;
+        }
+        var home=service.store.at(pos);
+        boolean valid=service.player(p) && p.mayBuild() && p.containerMenu.getCarried().isEmpty() &&
+            p.canInteractWithBlock(pos,0) && w.mayInteract(p,pos) && !held(w,pos) && !service.reserved(pos) &&
+            (home==null || home.owner().equals(p.getUUID()) && !LastSeal.at(w).active(home));
+        if(!valid){ShelterService.hint(p,"Быстрый демонтаж недоступен.");return true;}
+        boolean removed=false;
+        if(machine!=null){
+            boolean footprint=true;
+            var at=machine.getBlockPos();
+            for(int i=0;i<machine.type().cells();i++){
+                var cell=i==0?at:PowerFoot.other(machine.getBlockState(),at,i);
+                var b=service.store.at(cell);
+                if(service.reserved(cell) || (b!=null && (!b.owner().equals(p.getUUID()) || LastSeal.at(w).active(b)))){
+                    footprint=false;break;
+                }
+            }
+            if(footprint && machine.permitted(p))
+                removed=p.gameMode.destroyBlock(pos);
+        }else if(anchor!=null){
+            // Only already-unregistered equipment. The safe ledger, contents,
+            // dwell period and controller relocation must still be resolved first.
+            if(p.getUUID().equals(anchor.installer()) && service.near(p,anchor) &&
+                Assembly.cells(anchor).stream().allMatch(cell->!held(w,cell) && !service.reserved(cell)))
+                removed=p.gameMode.destroyBlock(pos);
+        }else {
+            UUID builder=BuildLedger.builder(w,pos);
+            if((p.getUUID().equals(builder) || builder==null && home!=null) &&
+                p.pick(p.blockInteractionRange(),1,false) instanceof net.minecraft.world.phys.BlockHitResult aim &&
+                aim.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK && aim.getBlockPos().equals(pos)){
+                // Fort blocks require a pick in normal mining. A maintenance
+                // wrench is allowed only here, after the genuine break event.
+                var event=new BlockEvent.BreakEvent(w,pos,state,p);
+                if(!net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled() &&
+                    w.getBlockState(pos)==state && !held(w,pos))
+                    removed=w.destroyBlock(pos,!p.isCreative(),p);
+            }
+        }
+        ShelterService.hint(p,removed?"Снято · забери материал или комплект":"Быстрый демонтаж доступен владельцу.");
+        return true;
     }
     @SubscribeEvent public void opened(PlayerContainerEvent.Open e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
@@ -84,6 +163,8 @@ public final class Protection {
             USES.put(p, new Use(u.world, u.pos, u.tick, e.getContainer()));
     }
     @SubscribeEvent public void closed(PlayerContainerEvent.Close e) {
+        if(e.getEntity() instanceof ServerPlayer user && TRAVEL.get(user) instanceof Journey trip &&
+            trip.menu==e.getContainer())TRAVEL.remove(user);
         if (e.getEntity() instanceof ServerPlayer p && USES.get(p) instanceof Use u && u.opened == e.getContainer())
             forget(p);
     }
@@ -91,6 +172,9 @@ public final class Protection {
     public static boolean stale(Player who) {
         if (!(who instanceof ServerPlayer p) || p.containerMenu == p.inventoryMenu || p.containerMenu instanceof Panel)
             return false;
+        var trip=TRAVEL.get(p);
+        if(trip!=null && trip.menu==p.containerMenu && (!trip.carrier.isAlive() || trip.carrier.level()!=p.level()
+            || CreateBridge.protectedCargo(trip.carrier)))return true;
         Use u = USES.get(p);
         if (u != null && u.opened == p.containerMenu &&
             (frozen(u.world, u.pos) || closedDouble(u.world, u.pos))) return true;
@@ -110,7 +194,7 @@ public final class Protection {
         for (var pos : resolver.getToDestroy()) if (held(w, pos)) { e.setCanceled(true); return; }
     }
     @SubscribeEvent public void explosion(ExplosionEvent.Detonate e) {
-        e.getAffectedBlocks().removeIf(pos -> held(e.getLevel(), pos) || closedDouble(e.getLevel(), pos));
+        e.getAffectedBlocks().removeIf(pos -> held(e.getLevel(), pos) || closedDouble(e.getLevel(), pos) || CreateBridge.locked(e.getLevel(),pos));
         e.getAffectedEntities().removeIf(Protection::protectedObject);
     }
     @SubscribeEvent public void fluid(BlockEvent.FluidPlaceBlockEvent e) {
@@ -141,9 +225,10 @@ public final class Protection {
         ShelterService s = ShelterService.forLevel(w);
         if (s == null || !s.world().getServer().isSameThread()) return false;
         Base b = s.store.at(pos);
-        if (b == null || !b.anchor(pos) && s.online(b)) return false;
+        if (b == null || !b.anchor(pos) && s.online(b)) return RaidPolicy.pairedFrozen(w,pos,s);
         if (!w.hasChunkAt(pos)) return true;
         BlockState old = w.getBlockState(pos);
+        if(!b.anchor(pos) && FloodWater.returning(w,pos,old,next))return false;
         if (old == next) return false;
         if (DoorControl.sealing(w,pos,old,next)) return false;
         if (b.anchor(pos)) {

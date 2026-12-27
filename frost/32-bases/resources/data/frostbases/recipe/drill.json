@@ -1,32 +1,32 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "DIR",
-    "ICB",
-    " LH"
+    "XAH",
+    "FMH",
+    " LD"
   ],
   "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
     "D": {
-      "item": "minecraft:diamond"
+      "item": "frostbases:driver"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "F": {
+      "item": "frostbases:winding"
     },
-    "R": {
-      "item": "minecraft:redstone_block"
-    },
-    "C": {
-      "item": "minecraft:copper_block"
-    },
-    "B": {
-      "item": "minecraft:piston"
+    "H": {
+      "tag": "c:plates/iron"
     },
     "L": {
       "item": "minecraft:lever"
     },
-    "H": {
-      "item": "minecraft:iron_bars"
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "X": {
+      "item": "minecraft:diamond"
     }
   },
   "result": {

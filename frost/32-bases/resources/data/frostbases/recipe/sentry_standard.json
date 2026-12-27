@@ -1,0 +1,57 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OXH",
+    "SWS",
+    "DMZ"
+  ],
+  "key": {
+    "D": {
+      "item": "frostbases:driver"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "X": {
+      "item": "minecraft:crossbow"
+    },
+    "Z": {
+      "tag": "c:plates/brass"
+    }
+  },
+  "result": {
+    "id": "frostbases:sentry",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:sentry"
+}

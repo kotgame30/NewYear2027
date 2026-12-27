@@ -1,0 +1,22 @@
+{
+  "type": "mekanism:metallurgic_infusing",
+  "chemical_input": {
+    "amount": 20,
+    "tag": "mekanism:redstone"
+  },
+  "item_input": {
+    "count": 1,
+    "item": "frostbases:substrate"
+  },
+  "output": {
+    "id": "frostbases:board",
+    "count": 2
+  },
+  "per_tick_usage": false,
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mekanism"
+    }
+  ]
+}

@@ -68,7 +68,7 @@ final class DoorControl {
     }
     boolean isOpen() { return node.type().door() && node.getBlockState().getValue(OPEN); }
     boolean acceptsCode() { return code>=0; }
-    boolean owner(ServerPlayer p) { return p.getUUID().equals(node.owner()); }
+    boolean owner(ServerPlayer p) { return YardPractice.owns(p,node.owner()); }
     int revision() { return revision; }
     private BaseStore clock() { return ShelterService.forLevel(level()).store; }
     long now() { return clock().now; }
@@ -134,6 +134,12 @@ final class DoorControl {
         return !level().getEntitiesOfClass(LivingEntity.class,range,e->e.isAlive() && !e.isSpectator()).isEmpty();
     }
     long openedTick;
+    // Ephemeral provenance, never put in the public update tag or persist as
+    // ownership. Automatic closure inherits the opening/closing action.
+    UUID contactActor;
+    long contactTick=Long.MIN_VALUE/2;
+    private UUID openingActor,pendingActor;
+    private boolean pendingSet;
     boolean mirrored;
     // At opening time prefer the side with a complete wall to cover and clear runners.
     // Count just four sweep cells per track, never ticket or displace a neighbour.
@@ -152,9 +158,13 @@ final class DoorControl {
         }
         return score;
     }
-    boolean set(boolean open,boolean force) {
+    boolean set(boolean open,boolean force){return move(open,force,null,false);}
+    boolean setBy(boolean open,boolean force,ServerPlayer actor){return move(open,force,actor,true);}
+    private boolean move(boolean open,boolean force,ServerPlayer actor,boolean explicit) {
         if (!node.type().door() || isOpen()==open || !node.complete(level()) || open && !live()) return false;
         var state=node.getBlockState();
+        UUID who=YardPractice.actor(actor);
+        if(!open && explicit){pendingActor=who;pendingSet=true;}
         if (!open && !force) {
             if (occupied(state)) { sliding=0; closeAt=now()+8; return false; }
             if (sliding==0) {
@@ -165,17 +175,27 @@ final class DoorControl {
             if (now()<sliding) return false;
         }
         sliding=0;
+        if(open){
+            openingActor=who;contactActor=who;
+        }else{
+            contactActor=pendingSet?pendingActor:openingActor;openingActor=null;
+        }
+        pendingSet=false;pendingActor=null;contactTick=level().getGameTime();
         openedTick=open ? level().getGameTime() : 0;
-        mirrored=open && node.type()==PowerType.SECRET &&
-            parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
+        // A powered single door keeps its stop even while it is closed. A
+        // concealed facade chooses the covered side afresh on each opening.
+        if (node.type()==PowerType.SECRET)
+            mirrored=open && parking(node.front().getCounterClockWise())>parking(node.front().getClockWise());
         var target=state.setValue(OPEN,open);
         for (int i=node.type().cells()-1;i>=0;i--) {
             BlockPos pos=cell(state,i);
             BlockState next=i==0?target:GateLeaf.part(target,i);
             if (!open) SEALING.set(new Seal(level(),pos,next));
+            boolean changed;
             try {
-                level().setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
+                changed=level().setBlock(pos,next,Block.UPDATE_CLIENTS|Block.UPDATE_KNOWN_SHAPE);
             } finally { if (!open) SEALING.remove(); }
+            if(changed)MechanicalSeal.gateChanged(level(),pos,open,contactActor);
         }
         closeAt=open?now()+Rules.HOLD.get()*20L:0;
         if (open && !force) node.sound(node.type()==PowerType.SHUTTER?SEAL:LATCH);
@@ -186,7 +206,7 @@ final class DoorControl {
      * An occupied threshold already schedules a retry. Explain that single case. */
     void closeByHand(ServerPlayer p) {
         if (!isOpen() || closing()) return;
-        if (!set(false,false)) PhysicalPanel.hint(p,"threshold");
+        if (!setBy(false,false,p)) PhysicalPanel.hint(p,"threshold");
     }
 
     boolean present(ServerPlayer p) {
@@ -242,8 +262,14 @@ final class DoorControl {
         return t.hasUUID("ticket") && t.getUUID("ticket").equals(series);
     }
     boolean issue(ServerPlayer p) {
-        var item=p.getMainHandItem().is(FrostBases.PASS.get())?p.getMainHandItem():p.getOffhandItem();
-        if (!item.is(FrostBases.PASS.get()) || item.getCount()!=1 || item.has(DataComponents.CUSTOM_DATA)) return false;
+        ItemStack item=ItemStack.EMPTY;
+        var bag=p.getInventory();
+        for(int i=-2;i<36;i++){
+            var pass=i==-2?p.getMainHandItem():i==-1?p.getOffhandItem():bag.getItem(i);
+            if(!pass.is(FrostBases.PASS.get()) || pass.getCount()!=1 || !pass.getComponentsPatch().isEmpty())continue;
+            item=pass;break;
+        }
+        if(item.isEmpty())return false;
         CustomData.update(DataComponents.CUSTOM_DATA,item,t->{
             t.putUUID("ticket",series);
             t.putInt("ink",stamp);
@@ -281,12 +307,7 @@ final class DoorControl {
         boolean repeat = tick < nextSample;
         nextSample = tick+6;
         if (repeat) return;
-        if (held.is(Items.BRUSH)) {
-            facade();
-            int finish=GateBlock.skin(node.getBlockState());
-            p.displayClientMessage(Component.translatable("door.frostbases."+
-                (node.type()==PowerType.SECRET?"skin.":"finish.")+finish),true);
-        } else if (node.type()==PowerType.SECRET) {
+        if (node.type()==PowerType.SECRET) {
             BlockState sample=WallCover.material(held);
             if (sample==null) { PhysicalPanel.hint(p,"cube"); return; }
             boolean top=hit.equals(node.getBlockPos().above());
@@ -321,7 +342,7 @@ final class DoorControl {
         changed();
         node.sound(LINK);
     }
-    boolean tryCode(int digits) {
+    boolean tryCode(int digits,ServerPlayer p) {
         if (blocked()>0 || code<0 || !live() || isOpen()) return false;
         boolean match=digits==code;
         if (match) errors=0;
@@ -331,7 +352,7 @@ final class DoorControl {
         }
         node.setChanged();
         if (!match) { denied(); return false; }
-        return set(true,false);
+        return setBy(true,false,p);
     }
     void reserveRelay() { relayUntil=clock().until(Rules.RETRY.get()*20L); node.setChanged(); }
     private void denied() {
@@ -356,6 +377,13 @@ final class DoorControl {
     boolean invited(ServerPlayer p) {
         return owner(p) || guest(p.getUUID())!=null || pass(p.getMainHandItem()) || pass(p.getOffhandItem());
     }
+    boolean reverseDoor(ServerPlayer p){
+        if(node.type()!=PowerType.LOCK || !owner(p) || !node.permitted(p) || isOpen() || closing())return false;
+        mirrored=!mirrored;changed();
+        var state=node.getBlockState();
+        level().sendBlockUpdated(node.getBlockPos(),state,state,Block.UPDATE_CLIENTS);
+        node.sound(CONTACT);return true;
+    }
     void interact(ServerPlayer p,InteractionHand hand) { interact(p,hand,false); }
     void interact(ServerPlayer p,InteractionHand hand,boolean upper) {
         if (!p.containerMenu.getCarried().isEmpty() || !present(p)) return;
@@ -366,23 +394,21 @@ final class DoorControl {
             return;
         }
         // Sneaking with an empty main hand or a blank pass always reaches the owner's controls.
-        if (owner(p) && (p.isShiftKeyDown() || p.getItemInHand(hand).is(FrostBases.PASS.get()))) {
+        if (owner(p) && (p.isShiftKeyDown() || Part.wrench(p.getItemInHand(hand)) || p.getItemInHand(hand).is(FrostBases.PASS.get()))) {
             AccessMenu.show(this,p,AccessMenu.Page.MANAGE);
-            return;
-        }
-        if (knock!=null && hand==InteractionHand.MAIN_HAND && owner(p) && p.getMainHandItem().is(Items.FEATHER)) {
-            if (isOpen()) PhysicalPanel.hint(p,"shut");
-            else if (node.grid!=null) node.grid.pulls.arm(this,p);
             return;
         }
         boolean invited=invited(p);
         if (invited && live()) {
-            if (knock!=null && !isOpen() && !inside(p)) {
+            boolean rehearsal=owner(p) && !YardPractice.privateYard(p) && p.getTags().contains("frostbases_playground") &&
+                !level().getServer().isDedicatedServer() && !level().getServer().isPublished() &&
+                level().getServer().isSingleplayerOwner(p.getGameProfile());
+            if (knock!=null && (!owner(p) || rehearsal) && !isOpen() && !inside(p)) {
                 if (pull!=null) { if (owner(p)) PhysicalPanel.hint(p,"frame_external"); return; }
                 if (!knock.accept(p,upper)) return;
             }
             if (isOpen()) closeByHand(p);
-            else set(true,false);
+            else setBy(true,false,p);
             return;
         }
         if (exit(p)) return;
@@ -401,6 +427,7 @@ final class DoorControl {
         t.putUUID("batch",series);
         t.putInt("ink",stamp);
         t.putInt("label",label);
+        if (node.type()==PowerType.LOCK && mirrored) t.putBoolean("reverse",true);
         if (node.type()==PowerType.SECRET && GateBlock.skin(node.getBlockState())==WallCover.CUSTOM) swatches.write(t);
         if (pull!=null) pull.write(t);
         else if (knock!=null && knock.index()!=0) t.putInt("knock",knock.index());
@@ -420,6 +447,7 @@ final class DoorControl {
     void load(CompoundTag root) {
         if (!root.contains("door")) return;
         var t=root.getCompound("door");
+        if (node.type()==PowerType.LOCK) mirrored=t.getBoolean("reverse");
         if (node.type()==PowerType.SECRET) {
             swatches=WallCover.read(t);
             if (node.grid!=null) node.grid.pulls.remove(this);

@@ -4,6 +4,9 @@ param(
     [Parameter(Mandatory)][string]$NeoLibraries,
     [Parameter(Mandatory)][string]$OutputDirectory,
     [Parameter(Mandatory)][string]$ClientLibraries,
+    [string]$PonderLibrary,
+    [string]$CreateJar,
+    [string]$JeiJar,
     [switch]$IncludeSmoke,
     [switch]$IncludeChecks
 )
@@ -34,6 +37,31 @@ function Quote-JavaArgument([string]$value) {
 }
 $sources = @(Get-ChildItem -LiteralPath "$PSScriptRoot/src" -Filter '*.java' -File -Recurse |
     Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+if ($CreateJar -and $PonderLibrary) { throw 'Choose either -CreateJar or -PonderLibrary.' }
+if ($CreateJar) {
+    # Never install a second copy, mix in assets or alter the supplied Create archive.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $create = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $CreateJar).Path)
+    try {
+        $entry = $create.GetEntry('META-INF/jarjar/ponder-neoforge-1.0.82+mc1.21.1.jar')
+        if (!$entry -or $entry.Length -gt 32MB) { throw 'Expected the Ponder library included in Create 6.0.10 for 1.21.1.' }
+        $PonderLibrary = Join-Path $out 'ponder-compile-only.jar'
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $PonderLibrary, $false)
+        if ((Get-FileHash -LiteralPath $PonderLibrary -Algorithm SHA256).Hash -ne '0CF4611AD853042B689AC386184C5BBE02950EFCFFDDB49E5F604E82BADDB0DC') {
+            throw 'Unexpected Ponder library. Use a verified Create 6.0.10 archive.'
+        }
+    } finally { $create.Dispose() }
+}
+if ($PonderLibrary) {
+    $classpath += (Resolve-Path -LiteralPath $PonderLibrary -ErrorAction Stop).Path
+    $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/ponder" -Filter '*.java' -File -Recurse |
+        Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+}
+if ($JeiJar) {
+    $classpath += (Resolve-Path -LiteralPath $JeiJar -ErrorAction Stop).Path
+    $sources += @(Get-ChildItem -LiteralPath "$PSScriptRoot/compat/jei" -Filter '*.java' -File -Recurse |
+        Sort-Object FullName | ForEach-Object { Quote-JavaArgument $_.FullName })
+}
 $argsFile = Join-Path $out 'javac.args'
 [IO.File]::WriteAllLines($argsFile, @(
     '--release', '21', '-encoding', 'UTF-8', '-proc:none', '-cp',
@@ -42,7 +70,7 @@ $argsFile = Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
-$jar = Join-Path $out 'FrostBases-0.6.1.jar'
+$jar = Join-Path $out 'FrostBases-0.9.0.jar'
 & "$jdk/jar.exe" --create --date=2026-12-23T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 Get-FileHash -LiteralPath $jar

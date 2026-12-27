@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OGO",
+    "SWS",
+    "ZMZ"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "Z": {
+      "tag": "c:plates/brass"
+    }
+  },
+  "result": {
+    "id": "frostbases:periscope",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:periscope"
+}

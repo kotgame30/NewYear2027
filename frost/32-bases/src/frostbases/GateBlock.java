@@ -14,6 +14,29 @@ import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.*;
 
 public class GateBlock extends PowerBlock {
+    /** Client-side fitting only. No permission, owner or block-entity lookup.
+     * Only the cells the player is about to occupy and their supports matter. */
+    public record Fitting(BlockPos pos,Direction face,PowerType type,boolean supported,boolean room) {}
+    public static Fitting fitting(net.minecraft.world.item.context.BlockPlaceContext ctx) {
+        if (!(ctx.getItemInHand().getItem() instanceof PowerKit kit) || !kit.type.door() ||
+                !(kit.getBlock() instanceof GateBlock gate) || !ctx.canPlace()) return null;
+        var level=ctx.getLevel();
+        var pos=ctx.getClickedPos().immutable();
+        var state=gate.getStateForPlacement(ctx);
+        if (state==null || !level.hasChunkAt(pos)) return null;
+        boolean supported=kit.supported(ctx,pos) &&
+            (!kit.type.wide() || kit.supported(ctx,PowerFoot.other(state,pos,1)));
+        boolean room=true;
+        for (int i=0;i<kit.type.cells();i++) {
+            var cell=i==0?pos:PowerFoot.other(state,pos,i);
+            if (!level.hasChunkAt(cell) || level.isOutsideBuildHeight(cell) ||
+                    !level.getWorldBorder().isWithinBounds(cell) || !level.getFluidState(cell).isEmpty() ||
+                    i>0 && !level.getBlockState(cell).canBeReplaced()) {
+                room=false;break;
+            }
+        }
+        return new Fitting(pos,state.getValue(Equipment.FACING),kit.type,supported,room);
+    }
     public static boolean open(BlockState s) { return s.getValue(OPEN); }
     static final BooleanProperty OPEN=BlockStateProperties.OPEN;
     static final IntegerProperty SKIN=IntegerProperty.create("facade",0,5);

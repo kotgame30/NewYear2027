@@ -7,7 +7,61 @@ import net.minecraft.core.Direction;
 public enum PowerType {
     GENERATOR, BATTERY, CABLE, DISTRIBUTOR, METER, LAMP,
     TURBO, SOLAR, WIND, CRANK, CELL, BANK,
-    HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL;
+    HATCH, LOCK, SHUTTER, SECRET, REMOTE, INLET, CALL,
+    TRIP, BEAM, WATCH, GEOPHONE, BELL, HORN, PATROL, LENS, PERISCOPE, VIEWER, MOTH, DISPATCH, SEQUENCER, SNARE, SENTRY, DIFFUSER, ESCAPE, LAST_SEAL, NOTICES, SLUICE,
+    FABRICATOR, CHARGER, SHREDDER, CISTERN, BOOSTER;
+
+    public boolean guard(){return this==SNARE || this==SENTRY;}
+    /** Flush backing keeps controls facing the room. A loose trap, spy decoy
+     * or moving gate must never become an invisible solid obstruction. */
+    public boolean recess(){
+        return switch(this){
+            case CABLE,SEQUENCER,TRIP,BEAM,WATCH,GEOPHONE,BELL,HORN,LENS,PERISCOPE,
+                 PATROL,VIEWER,DISPATCH,ESCAPE,DIFFUSER,SLUICE,METER -> true;
+            default -> false;
+        };
+    }
+    /** Existing 0.8 block states retain LINED, even where new installations
+     * belong on a wall bracket or on the floor. Old liners can be removed. */
+    public boolean embedded(){
+        return switch(this){
+            case CABLE,TRIP,BEAM,WATCH,GEOPHONE,BELL,METER,ESCAPE,DISPATCH,SEQUENCER -> true;
+            default -> false;
+        };
+    }
+    /** Front setback of the original wall bracket, compensated when the
+     * housing is recessed. Keep the whole live instrument at the reveal. */
+    public float insetShift(){
+        return switch(this){
+            case TRIP -> 8.86f;
+            case BEAM -> 8.02f;
+            case WATCH -> 5.86f;
+            case GEOPHONE -> 8.33f;
+            case BELL -> 5.72f;
+            case DISPATCH -> 6.72f;
+            case METER -> 7.19f;
+            default -> 0;
+        };
+    }
+    public boolean portable(){return this==BEAM || this==WATCH || this==GEOPHONE || this==HORN || this==LENS;}
+    public boolean camera() { return this==LENS || this==PERISCOPE; }
+    public boolean sabotageable(){return camera() || detector() || this==BELL || this==HORN;}
+    /** Bracket-mounted instruments, not floor-standing machinery or traps. */
+    public boolean bracket() {
+        return switch(this){
+            case LENS,PERISCOPE,TRIP,BEAM,WATCH,GEOPHONE,BELL,HORN,DISPATCH,METER,REMOTE,SEQUENCER,ESCAPE,NOTICES -> true;
+            default -> false;
+        };
+    }
+    public boolean station() { return ordinal()>=TRIP.ordinal() && ordinal()<=SLUICE.ordinal() || extension(); }
+    public boolean hydraulic(){return this==SLUICE || extension();}
+    public boolean extension(){return this==CISTERN || this==BOOSTER;}
+    public boolean plant(){return this==FABRICATOR || this==CHARGER || this==SHREDDER;}
+    public boolean detector() { return this==TRIP || this==BEAM || this==WATCH || this==GEOPHONE; }
+    public boolean mechanical() { return this==CISTERN || this==TRIP || this==BELL || this==MOTH || this==SNARE || this==ESCAPE || this==NOTICES; }
+    public boolean sourceSignal() { return detector() || this==PATROL || this==SEQUENCER || this==ESCAPE; }
+    public boolean wall() { return station() && !hydraulic() && this!=LAST_SEAL && this!=PATROL && this!=VIEWER && this!=SNARE; }
+    int priority() { return this==PATROL ? 0 : detector() ? 1 : this==HORN || this==SEQUENCER || this==DISPATCH ? 2 : 3; }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public boolean engine() { return this == GENERATOR || this == TURBO; }
@@ -23,6 +77,30 @@ public enum PowerType {
             case SHUTTER -> Rules.SHUTTER.get();
             case REMOTE -> Rules.REMOTE.get();
             default -> 0;
+        };
+    }
+    /** Draw at the terminals when armed. Used by the server's allocation and
+     * the owner's pre-build estimate. A disconnected device has no demand. */
+    int operatingDraw(boolean busy) {
+        if(this==LAMP)return Rules.LIGHT.get();
+        if(plant())return !busy?0:this==FABRICATOR?Rules.SOLDER_RATE.get():this==CHARGER?Rules.DOCK_RATE.get():16;
+        if(!station())return upkeep();
+        if(mechanical())return 0;
+        return switch(this){
+            case BOOSTER -> busy?Rules.PUMP_RUN.get():0;
+            case SLUICE -> busy?Rules.FLOOD_RUN.get():1;
+            case LAST_SEAL -> busy?Rules.SEAL_RUN.get():Rules.SEAL_COST.get();
+            case DIFFUSER -> Rules.MIST_IDLE.get()+(busy?Rules.MIST_FLOW.get():0);
+            case SENTRY -> Rules.GUARD_IDLE.get()+(busy?Rules.GUARD_ACTIVE.get():0);
+            case DISPATCH -> Rules.ALARM_COST.get()+(busy?2:1);
+            case LENS,PERISCOPE,VIEWER -> Rules.CAMERA_FE.get()+(this==PERISCOPE?1:0)+(busy?1:0);
+            default -> detector()?Rules.WATCH_COST.get():Rules.ALARM_COST.get();
+        };
+    }
+    boolean lifeSupport(){
+        return switch(this){
+            case LOCK,SHUTTER,REMOTE,LAMP,TRIP,BEAM,WATCH,GEOPHONE,PATROL,HORN,DISPATCH,SEQUENCER,ESCAPE -> true;
+            default -> false;
         };
     }
     boolean buffer() { return engine() || storage() || this == CRANK || this == CABLE || this == INLET; }
@@ -62,8 +140,15 @@ public enum PowerType {
             default -> Rules.LINE.get();
         };
     }
-    boolean socket(Direction front, Direction side) {
+    public boolean comparator(){
+        return storage() || this==FABRICATOR || this==CHARGER || this==SLUICE ||
+            this==CISTERN || this==DIFFUSER || this==SENTRY || this==SNARE;
+    }
+    public boolean socket(Direction front, Direction side) {
+        if (this==CISTERN || this==MOTH || this==NOTICES)return false;
+        if (plant() || station()) return side==Direction.DOWN || side==front.getOpposite();
         return switch (this) {
+            default -> false;
             case GENERATOR, TURBO, BANK -> side == Direction.DOWN && this == BANK || side == front.getOpposite() || side == front.getClockWise();
             case BATTERY, CELL, WIND, SOLAR, CRANK -> side != front && side != Direction.UP;
             case CABLE -> true;

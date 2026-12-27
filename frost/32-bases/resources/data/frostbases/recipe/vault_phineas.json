@@ -4,19 +4,27 @@
   "pattern": [
     "III",
     "CWC",
-    "ISI"
+    "IXI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
-    "S": {
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "X": {
       "item": "minecraft:chest"
     }
   },
@@ -29,5 +37,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:vault"
 }

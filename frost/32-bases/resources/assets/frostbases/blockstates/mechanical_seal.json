@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "broken=false,facing=north": {
+      "model": "frostbases:block/mechanical_seal_intact"
+    },
+    "broken=false,facing=east": {
+      "model": "frostbases:block/mechanical_seal_intact",
+      "y": 90
+    },
+    "broken=false,facing=south": {
+      "model": "frostbases:block/mechanical_seal_intact",
+      "y": 180
+    },
+    "broken=false,facing=west": {
+      "model": "frostbases:block/mechanical_seal_intact",
+      "y": 270
+    },
+    "broken=false,facing=down": {
+      "model": "frostbases:block/mechanical_seal_intact_down"
+    },
+    "broken=false,facing=up": {
+      "model": "frostbases:block/mechanical_seal_intact_up"
+    },
+    "broken=true,facing=north": {
+      "model": "frostbases:block/mechanical_seal_broken"
+    },
+    "broken=true,facing=east": {
+      "model": "frostbases:block/mechanical_seal_broken",
+      "y": 90
+    },
+    "broken=true,facing=south": {
+      "model": "frostbases:block/mechanical_seal_broken",
+      "y": 180
+    },
+    "broken=true,facing=west": {
+      "model": "frostbases:block/mechanical_seal_broken",
+      "y": 270
+    },
+    "broken=true,facing=down": {
+      "model": "frostbases:block/mechanical_seal_broken_down"
+    },
+    "broken=true,facing=up": {
+      "model": "frostbases:block/mechanical_seal_broken_up"
+    }
+  }
+}

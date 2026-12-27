@@ -1,0 +1,23 @@
+{
+  "parent": "frostbases:block/power/standard_periscope_kit",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frostbases:block/power/standard_periscope_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frostbases:block/power/despicable_periscope_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frostbases:block/power/phineas_periscope_kit"
+    }
+  ]
+}

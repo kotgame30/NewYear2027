@@ -3,9 +3,9 @@ import workshop
 from workshop import commands, put, fill, note, series, room, gallery, kit as starter
 
 
-def device(x,y,z,kind,style='standard',face='north',charge=0,extra='',skin=0):
+def device(x,y,z,kind,style='standard',face='north',charge=0,extra='',skin=0,primed=True):
     info=['owner:[I;'+workshop.identity+']']
-    if kind in ('generator','turbo'): info+=['enabled:1b','fuel:{id:"minecraft:coal",count:6}']
+    if primed and kind in ('generator','turbo'): info+=['enabled:1b','fuel:{id:"minecraft:coal",count:6}']
     if charge: info.append('fe:'+str(charge))
     if extra: info.append(extra)
     facepart='' if kind=='cable' else ',facing='+face

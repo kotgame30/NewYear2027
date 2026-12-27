@@ -1,5 +1,6 @@
 package frostbases.mixin;
 
+import frostbases.CreateBridge;
 import frostbases.Protection;
 import frostbases.RaidPolicy;
 import net.minecraft.core.BlockPos;
@@ -20,6 +21,7 @@ abstract class WorldMixin {
     @Inject(method="destroyBlock(Lnet/minecraft/core/BlockPos;ZLnet/minecraft/world/entity/Entity;I)Z",
             at=@At("HEAD"), cancellable=true)
     private void frostbases$beforeDrops(BlockPos pos, boolean drop, Entity actor, int depth, CallbackInfoReturnable<Boolean> ci) {
-        if (RaidPolicy.held((Level)(Object)this, pos)) ci.setReturnValue(false);
+        Level w=(Level)(Object)this;
+        if (RaidPolicy.held(w,pos) || CreateBridge.locked(w,pos)) ci.setReturnValue(false);
     }
 }

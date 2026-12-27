@@ -25,6 +25,12 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private final ResourceLocation panel;
     private static final ResourceLocation SIGNALS=art("signals");
     private final int accent, select, casing;
+    private boolean readingLoads;
+    private void page(boolean second) {
+        readingLoads=second;
+        for (var w:children()) if (w instanceof Switch button && button.index>=0)
+            button.active=button.visible=!readingLoads;
+    }
     private static ResourceLocation art(String stem) {
         return ResourceLocation.fromNamespaceAndPath(FrostBases.ID,"textures/gui/power/"+stem+".png");
     }
@@ -59,12 +65,27 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if (!shared()) return t("private_tip");
         if (menu.type.storage() && !armed()) return t("battery_detached");
         if (v(TOTAL)==0) return t("none");
-        if (v(DEMAND)==0) return t("no_demand");
-        if (v(DISCHARGE)<v(DEMAND)) return t("lamp_limit");
-        if (v(LEFT)==0) return t("state.empty");
-        int mins=v(LEFT)/v(DEMAND)/1200;
-        String time=mins>=60 ? t("hours",mins/60,mins%60) : mins>0 ? t("minutes",mins) : t("moments");
-        return t("autonomy",time);
+        int rate=v(NET_TENTHS);
+        if(rate>0){
+            int remaining=Math.max(0,v(TOTAL)-v(LEFT));
+            return remaining==0?t("state.full"):t("charge_forecast",duration(remaining,rate));
+        }
+        if(rate==0)return v(LEFT)==0?t("state.empty"):
+            v(RESERVED)>0 && v(USABLE)==0?t("reserve_active"):
+            v(DEFICIT)>0?t("deficit",v(DEFICIT)):t("steady_forecast");
+        if(v(RESERVED)>0) return v(USABLE)>0?
+            t("reserve_forecast",duration(v(USABLE),-rate)):
+            v(LEFT)>0?t("reserve_active_time",duration(v(LEFT),-rate)):t("state.empty");
+        return v(LEFT)==0?t("state.empty"):t("autonomy",duration(v(LEFT),-rate));
+    }
+    private String duration(int fe,int rateTenths){
+        long secs=Math.max(0,10L*fe/Math.max(1,rateTenths)/20);
+        long mins=secs/60;
+        return mins>=60?t("hours",mins/60,mins%60):mins>0?t("minutes",mins):t("forecast_seconds",secs);
+    }
+    private String trend(){
+        int rate=v(NET_TENTHS);
+        return (rate>0?"+":"")+String.format(Locale.ROOT,"%.1f",rate/10d)+" FE/t";
     }
     private String hint() { return t("hint."+menu.state().name().toLowerCase(Locale.ROOT)); }
     private int signal() {
@@ -98,6 +119,36 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             g.fill(a,y+7,b,y+8,0x48000000);
         }
     }
+    /** The amber section is the configured protected floor, even when it is
+     * currently empty. The threshold is continuous rather than rounded to one
+     * whole segment; the color of actual charge above it remains the usual green. */
+    private void batteryReserveBar(GuiGraphics g,int x,int y,int w,int value,int total,int mode) {
+        if(total<=0||mode<=0){bar(g,x,y,w,value,total,armed()?ON:MUTED);return;}
+        int span=w-3, parts=25, left=x+2;
+        int floor=left+(int)Math.round(span*Math.clamp(mode/4.0,0,1));
+        int current=left+(int)Math.round(span*Math.clamp((double)value/total,0,1));
+        g.fill(x,y,x+w,y+10,INK);
+        for(int i=0;i<parts;i++){
+            int a=left+i*span/parts,b=x+1+(i+1)*span/parts;
+            if(b<=a)continue;
+            g.fill(a,y+2,b,y+8,0xff39434a);
+            int reserveEnd=Math.min(b,floor);
+            if(reserveEnd>a)g.fill(a,y+2,reserveEnd,y+8,0xff60482d);
+            int filled=Math.min(b,current);
+            if(filled>a){
+                int goldEnd=Math.min(filled,floor);
+                if(goldEnd>a)g.fill(a,y+2,goldEnd,y+8,armed()?GOLD:0xffb49b73);
+                int regularStart=Math.max(a,floor);
+                if(filled>regularStart)g.fill(regularStart,y+2,filled,y+8,armed()?ON:MUTED);
+                g.fill(a,y+2,filled,y+3,0x66ffffff);
+            }
+            g.fill(a,y+7,b,y+8,0x48000000);
+        }
+        if(floor>left&&floor<x+w-1){
+            // High-contrast marker continues through the gap between segments.
+            g.fill(floor,y+1,floor+1,y+9,PAPER);
+        }
+    }
     private void status(GuiGraphics g,int x,int width) {
         int index=signal();
         g.blit(SIGNALS,x,40,index*16f,0f,16,16,64,16);
@@ -116,32 +167,56 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     @Override protected void init() {
         super.init();
         addRenderableWidget(new Switch(-1,226,11,19,19));
-        if (menu.type.engine()) addRenderableWidget(new Switch(0,164,58,77,26));
+        addRenderableWidget(new Switch(-2,159,11,62,19));
+        if (menu.type.engine()) {
+            addRenderableWidget(new Switch(0,164,58,77,26));
+            addRenderableWidget(new Switch(7,164,113,77,14));
+        }
         if (menu.type==INLET) {
             addRenderableWidget(new Switch(5,27,134,119,22));
             addRenderableWidget(new Switch(6,23,99,216,22));
         }
         if (menu.type==METER) addRenderableWidget(new Switch(5,24,134,95,22));
+        if (menu.type.storage()) addRenderableWidget(new Switch(7,24,134,119,22));
         if (menu.type.storage() || menu.type.ambient() || menu.type==CRANK || menu.type==LAMP || menu.type==INLET) addRenderableWidget(new Switch(0,155,134,79,22));
         if (menu.type==DISTRIBUTOR)
             for (int i=0;i<3;i++) addRenderableWidget(new Switch(i+1,21+76*i,60,70,43));
+        page(readingLoads);
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my) {}
+    static void units(GuiGraphics g,net.minecraft.client.gui.Font font,int mx,int my){
+        g.renderComponentTooltip(font,java.util.List.of(
+            Component.literal("FE — единица энергии").withStyle(net.minecraft.ChatFormatting.GOLD),
+            Component.literal("FE/т — сколько за один такт."),
+            Component.literal("Обычно в секунде 20 тактов."),
+            Component.literal("Сравни выработку с расходом."),
+            Component.literal("Избыток зарядит батарею.").withStyle(net.minecraft.ChatFormatting.GREEN)
+        ),mx,my);
+    }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
         super.render(g,mx,my,partial);
         renderTooltip(g,mx,my);
+        if(isHovering(50,9,105,24,mx,my) || readingLoads && !menu.type.engine() && isHovering(118,41,123,12,mx,my))
+            units(g,font,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
             g.renderTooltip(font,Component.literal(t("fuel_tip")),mx,my);
-        if (menu.type==METER && isHovering(20,103,219,16,mx,my))
-            g.renderTooltip(font,Component.literal(t("lamp_time")),mx,my);
+        if(!readingLoads && menu.type.engine() && isHovering(164,113,77,14,mx,my))
+            g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("economy_help")),Component.literal(t("economy_fallback"))),mx,my);
+        if(!readingLoads && menu.type.storage() && (isHovering(24,134,119,22,mx,my) || v(RESERVE_MODE)>0 && isHovering(22,75,220,10,mx,my)))
+            g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("reserve_help")),Component.literal(t("reserve_external"))),mx,my);
+        if(!readingLoads && menu.type.storage() && isHovering(23,110,218,14,mx,my))
+            g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("battery_network_help")),Component.literal(t("battery_network_help_local"))),mx,my);
+        if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
+            g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my) {
         g.pose().pushPose();
         g.pose().translate(leftPos,topPos,0);
         g.blit(panel,0,0,0f,0f,imageWidth,imageHeight,imageWidth,imageHeight);
-        label(g,title.getString(),52,12,158,PAPER);
-        label(g,t("head."+menu.type.id()),52,22,157,accent);
-        switch (menu.type) {
+        label(g,readingLoads?"Моя линия":title.getString(),52,12,103,PAPER);
+        label(g,readingLoads?(menu.type.engine()?"Есть / нужно · FE/т":"Баланс питания"):t("head."+menu.type.id()),52,22,103,accent);
+        if (readingLoads) ledger(g,mx-leftPos,my-topPos);
+        else switch (menu.type) {
             case GENERATOR, TURBO -> generator(g);
             case CELL, BATTERY, BANK -> battery(g);
             case DISTRIBUTOR -> distributor(g);
@@ -152,6 +227,76 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             default -> {}
         }
         g.pose().popPose();
+    }
+    private String coreSupply(){
+        return "Резерв ядра · "+v(CORE_DRAW)+" FE/т · ≈ "+(v(CORE_LEFT)/Math.max(1,20*v(CORE_DRAW)))+" с";
+    }
+    private void ledger(GuiGraphics g,int mx,int my) {
+        boolean engine=menu.type.engine();
+        if(engine){
+            // Preserve the actual fuel slot and player inventory on both pages.
+            middle(g,t("coal"),31,44,28,MUTED);
+            needle(g,29,142,v(LEVEL),v(MAX));needle(g,235,142,v(FLOW),v(RATE_OUT));
+            g.fill(46,39,243,115,0xff1a2327);
+        }
+        if (!shared()) {
+            if(engine){
+                middle(g,t("private"),144,55,186,PAPER);
+                middle(g,"Отдели свой провод от чужой сети.",144,77,187,MUTED);
+                middle(g,"Проверь стык тестером.",144,92,181,accent);return;
+            }
+            middle(g,t("private"),132,62,215,PAPER);
+            middle(g,"Отдели свой провод от чужой сети.",132,81,215,MUTED);
+            middle(g,"Тестер покажет твои контакты.",132,103,215,accent);
+            middle(g,"Чужие показания закрыты.",132,141,215,MUTED);
+            return;
+        }
+        if(!engine){
+            label(g,"Куда уходит ток",23,43,105,accent);
+            label(g,"Есть / нужно · FE за такт",119,43,121,MUTED);
+        }
+        int x0=engine?48:21,bar=engine?132:105,length=engine?37:67;
+        int peak=1;
+        String help=null;
+        for(var group:PowerMenu.LOADS_SHOWN)peak=Math.max(peak,menu.load(group,false));
+        for(var group:PowerMenu.LOADS_SHOWN){
+            int need=menu.load(group,false),paid=menu.load(group,true);
+            int k=group.ordinal(),y=engine?41+k*10:55+k*11;
+            int color=need==0?MUTED:paid<need?RED:ON;
+            if(mx>=x0 && mx<243 && my>=y-1 && my<y+10){
+                help=switch(group){
+                    case LIGHTS -> "Включённые лампы";
+                    case DOORS -> "Замки, шлюзы и пульты";
+                    case ALARM -> "Датчики, рупоры, реле и пост охраны";
+                    case CAMERAS -> "Объективы, перископы и видеопосты";
+                    case DEFENCE -> "Снегомёт, колба, затвор и печать";
+                    case WORKSHOP -> "Заряд ядра и внешние машины";
+                };
+                g.fill(x0,y-1,243,y+9,select);
+            } else if((k&1)==0)g.fill(x0,y-1,243,y+9,0x14e3e1cb);
+            label(g,group.label,x0+3,y,78,need==0?MUTED:PAPER);
+            g.fill(bar,y+1,bar+length+2,y+7,INK);
+            int request=(int)Math.ceil((double)length*need/peak);
+            if(request>0)g.fill(bar+1,y+2,bar+1+request,y+6,0xffa43e2f);
+            int delivered=(int)Math.ceil((double)length*paid/peak);
+            if(delivered>0)g.fill(bar+1,y+2,bar+1+delivered,y+6,paid<need?GOLD:ON);
+            middle(g,num(paid)+" / "+num(need),209,y,61,color);
+        }
+        if(engine){
+            String line=v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т":
+                "Приход "+num(v(MADE))+"  ·  расход "+num(v(USED))+"  ·  запас "+signed(v(BALANCE));
+            if(v(CORE_DRAW)>0)line=coreSupply();
+            if(v(TOTAL)==0 && v(DEMAND)==0 && v(MADE)==0)line="Проверь выход слева или сзади";
+            if(mx>=219 && mx<250 && my>=127 && my<=157 && v(TOTAL)>0)line=estimate();
+            middle(g,help==null?line:help,131,105,220,help!=null?PAPER:v(DEFICIT)>0?RED:accent);
+            return;
+        }
+        label(g,"Приход "+num(v(MADE))+"  ·  расход "+num(v(USED)),23,133,129,PAPER);
+        label(g,t("net_average",trend()),153,133,90,v(NET_TENTHS)<0?GOLD:ON);
+        if(help!=null){middle(g,help,132,147,218,accent);return;}
+        if(v(CORE_DRAW)>0){middle(g,coreSupply(),132,147,218,GOLD);return;}
+        middle(g,v(DEFICIT)>0?"Не хватает "+num(v(DEFICIT))+" FE/т · отключи часть приборов":
+            v(TOTAL)==0?"Без источника эта линия погаснет":estimate(),132,147,218,v(DEFICIT)>0?RED:accent);
     }
     private void generator(GuiGraphics g) {
         int output=v(FLOW), level=v(LEVEL);
@@ -168,7 +313,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             t("fuel_ports") : t("fuel_can",num(level));
         g.fill(22,87,242,88,0xff485056);
         middle(g,first,132,91,218,PAPER);
-        middle(g,second,132,103,218,MUTED);
+        if(v(ENGINE_PAUSED)!=0)second=t("economy_wait");
+        else if(v(FUEL_ENERGY)>0 && v(FLOW)>0)
+            second=t("fuel_forecast",duration(v(FUEL_ENERGY),v(FLOW)*10));
+        middle(g,second,132,103,218,v(ENGINE_PAUSED)!=0?accent:MUTED);
         needle(g,29,142,level,v(MAX));
         needle(g,235,142,output,v(RATE_OUT));
     }
@@ -177,12 +325,12 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         middle(g,t("rate",signed(v(FLOW))),204,44,78,accent);
         label(g,t("total",num(v(LEVEL)),num(v(MAX))),23,62,171,PAPER);
         middle(g,percent(v(LEVEL),v(MAX)),220,62,46,accent);
-        bar(g,22,75,220,v(LEVEL),v(MAX),armed()? ON : MUTED);
-        label(g,t("battery_rates",v(RATE_IN),v(RATE_OUT)),23,92,218,MUTED);
+        batteryReserveBar(g,22,75,220,v(LEVEL),v(MAX),v(RESERVE_MODE));
+        label(g,t("battery_rates",v(RATE_IN),v(RATE_OUT)),23,89,218,MUTED);
         String note=!armed()?t("battery_keep"):menu.state()==PowerNode.State.UNPLUGGED ?
             t("port."+menu.type.id()):signal()==2 ? hint() : t("battery_move");
-        label(g,note,23,108,218,PAPER);
-        middle(g,estimate(),89,141,121,accent);
+        label(g,v(RESERVE_MODE)>0?t("reserve_local",num(Math.min(v(LEVEL),v(MAX)*v(RESERVE_MODE)/4))):note,23,101,218,v(RESERVE_MODE)>0?GOLD:PAPER);
+        middle(g,shared()?t("battery_network_forecast",estimate()):estimate(),132,112,213,accent);
     }
     private void auxiliary(GuiGraphics g) {
         boolean hand=menu.type==CRANK;
@@ -230,7 +378,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         label(g,v(TOTAL)>0?t("total",num(v(LEFT)),num(v(TOTAL))):t("no_storage"),23,90,173,PAPER);
         if (v(TOTAL)>0) middle(g,percent(v(LEFT),v(TOTAL)),221,90,42,accent);
         bar(g,22,102,220,v(LEFT),v(TOTAL),ON);
-        middle(g,v(DEFICIT)>0?t("deficit",v(DEFICIT)):estimate(),132,114,213,v(DEFICIT)>0?GOLD:PAPER);
+        middle(g,v(DEFICIT)>0?t("deficit",v(DEFICIT)):estimate()+" · "+trend(),132,114,213,v(DEFICIT)>0?GOLD:PAPER);
         middle(g,v(AUTOMATIC)==0 ? t("summary",v(ENGINES),v(BATTERIES)) :
             t(v(TOTAL)==0 ? "standby" : v(CUT)==1 ? "stop_shaft" : "spin_shaft"),182,135,113,accent);
         middle(g,t("threshold",v(LOW_MARK),v(HIGH_MARK)),182,147,113,MUTED);
@@ -256,7 +404,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         middle(g,estimate(),89,141,121,accent);
     }
     private String caption(int id) {
+        if (id==-2) return readingLoads?"К прибору":"Расход";
         if (id<0) return t("close");
+        if(id==7)return menu.type.storage()?t("reserve_button",v(RESERVE_MODE)*25):t(v(ENGINE_AUTO)>0?"economy_on":"economy_off");
         if (id==6) return t(v(EXPORT)==1?"flow_out":"flow_in");
         if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : t(v(AUTOMATIC)==1?"auto":"manual");
         if (id>0) return t(NAMES[id-1])+" · "+t(closed(id-1)?"yes":"no");
@@ -270,7 +420,8 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         final int index;
         Switch(int id,int x,int y,int w,int h) {
             super(leftPos+x,topPos+y,w,h,Component.literal(caption(id)),button->{
-                if (id==-1) onClose();
+                if (id==-2) page(!readingLoads);
+                else if (id==-1) onClose();
                 else if (minecraft!=null && minecraft.gameMode!=null && menu.getCarried().isEmpty())
                     minecraft.gameMode.handleInventoryButtonClick(menu.containerId,id);
             },DEFAULT_NARRATION);
@@ -296,7 +447,11 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             }
             String label=caption(index);
             if (!label.equals(getMessage().getString())) setMessage(Component.literal(label));
-            if (index==5 || index==6) {
+            if(index==-2){
+                middle(g,label,x+w/2,y+h/2-4,w-8,hot?PAPER:accent);
+                return;
+            }
+            if (index==5 || index==6 || index==7) {
                 middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
                 return;
             }

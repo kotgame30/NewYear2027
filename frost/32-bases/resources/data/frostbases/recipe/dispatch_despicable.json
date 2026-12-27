@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    " l ",
+    "BWB",
+    "PUF"
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "U": {
+      "item": "frostbases:radio"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "l": {
+      "item": "minecraft:lightning_rod"
+    }
+  },
+  "result": {
+    "id": "frostbases:dispatch",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:dispatch"
+}

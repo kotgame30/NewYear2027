@@ -1,6 +1,7 @@
 package shelterchecks;
 
 import frostbases.Panel;
+import frostbases.Part;
 import frostbases.AccessMenu;
 import frostbases.GateBlock;
 import frostbases.RaidPolicy;
@@ -37,29 +38,35 @@ public final class Scenario {
     private static final BlockPos CHEST = CORE.west(2), WALL = CORE.south(2), EDGE = CORE.east(4).below(5);
     private static Path snapshotRoot, actorFile;
     private final String mode = System.getProperty("frostbases.check", "");
+    private final boolean deliveryRun=mode.equals("cargo");
+    private CargoTrip cargo;
+    private final boolean radioRun=mode.equals("radioPair");
+    private RadioPair fieldRadio;
+    private final boolean nightRun=radioRun || deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
+    private NightPair night;
     private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
     private ServerLevel w;
-    private ServerPlayer owner, guest;
-    private int phase, delay, ticks;
-    private boolean done, pause;
+    ServerPlayer owner, guest;
+    int phase, delay, ticks;
+    boolean done, pause;
     private Panel old;
     private IItemHandler pipe;
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (soloMode(mode) || Set.of("frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair","physicalPair","sealPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
     }
     private void pause(ShelterEvents.Session e) { if (pause && e.server == server) e.setCanceled(true); }
-    private static void check(boolean condition, String label) {
+    static void check(boolean condition, String label) {
         if (!condition) throw new AssertionError(label);
     }
-    private static void pass(String what) { System.out.println("FROSTBASES OK " + what); }
-    private void next(int wait) { phase++; delay = wait; System.out.println("FROSTBASES STEP " + phase); }
-    private void finish() {
+    static void pass(String what) { System.out.println("FROSTBASES OK " + what); }
+    void next(int wait) { phase++; delay = wait; System.out.println("FROSTBASES STEP " + phase); }
+    void finish() {
         done = true;
         System.out.println("FROSTBASES PASS " + mode);
     }
@@ -78,9 +85,13 @@ public final class Scenario {
         return NbtIo.readCompressed(snapshotRoot.resolve("data/frostbases.nbt"), NbtAccounter.unlimitedHeap());
     }
     private CompoundTag vault() throws Exception {
-        return ledger().getList("bases", Tag.TAG_COMPOUND).getCompound(0).getCompound("vault");
+        var list=ledger().getList("bases", Tag.TAG_COMPOUND);
+        if(list.size()==1)return list.getCompound(0).getCompound("vault");
+        for(int i=0;i<list.size();i++)if(list.getCompound(i).getLong("origin")==CORE.asLong())
+            return list.getCompound(i).getCompound("vault");
+        throw new AssertionError("Owner's vault missing");
     }
-    private int countInVault() throws Exception {
+    int countInVault() throws Exception {
         int total = 0;
         for (Tag t : vault().getList("slots", Tag.TAG_COMPOUND)) {
             var item = ItemStack.parseOptional(w.registryAccess(), (CompoundTag)t);
@@ -105,7 +116,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (mode.equals("tour") ? 4400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("workloadSoak") ? 14000 : mode.equals("tour") ? 4400 : mode.equals("visit") ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
@@ -215,7 +226,7 @@ public final class Scenario {
                 if (mode.equals("before") || mode.equals("after")) { recover(); return; }
                 if (mode.equals("create")) { create(); return; }
             }
-            check(++ticks < (frontier?5700:3600), "timeout at phase " + phase);
+            check(++ticks < (nightRun?6900:frontier?5700:3600), "timeout at phase " + phase);
             if (delay-- > 0) return;
             if (phase == 0) {
                 owner = server.getPlayerList().getPlayerByName("LuckyLocal1");
@@ -223,7 +234,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || mode.equals("sealPair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -234,7 +245,25 @@ public final class Scenario {
                 position(guest, SAFE);
                 next(115); return;
             }
-            if (mode.equals("design")) design();
+            if(radioRun){
+                if(fieldRadio==null)fieldRadio=new RadioPair(this,w);
+                fieldRadio.step();
+            }else if(deliveryRun){
+                if(cargo==null)cargo=new CargoTrip(this,w);
+                cargo.step();
+            } else if(nightRun){
+                if(night==null)night=new NightPair(this,w);
+                if(mode.equals("nightReturn"))night.afterRestart();
+                else night.step();
+            }
+            else if (mode.equals("raidTools")) raidTools();
+            else if (mode.equals("probePair")) probePair();
+            else if (mode.equals("physicalPair")) physicalPair();
+            else if (mode.equals("sealPair")) {
+                int wait=SealQa.step(w,owner,guest,CORE.east(60),phase-1);
+                if(wait<0)finish();else next(wait);
+            }
+            else if (mode.equals("design")) design();
             else if (frontier || mode.equals("powerPair")) powerPair();
             else if (mode.equals("restart")) restart();
             else pair();
@@ -245,35 +274,532 @@ public final class Scenario {
             if (soloMode(mode)) soloDone = true;
         }
     }
-    private void position(ServerPlayer p, BlockPos at) {
+    private ItemStack resonator;
+    private static final BlockPos LINER=CORE.west(5).south(4);
+    private void cableCover(BlockPos at,ItemStack material){
+        position(owner,at);place(owner,at,"cable_standard");
+        if(material.isEmpty())return;
+        hand(owner,Part.SPANNER.stack());owner.getInventory().setItem(14,material.copyWithCount(1));
+        use(owner,at);
+        check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+            m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+14),"mount real liner "+material);
+        check(owner.getInventory().getItem(14).isEmpty(),"paid liner");
+        owner.closeContainer();
+    }
+    private void raidTools() throws Exception {
+        var pickup=SAFE.east();
+        switch(phase){
+            case 1->{
+                place(owner,CORE,"core_standard");use(owner,CORE);next(1);
+            }
+            case 2->{
+                if(!RaidPolicy.permits(owner,CORE,READ_CONTROLLER))return;
+                position(owner,SAFE);place(owner,SAFE,"vault_phineas");use(owner,SAFE);click(owner,"Закрепить");owner.closeContainer();
+                hand(owner,new ItemStack(Items.DIAMOND,11));use(owner,SAFE);click(owner,"Вложить");owner.closeContainer();
+                position(owner,pickup);place(owner,pickup,"geophone_standard");
+                var f=Part.PACK.stack();f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+                hand(owner,f);use(owner,pickup);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable geophone");
+                owner.closeContainer();
+                cableCover(LINER,ItemStack.EMPTY);
+                cableCover(LINER.east(2),new ItemStack(Items.SPRUCE_PLANKS));
+                cableCover(LINER.east(4),new ItemStack(Items.STONE));
+                cableCover(LINER.east(6), recipe("steel"));
+                next(40);
+            }
+            case 3->{
+                hand(guest,new ItemStack(Items.IRON_PICKAXE));position(guest,LINER);
+                float naked=w.getBlockState(LINER).getDestroyProgress(guest,w,LINER);
+                check(naked>0,"normal cable mine progress");
+                for(int i=1;i<=3;i++){
+                    var at=LINER.east(2*i);float progress=w.getBlockState(at).getDestroyProgress(guest,w,at);
+                    double expected=new double[]{0,6,9,30}[i];
+                    check(Math.abs(naked/progress-expected/2.5)<.01,"material-specific progress "+i+" ratio="+naked/progress);
+                    float blast=w.getBlockState(at).getExplosionResistance(w,at,null);
+                    check(blast==new float[]{0,6,8,25}[i],"shell blast resistance "+blast);
+                    System.out.println("FROSTBASES ARMOR "+i+" progress ratio="+naked/progress+" blast="+blast);
+                }
+                // Owner's fitting UI shows the real material; guest cannot open it.
+                var armoured=LINER.east(6);
+                position(guest,armoured);hand(guest,Part.SPANNER.stack());use(guest,armoured);
+                check(guest.containerMenu==guest.inventoryMenu,"guest cannot remove casing");
+                position(owner,armoured);hand(owner,Part.SPANNER.stack());use(owner,armoured);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.cableProtection().equals("Стойкость 30"),"visible steel grade");
+                position(guest,SAFE);hand(guest,new ItemStack(Items.IRON_PICKAXE));use(guest,SAFE);
+                var m=panel(guest);check(!m.view().lines().get(2).enabled()&&!m.clickMenuButton(guest,m.code(2)),"vanilla pick cannot breach");
+                pass("armor grades and guest denial; vanilla pick refused");
+                next(35);
+            }
+            case 4->{
+                var at=LINER.east(6);var material=recipe("steel").getItem();
+                int before=owner.getInventory().countItem(material);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m&&m.clickMenuButton(owner,frostbases.FittingMenu.REMOVE_WALL),"remove armor in fitting menu");
+                check(!((frostbases.PowerNode)w.getBlockEntity(at)).lined()&&owner.getInventory().countItem(material)==before+1,
+                    "one paid liner recovered, live wire remains");
+                int slot=-1;for(int i=0;i<36;i++)if(owner.getInventory().getItem(i).is(material)){slot=i;break;}
+                check(slot>=0&&owner.containerMenu instanceof frostbases.FittingMenu m&&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+slot)&&owner.getInventory().countItem(material)==before,"refit same liner once");
+                owner.closeContainer();guest.closeContainer();
+                resonator=recipe("lock_probe");hand(guest,resonator);use(guest,SAFE);
+                check(panel(guest).view().lines().get(2).enabled(),"manual tool enabled");next(35);
+            }
+            case 5->{
+                click(guest,"Начать");
+                check(guest.getMainHandItem().getDamageValue()==12,"manual tool spent durability");
+                next(50);
+            }
+            case 6->{
+                check(countInVault()==11 && (((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"manual work is quiet");
+                hand(guest,ItemStack.EMPTY);next(5);
+            }
+            case 7->{
+                hand(guest,resonator);begin();check(resonator.getDamageValue()==24,"interruption costs wear");next(510);
+            }
+            case 8->{
+                check(panel(guest).view().style()==Panel.Style.RAID,"manual completion");
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"manual has no drill vibration");
+                click(guest,0);check(diamonds(guest)==1&&countInVault()==10,"manual receipt");
+                guest.closeContainer();hand(guest,ItemStack.EMPTY);next(5);
+            }
+            case 9->{
+                var drill=recipe("drill");hand(guest,drill);use(guest,SAFE);
+                check(!panel(guest).view().lines().get(2).enabled(),"empty drill denied");
+                guest.closeContainer();drill.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(6000,false);
+                use(guest,SAFE);next(35);
+            }
+            case 10->{click(guest,"Начать");next(310);}
+            case 11->{
+                check(panel(guest).view().style()==Panel.Style.RAID,"powered completion");
+                int left=guest.getMainHandItem().getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+                check(left==3600,"exact drill cost "+left);
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)!=0,"drill heard by geophone");
+                click(guest,0);
+                check(diamonds(guest)==2&&countInVault()==9&&!RaidPolicy.permits(guest,SAFE,BREACH),"shared cap across methods");
+                guest.closeContainer();position(guest,LINER.east(6));hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                check(guest.gameMode.destroyBlock(LINER.east(6))&&w.isEmptyBlock(LINER.east(6)),"online armored cable remains breakable");
+                pass("manual 25s / 12 wear, drill 15s / 2400 FE, real geophone, shared receipt; liner recovered/refitted and cable breakable");
+                next(60);
+            }
+            case 12->{
+                var wall=pickup.south(4);var door=pickup.east(3).south(3);
+                position(owner,wall);hand(owner,recipe("composite").copyWithCount(1));
+                var foot=wall.below();
+                var hit=new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false);
+                check(owner.gameMode.useItemOn(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND,hit).consumesAction() &&
+                    w.getBlockState(wall).is(net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("frostbases:composite"))),"real owner armour placement");
+                position(owner,door);place(owner,door,"secret_standard");
+                owner.setShiftKeyDown(true);try{use(owner,door);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof AccessMenu m && m.clickMenuButton(owner,AccessMenu.KNOCK),"set secret code");
+                owner.closeContainer();next(40);
+            }
+            case 13->{
+                var wall=pickup.south(4);var door=pickup.east(3).south(3);
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"owner building is quiet");
+                position(guest,wall);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,wall);}finally{guest.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(wall),"guest cannot recover owner armour");
+                position(owner,wall);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,wall);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(wall),"owner removes composite immediately");
+                check(w.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,new AABB(wall).inflate(2)).stream()
+                    .filter(e->e.getItem().is(recipe("composite").getItem())).mapToInt(e->e.getItem().getCount()).sum()==1,"one composite recovered");
+                position(guest,door);hand(guest,ItemStack.EMPTY);use(guest,door);
+                check(!GateBlock.open(w.getBlockState(door)),"guest has no secret access");
+                position(owner,door);hand(owner,ItemStack.EMPTY);use(owner,door);
+                check(GateBlock.open(w.getBlockState(door)),"owner opens secret without pattern");
+                next(2);
+            }
+            case 14->{
+                var door=pickup.east(3).south(3);
+                position(owner,door);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,door.above());}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(door)&&w.isEmptyBlock(door.above()),"owner removes both door cells from upper leaf");
+                var at=LINER.east(4);
+                position(guest,at);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,at);}finally{guest.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(at),"guest cannot remove armoured cable by wrench");
+                position(owner,at);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,at);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(at),"owner removes armoured cable immediately");
+                position(owner,SAFE);owner.setShiftKeyDown(true);try{use(owner,SAFE);}finally{owner.setShiftKeyDown(false);}
+                check(!w.isEmptyBlock(SAFE)&&countInVault()==9,"safe with contents retained");
+                owner.closeContainer();next(12);
+            }
+            case 15->{
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)==0,"own maintenance does not alarm own geophone");
+                var at=pickup.south(3);w.setBlockAndUpdate(at,Blocks.STONE.defaultBlockState());
+                position(guest,at);hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                check(guest.gameMode.destroyBlock(at),"guest actual break");
+                next(8);
+            }
+            case 16->{
+                check((((frostbases.PowerNode)w.getBlockEntity(pickup)).dial()&4)!=0,"foreign mining still alarms geophone");
+                pass("owner-only fast armour, upper door and cable removal, intact safe, silent owner maintenance, hostile mining alarm");finish();
+            }
+        }
+    }
+
+    private void ordinary(ServerPlayer p,BlockPos at,Item item){
+        position(p,at);hand(p,new ItemStack(item));
+        var foot=at.below();
+        var hit=new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false);
+        var r=p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+        check(r.consumesAction() && w.getBlockState(at).is(((BlockItem)item).getBlock()),"ordinary placement "+at);
+    }
+    private frostbases.PowerNode power(BlockPos pos){return (frostbases.PowerNode)w.getBlockEntity(pos);}
+    private void pilot(ServerPlayer p,BlockPos pos){
+        position(p,pos);
+        var n=power(pos);var face=n.front();
+        // LENS pilot is centred at (7.04,2.19,4.76) in front-model units.
+        var target=Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale((8-4.76)/16))
+            .add(Vec3.atLowerCornerOf(face.getClockWise().getNormal()).scale((8-7.04)/16))
+            .add(0,(2.19-8)/16,0);
+        p.lookAt(Anchor.EYES,target);
+        var hit=w.clip(new ClipContext(p.getEyePosition(),target,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
+        check(hit.getBlockPos().equals(pos) && frostbases.ControlFace.pick(n,p.getEyePosition(),hit)!=null,
+            "actual camera pilot "+hit);
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private void cutWire(ServerPlayer p,BlockPos pos){
+        position(p,pos);
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos).add(.39,0,-.08),Direction.NORTH,pos,false);
+        p.lookAt(Anchor.EYES,hit.getLocation());
+        p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
+    }
+    private int physicalHold;
+    private void camera(BlockPos at){
+        position(owner,at);place(owner,at,"lens_standard");
+        check(power(at).cameraMount()==Direction.DOWN,"camera has floor mount");
+        var f=Part.PACK.stack();f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+        hand(owner,f);use(owner,at);
+        check(owner.containerMenu instanceof frostbases.FittingMenu m&&
+            m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable camera");
+        owner.closeContainer();
+    }
+    private void physicalPair(){
+        var foreign=CORE.east(8);
+        var cam=CORE.west(4);
+        var second=cam.south(4);
+        var wire=CORE.south(5);
+        var covered=wire.east(5);
+        var nozzle=CORE.west(7).south(7);
+        var beam=nozzle.west();
+        var watch=nozzle;
+        var lever=nozzle.east();
+        var trip=nozzle.east(3);
+        var door=trip.north();
+        switch(phase){
+            case 1->{
+                for(int i=0;i<4;i++)ordinary(guest,foreign.south(i),Items.SPRUCE_PLANKS);
+                position(owner,CORE);place(owner,CORE,"core_standard");use(owner,CORE);
+                var m=panel(owner);
+                check(m.view().lines().stream().anyMatch(x->x.text().startsWith("Закрепить")&&!x.enabled()),
+                    "foreign ordinary building prevents registration");
+                pass("four observed guest planks prevent claim");owner.closeContainer();
+                for(int i=0;i<4;i++){
+                    position(guest,foreign.south(i));
+                    check(guest.gameMode.destroyBlock(foreign.south(i)),"unregistered guest can dismantle own block");
+                }
+                position(owner,CORE);use(owner,CORE);
+                next(24);
+            }
+            case 2->{
+                check(RaidPolicy.permits(owner,CORE,READ_CONTROLLER),"removed construction clears veto");
+                owner.closeContainer();camera(cam);camera(second);
+                cableCover(wire,ItemStack.EMPTY);cableCover(wire.east(),ItemStack.EMPTY);
+                cableCover(covered,recipe("steel"));cableCover(covered.east(),ItemStack.EMPTY);
+                next(40);
+            }
+            case 3->{
+                check((power(cam).dial()&2)!=0,"camera ready before raid");
+                hand(guest,ItemStack.EMPTY);pilot(guest,cam);
+                check(guest.containerMenu==guest.inventoryMenu,"unprepared guest cannot open bypass");
+                next(20);
+            }
+            case 4->{
+                check((power(cam).dial()&2)!=0,"one click has no effect");
+                hand(guest,recipe("tuner"));pilot(guest,cam);
+                check(guest.containerMenu instanceof frostbases.SabotageMenu && guest.getMainHandItem().isEmpty(),
+                    "one tuner consumed, opens standalone bypass");
+                next(32);
+            }
+            case 5->{
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"bypass still available");
+                var game=(frostbases.SabotageMenu)guest.containerMenu;
+                if(game.waitTicks()>0 || Math.abs(game.cursor()-game.target())>game.width())return;
+                check(!game.clickMenuButton(guest,999),"invalid stage rejected");
+                int key=game.key();
+                check(game.clickMenuButton(guest,key),"valid timing contact");
+                if(guest.containerMenu instanceof frostbases.SabotageMenu)return;
+                next(5);
+            }
+            case 6->{
+                check((power(cam).dial()&2)==0,"three synchronized contacts stop camera");
+                hand(guest,Part.CUTTERS.stack());cutWire(guest,wire);
+                check(guest.getMainHandItem().getDamageValue()==0,"single cutter click has no effect");
+                physicalHold=0;next(0);
+            }
+            case 7->{
+                cutWire(guest,wire);
+                if(++physicalHold<16){delay=3;return;}
+                next(5);
+            }
+            case 8->{
+                check(guest.getMainHandItem().getDamageValue()==4,"guest cut consumes four wear");
+                check(power(wire).saveWithoutMetadata(w.registryAccess()).getInt("sleeves")!=0,"actual junction severed");
+                cutWire(guest,wire);
+                check(guest.getMainHandItem().getDamageValue()==4,"guest cannot restore cut or spend twice");
+                cutWire(guest,covered);
+                check(guest.getMainHandItem().getDamageValue()==4,"covered cable denies guest cutter");
+                next(350);
+            }
+            case 9->{
+                check((power(cam).dial()&2)!=0,"camera returns automatically");
+                hand(guest,recipe("tuner"));pilot(guest,cam);
+                check(guest.containerMenu==guest.inventoryMenu && guest.getMainHandItem().is(recipe("tuner").getItem()),
+                    "retry cooldown rejects and does not spend another tuner");
+                pilot(guest,second);
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"second independent camera bypass");
+                next(20);
+            }
+            case 10->{
+                check(guest.containerMenu instanceof frostbases.SabotageMenu,"failure exercise available");
+                var game=(frostbases.SabotageMenu)guest.containerMenu;
+                if(game.waitTicks()>0 || Math.abs(game.cursor()-game.target())<=game.width()+10)return;
+                check(game.clickMenuButton(guest,game.key()),"bad timing accepted as a mistake");
+                if(guest.containerMenu instanceof frostbases.SabotageMenu)return;
+                next(5);
+            }
+            case 11->{
+                check((power(second).dial()&2)!=0,"two misses leave camera working");
+                position(guest,cam.below());
+                check(guest.gameMode.destroyBlock(cam.below()),"physical camera support removed");
+                next(10);
+            }
+            case 12->{
+                check(w.isEmptyBlock(cam),"unsupported camera falls");
+                // Foreign fixture in the expansion annulus, not the existing base.
+                var outer=CORE.east(20);
+                for(var foot:BlockPos.betweenClosed(outer.offset(-2,-1,-4),outer.offset(2,-1,2)))w.setBlockAndUpdate(foot,Blocks.STONE_BRICKS.defaultBlockState());
+                ordinary(guest,outer,Items.CHEST);
+                position(owner,CORE);hand(owner,ItemStack.EMPTY);use(owner,CORE);
+                click(owner,"Управление");click(owner,"Изменить границы");
+                check(panel(owner).view().lines().stream().noneMatch(x->x.text().startsWith("Применить")),
+                    "foreign fixture blocks expansion");
+                owner.closeContainer();
+                position(guest,outer);check(guest.gameMode.destroyBlock(outer),"remove guest fixture");
+                position(owner,CORE);use(owner,CORE);click(owner,"Управление");click(owner,"Изменить границы");
+                click(owner,"Применить");owner.closeContainer();
+                pass("timed bypass success/failure, one tuner, cooldown, three-second cutter, mount, registration and expansion");
+                var cell=nozzle.south().east();
+                position(owner,cell);var charged=recipe("cell_standard");
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,charged,t->t.putInt("remaining_fe",60000));
+                hand(owner,charged);var foot=cell.below();
+                owner.gameMode.useItemOn(owner,w,charged,InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(foot).add(0,.5,0),Direction.UP,foot,false));
+                check(power(cell)!=null && charged.isEmpty(),"charged source");
+                position(owner,nozzle.south());place(owner,nozzle.south(),"cable_standard");
+                position(owner,nozzle);place(owner,nozzle,"diffuser_standard");
+                hand(owner,recipe("resin_dose").copyWithCount(1));use(owner,nozzle);
+                check(owner.getMainHandItem().isEmpty(),"loaded amber dose");
+                position(owner,beam.south());place(owner,beam.south(),"cable_standard");
+                position(owner,beam);place(owner,beam,"beam_standard");
+                w.setBlockAndUpdate(beam.north(6),Blocks.AMETHYST_BLOCK.defaultBlockState());
+                next(20);
+            }
+            case 13->{
+                position(owner,beam);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,beam);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION),"broad beam mode excludes its owner");
+                owner.closeContainer();
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+2),"actual automatic alarm mode");
+                owner.closeContainer();next(10);
+            }
+            case 14->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.StationMenu.SWITCH),"arm actual diffuser");
+                owner.closeContainer();
+                guest.teleportTo(w,CORE.getX()+8.5,CORE.getY(),CORE.getZ()+6.5,0,0);
+                owner.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);
+                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);
+                next(55);
+            }
+            case 15->{
+                check((power(nozzle).dial()&2)!=0&&(power(beam).dial()&2)!=0,"armed powered line");
+                check((power(beam).dial()&4)==0 && (power(nozzle).dial()&4)==0 && power(nozzle).dial()>>23==1,
+                    "owner in broad beam: no alarm, no prime and no spent dose");
+                owner.teleportTo(w,nozzle.getX()+1.8,nozzle.getY(),nozzle.getZ()-4.4,0,0);
+                guest.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);
+                owner.setDeltaMovement(Vec3.ZERO);guest.setDeltaMovement(Vec3.ZERO);owner.fallDistance=0;guest.fallDistance=0;
+                next(46);
+            }
+            case 16->{
+                check((power(beam).dial()&4)!=0,"guest raises the beam");
+                check(guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"automatic amber reaches guest at four blocks");
+                check(!owner.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"armed cloud spares owner");
+                check(power(nozzle).dial()>>23==0,"exactly one dose");
+                position(guest,nozzle);hand(guest,Part.SPANNER.stack());
+                guest.setShiftKeyDown(true);try{use(guest,nozzle);}finally{guest.setShiftKeyDown(false);}
+                check(power(nozzle)!=null,"guest wrench cannot dismantle another trap");
+                position(owner,nozzle);hand(owner,Part.SPANNER.stack());
+                owner.setShiftKeyDown(true);try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(nozzle),"owner wrench dismantles the active trap");
+                pass("broad beam ignores owner; automatic amber hits guest at four blocks, exactly one dose");
+                guest.teleportTo(w,CORE.getX()+8.5,CORE.getY(),CORE.getZ()+6.5,0,0);
+                guest.setDeltaMovement(Vec3.ZERO);
+                position(owner,watch);place(owner,watch,"watch_standard");
+                ordinary(owner,door,Items.OAK_DOOR);
+                position(owner,trip.south().west());place(owner,trip.south().west(),"cable_standard");
+                position(owner,trip.south());place(owner,trip.south(),"cable_standard");
+                position(owner,trip);place(owner,trip,"trip_standard");
+                next(20);
+            }
+            case 17->{
+                position(owner,watch);hand(owner,ItemStack.EMPTY);
+                owner.setShiftKeyDown(true);try{use(owner,watch);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+1),"broad living watch mode");
+                owner.closeContainer();next(55);
+            }
+            case 18->{
+                check((power(watch).dial()&4)==0 && (power(trip).dial()&4)==0,
+                    "both idle before contact: "+power(watch).dial()+"/"+power(trip).dial());
+                position(guest,CORE.east(8));position(owner,door);hand(owner,ItemStack.EMPTY);use(owner,door);
+                check(w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"owner opens vanilla door");
+                owner.teleportTo(w,watch.getX()+.5,watch.getY(),watch.getZ()-3.4,0,0);owner.setDeltaMovement(Vec3.ZERO);
+                next(14);
+            }
+            case 19->{
+                check((power(watch).dial()&2)!=0&&(power(trip).dial()&2)!=0,"watch and contact active: "+power(watch).dial()+"/"+power(trip).dial());
+                check((power(watch).dial()&4)==0 && (power(trip).dial()&4)==0,"owner neither visible as intrusion nor triggers contact: "+power(watch).dial()+"/"+power(trip).dial());
+                position(owner,door);use(owner,door);
+                check(!w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"owner closes vanilla door");
+                next(10);
+            }
+            case 20->{
+                position(guest,door);hand(guest,ItemStack.EMPTY);use(guest,door);
+                check(w.getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),"guest opens vanilla door");
+                guest.teleportTo(w,watch.getX()+.5,watch.getY(),watch.getZ()-3.4,0,0);guest.setDeltaMovement(Vec3.ZERO);
+                next(15);
+            }
+            case 21->{
+                check((power(watch).dial()&4)!=0 && (power(trip).dial()&4)!=0,"foreign player triggers both watch and door contact");
+                pass("broad living watch and vanilla door contact exclude owner but detect guest");
+                position(owner,watch);hand(owner,Part.SPANNER.stack());owner.setShiftKeyDown(true);
+                try{use(owner,watch);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(watch),"remove watch for anonymous redstone fixture");
+                position(owner,beam);hand(owner,Part.SPANNER.stack());owner.setShiftKeyDown(true);
+                try{use(owner,beam);}finally{owner.setShiftKeyDown(false);}
+                check(w.isEmptyBlock(beam),"isolate lever from beam's real redstone output");
+                position(owner,nozzle);place(owner,nozzle,"diffuser_standard");
+                hand(owner,recipe("resin_dose").copyWithCount(1));use(owner,nozzle);
+                ordinary(owner,lever,Items.LEVER);
+                next(20);
+            }
+            case 22->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);owner.setShiftKeyDown(true);
+                try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.SettingDial.FUNCTION+1),"redstone gas mode");
+                owner.closeContainer();next(10);
+            }
+            case 23->{
+                position(owner,nozzle);hand(owner,ItemStack.EMPTY);owner.setShiftKeyDown(true);
+                try{use(owner,nozzle);}finally{owner.setShiftKeyDown(false);}
+                check(owner.containerMenu instanceof frostbases.StationMenu m &&
+                    m.clickMenuButton(owner,frostbases.StationMenu.SWITCH),"arm anonymous signal gas");
+                owner.closeContainer();position(guest,CORE.east(8));next(12);
+            }
+            case 24->{
+                position(owner,lever);hand(owner,ItemStack.EMPTY);use(owner,lever);
+                check(w.getBlockState(lever).getValue(net.minecraft.world.level.block.LeverBlock.POWERED),"owner redstone signal");
+                next(45);
+            }
+            case 25->{
+                check(power(nozzle).dial()>>23==1 && (power(nozzle).dial()&4)==0,"anonymous redstone without target does not spend charge");
+                position(owner,lever);use(owner,lever);
+                guest.teleportTo(w,beam.getX()+.5,beam.getY(),beam.getZ()-4.4,0,0);guest.setDeltaMovement(Vec3.ZERO);
+                next(5);
+            }
+            case 26->{
+                check((power(nozzle).dial()&4)==0 && power(nozzle).dial()>>23==1,"target arrival is not an input edge");
+                position(owner,lever);use(owner,lever);next(46);
+            }
+            case 27->{
+                check(power(nozzle).dial()>>23==0 && guest.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN)
+                    && !owner.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN),"redstone with a new edge and genuine foreign target releases one dose: dial="+power(nozzle).dial()+" effects="+guest.getActiveEffects());
+                pass("anonymous owner redstone cannot trigger gas; new edge with intruder works");finish();
+            }
+        }
+    }
+
+    // Two-client privacy acceptance, independent of the full night raid.
+    private void probePair() {
+        var root=CORE.east(3);
+        var cell=root.west();
+        var foreign=root.east(2);
+        switch(phase){
+            case 1->{
+                position(owner,cell);place(owner,cell,"cell_standard");
+                position(owner,root);place(owner,root,"cable_standard");
+                position(owner,root.east());place(owner,root.east(),"cable_standard");
+                position(owner,root);position(guest,root.east());
+                hand(owner,Part.TESTER.stack());hand(guest,Part.TESTER.stack());next(35);
+            }
+            case 2->{
+                use(guest,root);use(owner,root);next(135);
+            }
+            case 3->{
+                position(guest,foreign);place(guest,foreign,"cable_standard");
+                position(guest,root.east());position(owner,root);
+                hand(owner,Part.TESTER.stack());hand(guest,Part.TESTER.stack());next(45);
+            }
+            case 4->{
+                use(guest,root);use(owner,root);next(125);
+            }
+            case 5->{
+                pass("owner scan; guest attempts; then connected foreign cable");
+                finish();
+            }
+        }
+    }
+
+    void position(ServerPlayer p, BlockPos at) {
         p.teleportTo(w, at.getX() + 0.5, at.getY(), at.getZ() - 2.4, 0, 23);
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(at));
     }
-    private ItemStack recipe(String path) {
+    ItemStack recipe(String path) {
         return w.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("frostbases", path)).orElseThrow()
             .value().getResultItem(w.registryAccess()).copy();
     }
-    private void hand(ServerPlayer p, ItemStack stack) {
+    void hand(ServerPlayer p, ItemStack stack) {
         p.getInventory().setItem(p.getInventory().selected, stack);
         p.inventoryMenu.broadcastChanges();
     }
-    private void place(ServerPlayer actor, BlockPos pos, String path) {
-        hand(actor, recipe(path));
+    void place(ServerPlayer actor, BlockPos pos, String path) {
+        hand(actor, recipe(path).copyWithCount(1));
         BlockPos foot = pos.below();
         var hit = new BlockHitResult(Vec3.atCenterOf(foot).add(0, .5, 0), Direction.UP, foot, false);
         var r = actor.gameMode.useItemOn(actor, w, actor.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
         check(r.consumesAction() && w.getBlockEntity(pos) != null && (actor.isCreative() || actor.getMainHandItem().isEmpty()), "placement " + path+" result="+r+" "+pos+" "+w.getBlockState(pos));
     }
-    private void use(ServerPlayer p, BlockPos pos) {
+    void use(ServerPlayer p, BlockPos pos) {
         p.lookAt(Anchor.EYES, Vec3.atCenterOf(pos));
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -.5), Direction.NORTH, pos, false);
         p.gameMode.useItemOn(p, w, p.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
     }
-    private static Panel panel(ServerPlayer p) {
+    static Panel panel(ServerPlayer p) {
         if (!(p.containerMenu instanceof Panel m)) throw new AssertionError("Expected panel, got " + p.containerMenu);
         return m;
     }
-    private static void click(ServerPlayer p, int i) {
+    static void click(ServerPlayer p, int i) {
         Panel m = panel(p);
         check(m.clickMenuButton(p, m.code(i)), "button " + i + " on " + m.view().title() + " / " + m.view().lines());
     }
@@ -293,8 +819,8 @@ public final class Scenario {
         owner.closeContainer(); use(owner, CORE);
         click(owner, "Пропуска"); click(owner, "LuckyLocal3"); owner.closeContainer();
     }
-    private int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
-    private void begin() {
+    int diamonds(ServerPlayer player) { return player.getInventory().countItem(Items.DIAMOND); }
+    void begin() {
         use(guest, SAFE); click(guest, "Начать");
     }
     private net.neoforged.neoforge.energy.IEnergyStorage energyPort;
@@ -661,6 +1187,14 @@ public final class Scenario {
                 owner.closeContainer();
                 hand(owner, new ItemStack(Items.EMERALD, 4)); use(owner, SAFE); click(owner, "Вложить");
                 check(countInVault()==11, "second stack");
+                owner.closeContainer();
+                var at=SAFE.east();position(owner,at);place(owner,at,"geophone_standard");
+                var f=frostbases.Part.PACK.stack();
+                f.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(72000,false);
+                hand(owner,f);use(owner,at);
+                check(owner.containerMenu instanceof frostbases.FittingMenu m &&
+                    m.clickMenuButton(owner,frostbases.FittingMenu.INSERT+owner.getInventory().selected),"portable geophone");
+                owner.closeContainer();position(owner,CORE);
                 next(44);
             }
             case 3 -> {
@@ -707,7 +1241,7 @@ public final class Scenario {
                 owner.teleportTo(w, 128.5, 10, 96.5, 0, 0);
                 check(guest.gameMode.destroyBlock(WALL) && w.isEmptyBlock(WALL), "owner away, no online claim");
                 position(owner, CORE);
-                hand(guest, new ItemStack(Items.IRON_PICKAXE));
+                hand(guest, Part.LOCK_PROBE.stack());
                 begin();
                 pause = true;
                 next(3);
@@ -726,7 +1260,10 @@ public final class Scenario {
             }
             case 7 -> {
                 check(countInVault()==11, "interrupted raid");
-                hand(guest, new ItemStack(Items.IRON_PICKAXE)); begin();
+                var drill=recipe("drill");hand(guest,drill);use(guest,SAFE);
+                check(!panel(guest).view().lines().get(2).enabled(),"empty drill won't start");
+                guest.closeContainer();drill.getCapability(Capabilities.EnergyStorage.ITEM).receiveEnergy(6000,false);
+                begin();
                 owner.closeContainer(); use(owner, CORE); click(owner, "Управление"); click(owner, "Отключить");
                 check(!RaidPolicy.permits(owner, CORE, CONFIGURE), "switch off during raid");
                 pass("pause, ordinary online wall, tool loss");
@@ -735,6 +1272,10 @@ public final class Scenario {
             case 8 -> {
                 if (!(guest.containerMenu instanceof Panel m) || m.view().style()!=Panel.Style.RAID) return;
                 check(m.view().cells() <= 3 && m.view().lines().get(0).icon().getCount()==1, "bounded offer");
+                int remaining=guest.getMainHandItem().getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored();
+                check(remaining>0 && remaining<6000,"powered breach "+remaining);
+                check(( ((frostbases.PowerNode)w.getBlockEntity(SAFE.east())).dial()&4)!=0,"armed floor pickup heard work");
+                pass("drill used "+(6000-remaining)+" FE and alerted the geophone");
                 click(owner, "Включить"); owner.closeContainer();
                 check(m.stillValid(guest) && RaidPolicy.permits(owner, CORE, CONFIGURE),
                     "controller toggle must not cancel breach or invalidate offer");
@@ -757,10 +1298,13 @@ public final class Scenario {
                 click(guest, 0);
                 check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest,SAFE,BREACH), "shared cap");
                 pass("limited raid, no spill, 11 = 9 + 2, receipt checkpoints");
+                workshopDeposit();position(owner,CORE);
                 grant(1);
                 check(!guest.gameMode.destroyBlock(CORE), "controller physically anchored");
                 check(!RaidPolicy.permits(owner,CORE,CONFIGURE) && RaidPolicy.permits(owner,SAFE,WITHDRAW), "damaged controller");
                 check(!w.destroyBlock(SAFE,true) && countInVault()==9,"physical safe");
+                var bounds=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                PairedBoundaryQa.prepare(w,guest,CORE,bounds.getInt("radius"),bounds.getInt("height"));
                 hand(guest, ItemStack.EMPTY);
                 position(guest, CHEST); use(guest, CHEST);
                 check(guest.containerMenu instanceof ChestMenu, "ordinary chest in online base");
@@ -774,6 +1318,8 @@ public final class Scenario {
                 check(RaidPolicy.frozen(w,WALL) && !RaidPolicy.frozen(w,CORE.east(6)), "bounded offline");
                 check(guest.containerMenu==guest.inventoryMenu, "already-open chest closed");
                 check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "guest cannot keep base online");
+                var bounds=ledger().getList("bases",Tag.TAG_COMPOUND).getCompound(0);
+                PairedBoundaryQa.verify(w,guest,CORE,bounds.getInt("radius"),bounds.getInt("height"));
                 check(!guest.gameMode.destroyBlock(WALL) && !w.destroyBlock(WALL,true), "offline break");
                 check(!w.setBlockAndUpdate(WALL.above(), Blocks.WATER.defaultBlockState()) &&
                     !w.setBlockAndUpdate(WALL.above(), Blocks.FIRE.defaultBlockState()), "offline fluid and fire");
@@ -806,6 +1352,60 @@ public final class Scenario {
         now.setAccessible(true);
         now.setLong(ledger, now.getLong(ledger)+delta);
     }
+    // Real menu round trip. The private binding may travel on the withdrawn
+    // item but must not be readable on the vault's stock thumbnail.
+    private void workshopDeposit(){
+        var inv=owner.getInventory();
+        position(owner,SAFE);
+        hand(owner,recipe("mark"));
+        var tool=new ItemStack(Items.DIAMOND_PICKAXE);
+        tool.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal("Гранит"));
+        inv.setItem(12,tool);
+        owner.gameMode.useItem(owner,w,owner.getMainHandItem(),InteractionHand.MAIN_HAND);
+        check(owner.containerMenu instanceof frostbases.ReceiverMenu menu &&
+            menu.clickMenuButton(owner,frostbases.ReceiverMenu.SELECT+12) &&
+            menu.clickMenuButton(owner,frostbases.ReceiverMenu.FIT),"clip workshop tool");
+        owner.closeContainer();
+        var battery=frostbases.Part.PACK.stack();
+        var cell=battery.getCapability(Capabilities.EnergyStorage.ITEM);
+        check(cell.receiveEnergy(34567,false)==34567,"pack fill");
+        var precision=net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:precision_mechanism"));
+        check(precision!=Items.AIR,"real Create part");
+        var set=List.of(frostbases.Part.BOARD.stack().copyWithCount(3),new ItemStack(precision),battery,inv.removeItemNoUpdate(12));
+        int offset=3;
+        for(var s:set){
+            hand(owner,s.copy());use(owner,SAFE);click(owner,"Вложить");
+            check(owner.getMainHandItem().isEmpty(),"workshop deposit "+s);
+            var icon=panel(owner).view().lines().get(offset++).icon();
+            check(icon.is(s.getItem()) && icon.getCount()==s.getCount(),"icon in safe "+icon);
+            if(icon.is(Items.DIAMOND_PICKAXE))check(!icon.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"clip hidden");
+            owner.closeContainer();
+        }
+        var unknown=battery.copy();
+        net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+            unknown,t->t.putInt("other_storage",1));
+        hand(owner,unknown);use(owner,SAFE);
+        check(!panel(owner).view().lines().get(9).enabled(),"reject unknown embedded state");
+        owner.closeContainer();hand(owner,ItemStack.EMPTY);
+        pass("secured board lot, precision mechanism, 34567 FE and clipped gear, no extra component or visible marker");
+    }
+    private void workshopWithdrawal(){
+        position(owner,SAFE);
+        for(int i=3;i<7;i++){
+            int idx=i;
+            var expected=List.of(frostbases.Part.BOARD.item(),net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                ResourceLocation.parse("create:precision_mechanism")),frostbases.Part.PACK.item(),Items.DIAMOND_PICKAXE).get(i-3);
+            use(owner,SAFE);click(owner,idx);
+            ItemStack got=ItemStack.EMPTY;
+            for(int j=0;j<36;j++)if(owner.getInventory().getItem(j).is(expected))got=owner.getInventory().getItem(j);
+            check(got.is(expected) && got.getCount()==(i==3?3:1),"workshop contents survived "+i);
+            if(i==5)check(got.getCapability(Capabilities.EnergyStorage.ITEM).getEnergyStored()==34567,"exact charge on withdrawal");
+            if(i==6)check(got.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA) &&
+                got.getHoverName().getString().equals("Гранит"),"clip and name survived");
+            owner.closeContainer();
+        }
+        pass("separate permissions and exact workshop stock after dedicated restart");
+    }
     private void restart() throws Exception {
         check(!RaidPolicy.frozen(w,WALL), "returned owner");
         check(!RaidPolicy.permits(owner, CORE, CONFIGURE) && RaidPolicy.permits(owner, SAFE, WITHDRAW),
@@ -814,11 +1414,12 @@ public final class Scenario {
             "valid pass saved, old grant still expired");
         check(w.getCapability(Capabilities.EnergyStorage.BLOCK, CORE, null).getEnergyStored()==32, "FE retained");
         check(diamonds(guest)==2 && countInVault()==9 && !RaidPolicy.permits(guest, SAFE, BREACH), "persisted budget + inventory");
-        hand(owner, new ItemStack(Items.IRON_INGOT,2));
-        use(owner,CORE); click(owner, "Ремонт");
+        hand(owner,frostbases.Part.REPAIR_KIT.stack());
+        use(owner,CORE); click(owner, "Ремкомплект");
         check(RaidPolicy.permits(owner,CORE,CONFIGURE) && owner.getMainHandItem().isEmpty(), "repair paid");
         revoke();
         check(!RaidPolicy.permits(guest,SAFE,DEPOSIT), "revoked after return");
+        workshopWithdrawal();
         use(owner, SAFE); click(owner, 0);
         check(diamonds(owner)==9 && diamonds(guest)==2 && countInVault()==0, "owner reclaim exact amount");
         owner.closeContainer(); owner.setGameMode(GameType.CREATIVE);
@@ -1020,7 +1621,7 @@ public final class Scenario {
                 owner.closeContainer();
                 hand(owner,new ItemStack(Items.IRON_INGOT,2));
                 use(owner,CORE); click(owner,"Ремонт");
-                hand(guest,new ItemStack(Items.IRON_PICKAXE));
+                hand(guest,Part.LOCK_PROBE.stack());
                 use(guest,safe); click(guest,"Начать");
                 view(owner,-.76,0,-3.5,-.91,.92,.49);
                 frame(owner,name+"-alarm");
@@ -1084,9 +1685,9 @@ public final class Scenario {
                 click(owner,"Применить");
                 check(panel(owner).view().radius()==10,"resize"); owner.closeContainer();
                 use(owner,CORE); click(owner,"Управление"); click(owner,"Отключить");
-                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Отмена");
+                click(owner,"Переезд"); click(owner,"Снять регистрацию"); click(owner,"Отмена");
                 check(RaidPolicy.held(w,CORE),"cancel prevents teardown");
-                click(owner,"Переезд"); click(owner,"Ликвидировать"); click(owner,"Да, снять защиту");
+                click(owner,"Переезд"); click(owner,"Снять регистрацию"); click(owner,"Да, снять защиту");
                 check(!RaidPolicy.held(w,CORE) && ledger().getList("bases",Tag.TAG_COMPOUND).isEmpty(),"voluntary release");
                 hand(owner,new ItemStack(Items.IRON_PICKAXE));
                 check(owner.gameMode.destroyBlock(CORE.above()) && w.isEmptyBlock(CORE) && w.isEmptyBlock(CORE.above()),"pack from top");

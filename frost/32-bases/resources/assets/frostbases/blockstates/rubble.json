@@ -1,0 +1,532 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "0",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "0",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "0",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "0",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "1",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "1",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "1",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "1",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "2",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "2",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "2",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "0",
+        "profile": "2",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_0_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "0",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "0",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "0",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "0",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "1",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "1",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "1",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "1",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "2",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "2",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "2",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "1",
+        "profile": "2",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_1_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "0",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "0",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "0",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "0",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "1",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "1",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "1",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "1",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "2",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "2",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "2",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "2",
+        "profile": "2",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_2_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "0",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_0",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "0",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "0",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "0",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "1",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_1",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "1",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "1",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "1",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "2",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_2",
+        "y": 0
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "2",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "2",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "remnant": "3",
+        "profile": "2",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/rubble_3_2",
+        "y": 270
+      }
+    }
+  ]
+}

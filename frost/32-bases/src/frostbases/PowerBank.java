@@ -20,6 +20,32 @@ final class PowerBank implements IEnergyStorage {
     private PowerNode.State obstruction;
     private long sampleAt = Long.MIN_VALUE, strokeAt = Long.MIN_VALUE;
     private int in, out, fraction;
+    private boolean exported;
+    private int reserveMode;
+    private boolean economy, paused;
+    private long resumeThrough;
+    int reserveMode(){return reserveMode;}
+    int reserveFloor(){return type.storage()?type.volume()*reserveMode/4:0;}
+    int usable(){return Math.max(0,stored-reserveFloor());}
+    boolean economy(){return economy;}
+    boolean paused(){return paused;}
+    void cycleReserve(){reserveMode=(reserveMode+1)%3;node.persist();}
+    void toggleEconomy(){economy=!economy;paused=false;resumeThrough=0;node.persist();}
+    // Never toggle the player's physical enable switch. A private loaded battery circuit
+    // can rest the engine, but loss of load coverage forces at least ten seconds of service.
+    void economy(boolean eligible,int stored,int capacity,boolean shortage,long now){
+        if(!type.engine() || !economy || !eligible || capacity<=0 || !node.enabled()){
+            paused=false;return;
+        }
+        if(shortage){paused=false;resumeThrough=now+200;}
+        else if(now>=resumeThrough){
+            if(100L*stored<=30L*capacity)paused=false;
+            else if(100L*stored>=80L*capacity)paused=true;
+        }
+    }
+    int fuelEnergy(){
+        return type.engine()?(int)Math.min(Integer.MAX_VALUE,stored+(long)yieldPerItem()*next().getCount()):0;
+    }
     private long coastUntil, nextClick, nextHint;
 
     PowerBank(PowerNode node) {
@@ -75,12 +101,13 @@ final class PowerBank implements IEnergyStorage {
         }
         node.persist();
     }
+    boolean pendingFuel() {return !next().isEmpty();}
     boolean hasFuel() { return stored > 0 || !next().isEmpty(); }
 
     void begin(long time) {
         if (epoch == time) return;
         epoch = time;
-        in = out = 0;
+        in = out = 0;exported=false;
         if (type.ambient() && time >= sampleAt) {
             var reading = Exposure.measure(node);
             potential = reading.available();
@@ -95,7 +122,7 @@ final class PowerBank implements IEnergyStorage {
 
     /** Available to this tick's allocator. A cable holds at most one tick of externally pushed FE. */
     int offer() {
-        if (!node.enabled() || node.exporting()) return 0;
+        if (!node.enabled() || node.exporting() || type.engine() && paused) return 0;
         return switch (type) {
             case GENERATOR, TURBO -> Math.max(0, Math.min(type.output() - out, stored + (int)Math.min(8192L, (long)yieldPerItem() * next().getCount())));
             case SOLAR, WIND -> Math.max(0, potential - out);
@@ -103,8 +130,12 @@ final class PowerBank implements IEnergyStorage {
             default -> 0;
         };
     }
+    int ordinaryOffer(){return type.storage()?Math.min(offer(),usable()):offer();}
     int room() {
-        if (!node.enabled() || type.storage() && out != 0) return 0;
+        // A running lamp or valve must not prevent a charger behind the
+        // battery from topping it up. Forbid opposite *external* transfers
+        // in one tick. The circuit still skips internal storage-to-storage.
+        if (!node.enabled() || type.storage() && exported) return 0;
         int rate = type == PowerType.INLET ? node.panel.limit() : type.input();
         return Math.max(0, Math.min(capacity() - stored, rate - in));
     }
@@ -153,8 +184,11 @@ final class PowerBank implements IEnergyStorage {
         // A pushing external source must not starve lamps while a bank charges. Only the
         // internal real-load path can debit in that tick, never a second external adapter.
         if (request <= 0 || !canExtract() || type.storage() && in != 0) return 0;
-        int amount = Math.min(request, offer());
-        if (!simulate) debit(amount);
+        int amount = Math.min(request, ordinaryOffer());
+        if (!simulate && amount>0) {
+            debit(amount);
+            if(type.storage())exported=true;
+        }
         return amount;
     }
 
@@ -186,6 +220,8 @@ final class PowerBank implements IEnergyStorage {
             data.putLong("nextStroke", strokeAt);
             if (fraction > 0) data.putInt("strokeFraction", fraction);
         }
+        if(type.storage() && reserveMode>0)data.putInt("reserveMode",reserveMode);
+        if(type.engine() && economy)data.putBoolean("economy",true);
         if (stored > 0 && !type.ambient()) data.putInt("fe", stored);
         if (type.engine()) {
             data.putInt("portion", portion);
@@ -198,6 +234,9 @@ final class PowerBank implements IEnergyStorage {
             strokeAt = data.getLong("nextStroke");
             fraction = Math.clamp(data.getInt("strokeFraction"), 0, 599);
         }
+        reserveMode=type.storage()?Math.clamp(data.getInt("reserveMode"),0,2):0;
+        economy=type.engine() && data.getBoolean("economy");
+        paused=false;resumeThrough=0;
         stored = type.ambient() ? 0 : Math.clamp(data.getInt("fe"), 0, type.engine() ? 90000000 : 2000000);
         portion = Math.clamp(data.getInt("portion"), 0, 90000000);
         if (hopper != null) {

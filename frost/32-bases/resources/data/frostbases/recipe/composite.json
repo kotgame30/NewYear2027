@@ -1,20 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "III",
-    "ODO",
-    "III"
+    "HHH",
+    "oZo",
+    "HHH"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "O": {
+    "Z": {
+      "tag": "c:plates/brass"
+    },
+    "o": {
       "item": "minecraft:obsidian"
-    },
-    "D": {
-      "item": "minecraft:diamond"
     }
   },
   "result": {

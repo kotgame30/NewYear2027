@@ -1,0 +1,23 @@
+{
+  "parent": "frostbases:block/power/standard_patrol_kit",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frostbases:block/power/standard_patrol_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frostbases:block/power/despicable_patrol_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frostbases:block/power/phineas_patrol_kit"
+    }
+  ]
+}

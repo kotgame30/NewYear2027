@@ -18,6 +18,10 @@ public class InventoryGate implements IItemHandler {
     }
     public static Object of(Level w, BlockPos pos, BlockEntity be, Object result) {
         if (!(result instanceof IItemHandler h) || ShelterService.forLevel(w) == null) return result;
+        // The soldering bench owns two non-modifiable, opt-in, sided handlers.
+        // Each operation also validates identity, ticking, freeze and permissions.
+        // Do not open the general machine gate for any other item capability.
+        if(h instanceof Plant.Feed)return h;
         if (RaidPolicy.closedInventory(w, pos)) return null;
         if (be == null) be = w.getBlockEntity(pos);
         if (h instanceof IItemHandlerModifiable mod) return new Modifiable(w, pos, be, mod);

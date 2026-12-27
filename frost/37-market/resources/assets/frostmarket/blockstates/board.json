@@ -1,0 +1,23 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "frostmarket:block/board",
+      "y": 0
+    },
+    "facing=east,half=lower": {
+      "model": "frostmarket:block/board",
+      "y": 90
+    },
+    "facing=south,half=lower": {
+      "model": "frostmarket:block/board",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "frostmarket:block/board",
+      "y": 270
+    },
+    "half=upper": {
+      "model": "frostmarket:block/board_top"
+    }
+  }
+}
