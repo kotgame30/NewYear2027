@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FROST WAR · Испытания 04.1</title>
+<style>
+:root{color-scheme:dark;--sky:#9aebfa;--gold:#ffca81;--ink:#07121d;--line:#25394a;--tile:#102232;--pale:#aac1d1;--white:#f2f7fc;--green:#99e4c4}
+*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:radial-gradient(1100px 550px at 66% -130px,#19425d,transparent),var(--ink);color:var(--white);font:16px/1.53 "Segoe UI",sans-serif}main,header,footer{width:min(1176px,92%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:21px 0;gap:15px;flex-wrap:wrap}
+a{color:var(--sky);text-underline-offset:4px}a:hover{color:white}a,button,summary{touch-action:manipulation}button,summary{cursor:pointer}button{background:#172d40;padding:9px 14px;border:1px solid #335268;color:#d9f5ff;border-radius:7px;font:inherit;font-size:14px;font-weight:600;white-space:nowrap}button:hover{background:#21435b}button[aria-pressed=true],button.strong{background:var(--sky);color:#082230;border-color:var(--sky)}
+nav,.row,.switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}nav{gap:20px}nav a{text-decoration:none;color:#c5dbe9;font-size:14px}.brand{font-weight:800;letter-spacing:2px}.brand svg{vertical-align:middle;margin-right:10px;color:var(--sky)}.brand small{font-weight:600;color:var(--sky);letter-spacing:1px;margin-left:10px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,4.35vw,62px);line-height:1.04;letter-spacing:-.043em;font-weight:730}h2{font-size:clamp(24px,2.7vw,34px);line-height:1.18;letter-spacing:-.025em}h3{font-size:19px;line-height:1.3;letter-spacing:-.01em}p{color:var(--pale)}strong,b{color:var(--white)}.eyebrow,.mono,code,kbd,th,td:not(:first-child){font-family:Consolas,"Cascadia Mono",monospace;font-variant-numeric:tabular-nums}.eyebrow{font-size:13px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--sky);margin-bottom:13px}.lead{font-size:17px;margin:17px 0 23px;max-width:48ch}.note{font-size:14px;color:var(--pale);margin-top:11px}.small{font-size:13px}.ice{color:var(--sky)}.gold{color:var(--gold)}.mint{color:var(--green)}.section{padding:42px 0;border-top:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:1fr 1.09fr;align-items:center;gap:4.7%;padding:48px 0 36px}.hero img,.capture img,.gun img{width:100%;height:auto;display:block}.hero figure{margin:0;border:1px solid #37516a;border-radius:13px;overflow:hidden;background:var(--tile);box-shadow:0 12px 50px #01070c70}.hero figcaption{padding:10px 15px;font-size:13px;color:#c5dbe9}kbd{display:inline-block;background:#22394a;border:1px solid #39576c;border-bottom:2px solid #4f758a;line-height:19px;color:white;border-radius:5px;text-align:center;padding:1px 5px;min-width:24px;font-size:14px}
+h2+p{margin-top:9px;max-width:88ch}.row{justify-content:space-between}.panel,.gun,details{background:var(--tile);border:1px solid var(--line);border-radius:11px;padding:20px;min-width:0}.panel p,.gun p{margin-top:8px}.grid,.cards,.gallery{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:23px}.grid{grid-template-columns:1fr 1fr}.start{margin:0 0 38px}.start .panel{padding:20px 24px}.start ol{margin:12px 0 0;padding-left:22px;line-height:1.57;color:#c2d5e0}.start li+li{margin-top:4px}.start li::marker{font-weight:700;color:var(--sky)}.address{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.address code{font-size:19px;font-weight:600}.path{font-size:13px;overflow-wrap:anywhere;white-space:normal;color:var(--sky)}.keys{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:14px;margin-top:16px}.keys span{white-space:nowrap}.keys kbd{margin-right:5px}.switch{margin-top:17px}.switch .grp{display:flex;gap:5px;flex-wrap:wrap}.switch .grp+.grp{margin-left:auto}
+.gun{padding:0;overflow:hidden}.gun section{padding:17px 19px}.gun img{aspect-ratio:2.17;object-fit:cover;object-position:50% 71%}.val{font-size:38px;line-height:1.13;font-weight:650;letter-spacing:-1px;margin-top:14px;font-variant-numeric:tabular-nums}.val small{font-size:16px;font-weight:500;letter-spacing:0}.bar{height:6px;border-radius:4px;margin:10px 0;background:#274356;overflow:hidden}.bar i{display:block;width:0;height:100%;background:var(--sky);transition:width .2s}.gun:last-child .bar i{background:var(--gold)}.gun .foot{font-size:14px;margin-top:13px;padding-top:12px;border-top:1px solid #2b4353}.legend{margin-top:14px;font-size:14px}.marker{color:var(--gold);font-size:14px}.banner{border-left:3px solid var(--gold);background:#262a2d;border-radius:0 8px 8px 0;padding:16px 21px;margin-top:18px;color:#f5dcba}.banner b{color:#ffe8c8}
+details{margin-top:15px;padding:0 18px}summary{font-weight:600;padding:15px 0}details[open]{padding-bottom:18px}summary::marker{color:var(--sky)}.scroll{overflow-x:auto;margin-top:12px}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid #274153}th{text-transform:uppercase;font-size:12px;letter-spacing:.5px;color:var(--pale)}td,th{white-space:nowrap}td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child{color:var(--sky)}tbody tr:last-child td{border-bottom:0}.gallery{grid-template-columns:repeat(4,minmax(0,1fr))}.capture{color:#e2f0f8;text-decoration:none;background:var(--tile);border-radius:9px;overflow:hidden;font-size:14px;border:1px solid var(--line)}.capture span{display:block;padding:9px 12px}.capture:hover{border-color:var(--sky)}.cell{padding:13px 0;border-bottom:1px solid var(--line)}.cell code{overflow-wrap:anywhere;display:block;color:#aac6d7;font-size:13px;margin-top:6px}.cell button{font-size:13px;padding:5px 12px}footer{padding:25px 0 55px;border-top:1px solid var(--line);font-size:14px}footer .row{gap:16px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}#hint{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--green);color:#0a201d;padding:9px 20px;border-radius:8px;box-shadow:0 8px 24px #0006;z-index:5;font-weight:600}#hint:empty{display:none}
+@media(max-width:940px){.hero{grid-template-columns:1fr 1fr;gap:3%}.gun section{padding:15px}.gallery{grid-template-columns:repeat(3,1fr)}.cards{gap:10px}.start .panel{padding:16px}nav{gap:13px}.switch .grp+.grp{margin-left:0}}
+@media(max-width:775px){.hero,.grid,.cards{grid-template-columns:1fr;gap:14px}.hero{padding:31px 0 18px}.hero figure{margin-top:10px}.hero img{max-height:335px;object-fit:cover}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.section{padding:30px 0}.start{margin-bottom:30px}.gun img{max-height:248px}.panel{padding:15px}button{padding:8px 11px}nav{column-gap:15px;row-gap:7px}.address code{font-size:17px}}
+@media(max-width:415px){.gallery{grid-template-columns:1fr}nav a{font-size:13px}nav{gap:10px}header{gap:10px}.switch button{padding:8px;font-size:13px}body{font-size:15px}.brand small{margin-left:4px}.cell strong{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><header><div class="brand"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="2.1"><path id="ray" d="M16 16V1M11 5l5 5 5-5"/><use href="#ray" transform="rotate(60 16 16)"/><use href="#ray" transform="rotate(120 16 16)"/><use href="#ray" transform="rotate(180 16 16)"/><use href="#ray" transform="rotate(240 16 16)"/><use href="#ray" transform="rotate(300 16 16)"/></svg>FROST WAR <small>04.1</small></div>
+<nav><a href="#start">Запуск</a><a href="#balance">Баланс</a><a href="#give">Снаряжение</a><a href="#checks">Проверки</a><a href="#shots">Кадры</a></nav></header>
+<main><div class="hero"><section><div class="eyebrow">Локальная сборка · 27.12.2026</div>
+<h1>Оружие<br>и ближний бой</h1>
+<p class="lead">Три модели TaCZ, парное оружие Better Combat и четыре подземелья в отдельной копии Белого леса.</p>
+<div class="address"><code>127.0.0.1:39640</code><button class="strong" data-copy="127.0.0.1:39640">Скопировать адрес</button></div>
+<p class="note">Java Edition 1.21.1 · NeoForge 21.1.268 · Java 21</p></section>
+<figure><a href="media/signal.png"><img alt="Игрок у сигнала на Заставе с пистолетом" src="media/signal.png" width="1360" height="810"></a>
+<figcaption>Застава Рыси. С оружием в руках нажми <kbd>O</kbd> для взаимодействия.</figcaption></figure></div>
+<div class="grid start" id="start"><div class="panel"><div class="row"><h3>Как войти</h3><a href="Play/" class="small">Папка сборки ↗</a></div>
+<ol><li>В папке Play запусти <b>Start-Server.cmd</b>. Дождись строки <b>Done</b> и загрузки кампании.</li>
+<li>В Minecraft Launcher выбери <b>FROST WAR - 04.1 Skills Lab</b>.</li>
+<li>В «Сетевой игре» выбери <b>FROST WAR · 04.1 / Локальный тест</b>. Для остановки после выхода введи <b>stop</b> в консоли сервера.</li></ol></div>
+<div class="panel"><h3>Управление</h3><div class="keys">
+<span><kbd>ЛКМ</kbd>Выстрел</span><span><kbd>ПКМ</kbd>Прицел</span><span><kbd>O</kbd>Механизм</span>
+<span><kbd>R</kbd>Зарядить</span><span><kbd>J</kbd>Разрядить</span><span><kbd>V</kbd>Удар</span>
+<span><kbd>F</kbd>Смена рук</span><span><kbd>B</kbd>Рюкзак</span><span><kbd>N</kbd>Настройки TaCZ</span>
+</div><p class="note">С пустой рукой механизмы срабатывают по ПКМ. В тесте сохранены 16 действующих навыков. Нового дерева и заклинаний пока нет.</p></div></div>
+<section class="section" id="balance"><div class="eyebrow">01 / Стрельбище</div>
+<h2>Сколько здоровья снимает выстрел</h2><p>Среднее по восьми выстрелам на каждое сочетание оружия, дистанции и цели. Общая шкала на 20 HP. Для ружья показан весь залп из девяти дробин.</p>
+<div class="switch"><div class="grp" id="target" role="group" aria-label="Цель"><button data-mode="body" aria-pressed="true">Корпус</button><button data-mode="iron" aria-pressed="false">Железо</button><button data-mode="head" aria-pressed="false">Голова</button></div>
+<div class="grp" id="distance" role="group" aria-label="Дистанция"><button data-dist="3" aria-pressed="true">3 блока</button><button data-dist="10" aria-pressed="false">10 блоков</button><button data-dist="25" aria-pressed="false">25 блоков</button></div></div>
+<div id="weapons" class="cards" aria-live="polite"></div><p class="legend">Темп внизу карточек измерен отдельно на 3 блоках без брони, от первого попадания до суммарных 20 HP урона. Время в тиках сервера, 20 тиков ≈ 1 секунда.</p>
+<div class="banner" id="closing"></div>
+<details><summary>Как меняется точность в движении</summary><p class="note">Число выстрелов с положительным уроном из шести попыток. Для M870 достаточно одной попавшей дробины. Все три дистанции даны в блоках.</p><div class="scroll"><table><thead><tr><th>Ствол и стойка</th><th>3</th><th>10</th><th>25</th></tr></thead><tbody id="accuracy"></tbody></table></div></details>
+</section>
+
+<section class="section" id="give"><div class="eyebrow">02 / Снаряжение</div><h2>Проба без долгого сбора ресурсов</h2>
+<p>Выдача добровольная. Зайди в этот тестовый мир один. Скопируй нужную строку в окно локального сервера и нажми Enter. В игре команда <code>give @p</code> выбирает ближайшего игрока.</p>
+<details id="kit"><summary>Оружие с зарядом и по одной партии патронов</summary><div id="gifts"></div><p class="note">Предметы проверены игровым парсером. Команды не запускались на аккаунте игрока.</p></details>
+<details><summary>Собрать в выживании</summary><p class="note">Оружейный станок собирается из трёх брёвен, четырёх железных слитков и блока железа. Для патронного нужны два медных слитка, железный слиток и коробка. На коробку идут семь досок и один железный слиток.</p>
+<div class="scroll"><table><thead><tr><th>Изделие</th><th>Железо</th><th>Медь</th><th>Порох</th><th>Дополнительно</th></tr></thead><tbody id="recipes"></tbody></table></div>
+<p class="note">Железо и медь указаны в слитках, кроме отмеченных самородков. Упрощённый рецепт пороха отключён. В каждой из двух серий 32 крипера дали по 40 единиц пороха. Количество зависит от выпадения добычи.</p></details>
+</section>
+<section class="section" id="checks"><div class="eyebrow">03 / Совместимость</div><h2>Что изменилось в игре</h2>
+<div class="grid">
+<article class="panel"><h3>Два оружия и щит</h3><p>Четыре взмаха дали <b>7 / 6 / 7 / 6 HP</b>. Износ шёл поочерёдно. «Точный замах» убрал зацеп союзника, прямой удар остался. Щит спереди остановил обе руки и все три ствола. Сзади защита не сработала.</p></article>
+<article class="panel"><h3>Укрытия и дробь</h3><p>До исправления разбилось 9 стёкол из 9. После — <b>0 из 9</b>. Ещё 12 попаданий по защитным материалам FrostBases не пробили стену. Два одновременных залпа M870 в одну цель дали 18 дробин и два подтверждения в диагностике.</p></article>
+<article class="panel"><h3>Атласы и Create</h3><p>Контрольное сохранение пережило переход и повторный запуск. Сохранились 16 рангов, личные отметки, книга, инвентарь и износ. Механический активатор больше не наследует умения владельца. Падение после удара не даёт ложный бонус опыта.</p></article>
+<article class="panel"><h3>Четыре подземелья</h3><p>На отдельных контрольных точках проверены условия допуска, защита четырёх боссов и копии Ведьмы. В Белом лесу сработали достижение и возврат в комнату 16. В Оранжерее привод открыл тайник после розжига. Повторный клик сохранил 23 предмета.</p></article>
+</div>
+<details><summary>Смена оружия с рюкзаком и щитом</summary><p class="note">В двух сериях с тройкой оружия проверены прицел, быстрые нажатия, переход к мечу, блок и прерывание перезарядки. Из 18 нажатий в шести коротких сериях прошли ровно 6 выстрелов. Во время прицела щит не работал. После перехода к мечу он сработал 6 раз из 6. При отмене каждой перезарядки остался прежний запас боеприпасов. После полного перезапуска клиента сохранились 17, 10 и 6 патронов в оружии, включая патронник, и ещё 23, 23 и 22 в запасе. Каждый последующий выстрел израсходовал один патрон. В галерее есть кадры от третьего лица.</p></details>
+<details><summary>Ограничение оружия и торговля</summary><p class="note">На реальных станках проверены 30 сочетаний, включая неверный станок, недостающие материалы и запрещённые рецепты. В 450 предложениях 210 торговцев выдачи TaCZ не было. Оружейная витрина и два вида панелей прошли 18 проверок сохранения. Три старые модели вне списка сохранились как предметы, выстрелить из них и извлечь боезапас не удалось.</p></details>
+<details><summary>Проверка урона по мобам</summary><div id="actors"></div></details>
+<details><summary>Пять вариантов установки</summary><div class="scroll"><table><thead><tr><th>Профиль</th><th>Добавлено к исходному</th><th>JAR</th></tr></thead><tbody id="profiles"></tbody></table></div><p class="note">Общий клиент содержит Better Combat 2.4.0, playerAnimator 2.0.4, Cloth Config 15.0.166 и TaCZ 1.2.0-hotfix2. Create и FrostBases сохранены. KeepItSecret скрывает за стеной и союзника, и соперника, и NPC. Оставлен только в отдельной пробе с моделями двух игроков и жителем. Полоса босса оставалась видимой.</p></details>
+<details id="perf"><summary>Производительность после прогрева</summary>
+<p class="note">Два прохода на профиль, четыре одинаковых ракурса в порядке A–B–B–A. 1360 × 810, RTX 4070 Ti, дальность 8, симуляция 5, ограничение 120 кадров/с. Сервер замерен отдельно без игроков. Меньше миллисекунд — лучше.</p>
+<div class="scroll"><table><thead><tr><th>Замер</th><th>Отсчёты</th><th>Медиана, мс</th><th>95 %, мс</th><th>Пик, мс</th></tr></thead><tbody id="times"></tbody></table></div>
+<p class="note">В 804 замерах отдельного сервера с модами один тик занял 60,23 мс. В отдельном испытании сближений при параллельной работе двух тестовых серверов зафиксировано предупреждение об отставании на 3,94 с. При повторе 68 проб на одном сервере отставание не повторилось. Эти серии не измеряют массовый бой и сетевые задержки. Замеры камер предшествовали исправлениям ресурсов и зон критического попадания.</p></details>
+<details><summary>Предупреждения в журналах</summary><p class="note" id="diagnostics"></p></details>
+<div class="banner"><b>Границы проверки.</b> Кадры и события получены из Minecraft. Использованы управляемые тестовые цели, переходы между контрольными точками и локальный клиент. Вход двух реальных аккаунтов, полное прохождение и баланс живой дуэли остаются открытыми.</div>
+</section>
+<section class="section" id="shots"><div class="eyebrow">04 / Игровой клиент</div><h2>Кадры проверок</h2><p>Открой любой кадр в исходном разрешении. Стрельбище и тестовые цели есть только в диагностических копиях.</p><div class="gallery">@@GALLERY@@</div></section>
+</main><footer><div class="row"><a href="README.md">Памятка</a><a href="results.json">Данные измерений</a><a href="Play/checked.json">Состав и контрольные суммы</a><a href="#start">К началу ↑</a></div>
+<p class="note">Каталог локальной сборки</p><code class="path">@@ROOT@@\Play</code></footer><div role="status" id="hint"></div>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict'
+const $=q=>document.querySelector(q),D=JSON.parse($('#data').textContent),gun=D.range.models
+const diag=D.evidence,cosmetics=diag.unionlibCosmeticsHTTP402
+$('#diagnostics').textContent='В '+diag.final.length+' контрольных прогонах и двух штатных запусках сервера нет строк уровня ERROR или FATAL. Отдельно проверены предупреждения и исключения. Сервис косметики UnionLib отвечает HTTP 402. На исходном клиенте таких ответов '+cosmetics.stock+', на проверенной копии '+cosmetics.combined+'. Сетевая косметика не подтверждена. Клиент загрузился, боевые сценарии отработали. Сохраняются предупреждения о картах имён Mixin, в том числе TaCZ.'
+const num=(n,k=2)=>Number(n).toLocaleString('ru-RU',{maximumFractionDigits:k})
+const defs={glock_17:['Glock 17','Пистолет','9mm','9 мм'],sks_tactical:['СКС','Карабин','762x39','7,62 × 39'],m870:['M870','Помповое ружьё','12g','12 калибр']}
+let dist='3',mode='body',timer
+const row=(table,items)=>{
+ const r=$(table).insertRow()
+ for(const x of items)r.insertCell().textContent=x
+}
+for(const [id,[name,role,ammo,round]] of Object.entries(defs)){
+ const g=gun[id],t=[...new Set(g.paceSamples||[g.pace])].sort((a,b)=>a-b).join('–')
+ $('#weapons').insertAdjacentHTML('beforeend','<article class="gun" id="w-'+id+'"><a href="media/'+id+'.png"><img width="1360" height="810" src="media/'+id+'.png" alt="'+name+'"></a><section><div class="row"><h3>'+name+'</h3><span class="marker">'+round+'</span></div><p class="small">'+role+' · '+g.rpm+' выстр./мин</p><div class="val"></div><div class="bar"><i></i></div><p class="small samples"></p><div class="foot">20 HP за <b>'+g.shots+' выстр.</b> · '+t+' тиков</div></section></article>')
+ for(const [stance,label]of Object.entries({AIM:'прицел',STAND:'с места',MOVE:'в движении'}))row('#accuracy',[name+' · '+label,...g.accuracy[stance]])
+ for(const key of [id,ammo]){
+   const label=key===id?name:round+' × '+D.craft.portions[ammo]
+   const box=document.createElement('div')
+   box.className='cell'
+   box.innerHTML='<div class="row"><strong></strong><button>Копировать</button></div><code></code>'
+   box.querySelector('button').dataset.copy=D.give[key]
+   box.querySelector('strong').textContent=label
+   box.querySelector('code').textContent=D.give[key]
+   $('#gifts').append(box)
+   const r=D.craft.products[key]
+   row('#recipes',[label,r.iron_ingot||(r.iron_nugget?r.iron_nugget+' сам.':'–'),r.copper_ingot||'–',r.gunpowder||'–',r.spruce_log?'12 брёвен'+(r.lapis_lazuli?' + 8 лазурита':''):'–'])
+ }
+}
+function refresh(){
+ for(const id in defs){
+   const el=$('#w-'+id),d=gun[id].damage[mode][dist]
+   el.querySelector('.val').innerHTML=num(d.mean)+' <small>HP</small>'
+   el.querySelector('.bar i').style.width=Math.min(100,d.mean*5)+'%'
+   el.querySelector('.samples').textContent=(d.minimum===d.maximum?'Одинаковый урон во всех пробах':'Разброс от '+num(d.minimum)+' до '+num(d.maximum)+' HP')
+ }
+ document.querySelectorAll('[data-mode],[data-dist]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode||x.dataset.dist===dist)))
+}
+refresh()
+const duels=Object.values(gun).reduce((a,v)=>a+v.distance.open.n,0)
+$('#closing').innerHTML='<b>На сближении с 10 блоков.</b> В прежней пробе с Glock 17 цель без брони погибла в 7 из 8 попыток. При тех же трёх нажатиях в этой версии — в 0 из '+gun.glock_17.distance.p01.n+'. При непрерывных попытках выстрела бегущий успел ударить мечом во всех '+duels+' сближениях. В отдельном повторе на одном сервере — ещё в 24 из 24. Медленный подход по прямой по-прежнему смертелен против пистолета и СКС.'
+for(const [key,label,addons]of [['stock','Основа','Без добавлений'],['tuned','Ближний бой','Better Combat + 2 библиотеки'],['firearms','Стрельба','TaCZ'],['combined','Игровая копия','Ближний бой + TaCZ'],['namesOnlyAB','Имена','Игровая копия + KeepItSecret']])row('#profiles',[label,addons,D.profiles[key].mods])
+for(const [key,label] of [['frame','Кадр'],['integrated','Тик в клиенте'],['dedicated','Тик сервера']]){
+ for(const profile of ['stock','combined']){
+  const s=D.performance[profile][key]
+  row('#times',[label+' · '+(profile==='stock'?'основа':'04.1'),num(s.n),num(s.p50,3),num(s.p95,3),num(s.peak,3)])
+ }
+}
+if(D.foes){
+ $('#actors').innerHTML='<p class="note">Сравнение с луком на тестовом настиле в четырёх блоках от неподвижной цели. Вне комнат театральные актёры защищены. Внутри проверены шесть видов актёров. Цель получила урон в 14 из 18 проб TaCZ и в 3 из 6 выстрелов из лука. При работе с движущимися противниками возможны промахи.</p><p class="note">У Кляксы отключён крит за голову. У Клёста, Ледолаза и Шороха бонус действует только в верхней части модели. Ниже показан урон пистолета по центру.</p><div class="scroll"><table><thead><tr><th>Моб</th><th>До, HP</th><th>После, HP</th><th>Сверху, HP</th></tr></thead><tbody id="heads"></tbody></table></div>'
+ for(const [id,label] of Object.entries({'fwnocturne:ink':'Клякса','fwnocturne:bird':'Клёст','frostlynxlab:ice':'Ледолаз','rimewild:rustle':'Шорох'})){
+  const s=D.foes.zones[id]
+  row('#heads',[label,num(s.before),num(s.body),num(s.top)])
+ }
+}
+async function copy(value){
+ let good=false
+ try{await navigator.clipboard.writeText(value);good=true}catch{
+  const area=document.createElement('textarea')
+  area.value=value;area.style.cssText='position:fixed;left:-2000px;top:0'
+  document.body.append(area);area.select()
+  try{good=document.execCommand('copy')}catch{}
+  area.remove()
+ }
+ clearTimeout(timer)
+ $('#hint').textContent=good?'Скопировано':'Выдели и скопируй текст вручную'
+ timer=setTimeout(()=>{$('#hint').textContent=''},1950)
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('button')
+ if(!b)return
+ if(b.dataset.copy)copy(b.dataset.copy)
+ if(b.dataset.dist){dist=b.dataset.dist;refresh()}
+ if(b.dataset.mode){mode=b.dataset.mode;refresh()}
+})
+</script></body></html>

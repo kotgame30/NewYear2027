@@ -1,0 +1,1055 @@
+{
+  "barriers": {
+    "after": 0,
+    "before": 9,
+    "covers": 18,
+    "fort": 12,
+    "passedBefore": 10.667,
+    "retired": 3
+  },
+  "baseline": {
+    "died": 7,
+    "n": 8
+  },
+  "client": {
+    "bindings": {
+      "interact": "o",
+      "melee": "v",
+      "open_config": "n",
+      "reload": "r",
+      "unload": "j"
+    },
+    "gui": [
+      "backpack",
+      "northern",
+      "survey",
+      "weapons",
+      "cartridges",
+      "options"
+    ],
+    "labels": 4,
+    "magazines": {
+      "glock_17": 17,
+      "m870": 5,
+      "sks_tactical": 10
+    },
+    "reentry": {
+      "afterShot": [
+        [
+          15,
+          1,
+          23
+        ],
+        [
+          8,
+          1,
+          23
+        ],
+        [
+          4,
+          1,
+          22
+        ]
+      ],
+      "columns": [
+        "magazine",
+        "chamber",
+        "spare"
+      ],
+      "loaded": [
+        [
+          16,
+          1,
+          23
+        ],
+        [
+          9,
+          1,
+          23
+        ],
+        [
+          5,
+          1,
+          22
+        ]
+      ],
+      "order": [
+        "glock_17",
+        "sks_tactical",
+        "m870"
+      ],
+      "unloaded": [
+        [
+          0,
+          0,
+          40
+        ],
+        [
+          0,
+          0,
+          33
+        ],
+        [
+          0,
+          0,
+          28
+        ]
+      ]
+    },
+    "scales": [
+      [
+        680,
+        405
+      ],
+      [
+        454,
+        270
+      ]
+    ],
+    "shots": 3,
+    "transitions": {
+      "fired": 6,
+      "inputs": 18,
+      "interruptedReload": 6,
+      "shield": 6
+    }
+  },
+  "craft": {
+    "cases": 30,
+    "portions": {
+      "12g": 18,
+      "762x39": 35,
+      "9mm": 50,
+      "glock_17": 1,
+      "m870": 1,
+      "sks_tactical": 1
+    },
+    "powder": [
+      40,
+      40
+    ],
+    "products": {
+      "12g": {
+        "copper_ingot": 15,
+        "gunpowder": 6,
+        "iron_nugget": 18
+      },
+      "762x39": {
+        "copper_ingot": 15,
+        "gunpowder": 3
+      },
+      "9mm": {
+        "copper_ingot": 10,
+        "gunpowder": 2
+      },
+      "glock_17": {
+        "iron_ingot": 16
+      },
+      "m870": {
+        "iron_ingot": 25,
+        "spruce_log": 12
+      },
+      "sks_tactical": {
+        "iron_ingot": 40,
+        "lapis_lazuli": 8,
+        "spruce_log": 12
+      }
+    }
+  },
+  "evidence": {
+    "final": [
+      "srv-combined-fix/hitbox-original",
+      "srv-combined-fix/hitbox-restart",
+      "srv-combined-fix/hitbox-tuned",
+      "srv-combined-verify/all-current",
+      "srv-combined-verify/approach-checked",
+      "srv-combined-verify/approach-solo",
+      "srv-combined-verify/blade-checked",
+      "srv-combined-verify/cover-current",
+      "srv-combined-verify/finishes-current",
+      "srv-combined-verify/fort-checked",
+      "srv-combined-verify/gates-current",
+      "srv-combined-verify/in-halls",
+      "srv-combined-verify/long-checked",
+      "srv-combined-verify/mods-current",
+      "srv-combined-verify/recipe-current",
+      "srv-combined-verify/salvo-current",
+      "srv-combined-verify/suppliers",
+      "srv-combined-verify/tables-final",
+      "ui-combined-puzzle/carry-fill",
+      "ui-combined-puzzle/carry-read-again",
+      "ui-combined-puzzle/hands-f5",
+      "ui-combined-puzzle/hands-zones",
+      "ui-combined-puzzle/keys-final",
+      "ui-combined-puzzle/small-final",
+      "ui-combined-puzzle/switches-hot-two",
+      "ui-combined-puzzle/switches-run",
+      "ui-combined-puzzle/turn-final",
+      "ui-combined-puzzle/view-final",
+      "ui-combined-verify/poster-one"
+    ],
+    "finalErrorLines": 0,
+    "runs": [
+      "srv-combined-fix/approach-a",
+      "srv-combined-fix/foe-kit",
+      "srv-combined-fix/hitbox-original",
+      "srv-combined-fix/hitbox-restart",
+      "srv-combined-fix/hitbox-tuned",
+      "srv-combined-fix/rate-after",
+      "srv-combined-fix/rate-before",
+      "srv-combined-fix/route-pair",
+      "srv-combined-fix/route-read-pair",
+      "srv-combined-memory/bridge-back",
+      "srv-combined-memory/bridge-up",
+      "srv-combined-verify/all-current",
+      "srv-combined-verify/approach-checked",
+      "srv-combined-verify/approach-solo",
+      "srv-combined-verify/blade-checked",
+      "srv-combined-verify/cover-current",
+      "srv-combined-verify/finishes-current",
+      "srv-combined-verify/fort-checked",
+      "srv-combined-verify/gates-current",
+      "srv-combined-verify/in-halls",
+      "srv-combined-verify/long-checked",
+      "srv-combined-verify/mods-current",
+      "srv-combined-verify/recipe-current",
+      "srv-combined-verify/salvo-current",
+      "srv-combined-verify/suppliers",
+      "srv-combined-verify/tables-final",
+      "srv-combined/approach-b",
+      "srv-combined/combination-raw",
+      "srv-combined/finishes-raw",
+      "srv-combined/long-r3",
+      "srv-combined/motion-one",
+      "srv-firearms/first-tacz",
+      "srv-firearms/glass-control",
+      "srv-firearms/mods-ranged",
+      "srv-namesOnlyAB/names-again",
+      "srv-namesOnlyAB/names-base",
+      "srv-stock-memory/bridge-before",
+      "srv-stock/rate-after",
+      "srv-stock/rate-before",
+      "srv-stock/stock-again",
+      "srv-stock/stock-base",
+      "srv-stock/supplies-stock",
+      "srv-tuned/blade-two",
+      "srv-tuned/swords-again",
+      "srv-tuned/swords-base",
+      "ui-combined-campaign/combined-post",
+      "ui-combined-campaign/combined-pre",
+      "ui-combined-campaign/visit-gate",
+      "ui-combined-gates/visit-back",
+      "ui-combined-gates/visit-use",
+      "ui-combined-puzzle/carry-fill",
+      "ui-combined-puzzle/carry-read-again",
+      "ui-combined-puzzle/hands-f5",
+      "ui-combined-puzzle/hands-zones",
+      "ui-combined-puzzle/keys-final",
+      "ui-combined-puzzle/small-final",
+      "ui-combined-puzzle/switches-hot-two",
+      "ui-combined-puzzle/switches-run",
+      "ui-combined-puzzle/turn-final",
+      "ui-combined-puzzle/view-final",
+      "ui-combined-verify/poster-one",
+      "ui-firearms/client-tacz",
+      "ui-namesOnlyAB/labels-both",
+      "ui-namesOnlyAB/names-hider",
+      "ui-stock-campaign/stock-post",
+      "ui-stock-campaign/stock-pre",
+      "ui-stock/client-stock",
+      "ui-tuned/client-swords"
+    ],
+    "stockClientErrorLines": 7,
+    "stockServerErrorLines": 1,
+    "unionlibCosmeticsHTTP402": {
+      "combined": 3,
+      "stock": 3
+    }
+  },
+  "foes": {
+    "active": 60,
+    "bows": 19,
+    "first": 108,
+    "inactive": 28,
+    "theatre": {
+      "bow": 3,
+      "glock_17": 4,
+      "m870": 5,
+      "sks_tactical": 5
+    },
+    "zoneCases": 96,
+    "zones": {
+      "frostlynxlab:ice": {
+        "before": 5.0,
+        "body": 4.0,
+        "top": 5.0
+      },
+      "fwnocturne:bird": {
+        "before": 5.0,
+        "body": 4.0,
+        "top": 5.0
+      },
+      "fwnocturne:ink": {
+        "before": 5.0,
+        "body": 4.0,
+        "top": 4.0
+      },
+      "rimewild:rustle": {
+        "before": 5.0,
+        "body": 4.0,
+        "top": 5.0
+      }
+    }
+  },
+  "kit": {
+    "assets": 3439,
+    "base": "0.9.13-whiteforest.1",
+    "boot": 2,
+    "mods": 31,
+    "players": 0,
+    "port": 39640,
+    "profile": "combined",
+    "protocol": 767,
+    "signed": true,
+    "version": "1.21.1"
+  },
+  "performance": {
+    "combined": {
+      "dedicated": {
+        "n": 804,
+        "over50": 1,
+        "p50": 2.927,
+        "p95": 4.768,
+        "peak": 60.233,
+        "peakHeapSample": 975
+      },
+      "frame": {
+        "n": 10456,
+        "over50": 0,
+        "p50": 8.365,
+        "p95": 10.614,
+        "peak": 25.112,
+        "peakHeapSample": 2646
+      },
+      "integrated": {
+        "n": 1760,
+        "over50": 0,
+        "p50": 2.459,
+        "p95": 4.65,
+        "peak": 37.718,
+        "peakHeapSample": 2646
+      },
+      "scenes": {
+        "forest": {
+          "n": 2618,
+          "over50": 0,
+          "p50": 8.355,
+          "p95": 10.149,
+          "peak": 18.69,
+          "peakHeapSample": 2646
+        },
+        "garden": {
+          "n": 2616,
+          "over50": 0,
+          "p50": 8.361,
+          "p95": 10.0,
+          "peak": 25.112,
+          "peakHeapSample": 2178
+        },
+        "stage": {
+          "n": 2615,
+          "over50": 0,
+          "p50": 8.372,
+          "p95": 11.357,
+          "peak": 13.78,
+          "peakHeapSample": 2516
+        },
+        "watch": {
+          "n": 2607,
+          "over50": 0,
+          "p50": 8.382,
+          "p95": 10.486,
+          "peak": 18.237,
+          "peakHeapSample": 2573
+        }
+      }
+    },
+    "order": "ABBA",
+    "stock": {
+      "dedicated": {
+        "n": 804,
+        "over50": 0,
+        "p50": 3.038,
+        "p95": 5.193,
+        "peak": 10.525,
+        "peakHeapSample": 1026
+      },
+      "frame": {
+        "n": 10457,
+        "over50": 0,
+        "p50": 8.372,
+        "p95": 10.675,
+        "peak": 22.133,
+        "peakHeapSample": 2341
+      },
+      "integrated": {
+        "n": 1760,
+        "over50": 0,
+        "p50": 2.233,
+        "p95": 4.157,
+        "peak": 12.063,
+        "peakHeapSample": 2341
+      },
+      "scenes": {
+        "forest": {
+          "n": 2613,
+          "over50": 0,
+          "p50": 8.375,
+          "p95": 10.73,
+          "peak": 17.668,
+          "peakHeapSample": 2341
+        },
+        "garden": {
+          "n": 2617,
+          "over50": 0,
+          "p50": 8.362,
+          "p95": 9.795,
+          "peak": 14.897,
+          "peakHeapSample": 1581
+        },
+        "stage": {
+          "n": 2613,
+          "over50": 0,
+          "p50": 8.393,
+          "p95": 11.142,
+          "peak": 22.133,
+          "peakHeapSample": 1841
+        },
+        "watch": {
+          "n": 2614,
+          "over50": 0,
+          "p50": 8.369,
+          "p95": 10.312,
+          "peak": 20.099,
+          "peakHeapSample": 2239
+        }
+      }
+    },
+    "viewport": {
+      "fpsLimit": 120,
+      "gpu": "NVIDIA GeForce RTX 4070 Ti/PCIe/SSE2",
+      "h": 810,
+      "render": 8,
+      "simulation": 5,
+      "vsync": false,
+      "w": 1360
+    }
+  },
+  "profiles": {
+    "combined": {
+      "addons": [
+        "bettercombat",
+        "cloth_config",
+        "playeranimator",
+        "tacz"
+      ],
+      "mods": 31,
+      "ranks": 16
+    },
+    "firearms": {
+      "addons": [
+        "tacz"
+      ],
+      "mods": 28,
+      "ranks": 16
+    },
+    "namesOnlyAB": {
+      "addons": [
+        "bettercombat",
+        "cloth_config",
+        "keepitsecret",
+        "playeranimator",
+        "tacz"
+      ],
+      "mods": 32,
+      "ranks": 16
+    },
+    "stock": {
+      "addons": [],
+      "mods": 27,
+      "ranks": 16
+    },
+    "tuned": {
+      "addons": [
+        "bettercombat",
+        "cloth_config",
+        "playeranimator"
+      ],
+      "mods": 30,
+      "ranks": 16
+    }
+  },
+  "progress": {
+    "points": 1,
+    "ranks": 16,
+    "receipts": 40,
+    "spent": 41,
+    "stages": 3,
+    "tiles": 1,
+    "wear": 213
+  },
+  "range": {
+    "accuracy": 162,
+    "approaches": 136,
+    "models": {
+      "glock_17": {
+        "accuracy": {
+          "AIM": [
+            6,
+            6,
+            6
+          ],
+          "MOVE": [
+            6,
+            5,
+            4
+          ],
+          "STAND": [
+            6,
+            6,
+            3
+          ]
+        },
+        "damage": {
+          "body": {
+            "10": {
+              "contact": 8,
+              "maximum": 4.0,
+              "mean": 4.0,
+              "minimum": 4.0,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 2.25,
+              "mean": 2.25,
+              "minimum": 2.25,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 4.0,
+              "mean": 4.0,
+              "minimum": 4.0,
+              "projectiles": 8
+            }
+          },
+          "head": {
+            "10": {
+              "contact": 8,
+              "maximum": 5.0,
+              "mean": 5.0,
+              "minimum": 5.0,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 2.812,
+              "mean": 2.812,
+              "minimum": 2.812,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 5.0,
+              "mean": 5.0,
+              "minimum": 5.0,
+              "projectiles": 8
+            }
+          },
+          "iron": {
+            "10": {
+              "contact": 8,
+              "maximum": 1.92,
+              "mean": 1.92,
+              "minimum": 1.92,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 1.001,
+              "mean": 1.001,
+              "minimum": 1.001,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 1.92,
+              "mean": 1.92,
+              "minimum": 1.92,
+              "projectiles": 8
+            }
+          }
+        },
+        "diamond": 0.96,
+        "distance": {
+          "cover": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 4.0,
+            "shots": 7
+          },
+          "diamond": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 16.16,
+            "shots": 4
+          },
+          "iron": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 12.32,
+            "shots": 4
+          },
+          "late": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 8.0,
+            "shots": 3
+          },
+          "open": {
+            "counter": 16,
+            "died": 0,
+            "n": 16,
+            "remaining": 4.0,
+            "shots": 4
+          },
+          "p01": {
+            "counter": 16,
+            "died": 0,
+            "n": 16,
+            "remaining": 12.0,
+            "shots": 2
+          },
+          "shield": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 4.0,
+            "shots": 5.5
+          },
+          "walk": {
+            "counter": 0,
+            "died": 4,
+            "n": 4,
+            "remaining": 0.0,
+            "shots": 5
+          }
+        },
+        "elapsedMs": 1399,
+        "intervals": [
+          7,
+          7,
+          7,
+          7
+        ],
+        "pace": 28,
+        "paceSamples": [
+          28,
+          28
+        ],
+        "partial": [
+          0.0,
+          0.0
+        ],
+        "rpm": 190,
+        "shots": 5
+      },
+      "m870": {
+        "accuracy": {
+          "AIM": [
+            6,
+            6,
+            6
+          ],
+          "MOVE": [
+            6,
+            6,
+            6
+          ],
+          "STAND": [
+            6,
+            6,
+            5
+          ]
+        },
+        "damage": {
+          "body": {
+            "10": {
+              "contact": 51,
+              "maximum": 4.0,
+              "mean": 3.195,
+              "minimum": 2.5,
+              "projectiles": 72
+            },
+            "25": {
+              "contact": 21,
+              "maximum": 0.556,
+              "mean": 0.297,
+              "minimum": 0.0,
+              "projectiles": 72
+            },
+            "3": {
+              "contact": 72,
+              "maximum": 12.0,
+              "mean": 12.0,
+              "minimum": 12.0,
+              "projectiles": 72
+            }
+          },
+          "head": {
+            "10": {
+              "contact": 45,
+              "maximum": 3.92,
+              "mean": 3.067,
+              "minimum": 1.68,
+              "projectiles": 72
+            },
+            "25": {
+              "contact": 20,
+              "maximum": 0.458,
+              "mean": 0.286,
+              "minimum": 0.111,
+              "projectiles": 72
+            },
+            "3": {
+              "contact": 72,
+              "maximum": 13.44,
+              "mean": 13.44,
+              "minimum": 13.44,
+              "projectiles": 72
+            }
+          },
+          "iron": {
+            "10": {
+              "contact": 50,
+              "maximum": 1.87,
+              "mean": 1.284,
+              "minimum": 1.025,
+              "projectiles": 72
+            },
+            "25": {
+              "contact": 18,
+              "maximum": 0.184,
+              "mean": 0.103,
+              "minimum": 0.05,
+              "projectiles": 72
+            },
+            "3": {
+              "contact": 72,
+              "maximum": 5.12,
+              "mean": 5.12,
+              "minimum": 5.12,
+              "projectiles": 72
+            }
+          }
+        },
+        "diamond": 2.56,
+        "distance": {
+          "cover": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 12.67,
+            "shots": 2
+          },
+          "diamond": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 19.31,
+            "shots": 1
+          },
+          "iron": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 18.75,
+            "shots": 1
+          },
+          "late": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 16.25,
+            "shots": 1
+          },
+          "open": {
+            "counter": 16,
+            "died": 0,
+            "n": 16,
+            "remaining": 16.59,
+            "shots": 1
+          },
+          "shield": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 12.0,
+            "shots": 2
+          },
+          "walk": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 4.61,
+            "shots": 2
+          }
+        },
+        "elapsedMs": 1547,
+        "intervals": [
+          31
+        ],
+        "pace": 31,
+        "paceSamples": [
+          31,
+          32
+        ],
+        "partial": [
+          1.333,
+          4.0
+        ],
+        "rpm": 60,
+        "shots": 2
+      },
+      "sks_tactical": {
+        "accuracy": {
+          "AIM": [
+            6,
+            6,
+            6
+          ],
+          "MOVE": [
+            6,
+            2,
+            1
+          ],
+          "STAND": [
+            5,
+            2,
+            1
+          ]
+        },
+        "damage": {
+          "body": {
+            "10": {
+              "contact": 8,
+              "maximum": 7.0,
+              "mean": 7.0,
+              "minimum": 7.0,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 7.0,
+              "mean": 7.0,
+              "minimum": 7.0,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 7.0,
+              "mean": 7.0,
+              "minimum": 7.0,
+              "projectiles": 8
+            }
+          },
+          "head": {
+            "10": {
+              "contact": 8,
+              "maximum": 8.75,
+              "mean": 8.75,
+              "minimum": 8.75,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 8.75,
+              "mean": 8.75,
+              "minimum": 8.75,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 8.75,
+              "mean": 8.75,
+              "minimum": 8.75,
+              "projectiles": 8
+            }
+          },
+          "iron": {
+            "10": {
+              "contact": 8,
+              "maximum": 3.78,
+              "mean": 3.78,
+              "minimum": 3.78,
+              "projectiles": 8
+            },
+            "25": {
+              "contact": 8,
+              "maximum": 3.78,
+              "mean": 3.78,
+              "minimum": 3.78,
+              "projectiles": 8
+            },
+            "3": {
+              "contact": 8,
+              "maximum": 3.78,
+              "mean": 3.78,
+              "minimum": 3.78,
+              "projectiles": 8
+            }
+          }
+        },
+        "diamond": 1.89,
+        "distance": {
+          "cover": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 6.0,
+            "shots": 4
+          },
+          "diamond": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 16.22,
+            "shots": 2
+          },
+          "iron": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 12.44,
+            "shots": 2
+          },
+          "late": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 6.0,
+            "shots": 2
+          },
+          "open": {
+            "counter": 16,
+            "died": 0,
+            "n": 16,
+            "remaining": 6.0,
+            "shots": 2
+          },
+          "shield": {
+            "counter": 4,
+            "died": 0,
+            "n": 4,
+            "remaining": 6.0,
+            "shots": 3
+          },
+          "walk": {
+            "counter": 0,
+            "died": 4,
+            "n": 4,
+            "remaining": 0.0,
+            "shots": 3
+          }
+        },
+        "elapsedMs": 1399,
+        "intervals": [
+          14,
+          14
+        ],
+        "pace": 28,
+        "paceSamples": [
+          28,
+          28
+        ],
+        "partial": [
+          0.0,
+          0.0
+        ],
+        "rpm": 90,
+        "shots": 3
+      }
+    },
+    "oldSKS": 8,
+    "range": 276,
+    "solo": 68,
+    "soloResponses": 24,
+    "stallMs": {
+      "approach-checked": [
+        3941
+      ],
+      "approach-solo": []
+    }
+  },
+  "routes": {
+    "clientInteractions": 15,
+    "clones": 3,
+    "control": 3,
+    "mechanisms": 14,
+    "protected": 12,
+    "room": 16,
+    "steamItems": 23,
+    "warmChecks": 3
+  },
+  "salvo": {
+    "credits": 2,
+    "pairs": 11,
+    "pellets": 18,
+    "xp": 20
+  },
+  "schema": "frostwar.local.04.1.v1",
+  "skills": {
+    "actors": 217,
+    "added": 216,
+    "addedBonuses": 4,
+    "battery": true,
+    "erasedFalseBonuses": 1,
+    "exp": 36,
+    "recipes": {
+      "create": 1565,
+      "frostbases": 91,
+      "minecraft": 1290,
+      "tacz": 21,
+      "windswept": 425
+    },
+    "steel": 18,
+    "sweep": [
+      1.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "swing": [
+      7.0,
+      6.0,
+      7.0,
+      6.0
+    ],
+    "withHit": 191
+  },
+  "sources": {
+    "display": 18,
+    "jars": 30,
+    "merchants": 210,
+    "offers": 450,
+    "references": [
+      "assets/weather2/config/tornado-block-grab-list.json"
+    ],
+    "scriptFiles": 53
+  }
+}

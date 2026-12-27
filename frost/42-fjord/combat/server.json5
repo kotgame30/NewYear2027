@@ -1,0 +1,47 @@
+{
+	"upswing_multiplier": 0.5,
+	"allow_fast_attacks": true,
+	"allow_attacking_mount": false,
+	"attack_interval_cap": 2,
+	"hostile_player_vehicles": [
+		"alexsmobs:crocodile"
+	],
+	"allow_vanilla_sweeping": true,
+	"allow_reworked_sweeping": false,
+	"reworked_sweeping_extra_target_count": 4,
+	"reworked_sweeping_maximum_damage_penalty": 0.5,
+	"reworked_sweeping_plays_sound": true,
+	"reworked_sweeping_emits_particles": true,
+	"reworked_sweeping_sound_and_particles_only_for_swords": true,
+	"allow_attacking_thru_walls": false,
+	"movement_speed_while_attacking": 0.5,
+	"movement_speed_applied_smoothly": true,
+	"movement_speed_effected_while_mounting": false,
+	"knockback_reduced_for_fast_attacks": true,
+	"knockback_reduction_threshold": 12.5,
+	"knockback_reduction_curve": "HALF_SQUARE",
+	"combo_reset_rate": 3.0,
+	"target_search_range_multiplier": 2.0,
+	"server_target_range_validation": true,
+	"entity_scale_attack_range_influence": 1.0,
+	"dual_wielding_attack_speed_multiplier": 1.2000000476837158,
+	"dual_wielding_main_hand_damage_multiplier": 1.0,
+	"dual_wielding_off_hand_damage_multiplier": 1.0,
+	"player_relations": {
+		"minecraft:player": "NEUTRAL",
+		"minecraft:villager": "NEUTRAL",
+		"minecraft:iron_golem": "NEUTRAL",
+		"guardvillagers:guard": "NEUTRAL"
+	},
+	"player_relation_tags": {
+		"minecraft:undead": "HOSTILE"
+	},
+	"player_relation_to_self_and_pets": "NEUTRAL",
+	"player_relation_to_teammates": "NEUTRAL",
+	"player_relation_to_passives": "HOSTILE",
+	"player_relation_to_hostiles": "HOSTILE",
+	"player_relation_to_other": "HOSTILE",
+	"fallback_compatibility_enabled": true,
+	"weapon_registry_logging": false,
+	"weapon_registry_compression": true
+}
