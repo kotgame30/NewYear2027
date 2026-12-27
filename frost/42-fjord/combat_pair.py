@@ -9,6 +9,7 @@ base,mods,lib,mc,out=[Path(x).resolve() for x in sys.argv[1:]]
 out.mkdir(exist_ok=False)
 src=D/'combat'
 def js(v):return (json.dumps(v,ensure_ascii=False,indent=2)+'\n').encode()
+def config(path):return path.read_text('utf8').replace('\n','\r\n').encode('utf8')
 def artifact(p):return dict(file=p.name,bytes=p.stat().st_size,sha256=sha(p))
 m=json.loads((base/'FrostWar-0.9.15-manifest.json').read_bytes())
 for a in m['artifacts']:assert sha(base/a['file'])==a['sha256'].lower()
@@ -34,7 +35,7 @@ with zipfile.ZipFile(base/'FrostWar-0.9.15-Server-Setup.zip')as z:
  next(a for a in m['mods'] if a['file']==atlas).update(bytes=len(binary),sha256=h)
  pins=[s if not s.endswith('  '+atlas) else h+'  '+atlas for s in z.read('SHA256SUMS.txt').decode().splitlines()]
  assert h+'  '+atlas in pins
- cfg={k:src/Path(k).name for k in ['bettercombat/server.json5','tacz-common.toml','tacz-pre.toml','tacz-server.toml']}
+ cfg={k:config(src/Path(k).name) for k in ['bettercombat/server.json5','tacz-common.toml','tacz-pre.toml','tacz-server.toml']}
  changes={atlas:binary,'SHA256SUMS.txt':('\n'.join(pins)+'\n').encode(),'mods.lock.json':js(json.loads(z.read('mods.lock.json'))+extra),**{'fw041/'+k:v for k,v in datapack(mods).items()},**{'config-defaults/'+k:v for k,v in cfg.items()}}
  for k in ['Start-DeepWinter.ps1','server.ps1','README.md']:
   s=z.read(k).decode('utf-8-sig').replace('runtime-fjord-market','runtime-fjord-combat').replace('39785','39786').replace('0.9.15','0.9.16')
@@ -50,7 +51,7 @@ with zipfile.ZipFile(base/'FrostWar-0.9.15-Guest.mrpack')as z:
  meta.update(versionId='0.9.16',name='FROST WAR · Боевой арсенал',summary='Better Combat, три модели TaCZ, торговля и четыре подземелья.')
  for a in extra:
   meta['files'].append(dict(path='mods/'+a['file'],hashes={k:a[k] for k in ('sha1','sha512')},env=dict(client='required',server='required'),downloads=[a['url']],fileSize=a['size']))
- cfg['tacz-client.toml']=src/'tacz-client.toml'
+ cfg['tacz-client.toml']=config(src/'tacz-client.toml')
  changes={'modrinth.index.json':js(meta),'overrides/mods/'+atlas:binary,**{'overrides/config/'+k:v for k,v in cfg.items()}}
  f='resourcepacks/FrostWar-Controls-04.1.zip'
  buf=io.BytesIO()
