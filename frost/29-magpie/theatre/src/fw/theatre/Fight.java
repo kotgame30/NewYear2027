@@ -13,6 +13,7 @@ import static fw.theatre.Theatre.*;
 
 final class Fight extends RakedStage {
  final Duel ai=new Duel();
+ final fw.trials.Participation shares=new fw.trials.Participation();
  final Performer bird;
  final Performer[] doll=new Performer[2],knot=new Performer[2];
  final Vec3 beam=ORIGIN.add(0,5,-4);
@@ -27,6 +28,8 @@ final class Fight extends RakedStage {
  // Single cuts animate the slack arm through gesture(). Only a real pair
  // can open a stagger. Remember the player who completed that pair.
  void severed(int which,ServerPlayer player){
+  shares.assist(player.getUUID(),world.getGameTime());
+  line(which,"thread_release");
   if(ai.exposed()){side=which;cutter=player.getId();angry=ai.phase2();}
  }
  private int performance(Ringleader b,Vec3 point){
@@ -47,7 +50,13 @@ final class Fight extends RakedStage {
   }
   return StageCues.CUT_LOOK|(side==1?StageCues.LEFT:0)|(angry?StageCues.ANGRY:0);
  }
+ // Load the visual cue once the audience actually sees the stage. If a
+ // chunk wasn't ready at the door, retry while the audience walks down.
+ static void line(int i,String clip){
+  SnowDecor.play(world,SnowPlay.at(i==0?97:109,-20,64),clip);
+ }
  Fight(){
+  SnowPlay.openCurtain(world);
   bird=create(Performer.BIRD.get(),beam);
   bird.getAttribute(Attributes.MAX_HEALTH).setBaseValue(bird.getMaxHealth()*.5);
   bird.setHealth(bird.getMaxHealth());
@@ -75,8 +84,10 @@ final class Fight extends RakedStage {
  void curtain(ServerPlayer winner){
   if(ending())return;
   endingAge=0;
-  Trophies.of(world).win(winner);
+  line(0,"thread_release");line(1,"thread_release");
   SnowPlay.complete("victory");
+  if(!fw.trials.Returns.victory(fw.trials.Dungeon.THEATRE,winner,shares,Theatre::inHall))
+   Trophies.of(world).win(winner);
   bar.setProgress(0);
   for(int i=0;i<2;i++){
    if(knot[i]!=null){knot[i].discard();knot[i]=null;}
@@ -107,14 +118,28 @@ final class Fight extends RakedStage {
   LOG.info("THEATRE CURTAIN end frames=0..36 players={}",audience.size());
   return true;
  }
- boolean low(){return !ending()&&!phases.transitioning()&&ai.boss().open()&&taken<2&&totalTaken<3&&ai.cycle()==cycle&&ai.window()==window;}
+ // When the last player disconnects Minecraft may stop tracking the sections
+ // containing the cast before it unloads the chunks. Keep both sides of the
+ // duel paused until the same three actors are published again. There is no
+ // region ticket and no extra damage window during the handover.
+ private int reentry;
+ void emptySeats(){
+  bar.removeAllPlayers();
+  if(reentry==0)bird.closeWindow();
+  reentry=6;
+ }
+ boolean returning(){return reentry>0;}
+ private boolean visible(Performer a){return world.getEntity(a.getId())==a;}
+ boolean low(){return !returning()&&!ending()&&!phases.transitioning()&&ai.boss().open()&&taken<2&&totalTaken<3&&ai.cycle()==cycle&&ai.window()==window;}
  int cycle,window,taken,totalTaken,punishes;
  String state="";
  void defeatedPhase(ServerPlayer who){
   if(phases.phase()==1){
    if(phases.drainFirst()){
     bar.setProgress(0);
-    LOG.info("ENCORE PHASE I depleted tick={}",ai.time());
+    bird.closeWindow();
+    Foley.SHUTTER.at(world,bird.blockPosition(),.56f,.71f);
+    LOG.info("ENCORE PHASE I depleted tick={} world={}",ai.time(),world.getGameTime());
    }
   }else curtain(who);
  }
@@ -149,7 +174,7 @@ final class Fight extends RakedStage {
     ai.time(),ai.phase2()?2:1,state,b.targetId(),Math.round(b.x()*100),Math.round(b.y()*100),Math.round(b.z()*100),
     Math.round(b.zoneX()*100),Math.round(b.zoneZ()*100),b.radius(),b.impactTick(),cycle,window,low());
    switch(state){
-    case "dive" -> sound(point,SoundEvents.PHANTOM_SWOOP,1.35f);
+    case "dive" -> Foley.FLIGHT.at(world,net.minecraft.core.BlockPos.containing(point),.94f,ai.phase2()?1.06f:.91f);
     case "slash" -> sound(point,SoundEvents.IRON_TRAPDOOR_OPEN,1.2f);
     case "thrust" -> sound(point,SoundEvents.GRINDSTONE_USE,.78f);
     case "backhand" -> sound(point,SoundEvents.IRON_TRAPDOOR_OPEN,1.65f);
@@ -183,6 +208,8 @@ final class Fight extends RakedStage {
      Math.round(100*d.x()),Math.round(100*d.z()),Math.round(100*d.zoneX()),Math.round(100*d.zoneZ()));
    if(d.attacking())sound(point,SoundEvents.TRIPWIRE_CLICK_ON,i==0?1.35f:.73f);
    if(d.clip().equals("tug"))sound(point,SoundEvents.CHAIN_PLACE,1.4f);
+   if(d.attacking()||d.clip().equals("wake"))line(i,"thread_tense");
+   else if(!d.cut()&&!last[i].isEmpty())line(i,"thread_release");
    last[i]=d.clip();stride[i]=0;
   }
   if(d.clip().equals("walk")&&before[i]!=null){
@@ -210,6 +237,7 @@ final class Fight extends RakedStage {
  private final List<Duel.Target> targets=new ArrayList<>(4);
  private final List<ServerPlayer> departed=new ArrayList<>(2);
  void step(List<ServerPlayer> players){
+  for(var p:players)shares.present(p.getUUID(),world.getGameTime());
   targets.clear();departed.clear();
   for(var p:bar.getPlayers())if(!players.contains(p))departed.add(p);
   for(var p:departed){bar.removePlayer(p);members.remove(p.getUUID());previous.remove(p.getUUID());}
@@ -224,14 +252,20 @@ final class Fight extends RakedStage {
    if(Math.abs(pos.y-ORIGIN.y-Apron.floor(pos.x-ORIGIN.x,pos.z-ORIGIN.z,.30))>2.65)continue;
    targets.add(new Duel.Target(p.getId(),pos.x-ORIGIN.x,pos.z-ORIGIN.z,old==null?0:pos.x-old.x,old==null?0:pos.z-old.z));
   }
+  if(returning()){
+   if(!visible(bird)||!visible(doll[0])||!visible(doll[1])||--reentry>0)return;
+   if(TRACE)LOG.info("THEATRE RESUME tick={} hp={} audience={}",ai.time(),bird.getHealth(),players.size());
+  }
+  if(ai.time()>=0&&ai.time()<180&&ai.time()%20==0)SnowPlay.openCurtain(world);
   if(phases.transitioning()){
    if(!phases.tick())return;
    bird.setHealth(bird.getMaxHealth());
+   ai.boss().closeAct();
    ai.phase2(true);
    bar.setName(Component.literal("Сорока · Фаза II"));
    bar.setProgress(1);
-   sound(bird.position(),SoundEvents.BELL_BLOCK,1.34f);
-   LOG.info("ENCORE PHASE II tick={} hp={}",ai.time()+1,bird.getHealth());
+   Foley.CHATTER.at(world,bird.blockPosition(),1f,.85f);
+   LOG.info("ENCORE PHASE II tick={} hp={} world={}",ai.time()+1,bird.getHealth(),world.getGameTime());
   }
   if(ai.time()<0)entrance=players.getFirst().getId();
   var hits=ai.tick(targets,this);
@@ -248,6 +282,7 @@ final class Fight extends RakedStage {
   // Sending the temporary construction pose used to leave a frame with no cords.
   if(ai.time()==0){
    publish(bird);publish(doll[0]);publish(doll[1]);
+   Foley.CHATTER.at(world,players.getFirst().blockPosition(),.76f,1.1f);
   }
   for(var h:hits)for(var player:players)if(h.targetId()==player.getId()){
    int i=h.doll();var attacker=i==2?bird:doll[i];

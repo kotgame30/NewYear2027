@@ -33,6 +33,7 @@ public final class Threader extends RoomActor {
  private UUID owner;
  int wait,absent;
  private Vec3 direction=Vec3.ZERO;
+ private GroundCue marked=GroundCue.EMPTY;
  static void register(IEventBus mod){
   TYPES.register(mod);
   mod.addListener((EntityAttributeCreationEvent e)->e.put(TYPE.get(),Mob.createMobAttributes().add(Attributes.MAX_HEALTH,14).add(Attributes.MOVEMENT_SPEED,.19).add(Attributes.KNOCKBACK_RESISTANCE,.22).add(Attributes.FOLLOW_RANGE,10).add(Attributes.ATTACK_DAMAGE,ThreaderRules.DAMAGE).build()));
@@ -85,21 +86,24 @@ public final class Threader extends RoomActor {
   if(!(level() instanceof ServerLevel l)||!isAlive())return;
   if(slot==null&&!bounds().inflate(.2).contains(position())){discard();return;}
   if(groundwork.Integrated.freezes(l)){halt();state("idle");return;}
+  if(returningStep(l))return;
   var target=pickTarget(l,owner);
   if(target==null||!eligible(target)){state("idle");halt();if(slot==null&&++absent>=60)discard();return;}
   absent=0;if(wait>0)wait--;
   var d=target.position().subtract(position());
   if("string_line".equals(activeClip())){
    int age=clipAge();halt();
-   if(age<=ThreaderRules.LOCK){aim(d);if(d.horizontalDistanceSqr()>.01)direction=new Vec3(d.x,0,d.z).normalize();}
+   if(age<=ThreaderRules.LOCK){aim(d);direction=Vec3.directionFromRotation(0,getYRot());}
    AttackStride.move(this,AttackStrideRules.Move.THREAD,age,ThreaderRules.LOCK,ThreaderRules.CONTACT,ThreaderRules.DONE,d,direction);
    if(age==ThreaderRules.LOCK||ThreaderRules.contact(age)){
     var origin=position().add(0,.555,0);
     double clear=lineClear(l,origin);boolean warning=age==ThreaderRules.LOCK;
+    if(warning)marked=new GroundCue(origin.x,origin.y,origin.z,direction.x,direction.z,clear);
     AttackFx.emit(l,warning?AttackFx.Kind.THREAD_CUE:AttackFx.Kind.THREAD_FLASH,origin,direction,clear);
     if(!warning){
      var v=target.position().add(0,.37,0).subtract(origin);
-     boolean hit=ThreaderRules.hit(v.x,v.y,v.z,direction.x,direction.z,clear);
+     boolean hit=marked.wire(target.getX(),target.getY()+.37,target.getZ())
+         &&ThreaderRules.hit(v.x,v.y,v.z,direction.x,direction.z,clear);
      boolean damage=hit&&target.hurt(damageSources().mobAttack(this),ThreaderRules.DAMAGE);
      l.playSound(null,blockPosition(),SoundEvents.TRIPWIRE_CLICK_ON,SoundSource.HOSTILE,.85f,.72f);
      Theatre.LOG.info("THREADER_TRIAL_CONTACT tick={} geometric={} damage={} clear={}",age,hit,damage,clear);
@@ -112,8 +116,8 @@ public final class Threader extends RoomActor {
   if("hurt".equals(activeClip())&&clipAge()<7){halt();aim(d);return;}
   double r=d.horizontalDistanceSqr();
   if(wait==0&&onGround()&&r<=ThreaderRules.REACH*ThreaderRules.REACH&&r>.08&&Math.abs(d.y)<.8&&hasLineOfSight(target)&&windup(target,ThreaderRules.CONTACT,true)){
-   direction=new Vec3(d.x,0,d.z).normalize();halt();aim(d);state("string_line");
-   l.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,.72f,.68f);return;
+   direction=new Vec3(d.x,0,d.z).normalize();halt();aim(d);marked=GroundCue.EMPTY;state("string_line");
+   Foley.REEL.at(l,blockPosition(),.7f,.98f);return;
   }
   follow(target,d,r);
  }

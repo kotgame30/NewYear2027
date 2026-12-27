@@ -17,9 +17,11 @@ public final class PackedSmoke{
  }
  public static void main(String[] args)throws Exception{
   var sets=Map.of("ice","chip gleam powder rime sliver wake","moth","rime shear star tail tip veil roll shard","toad","curve flash ice pearl shard slush steam","watchman","arc coal streak strike");
-  for(String kind:new String[]{"ice","watchman","toad","moth"}){
-   PackedRig rig=new PackedRig(kind);
-   require(rig.clips.size()==Map.of("ice",10,"watchman",9,"toad",7,"moth",13).get(kind),"clip count "+kind);
+  for(String file:new String[]{"ice","watchman","toad","moth","watchman_chief","toad_chief"}){
+   String kind=file.replace("_chief","");
+   PackedRig rig=new PackedRig(file);
+   require(rig.clips.size()==Map.of("ice",10,"watchman",9,"toad",7,"moth",13).get(kind)+(file.equals("watchman_chief")?1:0),"clip count "+kind);
+   require(rig.clips.containsKey("ward")==file.equals("watchman_chief"),"shield stance "+file);
    texture("entity/"+kind);
    for(String fx:sets.get(kind).split(" "))texture("fx/"+kind+"_"+fx);
    for(int a:rig.quads)require(a>=0&&a<rig.mesh.length/11,"index");
@@ -45,7 +47,7 @@ public final class PackedSmoke{
     case "watchman"->{origin(rig,"bash",54,-.2577457,1.1689675,1.5594281);origin(rig,"sweep",53,-.1377951,1.6139126,1.5032148);}
     case "toad"->{origin(rig,"spit",51,0,1.1829262,1.3667932);origin(rig,"swipe",37,-.486,.5683714,1.708731);}
    }
-   System.out.println(kind+" OK clips="+rig.clips.size()+" joints="+rig.sockets.size()+" anchors="+rig.tracks.size()+" vertices="+rig.mesh.length/11+" minY="+bottom);
+   System.out.println(file+" OK clips="+rig.clips.size()+" joints="+rig.sockets.size()+" anchors="+rig.tracks.size()+" vertices="+rig.mesh.length/11+" minY="+bottom);
   }
   System.out.println("PACKED_RIG_OK samples="+probes);
  }

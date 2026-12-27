@@ -125,6 +125,9 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
+| W18 | Единый Fjord с четырьмя подземельями | P0 | W11, W17 | REVIEW | Роман · integration/fjord-four-0914 · 29, 31, 33, 35, 37, 40 и сборка |
+| [W17](../frost/40-white-forest/README.md) | Четвёртое подземелье на карте кампании, Северный атлас и достижения | P1 | 0.9.13 | REVIEW | Роман · 27.12.26 · dungeon/04-white-forest · frost/40-white-forest, BACKLOG, STATUS, CHANGELOG, README · [проверки](../frost/40-white-forest/qa/README.md) |
+| [W16-L](../frost/37-lynx/README.md) | Рысь · Дальний огонь | P1 | W16 и W11 | REVIEW | Роман · 27.12.26 · dungeon/01-lynx-overhaul · [проверка Синего дозора](../frost/37-lynx/QA.md) |
 | [W16](../frost/34-three-trials/README.md) | Три испытания. Бои и механизмы в трёх подземельях | P1 | 0.9.13 | DONE | Роман · 24.12.26 · gameplay/three-trials. Нужен игровой прогон группой |
 | [W15](../frost/31-lynx-fjord/README.md) | Синий дозор в кампании Театра, два входа в Северном атласе | P1 | 0.9.10 | DONE | Роман · feature/lynx-fjord |
 | [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | READY | — |
@@ -137,7 +140,7 @@
 | [W08](specs/world.md#w08) | Защищённые места и вход после боя | P1 | W06 | DESIGN | — |
 | [W09](specs/world.md#w09) | Архитектура многоэтапных подземелий | P2 | P01, M02 | DESIGN | — |
 | [W10](specs/world.md#w10) | Первый проходимый маршрут подземелья | P2 | W09, W11, P08 | BLOCKED | — |
-| [W11](specs/world.md#w11) | Повторные посещения и раздел наград | P2 | W09, E02 | DESIGN | — |
+| [W11](specs/world.md#w11) | Повторные посещения и раздел наград | P2 | W09, E02 | REVIEW | Роман · 24.12.26 · gameplay/w11-return · [Локальная сборка и проверки](../frost/35-return/CHECKS.md) · нужен групповой прогон и проверка экономики |
 | [W12](specs/world.md#w12) | Постепенное усложнение кампании | P1 | P04, E02 | DESIGN | — |
 | [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | — |
 | [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | DESIGN | — |

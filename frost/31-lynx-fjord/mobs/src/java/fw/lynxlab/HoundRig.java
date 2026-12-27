@@ -26,7 +26,7 @@ final class HoundRig {
     BONES[i]=new Joint(name,parent,m);q+=n/4;if("Head".equals(name))h=i;
    }
    HEAD=h;
-   if(h<0||q!=870||stream.readInt()!=8)throw new IOException("Incomplete Hound resources: "+q);
+   if(h<0||q!=1092||stream.readInt()!=8)throw new IOException("Incomplete Hound resources: "+q);
    var clips=new LinkedHashMap<String,Clip>();
    for(int i=0;i<8;i++){
     String name=stream.readUTF();int n=stream.readInt();

@@ -1,0 +1,29 @@
+<section class="shelves" id="liveLight">
+<div>
+ <div id="lensScreen">
+  <video id="twinLight" playsinline muted hidden preload="none" src="glasswalk.mp4"></video>
+  <canvas id="glassView" width="1280" height="720" aria-label="Два пролёта мимо одного фонаря"></canvas>
+  <span class="tag" id="glassLeft">БЕЗ ОРЕОЛА</span><span class="tag" id="glassRight">СО СВЕЧЕНИЕМ</span>
+  <div id="glassLine"></div>
+  <input type="range" min="0" max="1280" step="1" value="640" id="glassSplit" aria-label="Положение границы в видеокадре">
+ </div>
+ <div class="legend">
+  <button type="button" id="filmGo">Смотреть</button>
+  <input type="range" id="glassSeek" aria-label="Кадр пролёта" min="0" step="1" value="0">
+  <output id="filmClock" for="glassSeek"></output>
+ </div>
+ <div class="legend">
+  <div class="row"><button id="glassOff">Выкл.</button><button id="glassFollow" aria-pressed="true">Следить за огнём</button><button id="glassOn">Вкл.</button></div>
+  <div class="row"><button id="frameBack" aria-label="Предыдущий кадр">−1 кадр</button><button id="frameNext" aria-label="Следующий кадр">+1 кадр</button></div>
+ </div>
+ <p hidden id="glassError">Браузер не открыл H.264. <a href="FrostWar-Lynx-Lanterns.mp4">Открыть короткий ролик</a></p>
+</div>
+<div>
+ <div class="word">СВЕТ В ДВИЖЕНИИ</div>
+ <h2>Подойти к огню</h2>
+ <p>Потяните границу на кадре или пустите её за фонарём. Камера дважды проходит одним путём. Слева ореол выключен, справа включён. Стекло и оправа те же.</p>
+ <select id="lanternPlace" aria-label="Фонарь и место"></select>
+ <p class="muted" id="flightCaption"></p>
+ <div class="row"><a href="FrostWar-Lynx-Lanterns.mp4">Смотреть со звуком ↗</a><a href="proof/glasswalk.csv">Замеры по кадрам</a></div>
+</div>
+</section>

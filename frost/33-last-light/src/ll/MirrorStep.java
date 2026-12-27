@@ -44,11 +44,15 @@ final class MirrorStep {
         int dir=(a.cycle&1)==0?1:-1;
         MirrorStep sidestep=null;
         // A wider route reaches the inner part of the ring when pinned at a wall.
-        for(int steps:new int[]{16,22})for(int angle:new int[]{61,-61,32,-32,18,-18,84,-84}){
+        // Prefer reaching a different sight line to shooting the last pane again from melee.
+        // If a wall rules out a long stride, shorten it. Check the entire swept body even
+        // on the fallback. The speed profile is the same at each length.
+        for(int steps:new int[]{30,24,17})for(int angle:new int[]{32,-32,58,-58,18,-18,82,-82,111,-111}){
+            if(steps>24&&abs(angle)>82)continue;
             int hand=angle*dir<0?-1:1;
             var arc=new MirrorStep(a.position(),out.yRot((float)toRadians(angle*dir)), -hand,ray,steps);
             Vec3 end=arc.point(steps);
-            if(!inside(end))continue;
+            if(!inside(end)||end.distanceToSqr(p.position())<5*5)continue;
             boolean shot=Combat.aimFrom(a,w,p,ray,end,false);
             if(!shot&&(sidestep!=null||Math.abs(angle)!=32||!Combat.visible(a,end.add(0,2.1,0),p.getEyePosition())))continue;
             boolean valid=true;
@@ -67,9 +71,10 @@ final class MirrorStep {
     }
     private boolean launch(Actor a,ServerLevel w,ServerPlayer p,boolean shot){
         a.closeStrikes=0;
-        a.nextArc=a.tickCount+146;
+        a.nextArc=a.tickCount+126;
         a.pathToGlass=this;
         a.sound(shot?SoundEvents.AMETHYST_BLOCK_CHIME:SoundEvents.GLASS_HIT,1.34f);
+        Chimes.cue(w,a.position(),"edge",.56f,.81f);
         if(QA)System.out.println("HUNT ARC "+a.position()+" to "+point(duration)+" line="+shot);
         return advance(a,w,p);
     }

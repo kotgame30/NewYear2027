@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="snowroot"
+version="1.0.0"
+displayName="FROST WAR — Корни Белого леса"
+description="White Forest sanctuary. Fourth campaign dungeon. Rituals, caches and independent achievement credit."
+[[dependencies.snowroot]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.snowroot]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.snowroot]]
+modId="rimewild"
+type="required"
+versionRange="[1.0.0,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.snowroot]]
+modId="frostwitchvisual"
+type="required"
+versionRange="[0.3.0,)"
+ordering="NONE"
+side="BOTH"
+[[mixins]]
+config="snowroot.mixins.json"

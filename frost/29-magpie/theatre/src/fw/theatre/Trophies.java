@@ -38,6 +38,8 @@ final class Trophies extends SavedData {
   }
   n.put("Victories",rows);return n;
  }
+ UUID first(){return winners.stream().sorted().findFirst().orElse(null);}
+ void reserve(UUID id){if(winners.add(id))setDirty();}
  void win(ServerPlayer p){
   if(winners.add(p.getUUID()))setDirty();
   else if(delivered.contains(p.getUUID())){
@@ -50,7 +52,7 @@ final class Trophies extends SavedData {
   return winners.contains(p.getUUID())&&!delivered.contains(p.getUUID());
  }
  void grant(ServerPlayer p){
-  if(!waiting(p)||!p.isAlive()||p.isRemoved()||p.isSpectator()||p.level()!=Theatre.world)return;
+  if(!waiting(p)||p.isCreative()||groundwork.Integrated.freezes(Theatre.world)||!p.isAlive()||p.isRemoved()||p.isSpectator()||p.level()!=Theatre.world)return;
   var inv=p.getInventory();
   Item tool=BuiltInRegistries.ITEM.get(BLADE);
   if(tool==Items.AIR)throw new IllegalStateException("Stitch item missing");

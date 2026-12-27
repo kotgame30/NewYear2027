@@ -1,0 +1,163 @@
+{
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/00-Approved-Concept.png": {
+    "size": [
+      670,
+      1147
+    ],
+    "sha256": "f8844bbb4aaf27f457f519c37b8f4d352fe91e7e38f568c13f7e8b520273a065"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/01-Winter-Garden-Entrance.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "83082bfdfe8addd4ae76b5d6eb198e04ef7045791b5bbcf8c891e2bb5bc7e627"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/02-Winter-Garden-Balcony.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "006162f7c620d9f39d9484c57908ec047c27a3047064255d059192fff2982969"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/03-Nursery-Upper-Walkways.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "97aa5ee64ecff756c9b8d269b558735cdf0f7ea113756ad83258aa495a341d9d"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/04-Nursery-Lower-Beds.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "2576104b171769d9640211c87aaf775ce8d2fe95228e2395f4cb7e3c129a32fc"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/05-Boiler-Main-Hall.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "cff105cf903774c5b68f5f65a9aa7097ea04ff46972a57d9b6e8b89feb2c6108"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/06-Boiler-Wet-Channels.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "4d1d0214296e9d5f1d3b860bf795e5572eb4f7a3526e47119e9a590f749ce1b5"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/07-Glassworks-Workshop.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "1dc7fd6b7ec9107d4a6b636c0a9ac807b440ce7361720e7a61393d1d9506763f"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/08-Glassworks-Mirror-Logic.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "5dca3dd9f618394f74b7de6011aad10dd2e9514058edce437731c5b6e82e7f54"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/09-Arena-Dead-Tree.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "1fe03f3a68ad912e67f1c503595e6ca6f44ac37d692d76d4f9e1f01191490465"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/10-Arena-Mirror-Shatter.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "36492ea9e30630eb746e0ac5125bb2678398655a67ca9ff1509ffca091e9434f"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/11-Full-Complex-Cutaway.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "19a34ef76a0dc38e52d286b6f1de709be03b0687cbdbca77f74203d4a32e2d9e"
+  },
+  "FrostWar-Glazier-Decor-Codex-20261222/inputs/12-Full-Complex-Overall.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "f872eb170ec0634dca4a0aa6e270d3a9eee17084944f3605895ebbbc723cca43"
+  },
+  "FrostWar-Glazier-Mobs-Codex-20261222/inputs/01-Shchelkun.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "d5b9e34f08259bd3e7c886fb8d0fff29ecb80f65797117b586e2af9b70b2d2b3"
+  },
+  "FrostWar-Glazier-Mobs-Codex-20261222/inputs/02-Gorshechnik.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "06e3c4c0ac2d84636faa7bed56eb0f1e3683f75651297cb4cf2277c3264ca5b2"
+  },
+  "FrostWar-Glazier-Mobs-Codex-20261222/inputs/03-Glass-Crossbill.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "fdd0d6b364056812b4dc9781ab03476d2d65c2a25e21fabc8d1bc372789abf32"
+  },
+  "FrostWar-Glazier-Mobs-Codex-20261222/inputs/04-Klyaksa.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "bff2405a92c1520f363e6da8ef9f1ad5562fcde0dd01d0be73c47ad43f979cfe"
+  },
+  "FrostWar-Glazier-Mobs-Codex-20261222/inputs/05-Vitrazhnitsa.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "8ee0aacbbabc85c55e0bc0cde883bca29035a3d20419cde7a6aae840f18d6788"
+  },
+  "FrostWar-Glazier-Codex-20261222/inputs/01-Model.png": {
+    "size": [
+      1536,
+      1024
+    ],
+    "sha256": "5553b557138ff244967ae7ffe4c57a5b752f4298fabba0ac9865bd517b6901de"
+  },
+  "FrostWar-Glazier-Codex-20261222/inputs/02-Encounter.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "ff10655d141fd82f5f23bd99c6abf45f5a15924ead21f1b148bbf1d618d7b102"
+  },
+  "FrostWar-Glazier-Codex-20261222/inputs/03-Windup.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "5c7c4f9d257f581fce2b9e632612a59aac88387692e65fb036e66d41c6aef981"
+  },
+  "FrostWar-Glazier-Codex-20261222/inputs/04-Ricochet.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "1228990b25950ce08a8f67db57e1da423458f4d2105d1c75baa0f47da2ea0a09"
+  },
+  "FrostWar-Glazier-Codex-20261222/inputs/05-Shatter.png": {
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "e352ae33085878dc7885619a89a8bc1623f6fb6f383fd65322f096c3003aefc4"
+  }
+}

@@ -13,7 +13,19 @@ import net.neoforged.neoforge.registries.*;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import org.joml.Vector3f;
 
-public final class Performer extends PathfinderMob {
+public final class Performer extends PathfinderMob implements fw.trials.Guarded {
+ @Override public void blockedBy(ServerPlayer p){
+  var f=Theatre.fight;
+  if(f!=null&&(this==f.bird||this==f.doll[0]||this==f.doll[1])&&Theatre.inHall(p))
+   f.shares.assist(p.getUUID(),level().getGameTime());
+ }
+ @Override protected void actuallyHurt(DamageSource s,float amount){
+  float before=getHealth();
+  super.actuallyHurt(s,amount);
+  var f=Theatre.fight;
+  if(f!=null&&this==f.bird&&s.getEntity() instanceof ServerPlayer p&&Theatre.inHall(p))
+   f.shares.hit(p.getUUID(),before-getHealth(),level().getGameTime());
+ }
  // Cached mixed pose, shared across every vertex & world attachment of this actor.
  RoomFights.Slot elite;
  boolean roomElite(){return elite!=null;}
@@ -62,6 +74,7 @@ public final class Performer extends PathfinderMob {
  }
  public float facing(){return entityData.get(FACING);}
  public int flags(){return entityData.get(FLAGS);}
+ void closeWindow(){entityData.set(FLAGS,flags()&~16);cue(0,0,0,cycle());}
  public Vec3 anchor(){if(part()==3)return position();var p=entityData.get(POS);return new Vec3(p.x,p.y,p.z);}
  public Vec3 mark(){var p=entityData.get(ZONE);return new Vec3(p.x,p.y,p.z);}
  private void vector(EntityDataAccessor<Vector3f> key,Vec3 value){

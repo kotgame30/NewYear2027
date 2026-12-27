@@ -14,7 +14,8 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
  final Map<String,ResourceLocation> sprites=new HashMap<>();
  final ResourceLocation texture;
  final String kind;
- final PackedRig rig;
+ final PackedRig regular,officer;
+ PackedRig rig;
  final float sx,sy,sz;
  float lift;
  static void register(EntityRenderersEvent.RegisterRenderers e){
@@ -24,11 +25,12 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
  PatrolVisual(EntityRendererProvider.Context c,String name){
   super(c);kind=name;
   // Scale from the soles. Both the skinned mesh and lantern tracks use this transform.
-  float stature=name.equals("watchman") ? 1.20f : name.equals("ice") ? .79f : 1f;
-  sx=stature*switch(name){case "ice"->.90f;case "toad"->.83f;case "moth"->.68f;default->1.08f;};
+  float stature=name.equals("watchman") ? .97f : name.equals("ice") ? .79f : 1f;
+  sx=stature*switch(name){case "ice"->.90f;case "toad"->.83f;case "moth"->.68f;default->1.19f;};
   sy=stature*switch(name){case "toad"->SluiceCombat.HEIGHT_SCALE;case "moth"->.73f;default->1f;};
   sz=stature*switch(name){case "moth"->.75f;default->1f;};
-  texture=tex("entity/"+name);rig=new PackedRig(name);shadowRadius=name.equals("moth")?.34f:.57f*stature;
+  texture=tex("entity/"+name);regular=rig=new PackedRig(name);
+  officer=name.equals("watchman")||name.equals("toad")?new PackedRig(name+"_chief"):null;shadowRadius=name.equals("moth")?.34f:.57f*stature;
  }
  @Override public boolean shouldRender(Patrol e,net.minecraft.client.renderer.culling.Frustum f,double x,double y,double z){
   if(super.shouldRender(e,f,x,y,z))return true;
@@ -36,12 +38,16 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
   return f.isVisible(net.minecraft.world.phys.AABB.ofSize(e.vec(Patrol.AREA),6,2.6,6));
  }
  @Override public ResourceLocation getTextureLocation(Patrol e){return texture;}
- @Override protected boolean shouldShowName(Patrol e){return false;}
+ @Override protected boolean shouldShowName(Patrol e){
+  var client=net.minecraft.client.Minecraft.getInstance();
+  return e.getEntityData().get(Patrol.LEAD)&&e.hasCustomName()&&client.crosshairPickEntity==e&&client.player!=null&&client.player.distanceToSqr(e)<49;
+ }
  static class Previous{String name,from;float at,f,previous;}
  final Map<Patrol,Previous> states=new WeakHashMap<>();
  @Override public void render(Patrol e,float yaw,float part,PoseStack ps,MultiBufferSource s,int light){
   if(e.isInvisible())return;
   var data=e.getEntityData();
+  rig=officer!=null&&data.get(Patrol.LEAD)?officer:regular;
   String name=e.clip();
   if(!rig.clips.containsKey(name))name="hover";
   float t=e.tickCount+part;
@@ -81,8 +87,18 @@ final class PatrolVisual extends EntityRenderer<Patrol>{
    out.addVertex(mat.pose(),p[k],p[k+1],p[k+2]).setColor(color).setUv(v[u],v[u+1])
      .setOverlay(overlay).setLight(i>=rig.lit&&shade<.5f?LightTexture.FULL_BRIGHT:light).setNormal(mat,p[k+3],p[k+4],p[k+5]);
   }
+  if(kind.equals("watchman")&&net.neoforged.fml.ModList.get().isLoaded("fwnorth")){
+   // Lens midpoint in the W11 bind pose, transformed by the actual animated wrist.
+   int j=rig.sockets.get("Lantern")-12;float[] p0=rig.skin;
+   var glass=new org.joml.Vector3f(
+     -.382f*p0[j]+.458f*p0[j+1]+p0[j+3],
+     -.382f*p0[j+4]+.458f*p0[j+5]+p0[j+7],
+     -.382f*p0[j+8]+.458f*p0[j+9]+p0[j+11]);
+   fw.north.FrostGlass.carried(mat.pose().transformPosition(glass),false);
+  }
   ps.popPose();
-  fx(e,ps,s,part,angle,name,frame);
+  fx(e,ps,s,part,angle,name.equals("ward")?"sweep":name,frame);
+  if(e.getEntityData().get(Patrol.LEAD))super.render(e,yaw,part,ps,s,light);
  }
  private Vec3 follow(String key,float f,float yaw){
   var track=rig.tracks.get(key);

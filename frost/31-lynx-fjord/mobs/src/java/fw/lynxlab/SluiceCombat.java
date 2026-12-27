@@ -63,7 +63,8 @@ public final class SluiceCombat {
     }
     private int age,gap,targetId=-1,flight;
     private long sequence,activeShot;
-    public Pose tick(Input in){
+    public Pose tick(Input in){return tick(in,t->true);}
+    Pose tick(Input in,java.util.function.IntPredicate reserve){
         if(flight>0&&--flight==0)activeShot=0;
         Target t=in.target;
         if(in.interrupted){
@@ -76,7 +77,7 @@ public final class SluiceCombat {
             if(gap>0||!in.grounded)return free(in);
             Attack next=eligible(Attack.SWIPE,t,in.bodyAim,Attack.SWIPE.startReach)?Attack.SWIPE:
                 eligible(Attack.SPIT,t,in.bodyAim,Attack.SPIT.startReach)&&dist(t)>Attack.SWIPE.startReach?Attack.SPIT:null;
-            if(next==null)return free(in);
+            if(next==null||!reserve.test(next.eventTick+(next==Attack.SPIT?6:0)))return free(in);
             attack=next;age=0;targetId=t.id;aim=in.bodyAim;sequence++;pitchSpeed=0;track(in);
             return pose(false,null,null);
         }

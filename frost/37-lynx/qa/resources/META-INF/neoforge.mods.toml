@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+[[mods]]
+modId="lynxsurvey"
+version="1.0.0"
+displayName="Distant Light local QA"
+description="Isolated test instrument. Never distribute with gameplay."

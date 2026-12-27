@@ -53,7 +53,35 @@ public final class Supplies {
   }
   for(var h:stocks.values())if(score(h).get()!=0)flag(h,false);
  }
+ void plan(FreshSnow route,Set<ChunkPos> work){
+  for(Spot s:stocks.values())if(s.tier>=0)route.include(work,s.pos,0);
+  for(Spot s:floes)route.include(work,s.pos,1);
+ }
+ void rearm(int next){
+  open.clear();
+  for(Spot s:stocks.values()){
+   if(s.tier<0)continue; // the B7 personal compartment is never resupplied
+   flag(s,false);
+   if(active.getBlockEntity(s.pos.below(2)) instanceof BarrelBlockEntity c)
+    fw.trials.Restock.fill(c,s.pos,fw.trials.Dungeon.LYNX,next,s.tier+1);
+  }
+  for(Spot s:floes){
+   flag(s,false);
+   for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+    BlockPos b=s.pos.offset(x,0,z);
+    var old=active.getBlockState(b);
+    if(b.equals(Thaw.tile(5))&&active.getBlockEntity(b) instanceof ChestBlockEntity cache){
+     fw.trials.Restock.stow(active,b,cache);
+     active.setBlock(b,Blocks.PACKED_ICE.defaultBlockState(),18);
+    }else if(old.isAir()||old.is(Blocks.OCHRE_FROGLIGHT))active.setBlock(b,Blocks.PACKED_ICE.defaultBlockState(),18);
+   }
+  }
+ }
  void fill(BarrelBlockEntity c,Spot h){
+  int round=fw.trials.Returns.round(active,fw.trials.Dungeon.LYNX);
+  if(round>1){
+   fw.trials.Restock.fill(c,h.pos,fw.trials.Dungeon.LYNX,round,h.tier+1);return;
+  }
   c.setItem(10,new ItemStack(Items.BAKED_POTATO,5+2*h.tier));
   c.setItem(16,new ItemStack(Items.ARROW,12+h.tier*4));
   c.setItem(12,new ItemStack(h.tier==2?Items.DIAMOND_SWORD:h.key.equals("closet")?Items.CROSSBOW:h.tier==1?Items.SHIELD:Items.HONEY_BOTTLE));

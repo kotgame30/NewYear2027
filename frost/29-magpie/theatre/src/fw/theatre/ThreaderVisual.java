@@ -21,7 +21,8 @@ final class ThreaderVisual extends EntityRenderer<Threader>{
   float[] at;
   final List<Bone> child=new ArrayList<>();
   final List<Vertex> vertices=new ArrayList<>();
-  Bone(float[] a){at=a;}
+  final float fabric;
+  Bone(float[] a,String key){at=a;fabric=Footwork.cloth(key);}
  }
  record Track(Bone bone,String action,float[][] rows){}
  record Clip(float seconds,Map<Bone,List<Track>> tracks){}
@@ -35,13 +36,13 @@ final class ThreaderVisual extends EntityRenderer<Threader>{
  static final int[][] NORMAL={{0,0,-1},{0,0,1},{-1,0,0},{1,0,0},{0,-1,0},{0,1,0}};
  static{
   try(BufferedReader br=new BufferedReader(new InputStreamReader(
-      Objects.requireNonNull(ThreaderVisual.class.getResourceAsStream("/assets/frosttheatre/threader.trace")),
+      Footwork.clips("threader"),
       java.nio.charset.StandardCharsets.UTF_8))){
     String ln;Clip cur=null;
     while((ln=br.readLine())!=null){
       String[] c=ln.split("\\|");
       switch(c[0]){
-        case "g"->{var b=new Bone(numbers(c[3]));BONES.put(c[1],b);if(!c[2].equals("-"))BONES.get(c[2]).child.add(b);}
+        case "g"->{var b=new Bone(numbers(c[3]),c[1]);BONES.put(c[1],b);if(!c[2].equals("-"))BONES.get(c[2]).child.add(b);}
         case "b"->bake(BONES.get(c[1]),numbers(c[2]),numbers(c[3]),numbers(c[4]),numbers(c[5]),numbers(c[6]));
         case "a"->{cur=new Clip(Float.parseFloat(c[2]),new IdentityHashMap<>());CLIPS.put(c[1],cur);}
         case "k"->{float[][] rows=new float[c.length-3][];for(int i=3;i<c.length;i++)rows[i-3]=numbers(c[i]);var bone=Objects.requireNonNull(BONES.get(c[1]));cur.tracks.computeIfAbsent(bone,k->new ArrayList<>()).add(new Track(bone,c[2],rows));}
@@ -69,27 +70,29 @@ final class ThreaderVisual extends EntityRenderer<Threader>{
  @Override public ResourceLocation getTextureLocation(Threader p){return TEX;}
  @Override public void render(Threader e,float yaw,float partial,PoseStack ps,MultiBufferSource buffers,int light){
   if(e.isInvisible())return;
-  String id=e.activeClip();Clip clip=CLIPS.getOrDefault(id,CLIPS.get("idle"));
+  var motion=e.footwork;
+  float stepT=motion.sample(e,partial,0.98)*CLIPS.get("walk").seconds;
+  String id=e.activeClip();
+  if(id.equals("walk")&&motion.stopped())id="idle";
+  Clip clip=CLIPS.getOrDefault(id,CLIPS.get("idle"));
   float t=(e.clipAge()+partial)/20f*(id.equals("string_line")?16f/13f:1f);
   if(id.equals("idle")||id.equals("walk")||id.equals("ready"))t%=clip.seconds;
   else t=Math.min(t,clip.seconds);
-  float stride=0, stepT=0;
+  if(id.equals("walk"))t=stepT;
+  float stride=0;
   if(id.equals("string_line")){
-   var gait=CLIPS.get("walk");
-   double dx=e.getX()-e.xo,dz=e.getZ()-e.zo;
-   stride=(float)Math.min(.47,Math.hypot(dx,dz)*5.8);
-   stepT=((e.tickCount+partial)*.066f)%gait.seconds;
+   stride=motion.stride;
   }
   ps.pushPose();
   try{
    ps.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial,e.yRotO,e.getYRot())));
    ps.scale(1.5f/16f,1.5f/16f,1.5f/16f);
    var v=buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));
-   draw(BONES.get("root"),ORIGIN,clip,t,ps,v,light,OverlayTexture.pack(0,e.hurtTime>0),stride,stepT);
+   draw(BONES.get("root"),ORIGIN,clip,t,ps,v,light,OverlayTexture.pack(0,e.hurtTime>0),stride,stepT,motion);
   }finally{ps.popPose();}
   super.render(e,yaw,partial,ps,buffers,light);
  }
- static void draw(Bone b,float[] parent,Clip clip,float t,PoseStack ps,VertexConsumer v,int light,int overlay,float stride,float stepT){
+ static void draw(Bone b,float[] parent,Clip clip,float t,PoseStack ps,VertexConsumer v,int light,int overlay,float stride,float stepT,Footwork motion){
   ps.pushPose();
   ps.translate(b.at[0]-parent[0],b.at[1]-parent[1],b.at[2]-parent[2]);
   for(Track tr:clip.tracks.getOrDefault(b,List.of())){
@@ -103,20 +106,27 @@ final class ThreaderVisual extends EntityRenderer<Threader>{
     ps.mulPose(Axis.ZP.rotationDegrees(w));ps.mulPose(Axis.YP.rotationDegrees(y));ps.mulPose(Axis.XP.rotationDegrees(x));
    }
   }
+  if(b.fabric>0){
+   ps.mulPose(Axis.XP.rotationDegrees(motion.lean(b.fabric)));
+   ps.mulPose(Axis.ZP.rotationDegrees(motion.sway(b.fabric)));
+  }
   if(stride>.01f&&STRIDE_LEGS.contains(b)){
    for(Track tr:CLIPS.get("walk").tracks.getOrDefault(b,List.of())){
-    if(!tr.action.equals("rotation"))continue;
+    if(tr.action.equals("scale"))continue;
     var keys=tr.rows;int j=0;while(j<keys.length-2&&stepT>keys[j+1][0])j++;
     var a=keys[j];var z=keys[Math.min(j+1,keys.length-1)];
     float k=a[0]==z[0]?0:Mth.clamp((stepT-a[0])/(z[0]-a[0]),0,1);
-    float pitch=Mth.lerp(k,a[1],z[1])*stride;
-    ps.mulPose(Axis.XP.rotationDegrees(pitch));
+    float x=Mth.lerp(k,a[1],z[1])*stride,y=Mth.lerp(k,a[2],z[2])*stride,w=Mth.lerp(k,a[3],z[3])*stride;
+    if(tr.action.equals("position"))ps.translate(x,y,w);
+    else{
+     ps.mulPose(Axis.ZP.rotationDegrees(w));ps.mulPose(Axis.YP.rotationDegrees(y));ps.mulPose(Axis.XP.rotationDegrees(x));
+    }
    }
   }
   var pose=ps.last();
   for(Vertex q:b.vertices)
    v.addVertex(pose.pose(),q.x,q.y,q.z).setColor(-1).setUv(q.u,q.v).setOverlay(overlay).setLight(light).setNormal(pose,q.nx,q.ny,q.nz);
-  for(Bone child:b.child)draw(child,b.at,clip,t,ps,v,light,overlay,stride,stepT);
+  for(Bone child:b.child)draw(child,b.at,clip,t,ps,v,light,overlay,stride,stepT,motion);
   ps.popPose();
  }
 }

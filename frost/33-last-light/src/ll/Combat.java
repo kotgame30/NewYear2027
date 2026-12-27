@@ -54,7 +54,7 @@ final class Combat {
  static boolean visible(Actor a,Vec3 x,Vec3 y){return a.level().clip(new ClipContext(x,y,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,a)).getType()==HitResult.Type.MISS;}
  static boolean past(Actor a,float f,int n){return a.oldFrame<n&&f>=n;}
  static boolean hit(Actor a,ServerPlayer p,float power){
-  if(!a.target(p)||a.touched.contains(p.getUUID()))return false;
+  if(!a.target(p)||a.touched.contains(p.getUUID())||a.guarded.contains(p.getUUID()))return false;
   
   if(!p.hurt(a.damageSources().mobAttack(a),power))return false;
   a.touched.add(p.getUUID());if(QA)System.out.println("NOCTURNE HIT "+a.kind+" "+a.clip()+" frame="+a.frame()+" tick="+a.now()+" hp="+p.getHealth());a.impact(p.position().add(0,.84,0));a.sound(SoundEvents.GLASS_HIT,1.21f);return true;
@@ -70,6 +70,19 @@ final class Combat {
   Glasshouse.decide(a,w,p,d,sight);
  }
  static void finish(Actor a,String k){
+  if(a.kind==5&&k.equals("phase")&&a.level() instanceof ServerLevel w&&a.target(a.victim)){
+   // The three optional flowers discharge once in phase two, even in a party.
+   if(a.phase==2&&!a.solarStun&&Conservatory.aligned(w)==3){
+    a.solarStun=true;a.begin("stagger");Chimes.cue(w,a.position(),"bloom",1.3f,.72f);
+    for(ServerPlayer p:w.players())if(member(p))Conservatory.hint(p,"Свет бутонов ослепил Стекольщика · атакуй!");
+    if(QA)System.out.println("D03 SOLAR STUN");
+    return;
+   }
+   if(MirrorStep.start(a,w,a.victim))return;
+  }
+  if(a.keeper()&&k.equals("recover")&&a.target(a.victim)&&!a.secondCast&&a.hasLineOfSight(a.victim)){
+   a.secondCast=true;a.begin(a.cycle%2==0?"strafe_L":"strafe_R");return;
+  }
   if(k.equals("hurt")&&a.kind==3&&a.stage==1){
    a.stage=2;Vec3 v=a.victim==null?new Vec3(1,0,0):a.position().subtract(a.victim.position()).multiply(1,0,1).normalize();
    int best=-99;
@@ -95,8 +108,11 @@ final class Combat {
   }
   if(k.equals("sever")){a.begin("stagger");return;}
   if(k.equals("brake")&&a.target(a.victim)){Glasshouse.dive(a,a.victim);return;}
+  if(a.kind==1&&a.keeper()&&k.equals("miss")&&a.target(a.victim)&&!a.secondCast&&a.hasLineOfSight(a.victim)&&gap(a,a.victim)<2.35&&Glasshouse.queue(a,(ServerLevel)a.level(),a.victim,31,true)){
+   a.secondCast=true;a.face(a.victim.position());a.begin("brace");return;
+  }
   if(k.equals("dive")||a.kind==2&&k.equals("miss")){a.cycle++;a.begin(a.cycle%2==0?"bank_L":"bank_R");a.ready=a.tickCount+18;return;}
-  a.begin(a.rest());a.ready=a.tickCount+(a.kind==5?(k.equals("breach")||k.equals("stagger")?5:1):k.equals("wake")||k.equals("feint")?1:Glasshouse.REST[a.kind]);
+  a.begin(a.rest());a.ready=a.tickCount+(a.kind==5?(k.equals("breach")||k.equals("stagger")?8:4):k.equals("wake")||k.equals("feint")?1:Glasshouse.REST[a.kind]);
  }
  static void advance(Actor a,ServerLevel w,String k,float f){
   ServerPlayer p=a.victim;
@@ -112,7 +128,7 @@ final class Combat {
    }else if(k.startsWith("bank"))dest=dest.add(new Vec3(v.z,0,-v.x).scale((k.endsWith("L")?1:-1)*ease(f/24)*1.25));
    a.move(MoverType.SELF,dest.subtract(a.position()));a.fallDistance=0;
    if(k.equals("dive")&&past(a,f,36)){
-    boolean ok=false;for(var q:w.players())if(a.target(q)&&a.distanceTo(q)<1.17&&a.hasLineOfSight(q))ok|=hit(a,q,14);
+    boolean ok=false;for(var q:w.players())if(a.target(q)&&a.distanceTo(q)<1.17&&a.hasLineOfSight(q))ok|=hit(a,q,10);
     if(!ok)a.change("miss");
    }return;
   }
@@ -126,14 +142,20 @@ final class Combat {
   if(contact<0||!past(a,f,contact))return;
   boolean ok=false;
   for(ServerPlayer q:w.players()){
-   if(!a.target(q)||a.distanceTo(q)>5)continue;
-   Vec3 delta=q.position().subtract(a.position());double z=delta.dot(v),x=delta.x*v.z-delta.z*v.x;
-   if(k.equals("flash")){
-    if(pow(x/Glasshouse.LENS_X,2)+pow((z-Glasshouse.LENS_MID)/Glasshouse.LENS_Z,2)<=1&&abs(delta.y)<1.3&&visible(a,a.position().add(0,1.51,0),q.position().add(0,.2,0)))ok|=hit(a,q,16);
+   boolean flash=k.equals("flash");
+   Vec3 origin=flash?a.point(END):a.position();
+   if(!a.target(q)||origin.distanceToSqr(q.position())>(flash?26:25))continue;
+   Vec3 delta=q.position().subtract(origin);double z=delta.dot(v),x=delta.x*v.z-delta.z*v.x;
+   if(flash){
+    // Once the rose opens the stained tiles stay fixed. Do not shift the area of
+    // effect under a second player when the caster is struck or pushed aside.
+    Vec3 upper=origin.add(0,1.51,0),feet=q.position().add(0,.2,0);
+    if(Glasshouse.lit(a.keeper(),a.getEntityData().get(ECHO),x,z)&&abs(delta.y)<1.3
+            &&visible(a,upper,feet)&&visible(a,a.position().add(0,1.51,0),feet))ok|=hit(a,q,11);
    }else if(a.hasLineOfSight(q)){
     if(k.equals("bite")||k.equals("snare")){
-     if(touches(a,q,k))ok|=hit(a,q,k.equals("bite")?13:12);
-    }else if(z>-.17&&z<(k.equals("slam")?1.68:2.48)&&abs(delta.y)<1.16&&abs(x)<(k.equals("slam")?1.17:.66))ok|=hit(a,q,k.equals("slam")?16:13);
+     if(touches(a,q,k))ok|=hit(a,q,k.equals("bite")?9:10);
+    }else if(z>-.17&&z<(k.equals("slam")?1.68:2.48)&&abs(delta.y)<1.16&&abs(x)<(k.equals("slam")?1.17:.66))ok|=hit(a,q,k.equals("slam")?13:9);
    }
   }
   if(!ok&&Set.of("bite","strike","snare").contains(k))a.change("miss");
@@ -213,7 +235,7 @@ final class Combat {
    if(a.pathToGlass.advance(a,w,p))return;
    a.pathToGlass=null;
   }
-  if(intact>0&&sight&&d<3.65&&a.closeStrikes>=3&&a.tickCount>=a.nextArc&&a.tickCount>=a.restUntil){
+  if(intact>0&&sight&&d<3.65&&a.closeStrikes>=2&&a.tickCount>=a.nextArc&&a.tickCount>=a.restUntil){
    a.nextArc=a.tickCount+46;
    if(MirrorStep.start(a,w,p))return;
   }
@@ -222,6 +244,12 @@ final class Combat {
    a.begin(angle>0?"turn_L":"turn_R");a.turnReady=a.tickCount+46;return;
   }
   a.getEntityData().set(MIRROR,-1);String k="";
+  // Introduce the glint before the first lunge, but only if both segments are clear.
+  // Approaching quickly or cutting behind a trunk still denies the opening shot.
+  if(a.cycle==0&&intact>0&&sight&&d>5.5&&aim(a,w,p,"reflect")){
+   a.begin("reflect");a.cycle++;a.restUntil=a.tickCount+86;a.last="reflect";
+   return;
+  }
   boolean canRush=sight&&d>5.6&&d<12.6&&a.tickCount>=a.nextRush;
   if(canRush&&!a.last.equals("pierce")&&(a.cycle%3!=1||a.last.equals("reflect")||a.last.equals("delay"))&&Hunt.lunge(a,w,p))return;
   if(d>3.7&&(d>=5.65||a.last.equals("ram")||!sight)&&intact>0&&a.tickCount>=a.restUntil){
@@ -244,7 +272,7 @@ final class Combat {
   a.cycle++;a.last=k;a.begin(k);a.sound(SoundEvents.AMETHYST_BLOCK_CHIME,k.equals("delay")?.57f:1.1f);
  }
  static void bossMotion(Actor a,ServerLevel w,String k,float f){
-  int lock=switch(k){case "sweep","duet"->17;case "reverse"->13;case "smash"->25;case "stab","clamp"->12;case "ram"->22;default->0;};
+  int lock=switch(k){case "sweep","duet"->11;case "reverse"->7;case "smash"->18;case "stab","clamp"->6;case "ram"->15;default->0;};
   if(Hunt.dash(a)>0)lock=0;
   if(f<lock&&a.target(a.victim)&&a.hasLineOfSight(a.victim)){
    Vec3 delta=a.victim.position().subtract(a.position());
@@ -258,21 +286,22 @@ final class Combat {
    int fire=k.equals("reflect")?36:55;if(j<0||get(w,"llglass","silver"+j)>0){a.begin("stagger");return;}
    if(past(a,f,fire))a.sound(SoundEvents.GLASS_BREAK,1.8f);
    if(f<fire){
-    if(f<23&&a.target(a.victim)&&a.point(END).distanceTo(a.victim.position().add(0,1.56,0))>.12)aim(a,w,a.victim,k);
+    if(past(a,f,18))Chimes.cue(w,a.point(BOUNCE),"edge",.94f,1.35f);
+    if(f<18&&a.target(a.victim)&&a.point(END).distanceTo(a.victim.position().add(0,1.56,0))>.12)aim(a,w,a.victim,k);
     return;
    }
    Vec3 start=tip(k,fire,1,from,v),m=a.point(BOUNCE),end=a.point(END);
    double prev=max(0,(a.oldFrame-fire)*Hunt.RAY),next=(f-fire)*Hunt.RAY;
    double d=start.distanceTo(m);
    boolean split=k.equals("delay");
-   Hunt.ray(a,w,start,m,prev,next,split?18:17);
+   Hunt.ray(a,w,start,m,prev,next,split?15:14);
    if(next>d){
     if(prev<=d)a.sound(SoundEvents.AMETHYST_BLOCK_BREAK,1.56f);
-    Hunt.ray(a,w,m,end,prev-d,next-d,split?18:17);
+    Hunt.ray(a,w,m,end,prev-d,next-d,split?15:14);
     if(split)for(int branch:new int[]{-1,1}){
      Vec3 crown=Hunt.crown(a,m),fork=Hunt.shard(a,crown,end,branch);
      if(QA&&prev<=d)System.out.println("HUNT FORK "+branch+" "+fork);
-     Hunt.ray(a,w,crown,fork,prev-d,next-d,15);
+     Hunt.ray(a,w,crown,fork,prev-d,next-d,12);
     }
    }
    return;
@@ -284,19 +313,21 @@ final class Combat {
   if(k.equals("ram")||k.equals("breach")){
    double distance=-frames.get(k).get(min((int)f,frames.get(k).size()-1))[0];
    a.move(MoverType.SELF,from.add(v.scale(distance)).subtract(a.position()));
-   if(k.equals("ram")&&f>=27&&f<41)for(int i=0;i<3;i++){
+   if(k.equals("ram")&&f>=27&&a.oldFrame<40)for(int i=0;i<3;i++){
     if(get(w,"llglass","silver"+i)!=0)continue;
-    for(int h=0;h<3;h++){
-     Vec3 x=tip(k,(int)a.oldFrame,h,from,v),y=tip(k,(int)f,h,from,v),n=normal(i);double sx=x.subtract(plane(i)).dot(n),sy=y.subtract(plane(i)).dot(n);
-     if(sx>0&&sy<=0&&a.position().distanceTo(y)<4.4){
-      Vec3 m=x.lerp(y,sx/(sx-sy));if(!inGlass(i,m)||!openToMirror(a,i,a.position().add(0,2,0),m))continue;
-      glass(w,i,true);if(QA)System.out.println("NOCTURNE SHATTER "+i+" "+m);a.impact(m);a.getEntityData().set(MIRROR,i);a.change("breach");a.sound(SoundEvents.GLASS_BREAK,.62f);return;
-     }
-    }
+    var contact=Silver.sweep(i,from,v,(int)a.oldFrame,(int)f);
+    if(contact==null||a.position().distanceToSqr(contact.tip())>=4.4*4.4)continue;
+    Vec3 m=contact.point();
+    if(!openToMirror(a,i,a.position().add(0,2,0),m))continue;
+    if(a.target(a.victim))a.blockedBy(a.victim);
+    glass(w,i,true);
+    if(QA)System.out.println("NOCTURNE SHATTER "+i+" "+m);
+    a.impact(m);a.getEntityData().set(MIRROR,i);a.change("breach");
+    Chimes.action(a,"breach");a.sound(SoundEvents.GLASS_BREAK,.62f);return;
    }
   }
   if(k.equals("breach"))return;
-  if(k.equals("duet")&&past(a,f,46))a.touched.clear();
+  if(k.equals("duet")&&past(a,f,46)){a.touched.clear();a.guarded.clear();}
   if(k.equals("smash")&&past(a,f,36))a.sound(SoundEvents.ANVIL_LAND,.65f);
   for(int m=max(1,(int)a.oldFrame+1);m<=f;m++){
    boolean active=switch(k){case "sweep"->m>=23&&m<=34;case "duet"->m>=23&&m<=34||m>=46&&m<=58;case "reverse"->m>=17&&m<=29;case "smash"->m>=34&&m<=38;case "ram"->m>=30&&m<=39;case "stab"->m>=19&&m<=25;case "clamp"->m>=17&&m<=22;default->false;};
@@ -304,8 +335,8 @@ final class Combat {
    for(ServerPlayer p:w.players()){
     if(!member(p)||!a.hasLineOfSight(p)||a.distanceTo(p)>4.4)continue;
     boolean jaw=k.equals("clamp");float power=switch(k){
-     case "smash"->19;case "ram"->17;case "clamp","duet"->12;
-     case "stab"->rush?17:15;default->14;
+     case "smash"->16;case "ram"->15;case "clamp","duet"->10;
+     case "stab"->rush?15:13;default->12;
     };
     Vec3 origin=rush?a.position():from;
     Vec3 before=rush?previous:from;

@@ -110,6 +110,37 @@ final class Lumen {
   shine(.53,-.42,z+side*.006,.07,.45-.25*pulse);
   shine(0,0,z+side*.012,.26+.08*pulse+.19*flash,power);
  }
+ // Tarnished floor inlay catches the *actual* direction including unaligned stops.
+ // Snapshot collision heights per tick. No beam appears over a missing tile.
+ static final double[][] castHeights=new double[3][44];
+ static final long[] casts={-1,-1,-1};
+ static final float[] castAngle={-999,-999,-999};
+ static void inlay(Matrix4f view,int i,Vec3 start,Vec3 dir,double size){
+  if(eye.distanceToSqr(start)>36*36)return;
+  var mc=Minecraft.getInstance();
+  if(mc.level==null||mc.player==null)return;
+  long tick=mc.level.getGameTime();
+  boolean check=casts[i]!=tick||abs(castAngle[i]-degrees[i])>.4f;
+  double[] heights=castHeights[i];
+  if(check){java.util.Arrays.fill(heights,Double.NaN);casts[i]=tick;castAngle[i]=degrees[i];}
+  double yaw=atan2(dir.x,dir.z);
+  for(int j=0;j<heights.length;j++){
+   double d=1.37+.5*j;
+   if(d>=size-.97)break;
+   var pos=start.add(dir.scale(d));
+   if(Double.isNaN(heights[j])){
+    var hit=mc.level.clip(new ClipContext(pos,pos.add(0,-8,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,mc.player));
+    heights[j]=hit.getType()==HitResult.Type.BLOCK&&hit.getDirection()==net.minecraft.core.Direction.UP?hit.getLocation().y:-1;
+   }
+   if(heights[j]<101.5||heights[j]>105.25)continue;
+   at(view,new Vec3(pos.x,heights[j]+.037,pos.z));
+   mat.rotateY((float)yaw).rotateX((float)(PI*.5));
+   double trace=pow(max(0,cos(now*.154-d*1.14)),6);
+   rect(-.077,-.232,.077,.232,0,0x47ffc473);
+   rect(-.019,-.236,.019,.236,-.003,(((int)(150+trace*93))<<24)|0xfff2c6);
+   if(trace>.14)rect(-.111,-.024,.111,.024,-.004,((int)(210*trace)<<24)|0xfffdea);
+  }
+ }
  static void ray(Matrix4f view,int i,double fraction){
   if(fraction<.001)return;
   Vec3 start=path[i],dir=path[i+1].subtract(start);
@@ -144,6 +175,7 @@ final class Lumen {
    at(view,q);mat.rotateY((float)atan2(eye.x-q.x,eye.z-q.z));
    shine(0,.07*sin(8*u+j),0,.064,.7*sin(PI*u));
   }
+  inlay(view,i,start,dir,end);
   if(stray){
    Vec3 tip=start.add(dir.scale(max(0,end-.035)));
    at(view,tip);mat.rotateY((float)atan2(eye.x-tip.x,eye.z-tip.z));

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рысь • Механизмы перевала</title>
+<style>
+:root{color-scheme:dark;--base:#09131e;--ink:#f6f1e7;--dim:#b3c5d3;--line:#33475a;--blue:#a8e1eb;--gold:#ffcc87}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:16px/1.53 "Segoe UI",sans-serif}
+main{width:min(94%,1310px);margin:auto}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+header,footer,.row,#rooms,#devices,.switch{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.spread{justify-content:space-between}
+header{padding:1.55rem 0;border-bottom:1px solid var(--line)}
+.word,small{font:600 .85rem/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--gold)}
+h1,h2,p{margin:0}h1{font:400 clamp(2.2rem,4.2vw,3.8rem)/1.08 Georgia,serif}
+h2{font-size:clamp(1.55rem,2.4vw,2.25rem);line-height:1.2}
+.intro{padding:2.1rem 0 1.7rem}label{color:var(--dim)}
+button,select{font:600 1rem/1.35 "Segoe UI",sans-serif;background:#142538;color:var(--ink);border:1px solid #455b6d;border-radius:4px;padding:.68em 1em;cursor:pointer}
+button:hover,select:hover{border-color:var(--gold)}button:active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button[aria-pressed=true],#commit,#advance{background:var(--gold);color:var(--base);border-color:var(--gold)}
+button:disabled{opacity:.6;cursor:default}
+#rooms{gap:9px}#rooms button{font-weight:500;flex:1}
+#rooms button[data-done=yes]::before{content:'✓  '}
+#work{display:grid;grid-template-columns:1.18fr 1fr;gap:4%;align-items:start;padding:2rem 0}
+#work>*{min-width:0}#mainTitle{margin:.5rem 0 .65rem}
+#caption{min-height:3.3em}#how{min-height:4.7em}
+figure{margin:0}img{width:100%;display:block;border:1px solid var(--line)}
+figcaption{font-size:.87rem;margin-top:.7rem;display:flex;gap:10px;justify-content:space-between;color:var(--dim)}
+#device{display:block;width:100%;height:auto;margin:1.3rem 0 .8rem;background:#0d1d2b;border-block:1px solid var(--line)}
+#devices{gap:7px;display:grid;grid-template-columns:repeat(var(--keys),1fr)}
+#devices button{padding:.75em .2em;width:100%}
+#readout{margin:1rem 0;color:var(--blue);font:600 1.05rem/1.6 Consolas,monospace;min-height:1.6rem}
+#action{padding-top:.95rem;border-top:1px solid var(--line)}
+#hint{margin-top:1em;padding-left:1em;color:var(--gold);border-left:2px solid var(--gold)}
+#how{margin-top:1.4rem}#how p{margin:.65rem 0 .7rem}
+#station{display:block;letter-spacing:.08em;font-size:.81rem}
+footer{padding:1.3rem 0 2.4rem;border-top:1px solid var(--line);font-size:.9rem;color:var(--dim)}
+footer p{max-width:75ch}#room{margin-right:1em}#action .row{gap:7px}
+.switch{gap:7px}#action button{font-size:.91rem}
+[hidden]{display:none!important}
+@media(max-width:850px){#work{grid-template-columns:1fr;gap:1.6rem}#caption,#how{min-height:0}#rooms button{font-size:.87rem;padding:.65rem .18em}header{padding-top:1.25rem}#rooms{gap:5px}.intro{padding:1.6rem 0 1.25rem}#work{padding-top:1.5rem}#readout{font-size:1rem}#devices button{font-size:.9rem}#station{font-size:.74rem}}
+@media(max-width:410px){#rooms button{font-size:.81rem}#action{gap:9px}#action button{padding:.6em .75em}header{gap:8px}#devices button{font-size:.84rem}}
+</style>
+<main>
+<header><a href="../index.html#A1">← В галерею Рыси</a><span class="word">Frost War &nbsp; / &nbsp; Синий дозор</span></header>
+<div class="intro row spread"><h1>Механизмы перевала</h1>
+<label class="row">Смена караула <select id="cycle" aria-label="Номер захода"><option>Круг 1</option><option>Круг 2</option><option>Круг 3</option><option>Круг 4</option></select></label></div>
+<nav id="rooms" aria-label="Станции"></nav>
+<section id="work">
+<div>
+<small id="station"></small>
+<h2 id="mainTitle"></h2>
+<p id="caption"></p>
+<canvas id="device" width="1040" height="336" aria-label="Положение механизмов"></canvas>
+<div id="devices"></div>
+<div id="readout" role="status"></div>
+<div class="row spread" id="action">
+<div class="row"><button id="restart">Сбросить</button><button id="show">Подсказка</button></div>
+<button id="commit"></button><button hidden id="advance"></button>
+</div>
+<p id="hint" hidden></p>
+</div>
+<aside>
+<figure><a id="open" target="_blank" rel="noopener"><img id="photo" width="1280" style="height:auto;aspect-ratio:16/9" alt="Механизм в игре"></a>
+<figcaption><a id="compare">До и после ↗</a><span id="xyz"></span></figcaption></figure>
+<div id="how">
+<small>В походе</small>
+<p id="advice"></p>
+<a id="go">Посмотреть в прохождении →</a>
+</div>
+</aside>
+</section>
+<footer><p>Тренировка работает без сервера. Состояния взяты из собранного мода. Здесь можно пробовать ходы без ожидания анимации. Прогресс этой страницы в игру не переносится.</p>
+<div class="row"><a href="instruments.json">Таблицы ходов</a><a href="guide.html#README">Маршрут</a></div></footer>
+</main>
+<script>
+const tables=@@TABLES@@;
+const $=id=>document.getElementById(id);
+const rooms=[
+ {id:'C5',photo:'C5a',name:'Насосная',key:'west',title:'Подайте давление',where:'3929  77  −167',
+ task:'Зажгите все три индикатора. Левый и правый вентили переключают свою пару линий. Средний привод переключает все три.',
+ advice:'Для заслонки нужна рукоять со склада. В центре удерживайте привод Create до смены показаний. Если он не подключён, используйте рычаг на том же месте. Убедитесь, что все линии горят, и поверните штурвал справа.',
+ keys:['Левый','Привод','Правый'],commit:'Повернуть штурвал',done:'Заслонка открыта'},
+ {id:'D1',photo:'D1b',name:'Реле',key:'lookout',title:'Повторите четыре сигнала',where:'4017  74  −164',
+ task:'Нажмите рычаг на стороне вспышки. Следующая лампа загорится после верного хода. Ошибка сбрасывает серию.',
+ advice:'Встаньте лицом к реле на боковой площадке. Низкий звон звучит слева, высокий справа. Между нажатиями дождитесь щелчка. Можно пройти без реле. При порывах на верхнем мосту присядьте или поднимите щит.',
+ keys:['Левый рычаг','Правый рычаг'],commit:'',done:'Ветер на мосту стих'},
+ {id:'D7',photo:'D7a',name:'Ворот',key:'left1',title:'Сведите грузы у риски',where:'4136  83  −187',
+ task:'Следите за левым грузом. Левый барабан поднимает его на две отметки, правый опускает на три. За край шкалы груз не пойдёт.',
+ advice:'Встаньте перед головой Рыси у конца верхнего моста. Дайте грузам остановиться после каждого щелчка. Когда обе отметки загорятся, отпустите центральный стопор. Затем идите к нижнему шлюзу D8.',
+ keys:['Поднять на 2','Опустить на 3'],commit:'Отпустить стопор',done:'Ворот разблокирован'}
+];
+const ctx=$('device').getContext('2d');
+const ice='#b9f4f4',gold='#ffd082',dark='#09131e',bronze='#a76a43',copper='#dc9861',steel='#5b858f';
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function line(x,y,x1,y1,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke()}
+function light(x,y,on,size=16){
+ ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);
+ rect(-size-7,-size-7,2*size+14,2*size+14,bronze);
+ rect(-size-4,-size-4,2*size+8,2*size+8,dark);
+ if(on){ctx.shadowBlur=23;ctx.shadowColor=gold}
+ rect(-size,-size,2*size,2*size,on?'#ffe9b2':'#285058');ctx.restore();
+}
+function text(x,y,value,color=ice){
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;
+ ctx.font='bold 26px Consolas, monospace';ctx.fillText(value,x,y);
+}
+function dial(x,on){
+ const y=145;
+ for(const [r,c] of [[108,'#142d37'],[98,bronze],[91,copper],[86,'#081827']]){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
+ }
+ for(let i=0;i<13;i++){
+  const a=(i-6)*.265;
+  line(x+70*Math.sin(a),y-70*Math.cos(a),x+57*Math.sin(a),y-57*Math.cos(a),i%3?2:5,i>9?gold:steel);
+ }
+ line(x,y,x+(on?1:-1)*56,y-26,9,on?gold:ice);light(x,y,on,8);
+ text(x,y+47,on?'1':'0',on?gold:steel);
+ text(x,288,on?'ЕСТЬ':'НЕТ',on?gold:ice);
+}
+function cabinet(k,value){
+ rect(0,0,1040,336,'#0c1a28');
+ for(let i=0;i<1040;i+=32)line(i,0,i,336,1,'#132738');
+ for(let i=0;i<336;i+=32)line(0,i,1040,i,1,'#132738');
+ if(k===0){
+  line(90,148,950,148,30,bronze);line(90,143,950,143,6,copper);
+  for(let i=0;i<3;i++)dial(180+i*340,(value>>i)&1);
+ }else if(k===1){
+  const next=signal();
+  for(let i=0;i<2;i++){
+   const x=i===0?176:864;
+   rect(x-52,74,104,144,bronze);rect(x-43,85,86,121,dark);
+   line(x-80,65,x+80,65,21,copper);line(x-65,222,x+65,222,16,copper);
+   light(x,147,i===next,24);
+   text(x,282,i?'ПРАВЫЙ':'ЛЕВЫЙ',i===next?gold:steel);
+  }
+  for(let i=0;i<4;i++)light(364+104*i,143,i<value,18);
+  text(520,235,value+' / 4',ice);
+ }else{
+  line(110,25,930,25,12,bronze);line(110,166,930,166,3,gold);
+  for(let j=-3;j<=3;j++){
+   const h=166-40*j;
+   rect(470,h-2,18,4,steel);rect(552,h-2,18,4,steel);
+   text(520,h,j>0?'+'+j:String(j),j===value?gold:steel);
+  }
+  for(let i=0;i<2;i++){
+   const x=i?798:242,y=166+(i?1:-1)*value*40;
+   line(x,10,x,y,10,steel);
+   rect(x-78,y-22,156,44,bronze);rect(x-69,y-22,138,39,'#24626c');
+   rect(x-83,y-23,166,7,copper);rect(x-83,y+17,166,7,copper);
+   light(x,y,value===0,9);
+  }
+ }
+}
+let idx=Math.max(0,rooms.findIndex(r=>r.id===location.hash.slice(1))),round=0,current=[],done=[],message='';
+const state=()=>current[idx];
+const signal=()=>current[1]===4?-1:Number(tables.lamps[round][current[1]].side===1);
+const ready=()=>state()===[7,4,0][idx];
+function hint(){
+ if(ready())return done[idx]?rooms[idx].done:'Всё готово. Нажмите «'+rooms[idx].commit+'».';
+ const n=idx===1?signal():tables.solution[idx][state()][0];
+ return 'Следующий ход — «'+rooms[idx].keys[n]+'».';
+}
+function press(n){
+ if(ready())return;
+ const prev=state();
+ current[idx]=idx===1?tables.lamps[round][prev].go[n]:tables.steps[idx?'balance':'pressure'][prev][n];
+ if(idx===1&&ready())done[idx]=true;
+ message=idx===1&&state()===0?'Начните заново. ':idx===2&&state()===prev?'Упор. ':'';
+ paint();
+}
+function valueLabel(){
+ if(done[idx])return rooms[idx].done;
+ if(ready())return 'Готово. '+rooms[idx].commit+'.';
+ if(idx===1)return message+'Верно '+state()+' из 4. '+(signal()?'Сигнал справа':'Сигнал слева');
+ if(idx===2)return message+'Левый груз '+(state()>0?'выше':'ниже')+' риски на '+Math.abs(state());
+ return [0,1,2].map(n=>((state()>>n)&1)?'Вкл.':'Выкл.').join('   /   ');
+}
+function paint(){
+ const label=valueLabel();$('readout').textContent=label;$('device').setAttribute('aria-label',label);
+ cabinet(idx,state());
+ [...$('rooms').children].forEach((el,i)=>{el.setAttribute('aria-pressed',String(i===idx));el.dataset.done=done[i]?'yes':'no'});
+ for(const key of $('devices').children)key.disabled=ready();
+ $('commit').hidden=idx===1||done[idx];$('commit').disabled=!ready();
+ $('advance').hidden=!done[idx];$('advance').textContent=done.every(Boolean)?'Следующий круг':'Дальше →';
+ $('show').hidden=done[idx];$('hint').textContent=hint();
+ if(done[idx])$('hint').hidden=true;
+}
+function choose(n){
+ idx=n;const r=rooms[n];message='';
+ $('station').textContent=r.id+'  /  '+(n===1?'Дополнительно':'На основном пути');
+ $('mainTitle').textContent=r.title;$('caption').textContent=r.task;$('advice').textContent=r.advice;
+ $('show').textContent='Подсказка';$('hint').hidden=true;
+ $('photo').src=$('open').href='../after/'+r.photo+'.png';$('photo').alt=r.name;
+ $('compare').href='../index.html#'+r.id;
+ $('go').href='../index.html#trail-'+r.key;
+ $('xyz').textContent='XYZ   '+r.where;
+ $('devices').style.setProperty('--keys',r.keys.length);$('devices').replaceChildren();
+ r.keys.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>press(i);$('devices').append(b)});
+ $('commit').textContent=r.commit;
+ try{history.replaceState(null,'','#'+r.id)}catch{}
+ paint();
+}
+function begin(n,index=0){
+ round=n;$('cycle').selectedIndex=n;
+ current=[...tables.starts[round]];done=[false,false,false];choose(index);
+}
+$('show').onclick=()=>{$('hint').hidden=!$('hint').hidden;$('show').textContent=$('hint').hidden?'Подсказка':'Скрыть'};
+$('restart').onclick=()=>{done[idx]=false;current[idx]=tables.starts[round][idx];choose(idx)};
+$('commit').onclick=()=>{if(ready()){done[idx]=true;paint()}};
+$('advance').onclick=()=>{if(done.every(Boolean))begin((round+1)%4);else choose([1,2].map(n=>(idx+n)%3).find(n=>!done[n]))};
+$('cycle').onchange=()=>begin($('cycle').selectedIndex,idx);
+rooms.forEach((r,i)=>{
+ const b=document.createElement('button');
+ b.textContent=r.id+' · '+r.name;b.onclick=()=>choose(i);
+ $('rooms').append(b);
+});
+begin(0,idx);
+</script>
+</html>

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.class
+*.part
+*.mca
+*.mcc
+/.work/
+/out/
+/runtime-*/
+/scratch/
+/survey/
+/cache/
+/mods/
+/server/
+/profile*/
+/dist/

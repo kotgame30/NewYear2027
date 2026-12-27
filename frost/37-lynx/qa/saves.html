@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline';worker-src blob:;img-src data:">
+<title>Сверка двух миров • Рысь</title>
+<style>
+:root{color-scheme:dark;--bg:#08131c;--pane:#101f2c;--bar:#2f4757;--light:#eff6fc;--soft:#aabfce;--ice:#a3d8ef;--brass:#ffce85;--danger:#ffac91;--good:#a2e3c2}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(115deg,#102330 0,transparent 58vh),var(--bg);color:var(--light);font:17px/1.53 "Segoe UI",sans-serif}main{max-width:1120px;padding:2.2rem 2rem 4rem;margin:auto}
+header,.align,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:1.35rem;border-bottom:1px solid var(--bar);color:var(--ice)}
+header strong,.stamp{font-size:.82rem;letter-spacing:.14em;text-transform:uppercase}header span{font-size:.95rem;color:var(--soft)}
+h1,h2,h3{line-height:1.13;text-wrap:balance;font-weight:650;margin:0}h1{font-size:clamp(2rem,4vw,3.8rem);letter-spacing:-.04em;margin:2.05rem 0 1rem}
+h2{font-size:clamp(1.45rem,2.4vw,2rem);letter-spacing:-.02em}h3{font-size:1.12rem}
+p{max-width:52rem;color:#c5d5e0;margin:.6rem 0 1rem}
+.stamp{color:var(--brass);font-weight:620}code,.mono{font: .97em/1.5 Consolas,monospace;color:#d9e7ee;overflow-wrap:anywhere}
+.panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:1.8rem}
+.panel label{position:relative;padding:1.4rem;background:var(--pane);display:grid;align-content:start;gap:9px;border:1px solid var(--bar);cursor:pointer;min-height:135px}
+.panel b{font-size:1.28rem;overflow-wrap:anywhere;font-weight:600}.panel small{color:var(--soft);font-size:.92rem}
+.panel input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.panel label:hover,.panel label:focus-within{border-color:var(--brass)}
+.panel label:after{content:"＋";position:absolute;right:1.28rem;top:.94rem;color:var(--brass);font-size:1.5rem}
+.panel label.ready{border-color:#5a9e85}.panel label.ready:after{content:"✓";color:var(--good)}
+button,input,select{font:inherit}button{padding:.69em 1.1em;background:transparent;color:var(--ice);border:1px solid var(--bar);font-size:.96rem;cursor:pointer}button:not(:disabled):hover{border-color:var(--brass);color:var(--brass)}button:disabled{opacity:.52;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+#test{font-weight:640;background:var(--brass);border-color:transparent;color:#132536}#test:enabled:hover{background:#ffdfab;color:#08131c}
+.tools{justify-content:flex-start;margin:1.12rem 0}#status{font-size:.96rem;color:var(--soft);max-width:42rem;overflow-wrap:anywhere}
+progress{background:var(--pane);height:5px;width:100%;color:var(--brass);accent-color:var(--brass)}
+progress::-webkit-progress-bar{background:var(--pane)}progress::-webkit-progress-value{background:var(--brass)}
+#find{min-width:0;width:min(100%,26rem);background:var(--pane);color:var(--light);border:1px solid var(--bar);padding:.6em .9em}
+#out{margin:2.3rem 0 1rem;border-top:1px solid var(--bar);padding-top:1.35rem}
+[hidden]{display:none!important}.good{color:var(--good)!important}.warn{color:var(--danger)!important}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--bar);margin-top:1.3rem}
+.stats div{background:var(--pane);padding:1rem 1.28rem;display:grid;gap:.45rem;color:var(--soft);font-size:.96rem}
+.stats b{font-variant-numeric:tabular-nums;color:var(--light);font-size:1.35rem;letter-spacing:.03em}
+summary{cursor:pointer;color:var(--ice)}.details{border-block:1px solid var(--bar);padding-block:1rem;margin-top:1.8rem}
+.details p{font-size:.96rem}
+#rows details{border-top:1px solid var(--bar)}
+#rows summary{display:grid;grid-template-columns:1fr minmax(0,2fr) minmax(0,1fr) 1rem;align-items:center;gap:1rem;list-style:none;padding:.76rem .26rem;font-size:.95rem}
+#rows summary::-webkit-details-marker{display:none}#rows summary span{overflow-wrap:anywhere}
+#rows summary:after{content:"＋";color:var(--ice)}#rows details[open] summary:after{content:"−";color:var(--brass)}
+#rows summary:hover{background:var(--pane)}
+.inspect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:1rem;background:var(--pane);font-size:.94rem}
+.inspect article{overflow-wrap:anywhere}.inspect small{grid-column:1/-1;overflow-wrap:anywhere;color:var(--brass)}.inspect header{padding-bottom:.65rem;color:var(--brass);font-weight:600}
+.inspect p{margin:.46rem 0}.inspect code{font-size:1.01em}
+.choices{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.choices label{font-size:1rem;color:#c8dae5}
+.choices input{accent-color:var(--brass)}
+small,#total{color:var(--soft)}
+#rows .empty{color:var(--soft);padding:1rem 0}
+footer{color:var(--soft);margin-top:1.5rem;font-size:.93rem;max-width:55rem}
+@media(max-width:725px){
+ body{font-size:16px}main{padding:1.1rem 1rem 3rem}
+ .panel,.inspect{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .panel{gap:9px}.panel label{min-height:114px;padding:1rem;gap:4px}.panel b{font-size:1.12rem}
+ #rows summary{grid-template-columns:minmax(0,1fr) 1rem;gap:.13rem}
+ #rows summary:after{grid-column:2;grid-row:1}#rows summary span{grid-column:1}
+ .tools{gap:8px}header{gap:5px}
+}
+</style></head>
+<body><main>
+<header><strong>Frost War &nbsp; / &nbsp; 01 &nbsp; Рысь</strong><span>Только чтение · W11</span></header>
+<h1>Лут в двух сохранениях</h1>
+<p>Проверьте перевал до и после переноса. Остановите обе копии сервера и выберите по одной папке мира с каталогами <code>region</code> и <code>entities</code>. Обычно она называется <code>Frost1211</code>.</p>
+<p>Браузер попросит доступ к файлам выбранной папки. Страница работает локально. Из каждой копии она читает только нужные участки семи или восьми файлов MCA. Содержимое остаётся на устройстве.</p>
+<div class="panel">
+ <label><span class="stamp">01 &nbsp; / &nbsp; До переноса</span><b>Выбрать исходный мир</b><small>Папка первой копии</small><input type="file" id="old" webkitdirectory multiple aria-label="Выбрать исходный мир"></label>
+ <label><span class="stamp">02 &nbsp; / &nbsp; После переноса</span><b>Выбрать второй мир</b><small>Папка после обновления</small><input type="file" id="next" webkitdirectory multiple aria-label="Выбрать второй мир"></label>
+</div>
+<div class="tools"><button id="test" disabled>Сверить лут</button><button id="clear" type="button">Сбросить</button>
+<span id="status" role="status">Для проверки нужны две копии одного сохранения.</span></div>
+<progress id="pass" max="3034" value="0" aria-label="Прочитано чанков" hidden></progress>
+<section id="out" hidden>
+ <div class="align"><h2 id="verdict"></h2><button id="save">Сохранить отчёт JSON</button></div>
+ <div class="stats" id="stats"></div><p id="subtitle"></p>
+ <div class="align">
+  <input type="search" id="find" placeholder="Координата, предмет, таблица или Seed" aria-label="Поиск по записям">
+  <div class="choices"><label><input id="delta" type="checkbox"> Только отличия</label><span id="total"></span></div>
+ </div>
+ <div id="rows"></div>
+</section>
+<details class="details">
+ <summary>Область сравнения и ограничения</summary>
+ <p>Проверяются 1 517 чанков основного мира от X 230 до 270 и Z −26 до 10. У хранилищ сверяются позиции, состояния блоков, все типизированные поля NBT, включая UUID транспорта, содержимое, порядок в списках, таблицы и точные 64-битные Seed. Порядок полей внутри одного составного тега значения не имеет. Lucky-блоки проверяются в пределах авторского участка перевала.</p>
+ <p>У двух независимых установок могут различаться UUID вагонеток или позиции транспорта. Сравнение покажет такие записи. Наиболее точный результат даёт одна и та же копия мира до и после обновления без открывания сундуков между проверками.</p>
+ <p>Шесть тайников пути могут получать предметы в момент взаимодействия. Эта проверка видит сохранённое состояние. Для контроля их открытия, нового круга, выдачи наград и вероятностей используйте отчёты и ведомость из сборки.</p>
+ <p>Нужен современный браузер с чтением папок и поддержкой распаковки zlib. Формат W11 хранит данные внутри региона. Внешние файлы MCC и неизвестное сжатие останавливают проверку.</p>
+</details>
+<footer>Контрольная точка исходной W11 &nbsp;·&nbsp; 92 записи хранения, из них 89 с таблицей и 47 с явным Seed. Отдельно проверены 19 Lucky-блоков. При сравнении ваших копий решают сами значения в файлах.</footer>
+</main>
+<script type="text/plain" id="engine">__LYNX_MCA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const input=[$('old'),$('next')],sources=[null,null];
+const captions=input.map(e=>[e.parentNode.querySelector('b').textContent,e.parentNode.querySelector('small').textContent]);
+let model=null,runner=null;
+const number=n=>n.toLocaleString('ru-RU');
+function message(text,error=false){
+ $('status').classList.toggle('warn',error);$('status').textContent=text;
+}
+function reset(){
+ if(runner)runner.terminate();
+ runner=null;model=null;$('test').disabled=!sources.every(Boolean);
+ $('pass').value=0;$('pass').hidden=true;$('out').hidden=true;
+ $('rows').replaceChildren();$('stats').replaceChildren();$('find').value='';$('delta').checked=false;
+}
+function caption(i,a,b){
+ const label=input[i].parentNode;
+ label.querySelector('b').textContent=a;
+ label.querySelector('small').textContent=b;
+ label.classList.toggle('ready',Boolean(sources[i]));
+}
+$('clear').onclick=()=>{
+ input.forEach((v,i)=>{v.value='';sources[i]=null;caption(i,...captions[i])});
+ reset();message('Для проверки нужны две копии одного сохранения.');
+};
+input.forEach((v,i)=>v.addEventListener('change',()=>{
+ let group={},folder='';
+ for(const f of v.files){
+  const [base,dir,name,...extra]=f.webkitRelativePath.split('/');
+  if(extra.length||!['region','entities'].includes(dir)||!/^r\.[78]\.(?:-1|0)\.mca$/.test(name))continue;
+  group[dir+'/'+name]=f;folder=base;
+ }
+ sources[i]=null;reset();
+ const count=Object.keys(group).length;
+ if(count!==7&&count!==8){
+  caption(i,...captions[i]);message('Выберите папку одного мира W11 вместе с region и entities.',true);return;
+ }
+ sources[i]=group;
+ caption(i,folder,count+' файлов MCA · выбрать заново');
+ $('test').disabled=!sources.every(Boolean);
+ message(sources.every(Boolean)?'Обе папки выбраны. Сравнение начнётся по кнопке.':'Выберите оставшуюся копию.');
+}));
+function text(tag,s,cls){
+ const p=document.createElement(tag);p.textContent=s;
+ if(cls)p.className=cls;
+ return p;
+}
+function detail(v,title){
+ const box=document.createElement('article');
+ box.append(text('header',title));
+ if(!v){box.append(text('p','Записи нет'));return box}
+ for(const [key,val]of [['Тип',v.id],['Позиция',v.pos.join('  ')],['LootTable',v.table??'Нет'],['LootTableSeed',v.seed??'Не записан']]){
+  const el=document.createElement('p');el.append(key+'  ',text('code',val));box.append(el);
+ }
+ if(v.state)box.append(text('p','Блок · '+v.state,'mono'));
+ if(v.items.length){
+  box.append(text('p','Слоты и предметы'));
+  for(const s of v.items)box.append(text('div',s,'mono'));
+ }else if(v.kind!=='lucky')box.append(text('p','В Items записей нет.'));
+ return box;
+}
+function show(){
+ const q=$('find').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ const records=model.entries.filter(r=>{
+  if($('delta').checked&&!r.why.length)return false;
+  const hay=JSON.stringify(r).toLowerCase();
+  return q.every(term=>hay.includes(term));
+ });
+ $('rows').replaceChildren();$('total').textContent=number(records.length)+' из '+number(model.entries.length);
+ for(const r of records){
+  const v=r.old||r.next,wrap=document.createElement('details'),head=document.createElement('summary');
+  head.append(text('span',v.pos.join('  '),'mono'),text('span',v.id),
+              text('span',r.why.join(' · ')||'Совпадает',r.why.length?'warn':'good'));
+  let pair=document.createElement('div');pair.className='inspect';
+  if(r.fields.length)pair.append(text('small','Изменённые поля NBT · '+r.fields.join(', ')));
+  pair.append(detail(r.old,'До переноса'),detail(r.next,'После переноса'));
+  wrap.append(head,pair);$('rows').append(wrap);
+ }
+ if(!records.length)$('rows').append(text('p','Таких записей нет. Измените запрос или уберите фильтр.','empty'));
+}
+function result(r){
+ model=r;const fail=r.changed>0;
+ $('out').hidden=false;
+ $('verdict').textContent=fail?'Есть отличия · '+number(r.changed):'Все записи совпали';
+ $('verdict').className=fail?'warn':'good';
+ for(const [key,label]of [['storage','Хранилища'],['table','С таблицей'],['seed','С явным Seed'],['lucky','Lucky-блоки']]){
+  const c=document.createElement('div');c.append(text('span',label),text('b',r.left[key]+' → '+r.right[key]));
+  $('stats').append(c);
+ }
+ $('subtitle').textContent='Совпало записей с учётом Lucky-блоков — '+number(r.shared)+'. По 1 517 чанков в каждой копии.';
+ $('delta').checked=fail;show();
+ const keys=Object.keys(sources[0]);
+ const identical=keys.length===Object.keys(sources[1]).length&&keys.every(k=>{
+  const a=sources[0][k],b=sources[1][k];
+  return b&&a.webkitRelativePath===b.webkitRelativePath&&a.size===b.size&&a.lastModified===b.lastModified;
+ });
+ if(identical)message('У файлов совпадают имена, даты и размеры. Проверьте, что выбраны две разные папки.',true);
+ else message('Проверка завершена. Файлы мира не менялись.');
+}
+$('find').oninput=$('delta').onchange=()=>{if(model)show()};
+$('save').onclick=()=>{
+ if(!model)return;
+ const link=document.createElement('a');link.download='Lynx-Loot-Diff.json';
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(model,null,2)],{type:'application/json'}));link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+$('test').onclick=()=>{
+ reset();
+ if(!sources.every(Boolean))return;
+ $('test').disabled=true;$('pass').hidden=false;
+ message('Читаю первую копию…');
+ const url=URL.createObjectURL(new Blob([$('engine').textContent],{type:'text/javascript'}));
+ function done(){
+  if(runner)runner.terminate();runner=null;
+  $('pass').hidden=true;$('test').disabled=false;
+ }
+ try{
+  runner=new Worker(url);
+  runner.onmessage=e=>{
+   const m=e.data;
+   if(m.error){done();message(m.error,true);return}
+   if(m.result){done();result(m.result);return}
+   $('pass').value=1517*m.step+m.n;
+   message((m.step?'После переноса':'До переноса')+' · '+number(m.n)+' из 1 517 чанков');
+  };
+  runner.onerror=e=>{done();message('Браузер остановил чтение. '+e.message,true)};
+  runner.postMessage(sources);
+ }catch(e){done();message(e.message,true)}
+ finally{URL.revokeObjectURL(url)}
+};
+if(!('webkitdirectory'in input[0])||!window.DecompressionStream)message('Откройте страницу в современном Edge или Chrome.',true);
+</script>
+</body></html>

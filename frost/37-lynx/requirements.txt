@@ -1,0 +1,8 @@
+# Tested with CPython 3.12.14 x64 and JDK 21.0.13 on Windows.
+numpy==2.3.5
+Pillow==13.0.0
+soundfile==0.14.0
+cffi==2.1.1
+nbtlib==2.0.4
+psutil==7.2.2
+imageio-ffmpeg==0.8.2

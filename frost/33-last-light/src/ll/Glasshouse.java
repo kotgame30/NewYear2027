@@ -8,9 +8,21 @@ import static java.lang.Math.*;
 import static fw.ll.Combat.*;
 
 final class Glasshouse {
-    static final double[] SPEED={.332,.229,.378,.305,.267};
-    static final int[] REST={5,6,6,4,6};
+    static final double[] SPEED={.267,.211,.342,.26,.218};
+    static final int[] REST={8,10,9,8,14};
     static final double LENS_X=1.94,LENS_Z=2.44,LENS_MID=2.42;
+    static final int PRISM_LOCK=17;
+    static final double CELL=LENS_X/5;
+    // The keeper leaves two whole, dark columns of the rose as a refuge. The safe
+    // side reverses with each cast. Use precisely the same boundaries on the floor.
+    static boolean slit(boolean right,double x){
+        double u=right?x:-x;
+        return u>=CELL&&u<=3*CELL;
+    }
+    static boolean lit(boolean split,boolean right,double x,double z){
+        double u=x/LENS_X,v=(z-LENS_MID)/LENS_Z;
+        return u*u+v*v<=1&&(!split||!slit(right,x));
+    }
     static float pace(Actor a){
         String k=a.clip();
         // Keep the decision pose and the miss on the same playback clock.
@@ -19,21 +31,21 @@ final class Glasshouse {
             case "hurt" -> 2.25f;
             case "listen","sense","scan" -> 1.8f;
             case "wake","feint","turn_L","turn_R" -> 2.7f;
-            case "bite" -> 2f;
-            case "miss" -> switch(a.kind){case 0->2f;case 1->2.0625f;case 2->2.25f;default->2.1f;};
+            case "bite" -> 1.5f;
+            case "miss" -> switch(a.kind){case 0->1.5f;case 1->2.0625f;case 2->1.9f;default->1.65f;};
             case "snare" -> 2.0625f;
             case "brace" -> 3.05f;
-            case "slam" -> 2.2f;
+            case "slam" -> 1.68f;
             case "fly" -> 2.55f;
             case "takeoff","accelerate","brake" -> 2.88f;
             case "bank_L","bank_R","land" -> 2.5f;
-            case "dive" -> 2.25f;
-            case "strike" -> 2.1f;
+            case "dive" -> 1.9f;
+            case "strike" -> 1.65f;
             case "slip","mend","return" -> 2.54f;
             case "strafe_L","strafe_R" -> 2.65f;
-            case "charge" -> 2.42f;
+            case "charge" -> 2.12f;
             case "flash" -> 2f;
-            case "recover" -> 2.74f;
+            case "recover" -> 2.28f;
             case "run","rush" -> a.kind==1?2.38f:2.72f;
             default -> 2f;
         };
@@ -71,6 +83,8 @@ final class Glasshouse {
         for(var b:w.getEntitiesOfClass(Actor.class,p.getBoundingBox().inflate(9),
              b->b!=a&&b.kind!=5&&b.isAlive()&&p.getUUID().equals(b.plannedGuest))){
             int space=CastSpacing.gap(a.kind,b.kind);
+            // Do not lay a second rose over the first while it is still fading.
+            if(a.kind==4&&b.kind==4)space=38;
             if(Math.abs(b.contactAt-impact)<space || Math.abs(b.followAt-impact)<space
                     || root && Math.abs(b.contactAt-impact-28)<space){
                 a.sidestepUntil=a.tickCount+5;
@@ -111,7 +125,7 @@ final class Glasshouse {
         a.face(p.position());a.setDeltaMovement(Vec3.ZERO);
         if(!sight||abs(a.getY()-p.getY()-2)>1.7){a.begin("land");return;}
         if(d<=6.5&&a.tickCount>=a.ready){
-            if(!queue(a,w,p,d<3.7?16:25,false)){sidestep(a,p);return;}
+            if(!queue(a,w,p,d<3.7?19:28,false)){sidestep(a,p);return;}
             if(d<3.7)dive(a,p);else a.begin("brake");
             return;
         }
@@ -136,7 +150,7 @@ final class Glasshouse {
         double range=switch(i){case 0->2.04;case 1->1.9;case 3->3.22;default->4.24;};
         if(sight&&abs(p.getY()-a.getY())<1.17&&ready&&d<=range){
             boolean root=i==1&&d>=1.33;
-            int delay=switch(i){case 0->9;case 1->root?31:10;case 3->10;default->24;};
+            int delay=switch(i){case 0->12;case 1->root?31:14;case 3->13;default->27;};
             boolean feint=i==0&&(a.cycle+1)%4==0&&d<=1.24;
             if(!feint&&!queue(a,w,p,delay,root)){sidestep(a,p);return;}
             halt(a);a.face(p.position());a.cycle++;
@@ -157,7 +171,7 @@ final class Glasshouse {
                 float thrust=(float)max(0,min(i==0?2.25:2.4,d+extra-(i==0?.86:1.84)));
                 if(thrust>0 && clear(a,a.heading.scale(thrust)))a.getEntityData().set(Actor.DASH,thrust);
             }
-            if(k.equals("charge"))a.sound(SoundEvents.AMETHYST_BLOCK_CHIME,.88f);
+            if(k.equals("charge")&&a.keeper())a.sound(SoundEvents.AMETHYST_BLOCK_CHIME,.88f);
             return;
         }
         if(!ready&&sight&&d<(i==4?3.9:i==1?1.25:1.55)){
@@ -179,6 +193,10 @@ final class Glasshouse {
             Vec3 step=a.heading.scale(offset);
             if(offset>0&&clear(a,step))a.move(MoverType.SELF,step);
         }
+        if(k.equals("charge")&&past(a,f,PRISM_LOCK)){
+            a.put(Actor.END,a.position());
+            if(a.keeper())Chimes.cue((ServerLevel)a.level(),a.position(),"rack",.56f,.92f);
+        }
         // Turning ends before the root rises or the coloured glass fully lights up.
         if(!a.target(p)||!a.hasLineOfSight(p))return;
         if(k.startsWith("strafe_")){
@@ -189,7 +207,7 @@ final class Glasshouse {
             return;
         }
         boolean brace=k.equals("brace");
-        if(brace||k.equals("charge")&&f<21||k.equals("slam")&&f<9){
+        if(brace||k.equals("charge")&&f<PRISM_LOCK||k.equals("slam")&&f<7){
             Vec3 delta=p.position().subtract(a.position());
             double angle=net.minecraft.util.Mth.wrapDegrees(toDegrees(atan2(-delta.x,delta.z))-a.angle());
             double turn=max(-8,min(8,angle));

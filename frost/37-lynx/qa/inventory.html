@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<title>Рысь • Ведомость припасов</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--base:#0a141f;--blue:#92bcd3;--frost:#e9f1f3;--line:#34495b;--gold:#ffca88;--flat:#112233;--muted:#aec3d1;--mono:Consolas,monospace}
+body{margin:0 auto;background:radial-gradient(ellipse at 30% 0,#182d40,transparent 58%),var(--base);max-width:1260px;padding:2.4em clamp(18px,4vw,70px) 2em;font:16px/1.5 "Segoe UI",sans-serif;color:var(--frost);min-height:100vh}
+button,input,select{color:inherit;background:var(--flat);border:1px solid var(--line);font:inherit;padding:.6em 1em;border-radius:4px;max-width:100%}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}button:hover{background:#20384d}button[aria-pressed=true]{color:var(--gold);border-color:#b48754;background:#2e2c29}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-bottom:26px}header b, .kicker{font:600 .79em var(--mono);letter-spacing:.13em;color:var(--gold)}
+h1{font-size:clamp(1.7em,3.8vw,2.7em);letter-spacing:-.03em;line-height:1.04;margin:10px 0 0}h2{font-size:clamp(1.35em,2.3vw,1.85em);margin:7px 0 2px;line-height:1.12;overflow-wrap:anywhere}p{margin:.5em 0;color:var(--muted)}
+.status{font-size:.87em;text-transform:uppercase;letter-spacing:.09em;color:#a6e2ca;display:flex;align-items:center;gap:9px}
+.status:before{content:'✓';border:1px solid;border-radius:50%;width:1.5em;text-align:center}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}nav button{display:flex;justify-content:space-between;align-items:center;gap:8px}nav span{font:1.04em var(--mono);opacity:.86}
+#round{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+#round[hidden]{display:none}
+#round button{font-size:.89em;padding:.35em .9em}
+#payload .supply{color:#a7e4c9}
+#about{margin:14px 0 20px;max-width:970px;font-size:.95em}
+.layout{display:grid;grid-template-columns: minmax(270px,.8fr) minmax(0,1.8fr); gap:clamp(15px,3vw,48px)}
+#choices{display:grid;gap:6px;max-height:28em;overflow:auto;scrollbar-color:#50687c #122536;padding-right:4px}
+#choices button{text-align:left;padding:.63em .86em;display:grid;grid-template-columns:2.3em 1fr;gap:4px;align-items:center;background:transparent;border-color:transparent;border-bottom-color:var(--line)}
+#choices button:hover{background:#193149}#choices button[aria-pressed=true]{background:#293038;border-color:#967346;box-shadow:inset 3px 0 var(--gold)}
+#choices strong{font:1em var(--mono);color:var(--gold)}#choices small{display:block;color:var(--blue);font:.82em/1.4 var(--mono);margin-top:.22em}
+#query{width:100%;margin-bottom:7px;background:#0b1722}#query::placeholder{color:#9eb6c5}
+#items{background:linear-gradient(100deg,#15283a,#0e1e2d);min-height:23em;border:1px solid var(--line);box-shadow:0 12px 30px #0001;padding:clamp(16px,2.35vw,32px);border-radius:8px}
+#code{color:var(--blue);font:.89em var(--mono);overflow-wrap:anywhere}#coords{white-space:nowrap;color:var(--gold);font:1em var(--mono)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 16px;font:.88em/1.6 var(--mono);margin:1em 0;padding-top:1em;border-top:1px solid var(--line)}dt{color:var(--blue)}dd{margin:0;overflow-wrap:anywhere}
+table{width:100%;margin-top:.9em;border-collapse:collapse;text-align:left}th,td{font-size:.93em;font-weight:400;padding:.6em .4em;border-bottom:1px solid #2e4657}th{font-size:.81em;color:var(--muted);padding-block:.3em}td:first-child,td:last-child{font-family:var(--mono);color:var(--gold)}th:last-child,td:last-child{text-align:right}td small{font:.83em var(--mono);color:var(--blue);padding-left:.6em}
+details{margin-top:1.25em;color:var(--blue)}summary{cursor:pointer;font-size:.95em}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--frost);padding:14px;border:1px solid var(--line);font:.84em/1.6 var(--mono);background:var(--base)}
+footer{border-top:1px solid var(--line);padding-top:1em;margin-top:1.5em;font-size:.89em;color:var(--muted)}footer code{font: .97em/1.8 var(--mono);overflow-wrap:anywhere;color:var(--blue)}
+footer b{font-weight:500;display:inline-block;margin-right:8px}#total{font-size:.84em;display:block;margin:6px 0;color:var(--blue)}
+@media(max-width:980px){td small{display:block;padding:0;overflow-wrap:anywhere}nav button{padding:.5em;font-size:.9em}.layout{grid-template-columns:minmax(235px,1fr) minmax(0,1.75fr);gap:15px}#choices button{padding-inline:.4em}}
+@media(max-width:715px){body{padding-top:18px}.layout{display:block}nav{gap:4px}nav button{font-size:.81em;display:block;padding:8px 2px}nav span{display:block;margin-top:.3em}header{margin-bottom:16px}.status{font-size:.73em}#about{font-size:.85em;margin-bottom:12px}#choices{max-height:10em;margin-bottom:12px;gap:2px}#choices button{font-size:.9em}#choices small{display:inline;padding-left:9px}#items{font-size:.92em;min-height:0}dl{font-size:.82em;gap:4px 9px}td{padding:7px 2px}#code{font-size:.83em}th{padding:4px}footer{font-size:.8em}}
+</style></head>
+<body>
+<header><div><b>FROST WAR &nbsp; / &nbsp; 01 &nbsp; РЫСЬ</b><h1>Ведомость припасов</h1></div><div class="status">Полное совпадение с W11</div></header>
+<nav aria-label="Виды записей"><button>На маршруте <span>06</span></button><button>Снимок мира <span>92</span></button><button>Lucky-блоки <span>19</span></button></nav>
+<div id="round" hidden><button aria-pressed="true">Первый поход</button><button aria-pressed="false">Повторный поход</button></div>
+<p id="about"></p>
+<main class="layout">
+<aside><input type="search" id="query" placeholder="Поиск по предмету, XYZ или ID" aria-label="Поиск в текущей группе">
+<output id="total" for="query"></output>
+<div id="choices" aria-label="Записи"></div></aside>
+<section id="items" aria-live="polite">
+<div class="line"><span id="code"></span><strong id="coords"></strong></div>
+<h2 id="title"></h2><p id="note"></p>
+<div id="payload"></div>
+<details id="raw"><summary>Полная запись SNBT</summary><pre id="nbt"></pre></details>
+</section>
+</main>
+<footer><b id="hashLabel"></b> <code id="digest"></code>
+<p>Сверены байты исходной и новой копий. Отсутствующее поле отмечено прочерком. Нулевые значения сохраняются как есть. Этот файл работает без сети и не обращается к миру.</p>
+</footer>
+<script>
+'use strict';
+const data=__DATA__;
+const $=id=>document.getElementById(id);
+const words={
+baked_potato:'Печёный картофель',shield:'Щит',cooked_salmon:'Жареный лосось',arrow:'Стрела',golden_apple:'Золотое яблоко',spectral_arrow:'Спектральная стрела',cooked_beef:'Стейк',crossbow:'Арбалет',honey_bottle:'Бутылочка мёда',diamond_sword:'Алмазный меч',
+golden_carrot:'Золотая морковь',experience_bottle:'Пузырёк опыта',iron_nugget:'Кусочек железа',torch:'Факел',leather:'Кожа',cooked_chicken:'Жареная курица',
+chest:'Сундук',chest_minecart:'Вагонетка с сундуком',decorated_pot:'Узорчатая ваза',barrel:'Бочка',suspicious_snow:'Подозрительный снег',smoker:'Коптильня',furnace:'Печь',
+lucky_block:'Lucky-блок',aurora_block:'Aurora',eclipse_block:'Eclipse'};
+const intro=[
+'Припасы, которые появляются при взаимодействии или решении задачи. Сверены фактические слоты при первом открытии и после перезапуска в обеих версиях. Нумерация слотов начинается с нуля.',
+'Все хранилища и блоки с таблицами в 1 517 чанках проверки до прохождения. Включена естественная генерация вокруг заставы и под ней. Для этой сверки таблицы не разыгрывались.',
+'Все 19 специальных блоков в контрольном объёме. Сопоставлены координаты и типы без разрушения блоков и без розыгрыша наград.'];
+const file=['stockW11.snbt','storage.json','lucky.json'];
+const labels=[...document.querySelectorAll('nav button')];
+const itemName=r=>r.name||words[r.id.split(':')[1]]||r.id;
+const xyz=r=>r.pos.join('  ');
+const add=(el,tag,s)=>{let n=document.createElement(tag);if(s!==undefined)n.textContent=s;el.append(n);return n};
+let group,current,second=false;
+const series=()=>second?data.round2.named:data.pages[group];
+function pick(i,selected){
+  const r=series()[i];
+  current=i;
+  for(let b of $('choices').children)b.setAttribute('aria-pressed',String(b===selected));
+  $('raw').open=false;
+  $('raw').hidden=!r.nbt;
+  $('nbt').textContent=r.nbt||'';
+  $('code').textContent=(r.tag?r.tag+'  /  ':'')+r.id;
+  $('coords').textContent=xyz(r);
+  $('title').textContent=itemName(r);
+  $('note').textContent=r.note||(group===2?'Тип блока и координаты совпали с W11.':r.table?'Поле Items отсутствует. Предметы определяет сохранённая таблица.':'В снимке сохранён пустой список Items.');
+  let host=$('payload'); host.replaceChildren();
+  let grid=add(host,'dl');
+  const field=(k,v)=>{add(grid,'dt',k);add(grid,'dd',v??'—')};
+  if(group===0){
+    let slots=Object.entries(r.items);
+    if(!slots.length)add(host,'p','Список Items пуст. Слоты не заняты.');
+    else{
+      let table=add(host,'table'),head=add(add(table,'thead'),'tr');
+      for(let str of ['Слот','Предмет','Кол-во'])add(head,'th',str);
+      let body=add(table,'tbody');
+      for(let [slot,[id,n]] of slots){
+        let row=add(body,'tr');add(row,'td',slot);
+        add(add(row,'td',words[id]),'small',id);
+        add(row,'td',n);
+        if(r.new?.includes(Number(slot))){
+          row.className='supply';
+          add(row.children[1],'small','+ штатное пополнение W11').className='supply';
+        }
+      }
+    }
+    host.append(grid);field('Ключ',r.kind);
+  }
+  if(group!==2){
+    field('LootTable',r.table);field('LootTableSeed',r.seed);
+    if(group===1)field('Items',r.items);
+  }else{
+    ['X','Y','Z'].forEach((s,j)=>field(s,r.pos[j]));
+  }
+}
+function filter(){
+  let tokens=$('query').value.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  let list=$('choices'),first=-1,found=false;
+  list.replaceChildren();
+  series().forEach((r,i)=>{
+    const text=[itemName(r),JSON.stringify(r),...Object.values(r.items||{}).map(v=>words[v[0]])].join(' ').toLowerCase();
+    if(tokens.some(t=>!text.includes(t)))return;
+    if(first<0)first=i;
+    const b=add(list,'button');b.dataset.n=i;
+    if(i===current)found=true;
+    add(b,'strong',r.tag||String(i+1).padStart(2,'0'));
+    add(add(b,'div',itemName(r)),'small',xyz(r));
+    b.onclick=()=>pick(i,b);
+  });
+  const n=found?current:first;
+  $('total').textContent=list.childElementCount?'Найдено '+list.childElementCount+' из '+data.pages[group].length:'Совпадений нет. Измените запрос.';
+  $('items').hidden=n<0;
+  if(n>=0)pick(n,list.querySelector('[data-n="'+n+'"]'));
+  if(!found)list.scrollTop=0;
+}
+const season=[...$('round').querySelectorAll('button')];
+function show(g,next=false){
+  if(group!==g)current=-1;
+  group=g;
+  $('round').hidden=!data.round2||g!==0;
+  second=!!data.round2&&g===0&&next;
+  season.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(second))));
+  labels.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===g)));
+  $('query').value='';$('about').textContent=intro[g];
+  if(second){
+    $('about').textContent='Остатки с первого похода оставлены в хранилищах. На своих местах остались все '+data.round2.held+' стопок. Пополнение W11 заняло ещё '+data.round2.filled+' свободных слотов. После второго запуска каждый слот совпал с исходной версией.';
+  }
+  $('hashLabel').textContent='SHA-256 · '+(second?'savedW11.snbt':file[g]);
+  $('digest').textContent=second?data.round2.digest:data.signatures[g];filter();
+}
+season.forEach((b,i)=>b.onclick=()=>show(0,i===1));
+labels.forEach((b,i)=>b.onclick=()=>show(i));
+$('query').oninput=filter;
+show(0);
+</script>
+</body></html>

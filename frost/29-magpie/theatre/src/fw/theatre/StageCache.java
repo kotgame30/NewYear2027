@@ -105,7 +105,7 @@ final class StageCache extends SimpleContainer {
             for(var item:new Item[]{DIAMOND_HELMET,DIAMOND_CHESTPLATE,DIAMOND_LEGGINGS,DIAMOND_BOOTS,DIAMOND_SWORD})item(slot++,item,1);
             item(6,COOKED_BEEF,16);item(8,SHIELD,1);return;
         }
-        var rand=RandomSource.create(w.getSeed()^prop.getBlockPos().asLong());
+        var rand=RandomSource.create(w.getSeed()^SnowPlay.stockKey(prop.getBlockPos()).asLong());
         if(tier==5){
             switch(kind){
                 case "01_02" -> {item(12,IRON_NUGGET,5+rand.nextInt(5)); item(14,ARROW,3+rand.nextInt(5));}

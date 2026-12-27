@@ -40,6 +40,7 @@ public final class Theatre {
  private boolean newCampaign;
  public Theatre(IEventBus mod){
   SnowDecor.register(mod);
+  Foley.register(mod);
   Performer.register(mod);
   Ragling.register(mod);
   Threader.register(mod);
@@ -58,6 +59,7 @@ public final class Theatre {
   bus.addListener(this::attack);bus.addListener(this::commands);
   bus.addListener(SnowPlay::click);bus.addListener(SnowWild::check);
   bus.addListener(this::dig);bus.addListener(this::place);bus.addListener(this::blast);
+  HouseRules.register(bus);
  }
  private boolean protectedAt(BlockPos p){
   return SnowPlay.inside(p);
@@ -138,14 +140,14 @@ public final class Theatre {
  // Any player attack can cut an exposed knot. Range/line for melee are checked by attack().
  // Projectile impact was resolved by vanilla; the shooter still has to be inside the arena.
  static boolean cut(Performer target,ServerPlayer p){
-  if(fight==null||fight.ending()||!inHall(p)||!p.hasLineOfSight(target))return false;
+  if(fight==null||fight.ending()||fight.returning()||!inHall(p)||!p.hasLineOfSight(target))return false;
   for(int i=0;i<2;i++){
    if(fight.doll[i]!=target&&fight.knot[i]!=target)continue;
    if(!fight.ai.cut(i))return false;
    fight.severed(i,p);
    Vec3 impact=Rig.knot(fight.doll[i]);
    if(fight.knot[i]!=null){fight.knot[i].discard();fight.knot[i]=null;}
-   sound(impact,SoundEvents.CHAIN_BREAK,1.3f);
+   Foley.STRAND.at(world,BlockPos.containing(impact),.94f,i==0?1.12f:.91f);
    world.sendParticles(ParticleTypes.ELECTRIC_SPARK,impact.x,impact.y,impact.z,14,.15,.2,.15,.05);
    LOG.info("THEATRE CUT doll={} actor={} tick={} via={} both={}",i,p.getId(),fight.ai.time()+1,target.part(),fight.ai.exposed());
    return true;
@@ -177,7 +179,7 @@ public final class Theatre {
    if(fight!=null&&fight.ending()){
     if(fight.finalBow(players)){reset("victory");waitEmpty=true;}
    }else if(gone){reset("empty");waitEmpty=false;}
-   else if(fight!=null)fight.bar.removeAllPlayers();
+   else if(fight!=null)fight.emptySeats();
    previous.clear();members.clear();
    StageCues.refresh(fight==null&&!waitEmpty);return;
   }

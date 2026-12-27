@@ -22,7 +22,22 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public final class Lynx extends PathfinderMob implements GeoEntity {
+public final class Lynx extends PathfinderMob implements GeoEntity,fw.trials.Guarded {
+ private final fw.trials.Participation shares=new fw.trials.Participation();
+ private UUID chargeTarget;
+ final Footfall stride=new Footfall();
+ int locks(){return clip().equals("broken")?3:entityData.get(LOCKS);}
+ private int failedLaunch;
+ private UUID windup;
+ @Override public void blockedBy(ServerPlayer p){
+  if(eligible(p)&&engaged)shares.assist(p.getUUID(),level().getGameTime());
+ }
+ @Override protected void actuallyHurt(DamageSource source,float dmg){
+  float before=getHealth();
+  super.actuallyHurt(source,dmg);
+  if(source.getEntity() instanceof ServerPlayer p&&eligible(p))
+   shares.hit(p.getUUID(),before-getHealth(),level().getGameTime());
+ }
  private static final DeferredRegister<EntityType<?>> TYPES=DeferredRegister.create(Registries.ENTITY_TYPE,"frostlynx");
  public static final DeferredHolder<EntityType<?>,EntityType<Lynx>> TYPE=TYPES.register("lamplighter",
   ()->EntityType.Builder.<Lynx>of(Lynx::new,MobCategory.MISC).sized(.94f,2.76f).noSave()
@@ -35,6 +50,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
  }
  private static <T> EntityDataAccessor<T> field(EntityDataSerializer<T> d){return SynchedEntityData.defineId(Lynx.class,d);}
  private static final EntityDataAccessor<String> ACTION=field(EntityDataSerializers.STRING);
+ private static final EntityDataAccessor<Integer> LOCKS=field(EntityDataSerializers.INT);
  private static final EntityDataAccessor<Integer> TICKS=field(EntityDataSerializers.INT);
  private static final EntityDataAccessor<Float> X=field(EntityDataSerializers.FLOAT),Y=field(EntityDataSerializers.FLOAT),Z=field(EntityDataSerializers.FLOAT),FACING=field(EntityDataSerializers.FLOAT);
  private static final EntityDataAccessor<Float> REACH=field(EntityDataSerializers.FLOAT);
@@ -97,9 +113,15 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   boolean ok=mode==2?ambush(target):jumpTo("ascent",mode==0?Hunt.GALLERY:Hunt.TOWER);
   if(!ok){
    // Walk out from under the gallery before trying another jump.
-   travel(new Vec3(4105.5,72,-83.5),.26);return true;
+   travel(new Vec3(4105.5,72,-83.5),.26);
+   if(++failedLaunch>=28){
+    // If even the detour is obstructed, keep fighting and retry at the
+    // next opportunity. Never idle forever under an overhang.
+    failedLaunch=0;cool=56;sequence++;intent="";begin("idle");
+   }
+   return true;
   }
-  sequence++;cool=phase==3?31:phase==2?40:48;
+  failedLaunch=0;sequence++;cool=phase==3?31:phase==2?40:48;
   sound(SoundEvents.PLAYER_ATTACK_SWEEP,.64f);return true;
  }
  private static final double[][] EDGES={{4105,-7},{4125,24},{4086,1},{4104,30},{4125,1},{4085,24},{4120,-7},{4091,30}};
@@ -212,7 +234,11 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
     }
     if(t>=Hunt.HIT+2){if(--shots>0){begin("draw_ice");}else dropOn(p);}
    }
-   case "draw_ice" -> {if(t>=3)fire(p);}
+   case "draw_ice" -> {
+    // At least the full draw clip between casts. Alternate targets in a
+    // party before the tell, never after the projectile locks.
+    if(t>=5)fire(players.get(Math.floorMod(shots,players.size())));
+   }
    case "toll" -> {
     for(int i=0;i<3;i++){
      double r=Hunt.wave(t,i);
@@ -267,7 +293,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   super(type,level);setNoAi(true);setNoGravity(true);setPersistenceRequired();xpReward=0;
  }
  @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-  super.defineSynchedData(b);b.define(IX,0f);b.define(IY,0f);b.define(IZ,0f);b.define(IT,-100L);b.define(TX,0f);b.define(TY,0f);b.define(TZ,0f);b.define(REACH,0f);b.define(BRAKE_AT,0f);b.define(ACTION,"idle");b.define(TICKS,0);b.define(X,0f);b.define(Y,0f);b.define(Z,0f);b.define(FACING,0f);
+  super.defineSynchedData(b);b.define(LOCKS,0);b.define(IX,0f);b.define(IY,0f);b.define(IZ,0f);b.define(IT,-100L);b.define(TX,0f);b.define(TY,0f);b.define(TZ,0f);b.define(REACH,0f);b.define(BRAKE_AT,0f);b.define(ACTION,"idle");b.define(TICKS,0);b.define(X,0f);b.define(Y,0f);b.define(Z,0f);b.define(FACING,0f);
  }
  public String clip(){return entityData.get(ACTION);}
  public int clipTicks(){return entityData.get(TICKS);}
@@ -303,6 +329,11 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   clock=0;struck.clear();punished=false;entityData.set(TICKS,0);
   entityData.set(X,(float)getX());entityData.set(Y,(float)getY());entityData.set(Z,(float)getZ());
   entityData.set(ACTION,action);
+  switch(action){
+   case "rush","retrace","stalk" -> trace.PassAudio.tell(this,"rush",.86f);
+   case "bell","toll" -> trace.PassAudio.tell(this,"gong",1.24f);
+   case "broken","snag","exhaust" -> trace.PassAudio.tell(this,"release",.87f);
+  }
   if(Watch.debug&&!action.equals("idle"))Watch.LOG.info("LYNX action={} at={} yaw={}",action,position(),getYRot());
  }
  private void sound(SoundEvent se,float pitch){level().playSound(null,getX(),getY()+1,getZ(),se,SoundSource.HOSTILE,.82f,pitch);}
@@ -328,8 +359,10 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    if(punish&&dmg>=4&&!punished&&!clip().startsWith("stun")&&!clip().equals("broken")&&!clip().equals("snag")){
     punished=true;
     if(++poise>=3){
+     entityData.set(LOCKS,0);
      poise=pressure=chain=0;begin("broken");sound(SoundEvents.CHAIN_BREAK,.63f);return true;
     }
+    entityData.set(LOCKS,poise);
     sound(SoundEvents.AMETHYST_BLOCK_CHIME,poise==1?.86f:1.26f);
     luster((ServerLevel)level(),poise*4);
    }
@@ -342,7 +375,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   // The terminal state is persisted before handing out a single prize.
   if(winner!=null)return;
   if(src.getEntity() instanceof ServerPlayer p&&eligible(p)){
-   winner=p.getUUID();setHealth(1);Watch.win(p);begin("defeat");
+   winner=p.getUUID();setHealth(1);Watch.win(p,shares);begin("defeat");
    bar.setProgress(0);sound(SoundEvents.AMETHYST_BLOCK_CHIME,.64f);
   }else super.die(src);
  }
@@ -376,7 +409,8 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   }
   aim(foe);chain=0;leapWait=staggered?96:138;begin("bound");return true;
  }
- private boolean launch(Vec3 foe){
+ private boolean launch(ServerPlayer pursuit){
+  Vec3 foe=pursuit.position();
   Vec3 line=foe.subtract(position()).multiply(1,0,1);
   Vec3 d=line.normalize();int n=0;
   while(n<72&&clearDash(position().add(d.scale((n+1)*.1))))n++;
@@ -391,6 +425,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   }
   len=(float)Night.stop(len,line.length(),post>=0);
   if(len<2.6||len+Night.TIP<line.length())return false;
+  chargeTarget=pursuit.getUUID();
   aim(foe);entityData.set(REACH,len);entityData.set(BRAKE_AT,len);
   rushWait=staggered?48:64;chain=0;begin(staggered?"retrace":"rush");
   return true;
@@ -409,7 +444,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    if(t==3)sound(SoundEvents.PLAYER_ATTACK_SWEEP,1.3f);
    if(t==14)l.sendParticles(ParticleTypes.SNOWFLAKE,getX(),getY()+.1,getZ(),12,.4,.06,.4,.02);
    if(t>=17){
-    if(!players.isEmpty()&&hasLineOfSight(players.getFirst())&&distanceToSqr(players.getFirst())>2.25&&launch(players.getFirst().position()))return;
+    if(!players.isEmpty()&&hasLineOfSight(players.getFirst())&&distanceToSqr(players.getFirst())>2.25&&launch(players.getFirst()))return;
     begin("idle");
    }
    return;
@@ -439,6 +474,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
      Vec3 d=world(new Vec3(0,0,1)).subtract(attackOrigin());
      int i=Night.lamp(getX(),getZ(),d.x,d.z);
      if(i>=0&&trace.Trace.spendLamp(l,Night.KEYS[i])){
+      for(var guest:players)if(guest.getUUID().equals(chargeTarget))shares.assist(chargeTarget,l.getGameTime());
       l.sendParticles(ParticleTypes.ELECTRIC_SPARK,Night.X[i],Arena.Y+2.18,Night.Z[i],19,.23,.27,.23,.083);
       luster(l,26);sound(SoundEvents.GLASS_BREAK,.68f);begin("broken");pressure=0;return;
      }
@@ -484,18 +520,20 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
    case "recover" -> {if(t>=13)begin("idle");}
    case "arc","pendulum" -> {
     boolean arc=a.equals("arc");int warn=Combat.warn(a),active=Combat.active(a),off=Combat.off(a);
-    // Follow only the opening five ticks. Sidestepping after the lock still works.
-    if(t<=5&&!players.isEmpty())track(players.getFirst(),9);
+    // Reserve the initial target through wind-up. A second player
+    // crossing in front cannot redirect a telegraphed strike.
+    if(t==1)windup=players.isEmpty()?null:players.getFirst().getUUID();
+    if(t<=4)for(var guest:players)if(guest.getUUID().equals(windup)){track(guest,9);break;}
     if(t==warn)sound(SoundEvents.CHAIN_PLACE,arc?.87f:1.55f);
     if(t==active)sound(SoundEvents.PLAYER_ATTACK_SWEEP,.84f);
     if(t>=active&&t<off)attack(players,a);
-    if(chain>0&&t==20&&!players.isEmpty()){
+    if(chain>0&&t==23&&!players.isEmpty()){
      chain--;
      var target=players.getFirst();
      if(hasLineOfSight(target)&&distanceToSqr(target)<15){
       track(target,38);begin(arc?"pendulum":"arc");return;
      }
-     if(hasLineOfSight(target)&&rushWait<=0&&launch(target.position()))return;
+     if(hasLineOfSight(target)&&rushWait<=0&&launch(target))return;
     }
     if(t>=Combat.end(a)){grace=3;begin("idle");}
    }
@@ -538,8 +576,8 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
  private boolean travel(Vec3 goal,double speed){
   if(Pursuit.advance(getX(),getZ(),goal.x,goal.z,speed,
       (x,z)->stepToward(new Vec3(x,getY(),z))))return true;
-  boolean fast=speed>.13;
-  if(!clip().endsWith("run")&&!clip().endsWith("walk"))begin(fast?"start_run":"start_walk");
+  boolean fast=speed>.19;
+  if(!clip().endsWith(fast?"run":"walk")||clip().startsWith("stop_"))begin(fast?"start_run":"start_walk");
   else if(clip().startsWith("start")&&clock>=5)begin(fast?"run":"walk");
   return false;
  }
@@ -560,7 +598,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   Vec3 foe=target.position();double x=foe.x,z=foe.z;
   Vec3 gap=foe.subtract(position()).multiply(1,0,1);double dist=gap.length();
   if(dist<=3.32&&pressure<2&&leapWait<=0&&hasLineOfSight(target)&&bound(foe))return;
-  if(dist>3.32&&dist<=7.85&&rushWait<=0&&hasLineOfSight(target)&&launch(foe)){intent="";return;}
+  if(dist>3.32&&dist<=7.85&&rushWait<=0&&hasLineOfSight(target)&&launch(target)){intent="";return;}
   // The old left post snag is now earned by baiting a charge at any lit lamp.
   String wants=Arena.special(x,z,1,dist<=Combat.ARC_CORE?1:jumpWait);
   if(!intent.isEmpty()&&!intent.equals(wants))intent="";
@@ -580,7 +618,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   }
   if(!hasLineOfSight(target)){travel(foe,.31);return;}
   if(dist>3.1){
-   travel(foe,dist>4?(staggered?.367:.333):.226);return;
+   travel(foe,dist>4?(staggered?.321:.297):.157);return;
   }
   if(clip().equals("run")||clip().equals("walk")||clip().startsWith("start_")){
    begin(clip().endsWith("run")?"stop_run":"stop_walk");return;
@@ -600,7 +638,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
  }
  @Override public void tick(){
   setDeltaMovement(Vec3.ZERO);super.tick();
-  if(level().isClientSide){setYRot(entityData.get(FACING));setYBodyRot(getYRot());setYHeadRot(getYRot());return;}
+  if(level().isClientSide){stride.advance(getX(),getZ(),entityData.get(FACING),clip());setYRot(entityData.get(FACING));setYBodyRot(getYRot());setYHeadRot(getYRot());return;}
   if(!(level() instanceof ServerLevel l)||Watch.journal==null||this!=Watch.active){discard();return;}
   look(entityData.get(FACING));entityData.set(TICKS,++clock);leapWait--;rushWait--;braceWait--;bellWait--;jumpWait--;grace--;flinch--;
   if(winner!=null){if(clock>=33)discard();return;}
@@ -609,6 +647,7 @@ public final class Lynx extends PathfinderMob implements GeoEntity {
   for(ServerPlayer p:List.copyOf(bar.getPlayers()))if(!players.contains(p))bar.removePlayer(p);
   for(ServerPlayer p:players)if(!bar.getPlayers().contains(p))bar.addPlayer(p);
   bar.setProgress(Mth.clamp(getHealth()/getMaxHealth(),0,1));
+  for(var guest:players)shares.present(guest.getUUID(),l.getGameTime());
   if(players.isEmpty()&&engaged&&++absent>=12){
    // No combatants remain. The next valid crossing must start a fresh encounter.
    discard();return;

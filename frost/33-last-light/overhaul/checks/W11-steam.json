@@ -1,0 +1,138 @@
+[
+  {
+    "pos": [
+      2095,
+      104,
+      -2827
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": null,
+    "LootTableSeed": null,
+    "Items": [
+      "{count: 1, Slot: 11b, id: \"minecraft:golden_apple\"}",
+      "{count: 6, Slot: 13b, id: \"minecraft:golden_carrot\"}",
+      "{count: 16, Slot: 15b, id: \"minecraft:arrow\"}"
+    ],
+    "nbt": "{keepPacked: 0b, x: 2095, y: 104, Items: [{count: 1, Slot: 11b, id: \"minecraft:golden_apple\"}, {count: 6, Slot: 13b, id: \"minecraft:golden_carrot\"}, {count: 16, Slot: 15b, id: \"minecraft:arrow\"}], z: -2827, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2096,
+      103,
+      -2856
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/maintenance",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/maintenance\", keepPacked: 0b, x: 2096, y: 103, z: -2856, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2096,
+      103,
+      -2824
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/salvage",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/salvage\", keepPacked: 0b, x: 2096, y: 103, z: -2824, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2096,
+      103,
+      -2823
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/provisions",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/provisions\", keepPacked: 0b, x: 2096, y: 103, z: -2823, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2097,
+      103,
+      -2808
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/provisions",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/provisions\", keepPacked: 0b, x: 2097, y: 103, z: -2808, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2098,
+      103,
+      -2808
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/salvage",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/salvage\", keepPacked: 0b, x: 2098, y: 103, z: -2808, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2111,
+      103,
+      -2849
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/provisions",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/provisions\", keepPacked: 0b, x: 2111, y: 103, z: -2849, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2111,
+      103,
+      -2813
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/maintenance",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/maintenance\", keepPacked: 0b, x: 2111, y: 103, z: -2813, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2121,
+      103,
+      -2813
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/south_supplies",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/south_supplies\", keepPacked: 0b, x: 2121, y: 103, z: -2813, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2125,
+      103,
+      -2813
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/south_medical",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/south_medical\", keepPacked: 0b, x: 2125, y: 103, z: -2813, id: \"minecraft:barrel\"}"
+  },
+  {
+    "pos": [
+      2145,
+      103,
+      -2814
+    ],
+    "id": "minecraft:barrel",
+    "LootTable": "aurora:cache/south_cache",
+    "LootTableSeed": null,
+    "Items": [],
+    "nbt": "{LootTable: \"aurora:cache/south_cache\", keepPacked: 0b, x: 2145, y: 103, z: -2814, id: \"minecraft:barrel\"}"
+  }
+]

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "top": "snowroot:block/rime2",
+  "side": "snowroot:block/rime2",
+  "bottom": "snowroot:block/rime2"
+ }
+}

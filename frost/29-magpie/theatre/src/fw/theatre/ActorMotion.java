@@ -24,7 +24,7 @@ final class ActorMotion {
  private float fromYaw,toYaw;
  private Vec3 raw,from,to;
  private int rawAge,rawA,rawB,impact,flags,fadeMask;
- private double stride,walkAt=Double.NEGATIVE_INFINITY;
+ private double stride,priorStride,load,priorLoad,walkAt=Double.NEGATIVE_INFINITY;
  private float rawYaw;
  private String clip;
  Vec3 position;
@@ -129,14 +129,17 @@ final class ActorMotion {
    }
    lastAge=exact||changed?tick:age;
    goalAge=tick+lead;
-   if(part<2&&action.equals("walk")){
-    // Advance on distance, retaining the foot phase across a one/two tick
-    // idle at the stop distance. A real stop starts a fresh walk.
+   if(StageStride.active(part,action)){
+    // Root and feet interpolate over exactly the same interval. A small
+    // backstep reverses the gait without rotating away from the target.
     boolean resume=!reset&&(!changed||("idle".equals(clip)&&now-walkAt<4));
-    if(!resume)stride=tick;
-    if(changed||reset)lastAge=stride;
-    if(resume)stride+=(part==0?18/2.95:32/3.75)*incoming.distanceTo(raw);
-    goalAge=stride;
+    if(!resume){stride=0;load=0;}
+    priorStride=stride;priorLoad=load;
+    double dx=incoming.x-from.x,dz=incoming.z-from.z;
+    double ang=Math.toRadians(facing);
+    double travel=Math.copySign(Math.hypot(dx,dz),dz*Math.cos(ang)-dx*Math.sin(ang));
+    if(resume)stride+=travel;
+    load=Math.clamp(load+(Math.abs(travel)>.005?.65:-.48),0,1);
     walkAt=now;
    }
    fromA=exact||Math.abs(right-rawA)>4?right:a;
@@ -162,7 +165,13 @@ final class ActorMotion {
 
  private void palette(){
   float[][] rows=rig.motions.getOrDefault(Rig.track(part,clip),rig.motions.get("idle"));
-  sampleRows(rows,Rig.frame(part,clip,age,impact,rows.length-1),pose,0);
+  if(StageStride.active(part,clip)){
+   StageStride step=StageStride.of(part);
+   double fraction=unit(time-packetAt);
+   sampleRows(step.pose,step.key(mix(priorStride,stride,fraction)),pose,0);
+   double weight=mix(priorLoad,load,fraction);
+   if(weight<1)blend(rig.motions.get("idle")[0],pose,(float)weight,pose,0);
+  }else sampleRows(rows,Rig.frame(part,clip,age,impact,rows.length-1),pose,0);
   if(part==2&&clip.equals("defeat")){
    System.arraycopy(rig.motions.get("idle")[0],0,pose,0,pose.length);
    var arms=rig.motions.get("ensemble")[136];
@@ -176,6 +185,12 @@ final class ActorMotion {
     rig.sleeve(pose,1,aux);
     sampleRows(rows,2*b,aux,1<<2);
     rig.sleeve(pose,2,aux);
+   }
+   // The feet run along the narrow beam. Twist only the torso toward
+   // the stalls, carrying both hands, their grip and both cord sockets.
+   if(clip.equals("beam")){
+    long upper=Acting.bits(2,5)|Acting.bits(9,10)|Acting.bits(15,16)|Acting.bits(24,48);
+    Acting.turn(pose,upper,2,0,31.8*Math.sin(Math.toRadians(yaw)),0);
    }
    float stroke=switch(clip){
     case "backhand" -> (float)(33+48*(1-unit(age/Math.max(1,impact))));
@@ -207,6 +222,7 @@ final class ActorMotion {
    if(t>=1)fadeFor=0;
    else blend(previous,pose,(float)(t*t*(3-2*t)),pose,fadeMask);
   }
+  Grip.align(part,pose);
   if(wings!=null)wings.pose(pose,rig.chest);
   poseUpdates++;
  }

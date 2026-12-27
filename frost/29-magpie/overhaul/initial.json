@@ -1,0 +1,695 @@
+{
+  "seed": 20270101,
+  "containers": [
+    {
+      "pos": [
+        1650,
+        47,
+        -1650
+      ],
+      "source": [
+        "closet-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "-90",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 453823402191930,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "pos": [
+        1656,
+        16,
+        -1656
+      ],
+      "source": [
+        "board-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 455472669641733,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "pos": [
+        1660,
+        47,
+        -1670
+      ],
+      "source": [
+        "rubble-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 456572180556858,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "pos": [
+        1671,
+        16,
+        -1675
+      ],
+      "source": [
+        "hidden-extra",
+        "5"
+      ],
+      "prop": [
+        "03_06",
+        "0",
+        "1.03"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "03_06_costume_hide",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 459595837479941,
+      "inventory": "{Items: [{count: 3, Slot: 12b, id: \"minecraft:golden_carrot\"}, {count: 2, Slot: 14b, id: \"minecraft:experience_bottle\"}]}"
+    },
+    {
+      "pos": [
+        1677,
+        16,
+        -1676
+      ],
+      "source": [
+        "hidden",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 461245104917509,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:protection\": 2}}, \"minecraft:custom_name\": '\"Маска дублёра\"'}, id: \"minecraft:diamond_helmet\"}, {count: 3, Slot: 14b, id: \"minecraft:gold_ingot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1677,
+        47,
+        -1643
+      ],
+      "source": [
+        "check-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "180",
+        "1.55"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 461245105577018,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 5, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1686,
+        3,
+        -1636
+      ],
+      "source": [
+        "metal-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 463719006768150,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 3, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1686,
+        3,
+        -1615
+      ],
+      "source": [
+        "stone-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "180",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 463719006886934,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:raw_iron\"}]}"
+    },
+    {
+      "pos": [
+        1689,
+        3,
+        -1636
+      ],
+      "source": [
+        "metal",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 464543640488982,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:efficiency\": 3}}, \"minecraft:custom_name\": '\"Резец механика\"'}, id: \"minecraft:diamond_pickaxe\"}, {count: 7, Slot: 14b, id: \"minecraft:iron_ingot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1692,
+        -18,
+        -1640
+      ],
+      "source": [
+        "pit",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 465368274224123,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:sharpness\": 3}}, \"minecraft:custom_name\": '\"Камертон\"'}, id: \"minecraft:diamond_sword\"}, {count: 8, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1693,
+        47,
+        -1689
+      ],
+      "source": [
+        "master-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.33"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 465643151506490,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "pos": [
+        1698,
+        47,
+        -1637
+      ],
+      "source": [
+        "springs",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467017541680186,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:power\": 1}}, \"minecraft:custom_name\": '\"Тетива кукловода\"'}, id: \"minecraft:bow\"}, {count: 16, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1699,
+        47,
+        -1690
+      ],
+      "source": [
+        "master",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467292418944058,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:sharpness\": 3}}, \"minecraft:custom_name\": '\"Топор бутафора\"'}, id: \"minecraft:iron_axe\"}, {count: 4, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1700,
+        48,
+        -1672
+      ],
+      "source": [
+        "bench-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.39"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467567296826405,
+      "inventory": "{Items: [{count: 8, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 7, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1709,
+        47,
+        -1651
+      ],
+      "source": [
+        "supply-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.1"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470041198697530,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "pos": [
+        1712,
+        32,
+        -1665
+      ],
+      "source": [
+        "back-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "180",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470865831705653,
+      "inventory": "{Items: [{count: 8, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 7, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1712,
+        47,
+        -1652
+      ],
+      "source": [
+        "supply-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470865832414266,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 6, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1714,
+        32,
+        -1671
+      ],
+      "source": [
+        "back",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471415587527733,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:feather_falling\": 3}}, \"minecraft:custom_name\": '\"Тихий выход\"'}, id: \"minecraft:iron_boots\"}, {count: 1, Slot: 14b, id: \"minecraft:rabbit_foot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1715,
+        16,
+        -1676
+      ],
+      "source": [
+        "keys-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471690465381381,
+      "inventory": "{Items: [{count: 7, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 4, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "pos": [
+        1715,
+        47,
+        -1652
+      ],
+      "source": [
+        "supply",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471690466135098,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, id: \"minecraft:shield\"}, {count: 4, Slot: 14b, id: \"minecraft:golden_carrot\"}]}"
+    },
+    {
+      "pos": [
+        1718,
+        16,
+        -1676
+      ],
+      "source": [
+        "keys",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 472515099102213,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 2, Slot: 13b, id: \"minecraft:diamond\"}, {count: 6, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1719,
+        3,
+        -1621
+      ],
+      "source": [
+        "rope",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 472789977922582,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:feather_falling\": 4}}, \"minecraft:custom_name\": '\"Шаг канатоходца\"'}, id: \"minecraft:diamond_boots\"}, {count: 1, Slot: 14b, id: \"minecraft:golden_apple\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1730,
+        -18,
+        -1659
+      ],
+      "source": [
+        "side",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 475813634708475,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:protection\": 3}}, \"minecraft:custom_name\": '\"Парадный мундир\"'}, id: \"minecraft:diamond_chestplate\"}, {count: 2, Slot: 14b, id: \"minecraft:golden_apple\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1730,
+        16,
+        -1674
+      ],
+      "source": [
+        "old-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 475813633993733,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "pos": [
+        1733,
+        16,
+        -1675
+      ],
+      "source": [
+        "old",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 476638267710469,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:power\": 3}}, \"minecraft:custom_name\": '\"Старая афиша\"'}, id: \"minecraft:bow\"}, {count: 24, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1744,
+        -18,
+        -1621
+      ],
+      "source": [
+        "store",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 479661925594107,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, id: \"minecraft:totem_of_undying\"}, {count: 3, Slot: 14b, id: \"minecraft:diamond\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1744,
+        -18,
+        -1617
+      ],
+      "source": [
+        "store-extra",
+        "5"
+      ],
+      "prop": [
+        "03_06",
+        "90",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "03_06_costume_hide",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 479661925577723,
+      "inventory": "{Items: [{count: 3, Slot: 12b, id: \"minecraft:golden_carrot\"}, {count: 2, Slot: 14b, id: \"minecraft:experience_bottle\"}]}"
+    },
+    {
+      "pos": [
+        1753,
+        3,
+        -1668
+      ],
+      "source": [
+        "booth",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "180",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 482135825878038,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:multishot\": 1}}, \"minecraft:custom_name\": '\"Залп из ложи\"'}, id: \"minecraft:crossbow\"}, {count: 20, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1779,
+        35,
+        -1652
+      ],
+      "source": [
+        "secret",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 489282652179510,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:quick_charge\": 2}}, \"minecraft:custom_name\": '\"Щелчок затвора\"'}, id: \"minecraft:crossbow\"}, {count: 18, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "pos": [
+        1779,
+        35,
+        -1635
+      ],
+      "source": [
+        "glass",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 489282652118070,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, id: \"minecraft:spyglass\"}, {count: 5, Slot: 14b, id: \"minecraft:amethyst_shard\"}]}"
+    },
+    {
+      "pos": [
+        1784,
+        -6,
+        -1652
+      ],
+      "source": null,
+      "prop": null,
+      "id": "minecraft:chest",
+      "model": "",
+      "LootTable": "minecraft:chests/simple_dungeon",
+      "LootTableSeed": -3245343126498649826,
+      "stockSeed": null,
+      "inventory": {}
+    },
+    {
+      "pos": [
+        1785,
+        -6,
+        -1649
+      ],
+      "source": null,
+      "prop": null,
+      "id": "minecraft:chest",
+      "model": "",
+      "LootTable": "minecraft:chests/simple_dungeon",
+      "LootTableSeed": 729261666692218303,
+      "stockSeed": null,
+      "inventory": {}
+    }
+  ]
+}

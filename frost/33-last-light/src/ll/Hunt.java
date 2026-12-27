@@ -20,6 +20,25 @@ final class Hunt {
     static final double SPREAD=0.178;
 
 
+    static final float RAM_RATE=1.96f, BREACH_RATE=1.5f;
+    // The clips share the impact pose. Retiming the entire lunge at the slower
+    // release speed would pull the hand back through the pane and replay the hit.
+    // Keep the first exposed sample at 42 (tick 28) and all later samples intact.
+    static float afterShatter(float age,int contact){
+        final float release=42f/BREACH_RATE;
+        float hit=contact*RAM_RATE;
+        if(contact<=0||hit>=42||age>=release)return age*BREACH_RATE;
+        if(age<=contact)return age*RAM_RATE;
+        return hit+(42f-hit)*((age-contact)/(release-contact));
+    }
+    static float frame(Actor a,float partial){
+        int start=a.getEntityData().get(START),elapsed=max(0,a.now()-start);
+        if(a.kind==5&&a.clip().equals("breach"))
+            return afterShatter(elapsed+partial,a.getEntityData().get(HIT)-start);
+        float speed=rate(a);
+        return elapsed*speed+partial*speed;
+    }
+
     // Model samples per tick. Clients and server use the same clock, including partial ticks.
     static float rate(Actor a) {
         if(a.kind!=5)return Glasshouse.pace(a);
@@ -27,27 +46,29 @@ final class Hunt {
             case "awaken" -> 2.85f;
             case "phase","hunt" -> 2.7f;
             case "walk" -> 2.16f;
-            case "reflect" -> 2.64f;
-            case "delay" -> 2.85f;
-            case "stab" -> dash(a)>0?1.82f:2.08f;
+            case "reflect" -> 1.65f;
+            case "delay" -> 2.05f;
+            case "stab" -> dash(a)>0?1.38f:1.55f;
             case "turn_L","turn_R" -> 3.35f;
             case "hurt" -> 3.0f;
-            case "breach","stagger","death","idle" -> 1.5f;
-            case "smash","ram" -> 2.22f;
-            case "duet" -> 2.06f;
+            case "breach","stagger","death","idle" -> BREACH_RATE;
+            case "smash","ram" -> RAM_RATE;
+            case "clamp","reverse" -> 1.51f;
+            case "duet","sweep" -> 1.76f;
             default -> 2.14f;
         };
     }
     static float dash(Actor a){return a.getEntityData().get(DASH);}
     static void chase(Actor a,ServerPlayer p,double d,boolean sight){
         if(d<=2.1&&sight){
+            Glasshouse.halt(a);
             a.getNavigation().stop();a.face(p.position());a.idle("idle");return;
         }
         // Aim a few steps ahead of a running target, but never path into the tree or past the arena.
         Vec3 drift=a.drift;
         Vec3 goal=p.position().add(drift.scale(min(d*.55,5)));
         if(!inside(goal)||drift.length()>.5||!p.level().noCollision(p,p.getBoundingBox().move(goal.subtract(p.position()))))goal=p.position();
-        double pace=(d>7?1.66:d>4?1.48:1.13)+.085*(a.phase-1);
+        double pace=(d>7?1.38:d>4?1.16:.91)+.06*(a.phase-1);
         if(a.tickCount>=a.nextPath || a.getNavigation().isDone()&&a.tickCount>=a.nextPath-2){
             if(!a.getNavigation().moveTo(goal.x,goal.y,goal.z,pace))
                 a.getNavigation().moveTo(p,pace);
@@ -55,7 +76,7 @@ final class Hunt {
         }
         Vec3 vel=a.getDeltaMovement();
         a.face(sight&&d<5||vel.horizontalDistance()<.03?p.position():a.position().add(vel));
-        a.idle(d>4?"hunt":"walk");
+        a.idle(vel.horizontalDistance()<.012?"idle":d>4?"hunt":"walk");
     }
 
     static boolean lunge(Actor a,ServerLevel w,ServerPlayer p){

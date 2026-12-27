@@ -1,5 +1,11 @@
 # FROST WAR · NewYear2027
 
+## [0.9.14 · Четыре подземелья](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.14) · Pre-release
+
+[Карта входов, установка и результаты проверок](frost/42-fjord/README.md). В одной кампании собраны обновлённые Синий дозор, Театр под снегом, Оранжерея последнего света и Белый лес. Касса театра теперь в роще у **−429 68 −3308**. В атласе на вкладке с кубком переключайтесь между «Походами» и «Белым лесом».
+
+Для кампании нужна отдельная установка. Сохранение с театром возле площади требует отдельного переноса, не меняйте в нём моды вручную. Предыдущая версия ниже остаётся доступной.
+
 ## [0.9.13 · Три испытания](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.13) · Pre-release
 
 [Клиент Guest](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/FrostWar-0.9.13-Guest.mrpack) · [Сервер](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/FrostWar-0.9.13-Server-Setup.zip) · [Контрольные суммы](https://github.com/kotgame30/NewYear2027/releases/download/v0.9.13/SHA256SUMS.txt)

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "snowroot:block/thinice"
+ },
+ "render_type": "minecraft:translucent"
+}

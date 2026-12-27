@@ -18,10 +18,10 @@ import java.util.*;
 final class Patrol extends PathfinderMob {
  static final Map<String,DeferredHolder<EntityType<?>,EntityType<Patrol>>> types=new LinkedHashMap<>();
  static void register(IEventBus mod){
-  register(mod,"watchman",.79f,1.98f,25,.279);
-  register(mod,"ice",.94f,.87f,18,.293);
-  register(mod,"toad",1.32f,1.53f,23,.214);
-  register(mod,"moth",.94f,2.1f,12,.245);
+  register(mod,"watchman",.84f,1.98f,17.9,.269);
+  register(mod,"ice",.94f,.87f,15,.293);
+  register(mod,"toad",1.32f,1.53f,17.9,.214);
+  register(mod,"moth",.94f,2.1f,11.9,.245);
  }
  static void register(IEventBus mod,String kind,float width,float height,double hp,double speed){
   var type=SnowHound.TYPES.register(kind,()->EntityType.Builder.<Patrol>of(Patrol::new,MobCategory.MISC)
@@ -33,16 +33,26 @@ final class Patrol extends PathfinderMob {
        .add(Attributes.FOLLOW_RANGE,36).build()));
  }
  static <T> EntityDataAccessor<T> key(EntityDataSerializer<T> s){return SynchedEntityData.defineId(Patrol.class,s);}
+ static final EntityDataAccessor<Boolean> LEAD=key(EntityDataSerializers.BOOLEAN);
+ LeadPatrol lead;
  static final EntityDataAccessor<String> CLIP=key(EntityDataSerializers.STRING);
  static final EntityDataAccessor<Float> FRAME=key(EntityDataSerializers.FLOAT),AZ=key(EntityDataSerializers.FLOAT),ELEV=key(EntityDataSerializers.FLOAT),ZONEAZ=key(EntityDataSerializers.FLOAT),LENGTH=key(EntityDataSerializers.FLOAT);
  static final EntityDataAccessor<Integer> HIT=key(EntityDataSerializers.INT),MASK=key(EntityDataSerializers.INT),FIRE=key(EntityDataSerializers.INT),ZONE=key(EntityDataSerializers.INT);
  static final EntityDataAccessor<org.joml.Vector3f> IMPACT=key(EntityDataSerializers.VECTOR3),SOURCE=key(EntityDataSerializers.VECTOR3),AREA=key(EntityDataSerializers.VECTOR3);
  @Override protected void defineSynchedData(SynchedEntityData.Builder b){
-  super.defineSynchedData(b);b.define(CLIP,"idle");b.define(FRAME,-1f);b.define(AZ,0f);b.define(ELEV,0f);b.define(ZONEAZ,0f);b.define(LENGTH,0f);
+  super.defineSynchedData(b);b.define(LEAD,false);b.define(CLIP,"idle");b.define(FRAME,-1f);b.define(AZ,0f);b.define(ELEV,0f);b.define(ZONEAZ,0f);b.define(LENGTH,0f);
   b.define(MASK,0);b.define(HIT,-999);b.define(FIRE,-999);b.define(ZONE,-999);
   b.define(IMPACT,new org.joml.Vector3f());b.define(SOURCE,new org.joml.Vector3f());b.define(AREA,new org.joml.Vector3f());
  }
  final String kind;
+ @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+  super.readAdditionalSaveData(tag);
+  PostVitals.restore(this,tag,kind);
+ }
+ @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+  super.addAdditionalSaveData(tag);
+  PostVitals.save(this,tag);
+ }
  WatchmanCombat guard;
  LedolazCombat ice;
  SluiceCombat sluice;
@@ -53,6 +63,10 @@ final class Patrol extends PathfinderMob {
  final Set<UUID> crossed=new HashSet<>();
  static final double GRIP_HEIGHT=1.09;
  @Override public boolean hurt(DamageSource source,float damage){
+  if(lead!=null&&source.getEntity() instanceof ServerPlayer player){
+   if(lead.parry(player))return false;
+   if(lead.exposed())damage*=1.35f;
+  }
   boolean latched=ice!=null&&held();
   boolean hit=super.hurt(source,damage);
   // Shooting it down is a useful counter, but it no longer waits for a second arrow.
@@ -90,7 +104,17 @@ final class Patrol extends PathfinderMob {
  @Override public boolean causeFallDamage(float h,float m,DamageSource d){return ice==null&&moth==null&&super.causeFallDamage(h,m,d);}
  int clock(){return (int)level().getGameTime();}
  String clip(){return entityData.get(CLIP);}
- void pose(String name,double f){entityData.set(CLIP,name);entityData.set(FRAME,(float)f);}
+ void pose(String name,double f){
+  if(!name.equals(clip())){
+   switch(name){
+    case "bash","sweep" -> trace.PassAudio.tell(this,"guard",.55f);
+    case "spit" -> trace.PassAudio.tell(this,"sluice",.62f);
+    case "ambush" -> trace.PassAudio.tell(this,"claw",.8f);
+    case "veil","pollen" -> trace.PassAudio.tell(this,"veil",.48f);
+   }
+  }
+  entityData.set(CLIP,name);entityData.set(FRAME,(float)f);
+ }
  boolean held(){return getPersistentData().getBoolean("perched");}
  void suspend(BlockPos base){
   var feet=position();
@@ -108,13 +132,19 @@ final class Patrol extends PathfinderMob {
  }
  ServerPlayer choose(ServerLevel w){
   ServerPlayer p=focus==null?null:w.getServer().getPlayerList().getPlayer(focus);
-  if(LynxLab.player(p,this,30)){
+  if(LynxLab.player(p,this,24)&&WatchOrder.atPost(this,p,16)){
    if(hasLineOfSight(p))lost=0;
-   if(++lost<115)return p;
+   else lost++;
+   if(lost<52)return p;
   }
+  if(focus!=null)getNavigation().stop();
   p=null;
-  double best=15*15;
-  for(var q:w.players())if(LynxLab.player(q,this,15)&&distanceToSqr(q)<best&&hasLineOfSight(q)){best=distanceToSqr(q);p=q;}
+  double range=held()?12:moth!=null?10:guard!=null?8.25:9;
+  double best=range*range;
+  for(var q:w.players())if(LynxLab.player(q,this,range)&&distanceToSqr(q)<best&&WatchOrder.atPost(this,q,14)&&hasLineOfSight(q)){
+   double score=WatchOrder.distance(this,q);
+   if(score<best){best=score;p=q;}
+  }
   focus=p==null?null:p.getUUID();lost=0;
   return p;
  }
@@ -148,14 +178,23 @@ final class Patrol extends PathfinderMob {
   if(level().isClientSide){
    prevGait=gait;
    double d=Math.min(.6,Math.hypot(getX()-xo,getZ()-zo));
-   gait+=d/(ice!=null?(clip().equals("run")?1.39:.95):sluice!=null?.84:clip().equals("run")?1.68:1.04);
+   // Grounded socket travel is in bind units. Include the renderer's
+   // longitudinal scale or each foot skates 21% on the climber.
+   gait+=d/(ice!=null?.79*(clip().equals("run")?1.39:.95):sluice!=null?.84:.97*(clip().equals("run")?1.68:1.04));
    return;
   }
   if(!(level() instanceof ServerLevel w)||!isAlive())return;
+  if(tickCount==1){
+   // A W11 save can already own this post. Upgrade that same body in place.
+   LeadPatrol.assign(this);
+   if(getPersistentData().getBoolean(LeadPatrol.ROLE))entityData.set(LEAD,true);
+  }
+  if(entityData.get(LEAD)&&lead==null)lead=new LeadPatrol(this);
   if(moth!=null||sluice!=null)projectiles(w);
   var p=choose(w);
   Vec3 d=p==null?Vec3.ZERO:p.position().subtract(position());
   double r=d.horizontalDistance();
+  if(lead!=null&&lead.tick(w,p,d,r))return;
   float angle=sluice!=null&&p!=null?previousYaw:getYRot();
   if(p!=null&&r>.01&&!held())angle=Mth.approachDegrees(angle,heading(d.x,d.z),23);
   Vec3 dir=dir(angle);double x=dir.x,z=dir.z;
@@ -172,7 +211,7 @@ final class Patrol extends PathfinderMob {
   float aim=angle;
   if(guard!=null){
    var t=p==null?null:new WatchmanCombat.Target(p.getId(),at.x-getX(),at.y-source.y,at.z-getZ(),clear,true);
-   var a=guard.tick(new WatchmanCombat.Input(t,new WatchmanCombat.Aim(x,z),onGround(),false));
+   var a=guard.tick(new WatchmanCombat.Input(t,new WatchmanCombat.Aim(x,z),onGround(),false),dt->WatchOrder.book(p,dt));
    if(a.attack()!=null){clip=a.attack().clip;f=a.frame();}
    fixed=a.lockAim();aim=heading(a.aim().x(),a.aim().z());move=a.movementScale();
    if(a.strike()!=null)guard.confirmDamage(a.strike(),strike(p,a.strike().rawHp(),at));
@@ -190,7 +229,7 @@ final class Patrol extends PathfinderMob {
    if(a.impact()!=null)strike(p,a.impact().hp(),at);
   }else if(sluice!=null){
    var t=p==null?null:new SluiceCombat.Target(p.getId(),d.x,d.y,d.z,clear,true);
-   var a=sluice.tick(new SluiceCombat.Input(t,new SluiceCombat.Aim(x,z),onGround(),false));
+   var a=sluice.tick(new SluiceCombat.Input(t,new SluiceCombat.Aim(x,z),onGround(),false),dt->WatchOrder.book(p,dt));
    if(a.attack()!=null){clip=a.attack().clip;f=a.frame();}
    fixed=a.lockAim();aim=heading(a.aim().x(),a.aim().z());move=a.movementScale();
    if(a.swipe()!=null)strike(p,a.swipe().rawHp(),at);
@@ -217,16 +256,21 @@ final class Patrol extends PathfinderMob {
    }
    if(a.clearVeil()>0)entityData.set(ZONE,-999);
   }
-  if(move>0){
+  if(move<=0||fixed&&clip!=null){
+   getNavigation().stop();pathAt=0;
+   if(onGround()&&!held()){
+    var v=getDeltaMovement();setDeltaMovement(v.x*.47,v.y,v.z*.47);
+   }
+  }else if(move>0){
    if(sluice!=null&&fixed&&(p==null||!clear)){
     getNavigation().stop();pathAt=0;
    }else if(p==null)LynxLab.wander(this);
-   else if(!clear||clip==null&&r>1.21||clip!=null&&!fixed&&r>(moth!=null?4:1.4)){
+   else if(!clear||r>(moth!=null?4.6:sluice!=null?3.85:guard!=null?1.82:1.44)){
     if(tickCount>=pathAt){getNavigation().moveTo(p,move*1.04);pathAt=tickCount+6;}
    }else{
     getNavigation().stop();pathAt=0;
-    if(clip!=null&&onGround()){
-     double sign=moth!=null||r<1.12?-.5:1;
+    if(clip!=null&&onGround()&&r<(moth!=null?3.7:1.35)){
+     double sign=-.65;
      Vec3 step=dir(aim).scale(.062*move*sign);
      if(!level().noCollision(this,getBoundingBox().move(step).move(0,-.55,0)))move(MoverType.SELF,step);
     }

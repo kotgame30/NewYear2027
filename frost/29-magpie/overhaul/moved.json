@@ -1,0 +1,6836 @@
+{
+  "format": 1,
+  "seed": 20270101,
+  "sourceJar": "d3ddf4c6fb8555c71e216b92b6d7015e440b1bf66721753bc5bd30a8e1656df2",
+  "sourceNBT": "02e8631833e76e4ac5a642e27c9cf74054b3be57cf38388a64f7308e10e28f2a",
+  "base": [
+    -429,
+    68,
+    -3308
+  ],
+  "containerMap": [
+    {
+      "before": [
+        1650,
+        47,
+        -1650
+      ],
+      "after": [
+        -441,
+        47,
+        -3361
+      ],
+      "source": [
+        "closet-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "-90",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 453823402191930,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "before": [
+        1656,
+        16,
+        -1656
+      ],
+      "after": [
+        -435,
+        16,
+        -3367
+      ],
+      "source": [
+        "board-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 455472669641733,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "before": [
+        1660,
+        47,
+        -1670
+      ],
+      "after": [
+        -431,
+        47,
+        -3381
+      ],
+      "source": [
+        "rubble-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 456572180556858,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:coal\"}]}"
+    },
+    {
+      "before": [
+        1671,
+        16,
+        -1675
+      ],
+      "after": [
+        -420,
+        16,
+        -3386
+      ],
+      "source": [
+        "hidden-extra",
+        "5"
+      ],
+      "prop": [
+        "03_06",
+        "0",
+        "1.03"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "03_06_costume_hide",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 459595837479941,
+      "inventory": "{Items: [{count: 3, Slot: 12b, id: \"minecraft:golden_carrot\"}, {count: 2, Slot: 14b, id: \"minecraft:experience_bottle\"}]}"
+    },
+    {
+      "before": [
+        1677,
+        16,
+        -1676
+      ],
+      "after": [
+        -414,
+        16,
+        -3387
+      ],
+      "source": [
+        "hidden",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 461245104917509,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:protection\": 2}}, \"minecraft:custom_name\": '\"Маска дублёра\"'}, id: \"minecraft:diamond_helmet\"}, {count: 3, Slot: 14b, id: \"minecraft:gold_ingot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1677,
+        47,
+        -1643
+      ],
+      "after": [
+        -414,
+        47,
+        -3354
+      ],
+      "source": [
+        "check-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "180",
+        "1.55"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 461245105577018,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 5, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1686,
+        3,
+        -1636
+      ],
+      "after": [
+        -405,
+        3,
+        -3347
+      ],
+      "source": [
+        "metal-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 463719006768150,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 3, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1686,
+        3,
+        -1615
+      ],
+      "after": [
+        -405,
+        3,
+        -3326
+      ],
+      "source": [
+        "stone-extra",
+        "5"
+      ],
+      "prop": [
+        "00_06",
+        "180",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "00_06_rock_crate",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 463719006886934,
+      "inventory": "{Items: [{count: 5, Slot: 12b, id: \"minecraft:torch\"}, {count: 3, Slot: 14b, id: \"minecraft:raw_iron\"}]}"
+    },
+    {
+      "before": [
+        1689,
+        3,
+        -1636
+      ],
+      "after": [
+        -402,
+        3,
+        -3347
+      ],
+      "source": [
+        "metal",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 464543640488982,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:efficiency\": 3}}, \"minecraft:custom_name\": '\"Резец механика\"'}, id: \"minecraft:diamond_pickaxe\"}, {count: 7, Slot: 14b, id: \"minecraft:iron_ingot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1692,
+        -18,
+        -1640
+      ],
+      "after": [
+        -399,
+        -18,
+        -3351
+      ],
+      "source": [
+        "pit",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 465368274224123,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:sharpness\": 3}}, \"minecraft:custom_name\": '\"Камертон\"'}, id: \"minecraft:diamond_sword\"}, {count: 8, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1693,
+        47,
+        -1689
+      ],
+      "after": [
+        -398,
+        47,
+        -3400
+      ],
+      "source": [
+        "master-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.33"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 465643151506490,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "before": [
+        1698,
+        47,
+        -1637
+      ],
+      "after": [
+        -393,
+        47,
+        -3348
+      ],
+      "source": [
+        "springs",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467017541680186,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:power\": 1}}, \"minecraft:custom_name\": '\"Тетива кукловода\"'}, id: \"minecraft:bow\"}, {count: 16, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1699,
+        47,
+        -1690
+      ],
+      "after": [
+        -392,
+        47,
+        -3401
+      ],
+      "source": [
+        "master",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467292418944058,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:sharpness\": 3}}, \"minecraft:custom_name\": '\"Топор бутафора\"'}, id: \"minecraft:iron_axe\"}, {count: 4, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1700,
+        48,
+        -1672
+      ],
+      "after": [
+        -391,
+        48,
+        -3383
+      ],
+      "source": [
+        "bench-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.39"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 467567296826405,
+      "inventory": "{Items: [{count: 8, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 7, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1709,
+        47,
+        -1651
+      ],
+      "after": [
+        -382,
+        47,
+        -3362
+      ],
+      "source": [
+        "supply-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.1"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470041198697530,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "before": [
+        1712,
+        32,
+        -1665
+      ],
+      "after": [
+        -379,
+        32,
+        -3376
+      ],
+      "source": [
+        "back-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "180",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470865831705653,
+      "inventory": "{Items: [{count: 8, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 7, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1712,
+        47,
+        -1652
+      ],
+      "after": [
+        -379,
+        47,
+        -3363
+      ],
+      "source": [
+        "supply-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 470865832414266,
+      "inventory": "{Items: [{count: 9, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 6, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1714,
+        32,
+        -1671
+      ],
+      "after": [
+        -377,
+        32,
+        -3382
+      ],
+      "source": [
+        "back",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471415587527733,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:feather_falling\": 3}}, \"minecraft:custom_name\": '\"Тихий выход\"'}, id: \"minecraft:iron_boots\"}, {count: 1, Slot: 14b, id: \"minecraft:rabbit_foot\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1715,
+        16,
+        -1676
+      ],
+      "after": [
+        -376,
+        16,
+        -3387
+      ],
+      "source": [
+        "keys-extra",
+        "5"
+      ],
+      "prop": [
+        "01_02",
+        "0",
+        "1.52"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_02_parts_shelf",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471690465381381,
+      "inventory": "{Items: [{count: 7, Slot: 12b, id: \"minecraft:iron_nugget\"}, {count: 4, Slot: 14b, id: \"minecraft:arrow\"}]}"
+    },
+    {
+      "before": [
+        1715,
+        47,
+        -1652
+      ],
+      "after": [
+        -376,
+        47,
+        -3363
+      ],
+      "source": [
+        "supply",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 471690466135098,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, id: \"minecraft:shield\"}, {count: 4, Slot: 14b, id: \"minecraft:golden_carrot\"}]}"
+    },
+    {
+      "before": [
+        1718,
+        16,
+        -1676
+      ],
+      "after": [
+        -373,
+        16,
+        -3387
+      ],
+      "source": [
+        "keys",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 472515099102213,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 2, Slot: 13b, id: \"minecraft:diamond\"}, {count: 6, Slot: 14b, id: \"minecraft:experience_bottle\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1719,
+        3,
+        -1621
+      ],
+      "after": [
+        -372,
+        3,
+        -3332
+      ],
+      "source": [
+        "rope",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 472789977922582,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:feather_falling\": 4}}, \"minecraft:custom_name\": '\"Шаг канатоходца\"'}, id: \"minecraft:diamond_boots\"}, {count: 1, Slot: 14b, id: \"minecraft:golden_apple\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1730,
+        -18,
+        -1659
+      ],
+      "after": [
+        -361,
+        -18,
+        -3370
+      ],
+      "source": [
+        "side",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 475813634708475,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:protection\": 3}}, \"minecraft:custom_name\": '\"Парадный мундир\"'}, id: \"minecraft:diamond_chestplate\"}, {count: 2, Slot: 14b, id: \"minecraft:golden_apple\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1730,
+        16,
+        -1674
+      ],
+      "after": [
+        -361,
+        16,
+        -3385
+      ],
+      "source": [
+        "old-extra",
+        "5"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 475813633993733,
+      "inventory": "{Items: [{count: 2, Slot: 12b, id: \"minecraft:iron_ingot\"}, {count: 4, Slot: 14b, id: \"minecraft:cooked_chicken\"}]}"
+    },
+    {
+      "before": [
+        1733,
+        16,
+        -1675
+      ],
+      "after": [
+        -358,
+        16,
+        -3386
+      ],
+      "source": [
+        "old",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 476638267710469,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:power\": 3}}, \"minecraft:custom_name\": '\"Старая афиша\"'}, id: \"minecraft:bow\"}, {count: 24, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1744,
+        -18,
+        -1621
+      ],
+      "after": [
+        -347,
+        -18,
+        -3332
+      ],
+      "source": [
+        "store",
+        "4"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 479661925594107,
+      "inventory": "{Items: [{count: 5, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 6, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, id: \"minecraft:totem_of_undying\"}, {count: 3, Slot: 14b, id: \"minecraft:diamond\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1744,
+        -18,
+        -1617
+      ],
+      "after": [
+        -347,
+        -18,
+        -3328
+      ],
+      "source": [
+        "store-extra",
+        "5"
+      ],
+      "prop": [
+        "03_06",
+        "90",
+        "1.14"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "03_06_costume_hide",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 479661925577723,
+      "inventory": "{Items: [{count: 3, Slot: 12b, id: \"minecraft:golden_carrot\"}, {count: 2, Slot: 14b, id: \"minecraft:experience_bottle\"}]}"
+    },
+    {
+      "before": [
+        1753,
+        3,
+        -1668
+      ],
+      "after": [
+        -338,
+        3,
+        -3379
+      ],
+      "source": [
+        "booth",
+        "3"
+      ],
+      "prop": [
+        "01_06",
+        "180",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 482135825878038,
+      "inventory": "{Items: [{count: 4, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 5, Slot: 11b, id: \"minecraft:golden_carrot\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:multishot\": 1}}, \"minecraft:custom_name\": '\"Залп из ложи\"'}, id: \"minecraft:crossbow\"}, {count: 20, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1779,
+        35,
+        -1652
+      ],
+      "after": [
+        -312,
+        35,
+        -3363
+      ],
+      "source": [
+        "secret",
+        "2"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 489282652179510,
+      "inventory": "{Items: [{count: 3, Slot: 4b, id: \"minecraft:lapis_lazuli\"}, {count: 4, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, components: {\"minecraft:enchantments\": {levels: {\"minecraft:quick_charge\": 2}}, \"minecraft:custom_name\": '\"Щелчок затвора\"'}, id: \"minecraft:crossbow\"}, {count: 18, Slot: 14b, id: \"minecraft:arrow\"}, {count: 1, Slot: 15b, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}, id: \"minecraft:potion\"}]}"
+    },
+    {
+      "before": [
+        1779,
+        35,
+        -1635
+      ],
+      "after": [
+        -312,
+        35,
+        -3346
+      ],
+      "source": [
+        "glass",
+        "1"
+      ],
+      "prop": [
+        "01_06",
+        "0",
+        "0.915"
+      ],
+      "id": "frosttheatre:stage_prop",
+      "model": "01_06_master_trunk",
+      "LootTable": null,
+      "LootTableSeed": null,
+      "stockSeed": 489282652118070,
+      "inventory": "{Items: [{count: 2, Slot: 4b, id: \"minecraft:experience_bottle\"}, {count: 3, Slot: 11b, id: \"minecraft:cooked_beef\"}, {count: 1, Slot: 13b, id: \"minecraft:spyglass\"}, {count: 5, Slot: 14b, id: \"minecraft:amethyst_shard\"}]}"
+    },
+    {
+      "before": [
+        1784,
+        -6,
+        -1652
+      ],
+      "after": [
+        1784,
+        -6,
+        -1652
+      ],
+      "source": null,
+      "prop": null,
+      "id": "minecraft:chest",
+      "model": "",
+      "LootTable": "minecraft:chests/simple_dungeon",
+      "LootTableSeed": -3245343126498649826,
+      "stockSeed": null,
+      "inventory": {}
+    },
+    {
+      "before": [
+        1785,
+        -6,
+        -1649
+      ],
+      "after": [
+        1785,
+        -6,
+        -1649
+      ],
+      "source": null,
+      "prop": null,
+      "id": "minecraft:chest",
+      "model": "",
+      "LootTable": "minecraft:chests/simple_dungeon",
+      "LootTableSeed": 729261666692218303,
+      "stockSeed": null,
+      "inventory": {}
+    }
+  ],
+  "nearby": {
+    "pos": [
+      -347,
+      25,
+      -3274
+    ],
+    "id": "minecraft:chest",
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "LootTableSeed": 3607001049098313063,
+    "Items": null
+  },
+  "coordinates": [
+    {
+      "kind": "room",
+      "local": [
+        0,
+        68,
+        0
+      ],
+      "before": [
+        1662,
+        68,
+        -1597
+      ],
+      "after": [
+        -429,
+        68,
+        -3308
+      ],
+      "metadata": [
+        "box",
+        "5",
+        "4",
+        "1",
+        "Касса"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        0,
+        47,
+        51
+      ],
+      "before": [
+        1662,
+        47,
+        -1648
+      ],
+      "after": [
+        -429,
+        47,
+        -3359
+      ],
+      "metadata": [
+        "in",
+        "5",
+        "5",
+        "1",
+        "Спуск со двора"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        -11,
+        47,
+        51
+      ],
+      "before": [
+        1651,
+        47,
+        -1648
+      ],
+      "after": [
+        -440,
+        47,
+        -3359
+      ],
+      "metadata": [
+        "closet",
+        "3",
+        "4",
+        "1",
+        "Запертый чулан"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        15,
+        47,
+        51
+      ],
+      "before": [
+        1677,
+        47,
+        -1648
+      ],
+      "after": [
+        -414,
+        47,
+        -3359
+      ],
+      "metadata": [
+        "check",
+        "6",
+        "6",
+        "1",
+        "Приёмка"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        34,
+        47,
+        51
+      ],
+      "before": [
+        1696,
+        47,
+        -1648
+      ],
+      "after": [
+        -395,
+        47,
+        -3359
+      ],
+      "metadata": [
+        "dolls",
+        "7",
+        "6",
+        "1",
+        "Подвесные куклы"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        34,
+        47,
+        37
+      ],
+      "before": [
+        1696,
+        47,
+        -1634
+      ],
+      "after": [
+        -395,
+        47,
+        -3345
+      ],
+      "metadata": [
+        "springs",
+        "4",
+        "4",
+        "1",
+        "Запас пружин"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        50,
+        47,
+        51
+      ],
+      "before": [
+        1712,
+        47,
+        -1648
+      ],
+      "after": [
+        -379,
+        47,
+        -3359
+      ],
+      "metadata": [
+        "supply",
+        "5",
+        "5",
+        "1",
+        "Склад припасов"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        15,
+        47,
+        71
+      ],
+      "before": [
+        1677,
+        47,
+        -1668
+      ],
+      "after": [
+        -414,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "rags",
+        "7",
+        "7",
+        "1",
+        "Лоскутники"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        0,
+        47,
+        71
+      ],
+      "before": [
+        1662,
+        47,
+        -1668
+      ],
+      "after": [
+        -429,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "rubble",
+        "4",
+        "4",
+        "1",
+        "Обвал"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        34,
+        47,
+        71
+      ],
+      "before": [
+        1696,
+        47,
+        -1668
+      ],
+      "after": [
+        -395,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "bench",
+        "6",
+        "6",
+        "1",
+        "Верстаки"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        34,
+        47,
+        89
+      ],
+      "before": [
+        1696,
+        47,
+        -1686
+      ],
+      "after": [
+        -395,
+        47,
+        -3397
+      ],
+      "metadata": [
+        "master",
+        "5",
+        "5",
+        "1",
+        "Ящик мастера"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        55,
+        47,
+        89
+      ],
+      "before": [
+        1717,
+        47,
+        -1686
+      ],
+      "after": [
+        -374,
+        47,
+        -3397
+      ],
+      "metadata": [
+        "cut",
+        "6",
+        "5",
+        "1",
+        "Раскройная"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        55,
+        47,
+        71
+      ],
+      "before": [
+        1717,
+        47,
+        -1668
+      ],
+      "after": [
+        -374,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "jump",
+        "8",
+        "7",
+        "1",
+        "Прыгун"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        69,
+        47,
+        71
+      ],
+      "before": [
+        1731,
+        47,
+        -1668
+      ],
+      "after": [
+        -360,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "fly",
+        "3",
+        "4",
+        "1",
+        "Горний мост"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        96,
+        37,
+        71
+      ],
+      "before": [
+        1758,
+        37,
+        -1668
+      ],
+      "after": [
+        -333,
+        37,
+        -3379
+      ],
+      "metadata": [
+        "up",
+        "6",
+        "6",
+        "2",
+        "Северное крыло"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        96,
+        35,
+        51
+      ],
+      "before": [
+        1758,
+        35,
+        -1648
+      ],
+      "after": [
+        -333,
+        35,
+        -3359
+      ],
+      "metadata": [
+        "east",
+        "6",
+        "5",
+        "2",
+        "Восточный мост"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        114,
+        37,
+        71
+      ],
+      "before": [
+        1776,
+        37,
+        -1668
+      ],
+      "after": [
+        -315,
+        37,
+        -3379
+      ],
+      "metadata": [
+        "stage2",
+        "5",
+        "5",
+        "2",
+        "Галерея теней"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        114,
+        35,
+        51
+      ],
+      "before": [
+        1776,
+        35,
+        -1648
+      ],
+      "after": [
+        -315,
+        35,
+        -3359
+      ],
+      "metadata": [
+        "secret",
+        "5",
+        "5",
+        "2",
+        "Тайник"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        114,
+        35,
+        35
+      ],
+      "before": [
+        1776,
+        35,
+        -1632
+      ],
+      "after": [
+        -315,
+        35,
+        -3343
+      ],
+      "metadata": [
+        "glass",
+        "5",
+        "4",
+        "2",
+        "Запас линз"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        81,
+        35,
+        51
+      ],
+      "before": [
+        1743,
+        35,
+        -1648
+      ],
+      "after": [
+        -348,
+        35,
+        -3359
+      ],
+      "metadata": [
+        "screen",
+        "4",
+        "4",
+        "2",
+        "Пустой экран"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        81,
+        37,
+        71
+      ],
+      "before": [
+        1743,
+        37,
+        -1668
+      ],
+      "after": [
+        -348,
+        37,
+        -3379
+      ],
+      "metadata": [
+        "light1",
+        "4",
+        "5",
+        "2",
+        "Верхний свет"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        64,
+        32,
+        71
+      ],
+      "before": [
+        1726,
+        32,
+        -1668
+      ],
+      "after": [
+        -365,
+        32,
+        -3379
+      ],
+      "metadata": [
+        "west",
+        "6",
+        "6",
+        "2",
+        "Западный балкон"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        50,
+        32,
+        71
+      ],
+      "before": [
+        1712,
+        32,
+        -1668
+      ],
+      "after": [
+        -379,
+        32,
+        -3379
+      ],
+      "metadata": [
+        "back",
+        "4",
+        "4",
+        "2",
+        "Подсобка"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        50,
+        32,
+        86
+      ],
+      "before": [
+        1712,
+        32,
+        -1683
+      ],
+      "after": [
+        -379,
+        32,
+        -3394
+      ],
+      "metadata": [
+        "blind",
+        "4",
+        "4",
+        "2",
+        "Слепая ложа"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        81,
+        31,
+        34
+      ],
+      "before": [
+        1743,
+        31,
+        -1631
+      ],
+      "after": [
+        -348,
+        31,
+        -3342
+      ],
+      "metadata": [
+        "light2",
+        "5",
+        "5",
+        "2",
+        "Нижний свет"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        60,
+        31,
+        34
+      ],
+      "before": [
+        1722,
+        31,
+        -1631
+      ],
+      "after": [
+        -369,
+        31,
+        -3342
+      ],
+      "metadata": [
+        "duo",
+        "8",
+        "6",
+        "2",
+        "Суфлёр и нить"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        60,
+        31,
+        20
+      ],
+      "before": [
+        1722,
+        31,
+        -1617
+      ],
+      "after": [
+        -369,
+        31,
+        -3328
+      ],
+      "metadata": [
+        "low",
+        "5",
+        "4",
+        "2",
+        "Нижний балкон"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        41,
+        31,
+        34
+      ],
+      "before": [
+        1703,
+        31,
+        -1631
+      ],
+      "after": [
+        -388,
+        31,
+        -3342
+      ],
+      "metadata": [
+        "drop2",
+        "4",
+        "4",
+        "2",
+        "Спуск в гардероб"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        -4,
+        16,
+        39
+      ],
+      "before": [
+        1658,
+        16,
+        -1636
+      ],
+      "after": [
+        -433,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "wardin",
+        "4",
+        "4",
+        "3",
+        "Дверь портных"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        12,
+        16,
+        39
+      ],
+      "before": [
+        1674,
+        16,
+        -1636
+      ],
+      "after": [
+        -417,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "coats",
+        "6",
+        "6",
+        "3",
+        "Гардероб"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        12,
+        16,
+        57
+      ],
+      "before": [
+        1674,
+        16,
+        -1654
+      ],
+      "after": [
+        -417,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "wing",
+        "6",
+        "6",
+        "3",
+        "Кулисы"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        -4,
+        16,
+        57
+      ],
+      "before": [
+        1658,
+        16,
+        -1654
+      ],
+      "after": [
+        -433,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "board",
+        "4",
+        "4",
+        "3",
+        "Заколочено"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        12,
+        16,
+        75
+      ],
+      "before": [
+        1674,
+        16,
+        -1672
+      ],
+      "after": [
+        -417,
+        16,
+        -3383
+      ],
+      "metadata": [
+        "hidden",
+        "5",
+        "5",
+        "3",
+        "За костюмами"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        33,
+        16,
+        75
+      ],
+      "before": [
+        1695,
+        16,
+        -1672
+      ],
+      "after": [
+        -396,
+        16,
+        -3383
+      ],
+      "metadata": [
+        "mirror",
+        "6",
+        "6",
+        "3",
+        "Гримёрка"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        33,
+        16,
+        57
+      ],
+      "before": [
+        1695,
+        16,
+        -1654
+      ],
+      "after": [
+        -396,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "poster",
+        "6",
+        "6",
+        "3",
+        "Афиша"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        33,
+        16,
+        39
+      ],
+      "before": [
+        1695,
+        16,
+        -1636
+      ],
+      "after": [
+        -396,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "solo",
+        "7",
+        "6",
+        "3",
+        "Голос в проходе"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        53,
+        16,
+        39
+      ],
+      "before": [
+        1715,
+        16,
+        -1636
+      ],
+      "after": [
+        -376,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "pass",
+        "6",
+        "6",
+        "3",
+        "Задний проход"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        53,
+        16,
+        24
+      ],
+      "before": [
+        1715,
+        16,
+        -1621
+      ],
+      "after": [
+        -376,
+        16,
+        -3332
+      ],
+      "metadata": [
+        "fake",
+        "4",
+        "4",
+        "3",
+        "Ложная дверь"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        53,
+        16,
+        57
+      ],
+      "before": [
+        1715,
+        16,
+        -1654
+      ],
+      "after": [
+        -376,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "masks",
+        "6",
+        "6",
+        "3",
+        "Три маски"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        53,
+        16,
+        75
+      ],
+      "before": [
+        1715,
+        16,
+        -1672
+      ],
+      "after": [
+        -376,
+        16,
+        -3383
+      ],
+      "metadata": [
+        "keys",
+        "5",
+        "5",
+        "3",
+        "Ключница"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        68,
+        16,
+        75
+      ],
+      "before": [
+        1730,
+        16,
+        -1672
+      ],
+      "after": [
+        -361,
+        16,
+        -3383
+      ],
+      "metadata": [
+        "old",
+        "5",
+        "4",
+        "3",
+        "Старые ключи"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        68,
+        16,
+        57
+      ],
+      "before": [
+        1730,
+        16,
+        -1654
+      ],
+      "after": [
+        -361,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "drop3",
+        "4",
+        "4",
+        "3",
+        "Спуск к рельсам"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        111,
+        3,
+        57
+      ],
+      "before": [
+        1773,
+        3,
+        -1654
+      ],
+      "after": [
+        -318,
+        3,
+        -3365
+      ],
+      "metadata": [
+        "machine",
+        "4",
+        "5",
+        "4",
+        "Рельсы и грузы"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        94,
+        3,
+        57
+      ],
+      "before": [
+        1756,
+        3,
+        -1654
+      ],
+      "after": [
+        -335,
+        3,
+        -3365
+      ],
+      "metadata": [
+        "desk",
+        "6",
+        "6",
+        "4",
+        "Диспетчерская"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        94,
+        3,
+        75
+      ],
+      "before": [
+        1756,
+        3,
+        -1672
+      ],
+      "after": [
+        -335,
+        3,
+        -3383
+      ],
+      "metadata": [
+        "booth",
+        "5",
+        "5",
+        "4",
+        "Кабина механика"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        110,
+        3,
+        75
+      ],
+      "before": [
+        1772,
+        3,
+        -1672
+      ],
+      "after": [
+        -319,
+        3,
+        -3383
+      ],
+      "metadata": [
+        "view",
+        "5",
+        "5",
+        "4",
+        "Смотровая"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        69,
+        3,
+        57
+      ],
+      "before": [
+        1731,
+        3,
+        -1654
+      ],
+      "after": [
+        -360,
+        3,
+        -3365
+      ],
+      "metadata": [
+        "train",
+        "7",
+        "5",
+        "4",
+        "Путь грузов"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        69,
+        6,
+        78
+      ],
+      "before": [
+        1731,
+        6,
+        -1675
+      ],
+      "after": [
+        -360,
+        6,
+        -3386
+      ],
+      "metadata": [
+        "cat",
+        "5",
+        "5",
+        "4",
+        "Верхняя галерея"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        44,
+        3,
+        57
+      ],
+      "before": [
+        1706,
+        3,
+        -1654
+      ],
+      "after": [
+        -385,
+        3,
+        -3365
+      ],
+      "metadata": [
+        "hoist",
+        "6",
+        "6",
+        "4",
+        "Лебёдочная"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        27,
+        3,
+        57
+      ],
+      "before": [
+        1689,
+        3,
+        -1654
+      ],
+      "after": [
+        -402,
+        3,
+        -3365
+      ],
+      "metadata": [
+        "lift",
+        "5",
+        "5",
+        "4",
+        "Подъёмник"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        74,
+        3,
+        35
+      ],
+      "before": [
+        1736,
+        3,
+        -1632
+      ],
+      "after": [
+        -355,
+        3,
+        -3343
+      ],
+      "metadata": [
+        "guardcloth",
+        "8",
+        "6",
+        "4",
+        "Занавесник"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        44,
+        3,
+        35
+      ],
+      "before": [
+        1706,
+        3,
+        -1632
+      ],
+      "after": [
+        -385,
+        3,
+        -3343
+      ],
+      "metadata": [
+        "work",
+        "6",
+        "6",
+        "4",
+        "Служебный ход"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        24,
+        3,
+        35
+      ],
+      "before": [
+        1686,
+        3,
+        -1632
+      ],
+      "after": [
+        -405,
+        3,
+        -3343
+      ],
+      "metadata": [
+        "metal",
+        "5",
+        "5",
+        "4",
+        "Запас деталей"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        24,
+        3,
+        20
+      ],
+      "before": [
+        1686,
+        3,
+        -1617
+      ],
+      "after": [
+        -405,
+        3,
+        -3328
+      ],
+      "metadata": [
+        "stone",
+        "4",
+        "4",
+        "4",
+        "Завал"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        54,
+        3,
+        20
+      ],
+      "before": [
+        1716,
+        3,
+        -1617
+      ],
+      "after": [
+        -375,
+        3,
+        -3328
+      ],
+      "metadata": [
+        "rope",
+        "5",
+        "5",
+        "4",
+        "Запас троса"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        27,
+        -18,
+        57
+      ],
+      "before": [
+        1689,
+        -18,
+        -1654
+      ],
+      "after": [
+        -402,
+        -18,
+        -3365
+      ],
+      "metadata": [
+        "orch",
+        "5",
+        "5",
+        "5",
+        "Оркестровый ход"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        45,
+        -18,
+        57
+      ],
+      "before": [
+        1707,
+        -18,
+        -1654
+      ],
+      "after": [
+        -384,
+        -18,
+        -3365
+      ],
+      "metadata": [
+        "tune",
+        "6",
+        "5",
+        "5",
+        "Настройка"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        27,
+        -18,
+        38
+      ],
+      "before": [
+        1689,
+        -18,
+        -1635
+      ],
+      "after": [
+        -402,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "pit",
+        "5",
+        "6",
+        "5",
+        "Яма оркестра"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        45,
+        -18,
+        38
+      ],
+      "before": [
+        1707,
+        -18,
+        -1635
+      ],
+      "after": [
+        -384,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "guard",
+        "8",
+        "7",
+        "5",
+        "Сторож"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        45,
+        -18,
+        22
+      ],
+      "before": [
+        1707,
+        -18,
+        -1619
+      ],
+      "after": [
+        -384,
+        -18,
+        -3330
+      ],
+      "metadata": [
+        "deaf",
+        "4",
+        "4",
+        "5",
+        "Глухое крыло"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        65,
+        -18,
+        38
+      ],
+      "before": [
+        1727,
+        -18,
+        -1635
+      ],
+      "after": [
+        -364,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "rest",
+        "6",
+        "6",
+        "5",
+        "Предсценье"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        65,
+        -18,
+        57
+      ],
+      "before": [
+        1727,
+        -18,
+        -1654
+      ],
+      "after": [
+        -364,
+        -18,
+        -3365
+      ],
+      "metadata": [
+        "side",
+        "5",
+        "6",
+        "5",
+        "Боковая ложа"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        65,
+        -18,
+        21
+      ],
+      "before": [
+        1727,
+        -18,
+        -1618
+      ],
+      "after": [
+        -364,
+        -18,
+        -3329
+      ],
+      "metadata": [
+        "shortcut",
+        "5",
+        "4",
+        "5",
+        "Короткий путь"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        80,
+        -18,
+        21
+      ],
+      "before": [
+        1742,
+        -18,
+        -1618
+      ],
+      "after": [
+        -349,
+        -18,
+        -3329
+      ],
+      "metadata": [
+        "store",
+        "4",
+        "4",
+        "5",
+        "Склад ширм"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        81,
+        -18,
+        38
+      ],
+      "before": [
+        1743,
+        -18,
+        -1635
+      ],
+      "after": [
+        -348,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "stageway",
+        "4",
+        "5",
+        "5",
+        "Спуск на сцену"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        81,
+        -18,
+        56
+      ],
+      "before": [
+        1743,
+        -18,
+        -1653
+      ],
+      "after": [
+        -348,
+        -18,
+        -3364
+      ],
+      "metadata": [
+        "ruin",
+        "4",
+        "5",
+        "5",
+        "Сорванный балкон"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        103,
+        -18,
+        31
+      ],
+      "before": [
+        1765,
+        -18,
+        -1628
+      ],
+      "after": [
+        -326,
+        -18,
+        -3339
+      ],
+      "metadata": [
+        "step",
+        "6",
+        "5",
+        "5",
+        "Амфитеатр"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        103,
+        -31,
+        64
+      ],
+      "before": [
+        1765,
+        -31,
+        -1661
+      ],
+      "after": [
+        -326,
+        -31,
+        -3372
+      ],
+      "metadata": [
+        "stage",
+        "9",
+        "9",
+        "5",
+        "Сорока"
+      ]
+    },
+    {
+      "kind": "room",
+      "local": [
+        121,
+        -31,
+        64
+      ],
+      "before": [
+        1783,
+        -31,
+        -1661
+      ],
+      "after": [
+        -308,
+        -31,
+        -3372
+      ],
+      "metadata": [
+        "out",
+        "4",
+        "4",
+        "5",
+        "Выход"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        -4,
+        68,
+        2
+      ],
+      "before": [
+        1658,
+        68,
+        -1599
+      ],
+      "after": [
+        -433,
+        68,
+        -3310
+      ],
+      "metadata": [
+        "00_01",
+        "0",
+        "0.64"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        81,
+        37,
+        74
+      ],
+      "before": [
+        1743,
+        37,
+        -1671
+      ],
+      "after": [
+        -348,
+        37,
+        -3382
+      ],
+      "metadata": [
+        "02_03",
+        "0",
+        "1.36"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        81,
+        31,
+        37
+      ],
+      "before": [
+        1743,
+        31,
+        -1634
+      ],
+      "after": [
+        -348,
+        31,
+        -3345
+      ],
+      "metadata": [
+        "02_03",
+        "0",
+        "1.4"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        56,
+        18,
+        61
+      ],
+      "before": [
+        1718,
+        18,
+        -1658
+      ],
+      "after": [
+        -373,
+        18,
+        -3369
+      ],
+      "metadata": [
+        "03_02",
+        "0",
+        "0.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        68,
+        3,
+        56
+      ],
+      "before": [
+        1730,
+        3,
+        -1653
+      ],
+      "after": [
+        -361,
+        3,
+        -3364
+      ],
+      "metadata": [
+        "04_01",
+        "0",
+        "0.83"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        65,
+        3,
+        60
+      ],
+      "before": [
+        1727,
+        3,
+        -1657
+      ],
+      "after": [
+        -364,
+        3,
+        -3368
+      ],
+      "metadata": [
+        "04_02",
+        "0",
+        "0.75"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        30,
+        3,
+        60
+      ],
+      "before": [
+        1692,
+        3,
+        -1657
+      ],
+      "after": [
+        -399,
+        3,
+        -3368
+      ],
+      "metadata": [
+        "04_05",
+        "0",
+        "0.79"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        72,
+        6,
+        56
+      ],
+      "before": [
+        1734,
+        6,
+        -1653
+      ],
+      "after": [
+        -357,
+        6,
+        -3364
+      ],
+      "metadata": [
+        "04_03",
+        "0",
+        "0.91"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        91,
+        3,
+        60
+      ],
+      "before": [
+        1753,
+        3,
+        -1657
+      ],
+      "after": [
+        -338,
+        3,
+        -3368
+      ],
+      "metadata": [
+        "04_06",
+        "0",
+        "0.76"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        97,
+        3,
+        78
+      ],
+      "before": [
+        1759,
+        3,
+        -1675
+      ],
+      "after": [
+        -332,
+        3,
+        -3386
+      ],
+      "metadata": [
+        "04_06",
+        "0",
+        "0.99"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        11,
+        47,
+        55
+      ],
+      "before": [
+        1673,
+        47,
+        -1652
+      ],
+      "after": [
+        -418,
+        47,
+        -3363
+      ],
+      "metadata": [
+        "01_01",
+        "0",
+        "1.58"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        38,
+        48,
+        75
+      ],
+      "before": [
+        1700,
+        48,
+        -1672
+      ],
+      "after": [
+        -391,
+        48,
+        -3383
+      ],
+      "metadata": [
+        "01_02",
+        "0",
+        "1.39"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        58,
+        47,
+        92
+      ],
+      "before": [
+        1720,
+        47,
+        -1689
+      ],
+      "after": [
+        -371,
+        47,
+        -3400
+      ],
+      "metadata": [
+        "01_04",
+        "0",
+        "1.55"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        31,
+        47,
+        92
+      ],
+      "before": [
+        1693,
+        47,
+        -1689
+      ],
+      "after": [
+        -398,
+        47,
+        -3400
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "1.33"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        81,
+        36,
+        54
+      ],
+      "before": [
+        1743,
+        36,
+        -1651
+      ],
+      "after": [
+        -348,
+        36,
+        -3362
+      ],
+      "metadata": [
+        "02_01",
+        "0",
+        "1.02"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        50,
+        32,
+        89
+      ],
+      "before": [
+        1712,
+        32,
+        -1686
+      ],
+      "after": [
+        -379,
+        32,
+        -3397
+      ],
+      "metadata": [
+        "02_06",
+        "0",
+        "1.06"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        9,
+        16,
+        78
+      ],
+      "before": [
+        1671,
+        16,
+        -1675
+      ],
+      "after": [
+        -420,
+        16,
+        -3386
+      ],
+      "metadata": [
+        "03_06",
+        "0",
+        "1.03"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        30,
+        18,
+        62
+      ],
+      "before": [
+        1692,
+        18,
+        -1659
+      ],
+      "after": [
+        -399,
+        18,
+        -3370
+      ],
+      "metadata": [
+        "03_05",
+        "0",
+        "1.15"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        29,
+        16,
+        79
+      ],
+      "before": [
+        1691,
+        16,
+        -1676
+      ],
+      "after": [
+        -400,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "03_04",
+        "0",
+        "1.44"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        37,
+        16,
+        79
+      ],
+      "before": [
+        1699,
+        16,
+        -1676
+      ],
+      "after": [
+        -392,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "03_04",
+        "0",
+        "1.44"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        78,
+        -18,
+        59
+      ],
+      "before": [
+        1740,
+        -18,
+        -1656
+      ],
+      "after": [
+        -351,
+        -18,
+        -3367
+      ],
+      "metadata": [
+        "03_03",
+        "0",
+        "1.05"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        103,
+        -31,
+        74
+      ],
+      "before": [
+        1765,
+        -31,
+        -1671
+      ],
+      "after": [
+        -326,
+        -31,
+        -3382
+      ],
+      "metadata": [
+        "05_01",
+        "0",
+        "1.63"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        103,
+        -31,
+        77
+      ],
+      "before": [
+        1765,
+        -31,
+        -1674
+      ],
+      "after": [
+        -326,
+        -31,
+        -3385
+      ],
+      "metadata": [
+        "05_05",
+        "0",
+        "1.72"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -19,
+        37
+      ],
+      "before": [
+        1760,
+        -19,
+        -1634
+      ],
+      "after": [
+        -331,
+        -19,
+        -3345
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -19,
+        37
+      ],
+      "before": [
+        1756,
+        -19,
+        -1634
+      ],
+      "after": [
+        -335,
+        -19,
+        -3345
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -21,
+        39
+      ],
+      "before": [
+        1760,
+        -21,
+        -1636
+      ],
+      "after": [
+        -331,
+        -21,
+        -3347
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -21,
+        39
+      ],
+      "before": [
+        1756,
+        -21,
+        -1636
+      ],
+      "after": [
+        -335,
+        -21,
+        -3347
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -23,
+        41
+      ],
+      "before": [
+        1760,
+        -23,
+        -1638
+      ],
+      "after": [
+        -331,
+        -23,
+        -3349
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -23,
+        41
+      ],
+      "before": [
+        1756,
+        -23,
+        -1638
+      ],
+      "after": [
+        -335,
+        -23,
+        -3349
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -25,
+        43
+      ],
+      "before": [
+        1760,
+        -25,
+        -1640
+      ],
+      "after": [
+        -331,
+        -25,
+        -3351
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -25,
+        43
+      ],
+      "before": [
+        1756,
+        -25,
+        -1640
+      ],
+      "after": [
+        -335,
+        -25,
+        -3351
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -27,
+        45
+      ],
+      "before": [
+        1760,
+        -27,
+        -1642
+      ],
+      "after": [
+        -331,
+        -27,
+        -3353
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -27,
+        45
+      ],
+      "before": [
+        1756,
+        -27,
+        -1642
+      ],
+      "after": [
+        -335,
+        -27,
+        -3353
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        98,
+        -29,
+        47
+      ],
+      "before": [
+        1760,
+        -29,
+        -1644
+      ],
+      "after": [
+        -331,
+        -29,
+        -3355
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        94,
+        -29,
+        47
+      ],
+      "before": [
+        1756,
+        -29,
+        -1644
+      ],
+      "after": [
+        -335,
+        -29,
+        -3355
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        95,
+        -31,
+        51
+      ],
+      "before": [
+        1757,
+        -31,
+        -1648
+      ],
+      "after": [
+        -334,
+        -31,
+        -3359
+      ],
+      "metadata": [
+        "05_04",
+        "180",
+        "0.86"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        97,
+        -20,
+        64
+      ],
+      "before": [
+        1759,
+        -20,
+        -1661
+      ],
+      "after": [
+        -332,
+        -20,
+        -3372
+      ],
+      "metadata": [
+        "05_06",
+        "0",
+        "1.03"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        90,
+        -26,
+        69
+      ],
+      "before": [
+        1752,
+        -26,
+        -1666
+      ],
+      "after": [
+        -339,
+        -26,
+        -3377
+      ],
+      "metadata": [
+        "05_02",
+        "0",
+        "0.88"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -19,
+        37
+      ],
+      "before": [
+        1770,
+        -19,
+        -1634
+      ],
+      "after": [
+        -321,
+        -19,
+        -3345
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -19,
+        37
+      ],
+      "before": [
+        1774,
+        -19,
+        -1634
+      ],
+      "after": [
+        -317,
+        -19,
+        -3345
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -21,
+        39
+      ],
+      "before": [
+        1770,
+        -21,
+        -1636
+      ],
+      "after": [
+        -321,
+        -21,
+        -3347
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -21,
+        39
+      ],
+      "before": [
+        1774,
+        -21,
+        -1636
+      ],
+      "after": [
+        -317,
+        -21,
+        -3347
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -23,
+        41
+      ],
+      "before": [
+        1770,
+        -23,
+        -1638
+      ],
+      "after": [
+        -321,
+        -23,
+        -3349
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -23,
+        41
+      ],
+      "before": [
+        1774,
+        -23,
+        -1638
+      ],
+      "after": [
+        -317,
+        -23,
+        -3349
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -25,
+        43
+      ],
+      "before": [
+        1770,
+        -25,
+        -1640
+      ],
+      "after": [
+        -321,
+        -25,
+        -3351
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -25,
+        43
+      ],
+      "before": [
+        1774,
+        -25,
+        -1640
+      ],
+      "after": [
+        -317,
+        -25,
+        -3351
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -27,
+        45
+      ],
+      "before": [
+        1770,
+        -27,
+        -1642
+      ],
+      "after": [
+        -321,
+        -27,
+        -3353
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -27,
+        45
+      ],
+      "before": [
+        1774,
+        -27,
+        -1642
+      ],
+      "after": [
+        -317,
+        -27,
+        -3353
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        108,
+        -29,
+        47
+      ],
+      "before": [
+        1770,
+        -29,
+        -1644
+      ],
+      "after": [
+        -321,
+        -29,
+        -3355
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        112,
+        -29,
+        47
+      ],
+      "before": [
+        1774,
+        -29,
+        -1644
+      ],
+      "after": [
+        -317,
+        -29,
+        -3355
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "0.94"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        111,
+        -31,
+        51
+      ],
+      "before": [
+        1773,
+        -31,
+        -1648
+      ],
+      "after": [
+        -318,
+        -31,
+        -3359
+      ],
+      "metadata": [
+        "05_04",
+        "180",
+        "0.86"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        109,
+        -20,
+        64
+      ],
+      "before": [
+        1771,
+        -20,
+        -1661
+      ],
+      "after": [
+        -320,
+        -20,
+        -3372
+      ],
+      "metadata": [
+        "05_06",
+        "0",
+        "1.03"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        116,
+        -26,
+        69
+      ],
+      "before": [
+        1778,
+        -26,
+        -1666
+      ],
+      "after": [
+        -313,
+        -26,
+        -3377
+      ],
+      "metadata": [
+        "05_02",
+        "0",
+        "0.88"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        29,
+        49,
+        48
+      ],
+      "before": [
+        1691,
+        49,
+        -1645
+      ],
+      "after": [
+        -400,
+        49,
+        -3356
+      ],
+      "metadata": [
+        "01_03",
+        "180",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        29,
+        49,
+        54
+      ],
+      "before": [
+        1691,
+        49,
+        -1651
+      ],
+      "after": [
+        -400,
+        49,
+        -3362
+      ],
+      "metadata": [
+        "01_03",
+        "0",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        32,
+        49,
+        48
+      ],
+      "before": [
+        1694,
+        49,
+        -1645
+      ],
+      "after": [
+        -397,
+        49,
+        -3356
+      ],
+      "metadata": [
+        "01_03",
+        "180",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        32,
+        49,
+        54
+      ],
+      "before": [
+        1694,
+        49,
+        -1651
+      ],
+      "after": [
+        -397,
+        49,
+        -3362
+      ],
+      "metadata": [
+        "01_03",
+        "0",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        36,
+        49,
+        48
+      ],
+      "before": [
+        1698,
+        49,
+        -1645
+      ],
+      "after": [
+        -393,
+        49,
+        -3356
+      ],
+      "metadata": [
+        "01_03",
+        "180",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        36,
+        49,
+        54
+      ],
+      "before": [
+        1698,
+        49,
+        -1651
+      ],
+      "after": [
+        -393,
+        49,
+        -3362
+      ],
+      "metadata": [
+        "01_03",
+        "0",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        39,
+        49,
+        48
+      ],
+      "before": [
+        1701,
+        49,
+        -1645
+      ],
+      "after": [
+        -390,
+        49,
+        -3356
+      ],
+      "metadata": [
+        "01_03",
+        "180",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        39,
+        49,
+        54
+      ],
+      "before": [
+        1701,
+        49,
+        -1651
+      ],
+      "after": [
+        -390,
+        49,
+        -3362
+      ],
+      "metadata": [
+        "01_03",
+        "0",
+        "1.47"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        0,
+        47,
+        44
+      ],
+      "before": [
+        1662,
+        47,
+        -1641
+      ],
+      "after": [
+        -429,
+        47,
+        -3352
+      ],
+      "metadata": [
+        "00_02",
+        "0",
+        "1.19"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        0,
+        51,
+        30
+      ],
+      "before": [
+        1662,
+        51,
+        -1627
+      ],
+      "after": [
+        -429,
+        51,
+        -3338
+      ],
+      "metadata": [
+        "00_03",
+        "0",
+        "0.97"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        -12,
+        47,
+        53
+      ],
+      "before": [
+        1650,
+        47,
+        -1650
+      ],
+      "after": [
+        -441,
+        47,
+        -3361
+      ],
+      "metadata": [
+        "00_06",
+        "-90",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        34,
+        47,
+        34
+      ],
+      "before": [
+        1696,
+        47,
+        -1631
+      ],
+      "after": [
+        -395,
+        47,
+        -3342
+      ],
+      "metadata": [
+        "01_05",
+        "180",
+        "1.43"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        50,
+        47,
+        55
+      ],
+      "before": [
+        1712,
+        47,
+        -1652
+      ],
+      "after": [
+        -379,
+        47,
+        -3363
+      ],
+      "metadata": [
+        "01_02",
+        "0",
+        "1.52"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        15,
+        47,
+        77
+      ],
+      "before": [
+        1677,
+        47,
+        -1674
+      ],
+      "after": [
+        -414,
+        47,
+        -3385
+      ],
+      "metadata": [
+        "01_04",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        -2,
+        47,
+        73
+      ],
+      "before": [
+        1660,
+        47,
+        -1670
+      ],
+      "after": [
+        -431,
+        47,
+        -3381
+      ],
+      "metadata": [
+        "00_06",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        31,
+        47,
+        75
+      ],
+      "before": [
+        1693,
+        47,
+        -1672
+      ],
+      "after": [
+        -398,
+        47,
+        -3383
+      ],
+      "metadata": [
+        "01_01",
+        "0",
+        "1.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        55,
+        50,
+        65
+      ],
+      "before": [
+        1717,
+        50,
+        -1662
+      ],
+      "after": [
+        -374,
+        50,
+        -3373
+      ],
+      "metadata": [
+        "01_03",
+        "180",
+        "1.69"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        69,
+        50,
+        68
+      ],
+      "before": [
+        1731,
+        50,
+        -1665
+      ],
+      "after": [
+        -360,
+        50,
+        -3376
+      ],
+      "metadata": [
+        "00_03",
+        "180",
+        "0.85"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        96,
+        37,
+        76
+      ],
+      "before": [
+        1758,
+        37,
+        -1673
+      ],
+      "after": [
+        -333,
+        37,
+        -3384
+      ],
+      "metadata": [
+        "02_02",
+        "0",
+        "0.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        93,
+        35,
+        55
+      ],
+      "before": [
+        1755,
+        35,
+        -1652
+      ],
+      "after": [
+        -336,
+        35,
+        -3363
+      ],
+      "metadata": [
+        "01_05",
+        "0",
+        "1.43"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        114,
+        37,
+        68
+      ],
+      "before": [
+        1776,
+        37,
+        -1665
+      ],
+      "after": [
+        -315,
+        37,
+        -3376
+      ],
+      "metadata": [
+        "02_04",
+        "180",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        114,
+        35,
+        54
+      ],
+      "before": [
+        1776,
+        35,
+        -1651
+      ],
+      "after": [
+        -315,
+        35,
+        -3362
+      ],
+      "metadata": [
+        "02_01",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        114,
+        35,
+        33
+      ],
+      "before": [
+        1776,
+        35,
+        -1630
+      ],
+      "after": [
+        -315,
+        35,
+        -3341
+      ],
+      "metadata": [
+        "02_04",
+        "180",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        64,
+        32,
+        75
+      ],
+      "before": [
+        1726,
+        32,
+        -1672
+      ],
+      "after": [
+        -365,
+        32,
+        -3383
+      ],
+      "metadata": [
+        "02_04",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        50,
+        32,
+        68
+      ],
+      "before": [
+        1712,
+        32,
+        -1665
+      ],
+      "after": [
+        -379,
+        32,
+        -3376
+      ],
+      "metadata": [
+        "01_02",
+        "180",
+        "1.52"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        64,
+        31,
+        39
+      ],
+      "before": [
+        1726,
+        31,
+        -1636
+      ],
+      "after": [
+        -365,
+        31,
+        -3347
+      ],
+      "metadata": [
+        "02_02",
+        "0",
+        "0.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        63,
+        31,
+        20
+      ],
+      "before": [
+        1725,
+        31,
+        -1617
+      ],
+      "after": [
+        -366,
+        31,
+        -3328
+      ],
+      "metadata": [
+        "02_05",
+        "90",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        39,
+        34,
+        37
+      ],
+      "before": [
+        1701,
+        34,
+        -1634
+      ],
+      "after": [
+        -390,
+        34,
+        -3345
+      ],
+      "metadata": [
+        "00_05",
+        "0",
+        "1.26"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        -6,
+        16,
+        39
+      ],
+      "before": [
+        1656,
+        16,
+        -1636
+      ],
+      "after": [
+        -435,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "03_03",
+        "-90",
+        "1.25"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        12,
+        16,
+        35
+      ],
+      "before": [
+        1674,
+        16,
+        -1632
+      ],
+      "after": [
+        -417,
+        16,
+        -3343
+      ],
+      "metadata": [
+        "03_01",
+        "180",
+        "1.22"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        9,
+        16,
+        62
+      ],
+      "before": [
+        1671,
+        16,
+        -1659
+      ],
+      "after": [
+        -420,
+        16,
+        -3370
+      ],
+      "metadata": [
+        "03_01",
+        "0",
+        "0.85"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        -6,
+        16,
+        59
+      ],
+      "before": [
+        1656,
+        16,
+        -1656
+      ],
+      "after": [
+        -435,
+        16,
+        -3367
+      ],
+      "metadata": [
+        "00_06",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        31,
+        18,
+        44
+      ],
+      "before": [
+        1693,
+        18,
+        -1641
+      ],
+      "after": [
+        -398,
+        18,
+        -3352
+      ],
+      "metadata": [
+        "03_05",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        57,
+        16,
+        39
+      ],
+      "before": [
+        1719,
+        16,
+        -1636
+      ],
+      "after": [
+        -372,
+        16,
+        -3347
+      ],
+      "metadata": [
+        "03_01",
+        "90",
+        "1.22"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        53,
+        16,
+        22
+      ],
+      "before": [
+        1715,
+        16,
+        -1619
+      ],
+      "after": [
+        -376,
+        16,
+        -3330
+      ],
+      "metadata": [
+        "03_03",
+        "180",
+        "1.25"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        53,
+        16,
+        79
+      ],
+      "before": [
+        1715,
+        16,
+        -1676
+      ],
+      "after": [
+        -376,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "01_02",
+        "0",
+        "1.52"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        68,
+        16,
+        77
+      ],
+      "before": [
+        1730,
+        16,
+        -1674
+      ],
+      "after": [
+        -361,
+        16,
+        -3385
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        70,
+        16,
+        57
+      ],
+      "before": [
+        1732,
+        16,
+        -1654
+      ],
+      "after": [
+        -359,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "03_03",
+        "90",
+        "1.25"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        111,
+        3,
+        60
+      ],
+      "before": [
+        1773,
+        3,
+        -1657
+      ],
+      "after": [
+        -318,
+        3,
+        -3368
+      ],
+      "metadata": [
+        "04_02",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        110,
+        3,
+        78
+      ],
+      "before": [
+        1772,
+        3,
+        -1675
+      ],
+      "after": [
+        -319,
+        3,
+        -3386
+      ],
+      "metadata": [
+        "02_06",
+        "0",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        69,
+        7,
+        81
+      ],
+      "before": [
+        1731,
+        7,
+        -1678
+      ],
+      "after": [
+        -360,
+        7,
+        -3389
+      ],
+      "metadata": [
+        "04_03",
+        "0",
+        "1.18"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        41,
+        3,
+        61
+      ],
+      "before": [
+        1703,
+        3,
+        -1658
+      ],
+      "after": [
+        -388,
+        3,
+        -3369
+      ],
+      "metadata": [
+        "04_04",
+        "0",
+        "1.28"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        72,
+        3,
+        39
+      ],
+      "before": [
+        1734,
+        3,
+        -1636
+      ],
+      "after": [
+        -357,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "03_03",
+        "0",
+        "1.25"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        41,
+        3,
+        39
+      ],
+      "before": [
+        1703,
+        3,
+        -1636
+      ],
+      "after": [
+        -388,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "04_04",
+        "0",
+        "1.28"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        24,
+        3,
+        39
+      ],
+      "before": [
+        1686,
+        3,
+        -1636
+      ],
+      "after": [
+        -405,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "01_02",
+        "0",
+        "1.52"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        24,
+        3,
+        18
+      ],
+      "before": [
+        1686,
+        3,
+        -1615
+      ],
+      "after": [
+        -405,
+        3,
+        -3326
+      ],
+      "metadata": [
+        "00_06",
+        "180",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        54,
+        3,
+        24
+      ],
+      "before": [
+        1716,
+        3,
+        -1621
+      ],
+      "after": [
+        -375,
+        3,
+        -3332
+      ],
+      "metadata": [
+        "01_05",
+        "0",
+        "1.43"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        25,
+        -15,
+        61
+      ],
+      "before": [
+        1687,
+        -15,
+        -1658
+      ],
+      "after": [
+        -404,
+        -15,
+        -3369
+      ],
+      "metadata": [
+        "00_05",
+        "0",
+        "1.26"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        45,
+        -18,
+        60
+      ],
+      "before": [
+        1707,
+        -18,
+        -1657
+      ],
+      "after": [
+        -384,
+        -18,
+        -3368
+      ],
+      "metadata": [
+        "01_01",
+        "0",
+        "1.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        27,
+        -18,
+        34
+      ],
+      "before": [
+        1689,
+        -18,
+        -1631
+      ],
+      "after": [
+        -402,
+        -18,
+        -3342
+      ],
+      "metadata": [
+        "05_03",
+        "180",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        43,
+        -16,
+        44
+      ],
+      "before": [
+        1705,
+        -16,
+        -1641
+      ],
+      "after": [
+        -386,
+        -16,
+        -3352
+      ],
+      "metadata": [
+        "05_02",
+        "0",
+        "0.77"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        45,
+        -18,
+        19
+      ],
+      "before": [
+        1707,
+        -18,
+        -1616
+      ],
+      "after": [
+        -384,
+        -18,
+        -3327
+      ],
+      "metadata": [
+        "05_01",
+        "180",
+        "0.43"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        63,
+        -16,
+        43
+      ],
+      "before": [
+        1725,
+        -16,
+        -1640
+      ],
+      "after": [
+        -366,
+        -16,
+        -3351
+      ],
+      "metadata": [
+        "05_02",
+        "0",
+        "0.77"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        65,
+        -18,
+        61
+      ],
+      "before": [
+        1727,
+        -18,
+        -1658
+      ],
+      "after": [
+        -364,
+        -18,
+        -3369
+      ],
+      "metadata": [
+        "05_04",
+        "0",
+        "0.8"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        65,
+        -15,
+        18
+      ],
+      "before": [
+        1727,
+        -15,
+        -1615
+      ],
+      "after": [
+        -364,
+        -15,
+        -3326
+      ],
+      "metadata": [
+        "00_05",
+        "180",
+        "1.26"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        82,
+        -18,
+        20
+      ],
+      "before": [
+        1744,
+        -18,
+        -1617
+      ],
+      "after": [
+        -347,
+        -18,
+        -3328
+      ],
+      "metadata": [
+        "03_06",
+        "90",
+        "1.14"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        84,
+        -16,
+        38
+      ],
+      "before": [
+        1746,
+        -16,
+        -1635
+      ],
+      "after": [
+        -345,
+        -16,
+        -3346
+      ],
+      "metadata": [
+        "05_02",
+        "90",
+        "0.77"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        119,
+        -28,
+        67
+      ],
+      "before": [
+        1781,
+        -28,
+        -1664
+      ],
+      "after": [
+        -310,
+        -28,
+        -3375
+      ],
+      "metadata": [
+        "00_05",
+        "0",
+        "1.26"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        15,
+        47,
+        46
+      ],
+      "before": [
+        1677,
+        47,
+        -1643
+      ],
+      "after": [
+        -414,
+        47,
+        -3354
+      ],
+      "metadata": [
+        "01_02",
+        "180",
+        "1.55"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        37,
+        47,
+        76
+      ],
+      "before": [
+        1699,
+        47,
+        -1673
+      ],
+      "after": [
+        -392,
+        47,
+        -3384
+      ],
+      "metadata": [
+        "01_05",
+        "0",
+        "1.46"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        47,
+        3,
+        61
+      ],
+      "before": [
+        1709,
+        3,
+        -1658
+      ],
+      "after": [
+        -382,
+        3,
+        -3369
+      ],
+      "metadata": [
+        "04_04",
+        "0",
+        "1.09"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        55,
+        47,
+        93
+      ],
+      "before": [
+        1717,
+        47,
+        -1690
+      ],
+      "after": [
+        -374,
+        47,
+        -3401
+      ],
+      "metadata": [
+        "01_04",
+        "0",
+        "1.21"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        8,
+        16,
+        35
+      ],
+      "before": [
+        1670,
+        16,
+        -1632
+      ],
+      "after": [
+        -421,
+        16,
+        -3343
+      ],
+      "metadata": [
+        "03_01",
+        "180",
+        "0.92"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        72,
+        6,
+        78
+      ],
+      "before": [
+        1734,
+        6,
+        -1675
+      ],
+      "after": [
+        -357,
+        6,
+        -3386
+      ],
+      "metadata": [
+        "00_04",
+        "90",
+        "0.8"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        57,
+        31,
+        39
+      ],
+      "before": [
+        1719,
+        31,
+        -1636
+      ],
+      "after": [
+        -372,
+        31,
+        -3347
+      ],
+      "metadata": [
+        "00_02",
+        "0",
+        "0.91"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        47,
+        47,
+        54
+      ],
+      "before": [
+        1709,
+        47,
+        -1651
+      ],
+      "after": [
+        -382,
+        47,
+        -3362
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "1.1"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        33,
+        19,
+        52
+      ],
+      "before": [
+        1695,
+        19,
+        -1649
+      ],
+      "after": [
+        -396,
+        19,
+        -3360
+      ],
+      "metadata": [
+        "00_05",
+        "180",
+        "1.1"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        114,
+        3,
+        75
+      ],
+      "before": [
+        1776,
+        3,
+        -1672
+      ],
+      "after": [
+        -315,
+        3,
+        -3383
+      ],
+      "metadata": [
+        "02_01",
+        "90",
+        "0.96"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        66,
+        6,
+        81
+      ],
+      "before": [
+        1728,
+        6,
+        -1678
+      ],
+      "after": [
+        -363,
+        6,
+        -3389
+      ],
+      "metadata": [
+        "04_04",
+        "0",
+        "1.07"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        33,
+        16,
+        79
+      ],
+      "before": [
+        1695,
+        16,
+        -1676
+      ],
+      "after": [
+        -396,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "03_01",
+        "0",
+        "1.19"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        24,
+        -18,
+        38
+      ],
+      "before": [
+        1686,
+        -18,
+        -1635
+      ],
+      "after": [
+        -405,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "05_03",
+        "-90",
+        "1.09"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        79,
+        38,
+        74
+      ],
+      "before": [
+        1741,
+        38,
+        -1671
+      ],
+      "after": [
+        -350,
+        38,
+        -3382
+      ],
+      "metadata": [
+        "light1",
+        "81",
+        "37",
+        "74"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        78,
+        32,
+        37
+      ],
+      "before": [
+        1740,
+        32,
+        -1634
+      ],
+      "after": [
+        -351,
+        32,
+        -3345
+      ],
+      "metadata": [
+        "light2",
+        "81",
+        "31",
+        "37"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        55,
+        17,
+        60
+      ],
+      "before": [
+        1717,
+        17,
+        -1657
+      ],
+      "after": [
+        -374,
+        17,
+        -3368
+      ],
+      "metadata": [
+        "mask0",
+        "56",
+        "18",
+        "61"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        56,
+        17,
+        60
+      ],
+      "before": [
+        1718,
+        17,
+        -1657
+      ],
+      "after": [
+        -373,
+        17,
+        -3368
+      ],
+      "metadata": [
+        "mask1",
+        "56",
+        "18",
+        "61"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        57,
+        17,
+        60
+      ],
+      "before": [
+        1719,
+        17,
+        -1657
+      ],
+      "after": [
+        -372,
+        17,
+        -3368
+      ],
+      "metadata": [
+        "mask2",
+        "56",
+        "18",
+        "61"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        36,
+        17,
+        61
+      ],
+      "before": [
+        1698,
+        17,
+        -1658
+      ],
+      "after": [
+        -393,
+        17,
+        -3369
+      ],
+      "metadata": [
+        "bill",
+        "30",
+        "18",
+        "62"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        26,
+        4,
+        55
+      ],
+      "before": [
+        1688,
+        4,
+        -1652
+      ],
+      "after": [
+        -403,
+        4,
+        -3363
+      ],
+      "metadata": [
+        "down",
+        "30",
+        "3",
+        "60"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        26,
+        -17,
+        55
+      ],
+      "before": [
+        1688,
+        -17,
+        -1652
+      ],
+      "after": [
+        -403,
+        -17,
+        -3363
+      ],
+      "metadata": [
+        "up"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        62,
+        -17,
+        42
+      ],
+      "before": [
+        1724,
+        -17,
+        -1639
+      ],
+      "after": [
+        -367,
+        -17,
+        -3350
+      ],
+      "metadata": [
+        "rest"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        65,
+        -17,
+        18
+      ],
+      "before": [
+        1727,
+        -17,
+        -1615
+      ],
+      "after": [
+        -364,
+        -17,
+        -3326
+      ],
+      "metadata": [
+        "home"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        4,
+        69,
+        1
+      ],
+      "before": [
+        1666,
+        69,
+        -1598
+      ],
+      "after": [
+        -425,
+        69,
+        -3309
+      ],
+      "metadata": [
+        "resume"
+      ]
+    },
+    {
+      "kind": "use",
+      "local": [
+        122,
+        -30,
+        66
+      ],
+      "before": [
+        1784,
+        -30,
+        -1663
+      ],
+      "after": [
+        -307,
+        -30,
+        -3374
+      ],
+      "metadata": [
+        "exit"
+      ]
+    },
+    {
+      "kind": "gate",
+      "local": [
+        65,
+        47,
+        71
+      ],
+      "before": [
+        1727,
+        47,
+        -1668
+      ],
+      "after": [
+        -364,
+        47,
+        -3379
+      ],
+      "metadata": [
+        "jump"
+      ]
+    },
+    {
+      "kind": "gate",
+      "local": [
+        36,
+        31,
+        34
+      ],
+      "before": [
+        1698,
+        31,
+        -1631
+      ],
+      "after": [
+        -393,
+        31,
+        -3342
+      ],
+      "metadata": [
+        "lights"
+      ]
+    },
+    {
+      "kind": "gate",
+      "local": [
+        62,
+        16,
+        57
+      ],
+      "before": [
+        1724,
+        16,
+        -1654
+      ],
+      "after": [
+        -367,
+        16,
+        -3365
+      ],
+      "metadata": [
+        "masks"
+      ]
+    },
+    {
+      "kind": "gate",
+      "local": [
+        56,
+        -18,
+        38
+      ],
+      "before": [
+        1718,
+        -18,
+        -1635
+      ],
+      "after": [
+        -373,
+        -18,
+        -3346
+      ],
+      "metadata": [
+        "guard"
+      ]
+    },
+    {
+      "kind": "gate",
+      "local": [
+        117,
+        -31,
+        64
+      ],
+      "before": [
+        1779,
+        -31,
+        -1661
+      ],
+      "after": [
+        -312,
+        -31,
+        -3372
+      ],
+      "metadata": [
+        "victory"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        36,
+        47,
+        40
+      ],
+      "before": [
+        1698,
+        47,
+        -1637
+      ],
+      "after": [
+        -393,
+        47,
+        -3348
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        53,
+        47,
+        55
+      ],
+      "before": [
+        1715,
+        47,
+        -1652
+      ],
+      "after": [
+        -376,
+        47,
+        -3363
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        37,
+        47,
+        93
+      ],
+      "before": [
+        1699,
+        47,
+        -1690
+      ],
+      "after": [
+        -392,
+        47,
+        -3401
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        117,
+        35,
+        55
+      ],
+      "before": [
+        1779,
+        35,
+        -1652
+      ],
+      "after": [
+        -312,
+        35,
+        -3363
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        117,
+        35,
+        38
+      ],
+      "before": [
+        1779,
+        35,
+        -1635
+      ],
+      "after": [
+        -312,
+        35,
+        -3346
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        52,
+        32,
+        74
+      ],
+      "before": [
+        1714,
+        32,
+        -1671
+      ],
+      "after": [
+        -377,
+        32,
+        -3382
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        15,
+        16,
+        79
+      ],
+      "before": [
+        1677,
+        16,
+        -1676
+      ],
+      "after": [
+        -414,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        56,
+        16,
+        79
+      ],
+      "before": [
+        1718,
+        16,
+        -1676
+      ],
+      "after": [
+        -373,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        71,
+        16,
+        78
+      ],
+      "before": [
+        1733,
+        16,
+        -1675
+      ],
+      "after": [
+        -358,
+        16,
+        -3386
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        91,
+        3,
+        71
+      ],
+      "before": [
+        1753,
+        3,
+        -1668
+      ],
+      "after": [
+        -338,
+        3,
+        -3379
+      ],
+      "metadata": [
+        "01_06",
+        "180",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        27,
+        3,
+        39
+      ],
+      "before": [
+        1689,
+        3,
+        -1636
+      ],
+      "after": [
+        -402,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        57,
+        3,
+        24
+      ],
+      "before": [
+        1719,
+        3,
+        -1621
+      ],
+      "after": [
+        -372,
+        3,
+        -3332
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        30,
+        -18,
+        43
+      ],
+      "before": [
+        1692,
+        -18,
+        -1640
+      ],
+      "after": [
+        -399,
+        -18,
+        -3351
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        68,
+        -18,
+        62
+      ],
+      "before": [
+        1730,
+        -18,
+        -1659
+      ],
+      "after": [
+        -361,
+        -18,
+        -3370
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "prop",
+      "local": [
+        82,
+        -18,
+        24
+      ],
+      "before": [
+        1744,
+        -18,
+        -1621
+      ],
+      "after": [
+        -347,
+        -18,
+        -3332
+      ],
+      "metadata": [
+        "01_06",
+        "0",
+        "0.915"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        36,
+        47,
+        40
+      ],
+      "before": [
+        1698,
+        47,
+        -1637
+      ],
+      "after": [
+        -393,
+        47,
+        -3348
+      ],
+      "metadata": [
+        "springs",
+        "1"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        53,
+        47,
+        55
+      ],
+      "before": [
+        1715,
+        47,
+        -1652
+      ],
+      "after": [
+        -376,
+        47,
+        -3363
+      ],
+      "metadata": [
+        "supply",
+        "1"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        37,
+        47,
+        93
+      ],
+      "before": [
+        1699,
+        47,
+        -1690
+      ],
+      "after": [
+        -392,
+        47,
+        -3401
+      ],
+      "metadata": [
+        "master",
+        "2"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        117,
+        35,
+        55
+      ],
+      "before": [
+        1779,
+        35,
+        -1652
+      ],
+      "after": [
+        -312,
+        35,
+        -3363
+      ],
+      "metadata": [
+        "secret",
+        "2"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        117,
+        35,
+        38
+      ],
+      "before": [
+        1779,
+        35,
+        -1635
+      ],
+      "after": [
+        -312,
+        35,
+        -3346
+      ],
+      "metadata": [
+        "glass",
+        "1"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        52,
+        32,
+        74
+      ],
+      "before": [
+        1714,
+        32,
+        -1671
+      ],
+      "after": [
+        -377,
+        32,
+        -3382
+      ],
+      "metadata": [
+        "back",
+        "2"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        15,
+        16,
+        79
+      ],
+      "before": [
+        1677,
+        16,
+        -1676
+      ],
+      "after": [
+        -414,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "hidden",
+        "3"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        56,
+        16,
+        79
+      ],
+      "before": [
+        1718,
+        16,
+        -1676
+      ],
+      "after": [
+        -373,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "keys",
+        "2"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        71,
+        16,
+        78
+      ],
+      "before": [
+        1733,
+        16,
+        -1675
+      ],
+      "after": [
+        -358,
+        16,
+        -3386
+      ],
+      "metadata": [
+        "old",
+        "3"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        91,
+        3,
+        71
+      ],
+      "before": [
+        1753,
+        3,
+        -1668
+      ],
+      "after": [
+        -338,
+        3,
+        -3379
+      ],
+      "metadata": [
+        "booth",
+        "3"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        27,
+        3,
+        39
+      ],
+      "before": [
+        1689,
+        3,
+        -1636
+      ],
+      "after": [
+        -402,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "metal",
+        "3"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        57,
+        3,
+        24
+      ],
+      "before": [
+        1719,
+        3,
+        -1621
+      ],
+      "after": [
+        -372,
+        3,
+        -3332
+      ],
+      "metadata": [
+        "rope",
+        "3"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        30,
+        -18,
+        43
+      ],
+      "before": [
+        1692,
+        -18,
+        -1640
+      ],
+      "after": [
+        -399,
+        -18,
+        -3351
+      ],
+      "metadata": [
+        "pit",
+        "4"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        68,
+        -18,
+        62
+      ],
+      "before": [
+        1730,
+        -18,
+        -1659
+      ],
+      "after": [
+        -361,
+        -18,
+        -3370
+      ],
+      "metadata": [
+        "side",
+        "4"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        82,
+        -18,
+        24
+      ],
+      "before": [
+        1744,
+        -18,
+        -1621
+      ],
+      "after": [
+        -347,
+        -18,
+        -3332
+      ],
+      "metadata": [
+        "store",
+        "4"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        38,
+        48,
+        75
+      ],
+      "before": [
+        1700,
+        48,
+        -1672
+      ],
+      "after": [
+        -391,
+        48,
+        -3383
+      ],
+      "metadata": [
+        "bench-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        31,
+        47,
+        92
+      ],
+      "before": [
+        1693,
+        47,
+        -1689
+      ],
+      "after": [
+        -398,
+        47,
+        -3400
+      ],
+      "metadata": [
+        "master-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        9,
+        16,
+        78
+      ],
+      "before": [
+        1671,
+        16,
+        -1675
+      ],
+      "after": [
+        -420,
+        16,
+        -3386
+      ],
+      "metadata": [
+        "hidden-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        -12,
+        47,
+        53
+      ],
+      "before": [
+        1650,
+        47,
+        -1650
+      ],
+      "after": [
+        -441,
+        47,
+        -3361
+      ],
+      "metadata": [
+        "closet-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        50,
+        47,
+        55
+      ],
+      "before": [
+        1712,
+        47,
+        -1652
+      ],
+      "after": [
+        -379,
+        47,
+        -3363
+      ],
+      "metadata": [
+        "supply-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        -2,
+        47,
+        73
+      ],
+      "before": [
+        1660,
+        47,
+        -1670
+      ],
+      "after": [
+        -431,
+        47,
+        -3381
+      ],
+      "metadata": [
+        "rubble-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        50,
+        32,
+        68
+      ],
+      "before": [
+        1712,
+        32,
+        -1665
+      ],
+      "after": [
+        -379,
+        32,
+        -3376
+      ],
+      "metadata": [
+        "back-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        -6,
+        16,
+        59
+      ],
+      "before": [
+        1656,
+        16,
+        -1656
+      ],
+      "after": [
+        -435,
+        16,
+        -3367
+      ],
+      "metadata": [
+        "board-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        53,
+        16,
+        79
+      ],
+      "before": [
+        1715,
+        16,
+        -1676
+      ],
+      "after": [
+        -376,
+        16,
+        -3387
+      ],
+      "metadata": [
+        "keys-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        68,
+        16,
+        77
+      ],
+      "before": [
+        1730,
+        16,
+        -1674
+      ],
+      "after": [
+        -361,
+        16,
+        -3385
+      ],
+      "metadata": [
+        "old-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        24,
+        3,
+        39
+      ],
+      "before": [
+        1686,
+        3,
+        -1636
+      ],
+      "after": [
+        -405,
+        3,
+        -3347
+      ],
+      "metadata": [
+        "metal-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        24,
+        3,
+        18
+      ],
+      "before": [
+        1686,
+        3,
+        -1615
+      ],
+      "after": [
+        -405,
+        3,
+        -3326
+      ],
+      "metadata": [
+        "stone-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        82,
+        -18,
+        20
+      ],
+      "before": [
+        1744,
+        -18,
+        -1617
+      ],
+      "after": [
+        -347,
+        -18,
+        -3328
+      ],
+      "metadata": [
+        "store-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        15,
+        47,
+        46
+      ],
+      "before": [
+        1677,
+        47,
+        -1643
+      ],
+      "after": [
+        -414,
+        47,
+        -3354
+      ],
+      "metadata": [
+        "check-extra",
+        "5"
+      ]
+    },
+    {
+      "kind": "loot",
+      "local": [
+        47,
+        47,
+        54
+      ],
+      "before": [
+        1709,
+        47,
+        -1651
+      ],
+      "after": [
+        -382,
+        47,
+        -3362
+      ],
+      "metadata": [
+        "supply-extra",
+        "5"
+      ]
+    }
+  ]
+}

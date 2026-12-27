@@ -1,0 +1,10 @@
+--- a/frost/35-return/src/fw/trials/Dungeon.java
++++ b/frost/35-return/src/fw/trials/Dungeon.java
+@@ -5 +5 @@
+-    THEATRE("theatre", "Театр под снегом", "Сорока", 60, 1662,68,-1593),
++    THEATRE("theatre", "Театр под снегом", "Сорока", 60, -429,68,-3304),
+--- a/frost/33-last-light/src/atlas/AtlasScreen.java
++++ b/frost/33-last-light/src/atlas/AtlasScreen.java
+@@ -196 +196 @@
+-    private final int[][] entrances={{3856,124,-64},{1662,68,-1597},{2168,141,-2783}};
++    private final int[][] entrances={{3856,124,-64},{-429,68,-3308},{2168,141,-2783}};

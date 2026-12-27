@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fw.ll.approach",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "StairFall",
+    "StairFlow",
+    "StairPour",
+    "StairPowder",
+    "StairEmber",
+    "StairSpark"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

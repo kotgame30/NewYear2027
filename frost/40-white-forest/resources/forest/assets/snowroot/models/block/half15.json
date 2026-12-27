@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "top": "snowroot:block/lilac2",
+  "side": "snowroot:block/lilac2",
+  "bottom": "snowroot:block/lilac2"
+ }
+}

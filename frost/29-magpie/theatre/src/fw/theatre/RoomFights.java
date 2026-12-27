@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -32,7 +31,13 @@ final class RoomFights {
         var room=rooms.get(id);
         return room!=null && room.finished;
     }
-    static void prime(ServerLevel level){
+    static void prime(ServerLevel level){prime(level,fw.trials.Returns.round(level,fw.trials.Dungeon.THEATRE));}
+    static void recast(ServerLevel level,int round){
+        for(var room:rooms.values())room.retire();
+        rooms.clear();
+        prime(level,round);
+    }
+    private static void prime(ServerLevel level,int round){
         if(!rooms.isEmpty())throw new IllegalStateException("Duplicate cast initialization");
         int count=0,live=0,fallen=0;
         for(var cue:CastTable.load()){
@@ -40,7 +45,7 @@ final class RoomFights {
             Stage stage=original.get(cue.key());
             if(stage!=null&&!stage.equals(new Stage(center,cue.rx(),cue.rz())))
                 throw new IllegalStateException("Cast differs from stage geometry "+cue.key());
-            Room room=new Room(cue,center);
+            Room room=new Room(variation(cue,round),center);
             rooms.put(room.id,room);
             room.populate(level);
             for(Slot slot:room.cast){
@@ -52,6 +57,31 @@ final class RoomFights {
         if(!rooms.keySet().containsAll(original.keySet()))throw new IllegalStateException("Missing stage");
         Theatre.LOG.info("SNOW CAST READY rooms={} slots={} present={} defeated={} pending={}",
                 rooms.size(),count,live,fallen,count-live-fallen);
+    }
+    static CastTable variation(CastTable cue,int round){
+        if(round<=1||cue.marks().size()<2)return cue;
+        var marks=new ArrayList<>(cue.marks());
+        // Keep elite rooms, heavy cues, original offsets and staggered attack clocks.
+        for(int i=0;i<marks.size();i++){
+            var m=marks.get(i);
+            if(!fw.trials.Rotation.change(round,31*cue.key().hashCode()+i))continue;
+            var type=switch(m.type()){
+                case RAG -> RoomPlan.Type.THREAD;
+                case THREAD -> RoomPlan.Type.RAG;
+                default -> m.type();
+            };
+            marks.set(i,new CastTable.Mark(type,m.delay(),m.x(),m.z()));
+        }
+        return new CastTable(cue.key(),cue.east(),cue.floor(),cue.north(),cue.rx(),cue.rz(),java.util.List.copyOf(marks));
+    }
+    // Only on a proposed attack. A borrowed actor can still be aiming across the next doorway.
+    static boolean clearToAttack(RoomActor actor,ServerPlayer target,long when,boolean heavy){
+        for(Room r:rooms.values()){
+            if(r.finished)continue;
+            for(var slot:r.cast)
+                if(slot.actor instanceof RoomActor other && other!=actor && other.conflicts(target,when,heavy))return false;
+        }
+        return true;
     }
     static void tick(ServerLevel level){
         if(level!=Theatre.world || groundwork.Integrated.freezes(level))return;
@@ -170,7 +200,7 @@ final class RoomFights {
         }
         void sleep(){
             if(solo!=null)solo.pause();
-            if(actor instanceof RoomActor m && m.isAlive() && !m.pursuing())m.restAtDoor();
+            if(actor instanceof RoomActor m && m.isAlive() && !m.pursuing() && !m.returning())m.restAtDoor();
         }
         void wake(){
             if(actor instanceof RoomActor m && m.isAlive())m.setNoAi(false);
@@ -188,7 +218,10 @@ final class RoomFights {
         void ensure(ServerLevel level){
             if(defeated)return;
             if(actor!=null){
-                if(actor.isAlive()&&!actor.isRemoved())return;
+                if(actor.isAlive()&&!actor.isRemoved()){
+                    if(actor instanceof RoomActor m && !room.box.contains(m.position()))m.checkReturn(level);
+                    return;
+                }
                 cleanup();
             }
             if(level.getGameTime()<retry)return;
@@ -217,7 +250,6 @@ final class RoomFights {
             next.moveTo(spot.x,spot.y,spot.z,facing,0);
             next.setYBodyRot(facing);
             next.setYHeadRot(facing);
-            if(next instanceof Performer)next.setCustomName(Component.literal(part.type().name));
             if(next instanceof RoomActor m){
                 m.slot=this;
                 m.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(48);

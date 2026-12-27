@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' file:; media-src 'self' file:">
+<title>Рысь · Дальний огонь | FROST WAR</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#08111c;--ice:#a1cfdf;--snow:#f1f3eb;--quiet:#acbdc9;--gold:#ffcd8b;--line:#354956;--ink:#071725}
+body{margin:0 auto;width:min(92%,1220px);background:var(--bg);color:var(--snow);font:16px/1.53 "Segoe UI",sans-serif}
+a{color:inherit;text-underline-offset:.22em;text-decoration-color:#6b8895}
+a:hover,button:hover{color:var(--gold);text-decoration-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+header,nav,.mast,.links,.switch,.showcase,footer{display:flex;align-items:center;gap:1.35rem}
+header,footer,.switch,.showcase{justify-content:space-between}
+header{height:80px;border-bottom:1px solid var(--line);margin-bottom:2.8rem}
+nav,.links{flex-wrap:wrap;font-size:.95rem}
+nav a,.links a{text-decoration:none}
+.mast{gap:.7em;font-weight:700;letter-spacing:.23em;white-space:nowrap;font-size:1.16rem}
+.mast svg{height:34px;width:34px;color:var(--ice)}
+.showcase{gap:4%}
+.copy{max-width:31rem;width:37%}
+.label,.eyebrow{font:bold .73rem/1.5 "Segoe UI",sans-serif;letter-spacing:.21em;color:var(--ice);text-transform:uppercase}
+.eyebrow{display:flex;align-items:center;gap:1em}
+.eyebrow::before{content:"";width:2.7em;height:1px;background:var(--ice)}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:clamp(4.6rem,9vw,8.35rem);line-height:1.05;letter-spacing:-.04em;margin:.1em 0}
+h1 small{font-size:clamp(1.65rem,2.7vw,2.42rem);display:block;letter-spacing:.01em;color:var(--gold);margin-top:.18em}
+.copy p{margin:1.3em 0 1.65em;max-width:29em;color:#d2dee7;font-size:1.07rem}
+.cta{display:inline-flex;align-items:center;gap:.9em;justify-content:center;text-decoration:none;background:var(--gold);color:var(--ink);font-weight:650;padding:.75em 1.4em}
+.cta:hover{background:#ffdfb1;color:var(--ink)}
+figure{margin:0;width:59%;display:grid;grid-template-columns:1fr}
+.photo{position:relative;display:grid;overflow:hidden}
+.photo img{grid-area:1/1;display:block;width:100%;height:auto;aspect-ratio:16/9}
+.photo::after{content:"";position:absolute;inset:0;border:1px solid #e3f2ff24;pointer-events:none}
+#lit{opacity:1}.photo.plain #lit{opacity:0}
+.switch{padding-top:.9em;font-size:.86em;color:var(--quiet);gap:1em;flex-wrap:wrap}
+button{color:var(--quiet);background:transparent;border:0;cursor:pointer;font:inherit;padding:0;display:inline-flex;align-items:center;gap:.65em}
+button i{width:2.5em;height:1.35em;border-radius:1em;display:inline-block;background:#293f51;padding:.22em}
+button i::after{content:"";display:block;width:.91em;height:.91em;border-radius:1em;background:currentColor}
+button[aria-pressed=true]{color:var(--gold)}
+button[aria-pressed=true] i{background:#543c24}
+button[aria-pressed=true] i::after{margin-left:auto}
+section{margin:3.2rem 0 0;padding-top:2.5rem;border-top:1px solid var(--line)}
+h2{font-size:clamp(1.9rem,3vw,2.5rem);line-height:1.15;margin-bottom:.6em}
+h3{font-size:1.46rem;line-height:1.2}
+p,.hint,li{color:var(--quiet)}
+.media{display:grid;grid-template-columns:57% auto;gap:4%;align-items:center}
+video{display:block;width:100%;background:#000;aspect-ratio:16/9}
+.chooser{display:grid;gap:.3em}
+.chooser a,.asset{display:flex;gap:1rem;align-items:center;justify-content:space-between;text-decoration:none;border-bottom:1px solid #2a404f;padding:.85rem 0}
+.chooser a::after{content:"↗";color:var(--gold);margin-right:.5em}
+.chooser small,.asset small{display:block;color:var(--quiet);font:normal .85rem/1.5 "Segoe UI",sans-serif;margin-top:.18em}
+.chooser a:hover,.asset:hover{border-color:var(--gold)}
+.columns{display:grid;grid-template-columns:1fr 1.35fr;gap:6%}
+.asset{font-size:1.06em;font-weight:600;align-items:center}
+.size{font-size:.87rem;font-weight:400;white-space:nowrap;color:var(--ice)}
+code,output{font:1em Consolas,monospace;color:#d8eaf7;background:#132636;padding:.08em .35em;overflow-wrap:anywhere}
+ol{margin:0;padding:0 0 0 1.55em}
+li{padding-left:.5em}
+li+li{margin-top:.9em}
+li::marker{font:600 .91em Consolas,monospace;color:var(--gold)}
+strong{color:var(--snow);font-weight:600}
+.hint{font-size:.936rem}
+.links{gap:1.2em;margin-top:1.4em}
+.links a{color:var(--ice);border-bottom:1px solid var(--line)}
+.links a:hover{color:var(--gold);border-color:var(--gold)}
+footer{margin-top:3rem;padding:1.45em 0 2.45em;border-top:1px solid var(--line);font-size:.85em;color:var(--quiet);flex-wrap:wrap}
+@media(max-width:980px){
+ .showcase{align-items:flex-start}.copy{width:40%}figure{width:56%}
+ .copy p{font-size:1rem}.media{grid-template-columns:51% auto}.columns{gap:3%}
+ .switch{font-size:.8rem}header{margin-bottom:2rem}body{width:94%}
+}
+@media(max-width:780px){
+ body{width:90%}nav{gap:1em;font-size:.9rem}.mast{font-size:.95rem}header{height:auto;flex-wrap:wrap;gap:.75em;padding:1em 0}
+ .showcase,.media,.columns{display:grid;grid-template-columns:minmax(0,1fr);gap:1.8rem}
+ .copy,figure{width:100%;max-width:none}.copy p{max-width:none}
+ h1 small{display:block}.media{gap:1.35rem}.switch{gap:.65em}
+ section{margin-top:2.25rem;padding-top:1.75rem}
+ footer{gap:1em}
+}
+@media(max-width:395px){body{font-size:15px}.cta{padding:.75em 1em}.copy .links{gap:.8em}nav{gap:.8em}ol{padding-left:1.15em}}
+</style></head>
+<body>
+<header>
+<div class="mast"><svg viewBox="-20 -20 40 40" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+<g id="arm"><path d="M0 -3V-19 M-6 -15L0 -9 6 -15 M-4 -9L0 -5 4 -9"/></g><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+<path d="M-3.5 0L0 -4 3.5 0 0 4Z" fill="#ffcd8b" stroke="none"/></svg>
+FROST WAR</div>
+<nav aria-label="Разделы"><a href="#film">Видео</a><a href="#launch">Как играть</a><a href="#proof">Проверки</a></nav>
+</header>
+<main>
+<div class="showcase">
+<div class="copy">
+<div class="eyebrow">01 &nbsp; Синий дозор</div>
+<h1>Рысь<small>Дальний огонь</small></h1>
+<p>Зажгите огонь на башне, пройдите по следу на льду и поднимите решётку дальнего двора. За ней уже слышен звон цепи.</p>
+<a class="cta" href="#launch">Сборка и запуск <span aria-hidden="true">↓</span></a>
+<div class="links"><a href="evidence/index.html#A3">До и после</a><a href="FrostWar-Lynx-Lights.html#lampsReference">Фонари и образец</a><a href="evidence/index.html#liveLight">Свет в движении</a></div>
+</div>
+<figure>
+<div id="glass" class="photo">
+<img src="evidence/before/light-Rail.png" alt="" width="1280" height="720">
+<img id="lit" src="evidence/after/light-Rail.png" alt="Фонари на мосту напротив водопада в Синем дозоре" width="1280" height="720">
+</div>
+<figcaption class="switch"><span>D2 &nbsp; / &nbsp; Мост у водопада · кадр из игры</span>
+<button type="button" aria-label="Свечение фонаря" id="toggle" aria-pressed="true"><i aria-hidden="true"></i><span id="state">Свечение включено</span></button></figcaption>
+</figure>
+</div>
+<section class="media" id="film">
+<video preload="metadata" playsinline controls src="evidence/FrostWar-Lynx.mp4" poster="evidence/after/A3.png" aria-label="Короткий ролик из игры"></video>
+<div>
+<div class="label">@@SHORT@@ &nbsp; / &nbsp; Minecraft 1.21.1</div>
+<h2>По следу Рыси</h2>
+<p class="hint">В ролике чередуются пролёты камеры и бой от первого лица. В полном прохождении можно перейти к каждому звуковому сигналу. Звуки «Рыси» добавлены по журналу игры. Общий звук компьютера не записывался. Короткий фильм снят в редакциях 36 и 38, основной маршрут в 38, обход в итоговой 39. Менялись детали декора.</p>
+<div class="chooser">
+<a href="evidence/FrostWar-Lynx-Lanterns.mp4"><span>Свет фонарей · @@LAMPS@@<small>Сумерки на мосту и в помещениях</small></span></a>
+<a href="evidence/index.html#logbook"><span>Журнал вылазки<small>Два маршрута, карта и разбор атак</small></span></a>
+<a href="evidence/trail/walk.mp4"><span>Полное прохождение · @@FULL@@<small>Автоматический игрок · Survival · Normal</small></span></a>
+<a href="evidence/index.html#detourRun"><span>Другой путь · @@ALT@@<small>Крыша, мост и бой от третьего лица</small></span></a>
+<a href="evidence/index.html#reference"><span>Референсы Рыси<small>Планы, декор, патруль и освещение</small></span></a>
+</div>
+</div>
+</section>
+<section id="launch">
+<h2>Первый запуск</h2>
+<div class="columns">
+<div><div class="label">Java 21 x64 &nbsp; / &nbsp; NeoForge 21.1.268</div>
+<a class="asset" href="delivery/FrostWar-Lynx-W11-Server-Setup.zip" download><span>Сервер<small>ZIP · отдельная копия кампании W11</small></span><span class="size">@@SERVER@@ &nbsp; ↓</span></a>
+<a class="asset" href="delivery/FrostWar-Lynx-W11-Guest.mrpack" download><span>Клиент<small>MRPACK · новый профиль игры</small></span><span class="size">@@GUEST@@ &nbsp; ↓</span></a>
+<p class="hint">Для установки нужны интернет и действующая учётная запись Minecraft. Адрес сервера доступен на этом компьютере.</p>
+<a href="evidence/proof/guide.html#README">Маршрут и инструкция</a>
+</div>
+<ol>
+<li>Распакуйте сервер в пустую папку. Выполните <code>Start-DeepWinter.cmd</code>, ознакомьтесь с EULA и дождитесь <code>BLUE TRACE E2 ready</code>.</li>
+<li>Импортируйте клиент в новый экземпляр Minecraft. Включите <strong>BlueWatch-Pixel</strong> выше ресурсов модов. Для свечения достаточно штатного рендера.</li>
+<li>Подключитесь через «Сетевая игра» к <code>127.0.0.1:59311</code>. В Северном атласе найдите Синий дозор. От <code>3863 114 22</code> идите на север к двум башням.</li>
+<li>Возьмите щит, еду и запасное оружие. Для сохранения и остановки сервера введите <code>stop</code> в консоли.</li>
+</ol>
+</div>
+</section>
+<section id="proof">
+<h2>Что проверено</h2>
+<div class="columns">
+<div><h3>Сборка и лут</h3>
+<p>Проверены игровые маршруты, повторные входы, механизмы и прохождение вдвоём. Тестами управляли программы. В отчёте отдельно описаны постановочные проверки.</p>
+<div class="links"><a href="evidence/proof/instruments.html">Попробовать механизмы</a><a href="FrostWar-Lynx-Loot.html">Лут по слотам</a><a href="FrostWar-Lynx-Saves.html">Сверить два мира</a><a href="evidence/proof/guide.html#QA">Отчёт</a><a href="evidence/proof/guide.html#CHANGELOG">Изменения</a></div>
+</div>
+<div><h3>Для интеграции</h3>
+<p class="hint">Эти файлы пригодятся при переносе изменений на основу W11. Для игры достаточно сервера и клиента выше.</p>
+<div class="links"><a href="FrostWar-Lynx-Source.zip" download>Исходники</a><a href="FrostWar-Lynx-Integration.patch" download>Патч W11</a><a href="delivery/FrostWar-Lynx-W11-Overlay.zip" download>Четыре JAR</a><a href="Compare-Lynx.ps1" download>Сверить установленную сборку</a><a href="evidence/proof/guide.html#BUILD">Сборка и тесты</a></div>
+</div></div>
+</section>
+</main>
+<footer><span>W11 · @@BASE@@ &nbsp; / &nbsp; Рысь · @@REV@@</span>
+<a href="FrostWar-Lynx.sha256">Суммы SHA-256</a><a href="Verify-Lynx.ps1" download>Проверить файлы · PowerShell</a></footer>
+<script>
+const button=document.getElementById('toggle');
+button.addEventListener('click',()=>{
+ const on=button.getAttribute('aria-pressed')!=='true';
+ button.setAttribute('aria-pressed',String(on));
+ document.getElementById('glass').classList.toggle('plain',!on);
+ document.getElementById('state').textContent=on?'Свечение включено':'Свечение выключено';
+});
+</script>
+</body></html>

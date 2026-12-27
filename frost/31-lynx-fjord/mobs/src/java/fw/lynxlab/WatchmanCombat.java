@@ -4,8 +4,8 @@ package fw.lynxlab;
 public final class WatchmanCombat {
     public static final int FPS=60, TPS=20;
     public enum Attack {
-        BASH("bash",5f,11,22,27,30,28,44,54,60,94,1.65,1.85,35),
-        SWEEP("sweep",7.5f,16,30,36,39,26,37,53,64,104,2.25,2.45,62);
+        BASH("bash",5f,11,22,34,37,28,44,54,60,94,1.65,1.85,35),
+        SWEEP("sweep",7.5f,16,30,44,47,26,37,53,64,104,2.25,2.45,62);
         public final String clip;
         public final float hp;
         public final int impactTick,endTick,repeatHit,repeatMiss,igniteFrame,trailStart,impactFrame,trailEnd,endFrame;
@@ -53,7 +53,8 @@ public final class WatchmanCombat {
         }
         return false;
     }
-    public Pose tick(Input in) {
+    public Pose tick(Input in) {return tick(in,t->true);}
+    Pose tick(Input in,java.util.function.IntPredicate reserve) {
         if(in.interrupted) {
             if(attack!=null){attack=null;gap=5;}
             else if(gap>0)--gap;
@@ -65,12 +66,12 @@ public final class WatchmanCombat {
             if(gap>0||!in.grounded) return free(in);
             Attack next=eligible(Attack.BASH,t,in.bodyAim,Attack.BASH.startReach)?Attack.BASH:
                 eligible(Attack.SWEEP,t,in.bodyAim,Attack.SWEEP.startReach)?Attack.SWEEP:null;
-            if(next==null) return free(in);
+            if(next==null||!reserve.test(next.impactTick)) return free(in);
             attack=next;age=0;targetId=t.id;aim=in.bodyAim;sequence++;connected=false;
             return pose(false,null);
         }
         ++age;
-        boolean lock=age>=attack.impactTick-3;
+        boolean lock=age>=attack.impactTick-6;
         if(!lock) aim=in.bodyAim;
         Strike hit=age==attack.impactTick&&in.grounded&&t!=null&&t.id==targetId&&eligible(attack,t,aim,attack.reach)
             ?new Strike(targetId,attack.hp,sequence):null;

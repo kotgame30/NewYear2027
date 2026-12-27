@@ -15,7 +15,20 @@ final class Light{
  static final ResourceLocation[] fx={tex("f0"),tex("f1"),tex("f2"),tex("f3"),tex("f4"),white};
  static final int snow=0xffcffaff,gold=0xffffb955,cyan=0xff57ceff;
  static final Vec3 up=new Vec3(0,1,0);
- Light(Actor actor,float frame,float partial,Clip clip,PoseStack.Pose pose,MultiBufferSource b){
+ final Blend blend;
+ // Only the stationary rose projection uses this cache. Recheck on movement, aim or tick.
+ static final class Sight{
+  final byte[] bits=new byte[152];int tick=-1;float yaw;Vec3 base;
+  boolean clear(Actor actor,Vec3 p,Vec3 q,int slot){
+   if(tick!=actor.tickCount||yaw!=actor.angle()||p.distanceToSqr(base)>.0004){
+    Arrays.fill(bits,(byte)0);tick=actor.tickCount;yaw=actor.angle();base=p;
+   }
+   if(bits[slot]==0)bits[slot]=(byte)(visible(actor,p.add(0,1.51,0),q)?1:2);
+   return bits[slot]==1;
+  }
+ }
+ Light(Actor actor,float frame,float partial,Clip clip,PoseStack.Pose pose,MultiBufferSource b,Blend blend){
+  this.blend=blend;
   a=actor;f=frame;t=partial;c=clip;k=a.clip();p=a.getPosition(t);v=dir(a.angle());start=a.point(ORIGIN);mat=pose;buffers=b;
   eye=net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
  }
@@ -64,10 +77,19 @@ final class Light{
   int i=a.kind;
   float impact=a.now()+t-a.getEntityData().get(HIT);
   if(impact>=0&&impact<22){
-   Vec3 q=a.point(IMPACT);chips(q,impact*1.5,k.equals("breach")?65:15,i==1?gold:cyan,i==1?0:1);
+   Vec3 q=a.point(IMPACT);
+   if(k.equals("breach")&&a.getEntityData().get(MIRROR)>=0)shatter(q,impact,a.getEntityData().get(MIRROR));
+   else chips(q,impact*1.5,15,i==1?gold:cyan,i==1?0:1);
    if(impact<5)star(q,.34*(1-impact/5),snow);
   }
   if(k.equals("death")){chips(p.add(0,.57,0),f-15,19,i==1?gold:snow,3);if(i==5)chips(p.add(0,.18,0),f-60,62,cyan,0);return;}
+  if(a.keeper()&&p.distanceToSqr(eye)<324){
+   double h=i==1?2.16:2.09;
+   for(int j=0;j<3;j++){
+    double r=(a.tickCount+t)*.067+j*PI*2/3;
+    star(pos(.44*cos(r),.44*sin(r),h+.08*sin(r*2)),.084,gold);
+   }
+  }
   if(i==0){
    if(k.equals("feint")||k.equals("bite")||k.equals("miss")){
     if(f>6&&f<16)star(socket(f,0),.14,snow);arc(13,k.equals("feint")?17:22,2,snow);
@@ -95,7 +117,11 @@ final class Light{
    }
    if(k.startsWith("bank")||k.equals("takeoff")||k.equals("hurt"))chips(p.add(0,.36,0),f-6,8,-1,3);
   }else if(i==3){
-   if(k.equals("strike")&&f<20)line(start.add(0,.026,0),p.add(0,.026,0),.21,0xd9131523);
+   if(k.equals("strike")&&f<20){
+    Vec3 left=pos(-.64,2.4,.046),right=pos(.64,2.4,.046);
+    for(int s:new int[]{-1,1})line(pos(.63*s,.12,.046),s<0?left:right,.012,0xc0df96d8);
+    line(left,right,.018,0xd9ef96d2);
+   }
    if(k.equals("slip")||k.equals("crawl")||k.equals("rush")){
     Vec3 d=k.equals("slip")?start:p.subtract(v.scale(.87));line(d.add(0,.023,0),p.add(0,.023,0),.17,0xe9121523);
     chips(p.add(0,.12,0),f%18,6,-1,2);
@@ -104,27 +130,91 @@ final class Light{
     double u=(f/32+j/7.)%1;star(pos(cos(j*5)*(.84-.66*u),sin(j*5)*(.84-.66*u),.66-.34*u),.06*sin(u*PI),gold);}
    if(k.equals("strike")||k.equals("miss"))chips(pos(0,1.95,.16),f-22,13,-1,2);
   }else if(i==4&&Set.of("charge","flash","recover").contains(k)){
-   double h=k.equals("charge")?f/50:k.equals("flash")?1:1-f/41;
+   boolean charging=k.equals("charge"),keeper=a.keeper(),right=a.getEntityData().get(ECHO);
+   double h=charging?min(1,f/20):k.equals("flash")?1:1-f/41;
    if(h<=.035)return;
    for(int j=0;j<9;j++){double u=(j/9.+f/38)%1;star(pos(.24*cos(7*j),-.45,2.77-.97*u),.079*h,gold);}
-   int color=((int)(max(0,min(1,h))*(k.equals("flash")?255:174))<<24)|0xffffff;
-   double dx=Glasshouse.LENS_X/5,dz=Glasshouse.LENS_Z/6;
+   int color=((int)(max(0,min(1,h))*(k.equals("flash")?229:165))<<24)|0xffffff;
+   if(blend.sight==null)blend.sight=new Sight();
+   Vec3 floor=charging&&f<Glasshouse.PRISM_LOCK?p:a.point(END);
+   double dx=Glasshouse.CELL,dz=Glasshouse.LENS_Z/6;
+   var across=new Vec3(v.z,0,-v.x).scale(dx*.502);
+   var along=v.scale(dz*.502);
    for(int x=0;x<10;x++)for(int z=0;z<12;z++){
-    double d=Glasshouse.LENS_MID+(z-5.5)*dz;if(d>h*5.25&&k.equals("charge"))continue;
-    Vec3 q=pos((x-4.5)*dx,d,.036);
-    if(!visible(a,p.add(0,1.51,0),q.add(0,.164,0)))continue;
-    quad(q,new Vec3(v.z,0,-v.x).scale(dx*.502),v.scale(dz*.502),rose,color,x/10f,(x+1)/10f,z/12f,(z+1)/12f);
+    double d=Glasshouse.LENS_MID+(z-5.5)*dz,side=(x-4.5)*dx;
+    if(d>h*5.25&&charging||keeper&&Glasshouse.slit(right,side))continue;
+    Vec3 q=local(floor,v,side,-d,.036);
+    if(!blend.sight.clear(a,floor,q.add(0,.164,0),x*12+z))continue;
+    quad(q,across,along,rose,color,x/10f,(x+1)/10f,z/12f,(z+1)/12f);
    }
-   if(k.equals("charge")&&f>26){
+   if(charging&&f>=Glasshouse.PRISM_LOCK){
     for(int tooth=0;tooth<32;tooth++){
      double theta=tooth*PI/16,theta2=theta+.142;
-     Vec3 left=pos(cos(theta)*Glasshouse.LENS_X,Glasshouse.LENS_MID+sin(theta)*Glasshouse.LENS_Z,.055);
-     Vec3 right=pos(cos(theta2)*Glasshouse.LENS_X,Glasshouse.LENS_MID+sin(theta2)*Glasshouse.LENS_Z,.055);
-     if(visible(a,p.add(0,1.51,0),left))line(left,right,.018,tooth%4==0?snow:gold);
+     if(keeper&&Glasshouse.slit(right,cos(theta+.071)*Glasshouse.LENS_X))continue;
+     Vec3 left=local(floor,v,cos(theta)*Glasshouse.LENS_X,-Glasshouse.LENS_MID-sin(theta)*Glasshouse.LENS_Z,.055);
+     Vec3 other=local(floor,v,cos(theta2)*Glasshouse.LENS_X,-Glasshouse.LENS_MID-sin(theta2)*Glasshouse.LENS_Z,.055);
+     if(blend.sight.clear(a,floor,left,120+tooth))line(left,other,.018,tooth%4==0?snow:gold);
+    }
+    // Bracket the dark strip from the warm side. Reuse its neighbouring visibility rays.
+    if(keeper)for(int col:new int[]{0,1}){
+     double wall=dx*(1+2*col)*(right?1:-1);
+     int x=(right?5:4)+(right?1:-1)*3*col;
+     for(int z=0;z<12;z++){
+      double d=Glasshouse.LENS_MID+(z-5.5)*dz;
+      if(!Glasshouse.lit(false,false,wall,d))continue;
+      Vec3 center=local(floor,v,(x-4.5)*dx,-d,.2);
+      if(!blend.sight.clear(a,floor,center,12*x+z))continue;
+      Vec3 q=local(floor,v,wall,-d,.066);
+      line(q.subtract(along.scale(.8)),q.add(along.scale(.8)),.02,gold);
+     }
     }
    }
-   if(k.equals("flash"))chips(pos(0,2,.15),f-6,28,gold,1);
+   if(k.equals("flash"))chips(local(floor,v,0,-2,.15),f-6,28,gold,1);
   }else if(i==5)boss();
+ }
+ void glint(){
+  for(int j=0;j<3;j++){
+   Vec3 hit=Silver.preview(j,start,v);
+   if(hit==null)continue;
+   var pos=net.minecraft.core.BlockPos.containing(hit);
+   if(!a.level().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BARRIER))continue;
+   double phase=ease((f-14)/15);
+   Vec3 normal=normal(j),axis=across(j),right=new Vec3(axis.z,0,-axis.x),high=normal.cross(right);
+   Vec3 center=plane(j).add(high.scale(6.52-4.24*phase)).add(normal.scale(.139));
+   Vec3 half=right.scale(1.957).add(high.scale(.67));
+   line(center.subtract(half),center.add(half),.021,snow);
+   star(center.lerp(hit,phase),.32,snow);
+  }
+ }
+ void shatter(Vec3 hit,double age,int index){
+  Vec3 n=normal(index),axis=across(index),right=new Vec3(axis.z,0,-axis.x),high=n.cross(right);
+  var rand=new Random(13L+a.getId()*137L+index);
+  for(int i=0;i<24;i++){
+   double theta=rand.nextDouble()*2*PI,spread=rand.nextDouble();
+   double dt=age-spread*3.1,radius=.063+rand.nextDouble()*.117;
+   double spin=.23+rand.nextDouble()*.235,velocity=.089+.132*rand.nextDouble();
+   Vec3 initial=hit.add(right.scale(cos(theta)*spread)).add(high.scale(sin(theta)*spread+.22));
+   if(dt<0||!inGlass(index,initial))continue;
+   Vec3 speed=n.scale(velocity).add(right.scale(.121*cos(theta))).add(high.scale(.154+.173*sin(theta)));
+   Vec3 at=Silver.fall(initial,speed,dt);
+   if(at.distanceToSqr(eye)<1.17)continue;
+   double land=Silver.landing(initial.y,speed.y),fade=1-ease((dt-min(land,13))/5);
+   if(fade<.01)continue;
+   double angle=theta+spin*min(dt,land);
+   Vec3 u=right.scale(cos(angle)).add(high.scale(sin(angle))).scale(radius*fade);
+   Vec3 w=high.scale(cos(angle)).subtract(right.scale(sin(angle))).scale(radius*fade);
+   double turn=dt*.47;
+   w=w.scale(.73*cos(turn)).add(n.scale(.86*radius*fade*sin(turn)));
+   if(at.y<Silver.FLOOR+radius){
+    u=u.multiply(1,.12,1);w=w.multiply(1,.08,1);
+   }
+   if(u.cross(w).dot(eye.subtract(at))<0)u=u.scale(-1);
+   Vec3 top=at.add(u),base=at.subtract(u.scale(.91)),edge=at.add(w.scale(.81));
+   var buf=buffers.getBuffer(RenderType.entityTranslucent(white));
+   vertex(buf,top,0xe6e1faff,0,0);vertex(buf,edge,0xc0adccf3,1,0);
+   vertex(buf,base,0x64558dc1,1,1);vertex(buf,at.subtract(w.scale(.36)),0x9995afcc,0,1);
+   line(top,edge,.013*fade,snow);
+  }
  }
  void rush(){
   double distance=Hunt.dash(a);
@@ -228,9 +318,19 @@ final class Light{
      Vec3 mid=plane(j).add(d.scale(6.38-5.2*h)).add(n.scale(.106));
      Vec3 side=r.scale(2.07).add(d.scale(.88));line(mid.subtract(side),mid.add(side),.036,-1);star(mid,.38,snow);
     }
-    if(f>=23){
+    if(f>=18){
      star(m,.19,snow);
-     for(int q=0;q<5;q++)star(m.lerp(end,((f-23)*.082+.049*q)%.43),.055,cyan);
+     // From the lock to release, two broken white lines converge on the final bearing.
+     // No solid disc, no crosses at eye height, and no tracking after the tell.
+     double left=1-(f-18)/(fire-18);
+     Vec3 ground=end.add(0,-1.509,0),toward=m.subtract(end).multiply(1,0,1).normalize();
+     Vec3 ortho=toward.cross(up).scale(.32+.45*left);
+     for(int sign:new int[]{-1,1}){
+      Vec3 side=ground.add(ortho.scale(sign));
+      line(side,side.add(toward.scale(.66)),.017,0xdeadfaff);
+      line(side.add(toward.scale(1.13)),side.add(toward.scale(1.42)),.014,0x94c3eaff);
+     }
+     for(int q=0;q<5;q++)star(m.lerp(end,((f-18)*.082+.049*q)%.73),.055,cyan);
     }
    }else{
     Vec3 origin=socket(fire,1);double dist=(f-fire)*Hunt.RAY;
@@ -253,11 +353,39 @@ final class Light{
    }
    return;
   }
+  int contact=switch(k){
+   case "sweep","duet"->23;
+   case "reverse","clamp"->17;
+   case "stab"->19;
+   case "smash"->34;
+   case "ram"->30;
+   default->0;
+  };
+  if(f>0&&f<contact){
+   int color=k.equals("clamp")||k.equals("ram")?gold:cyan;
+   double phase=f/contact;
+   if(k.equals("stab")||k.equals("ram")){
+    double reach=Hunt.dash(a)+(k.equals("ram")?5:3.3);
+    for(int side=0;side<2;side++){
+     double x=side==0?-.44:.44;
+     Vec3 base=start.add(.036*v.z,0,-.036*v.x).add(0,.052,0);
+     Vec3 edge=base.add(v.z*x,0,-v.x*x);
+     line(edge.add(v.scale(.75)),edge.add(v.scale(reach)),.017,color);
+    }
+   }else if(!k.equals("smash")){
+    double reach=k.equals("clamp")?1.92:3.48;
+    for(int tooth=0;tooth<13;tooth++){
+     double d=-1.24+tooth*.196;
+     line(pos(reach*sin(d),reach*cos(d),.05),pos(reach*sin(d+.135),reach*cos(d+.135),.05),.014,tooth%3==0?snow:color);
+    }
+   }
+   star(socket(f,k.equals("clamp")?3:1),.101+.106*phase,color);
+  }
   switch(k){
    case "sweep","duet"->{arc(23,34,3,cyan);if(k.equals("duet")){if(f>34&&f<46)star(socket(f,1),.23,gold);arc(46,58,3,cyan);}}
    case "reverse"->arc(17,29,3,cyan);
    case "stab"->{if(Hunt.dash(a)>0)rush();arc(16,25,3,cyan);if(f>13&&f<24)star(socket(f,1),.19,snow);}
-   case "ram","breach"->{if(f<30)star(socket(f,3),.2,gold);arc(28,k.equals("ram")?39:33,3,gold);
+   case "ram","breach"->{if(k.equals("ram")&&f>14&&f<30)glint();if(f<30)star(socket(f,3),.2,gold);arc(28,k.equals("ram")?39:33,3,gold);
     if(k.equals("breach")&&f>41&&f<102)star(weakPoint(a,(int)f,0),.24,gold);}
    case "clamp"->{if(f>9&&f<24)star(socket(f,3),.19,gold);chips(socket(21,3),f-21,13,gold,1);}
    case "smash"->{shock();arc(30,37,3,cyan);Vec3 q=socket(36,1);chips(q,f-36,53,snow,0);

@@ -44,9 +44,14 @@ final class SteamLine {
         NeoForge.EVENT_BUS.addListener(SteamLine::tick);
         NeoForge.EVENT_BUS.addListener(SteamLine::click);
     }
-    static int stage(int remaining){
+    static int travel(int round){
+        return switch((round-1)%4){case 0->TRAVEL;case 1->56;case 2->35;default->49;};
+    }
+    static int stage(int remaining){return stage(remaining,1);}
+    static int stage(int remaining,int round){
         if(remaining<=0)return 0;
-        return Math.min(TAPS.length,1+(TOTAL-remaining)*TAPS.length/TRAVEL);
+        int travel=travel(round);
+        return Math.min(TAPS.length,1+Math.max(0,travel+WINDOW-remaining)*TAPS.length/travel);
     }
     static boolean receive(int remaining){return remaining>0&&remaining<=WINDOW;}
     private static boolean present(ServerLevel w){
@@ -114,7 +119,7 @@ final class SteamLine {
         display(w,Nocturne.get(w,OBJ,"purge"),done);
     }
     private void display(ServerLevel w,int left,boolean done){
-        int n=done?TAPS.length:stage(left);
+        int n=done?TAPS.length:stage(left,fw.trials.Returns.round(w,fw.trials.Dungeon.GLASS));
         boolean catchable=receive(left);
         if(shown==n&&lit==catchable)return;
         for(int i=0;i<TAPS.length;i++){
@@ -136,18 +141,29 @@ final class SteamLine {
         p.displayClientMessage(Component.literal(text),true);
     }
     private void send(ServerLevel w,ServerPlayer p){
-        Nocturne.set(w,OBJ,"purge",TOTAL);
-        display(w,TOTAL,false);
+        int left=WINDOW+travel(fw.trials.Returns.round(w,fw.trials.Dungeon.GLASS));
+        Nocturne.set(w,OBJ,"purge",left);
+        display(w,left,false);
         hint(p,"Пар пошёл по меди · открой клапан у белой лампы");
+    }
+    static void rearm(ServerLevel w){
+        if(w.getBlockEntity(ICE) instanceof BarrelBlockEntity bin){
+            fw.trials.Restock.stow(w,ICE,bin);
+            w.setBlock(ICE,PACKED_ICE.defaultBlockState(),18);
+        }
+        active.put(w,new SteamLine(w));
     }
     private void open(ServerLevel w,ServerPlayer p){
         if(!w.getBlockState(ICE).is(PACKED_ICE))return;
         place(w,ICE,BARREL.defaultBlockState().setValue(BarrelBlock.FACING,Direction.EAST));
         if(!(w.getBlockEntity(ICE) instanceof BarrelBlockEntity bin))return;
+        if(!fw.trials.Restock.reveal(w,ICE,bin,fw.trials.Dungeon.GLASS)){
         bin.setItem(11,new ItemStack(Items.GOLDEN_APPLE,1));
         bin.setItem(13,new ItemStack(Items.GOLDEN_CARROT,6));
         bin.setItem(15,new ItemStack(Items.ARROW,16));
         bin.setChanged();
+        }
+        fw.trials.Returns.discovery(fw.trials.Dungeon.GLASS,p);
         Nocturne.set(w,OBJ,"drain",1);
         Nocturne.set(w,OBJ,"purge",0);
         place(w,END,lever(Direction.EAST,true));

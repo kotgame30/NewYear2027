@@ -1,0 +1,98 @@
+{
+  "bloom": {
+    "subtitle": "d03.sub.bloom",
+    "sounds": [
+      "fwnocturne:bloom"
+    ]
+  },
+  "ratchet": {
+    "subtitle": "d03.sub.ratchet",
+    "sounds": [
+      "fwnocturne:ratchet"
+    ]
+  },
+  "furnace": {
+    "subtitle": "d03.sub.furnace",
+    "sounds": [
+      "fwnocturne:furnace"
+    ]
+  },
+  "rack": {
+    "subtitle": "d03.sub.rack",
+    "sounds": [
+      "fwnocturne:rack"
+    ]
+  },
+  "lift": {
+    "subtitle": "d03.sub.lift",
+    "sounds": [
+      "fwnocturne:lift"
+    ]
+  },
+  "snap": {
+    "subtitle": "d03.sub.snap",
+    "sounds": [
+      "fwnocturne:snap"
+    ]
+  },
+  "pot": {
+    "subtitle": "d03.sub.pot",
+    "sounds": [
+      "fwnocturne:pot"
+    ]
+  },
+  "bird": {
+    "subtitle": "d03.sub.bird",
+    "sounds": [
+      "fwnocturne:bird"
+    ]
+  },
+  "ink": {
+    "subtitle": "d03.sub.ink",
+    "sounds": [
+      "fwnocturne:ink"
+    ]
+  },
+  "prism": {
+    "subtitle": "d03.sub.prism",
+    "sounds": [
+      "fwnocturne:prism"
+    ]
+  },
+  "edge": {
+    "subtitle": "d03.sub.edge",
+    "sounds": [
+      "fwnocturne:edge"
+    ]
+  },
+  "lens": {
+    "subtitle": "d03.sub.lens",
+    "sounds": [
+      "fwnocturne:lens"
+    ]
+  },
+  "crack": {
+    "subtitle": "d03.sub.crack",
+    "sounds": [
+      "fwnocturne:crack"
+    ]
+  },
+  "dome": {
+    "subtitle": "d03.sub.dome",
+    "sounds": [
+      "fwnocturne:dome"
+    ]
+  },
+  "pipe": {
+    "subtitle": "d03.sub.pipe",
+    "sounds": [
+      "fwnocturne:pipe"
+    ]
+  },
+  "whistle": {
+    "subtitle": "d03.sub.whistle",
+    "sounds": [
+      "fwnocturne:whistle"
+    ]
+  }
+}

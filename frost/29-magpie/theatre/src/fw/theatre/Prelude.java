@@ -13,7 +13,7 @@ final class Prelude {
  static final int SNAP=7, END=13, LOOP=64;
  // Positions relative to Theatre.ORIGIN, matching the first Duel.tick.
  private static final Vec3[] START={new Vec3(-3,0,-2.5),new Vec3(3,0,-2.5),new Vec3(.198,5,-4)};
- private static final float BIRD= Duel.face(1,.62);
+ private static final float BIRD=Duel.face(1,0);
  private static final long SCISSORS=bits(43,47), R=bits(32,34)|SCISSORS,
    L=bits(35,42)|(1L<<48), HEAD=bits(27,31);
  private static double wave(double t){return Math.sin(t*Math.TAU/LOOP);}

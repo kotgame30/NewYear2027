@@ -162,7 +162,7 @@ public final class Ringleader {
         target = -1;
         x = Math.clamp(x + direction * .198, -SIDE, SIDE);
         if (Math.abs(x) >= SIDE) direction = -direction;
-        yaw = face(direction, .62);
+        yaw = face(direction, 0);
         double hop = Math.clamp((Math.abs(x) - 2) / 3, 0, 1);
         y = PERCH_Y + .72 * Math.pow(Math.sin(Math.PI*hop),2);
     }
@@ -203,6 +203,12 @@ public final class Ringleader {
         // Retrace precisely the already traversed curve, even between sample times.
         interrupted=Math.clamp((age-7)/19.,0,1);
         enter("rise");
+    }
+
+    /** A lethal hit is accepted only during a grounded window. Never reuse that
+     * window for the fresh phase, even when two players attack in the same tick. */
+    void closeAct() {
+        if(grounded && open()) ascend();
     }
 
     private void ascend() {
@@ -252,7 +258,9 @@ public final class Ringleader {
                     zoneX=tx;zoneZ=tz;dx=tx-x;dz=tz-z;d=Math.hypot(dx,dz);yaw=face(dx,dz);
                 }
             }
-            double travel = d < 1.15 ? 0 : (d - 1.15) / d;
+            // Give the shears their own space. Keep the centre of the attack
+            // exactly where it was announced, with no tracking after lock.
+            double travel = d < 1.89 ? 0 : (d - 1.89) / d;
             endX = clampX(x + dx * travel); endZ = clampZ(z + dz * travel);
             if (ray(board, x, z, endX, endZ)) {
                 lastCutTarget = target;
@@ -260,7 +268,21 @@ public final class Ringleader {
                 return;
             }
         }
-        if (d < 1.4 && ray(board::visible, x, z, goal.x(), goal.z())) return;
+        if (d < 2.27 && ray(board::visible, x, z, goal.x(), goal.z())) {
+            // A player can stand on the drop mark or close the gap during
+            // a punish. Step back before the next tell, never push a player
+            // or walk through an obstacle, and always leave the lock intact.
+            if (d < 1.90) {
+                double retreat=Math.min(.293,1.90-d);
+                double ux=d>.001?dx/d:-Math.sin(Math.toRadians(yaw));
+                double uz=d>.001?dz/d: Math.cos(Math.toRadians(yaw));
+                double px=clampX(x-ux*retreat),pz=clampZ(z-uz*retreat);
+                if (ray(board,x,z,px,pz)&&ray(board::visible,px,pz,goal.x(),goal.z())) {
+                    x=px;z=pz;
+                }
+            }
+            return;
+        }
         // Intercept before the lock only. A dodge made after the tell is never tracked.
         double lead = Math.min(d, 6);
         approach(board, clampX(goal.x() + Math.clamp(goal.vx() * lead, -1.4, 1.4)),

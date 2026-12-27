@@ -15,11 +15,17 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 @EventBusSubscriber(modid="frosttheatre",value=Dist.CLIENT)
 public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
+    @SubscribeEvent public static void crossways(RenderLevelStageEvent e){
+        if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES)return;
+        Scenery.theatre(e);
+        Scenery.passages(e);
+    }
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event){
         event.registerBlockEntityRenderer(SnowDecor.type(),context->new SnowRenderer());
     }
@@ -79,6 +85,11 @@ public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
         ps.pushPose();
         try{
             ps.translate(.5,0,.5);
+            LanternLight.carrier(prop,pose);
+            if(prop.motion!=null&&"part".equals(prop.motion.name())){
+                float amount=Math.clamp((float)(prop.age(partial)/prop.motion.ticks()),0,1);
+                if(amount>0)wings(ps.last(),buffers.getBuffer(RenderType.entityTranslucent(ATLAS)),amount,overlay);
+            }
             if(rig.code.equals("02_03")||rig.code.equals("03_02"))
                 KeyFaces.draw(this,prop,ps,buffers.getBuffer(RenderType.entityCutout(ATLAS)),light,overlay);
             if(prop.turn!=0)ps.mulPose(Axis.YP.rotationDegrees(-90*prop.turn));
@@ -224,6 +235,40 @@ public final class SnowRenderer implements BlockEntityRenderer<SnowDecor.Prop> {
                 photon(pen,-half,top,depth,c,u,overlay);
                 photon(pen,half,top,depth,c,u,overlay);
                 photon(pen,half,low,depth,c,u,overlay);
+            }
+        }
+    }
+    /** Four soft paths from the moving curtain cue. They terminate outside the
+     * playable centre. No moving targets, luminous damage circles or screen wash. */
+    private void wings(PoseStack.Pose root,VertexConsumer pen,float amount,int overlay){
+        model.set(root.pose());
+        for(int i=0;i<4;i++){
+            boolean rear=i>=2;
+            float strength=Math.clamp(amount*1.6f-i*.2f,0,1);
+            if(strength==0)continue;
+            strength=strength*strength*(3-2*strength);
+            float sign=i%2==0?1:-1;
+            float x=sign*(rear?11.49f:10.54f),y=10.91f,z=rear?3.29f:18.71f;
+            float tx=sign*(rear?8.37f:7.51f),tz=rear?7.34f:14.66f;
+            float u=rear?.0625f:.1875f;
+            float r0=.108f+.228f*strength,r1=.612f+1.052f*strength;
+            int a=(Math.round(strength*31)<<24)|0xffffff;
+            int b=(Math.round(strength*10)<<24)|0xffffff;
+            for(int j=0;j<16;j++){
+                photon(pen,x+r0*COS[j+1],y,z+r0*SIN[j+1],a,u,overlay);
+                photon(pen,x+r0*COS[j],y,z+r0*SIN[j],a,u,overlay);
+                photon(pen,tx+r1*COS[j],.041f,tz+r1*SIN[j],b,u,overlay);
+                photon(pen,tx+r1*COS[j+1],.041f,tz+r1*SIN[j+1],b,u,overlay);
+            }
+            // A feathered spill, deliberately fainter than the boss telegraphs.
+            for(int j=-3;j<=3;j++){
+                float half=r1*(Math.abs(j)==3?.52f:Math.abs(j)==2?.808f:1);
+                int c=(Math.round(strength*(28-3*Math.abs(j)))<<24)|0xffffff;
+                float north=tz+(j-.5f)*r1*.291f,south=tz+(j+.5f)*r1*.291f;
+                photon(pen,tx-half,.021f,north,c,u,overlay);
+                photon(pen,tx-half,.021f,south,c,u,overlay);
+                photon(pen,tx+half,.021f,south,c,u,overlay);
+                photon(pen,tx+half,.021f,north,c,u,overlay);
             }
         }
     }

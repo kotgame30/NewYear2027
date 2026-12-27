@@ -36,6 +36,7 @@ public final class AtlasScreen extends Screen {
       {".....xxx.....",".....x.x.....",".....xxx.....","......x......","...xxxxxxx...","..xx..x..xx..",".xx...x...xx.","..x..xxx..x..","xxx..x.x..xxx","x.x..xxx..x.x","xxx.......xxx"}
     };
     private final AtlasPackets.View v;
+    private final fw.trials.ExpeditionPane expeditions=new fw.trials.ExpeditionPane();
     private final MapArt art; private final SkillPage skills=new SkillPage();private final QuestPage quests=new QuestPage();
     private List<AtlasPackets.Pin> marks;
     private List<AtlasPackets.Pin> drawnMarks=List.of();
@@ -183,15 +184,7 @@ public final class AtlasScreen extends Screen {
         else if(tab==1)journal(g,px,py);
         else if(tab==3)quests.render(g,font,x+14,top+9,w-28,h-42,px,py);
         else if(tab==4)skills.render(g,font,x+18,top+8,w-36,h-43,px,py);
-        else {
-            g.fill(x+24,top+18,x+w-24,top+19,0xffb78d57);
-            int a=x+w/2, b=top+30;
-            g.fill(a-15,b,a+15,b+24,0xff93643c);
-            g.fill(a-14,b+1,a+14,b+23,DARK);
-            glyph(g,TAB_SHAPES[2],a-6,b+6,1,0xffffd486);
-            g.drawCenteredString(font,"Достижения",a,b+33,INK);
-            g.drawCenteredString(font,"Пока здесь пусто.",a,b+49,FAINT);
-        }
+        else expeditions.render(g,font,x+14,top+9,w-28,h-42,px,py);
         for(int i=0;i<5;i++)if(tabHit(px,py,i))g.renderTooltip(font,Component.literal(i==3?"Квесты и награды":TABS[i]),px,py);
     }
     private double span(){return switch(zoom){case 0->AtlasData.SIZE;case 1->85;case 2->47;case 3->26;case 4->14;default->8;};}
@@ -200,7 +193,7 @@ public final class AtlasScreen extends Screen {
     private int pointZ(double wz){return my+(int)Math.round((((wz-AtlasData.NORTH)/20)-uz)*ms/span());}
     private boolean chartHit(double a,double b){return hit(a,b,mx,my,mx+ms,my+ms);}
     // Separate from the NPC discovery bits and personal, editable pins.
-    private final int[][] entrances={{3856,124,-64},{1662,68,-1597},{2168,141,-2783}};
+    private final int[][] entrances={{3856,124,-64},{-429,68,-3308},{2168,141,-2783}};
     private final String[] bosses={"Рысь","Сорока","Стекольщик"};
     private final String[] places={"Синий дозор · Вход","Театр под снегом · Касса","Оранжерея последнего света · Вход"};
     private final int[][] badges={{-99,-99},{-99,-99},{-99,-99}};
@@ -499,6 +492,7 @@ public final class AtlasScreen extends Screen {
         editing=false;
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
+        if(tab==2&&expeditions.key(key))return true;
         if(editing){
             if(key==256){editing=false;return true;}
             if(key==257||key==335){editDone(markKind);return true;}
@@ -605,9 +599,10 @@ public final class AtlasScreen extends Screen {
         }
     }
     @Override public boolean mouseClicked(double a,double b,int button){
+        if(tab==2&&expeditions.click(a,b,button))return true;
         if(tab==3&&quests.click(a,b,button))return true;
         if(tab==4&&skills.click(a,b,button))return true;
-        if(button==0)for(int i=0;i<TABS.length;i++)if(tabHit(a,b,i)){boolean layout=(tab==4)!=(i==4);tab=i;editing=false;if(layout)init();return true;}
+        if(button==0)for(int i=0;i<TABS.length;i++)if(tabHit(a,b,i)){boolean layout=(tab==4)!=(i==4);tab=i;editing=false;if(i==2)expeditions.open();if(layout)init();return true;}
         if(tab==0&&editing){
             if(button==0){
                 int left=editorX(),top=editorY(),cell=kindWidth(),yy=actionY(),ww=actionWidth();

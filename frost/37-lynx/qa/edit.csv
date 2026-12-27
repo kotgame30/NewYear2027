@@ -1,0 +1,31 @@
+view-A1;0;76;FROST WAR  /  01;Рысь · Дальний огонь;wind
+view-Lens;14;77;;;wind
+view-A5;14;64;A5   /   ЗАСТАВА;Огонь на башне;wind
+play-A5;623;690;;;wind
+play-A6;0;23;;;
+view-B4;18;56;;;timber
+view-B5;8;65;B5   /   СКЛАД;Старший фонарщик;timber
+play-B5;525;630;;;timber
+view-C2;28;85;C2   /   ВОДОСБРОС;Шесть огней;cistern
+play-floe;665;788;;;cistern
+view-C5;13;76;C5   /   ЗАСЛОНКА;Смотритель водосброса;cistern
+play-C5;642;724;;;cistern
+play-sluice;29;49;;;cistern
+play-C7;0;62;;;
+view-D1;10;65;D1   /   ОВРАГ;Сигнальное реле;timber
+play-echo1;2;16;;;timber
+play-echo2;0;17;;;
+play-echo2;145;158;;;
+play-echo3;0;24;;;
+play-echo4;0;32;;;
+view-Rail;4;57;;;wind
+view-D5;44;88;;;wind
+view-D7;15;72;D7   /   У ВОРОТ;Противовес;wind
+play-weight;10;52;;;timber
+play-D8;0;39;;;
+view-E1;45;106;E2   /   ДАЛЬНИЙ ДВОР;Рысь-фонарщица;wind
+play-E2;31;107;;;wind
+play-E2;253;384;;;
+play-E2;565;617;;;wind
+play-E2;1055;1160;;;
+view-Litter;7;90;E3   /   ЗАПАДНАЯ ЛЕСТНИЦА;Обратно к мосту;timber

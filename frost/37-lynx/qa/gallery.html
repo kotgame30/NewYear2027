@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рысь • Дальний огонь</title>
+<style>
+:root{color-scheme:dark;--ink:#091420;--line:#344557;--cold:#97c8dd;--paper:#edf3f6;--warm:#f9c383;--blue:#132438}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.45 'Segoe UI',sans-serif}
+button,select,a,input{font:inherit;cursor:pointer}
+a{color:inherit;text-underline-offset:.25em}
+button,select{background:var(--blue);border:1px solid var(--line);border-radius:3px;color:inherit;padding:.48em .86em}
+button:hover,a:hover,select:hover{color:var(--warm);border-color:var(--warm)}
+button[aria-pressed=true]{background:var(--warm);color:var(--ink);border-color:var(--warm)}
+button:disabled{opacity:.52}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+main{width:min(1480px,94%);margin:0 auto}
+header,nav,.row,.legend,footer,.shelves{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{padding:1.55rem 0 1.15rem;justify-content:space-between;border-bottom:1px solid var(--line)}
+.word{font:700 13px/1.32 Consolas,monospace;letter-spacing:.21em;color:var(--warm)}
+.brand{display:flex;align-items:center;gap:15px}
+.brand svg{height:51px;color:#93c0d0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.15;letter-spacing:-.02em}
+h2{font-size:clamp(23px,2.1vw,36px);line-height:1.22;letter-spacing:-.02em}
+h3{font-size:19px}
+nav a,.muted,footer{font-size:14px;color:#b1bfce}
+nav{column-gap:23px}
+nav a{text-decoration:none}
+#compare{display:grid;grid-template-columns:1fr 293px;gap:29px;padding-top:1.5rem}
+#frames{min-width:0}
+#stage{aspect-ratio:16/9;width:100%;position:relative;overflow:hidden;background:#050a11;--split:34%;isolation:isolate;border:1px solid #405265}
+#stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.tag{position:absolute;top:15px;background:#071220db;padding:.4em .8em;color:white;font:700 12px Consolas,monospace;letter-spacing:.095em}
+.tag:first-of-type{left:15px}
+.tag:last-of-type{right:15px}
+#divider{position:absolute;left:var(--split);width:2px;background:#ffe5bd;inset-block:0;transform:translateX(-1px);box-shadow:0 0 3px #000}
+#divider:after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:pre;text-align:center;background:var(--warm);color:#152130;border-radius:20px;font:bold 20px/32px 'Segoe UI';width:38px;box-shadow:0 2px 6px #0007}
+#split{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#stage:has(:focus-visible){outline:2px solid var(--warm)}
+.legend{justify-content:space-between;margin-top:.85rem}
+#caption{display:flex;flex-direction:column;gap:1.1rem}
+#caption p{color:#c6d6e4}
+#caption h2{margin-top:.5rem}
+select{max-width:100%;width:100%}
+#rooms{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:-.55rem}
+#rooms button{font:600 16px/1.3 Consolas,monospace}
+#angles{display:flex;gap:.45rem}
+#angles button{flex:1}
+[hidden]{display:none!important}
+#detail{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:start}
+#detail button{position:relative;border-radius:1px;aspect-ratio:1.2/1;background-size:var(--scale) auto;background-position:var(--at);padding:0}
+#detail b{position:absolute;bottom:0;left:0;padding:4px 8px;color:white;background:#071220df;font:600 11px/1.2 Consolas,monospace;letter-spacing:.08em}
+#openlinks{display:flex;gap:14px;font-size:14px;color:var(--cold)}
+#stageNav{display:flex;gap:.5rem;margin-top:auto}
+#stageNav button{flex:1;font-size:14px}
+section:not(#compare){border-top:1px solid var(--line);padding:2rem 0 1rem;margin-top:1.7rem}
+.shelves{align-items:flex-start;display:grid;grid-template-columns:2fr 1fr;gap:1.8rem}
+.shelves .word{margin-bottom:10px}
+#movie>div,#screening{min-width:0}#selectCut{max-width:100%;width:100%;text-overflow:ellipsis}
+#reels{gap:.5em}#reels button{font-size:.91rem}
+#screening{position:sticky;top:15px;aspect-ratio:16 / 9;background:#07101b}
+@media(max-width:800px){#screening{position:static}}
+video{width:100%;display:block;background:black;border:1px solid var(--line)}
+.shelves p{padding:1em 0;max-width:63ch}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+.facts div{margin:.4em 0;border-top:1px solid var(--line);padding:.7em 0;color:#a6bccb;font-size:14px}
+.facts strong{display:block;color:var(--warm);font-size:24px}
+#trailPic{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:black;border:1px solid var(--line)}
+#logbook>div{min-width:0}
+#walk{aspect-ratio:16/9}
+#viewerBar{display:flex;align-items:center;gap:.45em;flex-wrap:wrap;margin-top:.7em}
+#viewerBar button,#viewerBar a{font-size:.875em}
+#viewerBar a{color:var(--cold);margin-left:.5em}
+#heard{display:flex;flex-wrap:wrap;align-items:center;gap:.45em .9em;justify-content:space-between;margin:.65em 0;min-height:42px}
+#heard button{font-size:.875em}
+#cueText{color:var(--warm);max-width:100%;font-size:15px}
+#study{color:var(--cold);font-size:14px;text-align:left;background:transparent}
+#study:hover{color:var(--warm)}
+#referencePair{width:min(96vw,1680px);max-width:96vw;max-height:94dvh;padding:clamp(12px,1.8vw,30px);background:#091420;color:var(--paper);border:1px solid #54687a;border-radius:4px}
+#referencePair::backdrop{background:#020811e6}
+#referencePair .row{justify-content:space-between}
+#pairTitle{font-size:clamp(20px,2vw,30px)}
+#closeStudy{font-size:14px;white-space:nowrap}
+#pairGrid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.5vw,25px);margin:1em 0}
+#pairGrid>div{min-width:0}
+#pairGrid .row{min-height:42px;margin-bottom:8px;gap:5px}
+#pairGrid select{font-size:14px;max-width:100%;min-width:0}
+#pairGrid .word{text-transform:uppercase;font-size:12px}
+#pairGrid a{display:block;background:#060e16;cursor:zoom-in}
+#pairGrid img{width:100%;height:min(53vh,33vw);object-fit:contain;display:block}
+#referencePair p{padding:0}
+#pairGrid .word{margin-bottom:0}
+#pairText{max-width:106ch;margin:.7em 0}
+@media(max-width:850px){
+ #pairGrid{grid-template-columns:1fr}
+ #pairGrid img{height:min(30vh,58vw)}
+ #pairGrid .row{min-height:26px}
+ #pairGrid .word{font-size:11px}
+}
+#skirmish{border-top:1px solid var(--line);margin-top:.65em;padding-top:1em}
+#skirmish .row{justify-content:space-between}
+#skirmish select{max-width:100%;min-width:0;font:15px "Segoe UI",sans-serif}
+#skirmish .row div{color:var(--warm);font-size:14px}
+#skirmish p{padding:.75em 0;max-width:82ch}
+#skirmish button,#frameTools button{font-size:.875em}
+#skirmish .row{gap:7px}
+#skirmish .word{margin-bottom:0}
+#skirmish .row button{flex-grow:1}
+#skirmish select{flex-grow:1;width:min(100%,240px)}
+#skirmish p{font-size:.95rem}
+#logbook .muted{font-size:.93rem}
+#logbook #viewerNote,#logbook #detourNote{padding:.45em 0;max-width:84ch}
+@media (min-width:801px){#logbook{grid-template-columns:1.88fr minmax(295px,1fr)}}
+#frameTools{align-items:center;gap:6px;flex-wrap:wrap;margin:.44rem 0}
+#frameTools:not([hidden]){display:flex}
+#walkCounter{color:var(--cold);font:14px Consolas,monospace;font-variant-numeric:tabular-nums;margin:0 auto 0 .26em}
+#frameTools button{padding:.37em .72em}
+#reverseAngle{color:var(--warm)}
+#sampleNote{color:#b6c8d6;font-size:.87rem;line-height:1.43;margin-top:.67rem}
+#routes{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:1.2rem}
+#routes button{font-weight:600}
+#waypoints{margin:1rem 0 0}
+#travel{width:100%;accent-color:var(--warm);margin:1.55em 0 .95em}
+#steps{display:flex;flex-wrap:wrap;gap:.45em}
+#steps button{padding:.35em .72em;font:600 16px/1.3 Consolas,monospace}
+#trailHP{font-weight:500;line-height:1.6;color:var(--cold);font-variant-numeric:tabular-nums}
+#trailMenu{display:inline-block;margin-top:.7em;color:var(--warm)}
+#routeView{display:grid;grid-template-columns:1fr 1.12fr;gap:2rem;align-items:start}
+#routeView canvas{width:100%;display:block;border:1px solid var(--line);cursor:crosshair;margin:.9em 0;touch-action:pan-y}
+#routeView canvas:focus-visible{outline:2px solid var(--warm)}
+#routeView h2{margin-bottom:.4rem}#routeView a{color:var(--cold)}
+#routeView p{font-size:.94em;margin:.65rem 0}
+#trackPin{font:600 1.07rem/1.35 Consolas,monospace;color:var(--warm);display:block;margin:.75rem 0}
+#sfx{display:grid;grid-template-columns:repeat(auto-fit,minmax(236px,1fr));gap:10px;margin:1.25rem 0 .4rem}
+#sfx button{text-align:left;font-size:14px;padding:.9em 1em;color:var(--paper)}
+#sfx button[aria-pressed=true]{color:var(--ink)}
+#sfx .soundLine{display:flex;align-items:center;margin-top:.7em;gap:.8em;color:var(--cold);font:13px Consolas,monospace}
+#sfx .soundLine canvas{width:0;flex:1;height:24px}
+#sfx button[aria-pressed=true] .soundLine{color:#2c3440}
+#sfx small{font:12px Consolas,monospace;margin-top:.7em;display:block;opacity:.8}
+#sfx button:before{content:'▷';padding-right:10px}
+#sfx button[aria-pressed=true]:before{content:'◼'}
+.lightPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}
+.duskTools{justify-content:space-between;margin-top:1.3em;gap:.8em}
+.duskTools select{width:min(100%,328px)}
+.lightPair.duskPair{grid-template-columns:1.499fr 1.7778fr;align-items:end}
+.lightPair.duskPair img{aspect-ratio:auto;height:auto}
+.lightPair.duskPair figcaption{font-size:.95rem;margin-bottom:.6em}
+@media(max-width:740px){.lightPair.duskPair{grid-template-columns:minmax(0,1fr);gap:10px}.duskTools .row{gap:7px}.duskTools button{font-size:.91rem}}
+.lightPair figure{margin:0}.lightPair figcaption{color:var(--warm);margin:.9em 0}
+.lightPair img{width:100%;display:block;border:1px solid var(--line);object-fit:contain;aspect-ratio:16/9}
+#plates{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 15px;margin-top:1.4em}
+#plates a{font-size:14px;text-decoration:none}
+#plates img{width:100%;aspect-ratio:1.67;object-fit:contain;display:block;margin-bottom:8px;background:#101926}
+footer{padding:1.8rem 0 2.4rem;margin-top:1.25rem;justify-content:space-between;border-top:1px solid var(--line)}
+@media(max-width:980px){#compare{grid-template-columns:1fr 240px;gap:15px}#caption{gap:.8rem}body{font-size:15px}#plates{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){#compare,.shelves,#routeView{grid-template-columns:1fr}#routeView{gap:1em}#plates{grid-template-columns:1fr 1fr}#rooms{grid-template-columns:repeat(8,1fr)}#rooms button{padding:.45em 0}#compare{padding-top:.95rem}#stageNav{margin:0}.tag{top:6px;padding:.2em .5em;font-size:11px}nav{gap:15px}.legend{gap:7px}.legend .muted{display:none}header{padding:1.1em 0}}
+#liveLight>div{min-width:0}
+#lensScreen{position:relative;overflow:hidden;border:1px solid #405265;background:#050a11}
+#glassView{width:100%;display:block;height:auto;aspect-ratio:16/9}
+#glassLine{position:absolute;top:0;bottom:0;width:1px;background:#ffe5bd;box-shadow:0 0 2px #071220}
+#glassLine:after{content:"‹  ›";position:absolute;top:86%;left:0;transform:translateX(-50%);white-space:pre;text-align:center;background:var(--warm);color:var(--ink);border-radius:20px;font:bold 17px/26px 'Segoe UI';width:38px;box-shadow:0 2px 6px #0007}
+#glassSplit{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:pan-y}
+#lensScreen:has(:focus-visible){outline:2px solid var(--warm)}
+#glassSeek{flex:1;min-width:72px;margin:0}
+#filmGo{width:7.3em}#filmClock{font:600 .94rem Consolas,monospace;color:var(--warm)}
+#lanternPlace{width:100%;max-width:100%}
+#liveLight .row{gap:7px}
+#liveLight button{font-size:.875rem}
+@media(max-width:500px){#liveLight .legend{gap:10px}#liveLight .row{gap:5px}#liveLight button{padding:8px}#glassLine:after{top:80%}#lensScreen .tag{font-size:9px}}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg viewBox="-25 -25 50 50" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+<defs><g id="arm"><path d="M0 -4V-22M-6 -18L0 -12L6 -18M-4 -11L0 -7L4 -11M0 -19L-2 -21L0 -23L2 -21Z"/></g></defs>
+<use href="#arm"/><use href="#arm" transform="rotate(90)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(270)"/>
+<path d="M-14 -14L14 14M-14 14L14 -14M0 -4L4 0L0 4L-4 0Z" stroke="#f9c383"/>
+</svg>
+<div><div class="word">FROST WAR &nbsp; / &nbsp; 01</div><h1>Рысь · Дальний огонь</h1></div>
+</div>
+<nav><a href="#L1" id="toLight">Фонари</a><a href="#movie">Фильм</a><a href="#logbook">Маршрут</a><a href="proof/inventory.html">Лут</a><a href="#sounds">Звуки</a><a href="#reference">Референсы</a><a href="proof/guide.html#QA">Протокол</a></nav>
+</header>
+<section id="compare">
+<div id="frames">
+<div id="stage">
+<img id="fresh" alt="Новая сборка">
+<img id="old" alt="Исходная сборка">
+<span class="tag">W11 · ДО</span><span class="tag">ПОСЛЕ</span>
+<div id="divider"></div>
+<input type="range" min="0" max="100" step="1" value="34" id="split" aria-label="Доля исходного кадра">
+</div>
+<div class="legend">
+<div class="row"><button id="was">До</button><button id="half">Вместе</button><button id="is">После</button></div>
+<span class="muted">Потяните границу кадров</span>
+<div id="openlinks"><a id="openOld" target="_blank" rel="noopener">Открыть до</a><a id="openFresh" target="_blank" rel="noopener">Открыть после</a></div>
+</div>
+</div>
+<aside id="caption">
+<select id="zone" aria-label="Раздел"></select>
+<div id="rooms" role="group" aria-label="Выбор места"></div>
+<div aria-live="polite"><div class="word" id="id"></div><h2 id="name"></h2></div>
+<p id="info"></p>
+<div id="angles" role="group" aria-label="Камера"></div>
+<div id="detail" hidden><button title="Показать без свечения"><b>ВЫКЛ.</b></button><button title="Показать с эффектом"><b>ВКЛ.</b></button></div>
+<div class="muted" id="context"></div>
+<button type="button" id="study" hidden aria-haspopup="dialog" aria-controls="referencePair">Сверить с референсом ↗</button>
+<a hidden href="#liveLight" id="compareFlight">Сравнить в движении ↓</a>
+<div id="stageNav"><button id="prev">← Назад</button><button id="next">Дальше →</button></div>
+</aside>
+</section>
+<section class="shelves" id="movie">
+<dialog id="referencePair" aria-labelledby="pairTitle">
+<div class="row"><h2 id="pairTitle"></h2><button id="closeStudy" type="button" autofocus>Закрыть ×</button></div>
+<div id="pairGrid">
+<div><div class="row"><span class="word" id="sourceType">Референс Рыси</span><select id="sheetSelect" aria-label="Исходный лист"></select></div>
+<a id="sourceArt" target="_blank" rel="noopener"><img id="sourceImg" alt=""></a></div>
+<div><div class="row"><span class="word">Кадр из Minecraft</span><select id="viewSelect" aria-label="Вид в игре"></select></div>
+<a id="gameArt" target="_blank" rel="noopener"><img id="gameImg" alt=""></a></div>
+</div>
+<p id="pairText"></p><p class="muted">Нажмите на изображение, чтобы открыть его в полном размере.</p>
+</dialog>
+<video id="screening" aria-label="Короткие фильмы из игры" controls playsinline preload="none" poster="after/E2a.png" src="FrostWar-Lynx.mp4"></video>
+<div>
+<div class="word">ЗАПИСЬ ИЗ ИГРЫ</div><h2 id="reelTitle">Путь фонарщицы</h2>
+<p id="routeCaption">Камера наблюдателя и бои от первого лица в Minecraft. По маршруту шёл автоматизированный игрок в Survival на обычной сложности. Шумы и сигналы из сборки сведены после записи. Бои сняты в редакции 36, пролёты в 38. В итоговой 39 доработаны опоры и ткань.</p>
+<div class="facts">
+<div><strong>32</strong>комнаты маршрута</div><div><strong>70</strong>парных ракурсов</div>
+<div><strong>6 из 6</strong>инвентарей совпали</div><div><strong id="elapsed"></strong>на полный проход</div>
+</div>
+<p class="muted"><a href="proof/journey.json">Ход прохождения</a> · <a href="proof/revisions.json">Версии записей</a> &nbsp; · &nbsp; <a href="proof/inventory.html">Содержимое по слотам</a> &nbsp; · &nbsp; <a href="proof/comparison.json">Контрольные суммы</a> &nbsp; · &nbsp; <a href="proof/survey/events.log">События тестов</a></p>
+</div>
+</section>
+__LAMP_FLIGHT__
+<section class="shelves" id="logbook">
+<div>
+<a id="raw" target="_blank" rel="noopener"><img id="trailPic" loading="lazy" alt="Кадр из прохождения"></a>
+<video id="walk" hidden controls playsinline preload="none" src="trail/walk.mp4"></video>
+<div id="viewerBar"><button id="still" aria-pressed="true">Снимок</button><button id="moving" aria-pressed="false">Показать путь до точки</button>
+<a target="_blank" rel="noopener" id="fullRun" href="trail/walk.mp4">Полное прохождение ↗</a></div>
+<div id="frameTools" hidden><button id="walkBack" aria-label="Предыдущий кадр похода">−1 кадр</button><button id="walkNext" aria-label="Следующий кадр похода">+1 кадр</button><output id="walkCounter"></output><button type="button" id="markFrame">К отметке приёма</button></div>
+<div id="heard" hidden><span id="cueText"></span><button type="button" id="cueNext">Следующий звук ↗</button></div>
+<p class="muted" id="viewerNote">По кадру на игровой тик, включая меню и бои. На звуковой дорожке только эффекты «Рыси». Их моменты взяты из журнала игры.</p>
+<p class="muted" id="detourNote" hidden>Второй заход с камерой от третьего лица на мостах и в боях со старшими и Рысью. В узких переходах снова вид от первого лица. Проверьте ветер в D5 до и после запуска реле.</p>
+
+</div>
+<div>
+<div id="routes" role="group" aria-label="Выбор прохождения"><button id="whole">Все комнаты</button><button id="detour">Другой путь</button></div>
+<div class="word" id="trailTag">SURVIVAL</div><h2 id="trailName">По тропе</h2>
+<select id="waypoints" aria-label="Точки маршрута"></select>
+<input type="range" id="travel" aria-label="Ход прохождения" min="0" value="0">
+<div id="steps"></div>
+<p id="trailHP"></p>
+<p id="drillLink" hidden><a id="openDrill">Попробовать механизм →</a></p>
+<div class="muted" id="stillTip">Снимки сделаны автоматически при достижении каждой точки. Нажмите на изображение, чтобы открыть его в полном размере.</div>
+<div class="muted" id="movingTip" hidden>В списке указано время прибытия. На карте ниже видны текущая позиция, высота и здоровье игрока. Данные записаны каждые пять тиков.</div>
+<a id="trailMenu" target="_blank" rel="noopener">Заглянуть в открытый инвентарь ↗</a>
+<p class="muted" id="courtLink"><a href="trail/court.mp4">Бой с Рысью от первого лица без монтажа и звука</a></p>
+<div id="skirmish">
+<div class="row"><div class="word">БОЙ ПО КАДРАМ</div><select id="encounter" aria-label="Записанные приёмы"></select></div>
+<p id="advice"></p><div class="row"><button id="review">Показать приём</button><button id="slow" aria-pressed="false">Замедлить до ½</button><button id="reverseAngle" hidden>Другой проход</button></div>
+<div id="sampleNote">Метка взята из журнала игрока. Повторный бой записан отдельно, фаза движения может отличаться.</div>
+</div>
+</div>
+</section>
+<section id="routeView">
+<div>
+<div class="word">ЗАПИСЬ ПУТИ &nbsp; / &nbsp; XZ</div>
+<canvas id="topo" width="1440" height="1200" aria-label="Маршрут сверху. Стрелки вправо и влево меняют выбранную остановку" tabindex="0"></canvas>
+<p class="muted">Фон показывает рельеф и крыши. В подземных залах линия проходит под поверхностью. Золотом отмечен пройденный путь, пунктиром — оставшийся.</p>
+</div>
+<div>
+<h2>Перепады высоты</h2><p class="muted">Выберите точку на карте или графике. В журнале выше откроется ближайший снимок. Клавиши ← и → переключают этапы по порядку.</p>
+<output id="trackPin"></output>
+<canvas id="profile" width="1440" height="584" aria-label="График высоты и здоровья по времени. Стрелки меняют остановку" tabindex="0"></canvas>
+<p id="trailDepth"></p>
+<p class="muted">Клиент записывал положение и здоровье каждые пять тиков. Время дано при 20 тиках в секунду.</p>
+<div class="row"><a href="#logbook">К снимку этой точки ↑</a><a id="downloadRoute" href="proof/steps.csv">Точки CSV</a></div>
+</div>
+</section>
+<section id="sounds"><h2>Звуки дозора</h2><p class="muted">Оригинальные звуки из сборки. Число срабатываний взято из записи сольного похода. Повторное нажатие останавливает звук.</p><div id="sfx"></div><audio id="audio" preload="none"></audio></section>
+<section id="reference"><h2>Референсы Рыси</h2><p class="muted">Планы, эскизы декора, портреты патруля и примеры освещения. Нажмите на лист, чтобы открыть его целиком.</p><div id="plates"></div></section>
+<footer><span>Синий дозор &nbsp; / &nbsp; Minecraft 1.21.1 &nbsp; / &nbsp; NeoForge 21.1.268</span><a href="#compare">К сравнению ↑</a></footer>
+</main>
+<script>
+'use strict';
+const data=__LEDGER__, $=id=>document.getElementById(id);
+let index=0, angle=0, playing=null;
+function photo(folder,name){
+ const path=folder+'/'+name+'.png';
+ if(!data.inline)return path;
+ const raw=data.inline[path];
+ if(!raw.startsWith('blob:')){
+  const bytes=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
+  data.inline[path]=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+ }
+ return data.inline[path];
+}
+const button=(text,callback,active=false)=>{const b=document.createElement('button');b.textContent=text;b.onclick=callback;b.setAttribute('aria-pressed',String(active));return b};
+data.zones.forEach((value,k)=>$('zone').add(new Option(value,k)));
+$('zone').onchange=()=>show(data.items.findIndex(r=>r.group===Number($('zone').value)));
+function split(value){
+ $('split').value=value;
+ $('stage').style.setProperty('--split',value+'%');
+ $('divider').style.display=value===0||value===100?'none':'';
+ const tags=$('stage').querySelectorAll('span');
+ tags[0].hidden=value<20;tags[1].hidden=value>80;
+}
+$('was').onclick=()=>split(100);$('is').onclick=()=>split(0);
+$('half').onclick=()=>split(50);$('split').oninput=e=>split(Number(e.target.value));
+function detail(entry,pair){
+ const row=$('detail');
+ const lens=data.lenses[pair[0].slice(6)];
+ row.hidden=!lens||entry.group!==6||entry.id==='L6';
+ if(row.hidden)return;
+ const [x,y,width]=lens.xy_width_px,w=Math.ceil(2.45*width),h=w/1.2;
+ row.style.setProperty('--at',((x-w/2)/(1280-w)*100)+'% '+((y-h/2)/(720-h)*100)+'%');
+ row.style.setProperty('--scale',(1280/w*100)+'%');
+ const [a,b]=row.querySelectorAll('button');
+ a.style.backgroundImage='url("'+$('old').src+'")';
+ b.style.backgroundImage='url("'+$('fresh').src+'")';
+ a.onclick=()=>split(100);b.onclick=()=>split(0);
+}
+function show(i,v=0){
+ index=(i+data.items.length)%data.items.length;
+ const r=data.items[index];angle=v;const pic=r.views[angle];
+ $('zone').value=String(r.group);
+ $('rooms').replaceChildren();$('angles').replaceChildren();
+ data.items.forEach((s,j)=>{if(s.group===r.group){
+   const b=button(s.id,()=>show(j),j===index);b.title=s.title;$('rooms').append(b);
+ }});
+ $('id').textContent=r.id+'  /  '+data.zones[r.group].toUpperCase();
+ $('name').textContent=r.title;$('info').textContent=r.text;
+ $('old').src=$('openOld').href=photo('before',pic[0]);
+ $('fresh').src=$('openFresh').href=photo('after',pic[1]);
+ detail(r,pic);
+ const light=r.group===6,tags=$('stage').querySelectorAll('span');
+ tags[0].textContent=light?'ОРЕОЛ ВЫКЛ.':'W11 · ДО';tags[1].textContent=light?'ВКЛ.':'ПОСЛЕ';
+ $('old').alt=r.title+(light?' • Без ореола':' • W11');$('fresh').alt=r.title+(light?' • С ореолом':' • Дальний огонь');
+ $('openOld').textContent=light?'Без свечения':'Открыть до';$('openFresh').textContent=light?'Со свечением':'Открыть после';
+ $('was').textContent=light?'Выкл.':'До';$('is').textContent=light?'Вкл.':'После';
+ if(r.views.length>1)r.views.forEach((p,k)=>$('angles').append(button(light?['Горит','Погас'][k]:'Вид '+(k+1),()=>show(index,k),k===angle)));
+ $('angles').hidden=r.views.length<2;
+ $('context').textContent=r.group===5?(r.id==='M7'||r.id==='M8'?'Слева обычный патруль W11. Справа старший на том же посту. Показаны постановочные позы в клиенте.':'Сравнение моделей в игровом клиенте. Поза и ракурс заданы для осмотра.'):'Одинаковая камера и время суток. Режим наблюдателя, стандартный набор BlueWatch-Pixel.';
+ $('compareFlight').hidden=!(light&&data.lightWalk);
+ if(light)$('context').textContent='Камера, модель и текстура одинаковы. В левой части кадра отключён только слой свечения.';
+ const hash='#'+r.id+(angle?'-'+(angle+1):'');
+ if(location.hash!==hash)try{history.replaceState(null,'',hash)}catch{}
+}
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+addEventListener('keydown',e=>{
+ if($('referencePair')?.open)return;
+ if(e.target.matches('input,select,video,audio,canvas')||e.ctrlKey||e.altKey||e.metaKey)return;
+ if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1);
+});
+if(!data.inline){
+__TRAIL_SCRIPT__
+__PLATES__
+const mainRun=data.journal;
+let drawMap,trackInfo,lastSample=-1;
+const stepVideo=$('walk');
+let cueStream=data.cues[0];
+function signalReadout(){
+ const frame=stepVideo.currentTime*20;
+ const upcoming=cueStream.findIndex(c=>c[0]>frame+.01);
+ const cursor=upcoming===-1?cueStream.length:upcoming;
+ const recent=new Set();
+ for(let i=cursor-1;i>=0&&recent.size<2;i--){
+   const [start,key]=cueStream[i];
+   if(frame-start>100)break;
+   const s=data.signals[key];
+   if(frame-start<=Math.max(31,20*s.duration))recent.add(s.labels[0]);
+ }
+ $('cueText').textContent=recent.size?[...recent].join(' · '):
+   (upcoming===-1?'Конец звуковой дорожки':'До сигнала · '+Math.ceil((cueStream[upcoming][0]-frame)/20)+' с');
+ $('cueText').dataset.playing=recent.size?'yes':'no';
+ $('cueNext').disabled=upcoming===-1;
+}
+function followVideo(){
+ if(stepVideo.hidden||stepVideo.seeking||!trackInfo)return;
+ signalReadout();
+ const frame=Math.floor(stepVideo.currentTime*20+.0001);
+ const i=data.journal.findIndex(r=>Math.round(r.at*20)>=frame);
+ const j=i<0?data.journal.length-1:i;
+ const n=Math.min(trackInfo.steps.length-1,Math.floor(frame/5));
+ if(j!==Number($('travel').value))trail(j,true);
+ else if(lastSample===n)return;
+ lastSample=n;
+ const [x,y,z,hp]=trackInfo.steps[n];
+ const stamp=String(Math.floor(frame/1200)).padStart(2,'0')+':'+String(Math.floor(frame/20)%60).padStart(2,'0');
+ coordinates(j,stamp,hp,[x,y,z].map(v=>v.toFixed(1)).join(', '));
+ drawMap(j,n,stamp);
+}
+stepVideo.addEventListener('timeupdate',followVideo);
+stepVideo.addEventListener('seeked',followVideo);
+stepVideo.addEventListener('pause',followVideo);
+$('cueNext').onclick=()=>{
+ const next=cueStream.find(([f])=>f>stepVideo.currentTime*20+1);
+ if(!next)return;
+ const t=Math.max(0,next[0]/20-.18);
+ const match=data.journal.findIndex(r=>r.at>=t);
+ showPath(false);
+ if(match>=0)trail(match);
+ showPath(true,t);
+};
+stepVideo.addEventListener('play',()=>{
+ stop();for(const el of document.querySelectorAll('video'))if(el!==stepVideo)el.pause();
+});
+function showPath(moving,when){
+ $('raw').hidden=moving;
+ stepVideo.hidden=!moving;
+ $('heard').hidden=!moving;
+ $('frameTools').hidden=!moving;
+ $('stillTip').hidden=moving;
+ $('movingTip').hidden=!moving;
+ $('moving').setAttribute('aria-pressed',String(moving));
+ $('still').setAttribute('aria-pressed',String(!moving));
+ lastSample=-1;
+ if(!moving){stepVideo.pause();if(drawMap)trail(Number($('travel').value));return;}
+ const item=data.journal[Number($('travel').value)];
+ stepVideo.currentTime=when??item.start;
+ signalReadout();
+ stepVideo.play().catch(()=>{});
+}
+$('moving').onclick=()=>showPath(true);
+$('still').onclick=()=>showPath(false);
+function coordinates(i,stamp,hp,xyz){
+ $('trailTag').textContent='SURVIVAL  /  '+stamp+'  /  '+(i+1)+' ИЗ '+data.journal.length;
+ $('trailHP').textContent='Здоровье '+hp.toFixed(1).replace('.',',')+' из 20   ·   XYZ   '+xyz;
+}
+function trail(i,follow=false){
+ const item=data.journal[i];
+ $('raw').href=$('trailPic').src=item.file;
+ $('trailPic').alt=item.title;
+ $('waypoints').value=$('travel').value=i;
+ if(!follow){
+  if(!stepVideo.hidden)showPath(true);
+  else{drawMap(i);coordinates(i,item.stamp,item.hp,item.xyz);}
+ }
+ $('trailName').textContent=item.title;
+ const exercise=['C5','C5b','west','crank','east','sluice'].includes(item.key)?'C5':
+   ['D1','lookout','D5','D5b'].includes(item.key)||item.key.startsWith('echo')?'D1':
+   ['D7','weight','left1','left2','right1'].includes(item.key)?'D7':null;
+ $('drillLink').hidden=!exercise;
+ if(exercise)$('openDrill').href='proof/instruments.html#'+exercise;
+ $('trailMenu').hidden=!item.menu;
+ if(item.menu)$('trailMenu').href=item.menu;
+ for(let b of $('steps').children)b.setAttribute('aria-pressed',String(Number(b.dataset.id)===i));
+}
+const hints=$('encounter');
+let moves=[],counterMoves=[];
+function tactic(){return moves[Number(hints.value)]}
+function counterpart(){
+ const selected=tactic();
+ return selected&&counterMoves.find(m=>m.title===selected.title&&m.group===selected.group);
+}
+function advice(){
+ const move=tactic();if(!move)return;
+ $('advice').textContent=move.note;
+ $('review').textContent='Показать приём · '+move.stamp;
+ const other=counterpart();
+ $('reverseAngle').hidden=!other;
+ if(other)$('reverseAngle').textContent='Другой проход · '+(other.behind?'со спины':'от первого лица');
+}
+function combatList(alt){
+ const prior=tactic();
+ moves=(alt?data.otherCombats:data.combats)||[];
+ counterMoves=(alt?data.combats:data.otherCombats)||[];
+ hints.replaceChildren();
+ $('skirmish').hidden=!moves.length;
+ let group;
+ moves.forEach((v,j)=>{
+  if(!group||group.label!==v.group){
+   group=document.createElement('optgroup');group.label=v.group;hints.append(group);
+  }
+  group.append(new Option(v.stamp+'  '+v.title,j));
+ });
+ hints.value=String(Math.max(0,moves.findIndex(m=>m.title===prior?.title&&m.group===prior?.group)));
+ advice();
+}
+hints.onchange=advice;
+function reviewFight(){
+ const mark=tactic();showPath(false);trail(mark.anchor);showPath(true,mark.open);
+ stepVideo.scrollIntoView({block:'nearest'});
+}
+$('review').onclick=reviewFight;
+$('reverseAngle').onclick=()=>{
+ if(!counterpart())return;
+ chooseRoute(data.journal===mainRun);
+ reviewFight();
+};
+const frameLabel=$('walkCounter');
+function refreshCounter(){
+ const frame=Math.max(0,Math.floor(stepVideo.currentTime*20+.0001));
+ frameLabel.value='Кадр '+(1+frame).toLocaleString('ru-RU');
+ frameLabel.dataset.frame=String(frame);
+}
+function jog(step){
+ if(!Number.isFinite(stepVideo.duration))return;
+ stepVideo.pause();
+ const old=Math.floor(stepVideo.currentTime*20+.0001);
+ const max=Math.round(stepVideo.duration*20)-1;
+ const frame=Math.max(0,Math.min(max,old+step));
+ stepVideo.currentTime=(frame+.2)/20;
+ refreshCounter();
+}
+$('walkBack').onclick=()=>jog(-1);
+$('walkNext').onclick=()=>jog(1);
+$('markFrame').onclick=()=>{
+ const mark=tactic();
+ if(!mark)return;
+ showPath(false);trail(mark.anchor);showPath(true,mark.at+.01);stepVideo.pause();
+};
+for(const name of ['loadedmetadata','timeupdate','seeked','pause'])stepVideo.addEventListener(name,refreshCounter);
+$('slow').onclick=()=>{
+ stepVideo.playbackRate=stepVideo.playbackRate===1?.5:1;
+ stepVideo.defaultPlaybackRate=stepVideo.playbackRate;
+ $('slow').setAttribute('aria-pressed',String(stepVideo.playbackRate===.5));
+ $('slow').textContent=stepVideo.playbackRate===1?'Замедлить до ½':'Обычная скорость';
+};
+$('waypoints').onchange=$('travel').oninput=e=>trail(Number(e.target.value));
+function chooseRoute(alt){
+ const at=drawMap?data.journal[Number($('travel').value)].key:'A1';
+ showPath(false);
+ data.journal=alt?data.detour:mainRun;
+ cueStream=data.cues[alt?1:0];
+ $('downloadRoute').href=alt?'proof/alternate.csv':'proof/steps.csv';
+ const folder=alt?'detour/':'trail/';
+ const movie=folder+'walk.mp4';
+ if(stepVideo.getAttribute('src')!==movie)stepVideo.setAttribute('src',movie);
+ $('fullRun').href=movie;
+ $('courtLink').firstElementChild.href=folder+'court.mp4';
+ $('courtLink').firstElementChild.textContent=alt?'Бой с Рысью от третьего лица без монтажа и звука':'Бой с Рысью от первого лица без монтажа и звука';
+ combatList(alt);
+ $('detourNote').hidden=!alt;
+ $('whole').setAttribute('aria-pressed',String(!alt));
+ $('detour').setAttribute('aria-pressed',String(alt));
+ trackInfo=alt?data.trackTwo:data.track;
+ drawMap=makeTrailMap(trackInfo,trail);
+ $('waypoints').replaceChildren();$('steps').replaceChildren();
+ $('travel').max=data.journal.length-1;
+ const buttons=alt?['A1','roof','cellar','C3','D4','D5','echo4','D5b','tunnel','E2','D1exit']:
+                  ['A1','B5','floe','C5','D1','D7','E2','E3','D1exit'];
+ const labels={floe:'Лёд',D1exit:'Финиш',roof:'Крыша',cellar:'Засов',D5b:'D5 ↩',echo4:'Реле',tunnel:'Тоннель'};
+ data.journal.forEach((v,i)=>{
+  $('waypoints').add(new Option(v.stamp+'   ·   '+v.title,i));
+  if(buttons.includes(v.key)){
+   const b=button(labels[v.key]||v.key,()=>trail(i));
+   b.dataset.id=i;$('steps').append(b);
+  }
+ });
+ const here=data.journal.findIndex(v=>v.key===at);
+ trail(here<0?1:here);
+}
+$('whole').onclick=()=>chooseRoute(false);
+$('detour').onclick=()=>chooseRoute(true);
+chooseRoute(false);
+let soundFrame=0;
+function stop(){
+ cancelAnimationFrame(soundFrame);
+ if(playing){playing.setAttribute('aria-pressed','false');playing.paint(0);}
+ playing=null;$('audio').pause()
+}
+function soundHead(){
+ const el=$('audio');
+ if(!playing)return;
+ playing.paint(el.duration>0?el.currentTime/el.duration:0);soundFrame=requestAnimationFrame(soundHead);
+}
+$('audio').onended=stop;
+data.sounds.forEach(([key,name])=>{
+ const b=button(name,()=>{
+  const was=playing;stop();if(was===b)return;
+  stepVideo.pause();document.querySelector('video').pause();playing=b;b.setAttribute('aria-pressed','true');
+  $('audio').src='sounds/'+key+'.ogg';$('audio').volume=.6;
+  $('audio').play().then(()=>{if(playing===b)soundHead()}).catch(()=>{if(playing===b)stop()});
+ });
+ const signal=data.signals[key];
+ const body=document.createElement('span'),canvas=document.createElement('canvas'),meta=document.createElement('small');
+ canvas.width=312;canvas.height=48;body.className='soundLine';
+ body.setAttribute('aria-hidden','true');
+ body.append(canvas,document.createTextNode(signal.duration.toFixed(2).replace('.',',')+' с'));
+ meta.textContent='В походе · '+signal.events;
+ b.append(body,meta);
+ b.paint=f=>{
+    const c=canvas.getContext('2d');c.clearRect(0,0,312,48);
+    signal.envelope.forEach((v,i)=>{
+       const height=Math.max(2,Math.round(v*.44));
+       c.fillStyle=f>0?(i/f<52?'#12273a':'#ab774b'):'#97bfd6';
+       c.fillRect(i*6,Math.floor((48-height)/2),4,height);
+    });
+ };
+ b.paint(0);$('sfx').append(b);
+});
+document.querySelector('video').addEventListener('play',()=>{stepVideo.pause();stop()});
+stepVideo.addEventListener('play',()=>{document.querySelector('video').pause();stop()});
+data.refs.forEach(([file,title])=>{
+ const a=document.createElement('a');a.href='refs/'+file;a.target='_blank';a.rel='noopener';
+ const img=document.createElement('img');img.loading='lazy';img.src=a.href;img.alt=title;
+ a.append(img,document.createTextNode(title));$('plates').append(a);
+});
+$('elapsed').textContent=data.elapsed;
+__LAMP_SCRIPT__
+$('toLight').onclick=e=>{
+ e.preventDefault();show(data.items.findIndex(x=>x.id==='L1'));split(25);$('compare').scrollIntoView();
+};
+}
+const [section,view]=(location.hash.slice(1)||data.entry||'').split('-');
+const first=data.items.findIndex(x=>x.id===section);
+show(first<0?0:first,first>=0&&data.items[first].views[Number(view)-1]?Number(view)-1:0);split(section.startsWith('L')?25:34);
+if(section==='trail'&&!data.inline){
+ const which=data.journal.findIndex(r=>r.key===view);
+ if(which>=0){
+  $('waypoints').value=which;$('waypoints').dispatchEvent(new Event('change'));
+  history.replaceState(null,'','#trail-'+view);
+  requestAnimationFrame(()=>$('logbook').scrollIntoView());
+ }
+}
+if(section==='detourRun'&&!data.inline){
+ $('detour').click();
+ history.replaceState(null,'','#detourRun');
+ requestAnimationFrame(()=>$('logbook').scrollIntoView());
+}
+__SUNSET_PICKER__
+if(first<0&&['logbook','reference','routeView','sounds','movie','lampsReference','liveLight'].includes(section)&&$(section)){
+ history.replaceState(null,'','#'+section);
+ requestAnimationFrame(()=>$(section).scrollIntoView());
+}
+</script>
+</html>

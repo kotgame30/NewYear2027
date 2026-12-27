@@ -1,0 +1,884 @@
+{
+ "rustle_call": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_call"
+ },
+ "rustle_dig": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_dig",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_dig"
+ },
+ "rustle_scurry": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_scurry",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_scurry"
+ },
+ "rustle_fang": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_fang",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_fang"
+ },
+ "rustle_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_hurt"
+ },
+ "rustle_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_fall"
+ },
+ "rustle_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_touch"
+ },
+ "rustle_step": {
+  "sounds": [
+   {
+    "name": "rimewild:rustle_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.rustle_step"
+ },
+ "spinner_call": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_call"
+ },
+ "spinner_cast": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_cast",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_cast"
+ },
+ "spinner_crack": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_crack",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_crack"
+ },
+ "spinner_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_fall"
+ },
+ "spinner_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_hurt"
+ },
+ "spinner_snap": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_snap",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_snap"
+ },
+ "spinner_spool": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_spool",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_spool"
+ },
+ "spinner_sting": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_sting",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_sting"
+ },
+ "spinner_tear": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_tear",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_tear"
+ },
+ "spinner_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_touch"
+ },
+ "spinner_step": {
+  "sounds": [
+   {
+    "name": "rimewild:spinner_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.spinner_step"
+ },
+ "windfall_break": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_break",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_break"
+ },
+ "windfall_call": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_call"
+ },
+ "windfall_crack": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_crack",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_crack"
+ },
+ "windfall_creak": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_creak",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_creak"
+ },
+ "windfall_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_fall"
+ },
+ "windfall_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_hurt"
+ },
+ "windfall_run": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_run",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_run"
+ },
+ "windfall_slam": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_slam",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_slam"
+ },
+ "windfall_swipe": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_swipe",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_swipe"
+ },
+ "windfall_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_touch"
+ },
+ "windfall_step": {
+  "sounds": [
+   {
+    "name": "rimewild:windfall_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.windfall_step"
+ },
+ "hushbell_alarm": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_alarm",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_alarm"
+ },
+ "hushbell_call": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_call"
+ },
+ "hushbell_clank": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_clank",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_clank"
+ },
+ "hushbell_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_fall"
+ },
+ "hushbell_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_hurt"
+ },
+ "hushbell_hush": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_hush",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_hush"
+ },
+ "hushbell_tinkle": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_tinkle",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_tinkle"
+ },
+ "hushbell_toll": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_toll",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_toll"
+ },
+ "hushbell_vacuum": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_vacuum",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_vacuum"
+ },
+ "hushbell_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_touch"
+ },
+ "hushbell_step": {
+  "sounds": [
+   {
+    "name": "rimewild:hushbell_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.hushbell_step"
+ },
+ "inverse_block": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_block",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_block"
+ },
+ "inverse_call": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_call"
+ },
+ "inverse_echo": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_echo",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_echo"
+ },
+ "inverse_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_fall"
+ },
+ "inverse_ghost": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_ghost",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_ghost"
+ },
+ "inverse_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_hurt"
+ },
+ "inverse_shot": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_shot",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_shot"
+ },
+ "inverse_slice": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_slice",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_slice"
+ },
+ "inverse_splinter": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_splinter",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_splinter"
+ },
+ "inverse_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_touch"
+ },
+ "inverse_step": {
+  "sounds": [
+   {
+    "name": "rimewild:inverse_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.inverse_step"
+ },
+ "snowowl_call": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_call"
+ },
+ "snowowl_claws": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_claws",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_claws"
+ },
+ "snowowl_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_fall"
+ },
+ "snowowl_gust": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_gust",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_gust"
+ },
+ "snowowl_hoot": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_hoot",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_hoot"
+ },
+ "snowowl_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_hurt"
+ },
+ "snowowl_shot": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_shot",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_shot"
+ },
+ "snowowl_wings": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_wings",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_wings"
+ },
+ "snowowl_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_touch"
+ },
+ "snowowl_step": {
+  "sounds": [
+   {
+    "name": "rimewild:snowowl_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowowl_step"
+ },
+ "whitehart_break": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_break",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_break"
+ },
+ "whitehart_breath": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_breath",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_breath"
+ },
+ "whitehart_call": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_call"
+ },
+ "whitehart_creak": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_creak",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_creak"
+ },
+ "whitehart_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_fall"
+ },
+ "whitehart_hoof": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_hoof",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_hoof"
+ },
+ "whitehart_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_hurt"
+ },
+ "whitehart_rack": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_rack",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_rack"
+ },
+ "whitehart_rise": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_rise",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_rise"
+ },
+ "whitehart_roots": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_roots",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_roots"
+ },
+ "whitehart_run": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_run",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_run"
+ },
+ "whitehart_slam": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_slam",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_slam"
+ },
+ "whitehart_swipe": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_swipe",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_swipe"
+ },
+ "whitehart_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_touch"
+ },
+ "whitehart_step": {
+  "sounds": [
+   {
+    "name": "rimewild:whitehart_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.whitehart_step"
+ },
+ "pupil_break": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_break",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_break"
+ },
+ "pupil_call": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_call"
+ },
+ "pupil_clank": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_clank",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_clank"
+ },
+ "pupil_echo": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_echo",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_echo"
+ },
+ "pupil_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_fall"
+ },
+ "pupil_ghost": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_ghost",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_ghost"
+ },
+ "pupil_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_hurt"
+ },
+ "pupil_hush": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_hush",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_hush"
+ },
+ "pupil_ring": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_ring",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_ring"
+ },
+ "pupil_shot": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_shot",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_shot"
+ },
+ "pupil_slice": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_slice",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_slice"
+ },
+ "pupil_veil": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_veil",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_veil"
+ },
+ "pupil_touch": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_touch",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_touch"
+ },
+ "pupil_step": {
+  "sounds": [
+   {
+    "name": "rimewild:pupil_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.pupil_step"
+ },
+ "snowhare_call": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_call",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_call"
+ },
+ "snowhare_fall": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_fall",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_fall"
+ },
+ "snowhare_hurt": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_hurt",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_hurt"
+ },
+ "snowhare_nose": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_nose",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_nose"
+ },
+ "snowhare_rustle": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_rustle",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_rustle"
+ },
+ "snowhare_tap": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_tap",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_tap"
+ },
+ "snowhare_step": {
+  "sounds": [
+   {
+    "name": "rimewild:snowhare_step",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.rimewild.snowhare_step"
+ }
+}

@@ -30,8 +30,17 @@ public final class SnowHound extends PathfinderMob {
  private static final EntityDataAccessor<Integer> START=SynchedEntityData.defineId(SnowHound.class,EntityDataSerializers.INT);
  private static final EntityDataAccessor<Integer> HIT=SynchedEntityData.defineId(SnowHound.class,EntityDataSerializers.INT);
  private static final EntityDataAccessor<org.joml.Vector3f> IMPACT=SynchedEntityData.defineId(SnowHound.class,EntityDataSerializers.VECTOR3);
- private UUID focus;
+ UUID focus;
+ private int lost;
  private boolean spent;
+ @Override public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+  super.readAdditionalSaveData(tag);
+  PostVitals.restore(this,tag,"snow_hound");
+ }
+ @Override public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag){
+  super.addAdditionalSaveData(tag);
+  PostVitals.save(this,tag);
+ }
  private double cycle,prevCycle;
  private final Vec3[] path=new Vec3[6];
  private int pathCount;
@@ -60,7 +69,7 @@ public final class SnowHound extends PathfinderMob {
  static void register(IEventBus mod){
    TYPES.register(mod);
    mod.addListener((EntityAttributeCreationEvent e)->e.put(TYPE.get(),Mob.createMobAttributes()
-       .add(Attributes.MAX_HEALTH,15).add(Attributes.MOVEMENT_SPEED,.312)
+       .add(Attributes.MAX_HEALTH,11.9).add(Attributes.MOVEMENT_SPEED,.312)
        .add(Attributes.ATTACK_DAMAGE,HoundCombat.DASH.damage).add(Attributes.KNOCKBACK_RESISTANCE,.12)
        .add(Attributes.FOLLOW_RANGE,48).build()));
 
@@ -78,12 +87,18 @@ public final class SnowHound extends PathfinderMob {
  private ServerPlayer select(ServerLevel w){
    if(focus!=null){
      var old=w.getServer().getPlayerList().getPlayer(focus);
-     if(alive(old))return old;
+     if(alive(old)&&WatchOrder.atPost(this,old,16)){
+       if(hasLineOfSight(old))lost=0;
+       else lost++;
+       if(lost<=45)return old;
+     }
+     lost=0;arrest();
      focus=null;
    }
-   ServerPlayer nearest=null;double d=15*15;
-   for(var p:w.players())if(alive(p)&&distanceToSqr(p)<d&&hasLineOfSight(p)){
-     nearest=p;d=distanceToSqr(p);
+   ServerPlayer nearest=null;double d=9.5*9.5;
+   for(var p:w.players())if(alive(p)&&distanceToSqr(p)<d&&WatchOrder.atPost(this,p,14)&&hasLineOfSight(p)){
+     double score=WatchOrder.distance(this,p);
+     if(score<d){nearest=p;d=score;}
    }
    if(nearest!=null){
      focus=nearest.getUUID();
@@ -123,16 +138,17 @@ public final class SnowHound extends PathfinderMob {
      HoundCombat use=HoundCombat.choose(range);
      // A second hound fans out instead of wasting both bites on the same
      // invulnerability frame. A different target can still be attacked at once.
-     if(use!=null&&crossing(w,use)){
+     if(use!=null&&(crossing(w,use)||!WatchOrder.book(p,use.contact))){
        ready=tickCount+5;
        nextPath=tickCount;
      }else if(use!=null){
+       if(use==HoundCombat.DASH)trace.PassAudio.tell(this,"hound",.65f);
        arrest();aim(d);heading=forward();spent=false;wall=false;previousRise=0;
        entityData.set(HIT,-1);state(use.clip);
        ready=tickCount+use.missCooldown;return;
      }
    }
-   if(range<1.10&&hasLineOfSight(p)){arrest();aim(d);state("idle");return;}
+   if(range<1.49&&Math.abs(d.y)<.9&&hasLineOfSight(p)){arrest();aim(d);state("idle");return;}
    if(tickCount>=nextPath){
      nextPath=tickCount+6;
      if(hasLineOfSight(p)&&range>2.5&&range<6.0){

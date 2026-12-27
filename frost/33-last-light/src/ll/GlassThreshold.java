@@ -33,6 +33,7 @@ final class GlassThreshold {
         player.removeTag(TAG);
         approaches.remove(player);
     }
+    static void forget(){approaches.clear();}
     static void register(){
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e)->{
             if(e.getEntity() instanceof ServerPlayer p)reset(p);

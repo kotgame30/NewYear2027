@@ -2,7 +2,7 @@ package fw.lynxlab;
 public class StatureCheck{
  public static void main(String[] args) {
   PackedRig r=new PackedRig("watchman");
-  float[] factor={1.08f*1.2f,1.2f,1.2f};
+  float[] factor={1.19f*.97f,.97f,.97f};
   int measured=0;float worst=0, floor=10,top=0;
   for(String c:r.clips.keySet()){
    for(float f=0;f<=r.last(c);f+=.5f){
@@ -25,6 +25,6 @@ public class StatureCheck{
    }
   }
   System.out.println("WATCHMAN clips="+r.clips.size()+" floor="+floor+" idleTop="+top+" litFrom="+r.lit+" vertices="+r.positions.length/6+" FX samples="+measured+" max outside lit bounds="+worst);
-  if(floor<-.00001||top<=2||measured==0||worst>.005)throw new AssertionError();
+  if(floor<-.00001||Math.abs(top-1.98f)>.012f||measured==0||worst>.005)throw new AssertionError();
  }
 }

@@ -10,7 +10,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 final class AttackFx {
  enum Kind {
-  CLAW("rag_claw",7), POUNCE("rag_pounce",8), THREAD_CUE("thread_tension",7),
+  LUNGE_AIM("lunge_aim",RagRules.IMPACT-RagRules.LOCK), FAN_AIM("fan_aim",StageMobRules.SWEEP_HIT-StageMobRules.SWEEP_LOCK),
+  ECHO_AIM("echo_aim",StageMobRules.HORN_START-StageMobRules.HORN_CUE),
+  CLAW("rag_claw",7), POUNCE("rag_pounce",8), THREAD_CUE("thread_tension",ThreaderRules.CONTACT-ThreaderRules.LOCK),
   THREAD_FLASH("thread_flash",8), HORN_WAVE("horn_echo",13), CURTAIN("curtain_fold",9);
   final String id;
   final int ticks;
