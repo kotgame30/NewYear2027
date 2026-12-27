@@ -1,0 +1,32 @@
+[gun]
+	DefaultGunFireSoundDistance = 64
+	DefaultGunSilenceSoundDistance = 16
+	DefaultGunOtherSoundDistance = 16
+	EnableGunSoundAnger = true
+	DefaultGunSoundNeutralMobAngerDistance = 24
+	DefaultGunSoundHostileMobAngerDistance = 32
+	CreativePlayerConsumeAmmo = true
+	AutoReloadWhenRespawn = false
+[ammo]
+	ExplosiveAmmoDestroysBlock = false
+	ExplosiveAmmoFire = false
+	ExplosiveAmmoKnockBack = true
+	EnableSableCompat = true
+	ExplosiveAmmoVisibleDistance = 192
+	PassThroughBlocks = []
+	DestroyGlass = false
+	DestroyBlocks = ["#c:glass_blocks", "#c:glass_panes"]
+	DestroyBlockHardnessThreshold = 1.0
+	IgniteBlock = false
+	IgniteEntity = true
+	IgnoreTeamFriendlyFire = false
+	EnableBulletDamageIgnoreList = true
+	BulletDamageIgnoreList = ["minecraft:painting", "minecraft:item_frame", "minecraft:glow_item_frame"]
+	GlobalBulletSpeedModifier = 2.0
+[other]
+	DefaultPackDebug = false
+	HideGunPackCompatibilityWarning = false
+	TargetSoundDistance = 128
+	ServerHitboxOffset = 3.0
+	ServerHitboxLatencyFix = true
+	ServerHitboxLatencyMaxSaveMs = 1000.0

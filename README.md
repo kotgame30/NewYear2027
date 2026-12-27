@@ -1,5 +1,9 @@
 # FROST WAR · NewYear2027
 
+## [0.9.16 · Боевой арсенал](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.16) · Pre-release
+
+К четырём данжам и торговой площади добавлены Better Combat, playerAnimator, Cloth Config и TaCZ. При запуске автоматически готовятся Glock 17, СКС и M870. [Установка и проверки](frost/42-fjord/COMBAT.md).
+
 ## [0.9.15 · Инженерный двор и торговая площадь](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.15) · Pre-release
 
 В кампании с четырьмя подземельями обновлён FrostBases до 0.9.0 и добавлен FrostMarket 0.1.0. Доска объявлений стоит рядом со спавном у **1682 66 −1573**. [Установка и проверки](frost/42-fjord/MARKET.md).

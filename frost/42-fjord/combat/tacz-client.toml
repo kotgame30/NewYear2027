@@ -1,0 +1,46 @@
+[key]
+	HoldToAim = true
+	HoldToCrawl = true
+	AutoReload = false
+[render]
+	EnableLaserFadeOut = true
+	RenderMuzzleSmoke = true
+	DisableThirdPersonOffhandAndHotbarGunRender = false
+	GunLodRenderDistance = 0
+	BulletHoleParticleLife = 90
+	BulletHoleParticleFadeThreshold = 0.98
+	HitParticleEnable = true
+	HitExtraParticleEnable = false
+	HitParticleMaxDistance = 32
+	CrosshairType = "DOT_1"
+	HitMarketStartPosition = 4.0
+	HeadShotDebugHitbox = false
+	GunHUDEnable = true
+	KillAmountEnable = true
+	KillAmountDurationSecond = 3.0
+	TargetRenderDistance = 128
+	FirstPersonBulletTracerEnable = true
+	DisableInteractHudText = false
+	AutoSelectGunSmithTableFilter = true
+	RenderCreativePackSidebar = true
+	DamageCounterResetTime = 2000
+	DisableMovementAttributeFov = true
+	GunHurtBobMultiplier = 0.1
+	EnableTaczIdInTooltip = false
+	EnableBlockEntityTranslucent = false
+	EnableExperimentalDisplayGunVbo = true
+	EnableStaticItemGunVbo = true
+	EnableExperimentalScopeLens = true
+	EnableScopeThermal = true
+	EnableOcularInflate = true
+	OcularInflate = 5.0E-4
+[resource]
+	EnableLazyClientAssetLoad = true
+[sound]
+	HitSoundConcurrencyLimit = 1
+	DefaultSoundConcurrencyLimit = 2
+	HighFrequencySoundConcurrencyLimit = 4
+	FirstPersonAnimationSoundTracking = false
+[Zoom]
+	ScreenDistanceCoefficient = 1.33
+	ZoomSensitivityBaseMultiplier = 1.0

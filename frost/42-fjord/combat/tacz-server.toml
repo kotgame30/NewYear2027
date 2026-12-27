@@ -1,0 +1,26 @@
+[interact_key]
+	InteractKeyWhitelistBlocks = []
+	InteractKeyWhitelistEntities = []
+	InteractKeyBlacklistBlocks = []
+	InteractKeyBlacklistEntities = []
+[gun_pegboard]
+	GunPegboardWhitelistItems = []
+	GunPegboardBlacklistItems = []
+[base_multiplier]
+	DamageBaseMultiplier = 1.0
+	ArmorIgnoreBaseMultiplier = 1.0
+	HeadShotBaseMultiplier = 1.0
+	WeightSpeedMultiplier = 0.015
+[misc]
+	HeadShotAABB = ["fwnocturne:ink [0,0,0,0,0,0]", "fwnocturne:bird [-0.31,0.65,-0.31,0.31,0.88,0.31]", "frostlynxlab:ice [-0.49,0.68,-0.49,0.49,0.89,0.49]", "rimewild:rustle [-0.39,0.60,-0.39,0.39,0.80,0.39]"]
+	AmmoBoxStackSize = 3
+	ClientGunPackDownloadUrls = []
+	EnableCrawl = false
+	EnableCrawlWithoutGun = false
+	CrawlMaxUpAngle = 45.0
+	CrawlMaxDownAngle = 30.0
+	UseHipFireInaccuracyWhileAirborne = false
+	EnableDefaultGunSmithTableFilter = true
+	BulletHitBlockEffectSendDistance = 128
+	ServerShootNetworkCheck = true
+	ServerShootCooldownCheck = true

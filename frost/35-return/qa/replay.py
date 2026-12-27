@@ -51,7 +51,7 @@ def prepare(src, stage, dst):
     (dst/'server.properties').write_text(properties, 'utf8')
     for name in MODS:
         shutil.copy2(stage/(name+'.jar'), dst/'mods')
-    require(len(list((dst/'mods').glob('*.jar'))) == 27 + int((dst/'mods/FrostMarket.jar').exists()), 'Unexpected production module count')
+    require(len(list((dst/'mods').glob('*.jar'))) == 27 + int((dst/'mods/FrostMarket.jar').exists()) + 4 * int(any((dst/'mods').glob('tacz-*.jar'))), 'Unexpected production module count')
     (dst/'.qa-allow').touch()
 
 

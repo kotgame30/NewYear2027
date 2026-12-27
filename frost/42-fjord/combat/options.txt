@@ -1,0 +1,11 @@
+version:3955
+lang:ru_ru
+key_key.tacz.unload.desc:key.keyboard.j
+key_key.tacz.open_config.desc:key.keyboard.n
+key_key.tacz.crawl.desc:key.keyboard.unknown
+key_key.tacz.refit.desc:key.keyboard.unknown
+key_key.tacz.zoom.desc:key.keyboard.unknown
+key_key.tacz.fire_select.desc:key.keyboard.unknown
+key_key.tacz.reload.desc:key.keyboard.r
+key_key.tacz.melee.desc:key.keyboard.v
+resourcePacks:["vanilla","mod_resources","file/BlueWatch-Pixel.zip","file/FrostWar-Controls-04.1.zip"]

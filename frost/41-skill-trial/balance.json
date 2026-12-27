@@ -1,0 +1,11 @@
+{
+  "glock_17": {
+    "ammo": "9mm", "rpm": 190, "armor": 0.0, "head": 1.25, "damage": [[10, 4], [22, 3], [36, 2.25], ["infinite", 1.5]]
+  },
+  "sks_tactical": {
+    "ammo": "762x39", "rpm": 90, "armor": 0.0, "head": 1.25, "damage": [[32, 7], [58, 5], ["infinite", 3.5]]
+  },
+  "m870": {
+    "ammo": "12g", "rpm": 60, "armor": 0.0, "head": 1.12, "damage": [[4, 12], [7, 8], [14, 4.5], [22, 2.25], ["infinite", 1]]
+  }
+}

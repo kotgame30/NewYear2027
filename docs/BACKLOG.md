@@ -62,7 +62,7 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [P01](specs/progression.md#p01) | Сравнение модов и проверка связей с навыками | P0 | — | REVIEW | Роман · 24.12.26 · qa/p01-skill-compat · [проверка 0.9.13 и W11](../frost/36-skill-check/README.md) · техническая часть локально, пересечения с навыками в [№36](https://github.com/kotgame30/NewYear2027/issues/36) |
+| [P01](specs/progression.md#p01) | Сравнение и совместный выбор модов | P0 | — | REVIEW | Роман · [0.9.16](../frost/42-fjord/COMBAT.md) · [проверка 0.9.13 и W11](../frost/36-skill-check/README.md) · [№36](https://github.com/kotgame30/NewYear2027/issues/36) · [состав 04](skills-04/README.md) · [испытания 04.1](../frost/41-skill-trial/README.md) · отдельно проверить два сетевых клиента и баланс живой дуэли |
 | [P02](specs/progression.md#p02) | Боевой стенд на отдельной карте | P1 | P01 | BLOCKED | — |
 | [P03](specs/progression.md#p03) | Связанное дерево, устойчивые ID, UI и миграция | P1 | P01 | DESIGN | — |
 | [P04](specs/progression.md#p04) | Источники, бюджет на 10 реальных дней и антифарм | P1 | W01 | DESIGN | — |
