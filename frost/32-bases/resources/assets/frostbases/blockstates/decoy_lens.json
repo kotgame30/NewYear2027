@@ -1,0 +1,871 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_act"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_sign_live"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_plate"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_floor"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_ceiling"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_act",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_sign_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_wall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_plate",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_floor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_ceiling",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_act",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_sign_live",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_wall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_plate",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_floor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_ceiling",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_act",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_sign_live",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_wall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_plate",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_floor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_lens_mount_ceiling",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_act"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_sign_live"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_plate"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_floor"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_ceiling"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_act",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_sign_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_wall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_plate",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_floor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_ceiling",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_act",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_sign_live",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_wall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_plate",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_floor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_ceiling",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_act",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_sign_live",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_wall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_plate",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_floor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_lens_mount_ceiling",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_act"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_sign_live"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_plate"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_floor"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_ceiling"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_act",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_sign_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_wall",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_plate",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_floor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_ceiling",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_act",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_sign_live",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_wall",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_plate",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_floor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_ceiling",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_act",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_sign_live",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_wall",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "mount": "wall"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_plate",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "mount": "floor"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_floor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "mount": "ceiling"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_lens_mount_ceiling",
+        "y": 270
+      }
+    }
+  ]
+}

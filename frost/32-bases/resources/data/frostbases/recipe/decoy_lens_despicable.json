@@ -1,0 +1,41 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GW",
+    "CP"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "frostbases:decoy_lens",
+    "count": 2,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:decoy_lens"
+}

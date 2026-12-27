@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайник · FROST WAR</title>
+<style>
+:root{color-scheme:dark;--ink:#f7ecd5;--dim:#b3cbc5;--line:#365052;--accent:#99dec0;--warm:#f6bf7d}
+*{box-sizing:border-box}
+body{margin:0;background:#101c20;color:var(--ink);font:17px/1.53 "Segoe UI",sans-serif}
+main{width:min(1140px,93%);margin:2rem auto 3rem}
+a{color:var(--accent);text-underline-offset:.2em}
+nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:1.3em;font-size:.9em}
+nav strong{margin-right:auto;letter-spacing:.13em;color:var(--warm)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,4vw,3rem);line-height:1.12;margin:.9em 0 .36em}
+h2{font-size:1.18em}
+p{color:var(--dim);margin:.42em 0 .9em}
+b{color:var(--ink)}
+kbd{font:600 .94em "Segoe UI";display:inline-block;background:#223a3b;padding:0 .45em;border-radius:.32em;box-shadow:0 2px var(--line);color:var(--warm)}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35rem;margin:1.6em 0}
+img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px}
+article h2{margin-top:.62em}
+span{color:var(--warm);font-size:.8em;margin-right:.65em}
+section.audio{grid-template-columns:repeat(3,minmax(0,1fr));padding:1.15rem 1.25rem 1.36rem;background:#192e31;border:1px solid var(--line);border-radius:12px}
+audio{display:block;width:100%;max-width:100%;height:40px;margin-top:.7rem}
+footer{padding-top:1rem;border-top:1px solid var(--line);color:var(--dim)}
+a:focus-visible,audio:focus-visible{outline:3px solid var(--warm);outline-offset:3px}
+@media(max-width:850px){section.audio{grid-template-columns:1fr}}
+@media(max-width:660px){section{grid-template-columns:1fr;gap:.45rem}body{font-size:16px}nav{gap:.65em}nav strong{width:100%}}
+</style>
+</head>
+<body><main>
+<nav><strong>FROST WAR　 /　 ДВОР 12</strong><a href="Acceptance.html">Опыты</a><a href="Gallery.html">Альбом</a><a href="LocalAudio/Soundboard.html">Звуковой цех</a></nav>
+<h1>Одна дверь, две роли</h1>
+<p>В новом мире ты у крыльца. Чтобы вернуться сюда из любой точки двора, открой книгу в слоте <kbd>9</kbd> и выбери <b>7. Тайник → К тайнику</b>.</p>
+<section>
+<article><a href="pictures/hideout-porch.png"><img alt="Крыльцо с двумя бочками под фонарями" src="pictures/hideout-porch.png"></a>
+<h2><span>01</span>Опечатай дверь</h2>
+<p>Справа в бочке лежат пломбы. Закрой дверь и нажми <kbd>Shift + ПКМ</kbd> пломбой по нижней половине. Убери пломбу. Открой и закрой дверь хозяином. В доме тихо.</p></article>
+<article><a href="pictures/field-badge.png"><img alt="Красная маска нарушителя в руке и восьмом слоте" src="pictures/field-badge.png"></a>
+<h2><span>02</span>Поменяй сторону</h2>
+<p>Выбери жетон <kbd>8</kbd> и нажми <kbd>ПКМ</kbd>. Домик сменится красной маской. Переключись на пустую руку и открой дверь. Смотри, как рвётся бумага, и слушай звонок.</p></article>
+</section>
+<section class="audio" aria-label="Звонки из игры">
+<div><b>Северная экспедиция</b><audio controls preload="none" aria-label="Северная экспедиция" src="LocalAudio/preview/engineering/standard/contact_bell.ogg"></audio></div>
+<div><b>Гадкий я · Миньоны</b><audio controls preload="none" aria-label="Миньоны" src="LocalAudio/preview/engineering/despicable/contact_bell.ogg"></audio></div>
+<div><b>Финес и Ферб · Инаторы</b><audio controls preload="none" aria-label="Инаторы" src="LocalAudio/preview/engineering/phineas/contact_bell.ogg"></audio></div>
+</section>
+<section>
+<article><a href="pictures/bell-wall.png"><img alt="Внутренняя сторона двери с концевиком и звонком на балке" src="pictures/bell-wall.png"></a>
+<h2><span>03</span>Загляни под притолоку</h2>
+<p>Верни домик тем же жетоном. Обернись в доме. Слева концевик, справа медный звонок. Нажми пустой рукой на чашу для пробы. <kbd>Shift + ПКМ</kbd> открывает настройки, там можно выбрать тихий удар.</p></article>
+<article><a href="pictures/lens-rear.png"><img alt="Жёлтая напольная камера с задней решёткой и крепёжными винтами" src="pictures/lens-rear.png"></a>
+<h2><span>04</span>Сравни с муляжом</h2>
+<p>Слева на крыльце лежат муляжи трёх серий. Поставь один на пол рядом с камерой на площадке. Обойди их. По корпусу разницы не видно. Муляж не передаёт изображение.</p></article>
+<article><a href="pictures/field-raider.png"><img alt="Ловушка выпустила янтарную смолу, в слоте видна маска" src="pictures/field-raider.png"></a>
+<h2><span>05</span>Пройди через луч</h2>
+<p>Книга → <b>2. Залить отсек → К лаборатории</b>. Пока оставь пол сухим. Пересеки жёлтый луч хозяином. Отойди, надень маску и повтори у сопла. Защита потратит настоящую порцию смеси.</p></article>
+<article><a href="pictures/guide.png"><img alt="Оглавление книги с кнопками смены роли и возврата на площадь" src="pictures/guide.png"></a>
+<h2><span>06</span>Вернись к управлению</h2>
+<p>Если потерял жетон, нажми <b>Сменить роль</b> в книге. При новом входе ты снова хозяин. Состояние пломб, запасов и сейфа сохраняется. Пункт <kbd>2</kbd> в Menu.cmd создаст чистую копию.</p></article>
+</section>
+<footer>Роли доступны только в одиночном дворе в выживании. Открытие мира для сети завершает тренировку.</footer>
+</main>
+<script>
+for(const player of document.querySelectorAll('audio')){
+  player.volume=.48
+  player.addEventListener('play',()=>{ for(const other of document.querySelectorAll('audio')) if(other!==player)other.pause() })
+}
+</script>
+</body></html>

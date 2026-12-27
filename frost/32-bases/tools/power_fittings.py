@@ -138,6 +138,58 @@ def inator_meter(m):
         b(.13,y,11.88,1.74,y+1,14.29,"pale")
 
 
+def side_light(m):
+    """Fixed louvres and replaceable illuminated faces. The lantern can point
+    up or down. Give all four edges a readable state even at eye height.
+    The same full-bright insert can turn red on an evacuation. No extra light
+    source, render pass, clock or block state is needed."""
+    # Local x and y about the socket. Only the two external faces are baked
+    # per pair. All glass planes sit outside the shell, behind the grille.
+    def sides(axis,edge,a,b,z,Z,mat,part="body"):
+        sides=dict(east=mat,west=mat) if axis else dict(up=mat,down=mat)
+        corners=(edge,a,z,16-edge,b,Z) if axis else (a,edge,z,b,16-edge,Z)
+        m.part(part).box(*corners,None,bright=15 if part=="fire" else 0,**sides)
+    def frame(axis,edge,a,b,z,Z,mat):
+        # The thin die-cast rim intersects the existing metalwork. Its inner
+        # plane lies below the glass, which is not coplanar with any trim.
+        for high in (0,1):
+            lo,hi=(edge,edge+.56) if not high else (16-edge-.56,16-edge)
+            box=(lo,a,z,hi,b,Z) if axis else (a,lo,z,b,hi,Z)
+            m.part("body").box(*box,mat)
+    for axis in (True,False):
+        def pane(edge,a,b,z,Z,color="bulb"):
+            sides(axis,edge,a,b,z,Z,"dead")
+            sides(axis,edge-.054,a+.055,b-.055,z+.055,Z-.055,color,"fire")
+        if m.series=="standard":
+            # Cast-iron cage with three warm frosted panes and two brass locks.
+            edge=1.49 if axis else 1.41
+            frame(axis,edge,3.54,12.46,7.56,13.43,"steel")
+            for a,b in ((3.91,6.32),(6.68,9.32),(9.68,12.09)):
+                pane(edge-.079,a,b,8.07,12.89)
+            for a in (3.77,11.44):
+                sides(axis,edge-.17,a,a+.79,7.63,8.04,"copper")
+        elif m.series=="despicable":
+            # A row of twin portholes on a dark strap. The lens rims remain
+            # visible when unpowered, unlike a painted yellow indicator.
+            edge=1.12 if axis else 1.34
+            frame(axis,edge,4.52,11.49,7.18,13.06,"rubber")
+            for c in (6.34,9.66):
+                sides(axis,edge-.036,c-1.6,c+1.6,8.43,11.63,"bevel")
+                pane(edge-.089,c-1.03,c+1.03,8.97,11.09,"yellow")
+            sides(axis,edge-.042,6.18,9.82,12.02,12.68,"edge")
+            sides(axis,edge-.043,7.37,8.63,11.79,12.71,"blue")
+        else:
+            # Thin turquoise tubes with violet clamps over the white side fins.
+            edge=1.49 if axis else 1.92
+            z,Z=(4.34,11.11) if axis else (4.28,12.26)
+            frame(axis,edge,4.36,11.64,z,Z,"lilac")
+            for a in (4.89,7.28,9.67):
+                pane(edge-.09,a,a+1.44,z+.58,Z-.58,"cell")
+                sides(axis,edge-.173,a-.17,a+1.61,z+.41,z+1.15,"steel")
+                sides(axis,edge-.176,a-.17,a+1.61,Z-1.15,Z-.41,"steel")
+    m.part("body")
+
+
 def north_light(m):
     b=m.box
     m.chamfer(1.71,1.62,6.82,14.29,14.38,14.43,"shell",1.72,"vents")
@@ -187,6 +239,7 @@ def equipment(series,kind):
     m=Form(series,kind)
     dict(distributor=(north_box,banana_box,inator_box),meter=(north_meter,banana_meter,inator_meter),
          lamp=(north_light,banana_light,inator_light))[kind][index](m)
+    if kind=="lamp":side_light(m)
     m.part("body").ports()
     return m
 
@@ -196,7 +249,7 @@ def cable(series):
     b=m.box
     # Each exposed side has a local, non-numeric continuity window.
     if series=="standard":
-        b(5.01,5.01,5.01,10.99,10.99,10.99,"shell",west="stripe",east="stripe")
+        b(5.01,5.01,5.01,10.99,10.99,10.99,"rubber",west="rib",east="rib")
     elif series=="despicable":
         m.chamfer(5,5,5.12,11,11,10.88,"shell",.5)
         b(5.35,5.39,5.06,10.65,10.61,10.94,"accent",up="clip",down="clip")
@@ -225,8 +278,8 @@ def cable(series):
     m.part("arm")
     if series=="standard":
         b(6,6,.86,10,10,5.32,"rubber",north=None,south=None)
-        b(5.37,5.37,.03,10.63,10.63,1.3,"steel",north="socket")
-        b(5.72,5.72,3.97,10.28,10.28,4.67,"shell",south=None)
+        b(5.7,5.7,.03,10.3,10.3,.96,"copper",north="socket")
+        b(5.9,5.9,4.06,10.1,10.1,4.54,"edge",south=None)
     elif series=="despicable":
         b(6.24,6.24,1.11,9.76,9.76,5.45,"rubber",north=None,south=None)
         for z in (2.68,3.67,4.66):

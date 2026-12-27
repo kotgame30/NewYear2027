@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GGG",
+    "BWB",
+    "HPH"
+  ],
+  "key": {
+    "B": {
+      "item": "frostbases:board"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:viewer",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:viewer"
+}

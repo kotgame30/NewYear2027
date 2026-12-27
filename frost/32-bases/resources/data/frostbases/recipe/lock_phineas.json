@@ -2,30 +2,33 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "ICI",
-    "BWB",
-    "IRI"
+    "HBH",
+    "bWb",
+    "HSH"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
     "B": {
-      "item": "minecraft:iron_bars"
+      "item": "frostbases:board"
     },
-    "C": [
+    "H": {
+      "tag": "c:plates/iron"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
       {
-        "item": "minecraft:repeater"
+        "item": "minecraft:purple_wool"
       },
       {
-        "item": "minecraft:comparator"
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
       }
     ],
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "W": {
-      "item": "minecraft:purple_wool"
+    "b": {
+      "item": "minecraft:iron_bars"
     }
   },
   "result": {
@@ -37,5 +40,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:lock"
 }

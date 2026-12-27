@@ -65,6 +65,29 @@ final class BaseStore {
 
     boolean locked() { return failed || writing; }
 
+    // Moving storage is managed by Create as one inventory. Query the same bucket
+    // index used for ordinary blocks, including the front edge of the next stroke.
+    boolean intersectsFrozen(net.minecraft.world.phys.AABB box,ShelterService service){
+        if(bases.isEmpty())return false;
+        int left=net.minecraft.util.Mth.floor(box.minX)>>4,right=net.minecraft.util.Mth.floor(box.maxX)>>4;
+        int front=net.minecraft.util.Mth.floor(box.minZ)>>4,back=net.minecraft.util.Mth.floor(box.maxZ)>>4;
+        // Very large structures do not get to fan out across thousands of empty buckets.
+        if(right-left>6 || back-front>6){
+            for(var b:bases.values())if(frozenPart(box,b,service))return true;
+            return false;
+        }
+        for(int x=left;x<=right;x++)for(int z=front;z<=back;z++){
+            var ids=chunks.get(ChunkPos.asLong(x,z));
+            if(ids==null)continue;
+            for(var id:ids)if(frozenPart(box,bases.get(id),service))return true;
+        }
+        return false;
+    }
+    private static boolean frozenPart(net.minecraft.world.phys.AABB box,Base b,ShelterService service){
+        BlockPos a=b.min(),z=b.max();
+        return box.intersects(a.getX(),a.getY(),a.getZ(),z.getX()+1,z.getY()+1,z.getZ()+1) && !service.online(b);
+    }
+
     Base at(BlockPos pos) {
         List<UUID> ids = chunks.get(ChunkPos.asLong(pos));
         if (ids != null) for (UUID id : ids) {

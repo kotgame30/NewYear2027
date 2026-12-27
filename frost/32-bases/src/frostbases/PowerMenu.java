@@ -14,9 +14,26 @@ import static frostbases.PowerType.*;
 public final class PowerMenu extends AbstractContainerMenu {
     public enum Reading {
         ENABLED, CONTACTS, BRANCHES, BACK, BYPASS, WEST, TOP, EAST, STATE, LEVEL, MAX, FLOW, RATE_IN, RATE_OUT, COST, DISCHARGE,
-        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK
+        PRIVATE, MADE, USED, LEFT, TOTAL, DEMAND, LIT, LOADS, BALANCE, ENGINES, BATTERIES, DEFICIT, POTENTIAL, EXPORT, AUTOMATIC, CUT, LOW_MARK, HIGH_MARK, CORE_DRAW, CORE_LEFT, NET_TENTHS, RESERVED, USABLE, RESERVE_MODE, ENGINE_AUTO, ENGINE_PAUSED, FUEL_ENERGY
     }
-    private final int[] data = new int[Reading.values().length * 2];
+    public enum Load {
+        DOORS("Входы"), ALARM("Сигнализация"), CAMERAS("Наблюдение"),
+        DEFENCE("Оборона"), LIGHTS("Освещение"), WORKSHOP("Ядро и машины");
+        public final String label;
+        Load(String label){this.label=label;}
+    }
+    public static final java.util.List<Load> LOADS_SHOWN=java.util.List.of(Load.values());
+    private static final int OFFSET=Reading.values().length*2;
+    private final int[] data = new int[OFFSET + LOADS_SHOWN.size()*4];
+    public int load(Load load,boolean paid){
+        int i=OFFSET+4*load.ordinal()+(paid?2:0);
+        return (data[i]&65535) | data[i+1]<<16;
+    }
+    private void report(Load load,boolean paid,int value){
+        int i=OFFSET+4*load.ordinal()+(paid?2:0);
+        data[i]=value&65535;
+        data[i+1]=value>>>16;
+    }
     private final PowerNode node;
     private final Player viewer;
     public final PowerType type;
@@ -89,12 +106,22 @@ public final class PowerMenu extends AbstractContainerMenu {
             write(LOW_MARK, Rules.RELAY_LOW.get());
             write(HIGH_MARK, Rules.RELAY_HIGH.get());
         }
+        write(RESERVE_MODE,type.storage()?node.bank.reserveMode():0);
+        write(ENGINE_AUTO,type.engine() && node.bank.economy()?1:0);
+        write(ENGINE_PAUSED,type.engine() && node.bank.paused()?1:0);
+        write(FUEL_ENERGY,type.engine()?node.bank.fuelEnergy():0);
         write(COST, Rules.LIGHT.get());
         var c = node.circuit;
-        boolean shared = c != null && c.readable(node);
+        boolean shared = node.active && node.grid!=null && node.grid.current() && c!=null && c.readable(node);
+        for (var load:LOADS_SHOWN) {
+            report(load,false,shared?c.load(load,false):0);
+            report(load,true,shared?c.load(load,true):0);
+        }
         write(DISCHARGE, shared ? c.discharge : 0);
         write(PRIVATE, shared ? 0 : 1);
         write(MADE, shared ? c.produced : 0);
+        write(CORE_DRAW, shared ? c.standbyDraw : 0);
+        write(CORE_LEFT, shared ? c.standbyLeft : 0);
         write(USED, shared ? c.consumed : 0);
         write(LEFT, shared ? c.stored : 0);
         write(TOTAL, shared ? c.capacity : 0);
@@ -102,6 +129,9 @@ public final class PowerMenu extends AbstractContainerMenu {
         write(LIT, shared ? c.lit : 0);
         write(LOADS, shared ? c.loads : 0);
         write(BALANCE, shared ? c.balance : 0);
+        write(NET_TENTHS,shared?c.netTenths:0);
+        write(RESERVED,shared?c.reserved:0);
+        write(USABLE,shared?c.usable:0);
         write(ENGINES, shared ? c.generators : 0);
         write(BATTERIES, shared ? c.reserveCount : 0);
         write(DEFICIT, shared ? c.shortfall : 0);

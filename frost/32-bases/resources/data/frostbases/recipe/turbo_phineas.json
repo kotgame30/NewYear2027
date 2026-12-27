@@ -2,25 +2,36 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "IBI",
-    "DWD",
-    "IRI"
+    "xYx",
+    "FWF",
+    "HDH"
   ],
   "key": {
-    "B": {
-      "item": "minecraft:blast_furnace"
-    },
     "D": {
-      "item": "minecraft:diamond"
+      "item": "frostbases:driver"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "F": {
+      "item": "frostbases:winding"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "W": {
-      "item": "minecraft:purple_wool"
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "Y": {
+      "item": "create:steam_engine"
+    },
+    "x": {
+      "item": "minecraft:blast_furnace"
     }
   },
   "result": {
@@ -32,5 +43,6 @@
       },
       "minecraft:custom_model_data": 3
     }
-  }
+  },
+  "group": "frostbases:turbo"
 }

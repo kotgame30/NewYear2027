@@ -1,32 +1,27 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "GCG",
-    "RQR",
-    "ICI"
+    " G ",
+    "NBN",
+    "PCP"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_nugget"
-    },
-    "R": {
-      "item": "minecraft:redstone"
+    "B": {
+      "item": "frostbases:board"
     },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "G": {
+      "item": "minecraft:glass"
     },
-    "Q": [
-      {
-        "item": "minecraft:repeater"
-      },
-      {
-        "item": "minecraft:comparator"
-      }
-    ]
+    "N": {
+      "item": "minecraft:iron_nugget"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    }
   },
   "result": {
     "id": "frostbases:tuner",

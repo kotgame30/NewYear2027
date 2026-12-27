@@ -1,20 +1,28 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "building",
+  "category": "redstone",
   "pattern": [
-    "PP",
+    "pp",
     "NC"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:paper"
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
     "N": {
       "item": "minecraft:iron_nugget"
     },
-    "C": {
-      "item": "minecraft:copper_ingot"
-    }
+    "p": [
+      {
+        "item": "minecraft:paper"
+      },
+      {
+        "item": "minecraft:spruce_slab"
+      },
+      {
+        "item": "minecraft:birch_slab"
+      }
+    ]
   },
   "result": {
     "id": "frostbases:pass",

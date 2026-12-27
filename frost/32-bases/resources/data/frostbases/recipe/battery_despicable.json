@@ -2,22 +2,33 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "CRC",
-    "IWI",
-    "CRC"
+    "HFH",
+    "rWr",
+    "HPH"
   ],
   "key": {
-    "C": {
-      "item": "minecraft:copper_ingot"
+    "F": {
+      "item": "frostbases:winding"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "H": {
+      "tag": "c:plates/iron"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "P": {
+      "tag": "c:plates/copper"
     },
-    "W": {
-      "item": "minecraft:yellow_wool"
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:gold_nugget"
+      }
+    ],
+    "r": {
+      "item": "minecraft:redstone_block"
     }
   },
   "result": {
@@ -29,5 +40,6 @@
       },
       "minecraft:custom_model_data": 2
     }
-  }
+  },
+  "group": "frostbases:battery"
 }

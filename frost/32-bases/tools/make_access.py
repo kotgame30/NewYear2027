@@ -302,7 +302,47 @@ def card(name):
             q.png(ART/"textures/item"/(id+".png"))
             write(ART/"models/item"/(id+".json"),dict(parent="minecraft:item/generated",textures=dict(layer0="frostbases:item/"+id)))
             item["overrides"].append(dict(predicate=dict(custom_model_data=i+1),model="frostbases:item/"+id))
+        training_badges(item["overrides"])
     write(ART/"models/item"/(name+".json"),item)
+
+
+def training_badges(overrides):
+    """Two-sided enamel tokens. Same item, silhouettes legible with the hotbar at 1x."""
+    for id,number in (("yard_host",81),("yard_raider",82)):
+        m=Form("standard",id)
+        def band(y,h,x,material,depth):
+            m.box(x,y,8-depth,16-x,y+h,8+depth,material)
+        def relief(x,y,w,h,material):
+            for z in (6.6,9.1):
+                m.box(x,y,z,x+w,y+h,z+.3,material)
+        if id=="yard_host":
+            # Brass, teal, a raised golden house pierced by the entryway.
+            for y,h,x in ((1,1,5),(2,1,3),(3,2,2),(5,6,1),(11,2,2),(13,1,3),(14,1,5)):
+                band(y,h,x,'accent',.8)
+            for y,h,x in ((2,1,5),(3,1,4),(4,1,3),(5,6,2),(11,1,3),(12,1,4),(13,1,5)):
+                band(y,h,x,'cyan',1.1)
+            for i in range(5):
+                relief(3+i,8+i,10-i*2,1,'edge')
+            relief(4.5,4,2.25,4,'hot')
+            relief(9.25,4,2.25,4,'hot')
+            relief(6.75,7,2.5,1,'hot')
+        else:
+            # Angular red shield and a black half-mask, with two bright cutouts.
+            for y,h,x in ((1,1,7),(2,1,5),(3,1,4),(4,1,3),(5,2,2),(7,6,1),(13,1,2),(14,1,4)):
+                band(y,h,x,'knob',1.1)
+            relief(2,8,12,2,'shadow')
+            relief(3,6,10,2,'shadow')
+            relief(4,5,3,1,'shadow')
+            relief(9,5,3,1,'shadow')
+            for z in (6.35,9.4):
+                for x in (4,9):
+                    m.box(x,7,z,x+3,8.5,z+.25,'edge',bright=10)
+        transforms=display(id)
+        transforms["gui"]=dict(rotation=[0,180,0],translation=[0,0,0],scale=[1.05]*3)
+        write(ART/"models/item"/(id+".json"),dict(ambientocclusion=False,gui_light="front",
+            textures=dict(skin="frostbases:block/power/standard",particle="frostbases:block/power/chip_standard"),
+            display=transforms,elements=m.items))
+        overrides.append(dict(predicate=dict(custom_model_data=number),model="frostbases:item/"+id))
 
 
 def main():

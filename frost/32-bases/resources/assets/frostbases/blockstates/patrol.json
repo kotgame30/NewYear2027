@@ -1,0 +1,121 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_patrol_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_patrol_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_patrol_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_patrol_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_patrol_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_patrol_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_patrol_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_patrol_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_patrol_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_patrol_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_patrol_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_patrol_body",
+        "y": 270
+      }
+    }
+  ]
+}

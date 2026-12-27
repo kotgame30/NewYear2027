@@ -80,6 +80,8 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
         switch(built) {
             case MANAGE -> {
                 button(NAME,146,37,110,18);
+                if(menu.type==PowerType.LOCK)button(REVERSE,146,55,110,15);
+                if(menu.type==PowerType.SECRET)button(LINK_FRAME,146,55,110,15);
                 button(PREV,23,71,22,20); button(NEXT,235,71,22,20);
                 button(SHORT,23,94,53,20); button(LONG,78,94,53,20);
                 button(ALWAYS,133,94,67,20); button(REVOKE,202,94,55,20);
@@ -126,6 +128,8 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
             case NAME -> t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)); case ISSUE -> t("issue"); case REKEY -> t("rekey");
             case SET -> t(v(PROGRAMMED)==0?"code_new":"code_edit"); case CLEAR -> t("clear");
             case BACK -> t("back"); case ERASE -> "←"; case APPLY -> "OK";
+            case REVERSE -> v(HINGE)==0?"Петли  ◀":"Петли  ▶";
+            case LINK_FRAME -> "Связать с рамкой";
             case KNOCK -> t("knock."+v(RHYTHM));
             case FACADE -> v(OPEN)>0?t("close_first"):menu.type==PowerType.SECRET?
                 t("facade",t("skin."+v(STYLE))):t("finish."+v(STYLE))+" ›";
@@ -137,7 +141,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     private boolean available(int id) {
         if (id==PREV || id==NEXT) return menu.names.size()>1;
         if (id>=SHORT && id<=REVOKE) return !menu.names.isEmpty() && (id!=REVOKE || v(REMAIN)!=0);
-        if (id==FACADE || id==KNOCK) return v(OPEN)==0;
+        if (id==FACADE || id==KNOCK || id==REVERSE || id==LINK_FRAME) return v(OPEN)==0;
         if (id==START) return v(RETRY_IN)==0;
         if (id==RELEASE) return v(TARGET)>0;
         if (id==SET || id==CLEAR) return ready() && (id!=CLEAR || v(PROGRAMMED)>0);
@@ -163,7 +167,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
         switch(menu.page()) {
             case MANAGE -> {
                 label(g,!menu.type.electric()?t("no_fe"):t(ready()?"powered":"unpowered"),22,42,120,ready()?GREEN:RED);
-                label(g,t("personal"),24,59,232,accent);
+                label(g,t("personal"),24,59,119,accent);
                 label(g,menu.names.isEmpty()?t("nearby"):selected()+"  ·  "+duration(),47,77,185,PAPER);
                 rule(g,117);
                 foot=t(menu.type!=PowerType.SECRET?"single":v(RHYTHM)==7?"frame_tip":v(RHYTHM)>0?"knock_tip":"feather_tip");

@@ -21,6 +21,18 @@
         "custom_model_data": 3
       },
       "model": "frostbases:item/pass_phineas"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 81
+      },
+      "model": "frostbases:item/yard_host"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 82
+      },
+      "model": "frostbases:item/yard_raider"
     }
   ]
 }
