@@ -33,7 +33,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod("bluetrace")
 public final class Trace {
  private static final org.slf4j.Logger LOG=LogUtils.getLogger();
- private static Trace live;
+ static Trace live;
+ private final Supplies supplies;
  // Only an actual collision may spend a lamp. Render, light and persistence go through mark().
  public static boolean spendLamp(ServerLevel l,String key){
   Trace r=live;
@@ -45,7 +46,7 @@ public final class Trace {
   return false;
  }
  private static final String PASS="trace_admit";
- private static final int RAISE_TICKS=36;
+ static final int RAISE_TICKS=36;
  private final List<Hook> hooks=new ArrayList<>();
  private final Map<BlockPos,Hook> targets=new HashMap<>();
  private final Set<Hook> pending=new LinkedHashSet<>();
@@ -53,27 +54,33 @@ public final class Trace {
  private final Map<String,Long> switches=new HashMap<>();
  private Progress progress;
  private Headworks headworks;
+ private SignalWorks signals;
  private Thaw thaw;
  private Counterpoise balance;
  static boolean openWater(BlockPos pos){return live!=null&&live.thaw!=null&&live.thaw.permanent(pos);}
  private Objective objective;
 
- public Trace(net.neoforged.bus.api.IEventBus modBus){ DecorHull.BLOCKS.register(modBus);
+ public Trace(net.neoforged.bus.api.IEventBus modBus){ DecorHull.BLOCKS.register(modBus);PassAudio.BANK.register(modBus);
   var events=NeoForge.EVENT_BUS;
   events.addListener(this::start);events.addListener(this::end);events.addListener(this::tick);
   events.addListener(this::rightClick);events.addListener(this::item);
   events.addListener(this::breakBlock);events.addListener(this::place);
   events.addListener(this::blast);events.addListener(this::tool);
   events.addListener(this::teleport);
-  events.addListener((PlayerEvent.PlayerLoggedInEvent e)->arrive(e.getEntity()));
-  events.addListener((PlayerEvent.PlayerLoggedOutEvent e)->leave(e.getEntity()));
-  events.addListener((PlayerEvent.PlayerRespawnEvent e)->arrive(e.getEntity()));
-  events.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->leave(e.getEntity()));
-  events.addListener((LivingDeathEvent e)->{if(e.getEntity() instanceof ServerPlayer p)leave(p);});
-  new Supplies();
+  events.addListener((PlayerEvent.PlayerLoggedInEvent e)->resetJourney(e.getEntity()));
+  events.addListener((PlayerEvent.PlayerLoggedOutEvent e)->resetJourney(e.getEntity()));
+  events.addListener((PlayerEvent.PlayerRespawnEvent e)->resetJourney(e.getEntity()));
+  events.addListener((PlayerEvent.PlayerChangedDimensionEvent e)->resetJourney(e.getEntity()));
+  events.addListener((LivingDeathEvent e)->{if(e.getEntity() instanceof ServerPlayer p)resetJourney(p);});
+  supplies=new Supplies();
  }
 
- private void arrive(Player who){leave(who);}
+ // leave() also handles travel outside E. Release an active D5 gust on
+ // lifecycle boundaries even if the departing body is still marked alive.
+ private void resetJourney(Player who){
+  if(signals!=null&&who instanceof ServerPlayer p)signals.release(p);
+  leave(who);
+ }
  record Hook(String key,int x,int y,int z,String kind,String need,String axis,int dx,int dz){
   static Hook read(String line){
    String[] p=line.strip().split(",",-1);
@@ -115,7 +122,7 @@ public final class Trace {
   int time(Hook h){return flags.getOrDefault(h.key,0);}
  }
  private void reset(){
-  balance=null;thaw=null;headworks=null;progress=null;objective=null;targets.clear();hooks.clear();pending.clear();trails.clear();switches.clear();
+  signals=null;balance=null;thaw=null;headworks=null;progress=null;objective=null;targets.clear();hooks.clear();pending.clear();trails.clear();switches.clear();
  }
  private void start(ServerStartedEvent event){
   reset();
@@ -160,7 +167,8 @@ public final class Trace {
   if(progress.flags.containsKey("fjord_v1")&&hooks.stream().anyMatch(h->h.key.equals("sluice")&&h.pos().equals(new BlockPos(3934,77,-167))))
    headworks=new Headworks(level,progress);
   if(headworks!=null){
-   thaw=new Thaw(level,progress);
+   signals=new SignalWorks(level,progress,objective,fw.trials.Returns.round(level,fw.trials.Dungeon.LYNX));
+   thaw=new Thaw(level,progress,fw.trials.Returns.round(level,fw.trials.Dungeon.LYNX));
    balance=new Counterpoise(level,progress,objective);
   }
   unlock(level);
@@ -215,7 +223,10 @@ public final class Trace {
     var pos=new BlockPos(h.gateX(a),h.y+dy,h.gateZ(a));
     if(l.getBlockState(pos).is(Blocks.BARRIER))l.removeBlock(pos,false);
    }
-   if(h.key.equals("upgate"))Refit.cellarBars(l,true);
+   if(h.key.equals("upgate")){
+    Refit.cellarBars(l,true);
+    if(signals!=null)signals.roof(true);
+   }
    return !hinged||seatLeaf(l,h);
   }
   var lamp=h.pos().offset(h.dx,h.lamp()?3:2,h.dz);
@@ -256,6 +267,12 @@ public final class Trace {
   if(thaw!=null&&thaw.isCache(at)&&l.getBlockState(at).is(Blocks.CHEST)){
    if(!playable(p)||!clear(p,at,e.getHitVec()))e.setCanceled(true);
    else e.setUseItem(TriState.FALSE);
+   return;
+  }
+  if(signals!=null&&SignalWorks.side(at)!=0){
+   if(e.getHand()==InteractionHand.MAIN_HAND&&playable(p)&&clear(p,at,e.getHitVec()))
+    signals.press(p,SignalWorks.side(at));
+   e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
    return;
   }
   if(balance!=null&&Counterpoise.which(at)!=0){
@@ -302,6 +319,7 @@ public final class Trace {
    switches.put(h.key,now);
    mark(l,h,progress.time(h)==0);
    unlock(l);
+   if(!h.lamp())PassAudio.turn(l,at);
    l.playSound(null,at,h.gate()?SoundEvents.CHAIN_PLACE:SoundEvents.LEVER_CLICK,SoundSource.BLOCKS,.8f,progress.time(h)==0?.72f:1.15f);
    return;
   }
@@ -354,11 +372,42 @@ public final class Trace {
  }
  private void leave(Player player){
   if(!(player instanceof ServerPlayer p))return;
+  if(signals!=null&&(!p.isAlive()||p.isRemoved()||p.level().dimension()!=Level.OVERWORLD))signals.release(p);
   trails.remove(p.getUUID());p.removeTag(PASS);
+ }
+ // Inner floors only. The snow above the roofs and B7 below remain public.
+ // A long fall, a flight or a reconnect must not bypass the A5 signal.
+ private static boolean barracks(BlockPos at){
+  int x=at.getX(), y=at.getY(), z=at.getZ();
+  return y>=143 && y<150 && x>=3904 && x<=4010 && (
+         (x<=3926 && z>=-174 && z<=-153)
+       ||(x>=3934 && x<=3962 && z>=-203 && z<=-181)
+       ||(x>=3936 && x<=3960 && z>=-151 && z<=-128)
+       ||(x>=3973 && x<=3996 && z>=-152 && z<=-130)
+       ||(x>=3986 && z>=-204 && z<=-179)
+       ||(x>=3943 && x<=3956 && z>=-118 && z<=-105));
  }
  private void route(ServerPlayer p){
   if(p.level().dimension()!=Level.OVERWORLD||p.isSpectator()||p.isCreative()||!p.isAlive()||p.isRemoved()){
    leave(p);return;
+  }
+  if(signals!=null&&barracks(p.blockPosition())&&progress.flags.getOrDefault("signal",0)==0){
+   leave(p);p.stopRiding();p.stopFallFlying();p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
+   p.teleportTo(p.serverLevel(),3856.5,124,-64.5,180,0);
+   p.displayClientMessage(Component.literal("Сначала зажги огонь на сигнальной башне"),true);
+   return;
+  }
+  // A bypass attempt must not turn an ejection to the west stair into a
+  // shortcut to D1. A custom terrain conflict also needs a safe way out.
+  if(signals!=null&&p.getX()<4061&&Egress.stair(p.blockPosition())){
+   boolean cleared=Trail.stage(progress.flags);
+   if(!cleared||!signals.exitReady){
+    leave(p);p.stopRiding();p.stopFallFlying();p.setDeltaMovement(Vec3.ZERO);p.resetFallDistance();
+    if(cleared)p.teleportTo(p.serverLevel(),4012.5,72,-139.5,180,0);
+    else p.teleportTo(p.serverLevel(),3856.5,124,-64.5,180,0);
+    p.displayClientMessage(Component.literal(cleared?"Аварийный выход · к мосту":"Ко двору ведёт только открытый шлюз"),true);
+    return;
+   }
   }
   if(p.getX()<4074||p.getX()>4135||p.getZ()< -122||p.getZ()>-59){
    leave(p);return;
@@ -388,11 +437,64 @@ public final class Trace {
    if(l.hasChunkAt(h.pos()))l.playSound(null,h.pos(),SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.BLOCKS,.7f,1.3f);
   }
   if(headworks!=null)headworks.tick();
+  if(signals!=null)signals.tick();
   if(thaw!=null&&(l.getGameTime()&1)==0)thaw.tick();
   pending.removeIf(h->apply(l,h));
   for(ServerPlayer p:e.getServer().getPlayerList().getPlayers())route(p);
  }
- private static boolean inside(BlockPos p){
+ void plan(FreshSnow route,Set<ChunkPos> work){
+  for(Hook h:hooks)route.include(work,h.pos(),h.gate()?3:1);
+  supplies.plan(route,work);
+ }
+ String hint(){
+  var f=progress.flags;
+  if(!f.containsKey("signal"))return "Сигнальная башня";
+  if(!f.containsKey("handle"))return "Склад казарм";
+  if(!f.containsKey("sluice"))return "Насосная";
+  if(!f.containsKey("weight"))return "Ворот в овраге";
+  return "Двор Рыси";
+ }
+ void rearm(ServerLevel l,int next){
+  trails.clear();switches.clear();pending.clear();
+  for(Hook h:hooks){
+   if(h.gate()){
+    if(progress.time(h)>0&&(h.key.equals("back")||h.key.equals("return"))){
+     var base=h.pos().offset(1,0,-2);
+     for(BlockPos b:BlockPos.betweenClosed(base,base.offset(2,4,0)))
+      if(l.getBlockState(b).is(Blocks.BARRIER))l.setBlock(b,Blocks.AIR.defaultBlockState(),18);
+    }
+    for(int a=-1;a<=1;a++)for(int dy=0;dy<3;dy++){
+     var pos=new BlockPos(h.gateX(a),h.y+dy,h.gateZ(a));
+     if(l.getBlockState(pos).isAir())l.setBlock(pos,Blocks.BARRIER.defaultBlockState(),18);
+    }
+   }
+   progress.flags.remove(h.key);
+   if(h.lamp())progress.flags.remove("spent_"+h.key);
+   publish(l,h);
+   if(h.button()&&!apply(l,h))pending.add(h);
+  }
+  Refit.cellarBars(l,false);
+  supplies.rearm(next);
+  progress.flags.put("pressure_v1",fw.trials.Rotation.pressure(next)+1);
+  progress.flags.put("hoist_v1",fw.trials.Rotation.offset(next)+4);
+  for(BlockPos at:List.of(Headworks.HUB.offset(2,0,1),Headworks.HUB.offset(-2,0,1),
+      Headworks.HUB.south(),new BlockPos(4132,84,-193),new BlockPos(4140,84,-193))){
+   var b=l.getBlockState(at);
+   if(b.is(Blocks.LEVER)&&b.getValue(LeverBlock.POWERED))l.setBlock(at,b.setValue(LeverBlock.POWERED,false),18);
+  }
+  progress.flags.remove("basin_cache_v1");
+  progress.flags.remove(SignalWorks.CALM);
+  progress.flags.remove(SignalWorks.STEP);
+  if(signals!=null){
+   for(ServerPlayer p:l.getServer().getPlayerList().getPlayers())signals.release(p);
+   signals=new SignalWorks(l,progress,objective,next);
+  }
+  headworks=new Headworks(l,progress);
+  balance=new Counterpoise(l,progress,objective);
+  thaw=new Thaw(l,progress,next);
+  progress.setDirty();
+ }
+ static boolean inside(BlockPos p){
   return p.getX()>=3786&&p.getX()<=4178&&p.getZ()>=-301&&p.getZ()<=-16&&p.getY()>=-64&&p.getY()<320;
  }
  private boolean protectedArea(LevelAccessor level,BlockPos pos){

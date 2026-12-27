@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оранжерея последнего света · FROST WAR</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:dark;--g:#efd19b;--line:#485851;--ink:#111b20;--f:#dce7e2}
+body{margin:0;color:var(--f);background:linear-gradient(130deg,#14272a 0,#0d181b 52%,#141e24);font:16px/1.45 'Segoe UI',sans-serif;min-height:100vh}
+main{width:min(1380px,94vw);margin:auto;padding:21px 0 34px}
+header,nav,footer,.row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+small,button,a,.c{font-size:12px;letter-spacing:1.55px;font-weight:600;text-transform:uppercase}
+small,.c{color:var(--g)}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+h1,h2{font:400 clamp(23px,2.4vw,36px)/1.14 Georgia,serif;color:#fff4db;margin:4px 0}
+h2{font-size:clamp(21px,2vw,29px)}
+button,a{color:var(--f);text-decoration:none;padding:9px 13px;border:1px solid var(--line);border-radius:4px;background:none;cursor:pointer}
+a:hover,button:hover,:focus-visible{color:white;border-color:#efcf90}
+a:focus-visible,button:focus-visible{outline:2px solid #efcf90;outline-offset:3px}
+button.active,#toMovie{background:var(--g);border-color:var(--g);color:#152228}
+nav{margin:14px 0;justify-content:flex-start;gap:7px}
+#scene{position:relative;margin:0 auto;width:min(100%,122vh);border:1px solid #536061;aspect-ratio:16/9;user-select:none;isolation:isolate;overflow:hidden;background:#051013}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#pair figure{margin:0;position:relative;background:#081315;border:1px solid #536061;display:grid;grid-template-rows:1fr auto}
+#pair img{width:100%;height:min(58vh,30vw);object-fit:contain;display:block;align-self:center}
+#pair figcaption{font-size:13px;letter-spacing:1.55px;color:var(--g);text-align:center;padding:9px 5px;text-transform:uppercase;background:#162423}
+#scene img{height:100%;width:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}
+#scene.window{width:min(100%,94vh,759px);aspect-ratio:759/507}
+#scene:focus-within{outline:2px solid #efcf90;outline-offset:3px}
+#then{clip-path:inset(0 calc(100% - var(--t)) 0 0)}
+#cursor{position:absolute;height:100%;top:0;left:var(--t);background:#ffebb9;box-shadow:0 0 6px #000;width:2px;pointer-events:none}
+#cursor:after{content:'‹  ›';display:flex;align-items:center;justify-content:center;position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:40px;border:1px solid var(--g);background:#142327e8;color:var(--g);font:23px Georgia}
+#range{position:absolute;width:100%;height:100%;top:0;left:0;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.corner{position:absolute;padding:5px 12px;border-radius:3px;background:#0b141ddb;top:14px;color:#fae3b1;font-size:12px;letter-spacing:1.5px;pointer-events:none}
+#left{left:16px}#right{right:16px}
+#details{margin:16px 0 10px;align-items:flex-start}
+p{margin:5px 0 0;color:#ccdad9;max-width:76ch;font-size:15px}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin:17px 0}
+#shelf button{padding:0 0 8px;overflow:hidden;text-align:left;background:#1a2a2b;color:var(--f);letter-spacing:0;font:14px/1.2 'Segoe UI';text-transform:none}
+#shelf img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;margin:0 0 8px}
+#shelf span{display:block;padding:0 9px}
+#shelf .active{border:2px solid #edcd98;color:var(--g)}
+footer{border-top:1px solid var(--line);padding-top:10px;color:#a6baba;font-size:13px}
+#mode{font-size:13px;color:#a6baba;letter-spacing:.3px}
+#toggle{display:flex;gap:6px;flex-wrap:wrap}
+[hidden]{display:none!important}
+@media(max-width:820px){#pair{grid-template-columns:100%;gap:6px}#pair img{height:min(43vh,54vw)}#pair figcaption{font-size:11px;padding:4px}}
+@media(max-width:720px){button,a{font-size:11px;letter-spacing:1.2px;padding:8px}main{width:96vw}#shelf{grid-template-columns:repeat(3,1fr)}#shelf button{font-size:12px}#cursor:after{height:32px;width:32px}.corner{font-size:10px;padding:4px 7px;top:6px}#left{left:6px}#right{right:6px}}
+</style>
+<main>
+<header>
+<div><small>◇　Frost War　 /　 Стекольщик　 /　 III</small><h1>Оранжерея последнего света</h1></div>
+<div class="row"><a id="toMovie" href="Glassier.mp4">Смотреть ролик　▷</a><a href="QA.md">Проверки</a></div>
+</header>
+<nav id="tabs" aria-label="Разделы"></nav>
+<section id="scene" style="--t:40%" aria-label="Кадры Minecraft">
+<img id="now" alt="Новая сборка"><img id="then" alt="Исходная сборка W11">
+<div id="left" class="corner">W11　/　ДО</div><div id="right" class="corner">D03　/　ПОСЛЕ</div>
+<div id="cursor"></div>
+<input type="range" min="0" max="100" value="40" id="range" aria-label="Доля исходной версии на снимке">
+</section>
+<section id="pair" hidden aria-label="Референс рядом с игрой">
+<figure><img id="concept" alt="Референс"><figcaption id="conceptCaption">Референс</figcaption></figure>
+<figure><img id="render" alt="Minecraft"><figcaption>В игре　/　D03</figcaption></figure>
+</section>
+<div class="row" id="details">
+<div><small id="count"></small><h2 id="title"></h2><p id="desc"></p><p id="mode"></p></div>
+<div id="toggle">
+<button id="prev" title="Предыдущий кадр" aria-label="Предыдущий кадр">←</button>
+<button id="orig">До</button><button id="split">Сравнить</button><button id="new">После</button>
+<button id="overlay" aria-pressed="false" hidden>Сравнить с вашим кадром</button>
+<button id="dayTime" hidden>В сумерках</button>
+<button id="pairMode" aria-pressed="false">С референсом</button>
+<button id="next" title="Следующий кадр" aria-label="Следующий кадр">→</button>
+<a id="ref" target="_blank" rel="noopener">Лист</a>
+<a id="lamps" href="Lanterns.mp4" hidden>Фонари в движении　▷</a>
+<a id="moment" target="_blank" rel="noopener" hidden>Этот момент　▷</a>
+<a id="wide" target="_blank" rel="noopener" hidden>Весь кадр　↗</a>
+<a id="full" target="_blank" rel="noopener">Открыть PNG　↗</a></div></div>
+<div id="shelf"></div>
+<footer><span>Перетаскивайте границу. Стрелки переключают кадры, пробел показывает второй вариант.</span><span>Java 1.21.1 · NeoForge 21.1.268</span></footer>
+</main>
+<script>
+const data=/*RECORDS*/[];
+const direct=!location.hash&&location.pathname.endsWith('/LIGHT.html');
+const el=id=>document.getElementById(id);
+const filmLink=el('toMovie'),coverURL=filmLink.getAttribute('href'),coverLabel=filmLink.textContent;
+let group='',index=0,r=40,paired=false,over=false;
+function leftSide(useReference){
+ const shot=data[index];
+ over=!!(shot.wideAfter&&useReference);
+ el('then').src=over?shot.ref:shot.before||shot.after;
+ el('then').alt=over?'Ваш скриншот':'Исходная сборка W11';
+ el('left').textContent=over?'ВАШ КАДР':'W11　/　ДО';
+ el('right').textContent=over?'В ИГРЕ':'D03　/　ПОСЛЕ';
+ el('range').setAttribute('aria-label',over?'Доля вашего снимка':'Доля исходной версии на снимке');
+ el('orig').textContent=over?'Ваш кадр':'До';
+ el('new').textContent=over?'В игре':'После';
+ el('overlay').textContent=over?'Сравнить с W11':'Сравнить с вашим кадром';
+ el('overlay').setAttribute('aria-pressed',String(over));
+ if(shot.wideAfter)el('mode').textContent=over?'Слева ваш скриншот. Справа свечение в Оранжерее. Перетащите границу для сравнения.':shot.mode;
+ el('overlay').classList.toggle('active',over);
+ el('wide').hidden=!shot.wideAfter;
+}
+el('overlay').onclick=()=>{leftSide(!over);ratio(r>0&&r<100?r:50)};
+
+function pairMode(active,forceTop=false){
+ const shot=data[index],isPair=!!(active&&shot.ref);
+ paired=isPair;
+ el('overlay').hidden=isPair||!shot.wideAfter;
+ el('pair').hidden=!isPair;el('scene').hidden=isPair;
+ el('mode').textContent=isPair?(shot.wideAfter?'Слева присланный скриншот. Справа область кадра из Minecraft при таком же масштабе.':shot.key==='L'?'Ваш скриншот и кадр текущей сборки с близкого ракурса.':'Референс из материалов Стекольщика и соответствующая сцена Minecraft.') : over?'Слева ваш скриншот. Справа свечение в Оранжерее. Перетащите границу для сравнения.':shot.mode;
+ el('pairMode').textContent=isPair?'К кадру':'С референсом';
+ el('pairMode').classList.toggle('active',isPair);
+ el('pairMode').setAttribute('aria-pressed',String(isPair));
+ for(let id of ['orig','split','new'])el(id).hidden=!shot.before||isPair;
+ if(isPair){
+  el('conceptCaption').textContent=shot.key==='L'?'Ваш скриншот':'Референс　/　'+shot.key;
+  el('concept').src=shot.ref;el('render').src=shot.after;el('full').href=shot.after;
+  if(shot.wideAfter)el('wide').href=shot.wideAfter;
+ }else ratio(r);
+ if(forceTop){
+  const node=el(isPair?'pair':'scene');
+  if(node.getBoundingClientRect().top<0)node.scrollIntoView({block:'start'});
+ }
+}
+el('concept').onerror=()=>{if(paired){pairMode(false);el('pairMode').hidden=true;el('ref').hidden=true;}};
+el('pairMode').onclick=()=>pairMode(!paired,true);
+function ratio(v){
+ r=+v;el('scene').style.setProperty('--t',r+'%');el('range').value=r;
+ el('left').hidden=!data[index].before||r<17;
+ el('right').hidden=!data[index].before||r>83;
+ el('cursor').hidden=!data[index].before||r==0||r==100;
+ el('full').href=r==100?(over?data[index].ref:data[index].before):data[index].after;
+ if(data[index].wideAfter)el('wide').href=r==100&&!over?data[index].wideBefore:data[index].wideAfter;
+ for(let [k,active] of [['new',r===0],['orig',r===100],['split',r>0&&r<100]]){el(k).classList.toggle('active',active);el(k).setAttribute('aria-pressed',String(active))}
+}
+function button(slot,title,fn){
+ let node=document.createElement('button');node.textContent=title;node.onclick=fn;el(slot).append(node);return node
+}
+function show(j){
+ index=(j+data.length)%data.length;let s=data[index],pair=!!s.before;
+ if(group!==s.group){
+  group=s.group;el('shelf').replaceChildren();el('tabs').replaceChildren();
+  for(let key of new Set(data.map(x=>x.group)))button('tabs',key,()=>show(data.findIndex(x=>x.group===key))).classList.toggle('active',key===group);
+  data.forEach((v,k)=>{
+   if(v.group!==group)return;
+   let b=button('shelf','',()=>{show(k);pairMode(paired,true)}),im=new Image(),t=document.createElement('span');
+   b.dataset.k=k;im.src=v.after;im.alt='';t.textContent=v.title;b.append(im,t)
+  });
+ }
+ el('count').textContent=s.group+'　 /　 '+String(index+1).padStart(2,'0')+'　·　'+data.length;
+ el('desc').textContent=s.text;el('title').textContent=s.title;el('mode').textContent=s.mode;
+ el('ref').hidden=el('pairMode').hidden=!s.ref;
+ el('moment').hidden=!s.video;
+ el('dayTime').hidden=!s.change;
+ if(s.change){
+  el('dayTime').textContent=s.group==='Сумерки'?'Днём':'В сумерках';
+  el('dayTime').onclick=()=>{
+   const fraction=r;show(data.findIndex(v=>v.id===s.change));
+   if(!paired)ratio(fraction);
+  }
+ }
+ el('lamps').hidden=s.group!=='Фонари'||!/*LANTERN_FILM*/false;
+ if(s.video)el('moment').href=s.video;
+ filmLink.setAttribute('href',s.video?s.video.split('#')[0]:coverURL);
+ filmLink.textContent=s.video?(s.group==='Бой'?'Атаки босса　▷':'Весь путь　▷'):coverLabel;
+ if(s.ref){el('ref').href=s.ref;el('ref').textContent=s.key==='L'?'Ваш скриншот　↗':'Референс '+s.key.slice(-2)+'　↗'}
+ el('now').src=s.after;el('scene').classList.toggle('window',!!s.wideAfter);leftSide(false);
+ for(let key of ['then','range','orig','split','new'])el(key).hidden=!pair;
+ ratio(pair?(r>0&&r<100?r:40):0);
+ pairMode(paired);
+ document.querySelectorAll('#shelf button').forEach(b=>b.classList.toggle('active',+b.dataset.k===index));
+ try{history.replaceState(null,'','#'+s.id)}catch(_){}
+}
+el('range').oninput=e=>ratio(e.target.value);
+el('prev').onclick=()=>show(index-1);el('next').onclick=()=>show(index+1);
+el('orig').onclick=()=>ratio(100);el('new').onclick=()=>ratio(0);el('split').onclick=()=>ratio(50);
+document.onkeydown=e=>{
+ if(e.target===el('range')&&e.key.startsWith('Arrow'))return;
+ if(e.key==='ArrowRight')show(index+1);
+ if(e.key==='ArrowLeft')show(index-1);
+ if(e.code==='Escape'&&paired)pairMode(false);
+ if(e.target.matches('button,a')&&e.code==='Space')return;
+ if(e.code==='Space'&&!paired&&data[index].before){e.preventDefault();ratio(r>0?0:100)}
+};
+show(Math.max(0,data.findIndex(s=>s.id===(direct?'water':location.hash.slice(1)))));
+if(new URLSearchParams(location.search).has('ref'))pairMode(true);
+else if(data[index].wideAfter&&(direct||new URLSearchParams(location.search).has('align'))){leftSide(true);ratio(50)}
+</script></html>

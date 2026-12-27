@@ -3,8 +3,8 @@ loaderVersion="[4,5)"
 license="Project code"
 [[mods]]
 modId="frosttrials"
-version="0.9.12.1"
+version="0.9.13.2"
 displayName="FROST WAR | Three Trials"
-description="Weather packet snapshots and dedicated server save-queue handling for Three Trials."
+description="Replay cycles, personal expeditions, weather snapshots and campaign save handling."
 [[mixins]]
 config="frosttrials.mixins.json"

@@ -34,6 +34,7 @@ public final class StageMob extends RoomActor {
  int wait,absent;
  private boolean didHit;
  private Vec3 direction=Vec3.ZERO, origin=Vec3.ZERO;
+ private GroundCue marked=GroundCue.EMPTY;
  private static DeferredHolder<EntityType<?>,EntityType<StageMob>> reg(String id,float w,float h){
   return TYPES.register(id,()->EntityType.Builder.<StageMob>of(StageMob::new,MobCategory.MISC).sized(w,h).noSave().clientTrackingRange(5).updateInterval(1).build("frosttheatre:"+id));
  }
@@ -98,17 +99,28 @@ public final class StageMob extends RoomActor {
   if(!(level() instanceof ServerLevel l)||!isAlive())return;
   if(slot==null&&!bounds().inflate(.2).contains(position())){discard();return;}
   if(groundwork.Integrated.freezes(l)){halt();state("idle");return;}
+  if(returningStep(l))return;
   var target=pickTarget(l,owner);
   if(target==null||!eligible(target)){state("idle");halt();if(slot==null&&++absent>=60)discard();return;}
   absent=0;if(wait>0)wait--;
   var d=target.position().subtract(position());boolean h=horn();
   if(chosen().equals(activeClip())){
-   int age=clipAge(),lock=h?StageMobRules.HORN_LOCK:StageMobRules.SWEEP_LOCK;
+   int age=clipAge(),lock=h?(slot==null?StageMobRules.HORN_LOCK:StageMobRules.HORN_CUE):StageMobRules.SWEEP_LOCK;
    halt();
    if(age<=lock){aim(d);direction=forward();}
-   if(age>(h?StageMobRules.HORN_START+1:StageMobRules.SWEEP_HIT+2))aim(d);
+   if(age>(h?StageMobRules.HORN_START+8:StageMobRules.SWEEP_HIT+2))aim(d);
    AttackStride.move(this,h?AttackStrideRules.Move.HORN:AttackStrideRules.Move.CURTAIN,age,lock,
     h?StageMobRules.HORN_START:StageMobRules.SWEEP_HIT,h?StageMobRules.HORN_DONE:StageMobRules.SWEEP_DONE,d,direction);
+   if(slot!=null&&age==lock){
+    Vec3 root=position().add(0,.084,0).add(direction.scale(h?.46:0));
+    double reach=h?StageMobRules.HORN_REACH:StageMobRules.SWEEP_REACH;
+    var source=h?hornOrigin():position();
+    var eye=h?source:root.add(0,.54,0);
+    var edge=l.clip(new ClipContext(eye,eye.add(direction.scale(reach)),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,this));
+    if(edge.getType()!=HitResult.Type.MISS)reach=Math.min(reach,eye.distanceTo(edge.getLocation()));
+    marked=new GroundCue(source.x,source.y,source.z,direction.x,direction.z,reach);
+    if(reach>.35)AttackFx.emit(l,h?AttackFx.Kind.ECHO_AIM:AttackFx.Kind.FAN_AIM,root,direction,reach);
+   }
    if(h){
     if(age==StageMobRules.HORN_START){
      origin=hornOrigin();
@@ -118,7 +130,8 @@ public final class StageMob extends RoomActor {
     if(age>=StageMobRules.HORN_START&&age<=StageMobRules.HORN_START+12){
      var aimPoint=target.position().add(0,.72,0);var v=aimPoint.subtract(origin);
      double f=v.x*direction.x+v.z*direction.z,side=v.x*direction.z-v.z*direction.x;
-     if(!didHit&&StageMobRules.wave(f,side,v.y,age,clear(l,origin,aimPoint))){
+     if(!didHit&&(slot==null||marked.echo(aimPoint.x,aimPoint.y,aimPoint.z))
+          &&StageMobRules.wave(f,side,v.y,age,clear(l,origin,aimPoint))){
       didHit=true;
       boolean landed=target.hurt(damageSources().mobAttack(this),StageMobRules.HORN_DAMAGE);
       if(landed){target.push(direction.x*.43,.08,direction.z*.43);target.hurtMarked=true;}
@@ -128,20 +141,22 @@ public final class StageMob extends RoomActor {
    }else if(age==StageMobRules.SWEEP_HIT){
     AttackFx.emit(l,AttackFx.Kind.CURTAIN,position(),direction,StageMobRules.SWEEP_REACH);
     var cut=target.position().subtract(position());
-    boolean hit=StageMobRules.sweep(cut.x,cut.y,cut.z,direction.x,direction.z,hasLineOfSight(target));
+    boolean permitted=slot==null||marked.fan(target.getX(),target.getY(),target.getZ());
+    boolean hit=permitted&&StageMobRules.sweep(cut.x,cut.y,cut.z,direction.x,direction.z,hasLineOfSight(target));
     boolean landed=hit&&target.hurt(damageSources().mobAttack(this),StageMobRules.SWEEP_DAMAGE);
+    didHit=hit;
     l.playSound(null,blockPosition(),SoundEvents.WOOL_BREAK,SoundSource.HOSTILE,1f,.61f);
     Theatre.LOG.info("CURTAIN_TRIAL_CONTACT tick={} geometric={} damage={}",age,hit,landed);
    }
-   if(age>=(h?StageMobRules.HORN_DONE:StageMobRules.SWEEP_DONE)){wait=h?19:12;follow(target,d,h);}
+   if(age>=(h?StageMobRules.HORN_DONE:StageMobRules.SWEEP_DONE)){wait=(h?19:12)+(slot!=null&&!didHit?5:0);follow(target,d,h);}
    return;
   }
   if("hurt".equals(activeClip())&&clipAge()<8){halt();aim(d);return;}
   double r=d.horizontalDistanceSqr(),range=h?StageMobRules.HORN_REACH:StageMobRules.SWEEP_REACH;
   if(wait==0&&onGround()&&r<=range*range&&Math.abs(d.y)<.8&&hasLineOfSight(target)&&
      windup(target,h?StageMobRules.HORN_START+(int)Math.ceil(Math.sqrt(r)/StageMobRules.STEP)-1:StageMobRules.SWEEP_HIT,true)){
-   halt();aim(d);direction=forward();didHit=false;state(chosen());
-   l.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,.82f,.7f);return;
+   halt();aim(d);direction=forward();didHit=false;marked=GroundCue.EMPTY;state(chosen());
+   (h?Foley.BREATH:Foley.VELVET).at(l,blockPosition(),h?.65f:.72f,h?1.06f:.92f);return;
   }
   follow(target,d,h);
  }

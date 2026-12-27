@@ -2,8 +2,9 @@ package fw.theatre;
 final class AttackStrideRules {
  enum Move {
   CLAW(.080,.075,.052,.85,.85), POUNCE(.063,0,.068,1.05,1.05),
-  THREAD(.075,.052,.064,2.1,1.2), HORN(.064,.046,.069,2.2,1.3),
-  CURTAIN(.106,.105,.067,1.35,1.1);
+  // Plant for the marked cut, cord and cone. Resume footwork on recovery.
+  THREAD(.075,0,.064,2.1,1.2), HORN(.064,0,.069,2.2,1.3),
+  CURTAIN(.106,0,.067,1.35,1.1);
   final double wind,locked,recovery,preferred,space;
   Move(double w,double l,double r,double p,double s){wind=w;locked=l;recovery=r;preferred=p;space=s;}
  }
@@ -12,6 +13,7 @@ final class AttackStrideRules {
   double d=Math.hypot(dx,dz);
   if(d<1e-4||age<1||age>=end)return new Step(0,0);
   if(age>lock&&age<=hit){
+   if(m.locked==0)return new Step(0,0);
    double ahead=dx*fx+dz*fz;
    // Committed attacks never steer into the target's dodge.
    double step=ahead<=0?0:Math.min(m.locked,Math.max(-m.locked*.68,(ahead-m.space)*.34));

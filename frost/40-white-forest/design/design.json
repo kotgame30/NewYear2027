@@ -1,0 +1,1475 @@
+{
+  "labels": [
+    "air",
+    "deepslate",
+    "#sentinel",
+    "#slate0",
+    "#slate1",
+    "#slate2",
+    "#slate3",
+    "#slate4",
+    "#slate5",
+    "#lip0",
+    "#lip1",
+    "#lip2",
+    "#lip3",
+    "#organ0",
+    "#organ1",
+    "#organ2",
+    "#organ3",
+    "#organ4",
+    "#organ5",
+    "#root0",
+    "#root1",
+    "#root2",
+    "#root3",
+    "#root4",
+    "#root5",
+    "#cross0",
+    "#cross1",
+    "#cross2",
+    "#cross3",
+    "#cross4",
+    "#cross5",
+    "#jade0",
+    "#jade1",
+    "#jade2",
+    "#stone0",
+    "#stone1",
+    "#stone2",
+    "#stone3",
+    "#floe0",
+    "#floe1",
+    "#floe2",
+    "#floe3",
+    "#rift0",
+    "#rift1",
+    "#rift2",
+    "#rift3",
+    "#rift4",
+    "#rift5",
+    "#rift6",
+    "#rift7",
+    "#rift8",
+    "#rift9",
+    "#shard0",
+    "#shard1",
+    "#shard2",
+    "#shard3",
+    "#shard4",
+    "#shard5",
+    "#rime0",
+    "#rime1",
+    "#rime2",
+    "#rime3",
+    "#rime4",
+    "#rime5",
+    "#rime6",
+    "#pond0",
+    "#pond1",
+    "#pond2",
+    "#pond3",
+    "#pond4",
+    "#pond5",
+    "#pond6",
+    "#lilac0",
+    "#lilac1",
+    "#lilac2",
+    "#lilac3",
+    "#lilac4",
+    "#lilac5",
+    "#silt0",
+    "#silt1",
+    "#silt2",
+    "#silt3",
+    "#icecap",
+    "#deepglass",
+    "#thinice",
+    "#current",
+    "#haze",
+    "#prism",
+    "#frozen",
+    "#flame",
+    "#fired",
+    "#mount",
+    "#pulse",
+    "#half0",
+    "#half1",
+    "#half2",
+    "#half3",
+    "#half4",
+    "#half5",
+    "#half6",
+    "#half7",
+    "#half8",
+    "#half9",
+    "#half10",
+    "#half11",
+    "#half12",
+    "#half13",
+    "#half14",
+    "#half15",
+    "snow_block",
+    "light[level=0,waterlogged=false]",
+    "light[level=1,waterlogged=false]",
+    "light[level=2,waterlogged=false]",
+    "light[level=3,waterlogged=false]",
+    "light[level=4,waterlogged=false]",
+    "light[level=5,waterlogged=false]",
+    "light[level=6,waterlogged=false]",
+    "light[level=7,waterlogged=false]",
+    "light[level=8,waterlogged=false]",
+    "light[level=9,waterlogged=false]",
+    "light[level=10,waterlogged=false]",
+    "light[level=11,waterlogged=false]",
+    "light[level=12,waterlogged=false]",
+    "light[level=13,waterlogged=false]",
+    "light[level=14,waterlogged=false]",
+    "light[level=15,waterlogged=false]",
+    "#mount[beat=0]",
+    "#pulse[beat=0]",
+    "snow[layers=1]",
+    "snow[layers=2]",
+    "snow[layers=3]",
+    "snow[layers=4]",
+    "snow[layers=5]",
+    "snow[layers=6]",
+    "snow[layers=7]",
+    "bedrock",
+    "dirt",
+    "spruce_leaves[distance=1,persistent=true,waterlogged=false]",
+    "spruce_log[axis=y]",
+    "barrel[facing=up,open=false]"
+  ],
+  "chests": [
+    {
+      "at": [
+        31,
+        -7,
+        122
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 11}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 25}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 8}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 3}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 3}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 3}",
+        "{Slot: 18b, id: \"minecraft:iron_sword\", count: 1}",
+        "{Slot: 20b, id: \"minecraft:shield\", count: 1}",
+        "{Slot: 0b, id: \"minecraft:iron_helmet\", count: 1}",
+        "{Slot: 1b, id: \"minecraft:iron_chestplate\", count: 1}",
+        "{Slot: 2b, id: \"minecraft:iron_leggings\", count: 1}",
+        "{Slot: 4b, id: \"minecraft:iron_boots\", count: 1}",
+        "{Slot: 5b, id: \"minecraft:arrow\", count: 32}"
+      ]
+    },
+    {
+      "at": [
+        191,
+        33,
+        36
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 9}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 20}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 6}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 2}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 2}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 2}",
+        "{Slot: 6b, id: \"minecraft:snowball\", count: 6}"
+      ]
+    },
+    {
+      "at": [
+        217,
+        45,
+        -50
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 7}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 15}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 4}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 1}",
+        "{Slot: 18b, id: \"minecraft:iron_sword\", count: 1}",
+        "{Slot: 20b, id: \"minecraft:shield\", count: 1}"
+      ]
+    },
+    {
+      "at": [
+        156,
+        47,
+        -39
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 9}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 20}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 6}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 2}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 2}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 2}",
+        "{Slot: 6b, id: \"minecraft:snowball\", count: 6}"
+      ]
+    },
+    {
+      "at": [
+        202,
+        64,
+        -130
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 9}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 20}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 6}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 2}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 2}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 2}"
+      ]
+    },
+    {
+      "at": [
+        19,
+        76,
+        -39
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 11}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 25}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 8}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 3}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 3}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 3}",
+        "{Slot: 6b, id: \"minecraft:snowball\", count: 6}",
+        "{Slot: 18b, id: \"minecraft:iron_sword\", count: 1}",
+        "{Slot: 20b, id: \"minecraft:shield\", count: 1}"
+      ]
+    },
+    {
+      "at": [
+        22,
+        84,
+        -99
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 7}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 15}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 4}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 1}",
+        "{Slot: 6b, id: \"minecraft:snowball\", count: 6}"
+      ]
+    },
+    {
+      "at": [
+        69,
+        87,
+        -111
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 9}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 20}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 6}",
+        "{Slot: 13b, id: \"minecraft:golden_apple\", count: 2}",
+        "{Slot: 21b, id: \"minecraft:diamond\", count: 2}",
+        "{Slot: 3b, id: \"minecraft:emerald\", count: 2}"
+      ]
+    },
+    {
+      "at": [
+        -23,
+        149,
+        14
+      ],
+      "items": [
+        "{Slot: 10b, id: \"minecraft:cooked_beef\", count: 5}",
+        "{Slot: 15b, id: \"minecraft:arrow\", count: 10}",
+        "{Slot: 12b, id: \"minecraft:golden_carrot\", count: 2}"
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "mob": "snowhare",
+      "at": [
+        -6.5,
+        184,
+        112.5
+      ],
+      "yaw": 30,
+      "room": 1,
+      "guide": [
+        -4,
+        184,
+        104
+      ],
+      "label": "ash01_000"
+    },
+    {
+      "mob": "frostwitchvisual:frost_witch",
+      "at": [
+        0.5,
+        -15,
+        66.5
+      ],
+      "yaw": 0,
+      "room": 14,
+      "guide": null,
+      "label": "mistress"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -13.5,
+        164,
+        42.5
+      ],
+      "yaw": 0,
+      "room": 3,
+      "guide": null,
+      "label": "ash03_002"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -7.5,
+        164,
+        40.5
+      ],
+      "yaw": -23,
+      "room": 3,
+      "guide": null,
+      "label": "ash03_003"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        0.5,
+        157.5,
+        61.5
+      ],
+      "yaw": 114,
+      "room": 3,
+      "guide": null,
+      "label": "ash03_004"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -3.5,
+        152,
+        34.5
+      ],
+      "yaw": 12,
+      "room": 3,
+      "guide": null,
+      "label": "ash03_005"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        -19.5,
+        151,
+        14.5
+      ],
+      "yaw": -20,
+      "room": 16,
+      "guide": [
+        -22,
+        151,
+        14
+      ],
+      "label": "ash16_006"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -12.5,
+        151,
+        -8.5
+      ],
+      "yaw": 36,
+      "room": 16,
+      "guide": null,
+      "label": "ash16_007"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -24.5,
+        145,
+        -25.5
+      ],
+      "yaw": 13,
+      "room": 4,
+      "guide": null,
+      "label": "ash04_008"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -9.5,
+        145.5,
+        -25.5
+      ],
+      "yaw": 42,
+      "room": 4,
+      "guide": null,
+      "label": "ash04_009"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -25.5,
+        147,
+        -33.5
+      ],
+      "yaw": 7,
+      "room": 4,
+      "guide": null,
+      "label": "ash04_010"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -9.5,
+        140.5,
+        -54.5
+      ],
+      "yaw": 19,
+      "room": 4,
+      "guide": null,
+      "label": "ash04_011"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -78.5,
+        139.5,
+        -38.5
+      ],
+      "yaw": 85,
+      "room": 17,
+      "guide": null,
+      "label": "ash17_012"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -70.5,
+        141.5,
+        -38.5
+      ],
+      "yaw": 88,
+      "room": 17,
+      "guide": null,
+      "label": "ash17_013"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -85.5,
+        138,
+        -33.5
+      ],
+      "yaw": 140,
+      "room": 5,
+      "guide": null,
+      "label": "ash05_014"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -105.5,
+        142,
+        -41.5
+      ],
+      "yaw": 63,
+      "room": 5,
+      "guide": null,
+      "label": "ash05_015"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -132.5,
+        138.5,
+        -54.5
+      ],
+      "yaw": 30,
+      "room": 5,
+      "guide": null,
+      "label": "ash05_016"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        -131.5,
+        139.5,
+        -51.5
+      ],
+      "yaw": 124,
+      "room": 5,
+      "guide": null,
+      "label": "ash05_017"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -145.5,
+        134,
+        -70.5
+      ],
+      "yaw": -30,
+      "room": 5,
+      "guide": null,
+      "label": "ash05_018"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -167.5,
+        124.5,
+        -98.5
+      ],
+      "yaw": 0,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_019"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -152.5,
+        125,
+        -89.5
+      ],
+      "yaw": 0,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_020"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        -144.5,
+        123,
+        -95.5
+      ],
+      "yaw": 35,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_021"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -123.5,
+        118,
+        -105.5
+      ],
+      "yaw": -90,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_022"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -104.5,
+        114.5,
+        -111.5
+      ],
+      "yaw": 110,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_023"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -165.5,
+        111.5,
+        -136.5
+      ],
+      "yaw": -12,
+      "room": 18,
+      "guide": null,
+      "label": "ash18_024"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -19.5,
+        139,
+        -84.5
+      ],
+      "yaw": 16,
+      "room": 19,
+      "guide": null,
+      "label": "ash19_025"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -16.5,
+        141,
+        -88.5
+      ],
+      "yaw": 24,
+      "room": 19,
+      "guide": null,
+      "label": "ash19_026"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -23.5,
+        142,
+        -95.5
+      ],
+      "yaw": -55,
+      "room": 19,
+      "guide": null,
+      "label": "ash19_027"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -34.5,
+        140.5,
+        -99.5
+      ],
+      "yaw": -29,
+      "room": 19,
+      "guide": null,
+      "label": "ash19_028"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        -53.5,
+        105,
+        -108.5
+      ],
+      "yaw": 124,
+      "room": 20,
+      "guide": [
+        -51,
+        104,
+        -116
+      ],
+      "label": "ash20_029"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -65.5,
+        103.5,
+        -125.5
+      ],
+      "yaw": -18,
+      "room": 20,
+      "guide": null,
+      "label": "ash20_030"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        -84.5,
+        101,
+        -125.5
+      ],
+      "yaw": -75,
+      "room": 20,
+      "guide": null,
+      "label": "ash20_031"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -91.5,
+        100.5,
+        -127.5
+      ],
+      "yaw": -65,
+      "room": 20,
+      "guide": null,
+      "label": "ash20_032"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -121.5,
+        103,
+        -130.5
+      ],
+      "yaw": -79,
+      "room": 20,
+      "guide": null,
+      "label": "ash20_033"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -138.5,
+        103.5,
+        -137.5
+      ],
+      "yaw": -60,
+      "room": 20,
+      "guide": null,
+      "label": "ash20_034"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        -146.5,
+        104,
+        -151.5
+      ],
+      "yaw": 0,
+      "room": 6,
+      "guide": null,
+      "label": "ash06_035"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        -99.5,
+        113,
+        -160.5
+      ],
+      "yaw": 93,
+      "room": 6,
+      "guide": null,
+      "label": "ash06_036"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -93.5,
+        112.5,
+        -161.5
+      ],
+      "yaw": 94,
+      "room": 6,
+      "guide": null,
+      "label": "ash06_037"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -85.5,
+        109.5,
+        -171.5
+      ],
+      "yaw": 32,
+      "room": 6,
+      "guide": null,
+      "label": "ash06_038"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        -49.5,
+        100,
+        -186.5
+      ],
+      "yaw": 90,
+      "room": 21,
+      "guide": [
+        -42,
+        100,
+        -192
+      ],
+      "label": "ash21_039"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        -34.5,
+        100,
+        -190.5
+      ],
+      "yaw": 87,
+      "room": 21,
+      "guide": null,
+      "label": "ash21_040"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        -24.5,
+        97,
+        -179.5
+      ],
+      "yaw": 151,
+      "room": 21,
+      "guide": null,
+      "label": "ash21_041"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        -23.5,
+        95,
+        -167.5
+      ],
+      "yaw": 121,
+      "room": 21,
+      "guide": null,
+      "label": "ash21_042"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        -3.5,
+        94,
+        -156.5
+      ],
+      "yaw": 86,
+      "room": 7,
+      "guide": null,
+      "label": "ash07_043"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        7.5,
+        94,
+        -154.5
+      ],
+      "yaw": 70,
+      "room": 7,
+      "guide": null,
+      "label": "ash07_044"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        0.5,
+        95,
+        -145.5
+      ],
+      "yaw": 125,
+      "room": 7,
+      "guide": null,
+      "label": "ash07_045"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        9.5,
+        94,
+        -151.5
+      ],
+      "yaw": 81,
+      "room": 7,
+      "guide": null,
+      "label": "ash07_046"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        26.5,
+        96.5,
+        -150.5
+      ],
+      "yaw": 67,
+      "room": 7,
+      "guide": null,
+      "label": "ash07_047"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        33.5,
+        93,
+        -118.5
+      ],
+      "yaw": 154,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_048"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        35.5,
+        89.5,
+        -109.5
+      ],
+      "yaw": -161,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_049"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        46.5,
+        89,
+        -107.5
+      ],
+      "yaw": 118,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_050"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        47.5,
+        86,
+        -96.5
+      ],
+      "yaw": -180,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_051"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        24.5,
+        89,
+        -103.5
+      ],
+      "yaw": 163,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_052"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        25.5,
+        85,
+        -93.5
+      ],
+      "yaw": 137,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_053"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        60.5,
+        89,
+        -106.5
+      ],
+      "yaw": 84,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_054"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        53.5,
+        92,
+        -118.5
+      ],
+      "yaw": 25,
+      "room": 8,
+      "guide": [
+        69,
+        89,
+        -110
+      ],
+      "label": "ash08_055"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        67.5,
+        89,
+        -107.5
+      ],
+      "yaw": 23,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_056"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        60.5,
+        85,
+        -91.5
+      ],
+      "yaw": 163,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_057"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        53.5,
+        82.5,
+        -77.5
+      ],
+      "yaw": 91,
+      "room": 8,
+      "guide": null,
+      "label": "ash08_058"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        51.5,
+        76,
+        -37.5
+      ],
+      "yaw": 120,
+      "room": 22,
+      "guide": [
+        47,
+        76,
+        -41
+      ],
+      "label": "ash22_059"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        75.5,
+        77.5,
+        -31.5
+      ],
+      "yaw": 61,
+      "room": 22,
+      "guide": null,
+      "label": "ash22_060"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        85.5,
+        74,
+        -29.5
+      ],
+      "yaw": 100,
+      "room": 22,
+      "guide": null,
+      "label": "ash22_061"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        118.5,
+        72,
+        -29.5
+      ],
+      "yaw": 92,
+      "room": 10,
+      "guide": null,
+      "label": "ash10_062"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        125.5,
+        72,
+        -32.5
+      ],
+      "yaw": 31,
+      "room": 10,
+      "guide": null,
+      "label": "ash10_063"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        113.5,
+        72.5,
+        -27.5
+      ],
+      "yaw": -130,
+      "room": 10,
+      "guide": null,
+      "label": "ash10_064"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        123.5,
+        73,
+        -41.5
+      ],
+      "yaw": -40,
+      "room": 10,
+      "guide": null,
+      "label": "ash10_065"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        144.5,
+        69,
+        -56.5
+      ],
+      "yaw": 29,
+      "room": 23,
+      "guide": null,
+      "label": "ash23_066"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        138.5,
+        66,
+        -70.5
+      ],
+      "yaw": 5,
+      "room": 23,
+      "guide": null,
+      "label": "ash23_067"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        136.5,
+        65,
+        -86.5
+      ],
+      "yaw": 23,
+      "room": 23,
+      "guide": null,
+      "label": "ash23_068"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        132.5,
+        64,
+        -98.5
+      ],
+      "yaw": -19,
+      "room": 23,
+      "guide": null,
+      "label": "ash23_069"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        140.5,
+        65,
+        -111.5
+      ],
+      "yaw": 61,
+      "room": 23,
+      "guide": null,
+      "label": "ash23_070"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        193.5,
+        63.5,
+        -122.5
+      ],
+      "yaw": 91,
+      "room": 24,
+      "guide": [
+        201,
+        66,
+        -130
+      ],
+      "label": "ash24_071"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        204.5,
+        65,
+        -118.5
+      ],
+      "yaw": 63,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_072"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        209.5,
+        65.5,
+        -112.5
+      ],
+      "yaw": 31,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_073"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        203.5,
+        65,
+        -105.5
+      ],
+      "yaw": 20,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_074"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        190.5,
+        60,
+        -98.5
+      ],
+      "yaw": 88,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_075"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        171.5,
+        58.5,
+        -93.5
+      ],
+      "yaw": 50,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_076"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        162.5,
+        55,
+        -75.5
+      ],
+      "yaw": 180,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_077"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        224.5,
+        61,
+        -99.5
+      ],
+      "yaw": 106,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_078"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        225.5,
+        57.5,
+        -81.5
+      ],
+      "yaw": 159,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_079"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        217.5,
+        55,
+        -72.5
+      ],
+      "yaw": -155,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_080"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        211.5,
+        51.5,
+        -62.5
+      ],
+      "yaw": 180,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_081"
+    },
+    {
+      "mob": "hushbell",
+      "at": [
+        214.5,
+        48,
+        -50.5
+      ],
+      "yaw": -150,
+      "room": 24,
+      "guide": null,
+      "label": "ash24_082"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        144.5,
+        65,
+        -19.5
+      ],
+      "yaw": -108,
+      "room": 25,
+      "guide": null,
+      "label": "ash25_083"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        137.5,
+        60,
+        -5.5
+      ],
+      "yaw": 157,
+      "room": 25,
+      "guide": null,
+      "label": "ash25_084"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        147.5,
+        54,
+        1.5
+      ],
+      "yaw": 93,
+      "room": 25,
+      "guide": null,
+      "label": "ash25_085"
+    },
+    {
+      "mob": "whitehart",
+      "at": [
+        167.5,
+        48.5,
+        -28.5
+      ],
+      "yaw": 79,
+      "room": 25,
+      "guide": null,
+      "label": "hart"
+    },
+    {
+      "mob": "pupil",
+      "at": [
+        217.5,
+        44,
+        -18.5
+      ],
+      "yaw": 176,
+      "room": 11,
+      "guide": null,
+      "label": "apprentice"
+    },
+    {
+      "mob": "snowhare",
+      "at": [
+        194.5,
+        35,
+        36.5
+      ],
+      "yaw": 162,
+      "room": 12,
+      "guide": [
+        192,
+        35,
+        36
+      ],
+      "label": "ash12_088"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        194.5,
+        32,
+        61.5
+      ],
+      "yaw": 163,
+      "room": 12,
+      "guide": null,
+      "label": "ash12_089"
+    },
+    {
+      "mob": "snowowl",
+      "at": [
+        193.5,
+        32,
+        66.5
+      ],
+      "yaw": 168,
+      "room": 12,
+      "guide": null,
+      "label": "ash12_090"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        192.5,
+        25,
+        83.5
+      ],
+      "yaw": 133,
+      "room": 12,
+      "guide": null,
+      "label": "ash12_091"
+    },
+    {
+      "mob": "windfall",
+      "at": [
+        179.5,
+        21,
+        89.5
+      ],
+      "yaw": -108,
+      "room": 12,
+      "guide": null,
+      "label": "ash12_092"
+    },
+    {
+      "mob": "rustle",
+      "at": [
+        102.5,
+        14,
+        102.5
+      ],
+      "yaw": -80,
+      "room": 26,
+      "guide": null,
+      "label": "ash26_093"
+    },
+    {
+      "mob": "spinner",
+      "at": [
+        96.5,
+        12,
+        111.5
+      ],
+      "yaw": -133,
+      "room": 26,
+      "guide": null,
+      "label": "ash26_094"
+    },
+    {
+      "mob": "inverse",
+      "at": [
+        96.5,
+        9.5,
+        119.5
+      ],
+      "yaw": -158,
+      "room": 26,
+      "guide": null,
+      "label": "ash26_095"
+    }
+  ]
+}

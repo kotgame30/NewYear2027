@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рысь • Путеводитель и результаты испытаний</title>
+<style>
+:root{color-scheme:dark;--bg:#0b141f;--pane:#101f2e;--line:#2c4354;--ink:#f0f3f5;--dim:#b1bfce;--ice:#94d8ed;--amber:#ffc67c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Segoe UI",sans-serif}
+header,article{max-width:1180px;padding:0 32px;margin:auto}
+header{margin:2.1rem auto 1.4rem}
+a{color:var(--ice);text-decoration-thickness:1px;text-underline-offset:.2em}
+a:hover{color:var(--amber)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.bar,.files,nav,.score,.legend{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+.bar{justify-content:space-between;font-size:1rem}
+.bar b{letter-spacing:.13em;color:var(--amber)}
+.bar a{white-space:nowrap}
+nav{line-height:1.35;gap:6px;margin-top:1.5rem;padding-bottom:1.35rem;border-bottom:1px solid var(--line)}
+nav a{font-size:.96rem;text-decoration:none;padding:.46em .87em;color:var(--dim);border:1px solid var(--line)}
+nav a[aria-current=page]{background:var(--amber);border-color:var(--amber);color:#15202e;font-weight:650}
+article{display:grid;grid-template-columns:235px minmax(0,1fr);gap:2.7rem;margin-bottom:4rem;padding-top:.7rem;scroll-margin-top:12rem}
+[hidden]{display:none!important}
+aside div{position:sticky;top:24px;display:grid;gap:.74em;font-size:.95rem;line-height:1.38;color:var(--dim);max-height:92vh;overflow:auto;padding-right:.3rem}
+aside span,.cap{font:650 .83rem/1.4 "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+aside a{color:var(--dim);text-decoration:none}
+aside a.current{color:var(--amber)}
+aside .source{color:var(--ice);border-top:1px solid var(--line);margin-top:.65em;padding-top:.7em}
+h1,h2{line-height:1.15;text-wrap:balance;scroll-margin:1.5rem;letter-spacing:-.028em}
+h1{font-size:clamp(2rem,4vw,3rem);margin:.03em 0 .58em}
+h2{font-size:clamp(1.48rem,2.1vw,1.94rem);margin:1.7em 0 .45em}
+.copy{max-width:850px;min-width:0;overflow-wrap:anywhere}
+p,li{color:#d6e0e9;margin:.72em 0}
+strong{color:var(--ink)}
+ul,ol{padding-left:1.35em}
+li::marker{font-weight:bold;color:var(--amber)}
+code{font: .92em/1.45 Consolas,monospace;color:#f8d59c}
+pre,.scroll{overflow:auto;max-width:100%;margin:1.06rem 0 1.5rem;scrollbar-color:#45637a var(--bg)}
+pre{background:#06101a;padding:1.13rem;border-left:3px solid var(--ice);line-height:1.4;font-size:15px}
+pre code{color:#c6e8ef}
+.scroll{border:1px solid var(--line)}
+table{font-size:.96rem;line-height:1.45;min-width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;overflow-wrap:normal}
+th,td{text-align:left;padding:.63em .86em;vertical-align:top}
+th{background:#213548;color:#d9ecf4}
+td{color:#d3dfe9;border-top:1px solid var(--line)}
+td:first-child{color:#f2f5f8}
+tr:nth-child(even){background:var(--pane)}
+tr:hover td{background:#1b3345}
+footer{padding-top:2rem;margin-top:2rem;border-top:1px solid var(--line)}
+.summary{background:var(--pane);border:1px solid var(--line);padding:clamp(1rem,2.5vw,2rem);margin-bottom:1.4rem}
+.figures{border-top:1px solid var(--line);margin:.74em 0;max-width:100%}
+.figures summary{padding:.86em .4em;color:var(--amber);cursor:pointer}
+.figures[open] summary{font-weight:600}
+.durability{display:grid;gap:7px;min-width:5rem;font-variant-numeric:tabular-nums}
+.durability meter{width:100%;height:.65rem;background:none;border:0}
+.durability meter::-webkit-meter-bar{background:#324652;border:0;height:.38rem}
+.durability meter::-webkit-meter-optimum-value{background:var(--ice)}
+.durability meter::-moz-meter-bar{background:var(--ice)}
+.summary h2{margin:.28em 0 .62em}
+.summary p,.files{font-size:1rem}
+.score{gap:clamp(2.4em,7vw,5em);margin:1.45em 0 0;color:var(--dim);font-size:.91rem}
+.score strong{font-size:clamp(1.38rem,3vw,2rem);line-height:1.3;letter-spacing:-.02em;display:block;font-variant-numeric:tabular-nums;color:var(--ice)}
+.score div+div strong{color:var(--amber)}
+.legend{margin:1.5rem 0 .62rem;color:var(--dim);font-size:.87rem}
+.legend span:before{content:"";display:inline-block;width:1em;height:.45em;background:var(--ice);margin-right:.48em;vertical-align:middle}
+.legend span+span:before{background:var(--amber)}
+.segment{display:grid;grid-template-columns:132px 1fr 74px 74px;font-size:.93rem;align-items:center;gap:.62rem;padding:.45rem 0;border-top:1px solid var(--line)}
+.lines{display:grid;gap:4px}
+.lines i,.lines b{display:block;height:6px;background:var(--ice)}
+.lines b{background:var(--amber)}
+.segment span:nth-last-child(-n+2){font-variant-numeric:tabular-nums;text-align:right;color:var(--ice)}
+.segment span:last-child{color:var(--amber)}
+.metrics td,.metrics th{white-space:nowrap;text-align:right;vertical-align:middle}
+.metrics td:first-child,.metrics th:first-child{text-align:left}
+.metrics th[colspan]{text-align:center}
+.metrics td:nth-child(odd):not(:first-child){color:var(--amber)}
+.metrics tr:last-child{font-weight:650}
+.files{margin-top:1.15rem;gap:.45rem 1rem}
+@media(max-width:940px){
+ article{grid-template-columns:minmax(0,1fr);gap:1.5rem}
+ aside div{position:static;display:flex;flex-wrap:wrap;gap:.65em 1em;color:var(--dim);max-height:none;overflow:visible}
+ aside span{display:none}
+ aside .source{border:0;padding:0;margin:0}
+}
+@media(max-width:600px){
+ body{font-size:16px}
+ header,article{padding:0 15px}
+ header{margin:1.5rem auto}
+ .bar{gap:.65rem}
+ .bar b{width:100%;font-size:.87rem}
+ nav a{font-size:.9rem;padding:.41em .59em}
+ .score{gap:1rem}
+ .summary{padding:14px}
+ .segment{grid-template-columns:1fr 59px 59px;gap:.35rem;font-size:.86rem}
+ .lines{grid-column:1/-1;grid-row:2}
+ .lines i,.lines b{height:4px}
+}
+@media print{
+ article[hidden],header,aside,footer{display:none!important}
+ body,article,.summary,.copy,.scroll,pre,td,th,p,li,strong,code{background:white!important;color:black!important}
+ article{display:block;padding:0}
+ pre{white-space:pre-wrap;overflow-wrap:anywhere}
+ .scroll{overflow:visible}table{font-size:9pt}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="bar"><b>FROST WAR &nbsp; / &nbsp; 01 &nbsp; РЫСЬ</b><div class="files"><a href="../index.html#A1">К галерее</a><a href="inventory.html">Ведомость лута</a></div></div>
+<nav aria-label="Документы">@@MENU@@</nav>
+</header>
+<main>@@ARTICLES@@</main>
+<script>
+const $=id=>document.getElementById(id);
+function openChapter(){
+ const anchor=location.hash.substring(1);
+ const part=$(anchor)?.closest('article')||$('README');
+ for(const section of document.querySelectorAll('article'))section.hidden=section!==part;
+ for(const link of document.querySelectorAll('nav a')){
+  if(part.id===link.dataset.doc)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ for(const link of document.querySelectorAll('aside a'))link.classList.toggle('current',link.hash==='#'+anchor);
+ document.title=part.querySelector('h1').textContent+' • Рысь';
+ if($(anchor)?.matches('h2'))$(anchor).scrollIntoView();else window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',openChapter);
+openChapter();
+</script>
+</body></html>

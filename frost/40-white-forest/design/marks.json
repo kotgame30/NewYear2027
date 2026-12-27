@@ -1,0 +1,9 @@
+[
+  {"id":"threshold","title":"Под расколотым пнём","goal":"Найти тайный вход в святилище Белого леса.","icon":"spruce_sapling","parent":null},
+  {"id":"memory","title":"Память корней","goal":"Открыть тайный проход и войти в покои ведьмы.","icon":"writable_book","parent":"threshold"},
+  {"id":"cascade","title":"Голоса трёх чаш","goal":"Пройти за затвор после наполнения трёх чаш.","icon":"water_bucket","parent":"threshold"},
+  {"id":"hart","title":"Белая корона","goal":"Сразить Белорога в боковой роще.","icon":"goat_horn","parent":"cascade"},
+  {"id":"apprentice","title":"Последний урок","goal":"Победить Первую ученицу и освободить проход.","icon":"amethyst_shard","parent":"cascade"},
+  {"id":"vigil","title":"До первого луча","goal":"Пройти за печать трёх посохов к замёрзшему озеру.","icon":"soul_lantern","parent":"apprentice"},
+  {"id":"mistress","title":"Тишина над озером","goal":"Одолеть настоящую Морозную ведьму в Белом лесу.","icon":"blue_ice","parent":"vigil"}
+]

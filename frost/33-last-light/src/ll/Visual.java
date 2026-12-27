@@ -38,19 +38,40 @@ final class Visual extends EntityRenderer<Actor>{
     far=kind==5?parts:Surface.build(parts,.056f);
     for(int j=d.readInt();j>0;j--){
      String key=d.readUTF();Clip c=new Clip(d.readInt(),read(d),read(d));
-     if(c.v.length!=stride*c.count||duration.get(kind+key)!=c.count-1)throw new IOException(key);anim.put(key,c);
+     if(c.v.length!=stride*c.count||duration.get(kind+key)!=c.count-1)throw new IOException(key);
+     if(ink==null)RigidPose.encode(c.v);
+     anim.put(key,c);
     }
     System.out.println("NOCTURNE loaded "+kind+" clips="+anim.size());
    }catch(IOException e){throw new UncheckedIOException(e);}
   }
  }
  static final Bank[] banks=new Bank[6];
- final Bank bank;final ResourceLocation skin;
+ final Bank bank;final GlassTrim trim;final ResourceLocation skin;
  final float[] pose;final Surface surface=new Surface();
- Visual(EntityRendererProvider.Context c,int i){super(c);skin=tex("m"+i);shadowRadius=width[i]*.55f;bank=banks[i]!=null?banks[i]:(banks[i]=new Bank(i));pose=new float[bank.stride];}
+ Visual(EntityRendererProvider.Context c,int i){super(c);skin=tex(switch(i){case 0->"sprigs";case 1->"terracotta";case 2->"crossbill";case 3->"putty";default->"m"+i;});shadowRadius=width[i]*.55f;bank=banks[i]!=null?banks[i]:(banks[i]=new Bank(i));pose=new float[bank.stride];trim=new GlassTrim(i,bank);}
  public ResourceLocation getTextureLocation(Actor a){return skin;}
  static final class Blend{
   String k="";float[] current,prev;float start;float angle;
+  Light.Sight sight;
+  Vec3 lastPosition;
+  float stride;
+  float travel(Actor a,float partial,float fallback,int count){
+   var pos=a.getPosition(partial);
+   double d=lastPosition==null?0:pos.subtract(lastPosition).horizontalDistance();
+   lastPosition=pos;
+   boolean walking=a.clip().equals("walk");
+   double length=switch(a.kind){
+    case 0 -> walking?.46:.67;
+    case 1 -> walking?.54:.93;
+    case 4 -> walking?.78:1.26;
+    case 5 -> walking?1.49:2.21;
+    default -> 0;
+   };
+   if(length==0||!(walking||a.clip().equals("run")||a.clip().equals("rush")||a.clip().equals("hunt")))return fallback;
+   if(d<1.6)stride=(float)((stride+d/length)%1);
+   return stride*(count-1);
+  }
   Blend(int n){current=new float[n];prev=new float[n];}
  }
  final WeakHashMap<Actor,Blend> blends=new WeakHashMap<>();
@@ -61,17 +82,20 @@ final class Visual extends EntityRenderer<Actor>{
  @Override public void render(Actor e,float yaw,float partial,PoseStack ps,MultiBufferSource buffers,int light){
   if(e.isInvisible())return;
   Clip clip=bank.anim.get(e.clip());if(clip==null)return;
-  boolean looping=loop(e.clip());float t=e.frame()+Hunt.rate(e)*partial;
+  boolean looping=loop(e.clip());float t=Hunt.frame(e,partial);
   float f=looping?t%(clip.count-1):min(clip.count-1,t);
+  Blend blend=blends.computeIfAbsent(e,x->new Blend(pose.length));
+  f=blend.travel(e,partial,f,clip.count);
   int a=(int)f*pose.length,b=min(clip.count-1,(int)f+1)*pose.length;
-  float h=f-(int)f;Blend blend=blends.computeIfAbsent(e,x->new Blend(pose.length));
+  float h=f-(int)f;
   if(!blend.k.equals(e.clip())){
    boolean continuous=blend.k.isEmpty()||e.clip().equals("miss")||e.clip().equals("breach")||e.clip().equals("sever");
    System.arraycopy(blend.current,0,blend.prev,0,pose.length);blend.start=e.tickCount+partial-(continuous?6:0);
    if(continuous)blend.angle=e.angle();blend.k=e.clip();
   }
   float w=min(1,max(0,(e.tickCount+partial-blend.start)/(looping?4:2.5f)));w=w*w*(3-2*w);
-  for(int j=0;j<pose.length;j++){
+  if(bank.ink==null)RigidPose.sample(clip.v,a,b,h,blend.prev,w,blend.current,pose);
+  else for(int j=0;j<pose.length;j++){
    float next=clip.v[a+j]+(clip.v[b+j]-clip.v[a+j])*h;
    pose[j]=blend.current[j]=blend.prev[j]+(next-blend.prev[j])*w;
   }
@@ -85,7 +109,9 @@ final class Visual extends EntityRenderer<Actor>{
    ps.mulPose(Axis.YP.rotationDegrees(-ang));
    if(e.kind==2)ps.translate(0,-Combat.height(e.clip(),f),0);
    var p=ps.last();var vc=buffers.getBuffer(RenderType.entityCutoutNoCull(skin));
-   int over=OverlayTexture.pack(0,e.hurtTime>0);
+   // Preserve the silhouette in the unlit wet channel without flattening the whole creature.
+   light=LightTexture.pack(max(LightTexture.block(light),e.kind==3?14:e.kind==4||e.kind==5?12:9),max(LightTexture.sky(light),e.kind==3?10:4));
+   int over=OverlayTexture.pack(0,e.hurtTime>=8);
    double dist=entityRenderDispatcher.distanceToSqr(e);
    float[][] meshes=dist>36*36?bank.far:dist>17*17?bank.medium:bank.parts;
    if(bank.ink!=null){
@@ -99,11 +125,17 @@ final class Visual extends EntityRenderer<Actor>{
     }
    }else for(int part=0;part<bank.parts.length;part++){
     float[] g=meshes[part];int s=part*12;
-    int lum=e.kind==4&&bank.names[part].equals("Lancet")&&(e.clip().equals("flash")||e.clip().equals("charge")&&f>22)||e.kind==5&&bank.names[part].equals("Mask")?15728880:light;
+    String bone=bank.names[part];
+    int lum=light;
+    if(e.kind==4&&bone.equals("Lancet")){
+     lum=e.clip().equals("flash")||e.clip().equals("charge")&&f>22?LightTexture.FULL_BRIGHT:
+        LightTexture.pack(max(LightTexture.block(light),14),max(LightTexture.sky(light),8));
+    }else if(e.kind==5&&(bone.equals("Mask")||bone.startsWith("Pane.")))lum=LightTexture.FULL_BRIGHT;
     surface.draw(p,vc,pose,s,g,over,lum);
    }
+   if(e.kind==5||dist<23*23)trim.draw(e,p,buffers,surface,pose,over,light);
   }finally{ps.popPose();}
-  var lightFx=new Light(e,f,partial,clip,ps.last(),buffers);
+  var lightFx=new Light(e,f,partial,clip,ps.last(),buffers,blend);
   if(e.kind==5&&(e.clip().equals("reflect")||e.clip().equals("delay")))reflection(lightFx,ang);
   lightFx.draw();
  }

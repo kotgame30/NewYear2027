@@ -1,9 +1,21 @@
 package fw.theatre;
 final class RagRules {
  static final float CLAW_DAMAGE=2f*2.5f, POUNCE_DAMAGE=3f*2.5f;
- static final int LOCK=6, CONTACT=12, DONE=20;
+ // Frames of the supplied 1.25 s source pose, played at 16 key intervals/s.
+ static final int LOCK=5, CONTACT=12, DONE=20;
+ // Two extra game ticks of visible compression after the aim has locked.
+ // Only the crouch changes. Travel, impact pose and recovery retain the source cadence.
+ static final int LOAD=2, IMPACT=CONTACT+LOAD;
+ static int frame(int tick){
+  return tick<=LOCK?tick:Math.max(LOCK+1,tick-LOAD);
+ }
+ static float pose(float tick){
+  if(tick<=LOCK)return tick;
+  float u=Math.min(1,(tick-LOCK)/(2+LOAD));
+  return tick-LOAD*u*u*(3-2*u);
+ }
  static final double STEP=.30, CLOSE=1.30, REACH=1.52, POUNCE_START=3.10;
- static final int CLAW_LOCK=4, CLAW_CONTACT=8, CLAW_DONE=16;
+ static final int CLAW_LOCK=3, CLAW_CONTACT=8, CLAW_DONE=16;
  enum Attack {NONE, CLAW, POUNCE}
  static Attack choose(double horizontalSquared,double dy,boolean ready,boolean seen){
   if(!ready||!seen||!Double.isFinite(horizontalSquared)||horizontalSquared<0||!(Math.abs(dy)<.8))return Attack.NONE;

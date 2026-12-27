@@ -40,6 +40,8 @@ public class Nocturne {
  public Nocturne(IEventBus bus){
   for(int j=0;j<6;j++){int i=j;types.add(TYPES.register(names[i],()->EntityType.Builder.<Actor>of((type,w)->new Actor(type,w,i),MobCategory.MISC).sized(width[i],height[i]).clientTrackingRange(6).updateInterval(1).noSave().build(ID+":"+names[i])));}
   TYPES.register(bus);
+  Chimes.register(bus);
+  Conservatory.register();
   bus.addListener((EntityAttributeCreationEvent e)->{for(int i=0;i<6;i++)e.put(types.get(i).get(),Mob.createMobAttributes().add(Attributes.MAX_HEALTH,hp[i]).add(Attributes.MOVEMENT_SPEED,i==5?.38:i==1?.286:.315).add(Attributes.ATTACK_DAMAGE,5).add(Attributes.KNOCKBACK_RESISTANCE,i==5?1:i==1?.64:.44).add(Attributes.FOLLOW_RANGE,64).build());});
   if(FMLEnvironment.dist==Dist.CLIENT)bus.addListener(Visual::register);
   for(String l:lines("posts.txt")){int[] p=nums(l);posts.add(new Post(p[1],new Vec3(p[2]+.5,p[3],p[4]+.5),uuid(posts.size())));}
@@ -61,7 +63,11 @@ public class Nocturne {
   var b=w.getScoreboard();var o=b.getObjective(obj);if(o!=null)b.getOrCreatePlayerScore(ScoreHolder.forNameOnly(key),o).set(x);
  }
  static boolean inside(Vec3 p){return p.y>=63&&p.y<80&&Math.hypot(p.x-2168.5,p.z+2831.5)<29.7;}
- static boolean member(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&!p.isCreative()&&p.getTags().contains("aurora_arena")&&inside(p.position());}
+ static boolean member(ServerPlayer p){
+  return p.level().dimension()==net.minecraft.world.level.Level.OVERWORLD&&p.isAlive()&&!p.isRemoved()&&!p.isSpectator()&&!p.isCreative()
+      &&!p.getAbilities().flying&&!p.isFallFlying()&&!p.isPassenger()
+      &&p.getTags().contains("aurora_arena")&&inside(p.position());
+ }
  static void glass(ServerLevel w,int i,boolean broken){
   for(BlockPos b:panes.get(i)){
    var s=w.getBlockState(b);
@@ -74,21 +80,52 @@ public class Nocturne {
   var a=types.get(kind).get().create(w);a.setUUID(id);a.post=idx;a.home=p;
   a.moveTo(p.x,p.y,p.z,(idx*137)%360,0);a.face(p.add(Combat.dir(a.getYRot())));
   if(!w.noCollision(a))return null;
-  a.begin(a.rest());return w.addFreshEntity(a)?a:null;
+  if(a.keeper()){
+   a.setCustomName(a.getTypeName());
+   a.setCustomNameVisible(false);
+  }
+  a.begin(a.rest());
+  if(idx<0)return w.addFreshEntity(a)?a:null;
+  // A tracked actor can briefly be missing from the visible UUID index as a
+  // section changes status. Ask the world's complete UUID set before insertion.
+  return w.tryAddFreshEntityWithPassengers(a)&&a.isAddedToLevel()?a:null;
+ }
+ static int kind(int round,int i){
+  int original=posts.get(i).kind();
+  if(!fw.trials.Rotation.change(round,i))return original;
+  return switch(original){
+   case 0->3;case 3->0;case 1->4;case 4->1;
+   default->original; // perches stay perches
+  };
  }
  static void tick(LevelTickEvent.Post e){
   if(!(e.getLevel() instanceof ServerLevel w)||w!=w.getServer().overworld()||w.getGameTime()%10!=0||w.players().isEmpty()||get(w,"llglass","nocturne")!=1)return;
+  Skylight.visit(w);
   boolean play=false;
+  int round=fw.trials.Returns.round(w,fw.trials.Dungeon.GLASS);
   for(ServerPlayer p:w.players()){
    if(member(p)&&get(w,"llglass","solved")==1)play=true;
    if(p.isSpectator()||p.isCreative()||!p.isAlive()||p.getX()<2036||p.getX()>2350||p.getZ()<-2940||p.getZ()>-2710)continue;
    for(int i=0;i<posts.size();i++){
-    Post s=posts.get(i);if(s.p.distanceToSqr(p.position())>48*48||!w.hasChunkAt(BlockPos.containing(s.p))||w.getEntity(s.id)!=null||get(w,"llposts","post"+i)>0)continue;
-    var added=spawn(w,s.kind,s.p,s.id,i);if(QA)System.out.println("POST "+i+" "+(added!=null));
+    Post s=posts.get(i);
+    if(s.p.distanceToSqr(p.position())>48*48||w.getEntity(s.id)!=null)continue;
+    BlockPos here=BlockPos.containing(s.p);
+    // Terrain alone may be ready for several ticks before the entity manager.
+    // Wait for this section, never force chunks and never change a cleared post.
+    if(!w.hasChunkAt(here)||!w.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(here))
+        ||get(w,"llposts","post"+i)>0)continue;
+    int type=kind(round,i);
+    var added=spawn(w,type,s.p,s.id,i);
+    if(added==null&&type!=s.kind)added=spawn(w,s.kind,s.p,s.id,i);
+    if(QA)System.out.println("POST "+i+" "+(added!=null));
    }
   }
   Actor a=w.getEntity(boss) instanceof Actor r?r:null;
-  if(get(w,"llposts","cleared")>0&&(a==null||a.isDeadOrDying()||play))return;
+  boolean cleared=get(w,"llposts","cleared")>0;
+  // Only the lens uses this key. Never create an actor or a bar before entry.
+  int sleeping=!cleared&&!play&&a==null?1:0;
+  if(get(w,"llglass","atRest")!=sleeping)set(w,"llglass","atRest",sleeping);
+  if(cleared&&(a==null||a.isDeadOrDying()||play))return;
   if(play&&a==null){
    for(int i=0;i<3;i++)if(get(w,"llglass","silver"+i)>0)glass(w,i,false);
    for(int[] h:new int[][]{{36,0},{35,3},{34,-4},{40,0}}){

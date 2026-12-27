@@ -1,6 +1,6 @@
 package fw.theatre;
 final class StageMobRules {
- static final int HORN_LOCK=9,HORN_START=13,HORN_DONE=32,SWEEP_LOCK=7,SWEEP_HIT=14,OPEN_START=17,OPEN_END=25,SWEEP_DONE=31;
+ static final int HORN_LOCK=9,HORN_CUE=5,HORN_START=13,HORN_DONE=32,SWEEP_LOCK=5,SWEEP_HIT=14,OPEN_START=17,OPEN_END=25,SWEEP_DONE=31;
  static final float HORN_DAMAGE=7f*2.5f,SWEEP_DAMAGE=8f*2.5f;
  static final double STEP=.57,HORN_REACH=4.35,SWEEP_REACH=1.98;
  static double width(double forward){return .27+Math.max(0,forward)*.26;}

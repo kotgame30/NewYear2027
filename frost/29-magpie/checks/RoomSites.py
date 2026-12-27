@@ -10,6 +10,14 @@ with gzip.open(resources/'snow.bin.gz','rb') as data:
     n=uint()
     blocks={(x,y+68,-z):palette[k] for x,y,z,k in struct.iter_unpack('>hhhh',data.read())}
 assert len(blocks)==n
+# Validate the actual finished architecture, keeping the original collision test below.
+for name in ('vaults','inlay'):
+    with gzip.open(resources/'assets/frosttheatre/decor'/(name+'.tsv.gz'),'rt') as stream:
+        for record in stream:
+            i,j,d,old,new=record.rstrip().split('\t')
+            p=int(i),int(j),int(d)
+            assert blocks[p].split('[')[0]==old,(p,old,blocks[p])
+            blocks[p]=new.split('[')[0]
 rows=[i.split('\t') for i in (resources/'snow.tsv').read_text('utf8').splitlines()]
 casts={'rag':[(-1,1),(1,1),(0,-1)], 'duet':[(-1,1),(1,1)],'jumper':[(-1,1)],'guard':[(1,1)],
        'prompt':[(0,1)],'thread':[(0,1)],'curtain':[(1,1)]}
@@ -21,10 +29,14 @@ def positions(rows):
         x,y,d,a,b=map(int,(x,y,d,a,b))
         yield key,kind,x,y,d,a,b
 
-solid={'spruce_planks','stripped_spruce_wood','dark_oak_planks','polished_andesite',
+# The W11 fabrication palette uses these full cubes in its inlaid floors.
+solid={'waxed_oxidized_cut_copper','cyan_terracotta','purple_terracotta','polished_blackstone_bricks',
+       'stripped_dark_oak_wood','stripped_mangrove_wood','waxed_chiseled_copper','deepslate_tiles','red_nether_bricks',
+       'stripped_oak_wood','dark_prismarine','light_blue_terracotta','polished_deepslate','crimson_planks',
+       'spruce_planks','stripped_spruce_wood','dark_oak_planks','polished_andesite',
        'mangrove_planks','red_wool','waxed_cut_copper','sea_lantern','ochre_froglight'}
 def open_column(x,y,d,height):
-    return block(x,y-1,d) in solid and all(block(x,y+h,d)=='air' for h in range(height))
+    return block(x,y-1,d) in solid and all(block(x,y+h,d) in {'air','light'} for h in range(height))
 def flood(points,start):
     assert start in points
     seen={start}
@@ -63,5 +75,7 @@ for key,kind,x,y,d,a,b in positions(rows):
 assert count==13
 assert open_column(0,68,0,2)
 assert all(block(x,y,d)=='air' for x in range(23,26) for y in range(-18,8) for d in range(56,59))
-assert all(block(26,y,d)=='air' for y in [-18,-17,-16,3,4,5] for d in range(56,59))
+# SnowLift.gate controls two rows. A solid lintel must remain over each gate.
+assert all(block(26,y,d)=='air' for y in [-18,-17,3,4] for d in range(56,59))
+assert all(block(26,y,d)=='waxed_cut_copper' for y in [-16,5] for d in range(56,59))
 print('PASS: 8 rooms, 13 start positions, ticket office return, lift shaft and both gates.')

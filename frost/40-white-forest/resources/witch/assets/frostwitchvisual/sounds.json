@@ -1,0 +1,98 @@
+{
+  "edge": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:edge",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "slice": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:slice",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "splinter": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:splinter",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "creak": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:creak",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "quill": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:quill",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "vanish": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:vanish",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "mirror": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:mirror",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "heave": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:heave",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "hush": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:hush",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "staff": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:staff",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "rupture": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:rupture",
+        "attenuation_distance": 21
+      }
+    ]
+  },
+  "tread": {
+    "sounds": [
+      {
+        "name": "frostwitchvisual:tread",
+        "attenuation_distance": 21
+      }
+    ]
+  }
+}

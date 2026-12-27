@@ -87,6 +87,7 @@ public final class TheatreClient {
   return m.position.add(v.x,v.y,v.z).distanceTo(lineStart.add((float)local.x,(float)local.y,(float)local.z));
  }
  static final class PuppetRenderer extends EntityRenderer<Performer>{
+  @Override protected boolean shouldShowName(Performer actor){return false;}
   private final BoneMesh mesh=new BoneMesh();
   private final Plumage plumage=new Plumage();
   private long measured,skipped,submitted;

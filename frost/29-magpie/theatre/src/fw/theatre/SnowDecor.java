@@ -34,6 +34,7 @@ public final class SnowDecor {
     private static final DeferredRegister<Block> BLOCKS=DeferredRegister.create(Registries.BLOCK,MOD);
     private static final DeferredRegister<BlockEntityType<?>> TYPES=DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE,MOD);
     private static final DeferredHolder<Block,Anchor> ANCHOR=BLOCKS.register("stage_prop",Anchor::new);
+    private static final DeferredHolder<Block,Rope> ROPE=BLOCKS.register("rope_guard",Rope::new);
     private static final DeferredHolder<Block,Cell> CELL=BLOCKS.register("prop_cell",Cell::new);
     private static final DeferredHolder<BlockEntityType<?>,BlockEntityType<Prop>> TYPE=TYPES.register("stage_prop",
             ()->BlockEntityType.Builder.of(Prop::new,ANCHOR.get()).build(null));
@@ -95,9 +96,18 @@ public final class SnowDecor {
                 ||p.rig==null||!p.rig.code.equals("02_03"))return false;
         var active=p.rig.clips.get("power_on");
         var inactive=p.rig.clips.get("power_off");
-        if(on==(p.motion==active))return true;
+        if(active==null||inactive==null)return false;
+        if(on==(p.motion==active)&&animate)return true;
+        // Match the iris aperture when the operator leaves mid-beat. Reversing
+        // a partly lit projector must never flash one frame at full brightness.
+        long elapsed=0;
+        SnowRig.Clip chosen=on?active:inactive;
+        if(animate&&(p.motion==active||p.motion==inactive)){
+            double phase=Math.clamp(p.age(0)/p.motion.ticks(),0.,1.);
+            elapsed=Math.round((1-phase)*chosen.ticks());
+        }
         p.motion=on?active:(animate?inactive:null);
-        p.since=level.getGameTime()-(animate?0:100);
+        p.since=level.getGameTime()-(animate?elapsed:100);
         p.sync();
         return true;
     }
@@ -119,6 +129,7 @@ public final class SnowDecor {
         float scale=1;
         SnowRig.Clip motion;
         long since;
+        int bill,shutters;
         AABB bounds;
         Prop(BlockPos pos,BlockState state){
             super(type(),pos,state);
@@ -167,6 +178,8 @@ public final class SnowDecor {
         double age(float partial){return level==null?0:(level.getGameTime()-since)+(double)partial;}
         private void write(CompoundTag tag){
             if(rig==null)return;
+            if(bill!=0)tag.putInt("Playbill",bill);
+            if(shutters!=0)tag.putInt("Shutters",shutters);
             tag.putString("Model",rig.id);tag.putInt("Turn",turn);tag.putFloat("Scale",scale);
             tag.putString("Clip",motion==null?"":motion.name());tag.putLong("Since",since);
         }
@@ -183,6 +196,8 @@ public final class SnowDecor {
             configure(model,tag.getInt("Turn")&3,size);
             motion=rig.clips.get(tag.getString("Clip"));
             since=tag.getLong("Since");
+            bill=tag.getInt("Playbill");
+            shutters=tag.getInt("Shutters")&3;
             if(tag.contains("StageInventory",10)){
                 cache=StageCache.read(this,tag,access);
                 motion=null; // No surviving viewers on a new chunk load.
@@ -218,6 +233,24 @@ public final class SnowDecor {
             if(level.getBlockEntity(feet) instanceof Prop prop&&prop.collision!=null&&(outline||!prop.collision.outlineOnly))
                 return prop.collision.shape(n,prop.motion,prop.age(0));
             return Shapes.empty();
+        }
+    }
+    /** A real, narrow balustrade on the stair pitches, drawn by the static chunk mesh.
+     * The top rope joins the underlying fence. No invisible full cube or block entity. */
+    private static final class Rope extends Block {
+        private static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction.Axis> AXIS=
+                net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
+        private static final VoxelShape X=Block.box(0,0,6,16,14,10),Z=Block.box(6,0,0,10,14,16);
+        Rope(){
+            super(Properties.of().noOcclusion().noLootTable().noTerrainParticles().strength(-1,3600000)
+                    .pushReaction(PushReaction.BLOCK).forceSolidOff().isSuffocating((s,l,p)->false)
+                    .isViewBlocking((s,l,p)->false).isValidSpawn((s,l,p,t)->false));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> builder){
+            builder.add(AXIS);
+        }
+        @Override protected VoxelShape getShape(BlockState s,BlockGetter view,BlockPos pos,CollisionContext ctx){
+            return s.getValue(AXIS)==net.minecraft.core.Direction.Axis.X?X:Z;
         }
     }
     private static final class Cell extends Fixture {

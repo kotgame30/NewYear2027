@@ -52,6 +52,13 @@ final class SnowLift {
         return running;
     }
     static void clear(){running=null;}
+    static void park(ServerLevel w){
+        var lift=new SnowLift(w);
+        running=lift;
+        if(!lift.start()||lift.step==TOP)return;
+        if(!lift.gate(0,false)||!lift.row(TOP,FULL)||!lift.gate(TOP,true))return;
+        lift.step=lift.goal=TOP;
+    }
     static void tick(ServerLevel w){
         if(w==null || w!=Theatre.world || groundwork.Integrated.freezes(w))return;
         lift(w).animate();

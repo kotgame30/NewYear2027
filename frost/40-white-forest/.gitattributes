@@ -1,0 +1,14 @@
+*.java text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+# Keep the original byte streams for the paired mod checksums.
+resources/** -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+*.npz binary
+*.gz binary
+*.pages binary
+*.bin binary
+*.ogg binary
+*.png binary
+*.cmd text eol=crlf

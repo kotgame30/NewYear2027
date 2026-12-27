@@ -1,6 +1,6 @@
 package fw.theatre;
 final class ThreaderRules {
- static final int LOCK=7,CONTACT=13,DONE=29;
+ static final int LOCK=5,CONTACT=13,DONE=29;
  static final float DAMAGE=5f*2.5f;
  static final double REACH=4.8,HALF_WIDTH=.41,VERTICAL=.92;
  static boolean contact(int t){return t==CONTACT;}

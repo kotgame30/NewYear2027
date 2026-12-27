@@ -29,6 +29,7 @@ import static fw.north.NorthAssets.*;
 @EventBusSubscriber(modid=North.ID,value=Dist.CLIENT)
 public final class NorthRender {
     private static final ResourceLocation ATLAS=ResourceLocation.fromNamespaceAndPath(North.ID,"textures/north.png");
+    private static final ResourceLocation SIGNAL=ResourceLocation.fromNamespaceAndPath(North.ID,"textures/distant.png");
     private static final Logger LOG=LogUtils.getLogger();
     private static ClientLevel scene;
     private static Section[] sections={};
@@ -40,7 +41,7 @@ public final class NorthRender {
     private static boolean broken;
     private static final boolean TRACE=Boolean.getBoolean("fwnorth.trace");
 
-    private record Grid(int x,int y,int z){}
+    private record Grid(int x,int y,int z,boolean distant){}
     private static final class Active{
         final Place p;
         final ScoreHolder holder;
@@ -55,6 +56,8 @@ public final class NorthRender {
         final List<Place> fixed=new ArrayList<>();
         final List<Active> moving=new ArrayList<>();
         VertexBuffer baked;
+        long nextProbe;
+        int[] lightMap;
         AABB bounds;
         Section(Grid g){grid=g;}
         void include(Place p,Model m){
@@ -72,18 +75,39 @@ public final class NorthRender {
             if(p.moving())moving.add(new Active(p));else fixed.add(p);
         }
         void bake(RenderType type) {
-            if(fixed.isEmpty()||baked!=null)return;
+            if(fixed.isEmpty())return;
+            // A chunk can be visible a few ticks before client light data arrives.
+            // Query each anchor again after streaming, then stagger later checks.
+            long now=scene.getGameTime();
+            boolean fresh=baked==null;
+            if(!fresh&&now<nextProbe&&nextProbe-now<32)return;
+            if(lightMap==null)lightMap=new int[fixed.size()];
+            boolean dirty=fresh;
+            for(int i=0;i<fixed.size();i++){
+                Place p=fixed.get(i);
+                int lum=light(p);
+                if(lum!=lightMap[i]){
+                    if(TRACE&&grid.distant)LOG.info("NORTH LIGHT {} block={} sky={} first={}",p.id(),LightTexture.block(lum),LightTexture.sky(lum),fresh);
+                    dirty=true;
+                    lightMap[i]=lum;
+                }
+            }
+            nextProbe=now+(fresh?6:20+Math.floorMod(grid.hashCode(),11));
+            if(!dirty)return;
             try(ByteBufferBuilder buf=new ByteBufferBuilder(16384)){
                 BufferBuilder target=new BufferBuilder(buf,type.mode(),type.format());
-                for(Place p:fixed){
+                for(int n=0;n<fixed.size();n++){
+                    Place p=fixed.get(n);
                     p.base(model,grid.x,grid.y,grid.z);
-                    int lum=light(p);
+                    int lum=lightMap[n];
                     for(int i=0;i<p.model().parts().length;i++){
                         pose(local,p.model(),null,-1,i);
                         emit(target,p.model().parts()[i],model.mul(local,combined),lum);
                     }
                 }
+                VertexBuffer previous=baked;
                 baked=upload(target);
+                if(previous!=null)previous.close();
             }
         }
     }
@@ -130,6 +154,7 @@ public final class NorthRender {
     }
 
     private static void clear(){
+        FrostGlass.clear();
         for(Section s:sections)if(s.baked!=null)s.baked.close();
         sections=new Section[0];
         for(VertexBuffer b:articulated.values())b.close();
@@ -151,10 +176,18 @@ public final class NorthRender {
         }
         if(bank==null)bank=NorthAssets.load();
         if(mc.getResourceManager().getResource(ATLAS).isEmpty())throw new IOException("Missing "+ATLAS);
-        List<Place> places=NorthAssets.read(f,bank);
+        List<Place> places=new ArrayList<>(NorthAssets.read(f,bank));
+        // Require the campaign coordinates. Never overlay a local V3 preview map.
+        if(places.stream().anyMatch(p->"signal".equals(p.flag()) && Math.abs(p.x()-3830.5)<.2 && Math.abs(p.z()+170.5)<.2)){
+            var extra=NorthAssets.supplement();
+            places.replaceAll(NorthAssets::seat);
+            places.addAll(extra);
+            FrostGlass.install(places);
+            LOG.info("Distant Light: {} signal works",extra.size());
+        }
         Map<Grid,Section> groups=new LinkedHashMap<>();
         for(Place p:places){
-            Grid grid=new Grid((int)Math.floor(p.x())&~15,(int)Math.floor(p.y())&~15,(int)Math.floor(p.z())&~15);
+            Grid grid=new Grid((int)Math.floor(p.x())&~15,(int)Math.floor(p.y())&~15,(int)Math.floor(p.z())&~15,p.id().startsWith("dl_"));
             groups.computeIfAbsent(grid,Section::new).add(p);
         }
         sections=groups.values().toArray(Section[]::new);
@@ -168,6 +201,7 @@ public final class NorthRender {
             if(scene!=mc.level)open(mc);
             if(broken||sections.length==0)return;
             renderVisible(e);
+            FrostGlass.draw(e,scene);
         }catch(Exception err){
             broken=true;
             LOG.error("NORTH aborting decor pass until next connection",err);
@@ -214,15 +248,18 @@ public final class NorthRender {
     }
     private static void renderVisible(RenderLevelStageEvent e){
         Vec3 eye=e.getCamera().getPosition();
-        RenderType type=RenderType.entityCutout(ATLAS);
+
         Scoreboard board=scene.getScoreboard();
         Objective ob=board.getObjective("north");
         double clock=scene.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(false);
         int draws=0;
+        for(int pass=0;pass<2;pass++){
+        RenderType type=RenderType.entityCutout(pass==0?ATLAS:SIGNAL);
         type.setupRenderState();
         try {
             for(Section s:sections){
                 Grid g=s.grid;
+                if(g.distant!=(pass==1))continue;
                 if(s.bounds.distanceToSqr(eye)>160*160||!e.getFrustum().isVisible(s.bounds)||
                    !scene.hasChunk(g.x>>4,g.z>>4))continue;
                 s.bake(type);
@@ -234,6 +271,10 @@ public final class NorthRender {
                     Active a=s.moving.get(j);Place p=a.p;
                     ReadOnlyScoreInfo score=ob==null||a.holder==null?null:board.getPlayerScoreInfo(a.holder,ob);
                     int state=score==null?0:score.value();
+                    if(p.flag().startsWith("dl_line")){
+                        int i=p.flag().charAt(p.flag().length()-1)-'0';
+                        state=scene.getBlockState(new BlockPos(3928+i,79,-170)).is(net.minecraft.world.level.block.Blocks.SEA_LANTERN)?1:0;
+                    }
                     // The tile is a skin on a real breakable surface. Never leave a ghost over water.
                     if(p.flag().startsWith("crack") && !scene.getBlockState(BlockPos.containing(p.x(),p.y()-.25,p.z())).is(net.minecraft.world.level.block.Blocks.PACKED_ICE))continue;
                     float frame=p.sample(state,clock);
@@ -246,6 +287,7 @@ public final class NorthRender {
                     for(int i=0;i<m.parts().length;i++){
                         VertexBuffer part=partBuffer(type,m.parts()[i]);
                         pose(local,m,m==p.model()?p.motion():null,frame,i);
+                        FrostGlass.track(m.parts()[i],model,local,eye,p.scale());
                         view.mul(local,combined);
                         part.bind();part.drawWithShader(combined,e.getProjectionMatrix(),RenderSystem.getShader());draws++;
                     }
@@ -254,6 +296,7 @@ public final class NorthRender {
         }finally{
             VertexBuffer.unbind();
             type.clearRenderState();
+        }
         }
         hoist(e,board,ob,clock,eye);
         if(first&&draws>0){

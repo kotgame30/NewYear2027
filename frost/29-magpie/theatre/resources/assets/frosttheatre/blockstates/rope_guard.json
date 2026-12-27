@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "frosttheatre:block/rope_guard"
+    },
+    "axis=z": {
+      "model": "frosttheatre:block/rope_guard",
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "iris": {
+    "sounds": [
+      "frosttheatre:iris"
+    ]
+  },
+  "shutter": {
+    "sounds": [
+      "frosttheatre:shutter"
+    ]
+  },
+  "rag": {
+    "sounds": [
+      "frosttheatre:rag"
+    ]
+  },
+  "reel": {
+    "sounds": [
+      "frosttheatre:reel"
+    ]
+  },
+  "breath": {
+    "sounds": [
+      "frosttheatre:breath"
+    ]
+  },
+  "velvet": {
+    "sounds": [
+      "frosttheatre:velvet"
+    ]
+  },
+  "latch": {
+    "sounds": [
+      "frosttheatre:latch"
+    ]
+  },
+  "flyrail": {
+    "sounds": [
+      "frosttheatre:flyrail"
+    ]
+  },
+  "draft": {
+    "sounds": [
+      "frosttheatre:draft"
+    ]
+  },
+  "chatter": {
+    "sounds": [
+      "frosttheatre:chatter"
+    ]
+  },
+  "flight": {
+    "sounds": [
+      "frosttheatre:flight"
+    ]
+  },
+  "strand": {
+    "sounds": [
+      "frosttheatre:strand"
+    ]
+  }
+}

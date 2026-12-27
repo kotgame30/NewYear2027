@@ -23,7 +23,7 @@ public final class Watch {
  static Record journal;
  static Lynx active;
  public Watch(IEventBus mod){
-  Lynx.register(mod);Stash.register(mod);
+  Lynx.register(mod);Stash.register(mod);Court.register();
   var events=NeoForge.EVENT_BUS;
   events.addListener(this::start);events.addListener(this::end);events.addListener(this::tick);
  }
@@ -51,14 +51,27 @@ public final class Watch {
     !p.isSpectator()&&!p.isCreative()&&!p.getAbilities().flying&&!p.isFallFlying(),
     p.level().dimension()==Level.OVERWORLD,p.getX(),p.getY(),p.getZ());
  }
- static void win(ServerPlayer p){
+ public static void importPrevious(ServerLevel w){
+  if(journal==null||!journal.finished())return;
+  fw.trials.Returns.legacy(w,fw.trials.Dungeon.LYNX,journal.winner,
+    journal.paid?net.minecraft.world.item.ItemStack.EMPTY:Stash.reward());
+  journal.paid=true;journal.setDirty();
+ }
+ public static void restart(){
+  if(active!=null){active.discard();active=null;}
+  journal.winner=null;journal.paid=false;journal.setDirty();
+ }
+ static void win(ServerPlayer p,fw.trials.Participation shares){
   if(journal==null||journal.finished()||!eligible(p))return;
-  journal.winner=p.getUUID();journal.setDirty();
+  journal.winner=p.getUUID();
+  journal.paid=fw.trials.Returns.active(p.serverLevel());
+  journal.setDirty();
+  if(journal.paid)fw.trials.Returns.victory(fw.trials.Dungeon.LYNX,p,shares,Watch::eligible);
   p.addTag("trace_lynx_won");
   LOG.info("BLUE TRACE E2 victory recorded");
  }
  private void start(ServerStartedEvent e){
-  active=null;
+  active=null;lastId=lastAge=-1;stalled=0;
   journal=e.getServer().overworld().getDataStorage().computeIfAbsent(
    new SavedData.Factory<>(Record::new,Record::open,null),"frostlynx_trace");
   LOG.info("BLUE TRACE E2 ready. Victory={}, paid={}",journal.finished(),journal.paid);
@@ -80,13 +93,30 @@ public final class Watch {
    LOG.info("BLUE TRACE E2 prize delivered");
    return;
   }
-  if(active!=null&&!active.isRemoved())return;
   ServerLevel l=e.getServer().overworld();
+  if(active!=null&&!active.isRemoved()){followJump(l);Court.clearLane(l,false);return;}
   if(l.players().stream().noneMatch(Watch::eligible)||!l.hasChunkAt(base))return;
   var lynx=new Lynx(Lynx.TYPE.get(),l);
   lynx.setPos(home());
   if(!l.noCollision(lynx,lynx.getBoundingBox())||!l.addFreshEntity(lynx))return;
   active=lynx;
+  Court.clearLane(l,true);
   LOG.info("BLUE TRACE E2 active");
+ }
+ // A long leap can briefly outrun a server's simulation distance.
+ // The ticket expires even on a crash, dimension change or party disconnect.
+ private static final TicketType<Integer> LANDING=TicketType.create("frostlynx_landing",Integer::compare,40);
+ private int lastId=-1,lastAge=-1,stalled;
+ private void followJump(ServerLevel w){
+  if(lastId==active.getId()&&lastAge==active.tickCount){
+   if(++stalled==4||stalled%25==0){
+    if(w.players().stream().noneMatch(Watch::eligible)){active.discard();return;}
+    w.getChunkSource().addRegionTicket(LANDING,active.chunkPosition(),2,active.getId());
+    if(debug)LOG.info("LYNX resume landing {} age={} clip={} stalled={}",active.chunkPosition(),lastAge,active.clip(),stalled);
+   }
+  }else{
+   if(stalled>=4&&debug)LOG.info("LYNX landing resumed after {} ticks",stalled);
+   lastId=active.getId();lastAge=active.tickCount;stalled=0;
+  }
  }
 }

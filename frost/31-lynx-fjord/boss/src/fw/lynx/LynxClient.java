@@ -39,12 +39,28 @@ public final class LynxClient {
         @Override public void setCustomAnimations(Lynx entity, long id, AnimationState<Lynx> state) {
             super.setCustomAnimations(entity, id, state);
             String clip=entity.clip();
-            if (!attack(clip) && !"defeat".equals(clip)) return;
-            var baked=getAnimation(entity, "animation.lynx_lamplighter."+clip);
-            if (baked == null) return;
+            float p=state.getPartialTick();
             var bones=getAnimationProcessor();
-            LynxClientPose.seek(baked, Combat.pose(clip, entity.clipTicks()+state.getPartialTick()),
-                                bones.getRegisteredBones(), bones::getBone);
+            for(int i=0;i<3;i++){
+                var badge=bones.getBone("clasp"+i);
+                if(badge!=null)badge.setHidden(i>=entity.locks());
+            }
+            boolean cyclic=Footfall.cycle(clip);
+            if(cyclic||attack(clip)||"defeat".equals(clip)){
+                var baked=getAnimation(entity,"animation.lynx_lamplighter."+clip);
+                if (baked==null)return;
+                double key=cyclic?entity.stride.tick(clip,p):Combat.pose(clip,entity.clipTicks()+p);
+                LynxClientPose.seek(baked,key,bones.getRegisteredBones(),bones::getBone);
+                if(!cyclic)return;
+                float air=entity.stride.hem(p),turn=entity.stride.sway(p);
+                drag(bones.getBone("hem_l"),air*.59f,0,turn*.19f);
+                drag(bones.getBone("hem_r"),air*.59f,0,turn*.19f);
+                drag(bones.getBone("scarf_0"),0,air*.4f-turn*.55f,turn*.21f);
+                drag(bones.getBone("scarf_1"),air*.25f,air*.52f-turn*.34f,turn*.38f);
+            }
+        }
+        private void drag(GeoBone b,float x,float y,float z){
+            if(b!=null)b.updateRotation(b.getRotX()+x,b.getRotY()+y,b.getRotZ()+z);
         }
     }
 
@@ -123,7 +139,20 @@ public final class LynxClient {
                                                 MultiBufferSource source, VertexConsumer vertices, boolean rerender,
                                                 float partial, int light, int overlay, int tint) {
             // Child sparks inherit the flame's full brightness. Keep the cage and body shaded.
-            if ("flame".equals(bone.getName())) light=LightTexture.FULL_BRIGHT;
+            if ("flame".equals(bone.getName())) {
+                light=LightTexture.FULL_BRIGHT;
+                if(!rerender && !bone.isHidden() && net.neoforged.fml.ModList.get().isLoaded("fwnorth")) {
+                    stack.pushPose();
+                    try {
+                        software.bernie.geckolib.util.RenderUtil.prepMatrixForBone(stack,bone);
+                        software.bernie.geckolib.util.RenderUtil.translateToPivotPoint(stack,bone);
+                        var lens=new org.joml.Vector3f(0,.106f,0);
+                        fw.north.FrostGlass.carried(stack.last().pose().transformPosition(lens),true);
+                    } finally {
+                        stack.popPose();
+                    }
+                }
+            }
             super.renderRecursively(stack, entity, bone, type, source, vertices, rerender, partial, light, overlay, tint);
         }
     }

@@ -51,11 +51,20 @@ def overlay(source, dest, files):
                     shutil.copyfileobj(src, out, length=1024 * 1024)
 
 
+def staged_modules(stage):
+    # Old W16 stages contain eight overlays. W11 also needs the Atlas bridge.
+    # Refuse a half-update instead of silently publishing a broken classpath.
+    with zipfile.ZipFile(stage / 'FrostTrials.jar') as jar:
+        if 'fw/trials/Returns.class' in jar.namelist():
+            return set(JARS) | {'FrostNorthernAtlas.jar'}
+    return set(JARS)
+
+
 def prepare(base, stage, out):
     out.mkdir(parents=True, exist_ok=True)
     if base.resolve() == out.resolve():
         raise ValueError('Keep the original archives and checksum list separate')
-    jars = {name: (stage / name).read_bytes() for name in JARS}
+    jars = {name: (stage / name).read_bytes() for name in sorted(staged_modules(stage))}
     for tail, pin in PINS.items():
         path = base / (BASE + tail)
         if digest(path) != pin:
@@ -107,6 +116,7 @@ def prepare(base, stage, out):
 
 
 def verify(out, stage):
+    modules = staged_modules(stage)
     def require(ok, label):
         if not ok:
             raise ValueError(label)
@@ -135,17 +145,20 @@ def verify(out, stage):
             data = server.read(k)
             require(hashlib.sha256(data).hexdigest() == sha, k)
             require(client.read('overrides/mods/' + k) == data, 'mod mismatch ' + k)
-            if k in JARS:
+            if k in modules:
                 require((stage / k).read_bytes() == data, 'stale module ' + k)
         require(client.read('overrides/north.csv') == server.read('north.csv'), 'decor')
-        require(server.read('mobspots.csv') ==
-                (HERE.parent / '31-lynx-fjord/data/mobspots.csv').read_bytes(), 'patrol posts')
+        # The source checkout may use CRLF on Windows. The two archives,
+        # module hashes and world must still match byte for byte.
+        def same_source(name, path):
+            return server.read(name).replace(b'\r\n', b'\n') == path.read_bytes().replace(b'\r\n', b'\n')
+        require(same_source('mobspots.csv', HERE.parent / '31-lynx-fjord/data/mobspots.csv'), 'patrol posts')
         pack = HERE.parent / '33-last-light/aurora'
         expected = {p.relative_to(pack.parent).as_posix(): p for p in pack.rglob('*')
                     if p.is_file() and p.suffix in {'.mcfunction', '.json', '.mcmeta'}}
         require({k for k in server.namelist() if k.startswith('aurora/')} == set(expected), 'data pack list')
         for key, path in expected.items():
-            require(server.read(key) == path.read_bytes(), 'outdated ' + key)
+            require(same_source(key, path), 'outdated ' + key)
         with server.open('Frost1211.zip') as stream:
             require(hashlib.file_digest(stream, 'sha256').hexdigest() ==
                     server.read('world.sha256').decode().strip().lower(), 'world')

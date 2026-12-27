@@ -131,6 +131,7 @@ public final class Ragling extends RoomActor {
   if(!(level() instanceof ServerLevel level)||!isAlive())return;
   if(slot==null&&!bounds().inflate(.2).contains(position())){discard();return;}
   if(groundwork.Integrated.freezes(level)){halt();if(RagRules.attacking(activeClip())){state("idle");wait=Math.max(wait,7);};return;}
+  if(returningStep(level))return;
   var target=pickTarget(level,ownerTrial);
   if(target==null||!eligible(target)){
    state("idle");halt();if(slot==null&&++absent>=60)discard();return;
@@ -158,19 +159,23 @@ public final class Ragling extends RoomActor {
    return;
   }
   if("pounce".equals(activeClip())){
-   int age=clipAge();halt();
+   int tick=clipAge(),age=RagRules.frame(tick);halt();
    if(age<=RagRules.LOCK){
     aim(d);
     if(d.horizontalDistanceSqr()>.01)heading=new Vec3(d.x,0,d.z).normalize();
    }
    AttackStride.move(this,AttackStrideRules.Move.POUNCE,age,RagRules.LOCK,RagRules.CONTACT,RagRules.DONE,d,heading);
-   if(age==RagRules.LOCK)travelRemaining=RagRules.travelBudget(target.position().subtract(position()).horizontalDistance());
+   if(age==RagRules.LOCK){
+    travelRemaining=RagRules.travelBudget(target.position().subtract(position()).horizontalDistance());
+    if(slot!=null)AttackFx.emit(level,AttackFx.Kind.LUNGE_AIM,position().add(0,.075,0),heading,travelRemaining+.92);
+   }
    if(RagRules.moves(age)&&!wallBlocked&&travelRemaining>.001&&heading.lengthSqr()>.01){
     Vec3 before=position();
     double step=Math.min(RagRules.STEP,travelRemaining);
     var motion=heading.scale(step);
     var next=before.add(motion);
-    if(slot!=null||bounds().inflate(-.585,0,-.585).contains(next.add(0,.15,0)))move(MoverType.SELF,motion);
+    boolean floor=level.getBlockCollisions(this,getBoundingBox().move(motion).move(0,-.64,0)).iterator().hasNext();
+    if(floor&&(slot!=null||bounds().inflate(-.585,0,-.585).contains(next.add(0,.15,0))))move(MoverType.SELF,motion);
     if(position().distanceToSqr(before)<step*step*.58)wallBlocked=true;
     travelRemaining-=step;
    }
@@ -179,10 +184,10 @@ public final class Ragling extends RoomActor {
     boolean contact=RagRules.canHit(v.x,v.y,v.z,heading.x,heading.z,hasLineOfSight(target),wallBlocked);
     boolean applied=contact&&target.hurt(damageSources().mobAttack(this),RagRules.POUNCE_DAMAGE);
     AttackFx.emit(level,AttackFx.Kind.POUNCE,position(),heading,wallBlocked?.55:1.04);
-    Theatre.LOG.info("RAGLING_TRIAL_CONTACT tick={} geometric={} damage={} wall={}",age,contact,applied,wallBlocked);
+    Theatre.LOG.info("RAGLING_TRIAL_CONTACT tick={} geometric={} damage={} wall={} pose={}",tick,contact,applied,wallBlocked,age);
    }
    if(age>RagRules.CONTACT+2)aim(d);
-   if(age>=RagRules.DONE){wait=13+(getId()%3)*2;follow(target,d);}
+   if(age>=RagRules.DONE){wait=13+(getId()%3)*2+(wallBlocked&&slot!=null?6:0);follow(target,d);}
    return;
   }
   if("hurt".equals(activeClip())&&clipAge()<7){halt();aim(d);return;}
@@ -191,11 +196,12 @@ public final class Ragling extends RoomActor {
    var flat=new Vec3(d.x,0,d.z);
    heading=flat.lengthSqr()>.01?flat.normalize():Vec3.directionFromRotation(0,getYRot());
    halt();aim(d);state("claw");
+   if(slot!=null)Foley.RAG.at(level,blockPosition(),.38f,1.26f);
    return;
   }
-  if(attack==RagRules.Attack.POUNCE&&windup(target,RagRules.CONTACT,false)){
+  if(attack==RagRules.Attack.POUNCE&&windup(target,RagRules.IMPACT,false)){
    heading=new Vec3(d.x,0,d.z).normalize();wallBlocked=false;travelRemaining=0;halt();aim(d);state("pounce");
-   level.playSound(null,blockPosition(),SoundEvents.WOOL_STEP,SoundSource.HOSTILE,1f,.77f);
+   Foley.RAG.at(level,blockPosition(),.56f,.87f+.04f*(getId()&3));
    Theatre.LOG.info("RAGLING_TRIAL_WINDUP");
    return;
   }

@@ -86,7 +86,18 @@ final class NorthAssets {
                 throw new IOException("Unknown North model or clip in "+line);
             if(f[0].isEmpty()||!ids.add(f[0]))throw new IOException("Invalid placement ID "+f[0]);
             double x=Double.parseDouble(f[2]),y=Double.parseDouble(f[3]),z=Double.parseDouble(f[4]);
+            // All 48 column shafts in W11 have a barrier directly underneath.
+            // Centre the copper shoes on those blocks, clear of the exit lane.
+            if(m.name().equals("colonnade")){
+                x=Math.floor(x)+.5;z=Math.floor(z)+.5;
+            }
+            if((m.name().equals("winter_bed")||m.name().equals("d03_spruce"))&&y>=65&&y<66&&Math.hypot(x-2168.5,z+2831.5)<28){
+                // Seat the four corner tubs in the masonry recesses.
+                x+=Math.copySign(.345,x-2168.5);z+=Math.copySign(.345,z+2831.5);
+            }
+            if(m.name().equals("frost_tuft")&&y==65&&x==2203.5)x+=.91;
             float yaw=Float.parseFloat(f[5]),scale=f[9].isEmpty()?1:Float.parseFloat(f[9]);
+            if(m.name().equals("winter_bed")&&y==65&&Math.hypot(x-2168.5,z+2831.5)<28)scale*=.853f;
             if(!Double.isFinite(x+y+z)||!Float.isFinite(yaw)||!(scale>0&&scale<=16))
                 throw new IOException("Invalid transform in "+line);
             result.add(new Place(f[0],m,x,y,z,yaw,f[6],alt,hide,m.clips.get(clip),loop,scale));

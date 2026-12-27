@@ -55,12 +55,45 @@ final class AttackFxClient {
    if(fade<=0)return;
    Vec3 cam=camera.getPosition();
    switch(kind){
+    case LUNGE_AIM, FAN_AIM, ECHO_AIM -> mark(v,cam,u);
     case HORN_WAVE -> wave(v,cam,t);
     case THREAD_CUE, THREAD_FLASH -> thread(v,cam,t,fade,kind==AttackFx.Kind.THREAD_CUE);
     case CLAW -> claw(v,cam,u,fade);
     case POUNCE -> pounce(v,cam,u,fade);
     case CURTAIN -> drape(v,cam,u,fade);
    }
+  }
+  // A low broken silk outline leaves the centre of a small enemy and the player's reticle clear.
+  private void mark(VertexConsumer out,Vec3 cam,float u){
+   boolean fan=kind==AttackFx.Kind.FAN_AIM, echo=kind==AttackFx.Kind.ECHO_AIM;
+   float alpha=.46f+.34f*u;
+   int color=fan?PINK:echo?AQUA:GOLD;
+   int segments=fan?12:6;
+   for(int side=-1;side<=1;side+=2){
+    for(int i=0;i<segments;i++){
+     double f=i/(double)segments,end=(i+.8)/segments;
+     var a=seam(f,side,fan,echo);var b=seam(end,side,fan,echo);
+     ribbon(out,cam,a,b,.018+u*.009,color,alpha);
+    }
+    star(out,cam,seam(Math.min(1,u*1.35),side,fan,echo),.061,BONE,alpha);
+    if(fan){
+     // Mark the two straight sides of the actual sector as short stitches.
+     Vec3 ray=seam(1,side,true,false).subtract(start);
+     for(int i=1;i<=3;i++){
+      double a=i*.225;
+      ribbon(out,cam,start.add(ray.scale(a)),start.add(ray.scale(a+.137)),.016,color,alpha*.8f);
+     }
+    }
+   }
+  }
+  private Vec3 seam(double f,int side,boolean fan,boolean echo){
+   if(fan){
+    double arc=f*Math.acos(.46);
+    return start.add(front.scale(Math.cos(arc)*extent)).add(right.scale(side*Math.sin(arc)*extent));
+   }
+   double distance=extent*(f*.89+.11);
+   double width=echo?StageMobRules.width(distance):.152+.13*f;
+   return start.add(front.scale(distance)).add(right.scale(side*width));
   }
   private Vec3 ring(double distance,double theta){
    double radius=StageMobRules.width(distance);
@@ -103,7 +136,14 @@ final class AttackFxClient {
    Vec3 end=start.add(front.scale(extent));
    if(warning){
     for(double d=.13;d<extent;d+=.42){
-     ribbon(out,cam,start.add(front.scale(d)),start.add(front.scale(Math.min(extent,d+.17))),.027,AQUA,.70f*fade);
+     ribbon(out,cam,start.add(front.scale(d)),start.add(front.scale(Math.min(extent,d+.17))),.027,AQUA,.52f+.22f*fade);
+    }
+    for(int s=-1;s<=1;s+=2){
+     Vec3 edge=right.scale(ThreaderRules.HALF_WIDTH*s);
+     for(double d=.13;d<extent;d+=1.08){
+      Vec3 v=start.add(edge).add(front.scale(d));
+      ribbon(out,cam,v,v.add(front.scale(Math.min(.181,extent-d))),.013,ICE,.47f);
+     }
     }
    }else{
     double weight=.026+fade*.042;

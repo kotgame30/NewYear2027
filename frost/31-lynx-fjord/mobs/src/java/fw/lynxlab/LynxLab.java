@@ -29,6 +29,7 @@ public final class LynxLab{
    mod.addListener(HoundVisual::register);mod.addListener(PatrolVisual::register);
   }
   NeoForge.EVENT_BUS.addListener(LynxLab::ready);
+  NeoForge.EVENT_BUS.addListener(LynxLab::stale);
   NeoForge.EVENT_BUS.addListener(LynxLab::update);
  }
  static boolean arena(double x,double z){return x>=4076&&x<=4136&&z>=-114&&z<=-56;}
@@ -55,9 +56,10 @@ public final class LynxLab{
  record Spot(String id,String kind,Vec3 pos){}
  static final class Registry extends SavedData{
   CompoundTag placed=new CompoundTag();
-  List<Spot> pending=new ArrayList<>();
-  static Registry load(CompoundTag n,HolderLookup.Provider provider){Registry r=new Registry();r.placed=n.getCompound("placed");return r;}
-  public CompoundTag save(CompoundTag n,HolderLookup.Provider provider){n.put("placed",placed);return n;}
+  List<Spot> pending=new ArrayList<>(),marks=new ArrayList<>();
+  int generation;
+  static Registry load(CompoundTag n,HolderLookup.Provider provider){Registry r=new Registry();r.placed=n.getCompound("placed");r.generation=n.getInt("generation");return r;}
+  public CompoundTag save(CompoundTag n,HolderLookup.Provider provider){n.put("placed",placed);n.putInt("generation",generation);return n;}
  }
  private static Registry state(ServerLevel w){
   return w.getDataStorage().computeIfAbsent(new SavedData.Factory<>(Registry::new,Registry::load),"blue_trace_patrol");
@@ -74,9 +76,43 @@ public final class LynxLab{
    Vec3 v=new Vec3(Double.parseDouble(t[2]),Double.parseDouble(t[3]),Double.parseDouble(t[4]));
    if(t.length!=5||!seen.add(t[0])||!Double.isFinite(v.lengthSqr())||arena(v.x,v.z)||!Set.of("hound","ice","toad","watchman","moth").contains(t[1]))
      throw new IllegalArgumentException("Invalid placement: "+row);
-   if(!r.placed.contains(t[0]))r.pending.add(new Spot(t[0],t[1],v));
+   var spot=new Spot(t[0],t[1],v);
+   r.marks.add(spot);
+   if(!r.placed.contains(t[0]))r.pending.add(spot);
   }}catch(java.io.IOException ex){throw new java.io.UncheckedIOException(ex);}
   LOG.info("BLUE_TRACE_PATROLS total={} pending={}",seen.size(),r.pending.size());
+ }
+ private static boolean ours(Entity m){
+  return (m instanceof SnowHound||m instanceof Patrol)&&m.getPersistentData().contains("spot");
+ }
+ // Unloaded old patrols may be far from their post. Reject them before AI can run.
+ private static void stale(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){
+  if(e.getLevel() instanceof ServerLevel w&&w==w.getServer().overworld()&&ours(e.getEntity())
+      &&e.getEntity().getPersistentData().getInt("fwShift")!=state(w).generation)e.setCanceled(true);
+ }
+ public static void shift(ServerLevel w,int round){
+  Registry r=state(w);
+  if(r.marks.isEmpty())throw new IllegalStateException("No patrol plan");
+  var old=new ArrayList<Entity>();
+  for(var e:w.getAllEntities())if(ours(e))old.add(e);
+  old.forEach(Entity::discard);
+  r.generation=round-1;
+  r.placed=new CompoundTag();r.setDirty();
+  r.pending.clear();r.pending.addAll(r.marks);
+ }
+ static String kind(Spot s,int generation){
+  if(!fw.trials.Rotation.change(generation+1,s.id.hashCode()))return s.kind;
+  return switch(s.kind){case "hound"->"watchman";case "watchman"->"hound";default->s.kind;};
+ }
+ private static PathfinderMob prepare(ServerLevel w,Spot s,UUID id,String kind,int generation){
+  PathfinderMob m=kind.equals("hound")?SnowHound.TYPE.get().create(w):Patrol.types.get(kind).get().create(w);
+  if(m==null)return null;
+  var base=BlockPos.containing(s.pos);
+  m.setUUID(id);m.setPersistenceRequired();m.getPersistentData().putLong("post",base.asLong());m.getPersistentData().putString("spot",s.id);
+  m.getPersistentData().putInt("fwShift",generation);
+  m.moveTo(s.pos.x,s.pos.y,s.pos.z,180f,0f);
+  if(m instanceof Patrol p){if(kind.equals("ice"))p.suspend(base);else LeadPatrol.assign(p);}
+  return m;
  }
  private static void update(ServerTickEvent.Post e){
   var w=e.getServer().overworld();
@@ -86,18 +122,20 @@ public final class LynxLab{
   for(var it=r.pending.iterator();it.hasNext();){
    var s=it.next();Vec3 v=s.pos;var base=BlockPos.containing(v);
    if(!w.isPositionEntityTicking(base))continue;
-   var uuid=UUID.nameUUIDFromBytes(("blue-trace:"+s.id).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+   var uuid=UUID.nameUUIDFromBytes(("blue-trace:"+s.id+(r.generation==0?"":"/"+r.generation)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
    if(w.getEntity(uuid)==null){
-    PathfinderMob m=s.kind.equals("hound")?SnowHound.TYPE.get().create(w):Patrol.types.get(s.kind).get().create(w);
+    String kind=kind(s,r.generation);
+    var m=prepare(w,s,uuid,kind,r.generation);
     if(m==null)continue;
-    m.setUUID(uuid);m.setPersistenceRequired();m.getPersistentData().putLong("post",base.asLong());m.getPersistentData().putString("spot",s.id);
-    m.moveTo(v.x,v.y,v.z,180f,0f);
-    if(m instanceof Patrol p&&s.kind.equals("ice"))p.suspend(base);
+    if(!s.kind.equals(kind)&&!w.noCollision(m)){
+     kind=s.kind;m=prepare(w,s,uuid,kind,r.generation);
+     if(m==null)continue;
+    }
     if(!w.noCollision(m)||!w.addFreshEntity(m)){
       if(e.getServer().getTickCount()%200==0)LOG.warn("Blocked post {} at {}",s.id,v);
       continue;
     }
-    LOG.info("BLUE_TRACE_SPAWN {} {} {}",s.id,s.kind,m.position());
+    LOG.info("BLUE_TRACE_SPAWN {} {} {}",s.id,kind,m.position());
    }
    r.placed.putBoolean(s.id,true);r.setDirty();it.remove();
   }
