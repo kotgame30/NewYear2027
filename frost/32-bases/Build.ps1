@@ -9,7 +9,8 @@ param(
     [string]$JeiJar,
     [switch]$IncludeSmoke,
     [switch]$IncludeChecks,
-    [switch]$IncludeField
+    [switch]$IncludeField,
+    [switch]$IncludeUpgrade
 )
 $ErrorActionPreference = 'Stop'
 $jdk = (Resolve-Path -LiteralPath (Join-Path $JdkDirectory 'bin')).Path
@@ -95,3 +96,4 @@ function Build-TestFixture([string]$Name, [string]$Directory) {
 if ($IncludeSmoke) { Build-TestFixture 'smoke' 'smoke' }
 if ($IncludeChecks) { Build-TestFixture 'checks' 'checks' }
 if ($IncludeField) { Build-TestFixture 'field' 'checks/field14' }
+if ($IncludeUpgrade) { Build-TestFixture 'upgrade' 'checks/upgrade' }

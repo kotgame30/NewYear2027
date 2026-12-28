@@ -11,3 +11,6 @@
 *.ogg binary
 *.png binary
 *.nbt binary
+*.jar binary
+*.sha256 text eol=lf
+.gitignore text eol=lf

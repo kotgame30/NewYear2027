@@ -1,0 +1,5 @@
+# Only the standalone project build is distributed here.
+*
+!.gitignore
+!FrostBases-0.10.0.jar
+!FrostBases-0.10.0.jar.sha256
