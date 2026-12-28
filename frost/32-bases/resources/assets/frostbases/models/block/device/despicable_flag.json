@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_despicable",
+    "stock17": "frostbases:block/power/atelier_despicable"
+  },
+  "elements": [
+    {"from":[11.42,11.27,0.19],"to":[13.66,12.89,0.72],"faces":{"west":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"down":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"north":{"texture":"#stock17","uv":[14.025,6.025,15.975,7.975]},"south":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]}}},
+    {"from":[11.73,11.72,0.09],"to":[13.35,12.44,0.24],"faces":{"west":{"texture":"#stock17","uv":[0.025,2.025,1.975,3.975]},"east":{"texture":"#stock17","uv":[0.025,2.025,1.975,3.975]},"down":{"texture":"#stock17","uv":[0.025,2.025,1.975,3.975]},"up":{"texture":"#stock17","uv":[0.025,2.025,1.975,3.975]},"north":{"texture":"#stock17","uv":[0.025,10.025,1.975,11.975]}}}
+  ]
+}

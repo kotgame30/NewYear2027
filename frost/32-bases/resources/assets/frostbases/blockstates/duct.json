@@ -1,0 +1,3337 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_sleeve",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_upright",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_upright",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cross",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_upright",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_upright",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_bend",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tripod",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cross",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_tee",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_fork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_cross"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_five"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_six"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "north": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "south": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "west": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "east": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_duct_steps",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_sleeve",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_upright",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_upright",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cross",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_upright",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_upright",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_bend",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tripod",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cross",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_tee",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_fork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_cross"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_five"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_six"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "north": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "south": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "west": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "east": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_duct_steps",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_wall"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_sleeve",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_upright",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_upright",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cross",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_upright",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 180,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_upright",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_bend",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tripod",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cross",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 180,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "false",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_tee",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "x": 180,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_fork",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "false",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_cross"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "false",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "false",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_five"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "down": "true",
+        "up": "true",
+        "north": "true",
+        "south": "true",
+        "west": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_six"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "north": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "north": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "south": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "west": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "east": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "east": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_duct_steps",
+        "y": 90
+      }
+    }
+  ]
+}

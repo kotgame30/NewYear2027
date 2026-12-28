@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "skin": "frostbases:block/power/night_phineas",
+    "print": "frostbases:block/power/iron_marks"
+  },
+  "elements": [
+    {"from":[3.13,5.62,14.16],"to":[4.95,7.44,15.07],"faces":{"north":{"texture":"#skin","uv":[2.025,0.025,3.975,1.975]},"south":{"texture":"#print","uv":[12.025,12.025,13.975,13.975]},"east":{"texture":"#skin","uv":[2.5125,0.025,3.4875,1.975]},"west":{"texture":"#skin","uv":[2.5125,0.025,3.4875,1.975]},"up":{"texture":"#skin","uv":[2.025,0.5125,3.975,1.4875]},"down":{"texture":"#skin","uv":[2.025,0.5125,3.975,1.4875]}}}
+  ]
+}

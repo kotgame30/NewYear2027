@@ -16,10 +16,11 @@ import static frostbases.Marks.*;
  * the particular items checked, not to their slots for the rest of play. */
 public final class ReceiverMenu extends AbstractContainerMenu {
     public static final int AIR=1,BAG=2,PARTS=3,LISTEN=4,SCAN=5,REMOVE=6,FIT=7,ANTENNA=8,ALERTS=9,
-        RELEASE=10,CONFIRM=11,POWER=12,TRANSFER=13,QUERY=14,NEXT_POST=15,BAND=16,SELECT=32,SLOTS=41;
+        RELEASE=10,CONFIRM=11,POWER=12,TRANSFER=13,QUERY=14,NEXT_POST=15,BAND=16,REFIT=24,SELECT=32,SLOTS=41;
     static final int FOUND=20,TAGS=23,CELL=TAGS+8,MAX=CELL+2,LOAD=MAX+2,FULL=LOAD+2;
     private static final int COST=8, MODE=9, PICK=10, NOTICE=11, LIMIT=12, SIGNAL=13;
-    private final SimpleContainerData dial=new SimpleContainerData(FULL+2);
+    private static final int ATTACHED=FULL+2,FREE=ATTACHED+1,RETIRED=FREE+1;
+    private final SimpleContainerData dial=new SimpleContainerData(RETIRED+1);
     private final Inventory inv;
     private final ItemStack primary;
     private final ItemStack[] proof=new ItemStack[SLOTS];
@@ -67,6 +68,7 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         sync();addDataSlots(dial);
     }
     public ItemStack example(){return new ItemStack(FrostBases.FINDER.get());}
+    public ItemStack tagExample(){return new ItemStack(FrostBases.MARK.get());}
     public int page(){return dial.get(MODE);}
     public int pick(){return dial.get(PICK);}
     private void sendInt(int key,int v){dial.set(key,v&65535);dial.set(key+1,v>>>16);}
@@ -85,6 +87,12 @@ public final class ReceiverMenu extends AbstractContainerMenu {
     public int scanCost(){return dial.get(6);}
     public int total(){return dial.get(LIMIT);}
     public int marked(){return dial.get(7);}
+    public int attached(){return dial.get(ATTACHED);}
+    public int looseLive(){return dial.get(FREE);}
+    public boolean spent(){return state()==DEAD;}
+    public boolean droppedClip(){return dial.get(NOTICE)==14;}
+    public boolean justCut(){return dial.get(NOTICE)==3 || droppedClip();}
+    public boolean retired(){return dial.get(RETIRED)!=0;}
     public int minutes(){return dial.get(14);}
     public int price(){return dial.get(15);}
     public int state(){return dial.get(SIGNAL);}
@@ -103,28 +111,34 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         if(post() || slot<0 || slot>=SLOTS || slot==held && receiver)return false;
         var item=inv.getItem(slot);
         if(page()==POWER)return Part.chargeable(item) && !Part.PACK.is(item);
-        if(!receiver && loose(primary))return slot==held;
+        if(bait())return slot==held || !retired() && candidate(item) && !loose(item);
         return candidate(item) || receiver && (Part.AERIAL.clean(item) || newKit(item));
     }
     public ItemStack selection(){return pick()<0?ItemStack.EMPTY:inv.getItem(pick());}
     public boolean looseTag(){return loose(selection());}
-    public boolean mount(){return pick()>=0 && hasKit() && candidate(selection()) && !found(pick()) && !looseTag();}
+    public boolean looseAt(int slot){return found(slot) && loose(inv.getItem(slot));}
+    public boolean bait(){return !receiver && loose(primary);}
+    public boolean redirects(){return bait() && !retired() && pick()>=0 && pick()!=held && candidate(selection()) && !looseTag();}
+    public boolean mount(){return !bait() && pick()>=0 && hasKit() && candidate(selection()) && !found(pick()) && !looseTag();}
     public boolean detach(){return looseTag() || pick()>=0 && cutters() && found(pick());}
     public String message(){
         return switch(dial.get(NOTICE)){
-            case 1->marked()>0?"Обнаружено маячков · "+marked():"Сигналов в вещах нет";
-            case 2->"Маячок установлен · волна "+(band()-1);
-            case 3->"Снят живым · можно подбросить";
+            case 1->marked()==0?"Проверено. Меток нет.":"На вещах · "+attached()+
+                "   Снято · "+looseLive()+"   Погасло · "+(marked()-attached()-looseLive());
+            case 2->"Маячок на месте. Нажми «Слушать»";
+            case 3->looseLive()>0?"Нажми на маячок с жёлтой полосой.":"В сумке нет работающих приманок.";
             case 4->"Маячок погашен";
             case 5->"Частота освобождена";
             case 6->"Нужны диэлектрические кусачки";
-            case 7->"Сначала освободи частоту";
+            case 7->"В «Связи» освободи волну метки";
             case 8->"Крепление занято или не подходит";
             case 9->"Недостаточно заряда";
             case 10->"Предмет сменился · выбери заново";
             case 11->"Положи новый маячок в рюкзак";
             case 12->"Теперь выбери вещь для маячка";
             case 13->"Заряд передан";
+            case 14->"Подбери маячок или оставь как приманку.";
+            case 15->"Старая метка удалена";
             default->"";
         };
     }
@@ -149,8 +163,10 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         }
         long time=p.level().getGameTime();
         dial.set(LIMIT,Rules.TAG_LIMIT.get());dial.set(14,Rules.TAG_TIME.get());
-        dial.set(16,find(Marks::newKit)<0?0:1);dial.set(17,find(Part.CUTTERS::is)<0?0:1);
-        dial.set(18,find(Part.AERIAL::clean)<0?0:1);
+        boolean kit=false,pliers=false,aerial=false;
+        boolean expired=bait() && Marks.scan(p,primary)==DEAD;
+        dial.set(RETIRED,expired?1:0);
+        if(expired && pick()!=held)select(held);
         dial.set(19,releaseUntil>time?1:0);
         if(receiver){
             boolean mast=Finder.antenna(primary);
@@ -161,20 +177,30 @@ public final class ReceiverMenu extends AbstractContainerMenu {
             dial.set(15,Radio.range(2,!mast,false));
             Marks.channels(p,dial,TAGS);
         }
-        int count=0;
+        int count=0,attached=0,looseLive=0;
         for(int i=0;i<3;i++)dial.set(FOUND+i,0);
         dial.set(SIGNAL,EMPTY);
         for(int i=0;i<SLOTS;i++){
             ItemStack item=inv.getItem(i);
             if(proof[i]!=null && !ItemStack.matches(item,proof[i]))proof[i]=null;
+            if(item.isEmpty())continue;
+            if(i!=held || !receiver){
+                if(!kit && newKit(item))kit=true;
+                if(!pliers && Part.CUTTERS.is(item))pliers=true;
+                if(!aerial && Part.AERIAL.clean(item))aerial=true;
+            }
+            // An unexamined piece of gear must not reveal a hidden clip.
             if(proof[i]==null && !loose(item))continue;
             int s=Marks.scan(p,item);
             if(s==LIVE || s==LOOSE || s==DEAD){
                 int j=FOUND+i/15;dial.set(j,dial.get(j)|1<<(i%15));count++;
             }
+            if(s==LIVE)attached++;
+            if(s==LOOSE)looseLive++;
             if(i==pick())dial.set(SIGNAL,s);
         }
-        dial.set(7,count);
+        dial.set(16,kit?1:0);dial.set(17,pliers?1:0);dial.set(18,aerial?1:0);
+        dial.set(7,count);dial.set(ATTACHED,attached);dial.set(FREE,looseLive);
     }
     @Override public void broadcastChanges(){sync();super.broadcastChanges();}
     @Override public boolean stillValid(Player p){
@@ -208,7 +234,8 @@ public final class ReceiverMenu extends AbstractContainerMenu {
             int taken=tool.receiveEnergy(sent,false);
             if(taken<sent)cell.receiveEnergy(sent-taken,false);
             select(pick());inv.setChanged();
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(),net.minecraft.sounds.SoundSource.PLAYERS,.4f,1.3f);
+            if(taken>0)p.playNotifySound(DeviceSound.event(EquipmentSeries.STANDARD,EquipmentSeries.Signal.LINK),
+                net.minecraft.sounds.SoundSource.PLAYERS,.33f,1f);
             return done(13);
         }
         if(key!=CONFIRM && key!=RELEASE)releaseUntil=0;
@@ -225,7 +252,13 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         }
         if(receiver && page()==AIR){
             if(key>=BAND && key<BAND+2+Rules.TAG_LIMIT.get()){
-                Finder.setBand(primary,key-BAND);inv.setChanged();return done(0);
+                if(Finder.tuning(primary)!=key-BAND){
+                    Finder.setBand(primary,key-BAND);
+                    inv.setChanged();
+                    p.playNotifySound(DeviceSound.event(EquipmentSeries.STANDARD,EquipmentSeries.Signal.TUNER),
+                        net.minecraft.sounds.SoundSource.PLAYERS,.36f,1f);
+                }
+                return done(0);
             }
             if(key==LISTEN && used(band())){
                 if(!Finder.start(p,primary))return done(9);
@@ -268,11 +301,19 @@ public final class ReceiverMenu extends AbstractContainerMenu {
         if(page()!=BAG)return false;
         if(key==SCAN && receiver){
             if(!Finder.spend(primary,Rules.SCAN_COST.get()*3))return done(9);
-            int first=-1;
+            // A loose decoy near the front of the hotbar must never
+            // mask an active tracker hidden on a later slot. Retain
+            // evidence only for positive results that require a cut.
+            int first=-1,priority=0;
             for(int i=0;i<SLOTS;i++){
                 ItemStack item=inv.getItem(i);
-                proof[i]=candidate(item)?item.copy():null;
-                if(proof[i]!=null && Marks.scan(p,item)>CLEAR && first<0)first=i;
+                int signal=Marks.scan(p,item);
+                proof[i]=null;
+                if(signal<=CLEAR)continue;
+                boolean detached=loose(item);
+                if(!detached)proof[i]=item.copy();
+                int rank=signal==LIVE?4:!detached?3:signal==LOOSE?2:1;
+                if(rank>priority){priority=rank;first=i;}
             }
             if(first>=0)select(first);
             inv.setChanged();
@@ -283,7 +324,15 @@ public final class ReceiverMenu extends AbstractContainerMenu {
             select(-1);return done(10);
         }
         ItemStack cargo=selection();
+        if(key==REFIT){
+            if(!redirects())return false;
+            if(!Marks.refit(p,pick(),primary,cargo))return done(8);
+            p.closeContainer();
+            ShelterService.hint(p,"Метка переставлена · прежняя волна и срок");
+            return true;
+        }
         if(key==FIT){
+            if(bait())return false;
             int slot=find(Marks::newKit);
             if(slot<0)return done(11);
             if(!suitable(cargo))return done(8);
@@ -293,6 +342,9 @@ public final class ReceiverMenu extends AbstractContainerMenu {
                 p.closeContainer();ShelterService.hint(p,"Закреплено · метка "+(index+1));return true;
             }
             Finder.setBand(primary,index+2);
+            // Show the actual tuned channel and its Listen key immediately.
+            // No scan or background listening without a separate action.
+            dial.set(MODE,AIR);inv.setChanged();
             proof[pick()]=cargo.copy();select(pick());return done(2);
         }
         if(key==REMOVE){
@@ -300,10 +352,22 @@ public final class ReceiverMenu extends AbstractContainerMenu {
             if(!loose && (!receiver || proof[pick()]==null || !ItemStack.matches(proof[pick()],cargo)))return false;
             int tool=find(Part.CUTTERS::is);
             if(!loose && tool<0)return done(6);
-            int signal=Marks.scan(p,cargo);
-            if(!Marks.remove(p,cargo,tool<0?ItemStack.EMPTY:inv.getItem(tool)))return false;
-            if(cargo==primary){p.closeContainer();ShelterService.hint(p,"Маячок погашен");return true;}
-            proof[pick()]=null;select(-1);return done(signal==LIVE?3:4);
+            var result=Marks.remove(p,cargo,tool<0?ItemStack.EMPTY:inv.getItem(tool));
+            if(result==Removal.REJECTED)return false;
+            if(cargo==primary){
+                p.closeContainer();
+                ShelterService.hint(p,result==Removal.SPENT?"Старая метка удалена":"Маячок погашен");
+                return true;
+            }
+            // Deliberately clear the selection. A double click on Remove
+            // must not extinguish the newly salvaged lure.
+            proof[pick()]=null;select(-1);
+            return done(switch(result){
+                case BAG->3;
+                case GROUND->14;
+                case SPENT->15;
+                default->4;
+            });
         }
         return false;
     }

@@ -1,0 +1,13 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "turrets": "frostbases:block/power/turret_works"
+  },
+  "elements": [
+    {"from":[5.94,8.25,12.11],"to":[10.06,8.77,12.59],"faces":{"north":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"south":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"east":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"west":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"up":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"down":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]}}},
+    {"from":[5.94,9.06,12.11],"to":[10.06,9.58,12.59],"faces":{"north":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"south":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"east":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"west":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"up":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"down":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]}}},
+    {"from":[5.94,9.87,12.11],"to":[10.06,10.39,12.59],"faces":{"north":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"south":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"east":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"west":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"up":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]},"down":{"texture":"#turrets","uv":[0.025,0.025,1.975,1.975]}}},
+    {"from":[7.66,8.18,11.86],"to":[8.34,10.46,12.22],"faces":{"north":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]},"south":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]},"east":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]},"west":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]},"up":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]},"down":{"texture":"#turrets","uv":[2.025,4.025,3.975,5.975]}}}
+  ]
+}

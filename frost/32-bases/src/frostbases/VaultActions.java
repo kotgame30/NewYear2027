@@ -50,6 +50,10 @@ final class VaultActions {
             deposit && withdraw ? "ЛКМ — вся стопка      ПКМ — одна вещь" :
             withdraw ? "Доступ на выдачу. ЛКМ — стопка, ПКМ — одна вещь." :
             "Пропуск на вклад. Содержимое закрыто.";
+        if (withdraw && b.owner().equals(p.getUUID())) {
+            int coins = slots.stream().filter(VaultStock::standardCoin).mapToInt(ItemStack::getCount).sum();
+            note = "Монеты удачи в сейфе · " + coins + "\n" + note;
+        }
         var page = new Panel.Page(p, n, () -> !busy(b) && s.live(p, n, b) && b.matches(n) &&
             (!deposit || RaidPolicy.allows(s, p, n, b, DEPOSIT)) && (!withdraw || RaidPolicy.allows(s, p, n, b, WITHDRAW)),
             b.detached() ? "Личный резерв" : "Защищённый сейф",
@@ -200,6 +204,7 @@ final class VaultActions {
         if(!held.is(FrostBases.DRILL.get()))p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(),p,EquipmentSlot.MAINHAND);
         var a = new Attempt(p, n, b, s.store.now);
         attempts.put(n.id(), a);
+        ToolPulse.lock(p,n,a.rate>0,0);
         signal(n, held.is(FrostBases.DRILL.get())?EquipmentSeries.Signal.ALARM:EquipmentSeries.Signal.CONTACT);
         post(p, n, b, BREACH_STARTED);
         hint(p, held.is(FrostBases.DRILL.get())?"Бур работает. Оставайся у сейфа.":"Резонатор работает. Оставайся у сейфа.");
@@ -211,9 +216,11 @@ final class VaultActions {
         final Vec3 start;
         ItemStack pick;
         final int rate;
+        final ToolPulse.Contact bit=new ToolPulse.Contact();
         long paidThrough;
         final int hand;
-        final long finish;
+        final long begun,finish;
+        int notch;
         final List<Integer> offers = new ArrayList<>();
         Base version;
         long expires;
@@ -222,7 +229,7 @@ final class VaultActions {
             player = p; node = n; version = b; start = p.position();
             pick = p.getMainHandItem().copy();
             hand = p.getInventory().selected;
-            finish=now+seconds(pick)*20L;
+            begun=now;finish=now+seconds(pick)*20L;
             paidThrough=now;rate=pick.is(FrostBases.DRILL.get())?Rules.DRILL_RATE.get():0;
         }
     }
@@ -252,13 +259,19 @@ final class VaultActions {
             a.player.getInventory().setChanged();
         }
         a.paidThrough=through;
+        int notch=(int)((through-a.begun)*LockTravel.STEPS/Math.max(1L,a.finish-a.begun));
+        if (notch!=a.notch) {
+            a.notch=notch;
+            LockTravel.send(s,a.node,notch);
+            ToolPulse.lock(a.player,a.node,a.rate>0,notch);
+        }
         long left=a.finish-through;
         if(left%(a.rate>0?12:24)==0){
             a.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND,true);
             if(a.rate>0){
                 var pos=a.node.getBlockPos();
                 PowerGrid.boring(s.world(),pos,a.player);
-                signal(a.node,EquipmentSeries.Signal.DRILL);
+                if(left>0)a.bit.stroke(s.world(),pos,a.node.series(),.55f);
                 var pt=Vec3.atCenterOf(pos);
                 var face=a.version.vault().facing();
                 if(face!=null)pt=pt.add(Vec3.atLowerCornerOf(face.getNormal()).scale(.54))
@@ -284,12 +297,14 @@ final class VaultActions {
         for (Attempt a : List.copyOf(attempts.values())) {
             if (!valid(a)) { cancel(a); continue; }
             if (a.open) continue;
+            Combat.breach(a.player,a.version);
             if(!advance(a)){cancel(a);continue;}
             long left = a.finish - s.store.now;
             if (left > 0) {
                 if (left%20==0)hint(a.player,"Вскрытие  ·  "+left/20+" с"+(a.rate==0?"":"  ·  "+new Part.Charge(a.pick).getEnergyStored()+" FE"));
                 continue;
             }
+            a.bit.lift();
             a.open = true;
             a.expires = s.store.now + Rules.CHOICE.get() * 20L;
             Base.Vault v = a.version.vault();
@@ -332,11 +347,11 @@ final class VaultActions {
                 && !a.version.disabled() && !a.version.switchedOff()) next.put(core, Node.Display.ALARM);
         }
         for (Node n : moving) if (!next.containsKey(n) && !n.isRemoved()) {
-            if (n.open()) signal(n, EquipmentSeries.Signal.CLOSE);
+            if (n.open()) signal(n, EquipmentSeries.Signal.SAFE_CLOSE);
             n.indicate(s.rest(n));
         }
         next.forEach((n, state) -> {
-            if (state == Node.Display.OPEN && !n.open()) signal(n, EquipmentSeries.Signal.OPEN);
+            if (state == Node.Display.OPEN && !n.open()) signal(n, EquipmentSeries.Signal.SAFE_UNLOCK);
             n.indicate(state);
         });
         moving.clear(); moving.addAll(next.keySet());
@@ -345,13 +360,22 @@ final class VaultActions {
     void detach(UUID shelter) {
         for (Attempt a : List.copyOf(attempts.values())) if (a.version.id().equals(shelter)) cancel(a);
     }
-    void clear() { attempts.clear(); }
+    void clear() {
+        for (Attempt a:attempts.values()) {
+            a.bit.lift();
+            if (a.notch>0 && !a.open) LockTravel.send(s,a.node,0);
+        }
+        attempts.clear();
+    }
     void interrupt(UUID who, boolean ownerToo) {
         for (Attempt a : List.copyOf(attempts.values()))
             if (a.player.getUUID().equals(who) || ownerToo && a.version.owner().equals(who)) cancel(a);
     }
     private void cancel(Attempt a) {
         if (attempts.remove(a.node.id(), a)) {
+            a.bit.lift();
+            if(!a.open)ToolPulse.lock(a.player,a.node,a.rate>0,-1);
+            if (a.notch>0) LockTravel.send(s,a.node,0);
             hint(a.player, a.open ? "Замок закрылся" : "Вскрытие прервано");
             post(a.player, a.node, a.version, BREACH_ABORTED);
         }

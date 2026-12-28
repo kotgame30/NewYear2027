@@ -50,10 +50,16 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
     BlockPos min() { return detached ? vault.min() : origin.offset(-radius, -height, -radius); }
     BlockPos max() { return detached ? vault.max() : origin.offset(radius, height, radius); }
     void chunks(java.util.function.LongConsumer visitor) {
-        for (int x = min().getX() >> 4; x <= max().getX() >> 4; x++)
-            for (int z = min().getZ() >> 4; z <= max().getZ() >> 4; z++) visitor.accept(ChunkPos.asLong(x, z));
+        var first=min();
+        var last=max();
+        for (int x = first.getX() >> 4; x <= last.getX() >> 4; x++)
+            for (int z = first.getZ() >> 4; z <= last.getZ() >> 4; z++) visitor.accept(ChunkPos.asLong(x, z));
     }
-    boolean anchor(BlockPos p) { return !detached && (origin.equals(p) || tall && origin.above().equals(p)) || vault != null && vault.contains(p); }
+    boolean anchor(BlockPos p) {
+        if(!detached && p.getX()==origin.getX() && p.getZ()==origin.getZ() &&
+            (p.getY()==origin.getY() || tall && p.getY()==origin.getY()+1))return true;
+        return vault!=null && vault.contains(p);
+    }
     boolean matches(Node n) {
         if (n == null || n.isRemoved()) return false;
         if (n.core()) return !detached && origin.equals(n.getBlockPos()) && core.equals(n.id()) && tall == n.tall();

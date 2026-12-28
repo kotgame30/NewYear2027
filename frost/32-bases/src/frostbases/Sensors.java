@@ -20,11 +20,43 @@ import static frostbases.PowerType.*;
  * The last pickup receives discrete Minecraft events, never microphone data. */
 final class Sensors {
     private Sensors(){}
-    static Vec3 front(Station f){return Vec3.atLowerCornerOf(f.n.front().getNormal());}
+    // Only the two most recent samples of this sensor. No entity
+    // references or global track history. Reuse the two small tables
+    // while a runner crosses a beam, including during a packet burst.
+    private static final double MAX_BURST=7.5;
+    static final class Sweep {
+        private static final class Sample { Vec3 center; float counter; }
+        private Map<UUID,Sample> earlier=new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(2);
+        private Map<UUID,Sample> current=new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(2);
+        void advance(){
+            var spare=earlier;earlier=current;current=spare;
+            current.clear();
+        }
+        Vec3 sample(Entity e,Vec3 now,boolean beam){
+            var id=e.getUUID();
+            var point=earlier.get(id);
+            if(point==null)point=new Sample();
+            var before=point.center;
+            // In 1.21.1 Entity.move adds 0.6 times the real displacement
+            // to flyDist, including ordinary walking. A teleport does not.
+            // Admit longer packet bursts only with evidence of that motion.
+            if(beam && before!=null){
+                double length=before.distanceToSqr(now);
+                if(length>MAX_BURST*MAX_BURST || length>3.35*3.35 &&
+                    !(e.flyDist-point.counter+.18 >= Math.sqrt(length)*.6))before=null;
+            }
+            point.center=now;point.counter=e.flyDist;
+            current.put(id,point);
+            return before;
+        }
+    }
+    private static final Vec3[] UNIT=Arrays.stream(Direction.values())
+        .map(d->Vec3.atLowerCornerOf(d.getNormal())).toArray(Vec3[]::new);
+    static Vec3 front(Station f){return UNIT[f.n.front().ordinal()];}
     static Vec3 origin(Station f){return Vec3.atCenterOf(f.at).add(front(f).scale(.51));}
     static boolean clear(Station f,Vec3 source,Vec3 end) {
         if(!open(f,source,end))return false;
-        if(f.n.grid!=null && !f.n.grid.clouds.isEmpty()){
+        if(f.n.grid!=null && (!f.n.grid.clouds.isEmpty() || f.n.grid.air.haze())){
             int steps=Math.max(1,(int)Math.ceil(source.distanceTo(end)*1.6));
             for(int i=0;i<=steps;i++)if(f.n.grid.veil(BlockPos.containing(source.lerp(end,(double)i/steps))))return false;
         }
@@ -48,7 +80,7 @@ final class Sensors {
     }
     static boolean trusted(Station f,Entity e) {return trusted(f,YardPractice.actor(e));}
     static boolean trusted(Station f,UUID id) {
-        return id!=null && (id.equals(f.n.owner()) || f.guestRole==GuestRole.VIEW && id.equals(f.guest) && f.guestEnd>f.clock());
+        return id!=null && (id.equals(f.n.owner()) || Combat.passage(f,id) || f.guestRole==GuestRole.VIEW && id.equals(f.guest) && f.guestEnd>f.clock());
     }
     private static boolean friendlyTarget(Station f,Entity e){
         if(trusted(f,e))return true;
@@ -103,20 +135,63 @@ final class Sensors {
     private static boolean presence(Station f) {
         int reach=Rules.VIEW_RANGE.get();
         var eye=origin(f);
-        for(var e:f.level().getEntitiesOfClass(LivingEntity.class,new AABB(eye,eye).inflate(reach))) {
-            if(f.mode!=1 && !(e instanceof ServerPlayer) || friendlyTarget(f,e)) continue;
+        // Packet movement can be applied before the vanilla old position
+        // is copied. Compare actual samples, local to this one sight cone.
+        boolean first=f.sweep==null;
+        if(f.mode==0){
+            if(first)f.sweep=new Sweep();else f.sweep.advance();
+        }else f.sweep=null;
+        boolean found=false;
+        var bounds=new AABB(eye,eye).inflate(reach);
+        // Only the creature mode needs the entity-section query.
+        List<? extends LivingEntity> actors=f.mode==1?
+            f.level().getEntitiesOfClass(LivingEntity.class,bounds):f.level().players();
+        for(var e:actors) {
+            if(!bounds.intersects(e.getBoundingBox()) || friendlyTarget(f,e))continue;
             if(f.mode==0 && e.isShiftKeyDown() && e.position().distanceToSqr(eye)>6.25)continue;
-            if(f.mode==0 && e.getX()==e.xo && e.getZ()==e.zo && Math.abs(e.getY()-e.yo)<.02)continue;
             if(!sector(f,e,reach,.73))continue;
+            if(f.mode==0){
+                var before=f.sweep.sample(e,e.position(),false);
+                if(first || before!=null && before.distanceToSqr(e.position())<.0004)continue;
+            }
             if(f.mode==0 && e instanceof ServerPlayer p && e.position().distanceToSqr(eye)>9 &&
                 f.level().random.nextInt(20)<FieldTraining.points(FieldTraining.Task.EVADE,p,f.at))continue;
-            return true;
+            found=true;
         }
-        return false;
+        return found;
+    }
+    // Positions and boxes are immutable. Never cache a block state, the
+    // presence of a reflector, an entity, permission or a chunk ticket.
+    static final class BeamPath {
+        final Direction axis;
+        final BlockPos[] cells;
+        final Vec3 start;
+        int length;
+        AABB volume,near;
+        BeamPath(Station f,Direction axis,int limit){
+            this.axis=axis;
+            cells=new BlockPos[limit];
+            start=origin(f);
+        }
+        void span(int distance){
+            if(length==distance)return;
+            length=distance;
+            Vec3 end=start.add(UNIT[axis.ordinal()].scale(distance-1.02));
+            volume=new AABB(start,end).inflate(.045);
+            near=volume.inflate(MAX_BURST);
+        }
     }
     static int reflector(Station f){
-        for(int i=1;i<=Rules.BEAM_RANGE.get();i++){
-            var p=f.at.relative(f.n.front(),i);
+        Direction axis=f.n.front();
+        int limit=Rules.BEAM_RANGE.get();
+        var path=f.beamPath;
+        if(path==null || path.axis!=axis || path.cells.length!=limit){
+            f.beamPath=path=new BeamPath(f,axis,limit);
+            f.sweep=null;
+        }
+        for(int i=1;i<=limit;i++){
+            var p=path.cells[i-1];
+            if(p==null)path.cells[i-1]=p=f.at.relative(axis,i);
             if(!f.here(p) || RaidPolicy.frozen(f.level(),p))return 0;
             var state=f.level().getBlockState(p);
             if(state.is(Blocks.AMETHYST_BLOCK) || state.is(Blocks.POLISHED_ANDESITE))return i>1?i:0;
@@ -128,15 +203,43 @@ final class Sensors {
         return e instanceof net.minecraft.world.entity.vehicle.AbstractMinecart ||
             e instanceof net.minecraft.world.entity.vehicle.Boat;
     }
+    // A client rendering a slow frame may send several steps in one tick.
+    // Test the swept body only across successive observations of an eligible
+    // intruder. The stationary, timed and vehicle modes keep their own rules.
+    private static boolean crossing(Station f,BeamPath path,long now) {
+        if(f.mode!=0 && f.mode!=1){f.sweep=null;return false;}
+        if(f.nextSample!=now)f.sweep=null;
+        if(f.sweep!=null)f.sweep.advance();
+        var beam=path.volume;
+        boolean crossed=false;
+        for(var player:f.level().players()){
+            var body=player.getBoundingBox();
+            if(!path.near.intersects(body) || friendlyTarget(f,player) || !valid(f,player))continue;
+            var center=body.getCenter();
+            if(f.sweep==null)f.sweep=new Sweep();
+            var from=f.sweep.sample(player,center,true);
+            if(body.intersects(beam)){crossed=true;continue;}
+            if(crossed || from==null || from.equals(center))continue;
+            var track=beam.inflate(body.getXsize()*.5,body.getYsize()*.5,body.getZsize()*.5);
+            if(!track.contains(from) && track.clip(from,center).isPresent() && open(f,from,center))
+                crossed=true;
+        }
+        return crossed;
+    }
     private static boolean ray(Station f,long t) {
         int distance=reflector(f);
         f.damaged=distance==0;f.message="Луч · нет отражателя";
-        if(f.damaged){f.started=-1;return false;}
-        Vec3 a=origin(f), b=a.add(front(f).scale(distance-1.02));
-        var volume=new AABB(a,b).inflate(.045);
+        if(f.damaged){f.started=-1;f.sweep=null;return false;}
+        var path=f.beamPath;
+        path.span(distance);
+        var volume=path.volume;
+        if(crossing(f,path,t)){
+            if(f.started<0)f.started=t;
+            return true;
+        }
+        if(f.mode==1){f.started=-1;return false;}
         for(var e:f.level().getEntities((Entity)null,volume)) {
             boolean selected=switch(f.mode){
-                case 1 -> e instanceof ServerPlayer;
                 case 3 -> transport(e);
                 default -> e instanceof LivingEntity || e instanceof ItemEntity || transport(e);
             };
@@ -182,23 +285,25 @@ final class Sensors {
         return edge && !trusted(f,doorActor(f,p,s,next==1)) && (f.mode==2 || next==(f.mode==1?0:1));
     }
     static void event(Station f,VanillaGameEvent e) {
-        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null)return;
+        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || f.group==null)return;
         var k=e.getVanillaEvent();
         if(!(k==GameEvent.BLOCK_DESTROY || f.mode>=1 && k==GameEvent.BLOCK_PLACE ||
             f.mode==2 && (k==GameEvent.STEP || k==GameEvent.HIT_GROUND)))return;
+        if(f.at.distToCenterSqr(e.getEventPosition())>36 || !f.n.livePort())return;
         if(e.getCause() instanceof LivingEntity entity &&
             (trusted(f,entity) || entity.isShiftKeyDown() && k==GameEvent.STEP))return;
-        vibration(f,e.getEventPosition(),"Удар · кладка");
+        vibration(f,e.getEventPosition(),k==GameEvent.STEP?"Шаги":k==GameEvent.HIT_GROUND?"Приземление":"Удар · кладка");
     }
     static void tool(Station f,BlockPos at,String noise,ServerPlayer actor){
-        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || !f.n.livePort() || f.group==null ||
+        if(f.type!=GEOPHONE || !f.live || f.jam || !f.n.active || f.group==null || f.at.distSqr(at)>36 || !f.n.livePort() ||
             actor!=null && trusted(f,actor))return;
         vibration(f,Vec3.atCenterOf(at),noise);
     }
     private static void vibration(Station f,Vec3 end,String event){
         Vec3 start=Vec3.atCenterOf(f.at);
-        if(start.distanceToSqr(end)>36 || !f.here(BlockPos.containing(end)) ||
-            RaidPolicy.frozen(f.level(),BlockPos.containing(end)) || f.service().reserved(BlockPos.containing(end)))return;
+        var cell=BlockPos.containing(end);
+        if(start.distanceToSqr(end)>36 || !f.here(cell) ||
+            RaidPolicy.frozen(f.level(),cell) || f.service().reserved(cell))return;
         // A wool lining muffles vibration; avoid resolving any cell outside a loaded border.
         for(int i=1;i<=12;i++) {
             var p=BlockPos.containing(start.lerp(end,i/12d));
@@ -211,8 +316,15 @@ final class Sensors {
         f.until=t+48;
     }
     static void sample(Station f,long t) {
-        if(f.jam){f.lit=false;f.output(0);return;}
-        if(f.nextSample==0 && f.type!=TRIP)f.nextSample=t+Math.floorMod(f.at.hashCode(),f.type==BEAM?2:5);
+        if(f.jam){
+            // A timed beam needs six consecutive ticks of actual sight.
+            // A moving door also needs two observations of the same leaf.
+            // On recovery never turn the blind interval into a detection.
+            f.lit=false;f.sweep=null;f.beamOccupied=false;f.started=-1;
+            f.contactDoor=null;f.crossedAt=Long.MIN_VALUE;f.until=0;
+            f.output(0);return;
+        }
+        if(f.nextSample==0 && f.type!=TRIP)f.nextSample=t+Math.floorMod(f.at.hashCode(),f.type==BEAM?1:3);
         if(f.type==TRIP || f.type!=GEOPHONE && t>=f.nextSample){
             boolean hit=switch(f.type){
                 case TRIP -> contact(f);
@@ -220,7 +332,7 @@ final class Sensors {
                 case WATCH -> presence(f);
                 default -> false;
             };
-            f.nextSample=t+(f.type==BEAM?2:5);
+            f.nextSample=t+(f.type==BEAM?1:3);
             // Distinguish a new crossing from a person remaining in a live beam.
             if(f.type==BEAM){
                 if(hit && !f.beamOccupied)f.crossedAt=t;

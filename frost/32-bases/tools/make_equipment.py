@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1] / "resources"
 ASSETS = ROOT / "assets/frostbases"
 DATA = ROOT / "data/frostbases"
 SERIES = [
-    ("standard", "green_wool", 0x555B43, "Северная экспедиция", "Northern Expedition"),
+    ("standard", "green_wool", 0x555B43, "НИИ «Мороз»", "Moroz Institute"),
     ("despicable", "yellow_wool", 0xBB8930, "КБ «Банан»", "Banana Works"),
     ("phineas", "purple_wool", 0x714882, "Инаторы", "Inators"),
 ]
@@ -125,16 +125,16 @@ def build():
             "criteria": {"iron": {"trigger": "minecraft:inventory_changed", "conditions": {
                 "items": [{"items": "minecraft:iron_ingot"}]}}}, "rewards": {"recipes": outputs}})
     langs["ru_ru"].update({
-        "item.frostbases.series.standard": "Северная экспедиция",
+        "item.frostbases.series.standard": "НИИ «Мороз»",
         "item.frostbases.series.despicable": "Гадкий я · Миньоны · КБ «Банан»",
-        "item.frostbases.series.phineas": "Фуфелшмертц Пакостинг Инкорпорейтед",
+        "item.frostbases.series.phineas": "Фуфелшмертц Пакостинкорпорейтед",
         "item.frostbases.phineas.studio": "Doofenshmirtz Evil Inc. · Финес и Ферб",
         "item.frostbases.footprint.core": "1 × 2 · Оставьте место сверху. ПКМ для настройки.",
         "item.frostbases.footprint.vault": "2 × 2 · Ставьте за левый нижний угол. ПКМ для монтажа.",
         "block.frostbases.frame": "Корпус оборудования",
     })
     langs["en_us"].update({
-        "item.frostbases.series.standard": "Northern Expedition",
+        "item.frostbases.series.standard": "Moroz Institute",
         "item.frostbases.series.despicable": "Despicable Me · Minions · Banana Works",
         "item.frostbases.series.phineas": "Doofenshmirtz Evil Incorporated",
         "item.frostbases.phineas.studio": "Phineas and Ferb",

@@ -27,7 +27,10 @@
         "item": "minecraft:yellow_dye"
       },
       {
-        "item": "minecraft:gold_nugget"
+        "type": "neoforge:components",
+        "items": "minecraft:gold_nugget",
+        "components": {},
+        "strict": true
       }
     ],
     "q": {

@@ -359,8 +359,13 @@ def blueprint():
 
 def console_art(folder):
     for name, color, accent, metal in SERIES:
+        if name == "standard":
+            from polar_gui import console, outpost
+            console().png(folder / "console_standard.png")
+            outpost().png(folder / "outpost_standard.png")
+            continue
         chassis(color, accent, metal).png(folder / ("console_"+name+".png"))
-        scene = landscape(accent) if name == "standard" else minion_lab() if name == "despicable" else evil_skyline()
+        scene = minion_lab() if name == "despicable" else evil_skyline()
         scene.png(folder / ("outpost_"+name+".png"))
     icons().png(folder / "symbols.png")
     blueprint().png(folder / "blueprint.png")

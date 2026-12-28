@@ -34,11 +34,11 @@ final class Dissolve {
             block==Blocks.SOUL_WALL_TORCH || block==Blocks.LANTERN || block==Blocks.SOUL_LANTERN ||
             block==Blocks.END_ROD || block instanceof WoolCarpetBlock;
     }
-    private static boolean emptyAround(ShelterService service,BlockPos at,Set<BlockPos> assembly){
+    private static boolean emptyAround(ShelterService service,BlockPos at,Set<BlockPos> assembly,boolean bodies){
         var w=service.world();
         // A loose drop or experience orb cannot prop up a building. Keep direct
         // supports for living entities, hanging decorations and vehicles.
-        if(!w.getEntities((net.minecraft.world.entity.Entity)null,new AABB(at).expandTowards(0,1.19,0).inflate(.024),
+        if(bodies && !w.getEntities((net.minecraft.world.entity.Entity)null,new AABB(at).expandTowards(0,1.19,0).inflate(.024),
                 e->e.isAlive() && !e.isSpectator() &&
                     !(e instanceof net.minecraft.world.entity.item.ItemEntity) &&
                     !(e instanceof net.minecraft.world.entity.ExperienceOrb) &&
@@ -92,7 +92,12 @@ final class Dissolve {
         }
         return true;
     }
-    private static Set<BlockPos> inspect(ShelterService s,Base b,Work work){
+    // The local drawing is a structural estimate. Never turn nearby occupants
+    // or a protection event into a remotely readable sensor.
+    static boolean preview(ShelterService s,Base b,Work work){
+        return inspect(s,b,work,false)!=null;
+    }
+    private static Set<BlockPos> inspect(ShelterService s,Base b,Work work,boolean bodies){
         var w=s.world();
         BlockPos at=work.at();
         if(!loaded(w,at))return null;
@@ -108,20 +113,23 @@ final class Dissolve {
         } else if(!BuildLedger.masonry(state) || w.getBlockEntity(at)!=null)return null;
         for(var p:unit){
             if(!loaded(w,p) || s.store.at(p)!=b || !b.contains(p) || b.anchor(p) || s.reserved(p) ||
-                RaidPolicy.held(w,p) || !emptyAround(s,p,unit))return null;
+                RaidPolicy.held(w,p) || !emptyAround(s,p,unit,bodies))return null;
             var evidence=BuildLedger.get(w,p);
             if(evidence==null || evidence.serial()!=work.serial() || !b.id().equals(evidence.base()) ||
                 evidence.part()==at.equals(p) || !w.getBlockState(p).is(evidence.material()))return null;
         }
         return unit;
     }
+    private static boolean current(ShelterService s,Base b,Work work){
+        return !b.detached() && s.store.at(work.at())==b && s.online(b) && s.world().getServer().isPvpAllowed();
+    }
     static int take(ShelterService s,Base b,Work work,UUID operation,boolean debris,boolean burst){
-        if(!s.online(b) || CURRENT.get()!=null)return 0;
+        if(!current(s,b,work) || CURRENT.get()!=null)return 0;
         var w=s.world();
-        var unit=inspect(s,b,work);
+        var unit=inspect(s,b,work,true);
         if(unit==null)return 0;
         for(var p:unit)if(NeoForge.EVENT_BUS.post(new ShelterEvents.Dissolve(operation,b.id(),b.owner(),w,p)).isCanceled())return 0;
-        if(!s.online(b) || !unit.equals(inspect(s,b,work)))return 0;
+        if(!current(s,b,work) || !unit.equals(inspect(s,b,work,true)))return 0;
         var pos=work.at();
         var old=w.getBlockState(pos);
         var remains=Rubble.wreck(w,pos,old,operation);

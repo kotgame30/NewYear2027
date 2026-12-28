@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "factory": "frostbases:block/power/field_factory",
+    "scrap": "frostbases:block/power/field_scrap"
+  },
+  "elements": [
+    {"from":[7.23,11.73,2.07],"to":[8.77,12.67,3.16],"faces":{"north":{"texture":"#factory","uv":[4.023,10.023,5.977,11.977]},"south":{"texture":"#factory","uv":[12.023,0.023,13.977,1.977]},"east":{"texture":"#factory","uv":[12.023,0.023,13.977,1.977]},"west":{"texture":"#factory","uv":[12.023,0.023,13.977,1.977]},"up":{"texture":"#factory","uv":[12.023,0.023,13.977,1.977]},"down":{"texture":"#factory","uv":[12.023,0.023,13.977,1.977]}}}
+  ]
+}

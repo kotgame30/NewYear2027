@@ -1,0 +1,12 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "air": "frostbases:block/power/air_pressed_phineas",
+    "headworks": "frostbases:block/power/manifold_ink_phineas"
+  },
+  "elements": [
+    {"from":[2.38,5.9,0.44],"to":[3.14,8.99,0.57],"faces":{"north":{"texture":"#air","uv":[4.025,4.025,5.975,5.975]},"south":{"texture":"#air","uv":[4.025,4.025,5.975,5.975]},"east":{"texture":"#air","uv":[4.025,4.025,5.975,5.975]},"west":{"texture":"#air","uv":[4.025,4.025,5.975,5.975]},"up":{"texture":"#air","uv":[4.025,4.025,5.975,5.975]}}},
+    {"from":[2.36,5.71,0.39],"to":[3.16,6.83,0.64],"faces":{"north":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]},"south":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]},"east":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]},"west":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]},"up":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]},"down":{"texture":"#headworks","uv":[14.025,0.025,15.975,1.975]}}}
+  ]
+}

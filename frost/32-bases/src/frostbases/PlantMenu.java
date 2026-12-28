@@ -96,7 +96,14 @@ public final class PlantMenu extends AbstractContainerMenu {
         return inv.player==p && p.isAlive() && (machine==null || p instanceof ServerPlayer sp && machine.n.permitted(sp));
     }
     @Override public void clicked(int id,int key,ClickType k,Player p){
-        if(type!=SHREDDER && stillValid(p))super.clicked(id,key,k,p);
+        if(type==SHREDDER || !stillValid(p))return;
+        int before=machine==null?0:machine.filled();
+        boolean full=machine!=null && machine.fullTool();
+        super.clicked(id,key,k,p);
+        if(machine!=null && p instanceof ServerPlayer player){
+            machine.handled(player,before);
+            machine.takeCharge(player,full);
+        }
     }
     @Override public ItemStack quickMoveStack(Player p,int index){
         if(index<0 || index>=slots.size() || bins==0 || !stillValid(p))return ItemStack.EMPTY;
@@ -174,13 +181,19 @@ public final class PlantMenu extends AbstractContainerMenu {
         }else if(type==FABRICATOR){
             if(key==PORTS){
                 machine.automate=!machine.automate;machine.n.persist();machine.n.sound(EquipmentSeries.Signal.LATCH);
+                WorkshopBeat.tell(machine.n,p,WorkshopBeat.Moment.CHANGED);
             }else if(key==EJECT){
                 for(int i=bins-1;i>=0;i--)quickMoveStack(p,i);
                 machine.reset();
             }else if(key==TEND || key>=ORDER && key<ORDER+Pattern.values().length || key>=BULK && key<BULK+Pattern.values().length){
                 Pattern jig=key==TEND?machine.plan:Pattern.values()[key-(key>=BULK?BULK:ORDER)];
+                int before=machine.filled();
                 String error=transfer(jig,key>=BULK,true);
-                if(!error.isEmpty()){ShelterService.hint(p,error);return false;}
+                if(!error.isEmpty()){
+                    if(jig==machine.plan)machine.requestPart(p);
+                    ShelterService.hint(p,error);return false;
+                }
+                machine.handled(p,before);
             }else if(!machine.choose(key))return false;
         }else return false;
         broadcastChanges();return true;

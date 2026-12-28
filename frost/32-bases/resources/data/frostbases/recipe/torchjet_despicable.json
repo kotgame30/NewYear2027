@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PDP",
+    "SWS",
+    "ABK"
+  ],
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "B": {
+      "item": "frostbases:board"
+    },
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "K": {
+      "item": "minecraft:charcoal"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "type": "neoforge:components",
+        "items": "minecraft:gold_nugget",
+        "components": {},
+        "strict": true
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:torchjet",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:torchjet"
+}

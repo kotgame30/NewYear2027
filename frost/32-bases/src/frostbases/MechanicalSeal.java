@@ -32,14 +32,30 @@ import net.neoforged.neoforge.event.VanillaGameEvent;
 final class MechanicalSeal extends Block implements EntityBlock {
     static final DirectionProperty FACE=BlockStateProperties.FACING;
     static final BooleanProperty BROKEN=BooleanProperty.create("broken");
+    // Retraction is visible on the public latch. Authority and identity stay in Witness.
+    private static final BooleanProperty RETRACTED=BooleanProperty.create("retracted");
+    private static final VoxelShape[] JAMBS=new VoxelShape[6];
+    static {
+        for(Direction face:Direction.values()){
+            JAMBS[face.ordinal()]=switch(face){
+                case NORTH->Shapes.or(box(0,4,0,4.5,11,3),box(12,4,0,16,11,3));
+                case SOUTH->Shapes.or(box(0,4,13,4,11,16),box(11.5,4,13,16,11,16));
+                case WEST->Shapes.or(box(0,4,0,3,11,4),box(0,4,11.5,3,11,16));
+                case EAST->Shapes.or(box(13,4,0,16,11,4.5),box(13,4,12,16,11,16));
+                case UP->Shapes.or(box(0,13,4,4.5,16,11),box(12,13,4,16,16,11));
+                case DOWN->Shapes.or(box(0,0,5,4.5,3,12),box(12,0,5,16,3,12));
+            };
+        }
+    }
     MechanicalSeal(){
         super(Properties.of().strength(.6f,1f).sound(SoundType.WOOD).noOcclusion().noCollission()
             .noLootTable().pushReaction(PushReaction.BLOCK).isSuffocating((s,l,p)->false));
-        registerDefaultState(defaultBlockState().setValue(FACE,Direction.NORTH).setValue(BROKEN,false));
+        registerDefaultState(defaultBlockState().setValue(FACE,Direction.NORTH).setValue(BROKEN,false).setValue(RETRACTED,false));
     }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,BROKEN);}
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(FACE,BROKEN,RETRACTED);}
     @Override protected RenderShape getRenderShape(BlockState state){return RenderShape.MODEL;}
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos p,CollisionContext ctx){
+        if(s.getValue(RETRACTED))return JAMBS[s.getValue(FACE).ordinal()];
         return switch(s.getValue(FACE)){
             case NORTH->box(4,4,0,12,12,3);
             case SOUTH->box(4,4,13,12,12,16);
@@ -48,6 +64,9 @@ final class MechanicalSeal extends Block implements EntityBlock {
             case UP->box(4,13,4,12,16,12);
             case DOWN->box(4,0,4,12,3,12);
         };
+    }
+    @Override protected BlockState updateShape(BlockState s,Direction face,BlockState neighbour,LevelAccessor level,BlockPos pos,BlockPos from){
+        return face==s.getValue(FACE)?s.setValue(RETRACTED,!closed(neighbour)):s;
     }
     static boolean entrance(BlockState s){
         return s.hasProperty(BlockStateProperties.OPEN) &&
@@ -82,8 +101,10 @@ final class MechanicalSeal extends Block implements EntityBlock {
         return service!=null && !service.paused() && !service.reserved(at) && !RaidPolicy.held(w,at);
     }
     @Override protected void tick(BlockState state,ServerLevel w,BlockPos at,RandomSource random){
+        var door=at.relative(state.getValue(FACE));
+        if(w.hasChunkAt(door) && state.getValue(RETRACTED)==closed(w.getBlockState(door)))
+            w.setBlock(at,state.cycle(RETRACTED),Block.UPDATE_CLIENTS);
         if(!state.getValue(BROKEN) && w.getBlockEntity(at) instanceof Witness seal && seal.owner!=null){
-            var door=at.relative(state.getValue(FACE));
             if(canObserve(w,at) && w.hasChunkAt(door) && !RaidPolicy.held(w,door)){
                 var actual=w.getBlockState(door);
                 if(!seal.matches(actual))seal.mark(w);
@@ -167,7 +188,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
                 if(!accessible(p,pos) || !YardPractice.owns(p,seal.owner)){ShelterService.hint(p,"Чужая пломба.");return ItemInteractionResult.SUCCESS;}
                 var door=pos.relative(state.getValue(FACE));
                 if(state.getValue(BROKEN) && permittedDoor(p, pos,door) && closed(level.getBlockState(door))){
-                    if(level.setBlock(pos,state.setValue(BROKEN,false),Block.UPDATE_CLIENTS)){
+                    if(level.setBlock(pos,state.setValue(BROKEN,false).setValue(RETRACTED,false),Block.UPDATE_CLIENTS)){
                         seal.bind(p.getUUID(),level.getBlockState(door));
                         level.scheduleTick(pos,this,2);
                         if(!p.isCreative())held.shrink(1);
@@ -246,7 +267,7 @@ final class MechanicalSeal extends Block implements EntityBlock {
         @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup){return new CompoundTag();}
         @Override public void onLoad(){
             super.onLoad();
-            if(level instanceof ServerLevel w && !getBlockState().getValue(BROKEN))w.scheduleTick(worldPosition,getBlockState().getBlock(),2);
+            if(level instanceof ServerLevel w)w.scheduleTick(worldPosition,getBlockState().getBlock(),2);
         }
     }
 }

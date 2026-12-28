@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "stock17": "frostbases:block/power/atelier_phineas",
+    "ticket17": "frostbases:block/power/tickets_phineas"
+  },
+  "elements": [
+    {"from":[11.75,14.39,10.36],"to":[13.23,15.31,11.53],"faces":{"west":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"east":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"down":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"up":{"texture":"#ticket17","uv":[6.025,14.025,7.975,15.975]},"north":{"texture":"#stock17","uv":[4.025,8.025,5.975,9.975]},"south":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]}}}
+  ]
+}

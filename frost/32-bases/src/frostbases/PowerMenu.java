@@ -148,6 +148,7 @@ public final class PowerMenu extends AbstractContainerMenu {
         long time = node.getLevel().getGameTime();
         if (time == pressed) return false;
         if (!node.toggle(id)) return false;
+        if(p instanceof ServerPlayer player)WorkshopBeat.adjusted(node,player,id);
         pressed = time;
         refresh();
         broadcastChanges();

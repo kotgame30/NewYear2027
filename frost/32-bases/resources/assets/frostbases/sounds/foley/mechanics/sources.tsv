@@ -1,0 +1,68 @@
+﻿name	description_ru	group	seconds	loop	events	sources
+access_granted	Пропуск принят	Доступ и двери	0.294	0	device.standard.access_granted, device.despicable.access_granted, device.phineas.access_granted	v: sfx100v2_misc_19.ogg | u: Audio/confirmation_001.ogg
+access_denied	Отказ в доступе	Доступ и двери	0.327	0	device.standard.access_denied, device.despicable.access_denied, device.phineas.access_denied	s: Audio/forceField_001.ogg | v: sfx100v2_switch_02.ogg
+install	Монтаж прибора	Доступ и двери	0.65617	0	device.standard.install, device.despicable.install, device.phineas.install	v: sfx100v2_metal_02.ogg | r: metal_07.ogg | v: sfx100v2_misc_19.ogg
+open	Открытие створок	Доступ и двери	0.97962	0	device.standard.open, device.despicable.open, device.phineas.open	v: sfx100v2_door_05.ogg | v: sfx100v2_air_02.ogg | v: sfx100v2_loop_machine_01.ogg | r: metal_06.ogg
+close	Закрытие створок	Доступ и двери	1.103	0	device.standard.close, device.despicable.close, device.phineas.close	v: sfx100v2_loop_machine_01.ogg | v: sfx100v2_air_03.ogg | v: sfx100v2_door_03.ogg | v: sfx100v2_metal_05.ogg
+latch	Засов	Доступ и двери	0.58737	0	device.standard.latch, device.despicable.latch, device.phineas.latch	v: sfx100v2_misc_15.ogg | r: metal_06.ogg
+seal	Герметизация шлюза	Доступ и двери	1.26887	0	device.standard.seal, device.despicable.seal, device.phineas.seal	r: metal_08.ogg | v: sfx100v2_air_02.ogg | v: sfx100v2_misc_16.ogg | v: sfx100v2_metal_hit_01.ogg
+link	Запись пропуска или кода	Доступ и двери	0.44798	0	device.standard.link, device.despicable.link, device.phineas.link	u: Audio/switch_002.ogg | u: Audio/confirmation_003.ogg
+breached	Замок сейфа взломан	Доступ и двери	1.52777	0	device.standard.breached, device.despicable.breached, device.phineas.breached	v: sfx100v2_lock_open_01.ogg | v: sfx100v2_metal_02.ogg | r: metal_12.ogg | s: Audio/impactMetal_000.ogg
+contact	Щелчок рубильника	Питание и механика	0.2911	0	device.standard.contact, device.despicable.contact, device.phineas.contact	r: switch_02.ogg | v: sfx100v2_misc_14.ogg
+on	Питание включено	Питание и механика	0.69	0	device.standard.on, device.despicable.on, device.phineas.on	v: sfx100v2_switch_01.ogg | s: Audio/spaceEngineLow_000.ogg | v: sfx100v2_misc_19.ogg
+off	Ручное отключение	Питание и механика	0.434	0	device.standard.off, device.despicable.off, device.phineas.off	v: sfx100v2_switch_02.ogg | v: sfx100v2_door_04.ogg | s: Audio/spaceEngineLow_000.ogg
+power_lost	Повреждение ядра	Питание и механика	1.4435	0	device.standard.power_lost, device.despicable.power_lost, device.phineas.power_lost	r: metal_09.ogg | r: noise_01.ogg | r: machine_03.ogg | s: Audio/lowFrequency_explosion_000.ogg
+black_out	Пропало напряжение	Питание и механика	0.56	0	device.standard.black_out, device.despicable.black_out, device.phineas.black_out	v: sfx100v2_metal_05.ogg | r: machine_03.ogg
+reserve	Включение резерва	Питание и механика	0.572	0	device.standard.reserve, device.despicable.reserve, device.phineas.reserve	v: sfx100v2_door_04.ogg | v: sfx100v2_door_05.ogg | s: Audio/spaceEngineLow_000.ogg
+low	Мало энергии или топлива	Питание и механика	0.88379	0	device.standard.low, device.despicable.low, device.phineas.low	u: Audio/glass_001.ogg
+load_lost	Погас светильник	Питание и механика	0.2139	0	device.standard.load_lost, device.despicable.load_lost, device.phineas.load_lost	r: switch_01.ogg | v: sfx100v2_glass_01.ogg
+line_fault	Обрыв линии	Питание и механика	0.29335	0	device.standard.line_fault, device.despicable.line_fault, device.phineas.line_fault	r: noise_01.ogg | u: Audio/glitch_003.ogg | s: Audio/forceField_003.ogg
+line_live	Линия восстановлена	Питание и механика	0.44462	0	device.standard.line_live, device.despicable.line_live, device.phineas.line_live	v: sfx100v2_misc_20.ogg | u: Audio/glass_001.ogg
+engine_start	Запуск двигателя	Питание и механика	0.92	0	device.standard.engine_start, device.despicable.engine_start, device.phineas.engine_start	v: sfx100v2_metal_05.ogg | r: machine_01.ogg | v: sfx100v2_loop_machine_04.ogg
+engine_work	Работа генератора	Питание и механика	4.12	1	device.standard.engine_work, device.despicable.engine_work, device.phineas.engine_work	v: sfx100v2_loop_machine_04.ogg | s: Audio/spaceEngineLow_000.ogg
+engine_stop	Остановка генератора	Питание и механика	1.0881	0	device.standard.engine_stop, device.despicable.engine_stop, device.phineas.engine_stop	v: sfx100v2_loop_machine_04.ogg | r: machine_03.ogg | v: sfx100v2_metal_hit_01.ogg
+fuel	Загрузка топлива	Питание и механика	0.75319	0	device.standard.fuel, device.despicable.fuel, device.phineas.fuel	v: sfx100v2_stones_01.ogg | v: sfx100v2_stones_03.ogg | r: metal_04.ogg | v: sfx100v2_misc_18.ogg
+crank	Один оборот рукояти	Питание и механика	0.43152	0	device.standard.crank, device.despicable.crank, device.phineas.crank	v: sfx100v2_misc_09.ogg | r: machine_03.ogg | v: sfx100v2_metal_06.ogg
+rotor	Взмах лопасти	Питание и механика	0.78	0	device.standard.rotor, device.despicable.rotor, device.phineas.rotor	v: sfx100v2_air_02.ogg | v: sfx100v2_loop_machine_01.ogg
+interference	Помехи в обмотке	Питание и механика	0.52898	0	device.standard.interference, device.despicable.interference, device.phineas.interference	s: Audio/engineCircular_003.ogg | r: noise_01.ogg
+sensor_trip	Сработал датчик	Охрана и аварии	0.33971	0	device.standard.sensor_trip, device.despicable.sensor_trip, device.phineas.sensor_trip	u: Audio/glass_001.ogg | v: sfx100v2_misc_19.ogg
+alarm	Тревога при вскрытии сейфа	Охрана и аварии	0.97	0	device.standard.alarm, device.despicable.alarm, device.phineas.alarm	v: sfx100v2_misc_12.ogg
+watch_alarm	Рупор охраны	Охрана и аварии	1.49358	0	device.standard.watch_alarm, device.despicable.watch_alarm, device.phineas.watch_alarm	v: sfx100v2_misc_12.ogg
+drill_call	Проверка сигнала	Охрана и аварии	0.55623	0	device.standard.drill_call, device.despicable.drill_call, device.phineas.drill_call	r: bell_02.ogg | v: sfx100v2_misc_14.ogg
+contact_bell	Три удара по чаше	Охрана и аварии	1.96	0	device.standard.contact_bell, device.despicable.contact_bell, device.phineas.contact_bell	r: bell_01.ogg
+quiet_tap	Тихий стук на посту	Охрана и аварии	0.34413	0	device.standard.quiet_tap, device.despicable.quiet_tap, device.phineas.quiet_tap	v: sfx100v2_wood_hit_03.ogg | v: sfx100v2_misc_11.ogg
+trip_ready	Взвод ловушки	Охрана и аварии	0.46621	0	device.standard.trip_ready, device.despicable.trip_ready, device.phineas.trip_ready	v: sfx100v2_misc_10.ogg | v: sfx100v2_misc_14.ogg
+trip_warning	Захват цели	Охрана и аварии	0.5819	0	device.standard.trip_warning, device.despicable.trip_warning, device.phineas.trip_warning	u: Audio/glass_001.ogg
+reload	Установка заряда	Охрана и аварии	0.60623	0	device.standard.reload, device.despicable.reload, device.phineas.reload	v: sfx100v2_misc_16.ogg | v: sfx100v2_metal_05.ogg | v: sfx100v2_misc_19.ogg
+escape_trip	Аварийный рычаг	Охрана и аварии	0.76681	0	device.standard.escape_trip, device.despicable.escape_trip, device.phineas.escape_trip	v: sfx100v2_misc_15.ogg | r: slam_02.ogg | v: sfx100v2_air_03.ogg
+evacuation	Импульс сигнала эвакуации	Охрана и аварии	0.404	0	device.standard.evacuation, device.despicable.evacuation, device.phineas.evacuation	v: sfx100v2_misc_12.ogg
+valve	Поворот вентиля	Затопление и распылители	0.74523	0	device.standard.valve, device.despicable.valve, device.phineas.valve	r: key_open_01.ogg | v: sfx100v2_metal_03.ogg | r: metal_06.ogg
+sluice_fill	Подача воды под напором	Затопление и распылители	1.72	0	device.standard.sluice_fill, device.despicable.sluice_fill, device.phineas.sluice_fill	v: sfx100v2_loop_water_01.ogg | v: sfx100v2_loop_water_02.ogg | w: splash_02.ogg
+sluice_return	Вода уходит в бак	Затопление и распылители	1.68744	0	device.standard.sluice_return, device.despicable.sluice_return, device.phineas.sluice_return	w: loop_water_01.ogg | w: loop_bubbles_1.ogg
+mist_prime	Набор давления в колбе	Затопление и распылители	1.02546	0	device.standard.mist_prime, device.despicable.mist_prime, device.phineas.mist_prime	v: sfx100v2_metal_06.ogg | v: sfx100v2_air_01.ogg | w: loop_bubbles_1.ogg | v: sfx100v2_misc_11.ogg
+plume_smoke	Выброс дыма	Затопление и распылители	1.42	0	device.standard.plume_smoke, device.despicable.plume_smoke, device.phineas.plume_smoke	v: sfx100v2_air_01.ogg | r: machine_03.ogg
+plume_resin	Распыление смолы	Затопление и распылители	0.61577	0	device.standard.plume_resin, device.despicable.plume_resin, device.phineas.plume_resin	v: sfx100v2_air_03.ogg | w: slime_08.ogg | w: slime_04.ogg
+plume_frost	Ледяная взвесь	Затопление и распылители	1.0205	0	device.standard.plume_frost, device.despicable.plume_frost, device.phineas.plume_frost	v: sfx100v2_air_02.ogg | v: sfx100v2_misc_21.ogg | v: sfx100v2_glass_04.ogg
+plume_weak	Выброс зелья	Затопление и распылители	1.20658	0	device.standard.plume_weak, device.despicable.plume_weak, device.phineas.plume_weak	v: sfx100v2_air_02.ogg | w: loop_bubbles_1.ogg | w: bubble_01.ogg
+drill	Короткий ход бура	Мастерская	0.5434	0	device.standard.drill, device.despicable.drill, device.phineas.drill	r: machine_01.ogg | v: sfx100v2_stones_03.ogg | v: sfx100v2_stones_01.ogg
+split	Клин раскалывает блок	Мастерская	0.98721	0	device.standard.split, device.despicable.split, device.phineas.split	v: sfx100v2_wood_hit_02.ogg | v: sfx100v2_misc_03.ogg | v: sfx100v2_stones_01.ogg
+paper_pin	Крепление записки	Мастерская	0.37521	0	device.standard.paper_pin, device.despicable.paper_pin, device.phineas.paper_pin	r: paper_02.ogg | v: sfx100v2_misc_19.ogg
+paper_print	Печать снимка	Мастерская	0.73865	0	device.standard.paper_print, device.despicable.paper_print, device.phineas.paper_print	v: sfx100v2_loop_machine_03.ogg | r: paper_03.ogg | v: sfx100v2_misc_11.ogg
+paper_cut	Резак для бумаги	Мастерская	0.4919	0	device.standard.paper_cut, device.despicable.paper_cut, device.phineas.paper_cut	r: paper_04.ogg | v: sfx100v2_metal_03.ogg
+cartridge	Защёлка кассеты	Мастерская	0.31719	0	device.standard.cartridge, device.despicable.cartridge, device.phineas.cartridge	v: sfx100v2_misc_17.ogg | r: switch_02.ogg
+charged	Окончание зарядки	Мастерская	0.4114	0	device.standard.charged, device.despicable.charged, device.phineas.charged	v: sfx100v2_misc_18.ogg | u: Audio/confirmation_001.ogg
+radio_lock	Приёмник поймал сигнал	Мастерская	0.52463	0	device.standard.radio_lock, device.despicable.radio_lock, device.phineas.radio_lock	r: machine_02.ogg | u: Audio/glass_001.ogg
+solder	Пайка контакта	Мастерская	0.51669	0	device.standard.solder, device.despicable.solder, device.phineas.solder	v: sfx100v2_misc_05.ogg | v: sfx100v2_metal_06.ogg
+freeze_shot_1	Морозная турель · выстрел 1	Дополнительно · для Кодекса	0.42196	0	extra	v: sfx100v2_air_03.ogg | s: Audio/laserLarge_003.ogg | v: sfx100v2_misc_21.ogg | s: Audio/impactMetal_000.ogg
+freeze_shot_2	Морозная турель · выстрел 2	Дополнительно · для Кодекса	0.43283	0	extra	v: sfx100v2_air_03.ogg | s: Audio/laserLarge_003.ogg | v: sfx100v2_misc_21.ogg | s: Audio/impactMetal_000.ogg
+freeze_shot_3	Морозная турель · выстрел 3	Дополнительно · для Кодекса	0.40548	0	extra	v: sfx100v2_air_03.ogg | s: Audio/laserLarge_003.ogg | v: sfx100v2_misc_21.ogg | s: Audio/impactMetal_000.ogg
+freeze_hit	Попадание ледяного заряда	Дополнительно · для Кодекса	0.9796	0	extra	v: sfx100v2_misc_03.ogg | v: sfx100v2_glass_01.ogg | v: sfx100v2_misc_21.ogg
+turret_servo	Поворот турели	Дополнительно · для Кодекса	0.433	0	extra	r: machine_01.ogg | v: sfx100v2_misc_11.ogg
+turret_fire	Механический выстрел	Дополнительно · для Кодекса	0.3815	0	extra	r: shot_01.ogg | s: Audio/explosionCrunch_000.ogg | s: Audio/impactMetal_002.ogg | v: sfx100v2_metal_05.ogg
+safe_dial	Один шаг диска сейфа	Дополнительно · для Кодекса	0.14721	0	extra	v: sfx100v2_misc_11.ogg | r: switch_01.ogg
+safe_unlock	Поочерёдный отход засовов	Дополнительно · для Кодекса	1.29881	0	extra	v: sfx100v2_lock_open_01.ogg | v: sfx100v2_metal_02.ogg | v: sfx100v2_misc_15.ogg | r: metal_06.ogg
+safe_close	Закрытие тяжёлого сейфа	Дополнительно · для Кодекса	1.19375	0	extra	v: sfx100v2_door_03.ogg | r: metal_08.ogg | v: sfx100v2_misc_16.ogg | v: sfx100v2_metal_hit_01.ogg
+shelf_slide	Сдвиг книжной полки	Дополнительно · для Кодекса	1.34865	0	extra	v: sfx100v2_wood_hit_01.ogg | r: paper_03.ogg | v: sfx100v2_loop_machine_01.ogg | v: sfx100v2_wood_hit_02.ogg
+gas_loop	Ровное шипение газа	Дополнительно · для Кодекса	3.51	1	extra	v: sfx100v2_loop_water_01.ogg | s: Audio/thrusterFire_000.ogg
+flood_loop	Длительный поток воды	Дополнительно · для Кодекса	4.75	1	extra	v: sfx100v2_loop_water_02.ogg | v: sfx100v2_loop_water_01.ogg
+core_blast	Подрыв ядра · удар и обвал	Дополнительно · для Кодекса	3.99544	0	extra	s: Audio/explosionCrunch_003.ogg | s: Audio/lowFrequency_explosion_001.ogg | v: sfx100v2_thunder_01.ogg | r: metal_09.ogg | s: Audio/explosionCrunch_002.ogg | v: sfx100v2_stones_02.ogg | v: sfx100v2_stones_03.ogg

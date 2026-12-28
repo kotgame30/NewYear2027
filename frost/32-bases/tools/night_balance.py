@@ -17,6 +17,9 @@ cases={
     "Ложное убежище":dict(mechanical_seal=1,decoy_lens=2),
     "Свой дом и тайник":dict(core=1,vault=1),
     "Звонок к обычной двери":dict(trip=1,bell=1,cable=2),
+    "Две створки над подвалом":dict(drop_floor=2,cell=1,cable=4),
+    "Спуск к сейфу":dict(drop_floor=2,shove=1,tines=1,paint_jet=1,cut_gate=1,battery=1,cable=36),
+    "Краска на входе":dict(paint_jet=1,cell=1,cable=2),
     "Свет от рукоятки":dict(crank=1,cell=1,cable=6,lamp=1),
     "Землянка":dict(core=1,vault=1,hatch=1,trip=2,bell=1,cable=6,timber=8),
     "Ключи и монтаж":dict(spanner=1,cutters=1,tester=1,repair_kit=2,builders_chalk=1),
@@ -51,6 +54,23 @@ parts={
     # Ordinary Create 6.0.10 recipes on the accessible crafting route.
     # Treat a random precision mechanism as one purchased unit. Expanding
     # a successful roll as a guaranteed input would hide failures.
+
+    # Optional workshop plant. Counts checked against Create 6.0.10 / crafting/kinetics.
+    "create:mechanical_press":(1,{"create:shaft":1,"create:andesite_casing":1,"iron_block":1}),
+    "create:water_wheel":(1,{"create:shaft":1,"planks":8}),
+    "create:hand_crank":(1,{"create:andesite_alloy":1,"planks":3}),
+    "create:clutch":(1,{"create:andesite_casing":1,"create:shaft":1,"redstone":1}),
+    "create:gearshift":(1,{"create:andesite_casing":1,"create:cogwheel":1,"redstone":1}),
+    "create:encased_fan":(1,{"create:andesite_casing":1,"create:propeller":1,"create:shaft":1}),
+    "create:basin":(1,{"create:andesite_alloy":5}),
+    "create:depot":(1,{"create:andesite_casing":1,"create:andesite_alloy":1}),
+    "create:chute":(4,{"create:iron_sheet":2,"iron_ingot":1}),
+    "create:large_cogwheel":(1,{"create:shaft":1,"planks":2}),
+    "create:mechanical_mixer":(1,{"create:cogwheel":1,"create:andesite_casing":1,"create:whisk":1}),
+    "create:whisk":(1,{"create:andesite_alloy":2,"create:iron_sheet":5}),
+    "create:sand_paper":(1,dict(paper=1,sand=1)),
+    "hopper":(1,dict(chest=1,iron_ingot=5)),
+    "spruce_door":(3,dict(planks=6)),
     "create:iron_sheet":(1,dict(iron_ingot=1)),
     "create:copper_sheet":(1,dict(copper_ingot=1)),
     "create:golden_sheet":(1,dict(gold_ingot=1)),
@@ -59,6 +79,9 @@ parts={
     "create:andesite_alloy":(1,dict(andesite=2,iron_nugget=2)),
     "create:shaft":(8,{"create:andesite_alloy":2}),
     "create:cogwheel":(1,{"create:shaft":1,"planks":1}),
+    "create:propeller":(1,{"create:andesite_alloy":1,"create:iron_sheet":4}),
+    "create:andesite_casing":(1,{"spruce_log":1,"create:andesite_alloy":1}),
+    "glass_pane":(16,dict(glass=6)),
     "create:fluid_tank":(1,{"create:copper_sheet":2,"barrel":1}),
     "create:fluid_pipe":(4,{"create:copper_sheet":2,"copper_ingot":1}),
     "create:mechanical_pump":(1,{"create:fluid_pipe":1,"create:cogwheel":1}),
@@ -100,6 +123,8 @@ def overlap(cell):
     values=set(cell)
     return values|PLANK_CHOICES if "minecraft:planks" in values else values
 def material(obj):
+    if obj==dict(type="neoforge:components",items="minecraft:gold_nugget",components={},strict=True):
+        return "minecraft:gold_nugget"
     if "item" in obj:return obj["item"]
     if "tag" in obj:return TAGS[obj["tag"]]
     if "fluid" in obj:
@@ -161,7 +186,7 @@ def check():
             assert alt["result"]["id"]==value["result"]["id"] and alt["result"]["count"]==value["result"]["count"]
             assert alt["group"]==value["group"]
         count+=1
-    assert count==47 and len(recipes)==181
+    assert count==62 and len(recipes)==230
     assert used['solar_standard'][1][0]==('minecraft:daylight_detector',)
     assert PROCESS['driver']['items'][2]=='create:electron_tube'
     assert PROCESS['mist_dose']['kind']==PROCESS['resin_dose']['kind']=='heated'
@@ -211,13 +236,17 @@ def catalog():
 CRAFTS = catalog()
 
 
-def bill(setup,trim="snow_block",packed=False,inventory=None):
+def bill(setup,trim="snow_block",packed=False,inventory=None,*,external=None,records=None):
     cost = Counter({"frostbases:" + key:qty for key,qty in setup.items()})
     if not set(cost) <= CRAFTS.keys() or any(type(q) is not int or q < 0 for q in cost.values()):
         raise ValueError("Unknown device or count")
+    if external:
+        if any(not isinstance(k,str) or k not in CRAFTS or k.startswith("frostbases:") or type(q)!=int or q<0 for k,q in external.items()):
+            raise ValueError("Invalid external workshop entry")
+        cost.update(external)
     # Include the reflector a working beam needs. No assumption of a geode.
     cost["polished_andesite"] += setup.get("beam", 0)
-    if trim not in ("snow_block","gold_nugget","lapis_lazuli"):raise ValueError(trim)
+    if trim not in ("snow_block","white_wool","green_wool","green_dye","gold_nugget","lapis_lazuli","yellow_wool","purple_wool","yellow_dye","purple_dye"):raise ValueError(trim)
     if inventory:
         for name,qty in inventory.items():
             if type(qty)!=int or qty<0:raise ValueError(qty)
@@ -226,8 +255,9 @@ def bill(setup,trim="snow_block",packed=False,inventory=None):
         if packed and name.startswith("create:"):continue
         batches = math.ceil(max(0,cost.pop(name, 0)) / size)
         if batches:
+            if records is not None:records[name]=batches
             for item,qty in ingredients.items():
-                if item=="snow_block" and name.startswith("frostbases:"):item=trim
+                if item=="snow_block" and name.startswith("frostbases:") and name[11:]+"_standard" in recipes:item=trim
                 cost[item] += qty * batches
     assert all(not k.startswith("frostbases:") for k in cost)
     return +cost
@@ -240,13 +270,22 @@ def power(setup):
         sequencer=rules["ALARM_COST"],dispatch=rules["ALARM_COST"]+1,lens=rules["CAMERA_FE"],
         viewer=rules["CAMERA_FE"],periscope=rules["CAMERA_FE"]+1,sentry=rules["GUARD_IDLE"],
         diffuser=rules["MIST_IDLE"],sluice=1,last_seal=rules["SEAL_COST"])
+    # Same per-drive cost as Ambush.draw. A pair uses two independent motors.
+    trap_rates=dict(drop_floor=3,shove=6,cut_gate=6,paint_jet=2,tines=4)
+    for k in trap_rates:fixed[k]=1
+    mounted=sum(n[k] for k in ("lancer","ratchet","squall","torchjet"))
     idle=sum(n[k]*rate for k,rate in fixed.items())
+    idle+=(mounted+n["railgun"])*rules["TURRET_IDLE"]+n["dummy"]+n["blower"]*rules["AIR_IDLE"]
     # Loose radio boards are fitted to the available field devices first.
     # Includes their draw in the total even if supplied by their own cells.
     radio=min(n["radio"],sum(n[k] for k in ("beam","watch","lens","geophone","horn")))
     idle+=radio*rules["LOCAL_FE"]+min(n["aerial"],n["dispatch"])*rules["MAST_FE"]
     # One live feed, not every camera. Alarm load is a transient upper bound.
     alarm=idle+2*min(n["lens"]+n["periscope"],n["viewer"])+n["dispatch"]+n["sentry"]*rules["GUARD_ACTIVE"]+n["diffuser"]*rules["MIST_FLOW"]
+    alarm+=sum(n[k]*(rate-1) for k,rate in trap_rates.items())
+    alarm+=n["railgun"]*(rules["TURRET_TRACK"]+rules["RAIL_FE"])
+    alarm+=mounted*(rules["TURRET_TRACK"]+rules["TURRET_SHOT"])+n["dummy"]
+    alarm+=n["blower"]*(rules["AIR_RUN"]-rules["AIR_IDLE"])
     alarm+=n["sluice"]*(rules["FLOOD_RUN"]-1)
     alarm+=n["booster"]*rules["PUMP_RUN"]
     peak=alarm+n["fabricator"]*rules["SOLDER_RATE"]+n["charger"]*rules["DOCK_RATE"]+n["shredder"]*16
@@ -261,9 +300,76 @@ def power(setup):
                 coal_minutes=minutes(rules["COAL"],idle),
                 ten_second_peak=capacity//(peak*200) if peak else None,
                 full_peak_supply=peak<=min(out,rules["LINE"]))
+# Equipment packages only. The optional Create line is priced once, outside
+# the defensive installation. Modules of the same colour share batch leftovers.
+SHARED={"create:water_wheel":1,"create:mechanical_press":1,"create:shaft":3,
+        "create:basin":1,"create:depot":1,"create:sand_paper":1,"create:clutch":1}
+SETUPS={
+    "Тихий дом":dict(core=1,vault=1,trip=1,bell=1,cable=4,mechanical_seal=1,decoy_lens=2,timber=8),
+    "Мастерская у дороги":dict(core=1,vault=1,trip=2,bell=1,mechanical_seal=1,lock=1,
+          cable=18,lamp=2,masonry=8,armour_glass=2,beam=1,lancer=1,round=4,watch=1,
+          lens=1,viewer=1,horn=1,battery=1,generator=1,distributor=1,cell=1,escape=1),
+    "Бункер с двумя линиями":dict(core=1,vault=1,trip=2,bell=1,mechanical_seal=2,
+          hatch=1,shutter=1,blast_panel=4,concrete=16,steel=8,armour_glass=2,lock=1,
+          cable=40,lamp=3,beam=2,geophone=1,lens=1,viewer=1,patrol=1,horn=1,
+          dispatch=1,aerial=1,distributor=2,escape=2,bank=1,battery=1,cell=1,generator=2,
+          lancer=1,ratchet=1,dummy=1,round=7,blower=1,duct=12,damper=2,grille=2,air_filter=1,
+          mist_dose=4,sluice=1,cistern=1,booster=1)
+}
+JOBS={
+    "Тихий дом":({},{}),
+    "Мастерская у дороги":(dict(fabricator=1,spanner=1,tester=1),
+        {**SHARED,"barrel":2,"hopper":2}),
+    "Бункер с двумя линиями":(dict(fabricator=1,spanner=1,tester=1),
+        {**SHARED,"create:mechanical_mixer":1,"create:large_cogwheel":2,
+         "create:cogwheel":2,"barrel":2,"hopper":2}),
+}
+EXTRAS={"Тихий дом":{"spruce_door":1},"Мастерская у дороги":{"spruce_door":1},"Бункер с двумя линиями":{}}
+RESTORE={
+    "Тихий дом":dict(mechanical_seal=1,timber=2),
+    "Мастерская у дороги":dict(round=3,mechanical_seal=1,repair_kit=1,masonry=2,cable=1),
+    "Бункер с двумя линиями":dict(round=5,mechanical_seal=1,repair_kit=2,concrete=2,
+                         air_filter=1,mist_dose=2,cable=1)
+}
+
+def totals(setup,parts=None):
+    """Expand to whole purchases, crediting batch remainders only within this order."""
+    batches={}
+    cost=bill(setup,external=parts,records=batches)
+    work={k:v for k,v in batches.items() if k.startswith('frostbases:') and k[11:] in PROCESS}
+    energy=sum(PROCESS[k[11:]]['fe']*count for k,count in work.items())
+    ticks=sum(math.ceil(PROCESS[k[11:]]['fe']/rules['SOLDER_RATE'])*count for k,count in work.items())
+    return dict(materials=cost,jobs=work,solder_fe=energy,ideal_solder_s=round(ticks/20,2))
+
+def fort_costs():
+    # Minimum duration for a full, uncracked block, at most vanilla breaking
+    # speed. An iron tool here is unenchanted, efficient and valid for drops.
+    source=(ROOT/'src/frostbases/Fort.java').read_text('utf-8')
+    materials=re.findall(r'([A-Z_]+)\(\d+,\s*(\d+),\s*\d+,\s*(\d+),\s*(\d+),\s*SoundType\.',source)
+    return {k.lower():dict(min_s=int(t)/20,iron_s=max(int(t),math.ceil(int(h)*30/6))/20,
+                            drill_s=int(d)/20,fe=int(d)*rules['DRILL_RATE'])
+            for k,h,t,d in materials}
+
+def profiles():
+    result={}
+    for title,setup in SETUPS.items():
+        machines,parts=JOBS[title]
+        p=power(setup)
+        extra=EXTRAS[title]
+        result[title]=dict(equipment=setup,machines=machines,plant=parts,joinery=extra,
+            installation=totals(setup,extra),
+            tools=totals(machines,parts),
+            together=totals((Counter(setup)+Counter(machines)),Counter(parts)+Counter(extra)),
+            damage=RESTORE[title],repair=totals(RESTORE[title]),rates=p,
+            quiet_12000_FE=p['idle']*12000,
+            fuel_equivalent=round(p['idle']*12000/rules['COAL'],3))
+    return result
+
 if __name__=="__main__":
     groups=check()
     # Wall shapes share the same 8-plate batch.
+    assert bill(dict(drop_floor=2))==bill(dict(drop_floor=1))
+    assert tuple(power(cases["Спуск к сейфу"])[k] for k in ("idle","alarm","peak"))==(6,24,24)
     assert bill(dict(steel=3,steel_slab=6))==bill(dict(steel=6))
     assert bill(dict(steel=3,steel_panel=1))==bill(dict(steel=7))
     assert bill(dict(steel=9))==bill(dict(steel=16))
@@ -285,7 +391,17 @@ if __name__=="__main__":
     assert tuple(bill(cases["Ложное убежище"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(1,1,0)
     assert tuple(bill(cases["Звонок к обычной двери"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(1,7,0)
     assert tuple(bill(cases["Землянка"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(13,11,1)
-    assert tuple(bill(cases["Бункер"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(80,95,55)
+    assert tuple(bill(cases["Бункер"])[k] for k in ("iron_ingot","copper_ingot","redstone"))==(77,91,55)
     results={k:dict(setup=v,materials=bill(v),energy=power(v)) for k,v in cases.items()}
+    package=profiles()
+    assert len(fort_costs())==9 and fort_costs()['steel']['fe']==1720
+    assert package["Тихий дом"]["rates"]["idle"]==0
+    for k in ("green_wool","white_wool","green_dye","yellow_wool","purple_wool","yellow_dye","purple_dye"):
+        assert bill(dict(beam=2,round=3),k)[k]==bill(dict(beam=2,round=3))["snow_block"]
+    assert power(dict(lancer=1,battery=1))["full_peak_supply"] and not power(dict(lancer=1,cell=1))["full_peak_supply"]
+    assert not ({"quartz","create:precision_mechanism","create:zinc_ingot","amethyst_shard"} &
+                set(package["Мастерская у дороги"]["together"]["materials"]))
+    assert power(dict(torchjet=1))["peak"]==19 and power(dict(railgun=1))["peak"]==72
+    assert power(dict(lancer=1))["peak"]==19 and power(dict(blower=1))["peak"]==9
     print(json.dumps(dict(recipes=len(recipes),equal_groups=groups,scan_samples=rules["FINDER_CAP"]//rules["SCAN_COST"],
-        seal_charge=rules["SEAL_RUN"]*rules["SEAL_WAIT"]*20,cases=results),ensure_ascii=False,indent=2))
+        seal_charge=rules["SEAL_RUN"]*rules["SEAL_WAIT"]*20,cases=results,packages=package,walls=fort_costs()),ensure_ascii=False,indent=2))

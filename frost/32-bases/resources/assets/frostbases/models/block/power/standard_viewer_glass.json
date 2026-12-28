@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "stock17": "frostbases:block/power/atelier_standard",
+    "ticket17": "frostbases:block/power/tickets_standard"
+  },
+  "elements": [
+    {"from":[2.46,5.655,1.111],"to":[13.54,13.485,1.166],"faces":{"west":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"down":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"north":{"texture":"#ticket17","uv":[12.025,14.025,13.975,15.975]},"south":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]}}}
+  ]
+}

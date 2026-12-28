@@ -25,11 +25,14 @@ public final class GateTravel {
         return u*u*(3-2*u);
     }
     public static Transform transform(PowerType type,boolean mirror,boolean second,double t) {
-        if (type==HATCH) return new Transform(0,0,(float)(88*ease(t)));
+        // Hold both faces against the keeper while the drawbar retracts.
+        // This same travel is used for picking and for a moving leaf.
+        double released=(t-.19)/.81;
+        if (type==HATCH) return new Transform(0,0,(float)(88*ease(released)));
         if (type==SECRET) return new Transform((mirror?-.86:.86)*ease((t-.18)/.82),
             (second?.159:-.159)*ease(t/.29),0);
         boolean toRight=second || type==LOCK && mirror;
-        return new Transform((toRight?-.899:.899)*ease((t-.19)/.81),-.808*ease(t/.32),0);
+        return new Transform((toRight?-.899:.899)*ease((released-.065)/.935),-.808*ease(released/.37),0);
     }
 
     private static final AABB SINGLE=new AABB(.069,.024,.293,.931,1.9,.682);
@@ -41,6 +44,18 @@ public final class GateTravel {
     private static final AABB[] PULLS={
         new AABB(.01,.70,-.139,.209,1.22,0), new AABB(.01,.70,1,.209,1.22,1.139),
         new AABB(.791,.70,-.139,.99,1.22,0), new AABB(.791,.70,1,.99,1.22,1.139)
+    };
+    // Stand-off pulls on the five replaceable facings sit forward of
+    // the slab on both sides. A grazing click should land on the moving
+    // grip, without enlarging the whole door or stealing clicks behind it.
+    private static AABB handle(double x,boolean back) {
+        return new AABB((x-.1)/16,11.47/16,(back?10.91:3.24)/16,(x+1.36)/16,
+                16.85/16,(back?12.53:4.69)/16);
+    }
+    private static final AABB[] TRIM_HANDLES={
+        handle(2.68,false),handle(2.68,true),
+        handle(1.34,false),handle(1.34,true),
+        handle(-2.6,false),handle(-2.6,true)
     };
     /** Untransformed solid used by the fitting guide and the actual close action. */
     public static AABB outline(PowerType type,boolean second) {
@@ -75,6 +90,11 @@ public final class GateTravel {
             Vec3 a=unpose(start,t),b=unpose(stop,t);
             best=intersect(outline(type,i!=0),a,b,best);
             if (type==SECRET) best=intersect(PULLS[(n.mirrored()?2:0)+i],a,b,best);
+            else if (GateBlock.skin(n.getBlockState())!=0) {
+                int grip=type==SHUTTER ? 2+i*2 : 0;
+                best=intersect(TRIM_HANDLES[grip],a,b,best);
+                best=intersect(TRIM_HANDLES[grip+1],a,b,best);
+            }
         }
         if (type.electric()) {
             double top=PULL_TOP-drop(progress);

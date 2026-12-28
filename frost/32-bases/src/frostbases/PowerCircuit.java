@@ -168,7 +168,8 @@ final class PowerCircuit {
             count(PowerMenu.Load.DOORS,need,n.allocated);
         }
         // Deterministic service classes. The same allocation and debit path as the locks.
-        for (var field:line.posts) {
+        for (int i=0;i<line.posts.size();i++) {
+            var field=line.posts.get(i);
             PowerNode n=field.n;
             int need=field.cost();
             boolean selfPowered=n.type().portable() && n.fittings.stored()>=need;
@@ -179,7 +180,7 @@ final class PowerCircuit {
             if(!n.type().portable() || n.fittings.stored()<need)shortfall+=need-n.allocated;
             count(switch(n.type()) {
                 case VIEWER,LENS,PERISCOPE->PowerMenu.Load.CAMERAS;
-                case SENTRY,DIFFUSER,SLUICE,BOOSTER,LAST_SEAL->PowerMenu.Load.DEFENCE;
+                case SENTRY,DIFFUSER,BLOWER,LANCER,RATCHET,SQUALL,DUMMY,TORCHJET,RAILGUN,DROP_FLOOR,SHOVE,CUT_GATE,PAINT_JET,TINES,SLUICE,BOOSTER,LAST_SEAL->PowerMenu.Load.DEFENCE;
                 default->PowerMenu.Load.ALARM;
             },need,n.allocated);
             boolean powered=n.allocated==need;
@@ -304,6 +305,12 @@ final class PowerCircuit {
         return (int)Math.min(10, Math.ceil(value * 10d / max));
     }
 
+    // The tenth physical detent is also the completion event. Do not
+    // announce a full pack (or celebrate it) with one tenth still missing.
+    static int fillScale(int value,int capacity) {
+        return value>=capacity && capacity>0 ? 10 : Math.min(9,scale(value,capacity));
+    }
+
     private PowerNode.State noPower(PowerNode n) {
         if (n.physical() == 0) return UNPLUGGED;
         if (!hasSource) return isolated ? ISOLATED : NO_SOURCE;
@@ -365,7 +372,7 @@ final class PowerCircuit {
                 local = n.bank.input() - n.bank.output();
                 run = local != 0;
                 int left = n.bank.stored();
-                steps = scale(left, n.type().volume());
+                steps = fillScale(left, n.type().volume());
                 if (!n.enabled()) { state = OFF; face = DARK; }
                 else if (local > 0) { state = CHARGING; face = LIVE; }
                 else if (local < 0) { state = left * 10L <= n.type().volume() ? PowerNode.State.LOW : BACKUP; }
@@ -428,7 +435,10 @@ final class PowerCircuit {
             state=stalled?noPower(n):run?RUNNING:steps==10?FULL:IDLE;
             face=stalled?LOW:run || steps>0?LIVE:DARK;
         }
-        if(n.type()==LAMP)n.warning=run?line.alarm(n):0;
+        if(n.type()==LAMP){
+            n.warning=run?LastSeal.lamp(n,line.alarm(n)):0;
+            if(run && n.warning==0 && line.warningLight(n))n.warning=1<<9;
+        }
         n.show(state, face, steps, run, local, now);
     }
 }

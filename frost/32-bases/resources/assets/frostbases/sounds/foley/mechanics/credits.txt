@@ -1,0 +1,11 @@
+FrostBases • Mechanical sounds 01
+Original recordings and sound effects • CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+r • rubberduck • https://opengameart.org/content/100-cc0-sfx
+v • rubberduck • https://opengameart.org/content/100-cc0-sfx-2
+w • rubberduck • https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+s • Kenney • https://opengameart.org/content/sci-fi-sounds
+u • Kenney • https://opengameart.org/content/interface-sounds
+
+Editing for FrostBases includes cuts, filtering, resampling, layering, level matching, fades and crossfades. No film or music samples. See sources.tsv for the list of input files.

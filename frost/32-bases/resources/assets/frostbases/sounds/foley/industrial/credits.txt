@@ -1,0 +1,15 @@
+FrostBases • Industrial & traps
+Source packs listed below • CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+r • rubberduck • https://opengameart.org/content/100-cc0-sfx
+v • rubberduck • https://opengameart.org/content/100-cc0-sfx-2
+w • rubberduck • https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+s • Kenney • https://opengameart.org/content/sci-fi-sounds
+u • Kenney • https://opengameart.org/content/interface-sounds
+
+h • rubberduck • https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+i • Kenney • https://opengameart.org/content/50-rpg-sound-effects
+y • New synthesized sound effects for FrostBases (electrical hum, noise, motor, display and printing transients). No third-party samples in these layers.
+
+Additional cuts, layering, filtering, resampling, sound design and loop edits for FrostBases. This folder contains no film clips or music. See sources.tsv for the input list.

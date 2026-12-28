@@ -1,0 +1,54 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "OXT",
+    "SWS",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "B": {
+      "item": "frostbases:board"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ],
+    "X": {
+      "item": "minecraft:crossbow"
+    }
+  },
+  "result": {
+    "id": "frostbases:lancer",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:lancer"
+}

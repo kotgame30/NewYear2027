@@ -1,0 +1,15 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "skin": "frostbases:block/power/night_phineas",
+    "print": "frostbases:block/power/iron_marks"
+  },
+  "elements": [
+    {"from":[9.54,2.73,14.69],"to":[13.8,5.96,15.02],"faces":{"north":{"texture":"#print","uv":[10.025,2.025,11.975,3.975]},"south":{"texture":"#skin","uv":[6.025,6.025,7.975,7.975]},"east":{"texture":"#print","uv":[6.025,0.025,7.975,1.975]},"west":{"texture":"#print","uv":[6.025,0.025,7.975,1.975]},"up":{"texture":"#print","uv":[6.025,0.025,7.975,1.975]},"down":{"texture":"#print","uv":[6.025,0.025,7.975,1.975]}}},
+    {"from":[9.67,5.03,14.94],"to":[10.54,5.85,15.67],"faces":{"south":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]}}},
+    {"from":[12.79,5.03,14.94],"to":[13.66,5.85,15.67],"faces":{"south":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]}}},
+    {"from":[10.03,5.32,15.44],"to":[13.32,5.95,15.94],"faces":{"north":{"texture":"#skin","uv":[6.025,0.8133,7.975,1.1867]},"south":{"texture":"#skin","uv":[8.025,6.025,9.975,7.975]},"east":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"west":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"up":{"texture":"#skin","uv":[6.025,0.85182,7.975,1.14818]},"down":{"texture":"#skin","uv":[6.025,0.85182,7.975,1.14818]}}},
+    {"from":[10.06,5.12,15.04],"to":[13.26,5.68,15.41],"faces":{"north":{"texture":"#skin","uv":[12.025,0.82938,13.975,1.17062]},"south":{"texture":"#skin","uv":[12.025,0.82938,13.975,1.17062]},"up":{"texture":"#skin","uv":[12.025,0.87325,13.975,1.12675]},"down":{"texture":"#skin","uv":[12.025,0.87325,13.975,1.12675]}}}
+  ]
+}

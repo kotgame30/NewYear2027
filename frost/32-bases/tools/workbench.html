@@ -84,20 +84,23 @@ footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{
 <h1>Смета убежища</h1>
 <p>Выбери пример, подгони набор под дом и проверь запас тока. Нажми на деталь, чтобы увидеть, где и как её изготовить.</p>
 <div class="stages" aria-label="Этапы кампании">
-<button data-preset="Первый тайник с пломбой"><small>01 · Первая встреча</small><b>Тайник без FE</b><span>Звонок и механическая пломба. Обычная дверь и сундук; завод не нужен.</span></button>
-<button data-preset="Свой цех"><small>02 · Следующая встреча</small><b>Цех или радиосвязь</b><span>Один инженер на компанию. Раздели нагрузки, добавь радио по необходимости.</span></button>
-<button data-preset="Бункер"><small>03 · Несколько встреч</small><b>Полная оборона</b><span>80 железа, 95 меди, 55 редстоуна и сложные детали. Не обязательна каждому.</span></button>
+<button data-preset="Первый тайник с пломбой"><small>01 · Первая встреча</small><b>Тайник без FE</b><span>Звонок и пломба на уже готовую дверь. Начни с 2 слитков железа и 7 меди.</span></button>
+<button data-preset="Мастерская у дороги · вместе с цехом"><small>02 · Своя линия</small><b>Одна турель у входа</b><span>Колесо, муфта, пресс и пайка. Сравни с заказом готовых деталей у соседа.</span></button>
+<button data-preset="Бункер с двумя линиями"><small>03 · Общее дело</small><b>Две линии обороны</b><span>Раздели питание, выбери вытяжку, оставь запас на ремонт. Нужна технология латуни.</span></button>
 </div>
 <div class="choices">
 <label><small>За основу</small><select id="preset"></select></label>
 <label><small>Отделка</small><select id="trim">
-<option value="snow_block">Север · снег</option><option value="gold_nugget">Миньоны · самородок</option><option value="lapis_lazuli">Инаторы · лазурит</option></select></label>
+<optgroup label="НИИ «Мороз»"><option value="snow_block">Снежный блок</option><option value="white_wool">Белая шерсть</option><option value="green_wool">Зелёная шерсть</option><option value="green_dye">Зелёный краситель</option></optgroup>
+<optgroup label="Миньоны"><option value="yellow_wool">Жёлтая шерсть</option><option value="yellow_dye">Жёлтый краситель</option><option value="gold_nugget">Самородок золота</option></optgroup>
+<optgroup label="Инаторы"><option value="purple_wool">Фиолетовая шерсть</option><option value="purple_dye">Фиолетовый краситель</option><option value="lapis_lazuli">Лазурит</option></optgroup></select></label>
 <label><small>Расчёт Create</small><select id="purchase"><option value="ore">Листы и узлы с нуля</option><option value="ready">Готовые детали</option></select></label>
 <label><small>Для обшивки</small><select id="tree"><option value="spruce">Ель</option><option value="birch">Берёза</option></select></label>
 </div>
 <a href="#summary" class="jump">К списку материалов ↓</a>
 <div class="columns">
 <section class="sheet"><div class="row"><h2>Что построим</h2><button class="flat" id="clear">Очистить</button></div>
+<div id="outside" hidden><p class="minor"></p><button class="flat" type="button" id="skip">У меня это уже есть</button></div>
 <div class="actions"><select id="choice" aria-label="Деталь для добавления"></select><button class="cta" id="add">Добавить</button></div>
 <details class="helper" id="reservoir"><summary>Подобрать баки для одного зала</summary>
 <p>Внутренние размеры без стен. Сверху оставь сухой ряд. Фигурное помещение измерь тестером в игре.</p>
@@ -107,6 +110,7 @@ footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{
 </details>
 <div id="items"></div><div id="fabricate"></div>
 <p class="minor">Задай число готовых предметов. На верстаке, у паяльника и в чаше выход разный. Общая потребность округляется до целых партий.</p>
+<p class="minor">Уже договорился с инженером? В наборе без цеха оплачиваешь только свой дом. После рейда сравни его с набором «Ремонт». Остались пластины от первой партии — укажи их в разделе «Уже есть в мастерской».</p>
 </section>
 <section class="sheet" id="summary"><div class="row"><h2>Взять с собой</h2><small id="variety"></small></div>
 <div aria-live="polite">
@@ -121,12 +125,12 @@ footer{padding-top:18px;margin-top:24px;border-top:1px solid var(--line)}.empty{
 <p class="minor" id="supply"></p><div id="tips"></div></aside>
 </div>
 <details><summary>Что входит в расчёт</summary>
-<p>Сначала вычитаем указанный запас и только потом округляем партии. Все узлы добавлены в смету один раз. Для луча учтён отражатель из полированного андезита. Палка, доска, бревно, лёд, печной кирпич, гладкий камень, стекло и шерсть считаются готовыми.</p>
-<p>«С нуля» раскрывает постоянные рецепты Create 6.0.10. Сплав — на верстаке, латунь — только с нагревом. Точный механизм и мука остаются готовыми. Для них смотри производство и побочные результаты в JEI. Вариант «Готовые детали» удобен для заказов инженеру. Мастерская, горелка, топливо, источники вращения и износ инструмента в стоимость самих деталей не входят.</p>
+<p>Сначала вычитаем указанный запас и только потом округляем партии. Все узлы добавлены в смету один раз. Для луча учтён отражатель из полированного андезита. Палки, древесину, лёд, печной кирпич, гладкий камень, стекло и шерсть считаем готовыми.</p>
+<p>«С нуля» раскрывает постоянные рецепты Create 6.0.10. Сплав — на верстаке, латунь — только с нагревом. Точный механизм и мука остаются готовыми. За точный механизм придётся торговаться или сделать сборочную линию с запасом на брак. При наличии JEI проверь побочные продукты. Вариант «Готовые детали» удобен для заказов инженеру. Набор «вместе с цехом» включает привод и станки из списка. Ифрит в горелке, топливо и износ инструмента оплачиваются отдельно.</p>
 <p>Для кабеля выбрана нить, вместо неё подойдёт красная пыль. В доске объявлений и пропуске выбран деревянный вариант. В рецепте смолы нужна именно ель. Рецепты для других машин и увеличенная партия смолы с мёдом доступны отдельно. Резерв воды в смету не включён.</p>
 <p>Ток рассчитан для всего включённого оборудования. В комплекте свободные радиомодули по возможности ставятся на подходящие приборы, антенны в первую очередь на передатчики. В тревогу учтены активные камеры, защита и насосы. Пик включает пуск печати, одновременную зарядку и пайку. Нагрузка показана суммарно, даже если на месте прибор работает от отдельного аккумулятора. Внешние источники FE, разводка, навыки и настройки сервера могут изменить результат.</p></details>
 </section></div>
-<footer class="minor">FrostBases 0.9.0 · Расчёт прототипа для выживания. Работает без сети. При выборе другого набора список обновится.</footer>
+<footer class="minor">FrostBases 0.10.0-rc.3 · Параметры выживания по умолчанию. Эта смета работает без сети и не читает твой мир.</footer>
 </main><script>
 "use strict";
 const D=/* DATA */null;
@@ -139,7 +143,7 @@ function waterPlan(a,b,c,kit){
   for(const [k,n] of entries({sluice:1,cistern:tanks,booster:pumps}))if(n>(kit[k]||0))missing[k]=n-(kit[k]||0);
   return {water,tanks,pumps,missing,power:D.valve+pumps*D.pump,valid:tanks+pumps+1<=96 && water<=49152 && c<=8};
 }
-function calc(q,trim,packed=false,stock={}){
+function calc(q,trim,packed=false,stock={},extra={}){
   const costs={},left={},jobs={},e=[0,0,0,0,0,0,0];
   const add=(name,count)=>{if(count>0)costs[name]=(costs[name]||0)+count};
   for(const [k,n] of entries(q)){
@@ -147,13 +151,14 @@ function calc(q,trim,packed=false,stock={}){
     D.loads[k].forEach((value,i)=>e[i]+=value*n);
   }
   for(const [k,n] of entries(stock))costs[k]=(costs[k]||0)-n;
+  for(const [k,n] of entries(extra))add(k,n);
   const local=Math.min(q.radio||0,["beam","watch","lens","geophone","horn"].reduce((t,k)=>t+(q[k]||0),0));
   const overhead=D.port*local+D.mast*Math.min(q.aerial||0,q.dispatch||0);
   for(const i of [0,1,2])e[i]+=overhead;
   const channels=2*Math.min((q.lens||0)+(q.periscope||0),q.viewer||0);
   e[1]+=channels;e[2]+=channels;
   add("polished_andesite",q.beam||0);
-  const createJobs={};let solder=0;
+  const createJobs={};let solder=0,ticks=0;
   for(const [key,[count,parts]] of entries(D.catalog)){
     if(packed&&key.startsWith("create:"))continue;
     const total=costs[key];
@@ -162,12 +167,13 @@ function calc(q,trim,packed=false,stock={}){
     if(unused)left[key]=unused;
     if(key.startsWith("frostbases:"))jobs[key.slice(11)]={total,count,batches,unused};
     if(key.startsWith("create:"))createJobs[key]=batches*count;
-    if(D.process[key.slice(11)])solder+=D.process[key.slice(11)].fe*batches;
+    const op=key.startsWith("frostbases:") && D.process[key.slice(11)];
+    if(op?.fe){solder+=op.fe*batches;ticks+=Math.ceil(op.fe/D.solder)*batches;}
     delete costs[key];
     for(const [name,qty] of entries(parts))add(name==="snow_block"&&D.families.includes(key.slice(11))?trim:name,qty*batches);
   }
   for(const [k,n] of entries(costs))if(n<=0)delete costs[k];
-  return {costs,left,e,jobs,local,createJobs,solder};
+  return {costs,left,e,jobs,local,createJobs,solder,ticks};
 }
 const label=k=>{
   let t=D.names[k]||k;
@@ -176,7 +182,7 @@ const label=k=>{
 };
 const create=(tag,cls="",name="")=>{const el=document.createElement(tag);el.className=cls;el.textContent=name;return el};
 const num=n=>n.toLocaleString("ru-RU",{maximumFractionDigits:1});
-let list={},openPart="";
+let list={},extra={},openPart="";
 const stock={};
 function recipe(k){
   const fig=create("figure"),grid=create("div","cellrow");
@@ -193,7 +199,10 @@ function recipe(k){
 }
 function showTotals(){
   if(typeof stageState==="function")stageState();
-  const {costs,left,e,jobs,local,createJobs,solder}=calc(list,one("trim").value,one("purchase").value==="ready",stock);
+  const {costs,left,e,jobs,local,createJobs,solder,ticks}=calc(list,one("trim").value,one("purchase").value==="ready",stock,extra);
+  const outside=one("outside");
+  outside.hidden=entries(extra).length===0;
+  outside.querySelector("p").textContent="В смету входят также "+entries(extra).map(([k,n])=>label(k)+" × "+n).join(", ")+". Можно вычесть отдельные предметы из запасов.";
   updateRoom();
   for(const k of Object.keys(list))one("note-"+k).textContent="Уже есть на складе";
   const [idle,alarm,peak,cap,out,engine,variable]=e;
@@ -233,6 +242,7 @@ function showTotals(){
   const scale=Math.max(D.line,peak);
   one("rest").style.width=(idle/scale*100)+"%";one("extra").style.width=((peak-idle)/scale*100)+"%";
   const supply=[];
+  if(idle)supply.push("За 10 тихих минут потребуется "+num(12000*idle)+" FE. Это "+(12000*idle/D.coal).toLocaleString("ru-RU",{maximumFractionDigits:2})+" шт. угля в пересчёте на обычную топку.");
   if(engine)supply.push("На топливе до "+num(engine)+" FE/т.");
   if(variable)supply.push("Солнце, ветер или рукоятка дают до "+num(variable)+" FE/т при идеальных условиях.");
   if(cap)supply.push("Заряд "+num(cap)+" FE. Отдача до "+num(out)+" FE/т.");
@@ -242,7 +252,7 @@ function showTotals(){
   const path=one("route");path.replaceChildren();
   if(solder){
     const p=create("p","");
-    p.append(create("strong","","Пайка · "+num(solder)+" FE"),document.createTextNode(" за все партии. На одной станции при "+D.solder+" FE/т это около "+num(solder/D.solder/20)+" с без пауз."));
+    p.append(create("strong","","Пайка · "+num(solder)+" FE"),document.createTextNode(" за все партии. На одной станции при "+D.solder+" FE/т это около "+num(ticks/20)+" с без пауз."));
     path.append(p);
   }
   if(Object.keys(createJobs).length){
@@ -252,7 +262,7 @@ function showTotals(){
   }
   const tips=[];
   if(solder&&!list.fabricator)tips.push("Понадобится доступ к паяльной станции или обмен с инженером.");
-  if(createJobs["create:brass_ingot"]||jobs.resin_dose||jobs.mist_dose)tips.push("Смесителю нужна рабочая горелка с ифритом.");
+  if(createJobs["create:brass_ingot"]||Object.keys(jobs).some(k=>D.process[k]?.kind==="heated"))tips.push("Смесителю нужна рабочая горелка с ифритом.");
   if(costs["create:precision_mechanism"])tips.push("Точные механизмы заказывай с запасом на брак при сборке Create.");
   if(local)tips.push("Выносных приборов с радиомодулем — "+local+". На передатчиках доступно мест — "+(list.dispatch||0)*D.local+". Нужны своя линия и питание.");
   if(list.pack)tips.push("Аккумулятор на "+num(D.pack)+" FE при расходе "+(D.loads.watch[0]+D.port)+" FE/т у датчика с радиомодулем даёт около "+num(D.pack/1200/(D.loads.watch[0]+D.port))+" мин.");
@@ -263,7 +273,19 @@ function showTotals(){
   else if(peak>out&&peak)tips.push("При отключении генерации батареи не выдержат пиковую нагрузку.");
   if(cap&&!engine&&!variable&&!list.inlet)tips.push("Накопитель нужно зарядить от отдельного источника.");
   if(list.inlet)tips.push("Внешний источник через преобразователь в цифры не включён.");
+  if(list.paint_jet)tips.push("К соплу принеси обычный краситель отдельно. Полный запас на "+num(8*list.paint_jet)+" выбросов. Не смешивай цвета в одной форсунке.");
+  if(list.drop_floor)tips.push("Верстак даёт две секции за раз. Под каждой оставь пустоту, а из подвала выведи лестницу. Две соседние секции на одной линии и в одном направлении могут открыться вместе.");
+  if(list.cut_gate)tips.push("В проёме оставь два блока по высоте. У прутьев есть ручной сброс с обеих сторон. Поток воздуха они пропускают.");
+  if(list.shove)tips.push("Проверь, куда выйдет человек с мостика. Перед толкателем нужен просвет. Поставь его сбоку, а пока он снят с охраны, разверни монтажным ключом.");
+  if(list.tines)tips.push("Для гребёнки достаточно порога на прочном полу. Присядь и приложи к нему кабель или подведи питание снизу.");
   if(list.beam)tips.push("По одному отражателю на луч уже в смете.");
+  const shots=(list.lancer||0)+(list.ratchet||0)+(list.squall||0);
+  if((list.lancer||list.ratchet)&&!list.round)tips.push("В смете нет боеприпасов. Добавь станочные заряды либо возьми их из запасов.");
+  if(list.squall)tips.push("Воздушный пост толкает струёй. Боеприпасы ей не нужны.");
+  if(shots&&out+engine+variable<D.loads.lancer[2]&&!list.inlet)tips.push("Для одного залпа нужен короткий пик "+D.loads.lancer[2]+" FE/т. Одиночная малая ячейка не успеет его отдать.");
+  if(shots>1)tips.push("Две установки на одну цель соблюдают общую паузу. Разведи секторы и защити тыл.");
+  if(list.blower&&!list.grille)tips.push("Добавь хотя бы одну решётку. Без выхода смесь останется в камере.");
+  if(list.blower&&!list.air_filter)tips.push("Для сбора смеси при вытяжке понадобится фильтр. Без него восстановленной порции не будет.");
   if(list.sluice)tips.push("Общая вместимость "+num(D.tank*list.sluice+D.cistern*(list.cistern||0))+" вёдер. При расчёте оставь воздух над водой.");
   if(list.diffuser)tips.push("На один выпуск нужна порция готовой смеси или заряд совместимого зелья.");
   if(list.last_seal)tips.push((list.cassette?"Кассета сгорит только в конце отсчёта.":"Добавь подрывную кассету.")+" Только пульту на время отсчёта нужно "+num(D.seal)+" FE.");
@@ -335,7 +357,7 @@ function stockRows(){
 function stockChoices(){
   const el=one("have"),current=el.value;
   el.replaceChildren();
-  for(const k of Object.keys(D.names).filter(k=>!["snow_block","lapis_lazuli","gold_nugget"].includes(k)||k==="gold_nugget"||one("trim").value===k)
+  for(const k of Object.keys(D.names)
       .sort((a,b)=>label(a).localeCompare(label(b),"ru")))el.add(new Option(label(k),k));
   el.value=current&&entries(D.names).some(([k])=>k===current)?current:"frostbases:board";
   if(el.selectedIndex<0)el.selectedIndex=0;
@@ -351,7 +373,7 @@ function stageState(){
     button.setAttribute("aria-pressed",String(button.dataset.preset===one("preset").value));
 }
 one("preset").onchange=()=>{
-  list={...D.presets[one("preset").value]};openPart="";draw();stageState();
+  list={...D.presets[one("preset").value]};extra={...D.extras[one("preset").value]};openPart="";draw();stageState();
 };
 for(const button of document.querySelectorAll(".stages button")){
   button.onclick=()=>{one("preset").value=button.dataset.preset;one("preset").onchange()};
@@ -366,6 +388,7 @@ one("add").onclick=()=>{
   if(one("name-"+k).getBoundingClientRect().bottom>innerHeight-60)one("name-"+k).scrollIntoView({block:"center"});
 };
 one("clear").onclick=()=>{one("preset").value="";one("preset").onchange()};
+one("skip").onclick=()=>{extra={};one("preset").value="";draw()};
 one("print").onclick=()=>window.print();
 one("choice").value="cable";
 one("preset").value="Первый тайник с пломбой";

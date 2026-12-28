@@ -49,6 +49,10 @@ def dial(p,x,y,r,case):
 
 
 def panel(series,large):
+    if series=="standard":
+        from polar_gui import power
+        power(large).png(OUT/("standard_engine.png" if large else "standard_station.png"))
+        return
     w,h=264,220 if large else 176
     p=Sprite(w,h)
     skin,steel,pale,black,light,accent,edge=FINISHES[series]

@@ -28,6 +28,8 @@ public final class Finder extends Item {
         final ItemStack receiver;
         final int band,price;
         long last,due;
+        boolean tracking;
+        int missing;
         Session(ItemStack s,int band,int price,long now){
             receiver=s;this.band=band;this.price=price;last=now;due=now+3;
         }
@@ -63,6 +65,8 @@ public final class Finder extends Item {
             if(watch)t.putInt("watch",1);else t.remove("watch");
         });
     }
+    // Called only by the explicit retry of the private, offline drill.
+    static void repeat(ServerPlayer p){BELLS.remove(p);}
     static boolean alert(ServerPlayer p,ItemStack s,String text,int bars){
         long now=p.level().getGameTime();
         long last=BELLS.getOrDefault(p,-100L);
@@ -99,7 +103,20 @@ public final class Finder extends Item {
         }
         var ping=Radio.listen(p,session.band,antenna(s));
         ping.send(p);
-        if(ping.bars()>0)p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.21f,.65f+ping.bars()*.19f);
+        // Use the same paid observation that drives the eight-way dial.
+        // No sound at the transmitter, no extra query, no notification
+        // about the carrier. A clipped item still on the operator (sector 8)
+        // is not an acquisition. Drop lock only after two missed readings.
+        boolean remote=session.band>=2 && ping.bars()>0 && ping.sector()>=0 && ping.sector()<8;
+        boolean lock=remote && !session.tracking;
+        if(remote){
+            session.tracking=true;
+            session.missing=0;
+        }else if(session.tracking && ++session.missing>=2)session.tracking=false;
+        if(lock)p.playNotifySound(DeviceSound.event(EquipmentSeries.STANDARD,EquipmentSeries.Signal.RADIO_LOCK),
+            SoundSource.PLAYERS,.46f,1f);
+        else if(ping.bars()>0)p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,
+            session.band>=2?.14f:.21f,.65f+ping.bars()*.19f);
     }
     @Override public boolean isBarVisible(ItemStack s){return true;}
     @Override public int getBarColor(ItemStack s){return value(s,"fe")>0?0x5fd3cf:0xff6935;}

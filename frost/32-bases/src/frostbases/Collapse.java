@@ -19,13 +19,18 @@ import frostbases.api.ShelterEvents;
  * failure. No radial block edits, entities, fire, chunk tickets or item forces. */
 final class Collapse {
     private static final ResourceKey<DamageType> IMPACT=ResourceKey.create(Registries.DAMAGE_TYPE,FrostBases.key("collapse"));
-    private static boolean vulnerable(ShelterService service,Base home,ServerPlayer owner,ServerPlayer p){
-        if(owner==null || !service.player(owner) || !service.player(p) || p.isCreative() || p.getAbilities().invulnerable ||
-            p.isInvulnerable() || service.protectedPlayer(p) || service.protectedPlayer(owner) ||
+    // Only the already-committed structural wave is independent of the operator's
+    // body. The connected account still owns it. A victim, even that owner after
+    // respawn, always needs a living, unprotected body in the current level.
+    private static boolean vulnerable(ShelterService service,Base home,ServerPlayer owner,ServerPlayer p,boolean waves){
+        if(owner==null || service.world().getServer().getPlayerList().getPlayer(home.owner())!=owner ||
+            !waves && (!service.player(owner) || service.protectedPlayer(owner)) ||
+            !service.player(p) || p.isCreative() || p.getAbilities().invulnerable ||
+            p.isInvulnerable() || service.protectedPlayer(p) ||
             !service.world().getServer().isPvpAllowed() || !service.online(home) ||
             service.store.at(p.blockPosition())!=home || !home.contains(p.blockPosition()) || home.detached() ||
             service.reserved(p.blockPosition()) || RaidPolicy.held(service.world(),p.blockPosition()))return false;
-        return p==owner || owner.canHarmPlayer(p) && p.canHarmPlayer(owner) && !owner.isAlliedTo(p);
+        return p==owner || owner.canHarmPlayer(p) && p.canHarmPlayer(owner) && !owner.isAlliedTo(p) && !p.isAlliedTo(owner);
     }
     private static boolean clear(ServerLevel w,ServerPlayer p,Vec3 at,boolean structural){
         var from=p.getEyePosition();
@@ -55,8 +60,8 @@ final class Collapse {
     void sample(ShelterService service,Base home,Set<UUID> spent,BlockPos pos,double mass,boolean waves,boolean ignition){
         var w=service.world();
         if(Rules.SEAL_IMPACT.get()==0 || service.store.at(pos)!=home || !home.contains(pos) ||
-            service.reserved(pos) || service.paused())return;
-        if(!(w.getPlayerByUUID(home.owner()) instanceof ServerPlayer player))return;
+            service.reserved(pos) || service.paused() || RaidPolicy.held(w,pos) || !Dissolve.loaded(w,pos))return;
+        var player=w.getServer().getPlayerList().getPlayer(home.owner());
         var shock=Vec3.atCenterOf(pos).add(0,ignition?.11:.35,0);
         long now=w.getGameTime();
         double range=ignition?BLAST:REACH;
@@ -64,7 +69,7 @@ final class Collapse {
             var eye=p.getEyePosition();
             double d=shock.distanceTo(eye);
             if(d>range || spent.contains(p.getUUID()) || rest.getOrDefault(p.getUUID(),0L)>now ||
-                !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(eye)) || !clear(w,p,shock,waves))continue;
+                !vulnerable(service,home,player,p,waves) || !home.contains(BlockPos.containing(eye)) || !clear(w,p,shock,waves))continue;
             var old=near.get(p.getUUID());
             long until=now+(ignition?0:waves?9:12);
             double contribution=waves?mass*(1-.64*d/range):0;
@@ -99,7 +104,8 @@ final class Collapse {
         if(near.isEmpty())return;
         var w=service.world();
         int cap=Math.min(limit,Rules.SEAL_IMPACT.get());
-        if(cap<=0 || service.paused() || !(w.getPlayerByUUID(home.owner()) instanceof ServerPlayer player)){
+        var player=w.getServer().getPlayerList().getPlayer(home.owner());
+        if(cap<=0 || service.paused() || player==null || !service.online(home)){
             reset();return;
         }
         for(var entry:List.copyOf(near.entrySet())){
@@ -111,8 +117,8 @@ final class Collapse {
             Vec3 shock=point.shock;
             var at=BlockPos.containing(shock);
             double range=point.ignition?BLAST:REACH;
-            if(service.store.at(at)!=home || !home.contains(at) || service.reserved(at) || RaidPolicy.held(w,at) ||
-                !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
+            if(!Dissolve.loaded(w,at) || service.store.at(at)!=home || !home.contains(at) || service.reserved(at) || RaidPolicy.held(w,at) ||
+                !vulnerable(service,home,player,p,waves) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
                 shock.distanceTo(p.getEyePosition())>range || !clear(w,p,shock,waves))continue;
             var cause=ShelterEvents.Hazard.COLLAPSE;
             var before=new ShelterEvents.Defence(operation,home.owner(),home.id(),device,id,cause,false);
@@ -121,8 +127,9 @@ final class Collapse {
                 // A protection plugin's decision covers this entire operation.
                 spent.add(id);continue;
             }
-            if(service.paused() || service.store.at(at)!=home ||
-                !vulnerable(service,home,player,p) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
+            if(service.paused() || !Dissolve.loaded(w,at) || service.store.at(at)!=home ||
+                service.reserved(at) || RaidPolicy.held(w,at) || p.getId()!=point.entity ||
+                !vulnerable(service,home,player,p,waves) || !home.contains(BlockPos.containing(p.getEyePosition())) ||
                 shock.distanceTo(p.getEyePosition())>range || !clear(w,p,shock,waves))continue;
             float amount=force(cap,Math.max(point.score,shock.distanceTo(p.getEyePosition())),p.isCrouching(),point,waves);
             if(amount<.5f)continue;
@@ -148,11 +155,12 @@ final class Collapse {
         else w.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST,mat),x,y,z,10,.63,.4,.63,.04);
         var tone=old.getBlock() instanceof PowerBlock?SoundEvents.IRON_GOLEM_DAMAGE:
             old.getSoundType().getBreakSound();
-        w.playSound(null,pos,tone,SoundSource.BLOCKS,1.12f,.71f+w.random.nextFloat()*.37f);
+        // A small local material cue under the recorded collapse, never a
+        // second explosion at each damaged block.
+        w.playSound(null,pos,tone,SoundSource.BLOCKS,.16f,.71f+w.random.nextFloat()*.37f);
     }
-    static void onset(ServerLevel w,BlockPos at){
-        w.playSound(null,at,SoundEvents.GENERIC_EXPLODE.value(),SoundSource.BLOCKS,1.8f,.78f);
-        w.playSound(null,at,SoundEvents.ANVIL_LAND,SoundSource.BLOCKS,.74f,.57f);
+    static void onset(ServerLevel w,BlockPos at,EquipmentSeries series){
+        w.playSound(null,at,DeviceSound.event(series,EquipmentSeries.Signal.CORE_BLAST),SoundSource.BLOCKS,.95f,1f);
         w.sendParticles(ParticleTypes.EXPLOSION_EMITTER,at.getX()+.5,at.getY()+.9,at.getZ()+.5,1,0,0,0,0);
         w.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,at.getX()+.5,at.getY()+1,at.getZ()+.5,18,.5,.5,.5,.035);
     }

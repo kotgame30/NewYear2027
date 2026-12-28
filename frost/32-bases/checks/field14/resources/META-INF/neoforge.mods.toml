@@ -1,0 +1,13 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="All Rights Reserved"
+[[mods]]
+modId="frostbases_field"
+version="0.10.0-rc.9"
+displayName="FrostBases · Полигон 15"
+[[dependencies.frostbases_field]]
+modId="frostbases"
+type="required"
+versionRange="[0.10.0-rc.9]"
+ordering="AFTER"
+side="BOTH"

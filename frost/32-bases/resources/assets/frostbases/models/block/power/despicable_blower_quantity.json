@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_despicable",
+    "headworks": "frostbases:block/power/manifold_ink_despicable"
+  },
+  "elements": [
+    {"from":[4.197,11.8742,0.18],"to":[4.363,13.1189,0.32],"faces":{"north":{"texture":"#headworks","uv":[4.025,0.025,5.975,1.975]},"east":{"texture":"#headworks","uv":[4.025,0.025,5.975,1.975]},"west":{"texture":"#headworks","uv":[4.025,0.025,5.975,1.975]},"up":{"texture":"#headworks","uv":[4.025,0.025,5.975,1.975]},"down":{"texture":"#headworks","uv":[4.025,0.025,5.975,1.975]}}},
+    {"from":[4.1075,11.9975,0.12],"to":[4.4525,12.3425,0.23],"faces":{"north":{"texture":"#headworks","uv":[8.025,4.025,9.975,5.975]},"south":{"texture":"#headworks","uv":[6.025,0.025,7.975,1.975]},"east":{"texture":"#headworks","uv":[6.025,0.025,7.975,1.975]},"west":{"texture":"#headworks","uv":[6.025,0.025,7.975,1.975]},"up":{"texture":"#headworks","uv":[6.025,0.025,7.975,1.975]},"down":{"texture":"#headworks","uv":[6.025,0.025,7.975,1.975]}}}
+  ]
+}

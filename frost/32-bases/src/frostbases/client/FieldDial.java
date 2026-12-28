@@ -19,11 +19,28 @@ public final class FieldDial {
         scene=Minecraft.getInstance().level;
         if(scene==null)return;
         if("ТРЕВОГА".equals(ping.band())){alert=ping;bellEnd=scene.getGameTime()+66;}
-        else{sample=ping;end=scene.getGameTime()+21;}
+        else{sample=ping;end=scene.getGameTime()+21;FieldKitRenderer.sample(ping);}
     }
     private static final int PAPER=0xffffdfa5,TEAL=0xff87e3c5,BRASS=0xffb47740,DARK=0xff15242a;
     private static final String[] BEARING={"Впереди","Справа впереди","Справа","Справа сзади",
         "Сзади","Слева сзади","Слева","Слева впереди","Совсем рядом"};
+    /** Park the reading over the free hand. The small alert, the crosshair and
+     * the unfocused chat reserve their space even at a 320 x 240 UI resolution. */
+    static int readoutX(Minecraft mc,int screen,int width){
+        if(!mc.options.getCameraType().isFirstPerson())return (screen-width)/2;
+        return mc.player.getMainArm()==net.minecraft.world.entity.HumanoidArm.RIGHT?
+            8:Math.max(8,screen-width-8);
+    }
+    static int readoutY(Minecraft mc,int x,int screen,int height,int fallback){
+        if(!mc.options.getCameraType().isFirstPerson())return fallback;
+        int top=Math.min(56,screen/2-height-17);
+        var chat=mc.gui.getChat();
+        if(x<chat.getWidth()+7){
+            int space=screen-48-height-(int)Math.ceil(chat.getHeight()*chat.getScale());
+            top=Math.min(top,Math.max(alert==null?8:46,space));
+        }
+        return Math.max(6,top);
+    }
     private static void label(GuiGraphics g,String value,int x,int y,int width,int color){
         var font=Minecraft.getInstance().font;
         String t=font.width(value)<=width?value:font.plainSubstrByWidth(value,width-font.width("…"))+"…";
@@ -76,7 +93,8 @@ public final class FieldDial {
             label(g,alert.text(),right-161,27,154,PAPER);
         }
         if(sample==null)return;
-        int w=224,x=(g.guiWidth()-w)/2,y=g.guiHeight()-108;
+        int w=224,x=readoutX(mc,g.guiWidth(),w);
+        int y=readoutY(mc,x,g.guiHeight(),46,g.guiHeight()-108);
         housing(g,x-1,y+1,w+2,46,5,0x76201a17);
         housing(g,x,y,w,45,5,0xff38251e);
         housing(g,x+1,y+1,w-2,43,4,BRASS);

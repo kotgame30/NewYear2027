@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    " W ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "type": "neoforge:components",
+        "items": "minecraft:gold_nugget",
+        "components": {},
+        "strict": true
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:duct",
+    "count": 8,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:duct"
+}

@@ -68,7 +68,7 @@ final class YardPractice {
     }
     void reset(ServerPlayer p){
         if(!ENABLED || raider!=p && !p.getTags().contains("frostbases_playground"))return;
-        if(raider==p)clear();
+        if(raider==p || raider==null)clear();
         p.removeTag(REQUEST);
         paint(p,false);
     }
@@ -79,6 +79,18 @@ final class YardPractice {
         if(host.isDedicatedServer() || host.isPublished())return;
         for(var p:host.getPlayerList().getPlayers())
             if(p.getTags().contains("frostbases_playground") && p.removeTag(REQUEST))flip(p);
+    }
+    // The local street can withdraw the host's rights on a marked
+    // obstacle course. It never grants any foreign rights or touches LAN.
+    void course(ServerPlayer p,boolean guest){
+        if(!privateYard(p) || !p.getTags().contains("street16"))return;
+        if(guest!=(raider==p)){
+            FieldTools.stop(p);
+            Protection.forget(p);
+            raider=guest?p:null;
+            paint(p,guest);
+        }
+        nextFlip=0;
     }
     static void flip(ServerPlayer p){
         if(!privateYard(p)){

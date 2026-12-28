@@ -4,6 +4,7 @@ import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.capabilities.*;
 import net.neoforged.neoforge.event.level.*;
@@ -17,6 +18,7 @@ final class PowerGrid {
     private static final Map<ServerLevel, PowerGrid> LEVELS = new IdentityHashMap<>();
     private final ServerLevel level;
     final FrameLatch pulls=new FrameLatch();
+    final Optics.Scratch optics=new Optics.Scratch();
     @SubscribeEvent(priority=net.neoforged.bus.api.EventPriority.LOWEST)
     public static void turning(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) ||
@@ -41,7 +43,7 @@ final class PowerGrid {
         if(k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY && k!=net.minecraft.world.level.gameevent.GameEvent.BLOCK_PLACE &&
             k!=net.minecraft.world.level.gameevent.GameEvent.STEP && k!=net.minecraft.world.level.gameevent.GameEvent.HIT_GROUND)return;
         var grid=LEVELS.get(e.getLevel());
-        if(grid!=null)grid.receivers(BlockPos.containing(e.getEventPosition()),s->Sensors.event(s,e));
+        if(grid!=null && !grid.pickups.isEmpty())grid.receivers(BlockPos.containing(e.getEventPosition()),s->Sensors.event(s,e));
     }
     // A rotating bit is heard before the wall breaks. Do not forge a
     // vanilla BLOCK_DESTROY (sculk, quests and other mods listen for it).
@@ -50,14 +52,20 @@ final class PowerGrid {
         if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Шум бура",actor));
     }
     static void cut(ServerLevel w,BlockPos p,net.minecraft.server.level.ServerPlayer actor){
+        if(actor!=null)Combat.tamper(actor,p);
         var grid=LEVELS.get(w);
         if(grid!=null)grid.receivers(p,s->Sensors.tool(s,p,"Щелчок кусачек",actor));
     }
+    // STEP and HIT_GROUND also fire for nearby mobs. Only geophones
+    // listen to them. Never traverse every cable in a busy chunk.
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Set<Station>> pickups=
+        new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     private void receivers(BlockPos p,java.util.function.Consumer<Station> receive){
+        if(pickups.isEmpty())return;
         for(int x=(p.getX()-6)>>4;x<=(p.getX()+6)>>4;x++)
             for(int z=(p.getZ()-6)>>4;z<=(p.getZ()+6)>>4;z++){
-                var nodes=chunks.get(ChunkPos.asLong(x,z));
-                if(nodes!=null)for(var n:nodes)if(n.type()==GEOPHONE)receive.accept(n.station);
+                var listeners=pickups.get(ChunkPos.asLong(x,z));
+                if(listeners!=null)for(var f:listeners)receive.accept(f);
             }
     }
     void drill(PowerNode button) {
@@ -74,7 +82,7 @@ final class PowerGrid {
     private final Map<Long, Set<PowerNode>> chunks = new LinkedHashMap<>();
     private final List<PowerCircuit> circuits = new ArrayList<>();
     private final Map<Base, Boolean> online = new IdentityHashMap<>();
-    private final Set<Long> borders = new HashSet<>();
+    private final it.unimi.dsi.fastutil.longs.LongOpenHashSet borders = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
     private final Map<PowerNode, Map<Direction, Socket>> neighbors = new IdentityHashMap<>();
     private boolean changed = true, resting;
     // A blown main fuse should not play fifty simultaneous shutdown sounds.
@@ -88,7 +96,9 @@ final class PowerGrid {
     }
     private int size;
     final Set<Still> clouds=new LinkedHashSet<>();
+    final AirWorks air=new AirWorks();
     boolean veil(BlockPos pos){
+        if(air.veil(pos))return true;
         if(!clouds.isEmpty())for(var c:clouds)if(c.veil(pos))return true;
         return false;
     }
@@ -132,10 +142,11 @@ final class PowerGrid {
         watchers.values().removeIf(until->until<now);
         if(!watchers.containsKey(view) && watchers.size()>=Rules.CAMERAS.get())return false;
         if(opticsTick!=now){opticsTick=now;opticsNanos=0;}
-        if(opticsNanos>9_000_000L)return false;
+        if(frameBusy(now))return false;
         watchers.put(view,now+view.interval()+4);
         return true;
     }
+    boolean frameBusy(long now){return opticsTick==now && opticsNanos>9_000_000L;}
     void measured(long nanos){opticsNanos+=nanos;}
     void release(WatchFeed view){watchers.remove(view);}
 
@@ -145,15 +156,29 @@ final class PowerGrid {
         var previous = grid.nodes.put(n.getBlockPos(), n);
         if (previous != null && previous != n) grid.detach(previous);
         n.grid = grid;
+        if(n.type().turret())n.station.combat.pass.attach();
         if(n.type()==MOTH)grid.coils.add(n.station);
+        if(n.type().air())grid.air.attach(n.station.air);
         grid.pulls.index(n.access);
-        grid.chunks.computeIfAbsent(ChunkPos.asLong(n.getBlockPos()), k -> new LinkedHashSet<>()).add(n);
+        long key=ChunkPos.asLong(n.getBlockPos());
+        grid.chunks.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(n);
+        if(n.type()==GEOPHONE){
+            var listeners=grid.pickups.get(key);
+            if(listeners==null){listeners=new LinkedHashSet<>();grid.pickups.put(key,listeners);}
+            listeners.add(n.station);
+        }
         grid.dirty();
     }
 
     void detach(PowerNode n) {
         nodes.remove(n.getBlockPos(), n);
         if(n.type()==DIFFUSER)clouds.remove(n.station.still);
+        if(n.type().air())air.detach(n.station.air);
+        if(n.type().turret()){
+            n.station.combat.pass.detach();
+            n.station.combat.clear();
+        }
+        if(n.station!=null && n.station.guestRole==GuestRole.REPAIR)n.station.revoke();
         if(n.type()==DISPATCH){
             var group=transmitters.get(n.owner());
             if(group!=null){group.remove(n.station);if(group.isEmpty())transmitters.remove(n.owner());}
@@ -162,6 +187,10 @@ final class PowerGrid {
         neighbors.remove(n);
         pulls.remove(n.access);
         long key = ChunkPos.asLong(n.getBlockPos());
+        if(n.type()==GEOPHONE){
+            var listeners=pickups.get(key);
+            if(listeners!=null && listeners.remove(n.station) && listeners.isEmpty())pickups.remove(key);
+        }
         var group = chunks.get(key);
         if (group != null) {
             group.remove(n);
@@ -175,15 +204,13 @@ final class PowerGrid {
         if (n.getBlockPos().distManhattan(from) != 1 || nodes.containsKey(from)) return;
         // A lever or a redstone clock elsewhere is unrelated. Capability invalidation handles
         // changes to existing ports. Only reconsider the physical neighbor on replacement.
-        if (level.hasChunkAt(from)) {
-            var map = neighbors.get(n);
-            if (map != null) for (var entry : map.values()) if (entry.pos.equals(from) &&
-                    entry.block == level.getBlockState(from).getBlock()) return;
-        }
+        var map = neighbors.get(n);
+        if (map != null) for (var entry : map.values()) if (entry.pos.equals(from) &&
+                entry.block == presentBlock(from)) return;
         dirty();
     }
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel w) LEVELS.remove(w);
+        if (event.getLevel() instanceof ServerLevel w) {LEVELS.remove(w);DyeTrail.clear(w);}
     }
     @SubscribeEvent public static void loaded(ChunkEvent.Load event) { edge(event); }
     @SubscribeEvent public static void unloading(ChunkEvent.Unload event) { edge(event); }
@@ -196,6 +223,7 @@ final class PowerGrid {
 
     @SubscribeEvent public static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel w)) return;
+        DyeTrail.step(w);
         PowerGrid grid = LEVELS.get(w);
         var service = ShelterService.forLevel(w);
         if (grid == null || service == null) return;
@@ -206,6 +234,7 @@ final class PowerGrid {
         grid.step(service);
     }
     private void pausePosts(){
+        air.clear();
         if(resting)return;
         resting=true;
         // Force fresh topology/automation sampling on the first resumed tick.
@@ -233,10 +262,7 @@ final class PowerGrid {
                 level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key)) != null;
             for (var n : group.getValue()) {
                 boolean ok = ticking && !n.isRemoved() && allowed(service, n.getBlockPos());
-                if(ok && n.type().bracket()){
-                    n.checkMount();
-                    ok=!n.unsupported();
-                }
+                if(ok && (n.type().bracket() || n.type().turret()))ok=n.checkMount();
                 for (int i = 1; ok && i < n.type().cells(); i++) {
                     var second = PowerFoot.other(n.getBlockState(), n.getBlockPos(), i);
                     ok = level.shouldTickBlocksAt(ChunkPos.asLong(second)) && allowed(service, second) &&
@@ -272,18 +298,28 @@ final class PowerGrid {
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.prepare(time);
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.sense(time);
         for(var c:circuits)if(!c.oversize && !c.line.posts.isEmpty())c.line.alert(time);
+        air.step(level,service,time);
         for(var c:circuits)if(!c.oversize)c.display(time);
     }
 
+    // hasChunkAt can be true while FULL is still a future. Fetching
+    // a block through Level at that point can pump chunk-load events
+    // right inside rebuild(), invalidating every unrelated firing cycle.
+    // The border listener retries as soon as the neighbour is available.
+    private Block presentBlock(BlockPos at) {
+        if (level.isOutsideBuildHeight(at)) return null;
+        var chunk = level.getChunkSource().getChunkNow(at.getX() >> 4, at.getZ() >> 4);
+        return chunk == null ? null : chunk.getBlockState(at).getBlock();
+    }
     /** A cache observes adjacent FE ports only. It never polls for FE, nor loads the adjacent chunk. */
     private final class Socket {
         final BlockPos pos;
-        final net.minecraft.world.level.block.Block block;
+        final Block block;
         final BlockCapabilityCache<net.neoforged.neoforge.energy.IEnergyStorage, Direction> cache;
 
-        Socket(PowerNode n, Direction d, BlockPos pos) {
+        Socket(PowerNode n, Direction d, BlockPos pos, Block block) {
             this.pos = pos;
-            block = level.getBlockState(pos).getBlock();
+            this.block = block;
             cache = BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, level, pos, d.getOpposite(),
                 () -> n.grid == PowerGrid.this && !n.isRemoved() && currentSocket(n,d,this), PowerGrid.this::dirty);
         }
@@ -296,16 +332,15 @@ final class PowerGrid {
         var ports=neighbors.get(n);
         if(ports!=null){ports.remove(side);if(ports.isEmpty())neighbors.remove(n);}
     }
-    private boolean external(PowerNode n, Direction side, BlockPos at) {
+    private boolean external(PowerNode n, Direction side, BlockPos at, Block block) {
         if (n.bank == null) return false;
-        var state = level.getBlockState(at);
-        if (state.getBlock() instanceof PowerBlock || state.getBlock() instanceof PowerFoot ||
-                state.getBlock() instanceof GateLeaf || state.getBlock() instanceof Assembly ||
-                state.getBlock() instanceof Equipment) {forgetSocket(n,side);return false;}
+        if (block == null || block instanceof PowerBlock || block instanceof PowerFoot ||
+                block instanceof GateLeaf || block instanceof Assembly ||
+                block instanceof Equipment) {forgetSocket(n,side);return false;}
         var ports = neighbors.computeIfAbsent(n, m -> new EnumMap<>(Direction.class));
         Socket socket = ports.get(side);
-        if (socket == null || socket.block != state.getBlock()) {
-            socket = new Socket(n, side, at);
+        if (socket == null || socket.block != block) {
+            socket = new Socket(n, side, at, block);
             ports.put(side, socket);
         }
         var cap = socket.cache.getCapability();
@@ -338,7 +373,7 @@ final class PowerGrid {
                     // This is the external, stationary FE pickup. Never trace it as a through wire.
                     BlockPos rear = pos.relative(side);
                     borders.add(ChunkPos.asLong(rear));
-                    if (level.hasChunkAt(rear) && external(n,side,rear)) mask |= 1 << side.ordinal();
+                    if (external(n,side,rear,presentBlock(rear))) mask |= 1 << side.ordinal();
                     continue;
                 }
                 if (!n.socket(side)) continue;
@@ -363,13 +398,13 @@ final class PowerGrid {
                         n.point.trace(side.ordinal(), other.point);
                         other.point.trace(side.getOpposite().ordinal(), n.point);
                     }
-                } else if (level.hasChunkAt(at)) {
-                    var state = level.getBlockState(at);
-                    if (state.is(FrostBases.CORE.get()) && n.type() != LAMP && n.type() != METER && !n.type().access() && !n.type().station() && !n.type().plant() &&
+                } else {
+                    var block = presentBlock(at);
+                    if (block == FrostBases.CORE.get() && n.type() != LAMP && n.type() != METER && !n.type().access() && !n.type().station() && !n.type().plant() &&
                             level.getBlockEntity(at) instanceof Node core) {
                         mask |= flag;
                         if (n.conducts(side)) controllers.add(new PowerCircuit.Tap(n, core, side.ordinal()));
-                    } else if (external(n, side, at)) mask |= flag;
+                    } else if (external(n, side, at, block)) mask |= flag;
                 }
             }
             n.links(mask, cut);

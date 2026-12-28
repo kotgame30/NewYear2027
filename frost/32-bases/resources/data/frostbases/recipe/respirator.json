@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "rgr",
+    "PKP",
+    " N "
+  ],
+  "key": {
+    "K": {
+      "item": "minecraft:charcoal"
+    },
+    "N": {
+      "item": "minecraft:string"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "g": {
+      "item": "minecraft:glass_pane"
+    },
+    "r": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "frostbases:respirator",
+    "count": 1
+  },
+  "group": "frostbases:respirator"
+}

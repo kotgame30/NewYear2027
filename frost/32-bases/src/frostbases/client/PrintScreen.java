@@ -12,7 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 /** One loose contact print. The loupe can only crop the 64x36 image that
  * came with this sheet. No world reference, packet or camera control. */
 final class PrintScreen extends AbstractContainerScreen<PrintMenu> {
-    private static final int PAPER=0xfff0e2bc, INK=0xff363738, GREEN=0xff1a514d, RUST=0xff9a3626;
+    private static final int INK=0xff363738, GREEN=0xff1a514d, RUST=0xff9a3626;
+    private static final ResourceLocation PAPER=Dials.graphic("contact");
     private ResourceLocation picture;
     private int age;
     private boolean magnify;
@@ -48,13 +49,7 @@ final class PrintScreen extends AbstractContainerScreen<PrintMenu> {
     }
     @Override protected void renderBg(GuiGraphics g,float delta,int mouseX,int mouseY){
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-        g.fill(4,5,281,203,0x69000000);g.fill(0,0,278,199,0xffad956d);
-        g.fill(1,1,277,197,PAPER);g.fill(1,1,277,3,0xfffff5db);
-        for(int i=0;i<8;i++){
-            int y=9+i*23;
-            g.fill(0,y,2,y+7,0xffd5c397);g.fill(276,y+5,278,y+9,0xffd5c397);
-        }
-        g.fill(9,9,269,157,INK);
+        Dials.back(g,PAPER,0,0,imageWidth,imageHeight);
         int remain=Math.max(0,menu.seconds-age/20);
         boolean zoom=magnify && remain>0;
         if(picture!=null && remain>0){
@@ -68,12 +63,9 @@ final class PrintScreen extends AbstractContainerScreen<PrintMenu> {
                 g.renderOutline(227+x/2,129+y/2,16,9,0xffffd590);
             }
         }
-        for(int i=11;i<267;i+=5)g.fill(i,161,i+3,162,0xffb3a581);
-        g.fill(11,168,15,192,GREEN);
         g.drawString(font,"ПОЛЕВОЙ ОТПЕЧАТОК",21,168,GREEN,false);
-        g.drawString(font,zoom?"ЛКМ  ·  весь кадр":"ЛКМ  ·  лупа",21,182,INK,false);
+        Dials.line(g,font,remain<=0?"Снимок утрачен":zoom?"Щелчок · весь кадр":"Щелчок · лупа",21,182,131,INK,false);
         String time=remain/60+":"+(remain%60<10?"0":"")+remain%60;
-        g.renderOutline(157,166,110,26,RUST);
         String label=remain>0?"Выцветет через":"Выцвел";
         g.drawString(font,label,212-font.width(label)/2,170,RUST,false);
         if(remain>0)g.drawString(font,time,212-font.width(time)/2,181,RUST,false);

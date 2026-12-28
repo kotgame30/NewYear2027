@@ -19,6 +19,10 @@ PREFIX="frostbases:block/entrance/"
 
 
 def panel(s):
+    if s=="standard":
+        from polar_gui import access
+        access().png(ART/"textures/gui/access/standard.png")
+        return
     p=Sprite(280,218)
     enamel,frame,trim,_,_,_,_=FINISHES[s]
     p.plate(0,0,280,218,0x15181c,9)

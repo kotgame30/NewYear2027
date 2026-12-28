@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TVT",
+    "FWU",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "B": {
+      "item": "frostbases:board"
+    },
+    "F": {
+      "item": "frostbases:winding"
+    },
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "U": {
+      "item": "create:shaft"
+    },
+    "V": {
+      "item": "create:propeller"
+    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:blower",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  },
+  "group": "frostbases:blower"
+}

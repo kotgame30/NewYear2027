@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "cloth17": "frostbases:block/power/tailor17",
+    "particle": "frostbases:block/power/chip_despicable",
+    "stock17": "frostbases:block/power/atelier_despicable"
+  },
+  "elements": [
+    {"from":[7.57,6.28,6.51],"to":[8.43,6.68,6.69],"faces":{"west":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]},"east":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]},"down":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]},"up":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]},"north":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]},"south":{"texture":"#stock17","uv":[0.025,8.025,1.975,9.975]}},"neoforge_data":{"block_light":13,"sky_light":13}}
+  ]
+}

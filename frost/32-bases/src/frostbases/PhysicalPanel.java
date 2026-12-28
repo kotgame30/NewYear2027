@@ -63,10 +63,14 @@ final class PhysicalPanel {
         if (repeating(n,p,button)) return;
         if (n.type() == CALL) { n.panel.ring(); return; }
         if (!n.toggle(button)) return;
+        WorkshopBeat.adjusted(n,p,button);
+        if(button==0 && n.type().engine() && !n.enabled()) InatorButton.stop(n);
         if (n.type() == INLET && button == 5) hint(p,"tap",n.panel.limit());
         else if (n.type() == METER) hint(p, n.panel.auto ? "couple" : "manual",Rules.RELAY_LOW.get(),Rules.RELAY_HIGH.get());
         else if (n.type() == DISTRIBUTOR) hint(p,(n.switches() & 1 << (button-1)) != 0 ? "closed" : "open",button);
-        else if (n.type().engine() && n.enabled() && !n.bank.hasFuel()) hint(p,"need_fuel");
+        else if (n.type().engine() && n.enabled() && !n.bank.hasFuel()){
+            hint(p,"need_fuel");
+        }
         // A visible switch, sound and pilot already confirm routine on/off.
         // Leave the action bar free for problems and measurements.
     }

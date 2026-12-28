@@ -33,7 +33,29 @@ final class Optics {
     private final Vec3 eye,look,right,up;
     private final double spread;
     private final int radius,side,ox,oy,oz;
-    private final Surface[] map;
+    // Scratch is borrowed only during one synchronous exposure. Keep no
+    // geometry, lighting, block references or camera pixels between shots.
+    static final class Scratch {
+        private Surface[] faces;
+        private byte[] light;
+        private boolean busy;
+
+        private Scratch rent(int cells){
+            if(busy)return new Scratch().rent(cells);
+            if(faces==null || faces.length!=cells){
+                faces=new Surface[cells];
+                light=new byte[cells];
+            }
+            busy=true;
+            return this;
+        }
+        private void clear(){
+            Arrays.fill(faces,null);
+            Arrays.fill(light,(byte)0);
+            busy=false;
+        }
+    }
+    private Surface[] map;
     private final BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
     private final List<Figure> figures=new ArrayList<>();
     // At most a five-by-five square of columns, including conservative shape guards.
@@ -41,7 +63,7 @@ final class Optics {
     private static final class Bin {final List<Figure> figures=new ArrayList<>(4);}
     private Bin[] bins;
     private int columns;
-    private final byte[] ambient;
+    private byte[] ambient;
     private final int lightFloor;
     private final boolean dusk;
     private final int sky;
@@ -51,8 +73,7 @@ final class Optics {
     static float tilt(Station f){return (Math.clamp(f.pitch,0,4)-1)*12f;}
     Optics(Station f) {
         lens=f;w=f.level();radius=Rules.CAMERA_DISTANCE.get();
-        side=2*radius+3;map=new Surface[side*side*side];
-        ambient=new byte[map.length];
+        side=2*radius+3;
         ox=f.at.getX()-radius-1;oy=f.at.getY()-radius-1;oz=f.at.getZ()-radius-1;
         double a=Math.toRadians(yaw(f)),b=Math.toRadians(tilt(f));
         Vec3 face=Sensors.front(f),across=new Vec3(-face.z,0,face.x);
@@ -118,7 +139,7 @@ final class Optics {
             block==Blocks.DEEPSLATE_BRICKS || block==Blocks.POLISHED_BLACKSTONE_BRICKS)texture=10;
         else if(block instanceof DoorBlock || block instanceof TrapDoorBlock)texture=3;
         if(color==0)color=0x656771;
-        int light=Math.max(lightFloor,w.getMaxLocalRawBrightness(pos));
+        int light=lux(x,y,z);
         double lum=texture==4?1.35:(.18+.82*(light/15d));
         if(texture!=4 && !state.canOcclude())lum+=.10;
         // Light is normally stored in the air cell next to an opaque block.
@@ -394,7 +415,8 @@ final class Optics {
                 double t=depth;
                 if(cell.boxes!=null) {
                     t=INF;
-                    for(var q:cell.boxes)t=Math.min(t,hit(q,eye.x-x,eye.y-y,eye.z-z,ix,iy,iz));
+                    for(int j=0;j<cell.boxes.size();j++)
+                        t=Math.min(t,hit(cell.boxes.get(j),eye.x-x,eye.y-y,eye.z-z,ix,iy,iz));
                 }
                 if(t<nearest && t<=Math.min(tx,Math.min(ty,tz))+.00001){
                     double u=face==1?eye.z+t*dz:eye.x+t*dx;
@@ -433,22 +455,39 @@ final class Optics {
         return entity!=0?entity:dy>.03?sky:0x37444a;
     }
     byte[] expose(int width){
+        var scratch=lens.n.grid.optics.rent(side*side*side);
+        map=scratch.faces;
+        ambient=scratch.light;
+        try{
+            return sample(width);
+        }finally{
+            map=null;
+            ambient=null;
+            scratch.clear();
+        }
+    }
+    private byte[] sample(int width){
         actors();
         int h=width*9/16;
         index(width,h);
         byte[] image=new byte[width*h*2];
         int i=0;
-        for(int y=0;y<h;y++)for(int x=0;x<width;x++){
-            double u=(2*x+1-width)*spread/width,v=(h-2*y-1)*spread/width;
-            int rgb=ray(look.x+u*right.x+v*up.x,look.y+u*right.y+v*up.y,look.z+u*right.z+v*up.z,bins[(y>>3)*columns+(x>>3)]);
-            if(dusk){
-                int g=((rgb>>16&255)*30+(rgb>>8&255)*58+(rgb&255)*12)/100;
-                rgb=(g*2/3<<16)|(Math.min(255,g+18)<<8)|(g*4/5);
+        for(int y=0;y<h;y++){
+            double v=(h-2*y-1)*spread/width;
+            int row=(y>>3)*columns;
+            for(int x=0;x<width;x++){
+                double u=(2*x+1-width)*spread/width;
+                int rgb=ray(look.x+u*right.x+v*up.x,look.y+u*right.y+v*up.y,look.z+u*right.z+v*up.z,bins[row+(x>>3)]);
+                if(dusk){
+                    int g=((rgb>>16&255)*30+(rgb>>8&255)*58+(rgb&255)*12)/100;
+                    rgb=(g*2/3<<16)|(Math.min(255,g+18)<<8)|(g*4/5);
+                }
+                int pixel=(rgb>>8&0xf800)|(rgb>>5&0x07e0)|(rgb>>3&31);
+                image[i++]=(byte)(pixel>>8);image[i++]=(byte)pixel;
             }
-            int pixel=(rgb>>8&0xf800)|(rgb>>5&0x07e0)|(rgb>>3&31);
-            image[i++]=(byte)(pixel>>8);image[i++]=(byte)pixel;
         }
         return image;
     }
-    String state(){return furthest<12?"Объектив перекрыт":border?"Край покрытия":"Прямой эфир";}
+    boolean covered(){return furthest<12;}
+    String state(){return covered()?"Объектив перекрыт":border?"Край покрытия":"Прямой эфир";}
 }

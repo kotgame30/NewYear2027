@@ -31,7 +31,7 @@ final class Still implements IFluidHandler {
     private final Station f;
     private boolean pipe,manual,initialized,selfTest;
     boolean configured;
-    private boolean fast;
+    private boolean fast,manualRelease;
     private int pressure;
     private boolean primed(){return f.enabled && f.live && !f.jam && f.mode!=0 && f.charge>0 &&
         pressure>=Rules.JET_PRIME.get() && f.clock()>=ready && !busy();}
@@ -44,7 +44,7 @@ final class Still implements IFluidHandler {
     private FluidStack vial=FluidStack.EMPTY;
     private long ready,until,previous=-1;
     private int kind,packed;
-    private Plume plume;
+    private final List<Plume> jets=new ArrayList<>();
     private long release,problemUntil;
     private String problem="";
     private final Set<UUID> treated=new HashSet<>();
@@ -81,14 +81,21 @@ final class Still implements IFluidHandler {
     boolean acceptsOrder(int id){
         return !pipe && vial.isEmpty() && canFill(id,Rules.MIST_DOSE.get());
     }
+    static boolean externalVial(ItemStack held){
+        if(held.isEmpty())return false;
+        var key=BuiltInRegistries.ITEM.getKey(held.getItem());
+        return key.getNamespace().equals("aspectalchemy") && switch(key.getPath()){
+            case "potion_small","potion_medium","potion_large"->true;
+            default->false;
+        };
+    }
     static int ingredient(ItemStack held){
         if(held.isEmpty())return EMPTY;
         int dry=FrostBases.dose(held);
         if(dry!=EMPTY)return held.getComponentsPatch().isEmpty()?dry:EMPTY;
         if(held.getCount()!=1)return EMPTY;
         if(held.is(Items.POTION))return brew(held.get(DataComponents.POTION_CONTENTS));
-        var key=BuiltInRegistries.ITEM.getKey(held.getItem());
-        if(!"aspectalchemy".equals(key.getNamespace()) || !key.getPath().matches("potion_(small|medium|large)"))return EMPTY;
+        if(!externalVial(held))return EMPTY;
         var vessel=held.copy().getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
         if(vessel==null)return EMPTY;
         FluidStack amount=vessel.drain(MEASURE,FluidAction.SIMULATE);
@@ -196,6 +203,14 @@ final class Still implements IFluidHandler {
     }
     @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
     @Override public FluidStack drain(FluidStack input,FluidAction action){return FluidStack.EMPTY;}
+    static EquipmentSeries.Signal releaseSound(int kind){
+        return switch(kind){
+            case WHITE -> PLUME_SMOKE;
+            case SNOW -> PLUME_FROST;
+            case AMBER -> PLUME_RESIN;
+            default -> PLUME_WEAK;
+        };
+    }
     void togglePort(){f.revokeOrder();pipe=!pipe;f.n.persist();f.n.sound(CONTACT);}
     void closePort(){pipe=false;}
     void tap(ServerPlayer p){
@@ -206,15 +221,17 @@ final class Still implements IFluidHandler {
     boolean connected(){return pipe;}
     int gauge(){
         return (pipe?ControlFace.TAP_OPEN:0) | (vial.isEmpty()?0:ControlFace.PARTIAL) |
-            (ready>0 && f.clock()<ready?ControlFace.COOLING:0) | (primed()?1<<22:0);
+            (ready>0 && f.clock()<ready?ControlFace.COOLING:0) | (primed()?1<<22:0)
+                | (Math.clamp(pressure*7/Rules.JET_PRIME.get(),0,7)<<29);
     }
     void save(CompoundTag root,HolderLookup.Provider lookup){
         root.putInt("packets",packed);
+        if(!configured)root.putBoolean("newValve",true);
         root.putInt("brew",kind);root.putBoolean("pipe",pipe);root.putLong("settles",ready);
         if(!vial.isEmpty())root.put("measure",vial.save(lookup));
     }
     void load(CompoundTag root,HolderLookup.Provider lookup){
-        configured=root.contains("post");
+        configured=root.contains("post") && !root.getBoolean("newValve");
         kind=Math.clamp(root.getInt("brew"),0,WHITE);
         f.charge=kind==EMPTY?0:Math.min(f.charge,Rules.MIST_CAP.get());
         f.angle=kind;ready=root.getLong("settles");pipe=root.getBoolean("pipe");
@@ -229,13 +246,22 @@ final class Still implements IFluidHandler {
     }
     String checkNozzle(){
         if(f.clock()<ready)return status();
-        return new Plume(f,kind).blockage();
+        return obstruction(AirRoute.find(f));
     }
-    String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind);}
+    String guidance(){return Plume.character(f.charge==0 && !busy()?EMPTY:kind)+" Одно работающее сопло расходует одну порцию.";}
+    // Shut the valve, not a cloud already paid for. Leave those parcels
+    // for the physical extractor. Cancel a pending warning before debit.
+    void closeForWash(){
+        f.revokeOrder();pipe=false;pressure=0;configured=true;
+        f.mode=0;manual=false;initialized=false;
+        if(f.started>=0)idle();
+        f.n.persist();f.n.sound(VALVE);
+    }
     boolean readyToArm(ServerPlayer p){
+        if(Escape.flushing(f)){f.hint(p,"Закрыто · идёт промывка");return false;}
         if(f.charge==0 && !pipe){f.hint(p,"Открой заправку и выбери смесь");return false;}
         if(f.charge==0)return true;
-        var stop=new Plume(f,kind).blockage();
+        var stop=obstruction(AirRoute.find(f));
         if(stop.isEmpty())return true;
         f.hint(p,stop);return false;
     }
@@ -258,9 +284,10 @@ final class Still implements IFluidHandler {
         return kind==WHITE?Rules.MIST_WARN.get():Math.max(16,Rules.MIST_WARN.get()*3/4);
     }
     String status(){
+        if(Escape.flushing(f))return "Клапан закрыт · промывка";
         if(f.started>=0)return fast?"Сброс давления":"Отойди! "+Math.max(1,(warning()-(f.level().getGameTime()-f.started)+19)/20)+" с";
         if(problemUntil>f.clock())return problem;
-        if(f.lit)return "Идёт выпуск";
+        if(f.lit)return "Идёт выпуск · сопел "+jets.size();
         if(f.clock()<ready)return "Ожидание · "+((ready-f.clock()+19)/20)+" с";
         if(f.charge>0 && f.mode!=0 && f.live)return primed()?"Под давлением · "+NAMES[kind]:"Набор давления";
         return f.charge>0?NAMES[kind]:"Нужна заправка";
@@ -268,7 +295,7 @@ final class Still implements IFluidHandler {
     boolean busy(){return f.lit || f.started>=0;}
     void idle(){
         if(f.n.grid!=null)f.n.grid.clouds.remove(this);
-        manual=false;initialized=false;selfTest=false;until=0;plume=null;pressure=0;fast=false;
+        manual=false;initialized=false;selfTest=false;until=0;jets.clear();pressure=0;fast=false;
         treated.clear();f.started=-1;f.lit=false;f.severity=0;
     }
     boolean press(ServerPlayer p){
@@ -282,111 +309,149 @@ final class Still implements IFluidHandler {
         manual=true;selfTest=f.practice(p);f.hint(p,"Выпуск через "+Math.max(1,(warning()+19)/20)+" с · "+(selfTest?"учебная проба на себе":"владелец защищён")+" · повторное нажатие отменит");return true;
     }
     boolean veil(BlockPos pos) {
-        return kind==WHITE && f.lit && f.started<0 && f.live && plume!=null && f.n.active && !f.n.isRemoved() &&
-            f.at.closerThan(pos,Rules.MIST_RADIUS.get()+1.5) && plume.covers(pos.getCenter());
+        if(kind!=WHITE || !f.lit || f.started>=0 || !f.live || !f.n.active || f.n.isRemoved())return false;
+        for(var jet:jets)if(jet.outlet.mouth().closerThan(pos,Rules.MIST_RADIUS.get()+2) &&
+            jet.covers(pos.getCenter()))return true;
+        return false;
+    }
+    /** Each parcel of a burst can be extracted once. Legacy plumes are a
+     * geometrical spray, so they wear the filter but can never mint packets. */
+    boolean reachable(Station extractor){
+        return f.live && f.lit && f.started<0 && f.n.active && !f.n.isRemoved() &&
+            Objects.equals(f.n.owner(),extractor.n.owner()) && f.service().store.at(f.at)==f.service().store.at(extractor.at);
+    }
+    boolean draw(Station extractor,BlockPos pos,boolean checkOnly){
+        if(!reachable(extractor))return false;
+        for(var jet:jets)if(jet.draw(pos,checkOnly))return true;
+        return false;
     }
     void survey(ServerPlayer p){
-        var sketch=new Plume(f,kind==EMPTY?WHITE:kind);
-        sketch.survey(p);
+        var path=AirRoute.find(f);
+        for(var port:path.ports){
+            var sketch=new Plume(f,kind==EMPTY?WHITE:kind,port);
+            sketch.survey(p);
+        }
     }
-    private Set<UUID> inside(){
+    private List<Plume> plan(AirRoute path){
+        var list=new ArrayList<Plume>(path.ports.size());
+        for(var port:path.ports){
+            var jet=new Plume(f,kind,port);
+            if(jet.blockage().isEmpty())list.add(jet);
+        }
+        return list;
+    }
+    private String obstruction(AirRoute path){
+        if(path.overflow)return "Раздели сеть · до "+Rules.JET_PORTS.get()+" сопел";
+        if(path.ports.isEmpty())return "Проверь сухой выход и заслонку";
+        if(!plan(path).isEmpty())return "";
+        return new Plume(f,kind,path.ports.getFirst()).blockage();
+    }
+    private boolean reaches(LivingEntity e){
+        for(var jet:jets)if(kind==WHITE?jet.covers(e.getEyePosition()):jet.touches(e))return true;
+        return false;
+    }
+    private void treat(LivingEntity e){
+        if(treated.size()>=12 || treated.contains(e.getUUID()))return;
+        if(AirContact.apply(f,e,kind,selfTest,()->f.lit && f.started<0 && reaches(e)))treated.add(e.getUUID());
+    }
+    private Set<UUID> inside(Plume jet){
         if(kind!=WHITE)return Set.of();
-        var home=f.service().store.at(f.at);
-        if(home==null)return Set.of();
         var eyes=new HashSet<UUID>();
-        for(var p:f.level().players()){
-            if(plume==null || !f.lit)break;
-            var id=p.getUUID();
-            if(!f.at.closerThan(p.blockPosition(),Rules.MIST_RADIUS.get()+3) || !plume.covers(p.getEyePosition()) ||
-                !Guard.boundary(f,home,p,true))continue;
-            if(!treated.contains(id)){
-                if(treated.size()>=12 || Guard.resting(f,p))continue;
-                UUID op=UUID.randomUUID();
-                if(!Guard.allowed(f,p,CAUSES[kind],op,false) || !Guard.boundary(f,home,p,true) ||
-                    !f.lit || plume==null || !plume.covers(p.getEyePosition()))continue;
-                treated.add(id);
-                Guard.protect(f,p);Guard.allowed(f,p,CAUSES[kind],op,true);
-            }
-            if(!f.lit || plume==null)break;
-            eyes.add(id);
+        for(var player:f.level().players()){
+            if(!f.lit || !jets.contains(jet))break;
+            if(player.isSpectator() || !jet.outlet.mouth().closerThan(player.blockPosition(),Rules.MIST_RADIUS.get()+3) ||
+                !jet.covers(player.getEyePosition()))continue;
+            // Opacity is public physics, even for the installer and visitors.
+            eyes.add(player.getUUID());
+            treat(player);
         }
         return eyes;
     }
     private void sweep(){
-        // A maximum of twelve distinct recipients. Doors and distance are checked at
-        // contact, not at arming. A sealed room cannot spill through a shared wall.
         if(kind==WHITE || treated.size()>=12)return;
-        var home=f.service().store.at(f.at);
         List<LivingEntity> candidates=new ArrayList<>(12);
-        f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(f.at).inflate(Rules.MIST_RADIUS.get()+1),
-            e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) &&
-                (!e.getUUID().equals(f.n.owner()) || selfTest || e instanceof ServerPlayer p && YardPractice.raiding(p)) && plume.touches(e),
-            candidates,12);
+        for(var jet:jets){
+            f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),
+                new AABB(jet.outlet.mouth()).inflate(Rules.MIST_RADIUS.get()+1),
+                e->(e instanceof ServerPlayer || e instanceof Enemy) && !treated.contains(e.getUUID()) &&
+                    !candidates.contains(e) && jet.touches(e),candidates,12);
+            if(candidates.size()>=12)break;
+        }
         for(var e:candidates){
-            if(treated.size()>=12)break;
-            if(Guard.resting(f,e) || !Guard.boundary(f,home,e,true))continue;
-            treated.add(e.getUUID());
-            UUID op=UUID.randomUUID();
-            if(!Guard.allowed(f,e,CAUSES[kind],op,false) || !Guard.boundary(f,home,e,true) || !f.lit)continue;
-            var effect=kind==AMBER?MobEffects.DIG_SLOWDOWN:kind==FRAIL?MobEffects.WEAKNESS:MobEffects.MOVEMENT_SLOWDOWN;
-            if(e.addEffect(new MobEffectInstance(effect,Rules.MIST_TIME.get(),0,false,true))){
-                if(kind==AMBER)e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,Rules.RESIN_GRIP.get(),1,false,true));
-                Guard.protect(f,e);Guard.allowed(f,e,CAUSES[kind],op,true);
-                if(e instanceof ServerPlayer player && f.n.owner().equals(player.getUUID()))
-                    f.hint(player,NAMES[kind]+" · эффект получен");
-            }
+            if(treated.size()>=12 || !f.lit)break;
+            treat(e);
         }
     }
-    private boolean hostileAtNozzle(){
-        var home=f.service().store.at(f.at);
+    private boolean hostileAtNozzle(AirRoute path){
         int range=Rules.MIST_RADIUS.get()+1;
-        for(var e:f.level().getEntitiesOfClass(LivingEntity.class,new AABB(f.at).inflate(range),
-            e->e instanceof ServerPlayer || e instanceof Enemy))
-            if(Guard.boundary(f,home,e,false) && Sensors.sector(f,e,range,.35))return true;
+        for(var port:path.ports){
+            var centre=port.centre();var dir=Vec3.atLowerCornerOf(port.side().getNormal());
+            var selected=new ArrayList<LivingEntity>(1);
+            f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),new AABB(port.mouth()).inflate(range),
+                e->AirContact.allowed(f,e,false) && e.getBoundingBox().getCenter().subtract(centre).normalize().dot(dir)>.35 &&
+                    AirRoute.clear(f,centre,e.getBoundingBox().getCenter()) && Sensors.clear(f,centre,e.getBoundingBox().getCenter()),
+                selected,1);
+            if(!selected.isEmpty())return true;
+        }
         return false;
+    }
+    private void paint(){
+        for(var jet:List.copyOf(jets)){
+            var eyes=inside(jet);
+            if(f.lit && jets.contains(jet))jet.show(eyes);
+        }
     }
     void step(long t){
         if(!f.enabled)return; // A powered inlet by itself must never fire.
+        if((manual || f.started>=0) && Escape.flushing(f))closeForWash();
         if(previous+1!=t){boolean press=manual,trial=selfTest;idle();manual=press;selfTest=press && trial;}
         previous=t;
         if(f.jam || f.charge<=0)pressure=0;
-        else if(f.mode!=0 && !busy() && pressure<Rules.JET_PRIME.get())pressure++;
-        if(busy() && (!f.n.grid.clouds.contains(this) || f.jam || !f.n.livePort() || plume==null ||
+        else if(f.mode!=0 && !busy() && pressure<Rules.JET_PRIME.get()){
+            pressure++;
+            if(pressure==Rules.JET_PRIME.get() && f.clock()>=ready)f.n.sound(PRESSURE_LOCK);
+        }
+        if(busy() && (!f.n.grid.clouds.contains(this) || f.jam || !f.n.livePort() || jets.isEmpty() ||
             f.service().reserved(f.at) || f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)){
             idle();return;
         }
         if(f.started>=0){
             if((t-f.started)%6==0){
-                Vec3 mouth=Sensors.origin(f);
-                f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,mouth.x,mouth.y,mouth.z,6,.12,.15,.12,.05);
+                for(var jet:jets){
+                    Vec3 mouth=jet.outlet.centre();
+                    f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,mouth.x,mouth.y,mouth.z,6,.12,.15,.12,.05);
+                }
             }
             if(t-f.started>=warning()){
                 if(f.charge==0){idle();return;}
-                var stop=plume.blockage();
-                if(!stop.isEmpty()){blocked(stop);idle();return;}
-                f.charge--;
+                var path=AirRoute.find(f);
+                jets.removeIf(jet->!path.ports.contains(jet.outlet) || !jet.blockage().isEmpty());
+                if(jets.isEmpty() || jets.size()>f.charge){blocked("Выход закрыт · смесь сохранена");idle();return;}
+                if(!manualRelease && f.mode==1 && !hostileAtNozzle(path)){idle();return;}
+                f.charge-=jets.size();
+                for(var jet:jets)path.flow(jet.outlet,f.clock(),1,kind);
                 packed=Math.min(packed,f.charge); // use the open liquid first
                 f.started=-1;release=t;until=t+(fast?Rules.JET_LIFE.get():Rules.MIST_LIFE.get());
                 ready=f.service().store.until(fast?Rules.JET_RECOVERY.get():Rules.MIST_COOL.get());
                 f.severity=2;f.n.persist();SignalLine.report(f,"Выпуск · "+NAMES[kind]);
-                f.n.sound(switch(kind){
-                    case WHITE->PLUME_SMOKE;
-                    case SNOW->PLUME_FROST;
-                    case AMBER->PLUME_RESIN;
-                    default->PLUME_WEAK;
-                });
-                if(kind!=WHITE && plume!=null){plume.advance(0);plume.show(Set.of());sweep();}
+                f.n.sound(releaseSound(kind));
+                for(var jet:jets)jet.advance(0);
+                paint();
+                if(kind!=WHITE && f.lit)sweep();
             }
             return;
         }
         if(f.lit){
             if(t>=until){idle();return;}
-            plume.advance((int)(t-release));
-            if((t-release)%4==0){
-                var eyes=inside();
-                if(plume!=null && f.lit)plume.show(eyes);
+            if((t-release)%2==0){
+                var path=AirRoute.find(f);
+                jets.removeIf(jet->jet.spent() || !path.ports.contains(jet.outlet));
+                if(jets.isEmpty()){idle();return;}
+                if((t-release)%4==0)for(var jet:jets)path.flow(jet.outlet,f.clock(),1,kind);
             }
-            if(kind!=WHITE && (t-release)%2==0 && plume!=null && f.lit)sweep();
+            for(var jet:jets)jet.advance((int)(t-release));
+            if((t-release)%4==0)paint();
+            if(kind!=WHITE && (t-release)%2==0 && f.lit)sweep();
             return;
         }
         boolean signal=switch(f.mode){
@@ -400,14 +465,22 @@ final class Still implements IFluidHandler {
         boolean byHand=manual;
         boolean edge=byHand || initialized && signal && (!f.previous || f.mode>=2 && SignalLine.freshBeam(f,t));
         manual=false;f.previous=signal;initialized=true;
-        if(!edge || !byHand && f.mode==1 && !hostileAtNozzle() || f.charge<=0 || f.clock()<ready || f.jam || f.service().reserved(f.at) || !f.n.livePort() ||
+        if(!edge || f.charge<=0 || f.clock()<ready || f.jam || Escape.flushing(f) || f.service().reserved(f.at) || !f.n.livePort() ||
             f.level().getServer().getPlayerList().getPlayer(f.n.owner())==null)return;
         if(f.n.grid.clouds.size()>=Rules.MIST_LIMIT.get()){blocked("Дождись рассеивания");return;}
-        var spray=new Plume(f,kind);
-        var stop=spray.blockage();
+        var path=AirRoute.find(f);
+        var stop=obstruction(path);
         if(!stop.isEmpty()){blocked(stop);return;}
+        if(!byHand && f.mode==1 && !hostileAtNozzle(path))return;
         fast=!byHand && primed();pressure=0;
-        plume=spray;problemUntil=0;
+        manualRelease=byHand;
+        jets.clear();
+        for(var jet:plan(path)){
+            if(jets.size()>=f.charge)break;
+            jets.add(jet);
+        }
+        if(jets.isEmpty())return;
+        problemUntil=0;
         f.n.grid.clouds.add(this);f.started=t;f.lit=true;f.severity=1;
         f.n.sound(MIST_PRIME);
     }

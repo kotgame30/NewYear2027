@@ -1,0 +1,14 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "turrets": "frostbases:block/power/turret_works"
+  },
+  "elements": [
+    {"from":[9.97,2.87,14.95],"to":[14.21,6.03,15.39],"faces":{"north":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]},"south":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]},"east":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]},"west":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]},"up":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]},"down":{"texture":"#turrets","uv":[0.025,2.025,1.975,3.975]}}},
+    {"from":[10.03,2.98,15.34],"to":[14.15,5.51,15.51],"faces":{"south":{"texture":"#turrets","uv":[6.025,14.025,7.975,15.975]},"east":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"west":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"up":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"down":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]}}},
+    {"from":[10.13,5.49,15.24],"to":[10.72,6.15,15.73],"faces":{"north":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"south":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"east":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"west":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"up":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"down":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]}}},
+    {"from":[13.44,5.49,15.24],"to":[14.03,6.15,15.73],"faces":{"north":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"south":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"east":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"west":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"up":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"down":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]}}},
+    {"from":[10.32,5.67,15.58],"to":[13.86,6.18,15.97],"faces":{"north":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]},"south":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]},"east":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]},"west":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]},"up":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]},"down":{"texture":"#turrets","uv":[6.025,2.025,7.975,3.975]}}}
+  ]
+}

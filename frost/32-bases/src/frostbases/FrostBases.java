@@ -54,6 +54,19 @@ public final class FrostBases {
         }
     }
     static PowerKit kit(PowerType type) { return KITS.get(type).get(); }
+    /** An unowned, empty example with exactly the components of the real
+     * equipment kit. Used for the handbook and the local exhibition board. */
+    public static ItemStack illustration(String key,EquipmentSeries series) {
+        return switch(key) {
+            case "core" -> CORE_KIT.get().stack(series);
+            case "vault" -> VAULT_KIT.get().stack(series);
+            case "decoy_lens" -> DECOY_LENS_KIT.get().stack(series);
+            default -> {
+                for(var t:PowerType.values())if(t.id().equals(key))yield kit(t).stack(series,0);
+                yield ItemStack.EMPTY;
+            }
+        };
+    }
     static final DeferredHolder<Block,FloodWater> BASIN=BLOCKS.register("basin",FloodWater::new);
     static final DeferredHolder<BlockEntityType<?>,BlockEntityType<FloodWater.Cell>> PRESSURE=NODES.register("pressure",
         ()->new BlockEntityType<>(FloodWater.Cell::new,Set.of(BASIN.get()),null));
@@ -70,6 +83,8 @@ public final class FrostBases {
     private static final DeferredHolder<Item, Portion> AMBER_DOSE = ITEMS.register("resin_dose",()->new Portion("resin_dose"));
     private static final DeferredHolder<Item, Portion> WHITE_DOSE = ITEMS.register("mist_dose",()->new Portion("mist_dose"));
     private static final DeferredHolder<Item, Portion> FROST_DOSE = ITEMS.register("frost_dose",()->new Portion("frost_dose"));
+    static final DeferredHolder<Item, Respirator> MASK=ITEMS.register("respirator",Respirator::new);
+    static final DeferredHolder<Item, Respirator.Cartridge> FILTER=ITEMS.register("air_filter",Respirator.Cartridge::new);
     public static boolean portion(ItemStack stack){return dose(stack)!=0;}
     static int dose(ItemStack stack){
         if(stack.is(AMBER_DOSE.get()))return Still.AMBER;
@@ -122,6 +137,7 @@ public final class FrostBases {
         MENUS.register("service", () -> IMenuTypeExtension.create(FittingMenu::new));
     public FrostBases(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, Rules.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, LocalSound.SPEC);
         TABS.register("workshop",()->CreativeModeTab.builder()
             .icon(()->CORE_KIT.get().stack(EquipmentSeries.STANDARD))
             .title(net.minecraft.network.chat.Component.literal("Мастерская убежища"))
@@ -135,6 +151,8 @@ public final class FrostBases {
                     SoundEvent.createVariableRangeEvent(key(path)));
             }
         }
+        for(var cue:EquipmentSeries.Cue.values())
+            sounds.register(cue.path(),()->SoundEvent.createFixedRangeEvent(key(cue.path()),cue.reach));
         sounds.register(modBus);
         FLUIDS.register(modBus);
         BLOCKS.register(modBus);
@@ -143,16 +161,23 @@ public final class FrostBases {
         NODES.register(modBus);
         MENUS.register(modBus);
         modBus.addListener(StationMenu::register);
+        modBus.addListener(LineKey::register);
         modBus.addListener(Survey::register);
         modBus.addListener(Shock::register);
         modBus.addListener(MistPuffs::register);
+        modBus.addListener(DyeTrail::register);
         modBus.addListener(FieldPing::register);
+        modBus.addListener(ToolPulse::register);
+        modBus.addListener(WorkshopBeat::register);
+        modBus.addListener(ShotVisual::register);
         modBus.addListener(CloseLeaf::register);
         modBus.addListener(this::ports);
         modBus.addListener(this::tab);
         NeoForge.EVENT_BUS.register(new ShelterService());
         NeoForge.EVENT_BUS.register(new Protection());
+        NeoForge.EVENT_BUS.register(new LineKey());
         NeoForge.EVENT_BUS.register(PowerGrid.class);
+        NeoForge.EVENT_BUS.register(AirBlock.class);
         NeoForge.EVENT_BUS.register(Marks.class);
         NeoForge.EVENT_BUS.register(BuildLedger.class);
         NeoForge.EVENT_BUS.register(MechanicalSeal.class);
@@ -185,6 +210,7 @@ public final class FrostBases {
             event.accept(DECOY_LENS_KIT.get().stack(series));
             if(first){
                 event.accept(CHALK.get());
+                event.accept(MASK.get());event.accept(FILTER.get());
                 event.accept(MECHANICAL_SEAL_KIT.get());
                 for(Part part:Part.values())event.accept(part.item());
             }
@@ -201,8 +227,12 @@ public final class FrostBases {
                 PowerType.SEQUENCER,PowerType.DISPATCH,PowerType.LENS,PowerType.VIEWER);
             show(event,series,PowerType.PERISCOPE,PowerType.SNARE,PowerType.SENTRY,PowerType.DIFFUSER,
                 PowerType.SLUICE,PowerType.CISTERN,PowerType.BOOSTER,PowerType.LAST_SEAL,PowerType.MOTH);
+            show(event,series,PowerType.DROP_FLOOR,PowerType.SHOVE,PowerType.CUT_GATE,PowerType.PAINT_JET,PowerType.TINES);
             if(first){event.accept(FROST_DOSE.get());event.accept(WHITE_DOSE.get());event.accept(AMBER_DOSE.get());}
             if(first){event.accept(FINDER.get());event.accept(MARK.get());}
+            show(event,series,PowerType.BLOWER,PowerType.DUCT,PowerType.DAMPER,PowerType.GRILLE);
+            show(event,series,PowerType.LANCER,PowerType.RATCHET,PowerType.SQUALL,PowerType.DUMMY,
+                PowerType.TORCHJET,PowerType.RAILGUN);
             show(event,series,PowerType.NOTICES);
             if(first){
                 event.accept(DRILL.get());event.accept(WEDGE.get());Fort.tab(event);

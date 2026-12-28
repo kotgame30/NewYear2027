@@ -232,7 +232,9 @@ def trim(m):
     elif k=="battery":
         b(12.31,14.77,4.02,15.27,23.91,13.03,"steel",west="@2")
     elif k=="bank":
-        b(9.03,2.97,.61,20.86,10.38,1.52,"pad",north="@10")
+        # A service chart belongs above the rear terminals. The whole front
+        # row stays clear for the ten genuinely independent charge segments.
+        b(9.03,11.57,13.89,20.86,18.98,15.81,"pad",south="@10")
         b(29.77,16.91,2.88,31.96,27.04,13.3,"steel",west="@15")
     elif k=="wind":
         b(9.97,5.44,1.12,14.34,10.04,2.45,"pad",north="@7")
@@ -242,6 +244,10 @@ def trim(m):
         b(5.64,11.73,2.03,10.36,15.6,6.39,"steel",north="@9")
     elif k=="meter":
         x=6.01 if s=="standard" else 8.29 if s=="phineas" else 7
+        if s=="phineas":
+            # Cover the original painted red key under the circular prop.
+            # Keep the true relay selector in front of this ribbed insert.
+            b(10.21,2.12,10.014,14.61,5.56,11.41,"steel",north="rib")
         b(x-1.09,.84,10.04,x+2.83,3.37,11.72,"steel")
         for name,key in (("red","hot"),("green","live"),("passive","dead")):
             m.part(name).plaque(x-.78,1.11,9.96,3.31,1.95,key,"rubber",.1,0 if name=="passive" else 13)

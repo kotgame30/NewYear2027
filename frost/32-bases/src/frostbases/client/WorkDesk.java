@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.*;
@@ -17,16 +18,25 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     static final int PAPER=0xffffedc6, MUTED=0xffaec3c4, DARK=0xff151b20, FRAME=0xff0c1015,
         INK=0xff322819, ON=0xff9aebbd, HOT=0xffff915e, BRASS=0xffe6ad65;
     final int shell,edge;
+    final Dials brass;
+    private final ResourceLocation panel;
     final Inventory pack;
     int mouseX,mouseY;
     private String help="";
+    private String enlarged;
+    private final Dials.Reading reading=new Dials.Reading();
     private long showHelp;
     private long lastTip;
     private boolean pointed,drawn;
     WorkDesk(M menu,Inventory inv,Component title,EquipmentSeries finish){
         super(menu,inv,title);pack=inv;imageWidth=244;imageHeight=208;
-        shell=switch(finish){case STANDARD->0xff384950;case DESPICABLE->0xff344a67;case PHINEAS->0xff453953;};
-        edge=switch(finish){case STANDARD->0xff82989a;case DESPICABLE->0xffffc945;case PHINEAS->0xffc7adc7;};
+        brass=Dials.of(finish);
+        shell=brass.shade;
+        edge=brass.edge;
+        String face=menu instanceof PlantMenu p?switch(p.type){
+            case FABRICATOR->"solder";case SHREDDER->"press";default->"charge";
+        }:menu instanceof ReceiverMenu?"receiver":menu instanceof SupplyMenu m?m.lab()?"fill":"magazine":"mount";
+        panel=brass.art(face);
     }
     void send(int action){if(minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);}
     void mark(int action){minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,.82f));send(action);}
@@ -34,43 +44,19 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
         g.fill(x,y,x+w,y+h,FRAME);g.fill(x+1,y+1,x+w-1,y+h-1,fill);
         g.fill(x+1,y+1,x+w-1,y+2,rim);g.fill(x+1,y+2,x+2,y+h-1,rim);
     }
-    void bolt(GuiGraphics g,int x,int y){
-        g.fill(x,y,x+5,y+5,FRAME);g.fill(x+1,y,x+4,y+4,edge);g.fill(x+1,y+2,x+4,y+3,DARK);
-    }
     void writing(GuiGraphics g,String s,int x,int y,int w,int color){
-        String value=font.width(s)>w?font.plainSubstrByWidth(s,w-7)+"…":s;
-        g.drawString(font,value,x,y,color,false);
+        if(over(x,y,w,9) && font.width(s)>w)enlarged=s;
+        Dials.line(g,font,s,x,y,w,color,false);
     }
     void scale(GuiGraphics g,int x,int y,int w,int value,int max,int tint){
-        g.fill(x,y,x+w,y+8,FRAME);
-        int level=max>0?Math.clamp((int)((long)(w-2)*value/max),0,w-2):0;
-        g.fill(x+1,y+1,x+1+level,y+7,tint);g.fill(x+1,y+1,x+1+level,y+2,0x55ffffff);
-        for(int i=1;i<10;i++)g.fill(x+w*i/10,y+1,x+w*i/10+1,y+(i==5?7:4),FRAME);
+        brass.bar(g,x,y,w,9,value,max,tint);
     }
     void plate(GuiGraphics g,String label){
-        pad(g,0,0,imageWidth,imageHeight,shell,edge);
-        pad(g,7,5,230,17,0xff293238,0xff4c5a5d);
-        bolt(g,11,11);bolt(g,228,11);
-        writing(g,label,22,10,menu instanceof PlantMenu p && p.type!=PowerType.SHREDDER?114:202,PAPER);
-        if(menu instanceof ReceiverMenu rx && rx.post())return;
-        pad(g,35,115,174,86,0xff586365,edge);
-        for(int i=0;i<2;i++){
-            int x=i==0?11:216;
-            if(menu instanceof ReceiverMenu){
-                if(i==0){bolt(g,16,193);continue;}
-                bolt(g,221,122);bolt(g,221,162);
-                for(int j=0;j<4;j++)g.fill(217,133+j*6,229,136+j*6,FRAME);
-                continue;
-            }
-            bolt(g,x+3,119);bolt(g,x+3,192);
-            for(int j=0;j<7;j++){
-                int y=134+j*7;g.fill(x,y+1,x+13,y+4,edge);g.fill(x,y,x+13,y+3,FRAME);
-            }
-        }
-        for(var slot:menu.slots)socket(g,slot.x,slot.y,slot.container==pack?0xff2b3539:DARK);
+        Dials.back(g,panel,0,0,imageWidth,imageHeight);
+        writing(g,label,18,10,menu instanceof PlantMenu p && p.type!=PowerType.SHREDDER?121:207,PAPER);
     }
     void socket(GuiGraphics g,int x,int y,int fill){
-        g.fill(x-1,y-1,x+17,y+17,FRAME);g.fill(x,y,x+17,y+17,edge);g.fill(x,y,x+16,y+16,fill);
+        brass.slot(g,x-1,y-1,18,18,0);
     }
     void ghost(GuiGraphics g,ItemStack stack,int x,int y){
         if(stack.isEmpty())return;
@@ -87,7 +73,11 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
     }
     @Override protected void renderLabels(GuiGraphics g,int x,int y){}
     @Override public void render(GuiGraphics g,int x,int y,float partial){
-        super.render(g,x,y,partial);renderTooltip(g,x,y);
+        enlarged=null;
+        super.render(g,x,y,partial);
+        if(reading.ready(x,y) && enlarged!=null)
+            g.renderTooltip(font,font.split(Component.literal(enlarged),211),x,y);
+        else renderTooltip(g,x,y);
     }
     boolean over(int x,int y,int w,int h){return isHovering(x,y,w,h,mouseX,mouseY);}
     void tip(GuiGraphics g,String s){
@@ -98,25 +88,31 @@ abstract class WorkDesk<M extends AbstractContainerMenu> extends AbstractContain
         if(now>=showHelp)g.renderTooltip(font,font.split(Component.literal(s),202),mouseX,mouseY);
     }
     void key(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,int color){
-        addRenderableWidget(new Key(leftPos+x,topPos+y,w,h,action,label,enabled,color));
+        latch(x,y,w,h,action,label,enabled,null,color);
+    }
+    void latch(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,BooleanSupplier state,int color){
+        addRenderableWidget(new Key(leftPos+x,topPos+y,w,h,action,label,enabled,state,color));
     }
     final class Key extends Button {
         private final Supplier<String> label;
-        private final BooleanSupplier enabled;
+        private final BooleanSupplier enabled,state;
         private final int tint;
-        Key(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,int tint){
+        Key(int x,int y,int w,int h,IntSupplier action,Supplier<String> label,BooleanSupplier enabled,BooleanSupplier state,int tint){
             super(x,y,w,h,Component.literal(label.get()),b->send(action.getAsInt()),DEFAULT_NARRATION);
-            this.label=label;this.enabled=enabled;this.tint=tint;
+            this.label=label;this.enabled=enabled;this.state=state;this.tint=tint;
         }
         @Override public void renderWidget(GuiGraphics g,int x,int y,float partial){
             active=enabled.getAsBoolean();
             String s=label.get();
             if(!getMessage().getString().equals(s))setMessage(Component.literal(s));
-            boolean high=active && isHoveredOrFocused();
+            boolean high=active && isHoveredOrFocused(),lit=state!=null && state.getAsBoolean();
             int left=getX(),top=getY();
-            pad(g,left,top,width,height,high?tint:active?0xff283134:0xff22282d,high?PAPER:active?tint:0xff4f5a5d);
-            int size=font.width(s);
-            writing(g,s,left+Math.max(3,(width-size)/2),top+(height-8)/2,width-5,high?INK:active?tint:0xff8a9192);
+            top+=brass.key(g,left,top,width,height,active,high,lit,tint==HOT);
+            int pad=state==null || width<50?0:13;
+            if(pad>0)brass.bulb(g,left+9,top+height/2-1,lit?Dials.GREEN:Dials.OFF);
+            else if(lit)g.fill(left+4,top+height-4,left+width-4,top+height-3,brass.highlight);
+            int color=high || lit?PAPER:active?tint:0xffa4acac;
+            Dials.rows(g,font,s,left+4+pad,top+1,width-8-pad,height-3,color,true);
         }
     }
 }

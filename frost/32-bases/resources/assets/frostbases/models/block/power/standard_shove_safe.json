@@ -1,0 +1,12 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "skin": "frostbases:block/power/night_standard",
+    "print": "frostbases:block/power/iron_marks",
+    "safety": "frostbases:block/power/iron_safety"
+  },
+  "elements": [
+    {"from":[3.2,13.96,0.96],"to":[5.23,15.17,1.1],"faces":{"north":{"texture":"#safety","uv":[2.025,2.025,3.975,3.975]},"south":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"east":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"west":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"up":{"texture":"#safety","uv":[2.025,2.025,3.975,3.975]},"down":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]}}}
+  ]
+}

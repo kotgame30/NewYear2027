@@ -20,10 +20,18 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     private static final int PAPER=0xfffff1d7, INK=0xff12151b, PALE=0xffb5c5c6, GREEN=0xffabef96,
         RED=0xffffa281, COPPER=0xffffbc67;
     private static final int PITCH=35;
-    private final int accent,base;
+    private final int accent;
+    private final Dials brass;
     private final ResourceLocation panel;
     private Page built;
     private int confirm=-1, ticks;
+    private final net.minecraft.world.item.ItemStack jumper=AccessMenu.jumper();
+    private final int[] tracks=new int[12];
+    private final long[] turned=new long[12];
+
+    private boolean carrying(){
+        return minecraft!=null && minecraft.player!=null && minecraft.player.getMainHandItem().is(jumper.getItem());
+    }
 
     @SubscribeEvent public static void register(RegisterMenuScreensEvent e) {
         e.register(FrostBases.ACCESS.get(),AccessScreen::new);
@@ -31,9 +39,9 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     private AccessScreen(AccessMenu menu,Inventory inv,Component title) {
         super(menu,inv,title);
         imageWidth=280; imageHeight=218;
-        panel=ResourceLocation.fromNamespaceAndPath(FrostBases.ID,"textures/gui/access/"+menu.series.getSerializedName()+".png");
-        accent=switch(menu.series) { case STANDARD->0xffffd477; case DESPICABLE->0xffffce46; case PHINEAS->0xff68efdf; };
-        base=switch(menu.series) { case STANDARD->0xff465042; case DESPICABLE->0xff314f7b; case PHINEAS->0xff674474; };
+        brass=Dials.of(menu.series);
+        panel=brass.art("lock");
+        accent=brass.highlight;
     }
     private static String t(String id,Object... args) { return Component.translatable("door.frostbases."+id,args).getString(); }
     private int v(Dial d) { return menu.read(d); }
@@ -47,13 +55,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
         return n==0?t("none"):n<0?t("always"):n>=60?t("minutes",(n+59)/60):t("seconds",n);
     }
     private void label(GuiGraphics g,String s,int x,int y,int width,int col) {
-        if (s.isEmpty()) return;
-        float scale=Math.min(1,(float)width/font.width(s));
-        g.pose().pushPose();
-        g.pose().translate(x+(width-font.width(s)*scale)/2,y+(1-scale)*4,0);
-        g.pose().scale(scale,scale,1);
-        g.drawString(font,s,0,0,col,false);
-        g.pose().popPose();
+        Dials.line(g,font,s,x,y,width,col,true);
     }
     private void push(int id) {
         if (id==-1) { onClose(); return; }
@@ -74,7 +76,9 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     }
     private void buttons() {
         clearWidgets();
+        addRenderableWidget(Handbook.ribbon(this));
         built=menu.page();
+        java.util.Arrays.fill(tracks,0);
         confirm=-1;
         button(-1,246,10,20,19);
         switch(built) {
@@ -127,13 +131,13 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
             case ALWAYS -> t("always"); case REVOKE -> t("revoke");
             case NAME -> t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)); case ISSUE -> t("issue"); case REKEY -> t("rekey");
             case SET -> t(v(PROGRAMMED)==0?"code_new":"code_edit"); case CLEAR -> t("clear");
-            case BACK -> t("back"); case ERASE -> "←"; case APPLY -> "OK";
+            case BACK -> t("back"); case ERASE -> "←"; case APPLY -> "Ввод";
             case REVERSE -> v(HINGE)==0?"Петли  ◀":"Петли  ▶";
             case LINK_FRAME -> "Связать с рамкой";
             case KNOCK -> t("knock."+v(RHYTHM));
             case FACADE -> v(OPEN)>0?t("close_first"):menu.type==PowerType.SECRET?
                 t("facade",t("skin."+v(STYLE))):t("finish."+v(STYLE))+" ›";
-            case START -> v(RETRY_IN)>0?t("wait",v(RETRY_IN)):t("start");
+            case START -> v(RETRY_IN)>0?t("wait",v(RETRY_IN)):carrying()?t("start"):"Нет модуля";
             case RELEASE -> t(v(OPEN)>0?"close":"open");
             default -> t("rotate",id-TURN+1);
         };
@@ -142,7 +146,7 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
         if (id==PREV || id==NEXT) return menu.names.size()>1;
         if (id>=SHORT && id<=REVOKE) return !menu.names.isEmpty() && (id!=REVOKE || v(REMAIN)!=0);
         if (id==FACADE || id==KNOCK || id==REVERSE || id==LINK_FRAME) return v(OPEN)==0;
-        if (id==START) return v(RETRY_IN)==0;
+        if (id==START) return v(RETRY_IN)==0 && carrying() && ready();
         if (id==RELEASE) return v(TARGET)>0;
         if (id==SET || id==CLEAR) return ready() && (id!=CLEAR || v(PROGRAMMED)>0);
         if (id>=0 && id<10 || id==APPLY || id==ERASE) {
@@ -161,58 +165,77 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     }
     @Override protected void renderBg(GuiGraphics g,float delta,int mx,int my) {
         g.pose().pushPose(); g.pose().translate(leftPos,topPos,0);
-        g.blit(panel,0,0,0f,0f,imageWidth,imageHeight,imageWidth,imageHeight);
+        Dials.back(g,panel,0,0,imageWidth,imageHeight);
         label(g,title.getString(),38,16,197,PAPER);
         String foot="",detail="";
         switch(menu.page()) {
             case MANAGE -> {
-                label(g,!menu.type.electric()?t("no_fe"):t(ready()?"powered":"unpowered"),22,42,120,ready()?GREEN:RED);
+                boolean electric=menu.type.electric();
+                brass.bulb(g,31,46,electric?ready()?Dials.GREEN:Dials.RED:Dials.AMBER);
+                label(g,!electric?"Ручной засов":t(ready()?"powered":"unpowered"),40,42,100,electric && !ready()?RED:GREEN);
                 label(g,t("personal"),24,59,119,accent);
-                label(g,menu.names.isEmpty()?t("nearby"):selected()+"  ·  "+duration(),47,77,185,PAPER);
+                brass.slip(g,46,71,188,20);
+                label(g,menu.names.isEmpty()?"Нужен игрок в 10 блоках":selected()+"  ·  "+duration(),50,77,179,0xff402f21);
                 rule(g,117);
                 foot=t(menu.type!=PowerType.SECRET?"single":v(RHYTHM)==7?"frame_tip":v(RHYTHM)>0?"knock_tip":"feather_tip");
                 detail=t(menu.type==PowerType.SECRET?"cover_hint":"finish_hint");
             }
             case KEYPAD,PROGRAM,REPEAT -> {
                 boolean keypad=menu.page()==KEYPAD;
-                String digits="● ".repeat(v(DIGITS))+"○ ".repeat(4-v(DIGITS));
-                label(g,digits,27,47,111,accent);
-                label(g,t(keypad?"enter":menu.page()==PROGRAM?"new":"repeat"),145,47,112,PAPER);
+                // Only the number of accepted digits is sent to this screen.
+                g.fill(27,40,138,63,INK);
+                for(int i=0;i<4;i++){
+                    brass.bulb(g,41+27*i,50,i<v(DIGITS)?Dials.GREEN:Dials.OFF);
+                    g.fill(36+27*i,57,47+27*i,58,i<v(DIGITS)?GREEN:0xff546162);
+                }
+                label(g,keypad && v(PROGRAMMED)==0?"Код отключён":t(keypad?"enter":menu.page()==PROGRAM?"new":"repeat"),145,47,112,PAPER);
+                String help="Четыре цифры и «Ввод». Можно с клавиатуры.";
                 if (keypad) {
-                    label(g,t("module"),145,76,112,accent);
-                    label(g,t("module_cost"),145,93,112,PAPER);
-                    label(g,t("one_pass"),145,109,112,PALE);
-                    foot=v(BLOCKED)>0?t("wait",v(BLOCKED)):v(PROGRAMMED)>0?t("pin_help"):t("not_set");
-                    detail=t("risk");
+                    boolean module=carrying();
+                    brass.slip(g,146,69,110,58);
+                    brass.slot(g,151,76,20,20,module?2:0);
+                    g.renderFakeItem(jumper,153,78);
+                    label(g,"Перемычка",173,77,78,0xff874623);
+                    label(g,module?"В руке":"Нужна в руке",173,88,78,module?0xff205440:0xff9a3925);
+                    label(g,t("one_pass"),149,107,104,0xff352e24);
+                    foot=!ready()?t("unpowered"):v(BLOCKED)>0?t("wait",v(BLOCKED)):
+                        module && v(RETRY_IN)==0?"Вставь модуль и соедини дорожки.":
+                        v(PROGRAMMED)>0?help:"Для обхода возьми «Перемычку».";
+                    detail=module?t("risk"):v(PROGRAMMED)>0?"Для обхода нужен модуль «Перемычка».":"Снова нажми ею на запертую дверь.";
                 } else {
                     label(g,t("four"),144,77,113,PAPER);
                     label(g,t("secret"),144,101,113,PALE);
-                    foot=t("private"); detail=t("pin_help");
+                    foot=t("private"); detail=help;
                 }
             }
             case RELAY -> {
-                label(g,t("connect"),20,41,240,accent);
+                label(g,"Нажатие поворачивает звено вправо",20,41,240,accent);
                 g.fill(16,75,27,80,COPPER); g.fill(167,145,176,150,GREEN);
+                brass.bulb(g,19,77,v(TRACE)!=0?Dials.GREEN:Dials.AMBER);
+                brass.bulb(g,174,147,Dials.OFF);
                 label(g,t("source"),15,49,56,COPPER);
                 label(g,t("finish"),135,166,45,GREEN);
-                label(g,t("moves"),179,71,76,PALE);
-                label(g,""+v(TURNS),179,87,76,v(TURNS)<4?RED:PAPER);
-                label(g,t("clock"),179,110,76,PALE);
-                label(g,t("seconds",v(TIME)),179,126,76,v(TIME)<10?RED:PAPER);
-                foot=t("turn"); detail=t("interrupt");
+                label(g,t("moves"),179,68,76,PALE);
+                brass.counter(g,font,Integer.toString(v(TURNS)),187,82,60,v(TURNS)<4);
+                label(g,"Секунды",179,109,76,PALE);
+                brass.counter(g,font,Integer.toString(v(TIME)),187,123,60,v(TIME)<10);
+                brass.bulb(g,217,152,v(TIME)<10 || v(TURNS)<4?Dials.RED:Dials.GREEN);
+                foot=v(TRACE)==0?"Поверни верхнее левое звено ко входу.":"Веди зелёную дорожку к выходу.";
+                detail=t("interrupt");
             }
             case REMOTE -> {
                 label(g,t("wired"),20,46,240,accent);
                 if (menu.names.isEmpty()) label(g,t("no_gates"),30,93,220,PAPER);
                 else {
                     label(g,(v(SELECTED)+1)+" / "+menu.names.size(),30,64,220,PALE);
-                    label(g,t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)),51,85,178,PAPER);
-                    label(g,t(v(TARGET)==0?"lost":v(OPEN)>0?"opened":"closed"),51,100,178,v(TARGET)==0?RED:GREEN);
+                    brass.slip(g,54,78,172,20);
+                    label(g,t("label."+v(LABEL))+"  ·  "+mark(v(STAMP)),58,84,164,0xff402e21);
+                    brass.bulb(g,94,109,v(TARGET)==0?Dials.RED:v(OPEN)>0?Dials.GREEN:Dials.AMBER);
+                    label(g,t(v(TARGET)==0?"lost":v(OPEN)>0?"opened":"closed"),102,105,86,v(TARGET)==0?RED:GREEN);
                 }
                 foot=t("circuit"); detail=t("private");
             }
         }
-        rule(g,176);
         int note=v(NOTE);
         label(g,note>0?t("note."+note):foot,19,182,242,note>0?COPPER:accent);
         label(g,detail,19,195,242,PALE);
@@ -221,21 +244,37 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
     private void track(GuiGraphics g,int i,int x,int y,boolean hot) {
         boolean charged=(v(TRACE)&(1<<i))!=0;
         int col=charged?GREEN:COPPER;
-        g.fill(x,y,x+35,y+35,INK);
-        g.fill(x+1,y+1,x+34,y+34,hot?accent:0xff625a50);
-        g.fill(x+2,y+2,x+33,y+33,hot?base:0xff2e3439);
-        g.fill(x+5,y+5,x+30,y+30,charged?0xff304435:0xff252729);
+        brass.part(g,x,y,218,79,35,35);
+        if(hot)g.fill(x+5,y+5,x+30,y+30,0x33ffeeae);
         int mask=menu.track(i);
+        // A quarter-turn follows the acknowledged contact. No prediction of
+        // a move, the solution or whether a pending rotation will be accepted.
+        long now=net.minecraft.Util.getMillis();
+        if(mask!=tracks[i]){
+            turned[i]=tracks[i]==0?0:now;
+            tracks[i]=mask;
+        }
+        float travel=1-Math.clamp((now-turned[i])/118f,0f,1f);
+        if(travel>0){
+            g.pose().pushPose();
+            g.pose().translate(x+17.5f,y+17.5f,0);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-90*travel*travel));
+            g.pose().translate(-x-17.5f,-y-17.5f,0);
+        }
         for (int d=0;d<4;d++) if ((mask&(1<<d))!=0) {
             int a=x+(d==2?0:14),b=y+(d==3?0:14),c=x+(d==0?35:21),e=y+(d==1?35:21);
             g.fill(a,b,c,e,0xff784d2d);
             g.fill(a+(d%2),b+(1-d%2),c-(d%2),e-(1-d%2),col);
         }
-        g.fill(x+12,y+12,x+23,y+23,0xff141922);
-        g.fill(x+13,y+13,x+22,y+22,col);
-        g.fill(x+15,y+15,x+20,y+20,charged?0xfffaffd5:0xff594330);
-        g.fill(x+6,y+6,x+8,y+8,0xff998f7d);
-        g.fill(x+27,y+27,x+29,y+29,0xff998f7d);
+        if(travel>0)g.pose().popPose();
+        brass.bulb(g,x+17,y+17,charged?Dials.GREEN:Dials.OFF);
+        if(hot){
+            // Short ticks show the clockwise turn's destination contacts.
+            for(int d=0;d<4;d++)if((mask&(1<<d))!=0){
+                int dx=d==3?14:d==1?-14:0,dy=d==0?14:d==2?-14:0;
+                g.fill(x+16+dx,y+16+dy,x+19+dx,y+19+dy,0xfffff8ba);
+            }
+        }
     }
     private final class Key extends Button {
         private final int id;
@@ -248,17 +287,21 @@ public final class AccessScreen extends AbstractContainerScreen<AccessMenu> {
             active=available(id);
             boolean hot=active && isHoveredOrFocused();
             if (id>=TURN) { track(g,id-TURN,x,y,hot); return; }
-            int face=!active?0xff252931:id==confirm && id>=0 || id<0?0xff864535:base;
-            int edge=!active?0xff44464a:hot?accent:0xff938679;
-            g.fill(x+1,y,x+w-1,y+h,INK);
-            g.fill(x,y+1,x+w,y+h-1,INK);
-            g.fill(x+1,y+1,x+w-1,y+h-1,edge);
-            g.fill(x+2,y+2,x+w-2,y+h-2,face);
-            g.fill(x+2,y+2,x+w-2,y+3,0x33ffffff);
-            g.fill(x+2,y+h-4,x+w-2,y+h-2,0x47000000);
+            if(id>=0 && id<=9){brass.digit(g,font,id,x,y,active,hot);return;}
+            boolean state=id==RELEASE && v(TARGET)>0 && v(OPEN)>0 || id==ALWAYS && v(REMAIN)<0;
+            boolean caution=id<0 || id==confirm || id==REVOKE;
+            y+=brass.key(g,x,y,w,h,active,hot,state,caution);
             String s=caption(id);
-            if (!s.equals(getMessage().getString())) setMessage(Component.literal(s));
-            label(g,s,x+5,y+(h-8)/2,w-10,!active?0xff929291:hot?accent:PAPER);
+            if(!s.equals(getMessage().getString()))setMessage(Component.literal(s));
+            int pad=0;
+            if(id==RELEASE){
+                brass.toggle(g,x+9,y+5,state);
+                pad=22;
+            }else if(id==START){
+                brass.bulb(g,x+12,y+13,active?Dials.AMBER:Dials.RED);
+                pad=14;
+            }
+            Dials.rows(g,font,s,x+pad+4,y+1,w-pad-8,h-3,!active?0xff9fa9aa:hot?accent:PAPER,true);
         }
     }
 }

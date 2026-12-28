@@ -32,6 +32,7 @@ public final class PrintMenu extends AbstractContainerMenu {
         if(reader==null)return true;
         var service=ShelterService.forLevel(p.level());
         return reader==p && service!=null && service.player(reader) && service.store.now<end
+            && Impressions.at(reader.serverLevel()).readable(key,service.store.now)
             && key.equals(Impressions.key(p.getItemInHand(hand)));
     }
     @Override public ItemStack quickMoveStack(Player p,int slot){return ItemStack.EMPTY;}

@@ -92,14 +92,35 @@ final class WorkSketch {
             for(var cell:kit.cells()) {
                 var outline=new AABB(cell).deflate(.046);
                 if(type==SNARE)outline=outline.contract(0,.78,0);
+                if(type==TINES)outline=outline.contract(0,.84,0);
+                if(type==DROP_FLOOR)outline=outline.contract(0,-.76,0);
                 box(pose,buf,outline,okay,.52f);
             }
-            if(type!=SNARE) {
+            if(type!=SNARE && type!=TINES) {
                 var center=Vec3.atCenterOf(root);
                 var dir=Vec3.atLowerCornerOf(kit.facing().getNormal());
                 var side=Vec3.atLowerCornerOf((kit.facing().getAxis().isVertical()?Direction.EAST:kit.facing().getClockWise()).getNormal());
+                if(type==DROP_FLOOR || type==CUT_GATE){
+                    dir=new Vec3(0,-1,0);center=center.add(0,type==DROP_FLOOR?.48:1.41,0);
+                    var a=center.add(side.scale(.43));
+                    var b=center.add(side.scale(-.43));
+                    for(var rail:new Vec3[]{a,b})stroke(pose,buf,rail,rail.add(0,type==DROP_FLOOR?-.61:-1.85,0));
+                }else if(type==PAINT_JET)center=center.add(0,-.31,0);
                 // Arrow points out of the working side, not at the supply side.
                 double len=type==BEAM || type.camera() || type==SLUICE || type==DIFFUSER || type==SENTRY || type==WATCH?1.26:.73;
+                if(type.trap()){
+                    len=switch(type){case DROP_FLOOR->1.36;case CUT_GATE->1.63;case PAINT_JET->3.53;default->3.02;};
+                    if(type==SHOVE || type==PAINT_JET){
+                        var begin=center.add(dir.scale(.503));
+                        var block=mc.level.clip(new net.minecraft.world.level.ClipContext(begin,center.add(dir.scale(len)),
+                                net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
+                        len=Math.min(len,Math.max(.63,center.distanceTo(block.getLocation())));
+                        if(type==SHOVE){
+                            var rim=center.add(dir.scale(Math.min(len,1.51)));
+                            stroke(pose,buf,rim.add(side.scale(.4)),rim.subtract(side.scale(.4)));
+                        }
+                    }
+                }
                 var end=center.add(dir.scale(len));
                 var v=end.subtract(dir.scale(.21));
                 stroke(pose,buf,center.add(dir.scale(.24)),end);
@@ -118,7 +139,13 @@ final class WorkSketch {
         ink.endBatch();
         if(tick-first<5 || tick-first>64)return;
         Component line;
-        if(!kit.clear())line=kit.cells().size()>1?Component.translatable("power.frostbases.space."+type.id()):
+        if(type==DROP_FLOOR)line=Component.literal(kit.clear()?"Створки откроются вниз. Оставь выход из подвала.":"Для взвода освободи место прямо под настилом.");
+        else if(type==TINES)line=Component.literal(kit.clear()?"Зубья поперёк прохода. Провод с торца или снизу.":"Поставь порог на пол или кабель.");
+        else if(type==CUT_GATE)line=Component.literal(kit.clear()?"Направляющие по краям. Между ними нужен свободный проход.":"Нужны два свободных блока над полом или кабелем.");
+        else if((type==SHOVE || type==PAINT_JET) && !kit.clear())line=Component.literal("Упрись в стену сзади, пол или потолок.");
+        else if(type==SHOVE)line=Component.literal("Плита толкает по стрелке. Монтажный ключ меняет направление.");
+        else if(type==PAINT_JET)line=Component.literal("Проведи струю поперёк пути на уровне ботинок.");
+        else if(!kit.clear())line=kit.cells().size()>1?Component.translatable("power.frostbases.space."+type.id()):
             Component.literal("Освободи сухое место");
         else if(contact && !fits)line=Component.translatable("power.frostbases.port."+target.type().id());
         else if(contact)line=Component.literal("Гнездо подходит");

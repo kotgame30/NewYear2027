@@ -79,10 +79,17 @@ public final class SupplyMenu extends AbstractContainerMenu {
         if(confirm())return "Пропадут жидкость и готовый раствор";
         if(busy())return "Сначала останови выпуск";
         if(liquid()>0)return mix()==0?"Старый остаток · закрой вход и слей":"Долей тот же состав или закрой вход и слей";
-        if(count()==capacity())return armed() || pipe()?"Полная кассета · отключи для замены":"Кассета заполнена";
-        if(selected()<0)return lab()?"Выбери смесь или зелье в рюкзаке":type==SENTRY?"Выбери снежки в рюкзаке":"Выбери нить в рюкзаке";
-        if(!same(content(selected())))return stopped()?"Извлеки старые порции перед сменой":"Закрой впуск и сними со взвода";
-        if(!loadable())return "Для зелья нужно мест · "+output();
+        boolean changing=lab() && selected()>=0 && !same(content(selected()));
+        if(lab() && (changing || count()==capacity())){
+            if(armed())return "Для замены нажми «Снять взвод»";
+            if(pipe())return "Для смены смеси закрой впуск";
+            if(packed()>0)return "Извлеки остаток в рюкзак";
+            return "Для замены слей старый раствор";
+        }
+        if(count()==capacity())return armed()?"Полный магазин · сними со взвода":"Магазин заполнен";
+        if(selected()<0)return lab()?count()>0 && !armed()?"Смесь готова · «Назад» → «Взвести»":"Выбери смесь или зелье в рюкзаке":
+            type==SENTRY?"Выбери снежки в рюкзаке":"Выбери нить в рюкзаке";
+        if(!loadable())return "Освободи мест для зелья · "+output();
         return label(content(selected()))+"   +"+amount(false)+(manual()?"  ·  250 мБ":"")+(armed()?"  ·  на взводе":"");
     }
     private int resolve(ItemStack s){

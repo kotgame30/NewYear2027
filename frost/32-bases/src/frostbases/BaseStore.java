@@ -29,7 +29,10 @@ final class BaseStore {
     private final MinecraftServer server;
     private final Path file;
     private final Map<UUID, Base> bases = new LinkedHashMap<>();
-    private final Map<Long, List<UUID>> chunks = new HashMap<>();
+    // The energy grid and movement hooks ask for this on every live
+    // cell. Keep immutable IDs, never a stale pre-transfer Base object.
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<UUID>> chunks =
+        new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     private boolean writing, failed;
     long now;
     // Timed permits on a freestanding gate also use active session time, even without a claim.
@@ -90,8 +93,8 @@ final class BaseStore {
 
     Base at(BlockPos pos) {
         List<UUID> ids = chunks.get(ChunkPos.asLong(pos));
-        if (ids != null) for (UUID id : ids) {
-            Base b = bases.get(id);
+        if (ids != null) for (int i=0;i<ids.size();i++) {
+            Base b = bases.get(ids.get(i));
             if (b.contains(pos)) return b;
         }
         return null;
@@ -139,7 +142,11 @@ final class BaseStore {
         if (prior != null && (b.released() || prior.detached() != b.detached() || prior.radius() != b.radius())) uninstall(prior);
         if (b.released()) return;
         if (bases.put(b.id(), b) == null)
-            b.chunks(chunk -> chunks.computeIfAbsent(chunk, key -> new ArrayList<>()).add(b.id()));
+            b.chunks(chunk -> {
+                var ids=chunks.get(chunk);
+                if(ids==null){ids=new ArrayList<>(1);chunks.put(chunk,ids);}
+                ids.add(b.id());
+            });
     }
 
     private void recover(CompoundTag intent) throws IOException {

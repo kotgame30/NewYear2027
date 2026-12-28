@@ -22,16 +22,24 @@ public final class StationMenu extends AbstractContainerMenu {
     private final Player viewer;
     public CompoundTag panel=new CompoundTag();
     private CompoundTag last;
+    private long fullFrameAt;
     private UUID candidate;
     private boolean choosing,plan;
     private GuestRole assignment=GuestRole.VIEW;
+    private SupplyService.Joint joint;
+    private int jointIndex;
     public static final int SUPPLY=79, PUFF=80;
     public static final int ASSIGN=32, DELIVERY=33, PRINT=43;
+    public static final int EXPOSE=108, EJECT=109, AIM_TRAY=116;
+    public static final int ON_WRENCH=110;
     private int confirm(){
+        // Two five-way sockets at most. A delayed click on an earlier
+        // collar must not issue an order for the next one in the list.
+        if(assignment==GuestRole.REPAIR && jointIndex>0)return 110+jointIndex;
         return assignment==GuestRole.VIEW?ISSUE:DELIVERY+assignment.ordinal();
     }
     public static final int CYCLE=23,BACK=24,ISSUE=25,DRIVE=26,ON_CALL=27,CARD=28;
-    private final WatchFeed feed=new WatchFeed();
+    private final WatchFeed feed;
     private final LastSeal.Draft draft;
     private final NoticeBoard.Browse slips;
     public static final int PERIOD=18,CATEGORY=19,SIGN=20,PIN=21,REMOVE=22;
@@ -53,6 +61,7 @@ public final class StationMenu extends AbstractContainerMenu {
     private StationMenu(int id,Inventory inv,Station f,PowerType kind,EquipmentSeries skin) {
         super(FrostBases.STATION.get(),id);
         viewer=inv.player;post=f;type=kind;series=skin;
+        feed=f!=null && type==VIEWER?new WatchFeed():null;
         slips=f!=null && f.board!=null?f.board.new Browse():null;
         draft=f!=null && type==LAST_SEAL?new LastSeal.Draft():null;
     }
@@ -105,13 +114,14 @@ public final class StationMenu extends AbstractContainerMenu {
         next=0;broadcastChanges();
     }
     static void register(RegisterPayloadHandlersEvent e){
-        e.registrar("1").playToServer(Plate.TYPE,Plate.CODEC,(r,ctx)->{
+        FrameUpdate.register(e);
+        e.registrar("b14_10").playToServer(Plate.TYPE,Plate.CODEC,(r,ctx)->{
             if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.engrave(p,r);
         });
-        e.registrar("1").playToServer(Slip.TYPE,Slip.CODEC,(r,ctx)->{
+        e.registrar("b14_10").playToServer(Slip.TYPE,Slip.CODEC,(r,ctx)->{
             if(ctx.player() instanceof ServerPlayer p && p.containerMenu instanceof StationMenu menu)menu.postSlip(p,r);
         });
-        e.registrar("1").playToClient(Report.TYPE,Report.CODEC,(r,ctx)->{
+        e.registrar("b14_10").playToClient(Report.TYPE,Report.CODEC,(r,ctx)->{
             var menu=ctx.player().containerMenu;
             if(menu.containerId!=r.window)return;
             if(menu instanceof StationMenu m && !r.state.contains("dispatch"))m.panel=r.state;
@@ -141,33 +151,53 @@ public final class StationMenu extends AbstractContainerMenu {
         if(!post.owner(p))return false;
         if(id==CYCLE)choose(p);
         else if(id==BACK){choosing=false;candidate=null;}
-        else if(id==ASSIGN && (post.guard!=null || post.still!=null)){
-            assignment=assignment.next(post);
+        else if(id==ASSIGN && (post.guard!=null || post.still!=null || post.combat!=null || SupplyService.supports(post.type))){
+            var another=assignment==GuestRole.REPAIR && joint!=null?post.supply.after(joint):null;
+            if(another!=null){joint=another;jointIndex++;}
+            else{
+                assignment=assignment.next(post);
+                joint=assignment==GuestRole.REPAIR?post.supply.find():null;
+                jointIndex=0;
+            }
         } else if(id==confirm()){
             // A delayed submit for a different load must never grant observation.
             var q=chosen(p);
-            if(q==null || present(post) || !assignment.accepts(post))return false;
+            if(q==null || present(post) || !assignment.accepts(post) ||
+                assignment==GuestRole.REPAIR && !post.supply.valid(joint))return false;
+            post.supply.assign(assignment==GuestRole.REPAIR?joint:null);
             post.guest=q.getUUID();
             post.guestRole=assignment;
             post.guestName=Station.clean(q.getGameProfile().getName(),16);
             post.guestEnd=post.service().store.until(Rules.SHORT.get()*1200L);
+            if(assignment==GuestRole.PASS)post.combat.grant(q);
             post.n.sound(EquipmentSeries.Signal.LINK);
             post.n.persist();
-            String invitation=assignment==GuestRole.VIEW?"Допуск · ":"Разовая загрузка · "+assignment.label+" · ";
-            q.displayClientMessage(net.minecraft.network.chat.Component.literal(invitation)
-                .append(post.n.kit(false).getHoverName()).append(" · "+Rules.SHORT.get()+" мин"),true);
+            if(assignment==GuestRole.PASS || assignment==GuestRole.VIEW){
+                String invitation=assignment==GuestRole.VIEW?"Только просмотр · ":"Безопасный проход в секторе · ";
+                q.displayClientMessage(net.minecraft.network.chat.Component.literal(invitation)
+                    .append(post.n.kit(false).getHoverName()).append(" · "+Rules.SHORT.get()+" мин"),true);
+            }else{
+                String what=assignment==GuestRole.REPAIR?"Муфта · "+joint.label():
+                    assignment==GuestRole.ROUNDS?assignment.label(post)+" · справа с тыла":assignment.label;
+                post.supply.indicate();
+                post.hint(q,"Зелёные искры · "+what+" · разово "+Rules.SHORT.get()+" мин · без прохода");
+            }
             choosing=false;candidate=null;
         } else return false;
         next=0;broadcastChanges();return true;
     }
-    private CompoundTag read(ServerPlayer p) {
+    private CompoundTag read(ServerPlayer p,Station.Access access) {
         var f=post;
         CompoundTag tag=new CompoundTag();
         if(slips!=null){slips.read(tag,p);return tag;}
-        tag.putString("zone",type==DISPATCH && f.owner(p)?f.line()+" · №"+LocalRadio.plate(f.serial):f.line());
-        tag.putString("status",!type.hydraulic() && !f.live && f.enabled && !f.type.mechanical() && f.owner(p)?f.n.diagnosis():f.status());
+        // Ownership includes a real reach ray. Use one result during this
+        // read only. Clicks and later updates always recheck access.
+        boolean owner=access==Station.Access.OWNER;
+        tag.putString("zone",type==DISPATCH && owner?f.line()+" · №"+LocalRadio.plate(f.serial):f.line());
+        tag.putString("status",!type.hydraulic() && !f.live && f.enabled && !f.type.mechanical() && owner?f.n.diagnosis():f.status());
         tag.putBoolean("live",f.live);
         tag.putBoolean("on",f.enabled && !f.sabotaged());
+        if(type==BELL)tag.putBoolean("cam",f.cam);
         tag.putBoolean("warn",f.fault());
         tag.putInt("signal",f.severity);
         tag.putInt("cost",f.cost());
@@ -177,12 +207,17 @@ public final class StationMenu extends AbstractContainerMenu {
         }
         tag.putInt("charge",f.charge);
         if(draft!=null){
-            tag.putBoolean("owner",f.owner(p));
+            tag.putBoolean("owner",owner);
             draft.read(tag,f,p);return tag;
         }
-        if(f.sluice!=null)f.sluice.read(tag,f.owner(p));
+        if(f.sluice!=null)f.sluice.read(tag,owner);
         else if(f.water!=null)f.water.read(tag);
-        if(f.escape!=null){tag.putString("stock",f.escape.display());tag.putString("cut",Escape.CUT[f.delay]);}
+        if(f.air!=null)f.air.read(tag,owner);
+        if(f.escape!=null){
+            tag.putString("stock",f.escape.display());
+            tag.putString("cut",Escape.CUT[f.delay]);
+            f.escape.read(tag,owner);
+        }
         if(f.still!=null){
             tag.putString("stock",f.still.stock());
             tag.putString("mix",f.still.guidance());
@@ -191,16 +226,27 @@ public final class StationMenu extends AbstractContainerMenu {
             tag.putBoolean("lair",f.service().store.at(f.at)!=null);
         }
         if(f.guard!=null)tag.putString("stock",f.guard.stock());
-        tag.putString("mode",f.choices()[f.mode]);
+        if(f.combat!=null)f.combat.read(tag,p);
+        if(f.trap!=null)f.trap.read(tag);
+        tag.putString("mode",type==BELL && f.cam?"Ложные шаги":
+            type==BLOWER && tag.getBoolean("shaft") && f.mode==0?"Без смеси":f.choices()[f.mode]);
         if(type==PERISCOPE)tag.putInt("drive",f.drive);
-        tag.putInt("range",f.delay);
+        tag.putInt("range",type==PATROL || type==HORN?f.alarmSeconds():f.delay);
+        if(type==PATROL || type==HORN){
+            tag.putBoolean("postClock",f.alarmClock()!=f);
+            tag.putBoolean("alarmLive",f.lit && f.severity!=5);
+            tag.putBoolean("hushed",f.acknowledged);
+        }
         tag.putInt("function",f.mode);
         if(f.logic!=null){
             tag.putInt("threshold",Rules.RESERVE.get());
             tag.putInt("pins",f.logic.inputs);
         }
-        tag.putBoolean("owner",f.owner(p));
-        if(f.owner(p)){
+        tag.putBoolean("owner",owner);
+        if(owner){
+            f.supply.read(tag);
+            String mark=f.mark();
+            if(!mark.isEmpty())tag.putString("mark",mark);
             if(!choosing && !plan){
                 SettingDial.survey(f,tag);
             }
@@ -208,10 +254,13 @@ public final class StationMenu extends AbstractContainerMenu {
                 tag.putBoolean("choose",true);
                 tag.putInt("term",Rules.SHORT.get());
                 tag.putInt("confirm",confirm());
-                if(f.guard!=null || f.still!=null){
+                if(f.guard!=null || f.still!=null || f.combat!=null || SupplyService.supports(f.type)){
                     tag.putBoolean("assignable",assignment.next(f)!=assignment);
-                    tag.putBoolean("unavailable",!assignment.accepts(f));
-                    if(assignment!=GuestRole.VIEW)tag.putString("order",assignment.label);
+                    tag.putBoolean("unavailable",!assignment.accepts(f) ||
+                        assignment==GuestRole.REPAIR && !f.supply.valid(joint));
+                    if(assignment==GuestRole.REPAIR && joint!=null)tag.putString("joint",joint.label());
+                    if(assignment!=GuestRole.VIEW)tag.putString("order",assignment.label(f));
+                    tag.putBoolean("pass",assignment==GuestRole.PASS);
                 }
                 var q=chosen(p);
                 if(q!=null)tag.putString("near",q.getGameProfile().getName());
@@ -221,11 +270,12 @@ public final class StationMenu extends AbstractContainerMenu {
             if(present(f)){
                 tag.putInt("guest",(int)((f.guestEnd-f.clock()+19)/20));
                 tag.putString("by",f.guestName);
-                if(f.guestRole!=GuestRole.VIEW)tag.putString("order",f.guestRole.label);
+                if(f.guestRole!=GuestRole.VIEW)tag.putString("order",f.guestRole.label(f));
+                tag.putBoolean("pass",f.guestRole==GuestRole.PASS);
             }
         }
         if(!tag.getBoolean("owner"))tag.putInt("remaining",(int)Math.max(0,(f.guestEnd-f.clock()+19)/20));
-        if(type==VIEWER)feed.read(f,p,tag);
+        if(type==VIEWER)feed.read(f,p,tag,access);
         f.trim();
         int i=0;
         for(var e:f.journal){
@@ -242,28 +292,46 @@ public final class StationMenu extends AbstractContainerMenu {
             }
             tag.putInt("nodes",live);tag.putInt("total",connected);
         } else {
-            tag.putInt("nodes",SignalLine.count(f,true));
-            tag.putInt("total",Math.max(f.expected,SignalLine.count(f,false)));
+            var line=SignalLine.reading(f);
+            tag.putInt("nodes",line.healthy());
+            tag.putInt("total",Math.max(f.expected,line.connected()));
         }
         tag.putInt("output",f.output);
         return tag;
     }
     @Override public void broadcastChanges(){
         super.broadcastChanges();
-        if(!(viewer instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p))return;
+        if(!(viewer instanceof ServerPlayer p) || post==null || p.containerMenu!=this)return;
+        var access=post.reading(p);
+        if(access==Station.Access.NONE)return;
         long now=p.level().getGameTime();
-        if(type==VIEWER && !choosing?feed.due(post,p,now):now>=next) {
+        if(type==VIEWER && !choosing?feed.due(post,now):now>=next) {
             next=now+5;
-            var state=read(p);
-            if(!state.equals(last)){
+            var state=read(p,access);
+            boolean frame=type==VIEWER && state.contains("rgb");
+            if(frame || !state.equals(last)){
+                CustomPacketPayload packet=null;
+                if(frame && feed.continuous() && now<fullFrameAt && p.connection.hasChannel(FrameUpdate.TYPE))
+                    packet=FrameUpdate.between(containerId,last,state);
+                if(packet==null){
+                    packet=new Report(containerId,state);
+                    fullFrameAt=frame?now+40:0;
+                }
+                // The server retains an authoritative, complete picture
+                // for printing even when the network needs just a few runs.
                 last=state;
-                PacketDistributor.sendToPlayer(p,new Report(containerId,state));
+                PacketDistributor.sendToPlayer(p,packet);
             }
         }
     }
     @Override public void removed(Player p){
         if(post!=null && type==VIEWER)feed.close(post);
         super.removed(p);
+    }
+    private static void react(ServerPlayer p,Station f,int was){
+        if(f.mode!=was && (f.type==BLOWER || f.type==PATROL) &&
+           f.enabled && f.live && !f.jam && (f.type==BLOWER || !f.lit && f.mode!=3))
+            WorkshopBeat.tell(f.n,p,WorkshopBeat.Moment.CHANGED);
     }
     @Override public boolean clickMenuButton(Player player,int id){
         if(!(player instanceof ServerPlayer p) || post==null || p.containerMenu!=this || !stillValid(p) ||
@@ -272,7 +340,10 @@ public final class StationMenu extends AbstractContainerMenu {
         Station f=post;
         if(choosing)return invitation(p,id);
         if(type==VIEWER && id==PRINT)return feed.print(post,p,last);
-        if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE || id==ON_CALL || id>=CARD && id<CARD+4)){
+        if(type==VIEWER && (id==EXPOSE || id==EJECT) && post.owner(p)){
+            boolean ok=feed.tray(post,p,id);next=0;broadcastChanges();return ok;
+        }
+        if(type==VIEWER && (id>=NEXT && id<=ZOOM || id==DRIVE || id==ON_CALL || id==AIM_TRAY || id>=CARD && id<CARD+4)){
             if(!feed.action(post,p,id))return false;
             next=0;return true;
         }
@@ -280,14 +351,32 @@ public final class StationMenu extends AbstractContainerMenu {
             boolean ok=slips.button(p,id);next=0;broadcastChanges();return ok;
         }
         if(!post.owner(p))return false;
+        if(id==ON_WRENCH)return !plan && LineKey.take(p,f);
+        if(f.air!=null && id>=101 && id<=105){
+            boolean ok=f.air.action(p,id);next=0;broadcastChanges();return ok;
+        }
+        if(type==BELL && id==SUPPLY){
+            boolean ok=BellCam.eject(f,p);next=0;broadcastChanges();return ok;
+        }
+        if(f.trap!=null && (id==SUPPLY || id==TEST)){
+            if(id==TEST)f.trap.survey(p);
+            else if(!f.trap.unload(p))return false;
+            next=0;broadcastChanges();return true;
+        }
+        if(f.combat!=null && (id==TEST || id==RESET || id==TILT || id==LEFT || id==RIGHT || id==SUPPLY || id==DRIVE || id==PUFF)){
+            boolean ok=f.combat.button(p,id);next=0;broadcastChanges();return ok;
+        }
         if(draft!=null){
             boolean accepted=draft.click(f,p,id);next=0;broadcastChanges();return accepted;
         }
         if(type.extension() && id!=SWITCH && id!=PIPE)return false;
         if(plan && id!=ROUTE && id!=TEST)return false;
         if(f.sluice!=null && f.sluice.busy() && (id==MODE || id==CHANNEL || id==HEIGHT || id==LOWER))return false;
+        if(type==BELL && f.cam && (id==MODE || id>=SettingDial.FUNCTION && id<SettingDial.LINE))return false;
         if(id>=SettingDial.FUNCTION && id<SettingDial.END){
+            int was=f.mode;
             if(!SettingDial.commit(f,id))return false;
+            react(p,f,was);
             f.n.persist();next=0;broadcastChanges();return true;
         }
         switch(id) {
@@ -317,12 +406,16 @@ public final class StationMenu extends AbstractContainerMenu {
             case TILT -> {if(!type.camera())return false;f.tilt();}
             case LEFT,RIGHT -> {if(type!=PERISCOPE)return false;f.turn(id==LEFT?-1:1);}
             case SWITCH -> {if(!f.switchBy(p))return false;}
-            case MODE -> f.mode(f.mode+1);
+            case MODE -> {
+                int was=f.mode;
+                f.mode(was+1);react(p,f,was);
+            }
             case CHANNEL -> {
                 if(!f.label.isBlank() || present(f))return false;
                 f.changeChannel((f.channel+1)%8);
             }
             case TEST -> {
+                if(type==TRIP){boolean ok=BellCam.continuity(f,p);next=0;broadcastChanges();return ok;}
                 if(f.still!=null)f.still.survey(p);
                 else if(f.guard!=null)f.guard.survey(p);
                 else if(type.detector())Sensors.survey(f,p);
@@ -335,15 +428,21 @@ public final class StationMenu extends AbstractContainerMenu {
             }
             case RESET -> {
                 if(f.logic!=null){f.logic.reset();return true;}
-                if(type!=PATROL)return false;
-                f.expected=SignalLine.count(f,false);f.reset();f.log("Линия принята");
+                if(type==HORN){
+                    if(!f.lit || f.severity==5 || f.acknowledged || f.mode==1)return false;
+                    f.hush();
+                }else if(type==PATROL){
+                    if(f.lit || f.testUntil>f.level().getGameTime())f.hush();
+                    else{f.expected=SignalLine.count(f,false);f.reset();f.log("Линия принята");}
+                }else return false;
             }
             case PERMIT -> {
                 if(!present(f)){
                     if(type==VIEWER)feed.close(f);
-                    assignment=GuestRole.VIEW;choosing=true;candidate=null;choose(p);
+                    assignment=GuestRole.VIEW;joint=null;jointIndex=0;choosing=true;candidate=null;choose(p);
                     next=0;broadcastChanges();return true;
                 }
+                f.supply.withdrawn();
                 f.revoke();
                 f.n.sound(EquipmentSeries.Signal.OFF);
             }

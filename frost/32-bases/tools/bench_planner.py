@@ -12,7 +12,7 @@ TERMS = {
     "stone":"Камень","cobblestone":"Булыжник","polished_andesite":"Полированный андезит",
     "stick":"Палка","planks":"Любые доски","spruce_planks":"Еловые доски","spruce_log":"Еловое бревно",
     "spruce_sapling":"Саженец ели","spruce_slab":"Еловая плита","spruce_sign":"Еловая табличка",
-    "white_wool":"Шерсть","white_banner":"Флаг","glass":"Стекло","charcoal":"Древесный уголь",
+    "white_wool":"Белая шерсть","green_wool":"Зелёная шерсть","green_dye":"Зелёный краситель","white_banner":"Флаг","glass":"Стекло","charcoal":"Древесный уголь",
     "lapis_lazuli":"Лазурит","bone_meal":"Костная мука","gravel":"Гравий","paper":"Бумага",
     "stone_bricks":"Каменные кирпичи","smooth_stone":"Гладкий камень","obsidian":"Обсидиан",
     "iron_bars":"Железные прутья","iron_trapdoor":"Железный люк","iron_block":"Железный блок",
@@ -33,7 +33,16 @@ TERMS = {
     "create:shaft":"Вал","create:cogwheel":"Шестерня","create:rose_quartz":"Розовый кварц",
     "create:electron_tube":"Электронная лампа","create:polished_rose_quartz":"Полированный кварц",
     "create:steam_engine":"Паровой двигатель","create:precision_mechanism":"Точный механизм",
-    "create:wheat_flour":"Пшеничная мука"
+    "create:wheat_flour":"Пшеничная мука","flint":"Кремень","glass_pane":"Стеклянная панель",
+    "create:water_wheel":"Водяное колесо","create:sand_paper":"Наждачная бумага",
+    "create:depot":"Депо","create:chute":"Жёлоб","create:large_cogwheel":"Большая шестерня",
+    "create:hand_crank":"Рукоять","create:andesite_casing":"Андезитовый корпус",
+    "create:mechanical_mixer":"Механический миксер","create:clutch":"Муфта",
+    "create:mechanical_press":"Механический пресс","create:gearshift":"Реверс",
+    "create:whisk":"Венчик","create:basin":"Чаша","create:propeller":"Пропеллер",
+    "create:encased_fan":"Корпусной вентилятор",
+    "spruce_door":"Еловая дверь","hopper":"Воронка","yellow_wool":"Жёлтая шерсть",
+    "purple_wool":"Фиолетовая шерсть","yellow_dye":"Жёлтый краситель","purple_dye":"Фиолетовый краситель"
 }
 
 
@@ -76,7 +85,18 @@ def catalog():
         if part.startswith("frostbases:"):
             for ingredient in m.CRAFTS[part][1]:
                 assert ingredient in names,ingredient
-    return dict(catalog=m.CRAFTS, names=names, families=finishes, loads=loads, presets=m.cases, shapes=shapes,
+    presets = dict(m.cases)
+    external = {}
+    for key,kit in m.SETUPS.items():
+        tools,plant=m.JOBS[key]
+        presets[key]=kit
+        external[key]=m.EXTRAS[key]
+        if tools:
+            presets[key+" · вместе с цехом"]=dict(m.Counter(kit)+m.Counter(tools))
+            external[key+" · вместе с цехом"]=dict(m.Counter(plant)+m.Counter(m.EXTRAS[key]))
+        presets["Ремонт · "+key]=m.RESTORE[key]
+    assert all(x in names for kit in external.values() for x in kit)
+    return dict(catalog=m.CRAFTS, names=names, families=finishes, loads=loads, presets=presets, extras=external, shapes=shapes,
                 process=m.PROCESS,line=m.rules["LINE"], coal=m.rules["COAL"], tank=m.rules["FLOOD_CAP"],
                 charge=m.rules["DOCK_RATE"], solder=m.rules["SOLDER_RATE"], pump=m.rules["PUMP_RUN"],
                 port=m.rules["LOCAL_FE"], local=m.rules["LOCAL_PORTS"], mast=m.rules["MAST_FE"],

@@ -20,16 +20,38 @@ import static frostbases.Panel.Style.*;
 /** One set of controls. Series change the chassis, illustrations and badge, never hit targets. */
 @EventBusSubscriber(modid=FrostBases.ID, value=Dist.CLIENT)
 public final class PanelScreen extends AbstractContainerScreen<Panel> {
-    private static final int INK = 0xff111519, STEEL = 0xff394145, GREEN = 0xffb8df94;
+    private static final int INK = 0xff111519, GREEN = 0xffb8df94;
     private static final int PAPER = 0xfff4e6c7, MUTED = 0xffbdc7c4, HOT = 0xffff9278;
     private static final ResourceLocation ICONS = sprite("symbols"), GRID_PAPER = sprite("blueprint");
     private final ResourceLocation caseArt, panorama;
     private final Panel.View v;
     private final Inventory inventory;
-    private final int accent, face, select;
+    private final int accent;
+    private final Dials brass;
+    private final Dials.Hand reserve = new Dials.Hand();
     private int ticks;
     private boolean sent;
     private Key hover;
+    private int mouseX,mouseY;
+    private String detail;
+    private final Dials.Reading reading=new Dials.Reading();
+    // Repair consumes a single untouched stack from the main 36 slots. Never
+    // add stacks together here, and leave the final decision to the menu.
+    private int kits(){
+        int largest=0;
+        for(int i=0;i<36;i++){
+            var stack=inventory.getItem(i);
+            if(Part.REPAIR_KIT.clean(stack))largest=Math.max(largest,stack.getCount());
+        }
+        return largest;
+    }
+    // The title, status and action cells use the game font at normal scale.
+    // The ribbon also opens the exact text that the server sent to this menu.
+    private void block(GuiGraphics g,String value,int x,int y,int w,int h,int color,boolean middle) {
+        Dials.rows(g,font,value,x,y,w,h,color,middle);
+        if(mouseX>=x-2 && mouseX<x+w+2 && mouseY>=y-1 && mouseY<y+h+1 &&
+            font.split(Component.literal(value),w).size()>Math.max(1,h/font.lineHeight))detail=value;
+    }
 
     private static ResourceLocation sprite(String name) {
         return ResourceLocation.fromNamespaceAndPath(FrostBases.ID, "textures/gui/" + name + ".png");
@@ -40,14 +62,13 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
     private PanelScreen(Panel menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         v = menu.view(); this.inventory = inventory;
-        caseArt = sprite("console_" + v.series().getSerializedName());
+        brass = Dials.of(v.series());
+        caseArt = brass.art("face");
         panorama = sprite("outpost_" + v.series().getSerializedName());
         ticks = v.ticks();
         imageWidth = 312; imageHeight = 222;
         accent = v.style() == RAID || v.style() == FAULT || v.style() == BREACH ? HOT :
-            switch (v.series()) { case STANDARD -> 0xffffc164; case DESPICABLE -> 0xffffd14d; case PHINEAS -> 0xffffa4ee; };
-        face = switch (v.series()) { case STANDARD -> 0xff373e3d; case DESPICABLE -> 0xff363d4b; case PHINEAS -> 0xff42374c; };
-        select = switch (v.series()) { case STANDARD -> 0xff5b6743; case DESPICABLE -> 0xff82591e; case PHINEAS -> 0xff764878; };
+            switch (v.series()) { case STANDARD -> 0xffffca6b; case DESPICABLE -> 0xffffd14d; case PHINEAS -> 0xffffa4ee; };
     }
     @Override protected void containerTick() { if (ticks > 0) ticks--; }
     @Override protected void init() {
@@ -78,11 +99,16 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
     }
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         hover = null;
+        mouseX=mx;mouseY=my;detail=null;
         super.render(g, mx, my, partial);
-        if(v.style()==HOME && mx>=leftPos+17 && mx<leftPos+129 && my>=topPos+119 && my<topPos+178) {
+        boolean held=reading.ready(mx,my);
+        if(held && detail!=null)g.renderTooltip(font,font.split(Component.literal(detail),Math.min(224,width-32)),mx,my);
+        else if(held && v.style()==HOME && mx>=leftPos+17 && mx<leftPos+129 && my>=topPos+119 && my<topPos+178) {
             String hint=menu.standby()==-2?"Резерв отключён. Отдели свою сеть от чужой.":
-                "Свой кабель снизу. После разрядки батарей ядро поддержит вход, тревогу и свет. Защита после выхода сохраняется без питания.";
-            g.renderTooltip(font,font.split(Component.literal(hint),196),mx,my);
+                "Подведи свой кабель снизу. Когда батареи разрядятся, ядро поддержит вход, тревогу и свет. Защита после выхода сохранится и без питания.";
+            int flow=menu.standby();
+            String time=flow>0?" При текущей нагрузке осталось около "+Math.max(1,menu.charge()/flow/20)+" с.":"";
+            g.renderTooltip(font,font.split(Component.literal(menu.charge()+" из "+v.capacity()+" FE. "+hint+time),202),mx,my);
         }
         if (hover != null && !hover.close) {
             ItemStack item = hover.item();
@@ -94,14 +120,13 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
                     (hover.pack || hover.shortcut ? "Вложить" : "Забрать") + " · ЛКМ всё / ПКМ 1").withStyle(ChatFormatting.GOLD));
                 else lines.add(Component.literal(l.text()).withStyle(ChatFormatting.GRAY));
                 g.renderTooltip(font, lines, item.getTooltipImage(), item, mx, my);
-            } else if (hover.clipped) g.renderTooltip(font, hover.getMessage(), mx, my);
+            } else if (held && hover.clipped) g.renderTooltip(font, font.split(hover.getMessage(),228), mx, my);
         }
     }
     @Override protected void renderLabels(GuiGraphics g, int x, int y) {}
     @Override protected void renderBg(GuiGraphics g, float partial, int mx, int my) {
         int x = leftPos, y = topPos;
-        g.fill(x+11, y+12, x+306, y+219, 0x80000000);
-        g.blit(caseArt, x, y, 0f, 0f, 312, 222, 312, 222);
+        Dials.back(g,caseArt,x,y,imageWidth,imageHeight);
         icon(g, switch(v.style()) {
             case HOME, SETUP -> SCOPE; case FAULT -> REPAIR; case GRID, BIND -> LOCK;
             case RAID -> PICK; case BREACH -> LOCK; default -> KEY;
@@ -113,34 +138,16 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
             case PHINEAS -> v.style() == HOME ? "Ядро-инатор" :
                 v.style() == GRID && v.cells()>0 ? "Сейф-инатор" : v.title();
         };
-        if (v.series() == EquipmentSeries.STANDARD) {
-            g.drawString(font, title, x+48, y+18, PAPER, true);
-            g.drawString(font, "СЕВЕР", x+211, y+18, accent, false);
-        } else {
-            boolean lab = v.series() == EquipmentSeries.PHINEAS;
-            String top = lab ? "Фуфелшмертц Пакостинг" : "Гадкий я · Миньоны";
-            String bottom = lab ? "Инкорпорейтед" : "КБ «Банан»";
-            int split = x+263-Math.max(font.width(top), font.width(bottom));
-            g.fill(split-4, y+12, x+275, y+31, INK);
-            g.fill(split-3, y+13, x+265, y+30, face);
-            g.drawString(font, top, split, y+13, accent, false);
-            g.drawString(font, bottom, split, y+22, PAPER, false);
-            if (font.width(title) <= split-x-53) g.drawString(font, title, x+47, y+18, PAPER, true);
-            else {
-                int ty=y+13;
-                for (var row : font.split(Component.literal(title), split-x-52)) {
-                    g.drawString(font, row, x+47, ty, PAPER, false); ty+=9;
-                }
-            }
-        }
-        if (accent == HOT) for (int i=v.series()==EquipmentSeries.STANDARD ? 0 : 3; i<4; i++)
-            g.fill(x+251+i*5, y+17, x+255+i*5, y+26, 0xffe7503c);
+        block(g,title,x+48,y+11,147,19,PAPER,false);
+        String brand=switch(v.series()){
+            case STANDARD -> "НИИ Мороз";
+            case DESPICABLE -> "Бюро Грю";
+            case PHINEAS -> "Инаторы";
+        };
+        Dials.line(g,font,brand,x+205,y+17,53,accent,true);
+        brass.bulb(g,x+265,y+20,accent==HOT?Dials.RED:v.style()==GRID?Dials.AMBER:Dials.GREEN);
         icon(g, INFO, x+20, y+190, accent);
-        int yy = y + (font.width(v.note()) > 246 ? 186 : 192);
-        for (var row : font.split(Component.literal(v.note()), 246)) {
-            g.drawString(font, row, x+44, yy, v.note().endsWith("!") ? HOT : MUTED, false);
-            yy += 10;
-        }
+        block(g,v.note(),x+43,y+184,247,27,v.note().endsWith("!")?HOT:MUTED,false);
         if (v.style() == GRID) storage(g, x, y);
         else {
             if (v.style() == HOME) dashboard(g, x, y);
@@ -151,7 +158,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
                 String summary = v.summary();
                 if (v.style()==SETUP && v.lines().getFirst().text().contains("×") && !summary.contains("сейчас"))
                     summary = "Размер убежища";
-                g.drawCenteredString(font, font.plainSubstrByWidth(summary, 155), mid, y+45, accent);
+                block(g,summary,mid-78,y+37,156,20,accent,true);
                 g.fill(x+137, y+57, x+292, y+58, 0xff59605c);
             }
         }
@@ -164,19 +171,20 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         g.fill(x+17, y+103, x+129, y+179, INK);
         icon(g, USER, x+20, y+107, accent);
         String owner = v.occupied() < 0 && v.lines().size() < 4 ? "Гостевой доступ" : inventory.player.getGameProfile().getName();
-        g.drawString(font, font.plainSubstrByWidth(owner, 92), x+35, y+109, PAPER, false);
+        boolean longName=font.width(owner)>92;
+        Dials.line(g,font,owner,x+35,y+109,91,PAPER,false);
+        if(longName && mouseX>=x+35 && mouseX<x+129 && mouseY>=y+107 && mouseY<y+119)detail=owner;
         int stateColor=menu.standby()==0 && menu.charge()>0?GREEN:accent;
         String supply=menu.standby()>0?"Резерв −"+menu.standby()+" FE/т":menu.standby()==-2?"Чужая сеть":
             menu.standby()<0?"Кабель снизу":menu.charge()==0?"Резерв пуст":"Резерв готов";
         icon(g, CHECK, x+20, y+121, stateColor);
-        g.drawString(font,font.plainSubstrByWidth(supply,93),x+35,y+123,stateColor,false);
+        block(g,supply,x+35,y+119,93,18,stateColor,false);
         icon(g, LOCK, x+20, y+135, accent);
         String state = v.occupied() < 0 ? (v.lines().size()<4 ? "Доступ к ядру" : "Без сейфа") : "Сейф  " + v.occupied() + " / " + v.slots();
-        g.drawString(font, state, x+35, y+137, MUTED, false);
-        String power = menu.charge() + " / " + v.capacity() + " FE";
-        if(font.width(power)>104)power=menu.charge()+" FE";
-        g.drawString(font, power, x+21, y+152, PAPER, false);
-        meter(g, x+21, y+165, 104, menu.charge(), Math.max(1, v.capacity()), accent);
+        Dials.line(g,font,state,x+35,y+137,91,MUTED,false);
+        brass.gauge(g,x+20,y+151,0,reserve.read(Dials.ratio(menu.charge(),v.capacity())));
+        Dials.line(g,font,menu.charge()+" FE",x+47,y+152,78,PAPER,true);
+        Dials.line(g,font,"из "+v.capacity()+" FE",x+47,y+164,78,accent,true);
     }
     private void drawing(GuiGraphics g, int x, int y) {
         g.blit(GRID_PAPER, x+17, y+38, 0f, 0f, 112, 106, 112, 106);
@@ -195,7 +203,18 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
             rhombus(g, cx, cy+up, half, accent);
             model(g, cx, cy, 2.1f);
             g.drawCenteredString(font, span + " × " + h + " × " + span, cx, y+149, PAPER);
-            g.drawCenteredString(font, "Радиус  " + v.radius() + " бл.", cx, y+163, accent);
+            Dials.line(g,font,"Радиус · "+v.radius(),x+19,y+163,108,accent,true);
+        } else if(v.style()==FAULT){
+            model(g,cx,y+80,4.1f);
+            brass.slip(g,x+21,y+116,104,26);
+            g.renderFakeItem(Part.REPAIR_KIT.stack(),x+26,y+121);
+            int amount=kits();
+            Dials.rows(g,font,amount==0?"Нужен ремкомплект":"В одной ячейке · "+amount,x+45,y+119,75,19,0xff653219,true);
+            brass.bulb(g,x+31,y+153,Dials.RED);
+            Dials.line(g,font,"РЕМОНТ",x+44,y+149,74,HOT,true);
+            Dials.line(g,font,"Защита сохранена",x+19,y+163,108,PAPER,true);
+            if(mouseX>=x+21 && mouseX<x+125 && mouseY>=y+116 && mouseY<y+142)
+                detail="Собери нужное число обычных ремкомплектов в одной ячейке рюкзака. Нажми «Починить».";
         } else {
             model(g, cx, y+89, 5.35f);
             String top = switch(v.style()) {
@@ -204,7 +223,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
             };
             g.drawCenteredString(font, top, cx, y+149, accent);
             String brand = switch (v.series()) { case STANDARD -> "Экспедиция";
-                case DESPICABLE -> "КБ «Банан»"; case PHINEAS -> "Финес и Ферб"; };
+                case DESPICABLE -> "КБ «Банан»"; case PHINEAS -> "Цех инаторов"; };
             g.drawCenteredString(font, brand, cx, y+163, MUTED);
         }
     }
@@ -228,13 +247,17 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         g.fill(x+17, y+38, x+94, y+179, INK);
         g.fill(x+102, y+38, x+295, y+179, INK);
         g.drawCenteredString(font, v.cells() == 0 ? "ЗАКРЫТО" : "СЕЙФ", x+55, y+46, accent);
-        g.drawString(font, v.summary(), x+109, y+46, PAPER, false);
+        block(g,v.summary(),x+109,y+40,163,19,PAPER,false);
         if (v.cells() != 0) {
             int occupied = (int)v.lines().stream().limit(v.cells()).filter(l -> !l.icon().isEmpty()).count();
             g.drawCenteredString(font, occupied + " / " + v.cells(), x+55, y+145, PAPER);
-            meter(g, x+22, y+160, 68, occupied, v.cells(), accent);
+            brass.bar(g,x+22,y+160,68,10,occupied,v.cells(),accent);
         } else {
-            model(g, x+55, y+94, 4f);
+            brass.wheel(g,x+55,y+94);
+            for(int q:new int[]{74,106}){
+                g.fill(x+19,y+q,x+24,y+q+10,brass.edge);
+                g.fill(x+20,y+q+1,x+21,y+q+9,0xff756754);
+            }
             icon(g, LOCK, x+49, y+126, accent);
         }
         if (v.pack() < 0) {
@@ -259,14 +282,9 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         icon(g, TIME, x+145, y+44, HOT);
         g.drawString(font, "До закрытия", x+163, y+46, PAPER, false);
         String timer = String.format(Locale.ROOT, "%02d:%02d", seconds/60, seconds%60);
-        g.drawString(font, timer, x+286-font.width(timer), y+46, HOT, true);
-        meter(g, x+144, y+60, 143, ticks, Math.max(1, v.ticks()), HOT);
-        g.drawCenteredString(font, v.summary(), x+215, y+76, PAPER);
-    }
-    private static void meter(GuiGraphics g, int x, int y, int w, int amount, int max, int color) {
-        g.fill(x, y, x+w, y+7, 0xff303537);
-        g.fill(x, y, x+Math.clamp(w*amount/max, 0, w), y+7, color);
-        for (int i=1; i<12; i++) g.fill(x+i*w/12, y, x+i*w/12+1, y+7, INK);
+        brass.counter(g,font,timer,x+232,y+42,54,true);
+        brass.bar(g,x+144,y+59,143,9,ticks,v.ticks(),HOT);
+        block(g,v.summary(),x+145,y+68,141,21,PAPER,true);
     }
     private static void icon(GuiGraphics g, Panel.Mark mark, int x, int y, int color) {
         g.setColor((color>>16 & 255)/255f, (color>>8 & 255)/255f, (color & 255)/255f, 1);
@@ -274,9 +292,7 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         g.setColor(1,1,1,1);
     }
     private void slot(GuiGraphics g, int x, int y, int w, int h, boolean focus, boolean chosen) {
-        g.fill(x, y, x+w, y+h, focus ? accent : chosen ? 0xffa89869 : 0xff4a5051);
-        g.fill(x+1, y+1, x+w-1, y+h-1, focus ? select : 0xff262d2e);
-        if (!focus) g.fill(x+1, y+1, x+w-1, y+2, 0xff191d1e);
+        brass.slot(g,x,y,w,h,focus?2:chosen?1:0);
     }
     private void choose(int i, boolean one) {
         if (i < 0) { onClose(); return; }
@@ -334,34 +350,19 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
                 return;
             }
             boolean danger = close || line.mark() == REVOKE;
-            boolean accept = !close && (line.mark() == CHECK || line.mark() == LOCK || line.mark() == PICK);
-            int body = !active ? v.style() == SETUP && line.mark() == CHECK ? select : 0xff252b2c :
-                danger ? (focus ? 0xff93473c : 0xff5f3936) : focus || accept ? select : face;
-            int edge = active && focus ? accent : !active ? 0xff444b4c : danger ? 0xff975148 : accept ? accent : 0xff626865;
-            g.fill(x+2, y, x+width-2, y+height, edge);
-            g.fill(x, y+2, x+width, y+height-2, edge);
-            g.fill(x+1, y+2, x+width-1, y+height-2, body);
-            g.fill(x+2, y+1, x+width-2, y+height-1, body);
-            g.fill(x+2, y+1, x+width-2, y+2, 0x21ffffff);
-            g.fill(x+2, y+height-3, x+width-2, y+height-1, 0x3b000000);
-            if (close) { icon(g, REVOKE, x+3, y+3, PAPER); return; }
+            boolean checked = !close && !active && line.mark()==CHECK;
+            int travel=brass.key(g,x,y,width,height,active,focus,checked,danger);
+            if (close) { icon(g, REVOKE, x+3, y+2+travel, PAPER); return; }
             int color = (active || line.mark() == CHECK) ? PAPER : MUTED;
             if (shortcut && !item().isEmpty()) {
                 g.renderItem(item(), x+6, mid-8);
                 g.renderItemDecorations(font, item(), x+6, mid-8);
-            } else icon(g, line.mark(), x+6, mid-6, active ? danger ? HOT : accent :
+            } else icon(g, line.mark(), x+7, mid-7+travel, active ? danger ? HOT : accent :
                 line.mark() == CHECK ? GREEN : MUTED);
-            int offset = shortcut ? 29 : 23;
-            String label = width<100 && line.mark()==PICK ? "Взлом" : line.text();
-            clipped = font.width(label) > width-offset-5;
-            if (clipped) {
-                float ratio = Math.max(.75f, (width-offset-5f)/font.width(label));
-                g.pose().pushPose();
-                g.pose().translate(x+offset, mid-4, 0);
-                g.pose().scale(ratio,ratio,1);
-                g.drawString(font, font.plainSubstrByWidth(label, (int)((width-offset-5)/ratio)), 0, 0, color, false);
-                g.pose().popPose();
-            } else g.drawString(font, label, x+offset, mid-4, color, false);
+            int offset=shortcut?29:23;
+            String label=v.style()==FAULT && line.mark()==REPAIR?"Починить · "+line.text():line.text();
+            clipped=font.width(label)>width-offset-6;
+            Dials.rows(g,font,label,x+offset,y+travel,width-offset-6,height-2,color,false);
         }
     }
 }

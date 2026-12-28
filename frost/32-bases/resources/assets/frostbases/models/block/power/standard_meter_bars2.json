@@ -1,11 +1,11 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "skin": "frostbases:block/power/standard",
-    "particle": "frostbases:block/power/chip_standard"
+    "particle": "frostbases:block/power/chip_standard",
+    "porcelain": "frostbases:block/power/iron_porcelain"
   },
   "elements": [
-    {"from":[7.34,7.16,10.85],"to":[7.83,8.09,10.89],"faces":{"north":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"east":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"west":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"up":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"down":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
-    {"from":[6.75,7.16,10.85],"to":[7.24,8.09,10.89],"faces":{"north":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"east":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"west":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"up":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]},"down":{"texture":"#skin","uv":[4.025,10.025,5.975,11.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
+    {"from":[6.43,4.29,10.46],"to":[7.0127,5.71,10.54],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"south":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}},
+    {"from":[7.177,4.29,10.46],"to":[7.7597,5.71,10.54],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"south":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}}
   ]
 }

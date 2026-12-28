@@ -5,9 +5,24 @@ import html
 import json
 from pathlib import Path
 from zipfile import ZipFile
+from prepare_audio_pack import CUES, STAGE, LOOPS
 
 SERIES=("standard","despicable","phineas")
-LABELS=("Северная экспедиция","КБ «Банан»","Инаторы")
+LABELS=("НИИ «Мороз»","Лаборатория Грю","Мастерская Фуфелшмертца")
+
+TRIGGERS={
+    "beacons":"Во время первой видимой учебной проверки рупора Грю дождись паузы после обычного сигнала. В настоящей тревоге реплика пропускается",
+    "cheer":"Силовой накопитель или батарейный шкаф на глазах доходит до полной шкалы. Шанс отклика 3%",
+    "scan":"Открытый сканер Грю после успешного допуска к двери, люку или затвору. Шанс отклика 3%",
+    "laundry":"Прищепка сзади на сейфе Грю. Присядь и нажми по ней с двумя свободными руками",
+    "puff":"Муляж Грю во время ручной пробы пружины",
+    "bulb":"Первый видимый разгон генератора Грю с настоящей нагрузкой",
+    "freeze":"«Метель» Грю начинает рабочий выброс",
+    "panic":"Начался настоящий отсчёт на «Последней печати» Грю",
+    "hat":"Кнопка-муляж на ядре Фуфелшмертца. В выехавшем ящике появляется шляпа",
+    "revenge":"После ручного выключения работавшего двигателя Фуфелшмертца",
+    "welcome":"Хозяин открывает домашнюю панель зарегистрированного ядра Фуфелшмертца",
+}
 
 def build(jar,out):
     out.mkdir(parents=True,exist_ok=True)
@@ -16,6 +31,8 @@ def build(jar,out):
         prefix="assets/frostbases/"
         sound=json.loads(source.read(prefix+"sounds.json"))
         lang=json.loads(source.read(prefix+"lang/ru_ru.json"))
+        credits="\n\n".join(source.read(prefix+f"sounds/foley/{group}/credits.txt").decode("utf-8-sig").strip()
+                              for group in ("mechanics","industrial"))
         cues={}
         for name,value in sound.items():
             parts=name.split(".")
@@ -32,20 +49,41 @@ def build(jar,out):
             if not dest.exists() or dest.read_bytes()!=data:dest.write_bytes(data)
             entry=cues.setdefault(cue,{"label":lang.get(value.get("subtitle"),cue)})
             entry[series]={"clip":"preview/"+path,"pitch":chosen.get("pitch",1) if isinstance(chosen,dict) else 1,
-                           "gain":chosen.get("volume",1) if isinstance(chosen,dict) else 1}
-        assert len(cues)==54 and all(all(s in x for s in SERIES) for x in cues.values())
+                           "gain":chosen.get("volume",1) if isinstance(chosen,dict) else 1,
+                           "reach":chosen.get("attenuation_distance",16) if isinstance(chosen,dict) else 16}
+        common=[key for key,v in cues.items() if all(s in v for s in SERIES)]
+        assert set(common)==set(CUES) and set(cues)-set(common)==set(TRIGGERS)
+        common=list(CUES)
     rows=[]
-    for key,v in cues.items():
+    for key in common+[k for k in cues if k not in common]:
+        v=cues[key]
         label=html.escape(v["label"]);key=html.escape(key)
-        btn="".join(f'<button data-clip="{html.escape(v[s]["clip"])}" data-rate="{v[s]["pitch"]}" data-gain="{v[s]["gain"]}" data-label="{html.escape(n)} · {label}">{html.escape(n)}</button>' for s,n in zip(SERIES,LABELS))
-        rows.append(f'<article data-filter="{label.lower()} {key}"><div><h2>{label}</h2><code>{key}.ogg</code></div><div class="buttons">{btn}</div></article>')
-    content=HEAD+"\n".join(rows)+TAIL
+        one=key in TRIGGERS
+        why=html.escape(TRIGGERS.get(key,""))
+        path=key+".ogg"
+        cycle="Цикл" if key in LOOPS else ""
+        helptext=f"<small>{cycle}</small>" if cycle else ""
+        if one:
+            series,=[s for s in SERIES if s in v]
+            slot=series+"/"+key
+            path="clips/"+slot+".ogg"
+            helptext=f'<p>{why}</p><small>До {STAGE[slot]} с</small>'
+        btn=""
+        for s,n in zip(SERIES,LABELS):
+            if s not in v:continue
+            clip=v[s]
+            limit=STAGE.get(s+"/"+key,6 if key in LOOPS else 10)
+            target=s+"/"+key if s!="standard" else ""
+            btn+=(f'<button type="button" data-clip="{html.escape(clip["clip"])}" data-rate="{clip["pitch"]}" '
+                  f'data-gain="{clip["gain"]}" data-label="{html.escape(n)} · {label}" data-limit="{limit}" '
+                  f'data-slot="{target}" data-loop="{int(key in LOOPS)}" data-reach="{clip["reach"]}" '
+                  f'aria-pressed="false">{html.escape(n)}</button>')
+        rows.append(f'<article data-filter="{label} {key} {why} {cycle}" data-group="{"stage" if one else "gear"}">'
+                    f'<div><h2>{label}</h2><code>{path}</code>{helptext}</div><div class="buttons">{btn}</div></article>')
+    content=Path(__file__).with_name("soundboard.html").read_text("utf8").replace("<!-- ENTRIES -->","\n".join(rows))
+    content=content.replace("<!-- CREDITS -->",html.escape(credits))
     (out/"Soundboard.html").write_text(content,"utf-8")
     print(len(cues),"cues /",len(list(audio.rglob("*.ogg"))),"original files")
 
-HEAD='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Звуковой цех · FROST WAR</title><style>
-:root{color-scheme:dark;--bg:#0d191b;--panel:#172c30;--fg:#f8efd9;--dim:#b3cbc5;--mint:#9ae1c9;--line:#355455}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 "Segoe UI",sans-serif}main{max-width:1050px;margin:auto;padding:28px 30px 60px}h1{font:normal clamp(38px,5vw,58px)/1.1 Georgia,serif;margin:12px 0}h2{font-size:16px;margin:0}p{color:var(--dim)}small,code{color:var(--mint)}.toolbar{position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:2;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:12px}input,button{padding:9px 12px;border:1px solid var(--line);font:inherit;background:#203b3d;color:inherit;border-radius:4px}button{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--mint);background:#28554b}.buttons{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end}article{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 15px;background:var(--panel);margin:7px 0;border-radius:6px;border:1px solid var(--line)}article[hidden]{display:none}audio{width:100%;height:38px}a{color:var(--mint)}:focus-visible{outline:2px solid #ffc889;outline-offset:3px}@media(max-width:720px){main{padding:16px}.toolbar{grid-template-columns:1fr}article{display:block}.buttons{justify-content:flex-start;margin-top:8px}}
-</style></head><body><main><small>FROST WAR / ЗВУКОВОЙ ЦЕХ</small><h1>Как звучит оборудование.</h1><p>Это оригинальные механические эффекты из игрового JAR, не цитаты мультфильмов. Сравни три серии. Каталог учитывает скорость/высоту и относительную громкость событий (общий уровень снижен, чтобы не перегружать браузер). Если позже захочешь заменить отдельное событие предоставленным тобой фрагментом, используй имя под звуком в папке clips. <a href="README.md">Инструкция</a>.</p><div class="toolbar"><input id="filter" placeholder="Поиск: тревога, камера, мотор…" aria-label="Поиск события"><div><audio id="player" controls preload="none"></audio><small id="now">Выбери серию</small></div></div><section>'''
-TAIL='''</section></main><script>const rows=[...document.querySelectorAll('article')],p=document.querySelector('#player'),status=document.querySelector('#now');let active=null;document.querySelector('#filter').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();rows.forEach(x=>x.hidden=!x.dataset.filter.includes(q))});document.querySelectorAll('[data-clip]').forEach(b=>b.addEventListener('click',()=>{if(active)active.setAttribute('aria-pressed','false');active=b;b.setAttribute('aria-pressed','true');p.src=b.dataset.clip;p.preservesPitch=false;p.defaultPlaybackRate=Number(b.dataset.rate);p.playbackRate=p.defaultPlaybackRate;p.volume=Math.min(1,Number(b.dataset.gain)/1.45);status.textContent=b.dataset.label;p.play().catch(()=>{status.textContent='Нажми Play в плеере: '+b.dataset.label})}));</script></body></html>'''
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("jar",type=Path);parser.add_argument("out",type=Path);opt=parser.parse_args();build(opt.jar,opt.out)

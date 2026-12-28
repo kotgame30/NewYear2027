@@ -32,6 +32,11 @@ final class GateRenderer {
         register(event,"rail_carriage");
         register(event,"rail_reverse");
         register(event,"rail_exposed");
+        for (var s:EquipmentSeries.values()) {
+            var key=s.getSerializedName()+"_secret_";
+            register(event,key+"cheek");
+            register(event,key+"idler");
+        }
         for (var t:List.of(HATCH,LOCK,SHUTTER)) for (int i=1;i<=5;i++) {
             var trim="trim"+i+"_"+t.id()+"_";
             register(event,trim+"left");
@@ -42,6 +47,13 @@ final class GateRenderer {
                 var prefix=series.getSerializedName()+"_"+t.id()+"_";
                 if (t.door()) register(event,prefix+"left");
                 if (t==SHUTTER) register(event,prefix+"right");
+                if (t==REMOTE) register(event,prefix+"paddle");
+                if (t.door()) for(String part:List.of("bolt_","turn_")) {
+                    register(event,prefix+part+"left");
+                    if(t==SHUTTER)register(event,prefix+part+"right");
+                }
+                if (t.door()) register(event,prefix+"catch_left");
+                if (t==SHUTTER) register(event,prefix+"catch_right");
                 if (t.electric() || t==REMOTE) register(event,prefix+"live");
             }
         }
@@ -49,12 +61,43 @@ final class GateRenderer {
 
     private record Draw(PowerNode node,PoseStack pose,MultiBufferSource buffer,int overlay) {
         void model(String key,int light) {
-            var game=Minecraft.getInstance();
-            var model=game.getModelManager().getModel(PARTS.get(key));
-            game.getBlockRenderer().getModelRenderer().renderModel(pose.last(),
-                buffer.getBuffer(Sheets.cutoutBlockSheet()),node.getBlockState(),model,1,1,1,light,overlay);
+            FacingMesh.draw(node,PARTS.get(key),pose.last(),buffer,light,overlay);
         }
-        void leaf(String key,int light,float stroke,boolean left) {
+        void bolt(String prefix,int light,float stroke,boolean left,double time) {
+            double q=Math.clamp(stroke/.19,0,1);
+            double pull=q*q*(3-2*q);
+            double denial=node.denialAge(time);
+            if(stroke==0 && denial>=0 && denial<6)pull=.33*Math.abs(Math.sin(denial*1.04))*(1-denial/6);
+            int sign=left?1:-1;
+            double x=(node.type()==SHUTTER?16:0)+sign*5.77;
+            double y=node.type()==SHUTTER?11.4:node.type()==HATCH?11.63:13.03;
+            String which=left?"left":"right";
+            pose.pushPose();
+            pose.translate(sign*1.63*pull/16,0,0);
+            model(prefix+"bolt_"+which,light);
+            pose.popPose();
+            pose.pushPose();
+            pose.translate(x/16,y/16,0);
+            pose.mulPose(Axis.ZP.rotationDegrees((float)(-sign*pull*switch(node.series()) {
+                case STANDARD -> 76;
+                case DESPICABLE -> 115;
+                case PHINEAS -> 201;
+            })));
+            pose.translate(-x/16,-y/16,0);
+            model(prefix+"turn_"+which,light);
+            pose.popPose();
+        }
+        void switchHandle(String prefix,int light,double time) {
+            double age=node.feedAge(time);
+            double kick=age<0 || age>=16?0:age<3?Math.sin(Math.PI*age/6):(Math.cos(Math.PI*(age-3)/13)+1)/2;
+            pose.pushPose();
+            pose.translate(5.43/16,4.81/16,0);
+            pose.mulPose(Axis.ZP.rotationDegrees((float)(109*kick)));
+            pose.translate(-5.43/16,-4.81/16,0);
+            model(prefix+"paddle",light);
+            pose.popPose();
+        }
+        void leaf(String prefix,int light,float stroke,boolean left,int skin,boolean showBolt,double time) {
             pose.pushPose();
             var t=GateTravel.transform(node.type(),node.mirrored(),!left,stroke);
             if (node.type()==HATCH) {
@@ -62,7 +105,32 @@ final class GateRenderer {
                 pose.mulPose(Axis.YP.rotationDegrees(t.angle()));
                 pose.translate(-GateTravel.AXLE_X,0,-GateTravel.AXLE_Z);
             } else pose.translate(t.slide(),0,t.lift());
-            model(key,light);
+            String side=left?"left":"right";
+            model(prefix+side,light);
+            if (showBolt)bolt(prefix,light,stroke,left,time);
+            if (skin==0) {
+                // The rack wheel rolls with the leaf, not with the clock. The
+                // rotating pull on a hinged leaf returns to rest at full swing.
+                double x,y;
+                float angle;
+                if (node.type()==HATCH) {
+                    x=5.5; y=14.5;
+                    double phase=Math.min(1,stroke*1.25);
+                    angle=(float)(Math.sin(phase*Math.PI)*switch (node.series()) {
+                        case STANDARD -> 26;
+                        case DESPICABLE -> 35+7*Math.sin(phase*4*Math.PI);
+                        case PHINEAS -> 34+8*Math.sin(phase*2*Math.PI);
+                    });
+                } else {
+                    x=node.type()==SHUTTER ? (left?22.95:9.05) : 8;
+                    y=28.46;
+                    angle=(float)Math.toDegrees(t.slide()*16/1.49);
+                }
+                pose.translate(x/16,y/16,0);
+                pose.mulPose(Axis.ZP.rotationDegrees(angle));
+                pose.translate(-x/16,-y/16,0);
+                model(prefix+"catch_"+side,light);
+            }
             pose.popPose();
         }
         void pull(int light,float travel,boolean second) {
@@ -109,6 +177,14 @@ final class GateRenderer {
                 }
                 pose.translate(0,0,-.178);
                 model((node.mirrored()!=(side==1))?"rail_reverse":"rail_carriage",light);
+                if (node.getBlockPos().closerToCenterThan(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(),22)) {
+                    String prefix=node.series().getSerializedName()+"_secret_";
+                    model(prefix+"cheek",light);
+                    pose.translate(.5,7.66/16,0);
+                    pose.mulPose(Axis.ZP.rotation((float)((side==0?-1:1)*t.slide()*16/1.74)));
+                    pose.translate(-.5,-7.66/16,0);
+                    model(prefix+"idler",light);
+                }
                 pose.popPose();
             }
         }
@@ -136,14 +212,30 @@ final class GateRenderer {
         boolean live=(t.electric() || t==REMOTE) && n.face()==PowerNode.Face.LIVE;
         if (!open) STROKES.remove(n);
         boolean exposed=t==SECRET && !open && GateBlock.damage(n.getBlockState())>0;
-        if (!open && !live && !exposed) return;
+        boolean scanner=t.door() && InatorButton.visibleScanner(n);
+        boolean polar=PolarMotion.fittings(n);
+        int skin=t.door()?GateBlock.skin(n.getBlockState()):0;
+        boolean detail=skin==0 && t!=SECRET &&
+            n.getBlockPos().closerToCenterThan(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(),26);
+        if (!open && !live && !exposed && !scanner && !polar && !detail) return;
+        double time=n.getLevel().getGameTime()+(double)frame;
         pose.pushPose();
         pose.translate(.5,0,.5);
         pose.mulPose(Axis.YP.rotationDegrees(180-n.front().toYRot()));
         pose.translate(t.wide()?-1.5:-.5,0,-.5);
         var prefix=n.series().getSerializedName()+"_"+t.id()+"_";
-        int skin=t.door()?GateBlock.skin(n.getBlockState()):0;
         var draw=new Draw(n,pose,buffer,overlay);
+        if (polar && t.electric()) {
+            var fittings=new WorkshopTheatre.Stage(n,pose,buffer,light,overlay,time);
+            fittings.piece(t==SHUTTER?"nii_seal_reader":"nii_reader");
+        }
+        if (detail && !open) {
+            if (t.door()) {
+                draw.bolt(prefix,light,0,true,time);
+                if (t==SHUTTER)draw.bolt(prefix,light,0,false,time);
+            } else if(t==REMOTE)draw.switchHandle(prefix,light,time);
+        }
+        if (scanner)WorkshopTheatre.scanner(n,frame,pose,buffer,light,overlay);
         if (live) draw.model((skin==0?prefix:"standard_"+t.id()+"_")+"live",LightTexture.FULL_BRIGHT);
         if (skin!=0 && t!=SECRET) prefix="trim"+skin+"_"+t.id()+"_";
         if (exposed) {
@@ -153,7 +245,6 @@ final class GateRenderer {
             draw.model("rail_exposed",light);
         }
         if (open) {
-            double time=n.getLevel().getGameTime()+(double)frame;
             var m=STROKES.computeIfAbsent(n,k->new Stroke());
             if (m.cycle!=n.openingTick() || time-m.clock>3 || time<m.clock-1) {
                 m.cycle=n.openingTick();
@@ -170,8 +261,8 @@ final class GateRenderer {
                     draw.pull(light,m.value,false);
                     if (t==SHUTTER) draw.pull(light,m.value,true);
                 }
-                draw.leaf(prefix+"left",light,m.value,true);
-                if (t==SHUTTER) draw.leaf(prefix+"right",light,m.value,false);
+                draw.leaf(prefix,light,m.value,true,skin,detail,time);
+                if (t==SHUTTER) draw.leaf(prefix,light,m.value,false,skin,detail,time);
             }
         }
         pose.popPose();

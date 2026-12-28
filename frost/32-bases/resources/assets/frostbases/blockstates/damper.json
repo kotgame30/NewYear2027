@@ -1,0 +1,376 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "north",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "east",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "south",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "west",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "up",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "standard",
+        "facing": "down",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_damper_sleeve",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "north",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "east",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "south",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "west",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "up",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "despicable",
+        "facing": "down",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_damper_sleeve",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "north",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve"
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "east",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "south",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "west",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "up",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_body",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "series": "phineas",
+        "facing": "down",
+        "sleeve": "true"
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_damper_sleeve",
+        "x": 90
+      }
+    }
+  ]
+}

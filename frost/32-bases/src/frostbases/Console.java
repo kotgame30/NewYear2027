@@ -75,7 +75,9 @@ final class Console {
             "Для переноса опустошите сейф и снимите крепления у ядра. Замок работает без питания.");
         page.style = Panel.Style.BIND;
         page.option(BOX, "Ячеек хранения   " + Rules.SLOTS.get(), null);
-        page.option(KEY, "Доступ по пропускам", null);
+        page.option(CHECK, "Проверить дверцы", () -> {
+            if(valid.getAsBoolean())LockTravel.test(s,p,n,b);
+        });
         page.option(LOCK, "Закрепить сейф", () -> {
             if (!valid.getAsBoolean()) return;
             var installed = b.withVault(Base.Vault.empty(n));

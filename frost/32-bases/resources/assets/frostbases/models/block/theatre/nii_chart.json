@@ -1,0 +1,12 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "engraving": "frostbases:block/power/iron_engraving"
+  },
+  "elements": [
+    {"from":[6.99,3.85,1.085],"to":[14.02,4.3517,1.115],"faces":{"north":{"texture":"#engraving","uv":[2.1732,5.8307,3.8268,5.975]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}},
+    {"from":[6.36,4.3517,1.085],"to":[14.65,10.1283,1.115],"faces":{"north":{"texture":"#engraving","uv":[2.025,4.1693,3.975,5.8307]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}},
+    {"from":[6.99,10.1283,1.085],"to":[14.02,10.63,1.115],"faces":{"north":{"texture":"#engraving","uv":[2.1732,4.025,3.8268,4.1693]}},"shade":false,"neoforge_data":{"block_light":12,"ambient_occlusion":false}}
+  ]
+}

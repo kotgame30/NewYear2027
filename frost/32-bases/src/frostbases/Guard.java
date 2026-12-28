@@ -5,7 +5,6 @@ import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.*;
-import net.minecraft.sounds.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -28,8 +27,37 @@ final class Guard {
     private final boolean plate;
     private UUID claim;
     private long cool;
+    private final TurretLead lead=new TurretLead();
+    static void freshRun(ServerPlayer p){RESPITE.remove(p);AirContact.freshRun(p);}
     private int id=-1;
     private int lastTick=-1;
+    private boolean awaitingPower,turning;
+    private static final EquipmentSeries.Signal[] COLD={FREEZE_SHOT_1,FREEZE_SHOT_2,FREEZE_SHOT_3};
+    /** Scoped to one running world. Keep only the next take at recent
+     * emplacements: the range rebuilds the launcher after each target,
+     * and a loaded gun may also be heard after a chunk round-trip. */
+    static final class SnowTakes {
+        private final LinkedHashMap<Long,Integer> next=new LinkedHashMap<>();
+        EquipmentSeries.Signal fire(BlockPos at){
+            long key=at.asLong();
+            int take=next.getOrDefault(key,Math.floorMod(at.hashCode(),COLD.length));
+            next.putLast(key,(take+1)%COLD.length);
+            if(next.size()>256)next.pollFirstEntry();
+            return COLD[take];
+        }
+        void clear(){next.clear();}
+    }
+    private long retryAt, shortageEnd;
+    // Load is settled before selection. On the first tick reserve the full
+    // aiming draw. Do not ring the warning on every attempt with a weak feed.
+    void supplied(boolean paid){
+        if(!plate && f.enabled && f.live && !paid && f.started>=0 && flight==null){
+            retryAt=f.clock()+40;
+            shortageEnd=f.clock()+120;
+        }
+    }
+    boolean shortOfPower(){return shortageEnd>0 && f.enabled && shortageEnd>f.clock();}
+    String shortage(){return "На залп нужно "+f.type.operatingDraw(true)+" FE/т · разгрузи линию";}
     // Once fired, only a finite arc remains. No projectile entity, ticket,
     // target position history or resumption of shots across a save boundary.
     private record Flight(Vec3 start,Vec3 end,long launched,int ticks,UUID op,UUID target) {
@@ -47,7 +75,7 @@ final class Guard {
     boolean arm(ServerPlayer p){
         if(!f.owner(p))return false;
         if(f.charge<=0){f.hint(p,plate?"Нужна нить":"Загрузите снежки");return false;}
-        var b=f.service().store.at(f.at);
+        var b=PracticeBench.range(f,f.at);
         if(people() && (b==null || !b.owner().equals(p.getUUID()) || b.detached())){
             f.hint(p,"Для охраны от игроков зарегистрируйте своё убежище");return false;
         }
@@ -61,7 +89,10 @@ final class Guard {
         int supplied=Math.min(item.getCount(),capacity()-f.charge);
         item.consume(supplied,p);f.charge+=supplied;
         f.revokeOrder();
-        f.n.persist();f.n.sound(RELOAD);f.hint(p,stock());return true;
+        f.n.persist();f.n.sound(RELOAD);
+        if(f.n.series()==EquipmentSeries.DESPICABLE)WorkshopBeat.tell(f.n,p,WorkshopBeat.Moment.FED);
+        if(f.owner(p))f.hint(p,stock());
+        return true;
     }
     boolean unload(ServerPlayer p){
         if(!f.owner(p) || f.enabled || f.charge<=0 || f.started>=0 || flight!=null)return false;
@@ -86,10 +117,18 @@ final class Guard {
         if(people() && claim==null)f.enabled=false;
     }
     static boolean boundary(Station f,Base home,LivingEntity target,boolean friend){
+        return boundary(f,home,target,friend,false);
+    }
+    /** Only gas already carried out of the nozzle can outlast the motor.
+     * The distributor still has to be present in a live, authorised area. */
+    static boolean mistBoundary(Station f,Base home,LivingEntity target,boolean friend){
+        return (f.air!=null || f.still!=null) && boundary(f,home,target,friend,true);
+    }
+    private static boolean boundary(Station f,Base home,LivingEntity target,boolean friend,boolean released){
         var service=f.service();
-        if(!f.live || f.jam || !f.n.active || !f.n.livePort() || service==null || service.paused() ||
+        if(!released && (!f.live || f.jam) || !f.n.active || !f.n.livePort() || service==null || service.paused() ||
             service.reserved(f.at) || !Sensors.valid(f,target) || f.n.owner()==null || target.isInvulnerable())return false;
-        if(service.store.at(target.blockPosition())!=home || home!=null &&
+        if((home==null?service.store.at(target.blockPosition()):PracticeBench.range(f,target.blockPosition()))!=home || home!=null &&
             (home.detached() || !home.owner().equals(f.n.owner()) || !service.online(home)))return false;
         if(target instanceof ServerPlayer p){
             // Alchemy may be tried on yourself outside a registered shelter.
@@ -97,13 +136,26 @@ final class Guard {
             if(home==null && (!friend || !f.n.owner().equals(p.getUUID())) || p.isCreative() || !p.isAlive() || !p.getServer().isPvpAllowed() ||
                 service.protectedPlayer(p) || p.isInvulnerable() || p.getAbilities().invulnerable)return false;
             var master=p.getServer().getPlayerList().getPlayer(f.n.owner());
-            if(master==null || service.protectedPlayer(master) || !friend &&
-                (Sensors.trusted(f,p) || !master.canHarmPlayer(p) || master.isAlliedTo(p)))return false;
+            if(master==null || service.protectedPlayer(master))return false;
+            // VIEW reads one dial. A delivery, door key, vault right or matching
+            // label cannot immunise anybody. White mist already in the room
+            // still blocks the route optically, including for its owner.
+            if((!friend || f.still!=null && f.still.mix()!=Still.WHITE) && Combat.passage(f,p))return false;
+            if(!friend){
+                if(YardPractice.owns(p,f.n.owner()))return false;
+                // Preserve the advertised legacy read exemption of THIS
+                // snare or snow thrower, never the rest of the line.
+                if(f.guard!=null && f.guestRole==GuestRole.VIEW && p.getUUID().equals(f.guest) &&
+                    f.guestEnd>f.clock())return false;
+                boolean localDrill=master==p && YardPractice.raiding(p);
+                if(!localDrill && (!master.canHarmPlayer(p) || !p.canHarmPlayer(master) ||
+                    master.isAlliedTo(p) || p.isAlliedTo(master)))return false;
+            }
         }
         return true;
     }
     static boolean allowed(Station f,LivingEntity e,Hazard cause,UUID op,boolean applied){
-        var b=f.service().store.at(f.at);
+        var b=PracticeBench.range(f,f.at);
         return !NeoForge.EVENT_BUS.post(new ShelterEvents.Defence(op,f.n.owner(),b==null?null:b.id(),
             f.serial,e.getUUID(),cause,applied)).isCanceled();
     }
@@ -125,7 +177,7 @@ final class Guard {
         if(resting(f,e) || !boundary(f,home,e,false))return false;
         if(plate)return e.onGround() && e.getBoundingBox().intersects(
             new AABB(f.at).deflate(.08,0,.08).setMaxY(f.at.getY()+.31));
-        if(e.isInvisible() || !Sensors.sector(f,e,Rules.GUARD_RANGE.get(),.822))return false;
+        if(e.isInvisible() || !Sensors.sector(f,e,Rules.GUARD_RANGE.get(),.76))return false;
         var aim=e.getBoundingBox().getCenter().subtract(Sensors.origin(f));
         return Math.abs(aim.y)<=aim.horizontalDistance()*.55;
     }
@@ -135,31 +187,43 @@ final class Guard {
     private LivingEntity select(Base home){
         int r=Rules.GUARD_RANGE.get();
         var area=plate?new AABB(f.at).inflate(.12):new AABB(f.at).inflate(r);
+        LivingEntity best=null;
+        if(people()){
+            for(var p:f.level().players())
+                if(area.intersects(p.getBoundingBox()) && smaller(p,best) && candidate(p,home))best=p;
+            return best;
+        }
         var list=new ArrayList<LivingEntity>(12);
         f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),area,e->candidate(e,home),list,12);
-        LivingEntity best=null;
         for(var e:list)if(smaller(e,best))best=e;
         return best;
     }
     void clear(){
-        flight=null;f.started=-1;id=-1;f.angle=12;f.pitch=6;f.lit=false;f.severity=0;
+        awaitingPower=false;
+        if(!f.enabled){shortageEnd=0;retryAt=0;}
+        lead.clear();flight=null;f.started=-1;id=-1;f.angle=12;f.pitch=6;f.lit=false;f.severity=0;
     }
     void survey(ServerPlayer p){
         if(plate){Sensors.ring(f,p,1);return;}
         var dir=Sensors.front(f);
         var right=new Vec3(-dir.z,0,dir.x);
         for(int i=1;i<=Rules.GUARD_RANGE.get();i++)for(int j=-1;j<=1;j++){
-            var point=Sensors.origin(f).add(dir.scale(i)).add(right.scale(j*.68*i));
+            var point=Sensors.origin(f).add(dir.scale(i)).add(right.scale(j*.85*i));
             if(point.distanceToSqr(Sensors.origin(f))<=Math.pow(Rules.GUARD_RANGE.get(),2) &&
                 Sensors.clear(f,Sensors.origin(f),point))Sensors.mark(f,p,point);
         }
     }
     private void aim(LivingEntity target) {
         if(plate)return;
+        int yaw=f.angle,pitch=f.pitch;
         var dir=Sensors.front(f);var offset=target.getBoundingBox().getCenter().subtract(Sensors.origin(f));
         double phi=Math.atan2(offset.dot(new Vec3(-dir.z,0,dir.x)),offset.dot(dir));
         f.angle=12+(int)Math.round(Math.toDegrees(phi)/3);
         f.pitch=6+(int)Math.round(Math.toDegrees(Math.atan2(-offset.y,offset.horizontalDistance()))/5);
+        if(!turning && (yaw!=f.angle || pitch!=f.pitch)){
+            turning=true;
+            TurretShot.sound(f,Sensors.origin(f),AIM,.68f,1f);
+        }
     }
     private void fire(LivingEntity e,long t,Base home){
         UUID op=UUID.randomUUID();
@@ -168,20 +232,32 @@ final class Guard {
             clear();return;
         }
         f.charge--;cool=f.service().store.until(plate?Rules.NET_COOL.get():Rules.GUARD_COOL.get());
-        f.n.persist();
-        f.level().playSound(null,f.at,plate?SoundEvents.TRIPWIRE_ATTACH:SoundEvents.SNOW_GOLEM_SHOOT,SoundSource.BLOCKS,.74f,.85f);
+        if(f.mode!=PRACTICE)f.leaveMark(false);
+        else f.n.persist();
+        if(plate)f.n.sound(NOOSE_DRAW);
         SignalLine.report(f,plate?"Сработала петля":"Снежный залп");
         if(plate){impact(e,t,op);return;}
         aim(e);
         var start=Sensors.origin(f);
         var end=e.getBoundingBox().getCenter();
-        int ticks=Math.clamp((int)Math.ceil(start.distanceTo(end)*20/Rules.SNOW_SPEED.get()),2,24);
+        // Use the last two visible positions. Snow is still an arc,
+        // never a homing missile. A turn after launch avoids the hit.
+        var delta=end.subtract(start);
+        double speed=Rules.SNOW_SPEED.get()/20.;
+        double ahead=lead.ticks(delta.x,delta.y,delta.z,e.getBbWidth()*.5,0,0,speed);
+        var aim=delta.add(lead.vx*ahead,0,lead.vz*ahead);
+        if(aim.dot(delta)>0){
+            if(aim.length()>Rules.GUARD_RANGE.get())aim=aim.normalize().scale(Rules.GUARD_RANGE.get());
+            end=start.add(aim);
+        }
+        int ticks=Math.clamp((int)Math.ceil(start.distanceTo(end)/speed),2,28);
         flight=new Flight(start,end,t,ticks,op,e.getUUID());
+        ShotVisual.flash(f,ShotVisual.Form.MUZZLE,start,flight.point(1).subtract(start),3);
+        TurretShot.sound(f,start,f.service().snowTakes.fire(f.at),.81f,1f);
         f.severity=3;f.lit=true;
     }
-    private void puff(Vec3 p){
-        f.level().sendParticles(plate?ParticleTypes.POOF:ParticleTypes.ITEM_SNOWBALL,
-            p.x,p.y,p.z,10,.19,.16,.19,.06);
+    private void ice(Vec3 from,Vec3 to,ShotVisual.End end){
+        ShotVisual.sweep(f,ShotVisual.Form.ICE,from,to,end,0);
     }
     private void recoil(long t){
         clear();f.until=t+8;f.lit=true;f.severity=2;
@@ -189,30 +265,42 @@ final class Guard {
     private void travel(long t){
         var s=flight;
         int age=(int)(t-s.launched);
-        var home=f.service().store.at(f.at);
+        var home=PracticeBench.range(f,f.at);
         var desk=f.group.desk(f);
         if(age<1 || age>s.ticks || !f.enabled || !playerGate(home) || desk!=null && (!desk.live || desk.mode==3)
             || !(f.level().getEntity(id) instanceof LivingEntity e) || !s.target.equals(e.getUUID())
             || !boundary(f,home,e,false)){clear();return;}
         var a=s.point(age-1);var b=s.point(age);
         var cell=BlockPos.containing(b);
-        if(!f.here(cell) || f.service().reserved(cell) || f.service().store.at(cell)!=home ||
-            !Sensors.clear(f,a,b)){
-            puff(a);recoil(t);return;
+        if(!f.here(cell) || f.service().reserved(cell) || PracticeBench.range(f,cell)!=home){
+            ice(a,a,ShotVisual.End.FADE);recoil(t);return;
+        }
+        if(!Sensors.clear(f,a,b)){
+            // Smoke can end a line of sight without being a solid impact.
+            // The target did not take a hit. Snow crumbles on the
+            // obstacle without a fake hit confirmation from the muzzle.
+            ice(a,a,ShotVisual.End.FADE);recoil(t);return;
         }
         // A body across the line absorbs snow without becoming another target.
         var area=new AABB(a,b).inflate(.09);
         var screen=new ArrayList<LivingEntity>(1);
         f.level().getEntities(EntityTypeTest.forClass(LivingEntity.class),area,
-            q->q!=e && !q.isSpectator() && q.isAlive() && !q.isInvisible() &&
+            q->q!=e && !q.isSpectator() && q.isAlive() &&
                 touches(q,a,b),screen,1);
-        if(!screen.isEmpty()){puff(a);recoil(t);return;}
-        f.level().sendParticles(ParticleTypes.SNOWFLAKE,b.x,b.y,b.z,3,.035,.035,.035,.006);
-        f.level().sendParticles(ParticleTypes.ITEM_SNOWBALL,b.x,b.y,b.z,4,.038,.038,.038,.008);
+        if(!screen.isEmpty()){
+            var point=screen.getFirst().getBoundingBox().inflate(.09).clip(a,b).orElse(a);
+            ice(a,point,ShotVisual.End.STOP);recoil(t);return;
+        }
         if(touches(e,a,b) && candidate(e,home)){
+            var point=e.getBoundingBox().inflate(.09).clip(a,b).orElse(a);
+            boolean shield=f.mode!=PRACTICE && e.isBlocking() &&
+                e.getLookAngle().dot(Sensors.origin(f).subtract(e.getBoundingBox().getCenter()).normalize())>.3;
+            ice(a,point,shield?ShotVisual.End.GUARD:ShotVisual.End.CONTACT);
+            if(f.mode!=PRACTICE && !shield)TurretShot.sound(f,point,FREEZE_HIT,.74f,1f);
             impact(e,t,s.op);return;
         }
-        if(age==s.ticks){puff(b);recoil(t);}
+        ice(a,b,age==s.ticks?ShotVisual.End.FADE:ShotVisual.End.AIR);
+        if(age==s.ticks)recoil(t);
     }
     private static boolean touches(LivingEntity target,Vec3 a,Vec3 b){
         var shape=target.getBoundingBox().inflate(.09);
@@ -221,13 +309,20 @@ final class Guard {
     private void impact(LivingEntity e,long t,UUID op){
         var point=e.getBoundingBox().getCenter();
         var origin=Sensors.origin(f);
-        protect(f,e);
-        puff(plate?new Vec3(point.x,e.getY()+.18,point.z):point);
+        if(plate)f.level().sendParticles(ParticleTypes.POOF,point.x,e.getY()+.18,point.z,10,.19,.16,.19,.06);
         if(f.mode!=PRACTICE){
             boolean shield=!plate && e.isBlocking() && e.getLookAngle().dot(origin.subtract(point).normalize())>.3;
-            if(!shield){
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
-                    plate?Rules.NET_SLOW.get():Rules.GUARD_SLOW.get(),plate?2:1,false,true));
+            if(shield){
+                TurretShot.sound(f,point,SHIELD,.71f,1f);
+                if(e instanceof ServerPlayer p)PracticeBench.scored(f,p,PracticeBench.Result.BRACED);
+            }else{
+                protect(f,e);
+                boolean slowed=e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                    plate?Rules.NET_SLOW.get():Rules.GUARD_SLOW.get(),plate?3:2,false,true));
+                if(slowed && e instanceof ServerPlayer p){
+                    PracticeBench.scored(f,p,PracticeBench.Result.SLOWED);
+                    if(plate)WorkshopBeat.tell(f.n,p,WorkshopBeat.Moment.TAKEN);
+                }
                 if(!plate && e instanceof Enemy && Rules.GUARD_MOB.get()>0)
                     e.hurt(f.level().damageSources().freeze(),Rules.GUARD_MOB.get());
             }
@@ -242,24 +337,31 @@ final class Guard {
         lastTick=(int)t;
         if(flight!=null){travel(t);return;}
         if(f.until>t){f.lit=true;return;}
-        if(f.charge<=0 || f.clock()<cool) {clear();return;}
-        if(f.started<0 && Math.floorMod(t+f.at.hashCode(),plate?2:5)!=0)return;
-        var home=f.service().store.at(f.at);
+        if(f.charge<=0 || f.clock()<cool || f.clock()<retryAt) {clear();return;}
+        if(!plate && f.started<0 && Math.floorMod(t+f.at.hashCode(),2)!=0)return;
+        var home=PracticeBench.range(f,f.at);
         var desk=f.group.desk(f);
         if(desk!=null && (!desk.live || desk.mode==3) || !playerGate(home)){clear();return;}
         if(id==-1) {
             var e=select(home);
             if(e==null)return;
-            f.started=t;id=e.getId();f.lit=true;f.severity=1;
-            f.n.sound(TRIP_WARNING);
+            f.started=t;id=e.getId();awaitingPower=true;
+            if(!plate)return;
         }
         if(!(f.level().getEntity(id) instanceof LivingEntity e) || !candidate(e,home)){
             clear();return;
         }
+        if(awaitingPower){
+            awaitingPower=false;turning=false;shortageEnd=retryAt=0;f.started=t;
+            f.lit=true;f.severity=1;f.n.sound(TRIP_WARNING);
+        }
+        if(!plate)lead.sample(t,e.getX(),e.getZ(),Rules.TURRET_LEAD.get()/100.);
         if((t-f.started)%3==0)aim(e);
+        if(!plate && t-f.started==waitTicks()-5)TurretShot.sound(f,Sensors.origin(f),FIX,.69f,1f);
         if((t-f.started)%6==0){
             Vec3 q=plate?Vec3.atBottomCenterOf(f.at).add(0,.35,0):Sensors.origin(f);
-            f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,q.x,q.y,q.z,4,.06,.09,.06,.045);
+            if(plate)f.level().sendParticles(ParticleTypes.ELECTRIC_SPARK,q.x,q.y,q.z,4,.06,.09,.06,.045);
+            else ShotVisual.flash(f,ShotVisual.Form.LATCH,q,Sensors.front(f),3);
         }
         if(t-f.started>=waitTicks())fire(e,t,home);
     }

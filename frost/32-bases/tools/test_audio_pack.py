@@ -66,18 +66,51 @@ class AudioPack(unittest.TestCase):
     def manifest(self,spec):
         (self.clips/"clips.json").write_text(json.dumps(spec),"utf8")
 
+    def test_registered_device_events_and_masters(self):
+        import re
+        import nii_cues
+        nii_cues.check()
+        table=nii_cues.manifest()
+        enum=(TOOLS.parent/"src/frostbases/EquipmentSeries.java").read_text("utf8")
+        body=enum.split("enum Signal {",1)[1].split(";",1)[0]
+        rows=re.findall(r'([A-Z_0-9]+)\("([a-z0-9_]+)"(?:,\s*(\d+))?\)',body)
+        self.assertEqual(tuple(k for _,k,_ in rows),pack.CUES)
+        self.assertEqual(len(table),len(pack.CUES)*3+len(pack.STAGE))
+        for series in nii_cues.SERIES_ALL:
+            self.assertEqual(nii_cues.stem(series,"aim"),"foley/turret_servo")
+            self.assertEqual(nii_cues.stem(series,"burst"),"foley/turret_fire")
+            self.assertTrue(nii_cues.stem(series,"rail_shot").startswith("field/"))
+        for _,name,distance in rows:
+            samples=[table[f"device.{s}.{name}"]["sounds"][0] for s in nii_cues.SERIES_ALL]
+            self.assertEqual({s["attenuation_distance"] for s in samples},{int(distance or 16)},name)
+            if name.startswith("trap_") or name in {"access_denied","evacuation","contact_bell","core_blast"}:
+                self.assertEqual(samples[0],samples[1],name)
+                self.assertEqual(samples[1],samples[2],name)
+        def duration(cue):
+            file=RESOURCES/"sounds"/(nii_cues.stem("standard",cue)+".ogg")
+            return pack.vorbis_info(file.read_bytes())[1]
+        self.assertAlmostEqual(duration("contact_bell"),1.96,delta=.01)
+        self.assertLess(duration("evacuation"),.5)
+        self.assertLess(duration("trap_gate"),.32)
+        self.assertGreater(duration("trap_gate_stop"),.9)
+        self.assertLess(duration("open"),.32)
+        self.assertLess(duration("close"),.4)
+        self.assertLessEqual(duration("seal"),.61)
+        self.assertLessEqual(duration("shelf_slide"),.66)
+        self.assertEqual(pack.LOOPS,{"engine_work","sluice_fill","sluice_return","air_work","transformer"})
+
     def test_metadata_matches_all_stock_events(self):
         stock=json.loads((RESOURCES/"sounds.json").read_text("utf8"))
         languages=[json.loads(path.read_text("utf8")) for path in (RESOURCES/"lang").glob("*.json")]
-        self.assertEqual(len(stock),162)
-        self.assertEqual(len(pack.CUES),54)
+        self.assertEqual(len(stock),len(pack.CUES)*3+len(pack.STAGE))
+        self.assertEqual(len(pack.CUES),122)
         self.assertEqual(len(pack.CUES),len(set(pack.CUES)))
-        self.assertEqual(len(pack.STYLE),14)
+        self.assertEqual(len(pack.STYLE),17)
         self.assertNotIn("contact_bell",pack.STYLE)
         for series in pack.SERIES:
             bell=stock[f"device.{series}.contact_bell"]["sounds"]
-            self.assertEqual(bell,[dict(name=f"frostbases:engineering/{series}/contact_bell",attenuation_distance=20)])
-            for cue in pack.CUES:
+            self.assertEqual(bell,[dict(name="frostbases:foley/contact_bell",attenuation_distance=20)])
+            for cue in pack.CUES+tuple(key.split("/")[1] for key in pack.STAGE if key.startswith(series+"/")):
                 key=f"device.{series}.{cue}"
                 row=pack.sound_entry(f"{series}/{cue}")
                 original=stock[key]
@@ -139,7 +172,7 @@ class AudioPack(unittest.TestCase):
             m=json.loads(z.read(prefix+"sounds.json"))
             self.assertEqual(len(m),3)
             sample=m["device.despicable.watch_alarm"]["sounds"][0]
-            self.assertEqual(sample["pitch"],1);self.assertEqual(sample["volume"],1.26);self.assertEqual(sample["attenuation_distance"],23)
+            self.assertEqual(sample["pitch"],1);self.assertEqual(sample["volume"],1);self.assertEqual(sample["attenuation_distance"],32)
             self.assertEqual(m["device.despicable.watch_alarm"]["subtitle"],"subtitles.frostbases.watch_alarm")
             self.assertEqual(z.read(prefix+"sounds/local/despicable/watch_alarm.ogg"),(self.clips/"despicable/watch_alarm.ogg").read_bytes())
         self.assertEqual(original,{x:hashlib.sha256(x.read_bytes()).digest() for x in (direct,raw)})
@@ -171,7 +204,7 @@ class AudioPack(unittest.TestCase):
         if not JAR:self.skipTest("stock JAR not specified")
         out=self.root/"soundboard";sound_catalog.build(JAR,out)
         parser=Buttons();page=(out/"Soundboard.html").read_text("utf8");parser.feed(page)
-        self.assertEqual(len(parser.buttons),162)
+        self.assertEqual(len(parser.buttons),len(pack.CUES)*3+len(pack.STAGE))
         stock=json.loads((RESOURCES/"sounds.json").read_text("utf8"))
         for i,cue in enumerate(pack.CUES):
             for j,series in enumerate(sound_catalog.SERIES):
@@ -179,8 +212,23 @@ class AudioPack(unittest.TestCase):
                 self.assertEqual(b["data-clip"],"preview/"+source["name"].split(":",1)[1]+".ogg")
                 self.assertEqual(float(b["data-rate"]),source.get("pitch",1))
                 self.assertEqual(float(b["data-gain"]),source.get("volume",1))
+                self.assertEqual(int(b["data-reach"]),source.get("attenuation_distance",16))
+                self.assertEqual(int(b["data-loop"]),int(cue in pack.LOOPS))
+        reactions=parser.buttons[len(pack.CUES)*3:]
+        self.assertEqual({b["data-slot"]:int(b["data-limit"]) for b in reactions},pack.STAGE)
+        self.assertEqual(len(reactions),len(pack.STAGE))
+        for button in reactions:
+            series,cue=button["data-slot"].split("/")
+            key=f"device.{series}.{cue}"
+            self.assertEqual(button["data-clip"],"preview/"+stock[key]["sounds"][0]["name"].split(":",1)[1]+".ogg")
+            self.assertIn(sound_catalog.TRIGGERS[cue],page)
+            self.assertIn(f"clips/{series}/{cue}.ogg",page)
         self.assertIn("preservesPitch=false",page)
-        self.assertEqual(len(list((out/"preview").rglob("*.ogg"))),120)
+        self.assertIn("https://creativecommons.org/publicdomain/zero/1.0/",page)
+        self.assertIn("rubberduck",page)
+        self.assertIn("Kenney",page)
+        paths={s["name"] for event in stock.values() for s in event["sounds"]}
+        self.assertEqual(len(list((out/"preview").rglob("*.ogg"))),len(paths))
 
 
 if __name__=="__main__":

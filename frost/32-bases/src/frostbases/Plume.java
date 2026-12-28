@@ -1,6 +1,7 @@
 package frostbases;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import java.util.*;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,13 +14,18 @@ import static frostbases.Still.*;
  * particles, mist contact and optical occlusion. There is no stored world field. */
 final class Plume {
     private final Station f;
-    private final Vec3 start,front,side;
+    private final Vec3 start,front,side,rise;
+    final AirRoute.Port outlet;
+    private final Set<BlockPos> cleared=new HashSet<>();
     private final double extent;
     private final int kind;
     private int age;
-    Plume(Station f,int kind){
-        this.f=f;this.kind=kind;
-        start=Sensors.origin(f);front=Sensors.front(f);side=new Vec3(-front.z,0,front.x);
+    Plume(Station f,int kind){this(f,kind,new AirRoute.Port(f.at,f.n.front(),false));}
+    Plume(Station f,int kind,AirRoute.Port port){
+        this.f=f;this.kind=kind;outlet=port;
+        start=port.centre();front=Vec3.atLowerCornerOf(port.side().getNormal());
+        side=port.side().getAxis()==Direction.Axis.Y?new Vec3(1,0,0):new Vec3(-front.z,0,front.x);
+        rise=side.cross(front);
         extent=Rules.MIST_RADIUS.get();
     }
     void advance(int ticks){age=ticks;}
@@ -37,15 +43,14 @@ final class Plume {
         return extent*Math.min(1,(age+4)/(kind==SNOW?20.:kind==WHITE?22.:kind==FRAIL?12.:8.));
     }
     private Vec3 point(double forward,double across,double y){
-        return start.add(front.scale(forward)).add(side.scale(across)).add(0,y,0);
+        return start.add(front.scale(forward)).add(side.scale(across)).add(rise.scale(y));
     }
     // Trace only within loaded, ticking chunks. Both the nozzle and the point
     // have to be dry. A door closed mid-release or a stream cuts off that ray.
     private boolean open(Vec3 to){
         var pos=BlockPos.containing(to);
-        if(!f.here(pos) || f.service().store.at(pos)!=f.service().store.at(f.at) || f.service().reserved(pos) ||
-            RaidPolicy.held(f.level(),pos))return false;
-        return Sensors.open(f,start,to,ClipContext.Fluid.ANY);
+        if(!AirRoute.same(f,pos) || !Sensors.open(f,start,to,ClipContext.Fluid.ANY))return false;
+        return AirRoute.clear(f,start,to);
     }
     private double floor(Vec3 cross){
         var cell=BlockPos.containing(cross);
@@ -56,7 +61,7 @@ final class Plume {
     }
     String blockage(){
         Vec3 mouth=point(.29,0,0);
-        if(!open(mouth))return "Освободи сухой выход колбы";
+        if(!AirRoute.same(f,outlet.mouth()) || !AirRoute.permeable(f.level(),outlet.mouth()) || !open(mouth))return "Освободи сухой выход колбы";
         if(kind==SNOW && Double.isNaN(floor(mouth)))return "Опусти колбу к полу";
         return "";
     }
@@ -69,8 +74,9 @@ final class Plume {
         };
     }
     boolean covers(Vec3 to){
+        if(!cleared.isEmpty() && (cleared.size()>=Rules.AIR_DOSE.get() || cleared.contains(BlockPos.containing(to))))return false;
         var v=to.subtract(start);
-        double z=v.dot(front),x=v.dot(side),y=v.y;
+        double z=v.dot(front),x=v.dot(side),y=v.dot(rise);
         if(z<0 || Math.abs(x)>width(z) || z*z+x*x>reach()*reach())return false;
         boolean inside=switch(kind){
             case AMBER -> z>=.12 && z<=extent*.85 && y>=-1.5 && y<=1.46;
@@ -81,15 +87,26 @@ final class Plume {
         };
         return inside && open(to);
     }
+    boolean draw(BlockPos pos,boolean checkOnly){
+        if(cleared.contains(pos) || !outlet.mouth().closerThan(pos,extent+3))return false;
+        Vec3 centre=pos.getCenter();
+        if(!covers(centre) && !covers(centre.add(0,-.32,0)) && !covers(centre.add(0,.32,0)))return false;
+        return checkOnly || cleared.add(pos.immutable());
+    }
+    boolean spent(){return cleared.size()>=Rules.AIR_DOSE.get();}
     boolean touches(LivingEntity e){
         AABB box=e.getBoundingBox();
         Vec3 p=box.getCenter();
-        if(kind==SNOW){
+        if(kind==AMBER){
+            if(!e.onGround())return false;
+            p=new Vec3(p.x,box.minY+.12,p.z);
+        }else if(kind==SNOW){
             var foot=new Vec3(p.x,start.y,p.z);
             double y=floor(foot);
             if(!Double.isFinite(y) || box.minY>y+.42 || box.maxY<y+.16)return false;
             p=new Vec3(p.x,y+.17,p.z);
         }else if(kind==FRAIL){
+            if(outlet.side().getAxis()==Direction.Axis.Y)return covers(e.getEyePosition());
             if(box.maxY<start.y-.65 || box.minY>start.y+.65)return false;
             p=new Vec3(p.x,Math.clamp(start.y,box.minY,box.maxY),p.z);
         }

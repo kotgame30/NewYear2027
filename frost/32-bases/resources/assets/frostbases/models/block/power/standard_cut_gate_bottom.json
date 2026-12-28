@@ -1,0 +1,20 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "skin": "frostbases:block/power/night_standard",
+    "print": "frostbases:block/power/iron_marks",
+    "fifteen_porcelain": "frostbases:block/power/iron_porcelain",
+    "fifteen_presswork15": "frostbases:block/power/iron_presswork15",
+    "stock17": "frostbases:block/power/atelier_standard"
+  },
+  "elements": [
+    {"from":[1.02,0.04,7.02],"to":[14.98,1.75,8.98],"faces":{"north":{"texture":"#skin","uv":[0.025,6.025,1.975,7.975]},"south":{"texture":"#skin","uv":[0.025,6.025,1.975,7.975]},"east":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"west":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"up":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"down":{"texture":"#skin","uv":[6.025,0.86311,7.975,1.13689]}}},
+    {"from":[1.11,0,6.84],"to":[2.55,0.52,9.16],"faces":{"north":{"texture":"#skin","uv":[6.025,0.64792,7.975,1.35208]},"south":{"texture":"#skin","uv":[6.025,0.64792,7.975,1.35208]},"east":{"texture":"#skin","uv":[6.025,0.78147,7.975,1.21853]},"west":{"texture":"#skin","uv":[6.025,0.78147,7.975,1.21853]},"up":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"down":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]}}},
+    {"from":[13.45,0,6.84],"to":[14.89,0.52,9.16],"faces":{"north":{"texture":"#skin","uv":[6.025,0.64792,7.975,1.35208]},"south":{"texture":"#skin","uv":[6.025,0.64792,7.975,1.35208]},"east":{"texture":"#skin","uv":[6.025,0.78147,7.975,1.21853]},"west":{"texture":"#skin","uv":[6.025,0.78147,7.975,1.21853]},"up":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"down":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]}}},
+    {"from":[1.63,0.67,6.87],"to":[2.67,1.64,9.12],"faces":{"north":{"texture":"#fifteen_presswork15","uv":[6.025,6.025,7.975,7.975]},"south":{"texture":"#fifteen_presswork15","uv":[6.025,6.025,7.975,7.975]},"east":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"west":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"up":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"down":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]}}},
+    {"from":[13.39,0.67,6.87],"to":[14.43,1.64,9.12],"faces":{"north":{"texture":"#fifteen_presswork15","uv":[6.025,6.025,7.975,7.975]},"south":{"texture":"#fifteen_presswork15","uv":[6.025,6.025,7.975,7.975]},"east":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"west":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"up":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]},"down":{"texture":"#fifteen_porcelain","uv":[4.025,0.025,5.975,1.975]}}},
+    {"from":[1.33,0.51,6.16],"to":[2.35,1.53,9.84],"faces":{"west":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"down":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"north":{"texture":"#stock17","uv":[12.025,6.025,13.975,7.975]},"south":{"texture":"#stock17","uv":[12.025,6.025,13.975,7.975]}}},
+    {"from":[13.65,0.51,6.16],"to":[14.67,1.53,9.84],"faces":{"west":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"down":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"north":{"texture":"#stock17","uv":[12.025,6.025,13.975,7.975]},"south":{"texture":"#stock17","uv":[12.025,6.025,13.975,7.975]}}}
+  ]
+}

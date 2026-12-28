@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' file: blob:; base-uri 'none'; form-action 'none'">
+<title>Звук в мастерской · FrostBases</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1d23;--ink:#f7f1dc;--muted:#bad2ca;--mint:#8edbc3;--gold:#ffcc74;--wall:#1a3035;--line:#365157}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.48 'Segoe UI',sans-serif}
+main{width:min(1060px,94%);margin:auto;padding:32px 0 64px}header{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;margin-bottom:25px}
+h1{font:500 clamp(39px,4.7vw,64px)/1.07 Georgia,serif;margin:10px 0 12px;text-wrap:balance}h2{font-size:18px;margin:0 0 3px}
+small,.ref,code{color:var(--mint)}small{font-size:14px}.ref{font:600 13px Consolas,monospace;text-transform:uppercase;letter-spacing:1.75px}
+p{margin:5px 0;color:var(--muted)}code{font:15px Consolas,monospace;overflow-wrap:anywhere}code+small{margin-left:8px}blockquote{margin:0;padding:17px 24px;border-left:3px solid var(--gold);background:#152a30}
+blockquote b, #target{color:var(--gold)}.toolbar{position:sticky;top:0;padding:14px 0 13px;background:var(--bg);border-block:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;z-index:2}
+.radio{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}label,button{display:inline-flex;align-items:center;gap:8px}
+label{cursor:pointer;color:var(--muted);padding:4px 9px;border-radius:4px;font-size:15px;background:#1a3035}
+label:has(input:checked){color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
+input[type=radio]{accent-color:var(--gold);margin:0}input[type=search],button{font:inherit;color:var(--ink);background:#152a30;border:1px solid #5b787d;border-radius:4px;padding:8px 12px}
+input[type=search],audio{width:100%}audio{height:40px}button{cursor:pointer}button:before{content:"";border-block:5px solid transparent;border-left:7px solid var(--mint)}
+button:hover{background:#2c4a4b}button[aria-pressed=true]{color:var(--bg);background:var(--mint);border-color:var(--mint)}
+button[aria-pressed=true]:before{border-left-color:var(--bg)}
+input,button,label{min-height:20px}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+section{margin-top:8px}article{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:16px 21px;background:var(--wall);border-radius:5px;border:1px solid var(--line);margin:9px 0}article[hidden]{display:none}
+.buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:65%}article[data-group=stage] .buttons{flex-shrink:0}
+article[data-group=stage]{border-left:3px solid var(--gold)}article[data-group=stage] p{margin:5px 0 1px}
+#target{font-size:14px;min-height:21px;overflow-wrap:anywhere}#now{display:block;color:var(--ink);font-weight:600;margin:0 0 4px}#count{margin:12px 0 0}
+details{margin-top:10px;color:var(--muted)}summary{cursor:pointer;color:var(--ink)}details input{font-size:14px;max-width:100%;margin-top:8px}#check{display:block;color:var(--gold)}
+@media(max-width:860px){header,.toolbar{grid-template-columns:1fr}header{gap:14px}article{display:block;padding:14px}
+.buttons{justify-content:flex-start;max-width:100%;margin-top:10px}.toolbar{gap:8px}.radio{margin-bottom:6px}.toolbar:has(details[open]){position:static}}
+#repeat[hidden]{display:none}#repeat{margin-top:5px}#repeat input{accent-color:var(--gold)}
+footer{margin-top:24px;padding-top:8px;border-top:1px solid var(--line)}footer pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-height:520px){.toolbar{position:static}}
+</style></head>
+<body><main>
+<header>
+<div><div class="ref">Frost War · Двор 13 / 04</div><h1>Звук в мастерской</h1>
+<p>Выбери звук и нажми на название серии. В игре громкость зависит ещё и от расстояния. Введи «цикл», чтобы проверить, как звучит непрерывная работа механизмов.</p></div>
+<blockquote><b>Хочешь добавить свою реплику?</b><p>Открой «Сценки» и найди событие. Положи одну запись по указанному пути внутри <code>LocalAudio</code>. Расширение WAV, MP3 или OGG можно оставить.</p><p>Запусти <code>Build-Pack.cmd</code>. Включи новый набор ресурсов в Minecraft. Каждый игрок выбирает озвучку у себя.</p></blockquote>
+</header>
+<div class="toolbar">
+<div>
+<div class="radio" role="group" aria-label="Раздел">
+<label><input name="list" type="radio" value="stage" checked>Сценки</label>
+<label><input name="list" type="radio" value="gear">Приборы</label>
+<label><input name="list" type="radio" value="all">Всё</label>
+</div>
+<input type="search" id="filter" placeholder="Например, шляпа или тяга" aria-label="Искать во всех звуках"></div>
+<div>
+<span id="now" aria-live="polite">Выбери звук ниже</span>
+<audio id="player" controls preload="none"></audio>
+<label id="repeat" hidden><input type="checkbox" id="loop">Повторять для проверки стыка</label>
+<div id="target">Во время поиска видны совпадения из всех разделов.</div>
+<details id="details" hidden><summary>Послушать свой файл и проверить длительность</summary>
+<label>Выбрать файл<input id="local" type="file" accept="audio/*,video/*"></label>
+<small id="check" aria-live="polite"></small><small>Проверка идёт в браузере. Файл остаётся на твоём компьютере. Чтобы вернуть звук прибора, нажми его название.</small></details>
+</div></div>
+<p id="count" aria-live="polite"></p>
+<section><!-- ENTRIES --></section>
+<footer><details><summary>Авторы звуков и источники CC0</summary>
+<p>Для механики FrostBases использованы записи Kenney и rubberduck, синтез и монтаж. Внутри мода в папке <code>assets/frostbases/sounds/foley</code> находятся таблицы источников и контрольных сумм.</p>
+<pre><!-- CREDITS --></pre></details></footer></main>
+<script>
+const el=id=>document.getElementById(id)
+const rows=[...document.querySelectorAll('article')],p=el('player'),current=el('now')
+let active=null,localURL=null
+function filter(){
+ const q=el('filter').value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+ const group=document.querySelector('input[name=list]:checked').value
+ let count=0
+ for(const x of rows){
+   const text=x.dataset.filter.toLowerCase()
+   x.hidden=q.length?!q.every(w=>text.includes(w)):group!=='all'&&x.dataset.group!==group
+   if(!x.hidden)count++
+ }
+ el('count').textContent=count?'Событий в списке · '+count:'Попробуй другое слово или имя файла без расширения.'
+}
+filter()
+el('filter').addEventListener('input',filter)
+document.querySelectorAll('input[name=list]').forEach(x=>x.onchange=()=>{el('filter').value='';filter()})
+function reset(){
+ p.pause()
+ p.onloadedmetadata=null;p.onerror=null
+ if(localURL)URL.revokeObjectURL(localURL)
+ localURL=null
+ el('check').textContent=''
+}
+el('loop').onchange=()=>{p.loop=el('loop').checked}
+function start(url,rate,gain){
+ p.src=url
+ p.preservesPitch=false
+ p.defaultPlaybackRate=Number(rate)
+ p.playbackRate=p.defaultPlaybackRate
+ p.volume=Math.min(1,Number(gain)/1.45)
+ p.play().catch(e=>{if(e.name==='NotAllowedError')current.textContent='Нажми ▶ в плеере'})
+}
+document.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>{
+ reset()
+ if(active)active.setAttribute('aria-pressed','false')
+ active=b
+ b.setAttribute('aria-pressed','true')
+ const d=b.dataset
+ current.textContent=d.label+' · радиус '+d.reach+' бл.'
+ const cycle=d.loop==='1'
+ el('repeat').hidden=!cycle
+ p.loop=el('loop').checked=cycle&&el('loop').checked
+ el('details').hidden=!d.slot
+ el('details').open=false
+ el('local').value=''
+ el('target').textContent=d.slot?'clips/'+d.slot+'.ogg  ·  до '+d.limit+' с':'Штатная озвучка НИИ «Мороз»'
+ p.onerror=()=>{el('target').textContent='Браузер не открыл файл. Проверь папку preview рядом с каталогом.'}
+ start(d.clip,d.rate,d.gain)
+})
+el('local').onchange=()=>{
+ const file=el('local').files[0]
+ if(!file||!active||!active.dataset.slot)return
+ reset()
+ const d=active.dataset
+ const ext=file.name.includes('.')?file.name.split('.').pop().toLowerCase():''
+ if(!['ogg','wav','mp3','m4a','flac','opus','aac','mp4','mkv','webm'].includes(ext)){
+   el('check').textContent='Для пакета подойдёт WAV, OGG, MP3, M4A, FLAC, Opus, AAC, MP4, MKV или WebM.'
+   return
+ }
+ current.textContent='Твой файл · '+file.name
+ el('target').textContent='Скопируй в clips/'+d.slot+'.'+ext
+ p.onloadedmetadata=()=>{
+   const n=p.duration
+   el('check').textContent=Number.isFinite(n)?n.toFixed(2).replace('.',',')+' с из '+d.limit+' с. '+(n>Number(d.limit)?'Выбери более короткий отрезок через clips.json.':'По времени подходит.'):'Длительность проверит сборщик.'
+ }
+ p.onerror=()=>{el('check').textContent='Этот браузер не воспроизводит формат. Его можно проверить через Build-Pack.cmd.'}
+ localURL=URL.createObjectURL(file)
+ start(localURL,d.rate,d.gain)
+}
+window.addEventListener('pagehide',reset)
+</script></body></html>

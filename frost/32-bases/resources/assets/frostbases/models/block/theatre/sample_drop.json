@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "factory": "frostbases:block/power/field_factory",
+    "scrap": "frostbases:block/power/field_scrap"
+  },
+  "elements": [
+    {"from":[1.88,11.43,0.68],"to":[2.71,12.46,1.57],"faces":{"north":{"texture":"#factory","uv":[8.023,10.023,9.977,11.977]},"south":{"texture":"#factory","uv":[6.023,4.023,7.977,5.977]},"east":{"texture":"#factory","uv":[6.023,4.023,7.977,5.977]},"west":{"texture":"#factory","uv":[6.023,4.023,7.977,5.977]},"up":{"texture":"#factory","uv":[6.023,4.023,7.977,5.977]},"down":{"texture":"#factory","uv":[6.023,4.023,7.977,5.977]}}},
+    {"from":[2.07,12.41,0.84],"to":[2.51,12.98,1.37],"faces":{"north":{"texture":"#factory","uv":[8.023,10.023,9.977,11.977]},"south":{"texture":"#factory","uv":[12.023,4.023,13.977,5.977]},"east":{"texture":"#factory","uv":[12.023,4.023,13.977,5.977]},"west":{"texture":"#factory","uv":[12.023,4.023,13.977,5.977]},"up":{"texture":"#factory","uv":[12.023,4.023,13.977,5.977]},"down":{"texture":"#factory","uv":[12.023,4.023,13.977,5.977]}}}
+  ]
+}

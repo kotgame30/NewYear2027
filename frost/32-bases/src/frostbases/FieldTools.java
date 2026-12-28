@@ -128,6 +128,7 @@ final class FieldTools extends Item {
 
     private static final class Job {
         final Target target;
+        final ToolPulse.Contact bit=new ToolPulse.Contact();
         final Vec3 origin;
         final ItemStack stack;
         final ServerLevel level;
@@ -144,6 +145,7 @@ final class FieldTools extends Item {
     static void stop(ServerPlayer p) {
         var job=WORK.remove(p);
         if (job==null) return;
+        job.bit.lift();
         if (job.lastStage>=0) job.level.destroyBlockProgress(-p.getId()-1,job.target.root,-1);
         if (p.isUsingItem() && p.getUseItem()==job.stack) p.stopUsingItem();
     }
@@ -161,6 +163,7 @@ final class FieldTools extends Item {
             if (p.getCooldowns().isOnCooldown(this) || !target.commit(p,false)) return InteractionResult.FAIL;
             stack.consume(1,p);
             p.getCooldowns().addCooldown(this,Rules.WEDGE.get()*20);
+            ToolPulse.wedge(p,ctx.getClickedPos());
             info(p,"split_ok");
             return InteractionResult.CONSUME;
         }
@@ -169,6 +172,13 @@ final class FieldTools extends Item {
             return InteractionResult.FAIL;
         }
         if (target.charging && stored(stack)>=Rules.DRILL_CAP.get()) { info(p,"full"); return InteractionResult.FAIL; }
+        // A held use can be submitted again before the first active-item
+        // update arrives. Keep the paid stroke, animation and sound lease.
+        var existing=WORK.get(p);
+        if(existing!=null && p.isUsingItem() && p.getUseItem()==stack &&
+            p.getUsedItemHand()==ctx.getHand() && existing.stack==stack && existing.level==p.serverLevel() &&
+            existing.target.equals(target) && p.position().distanceToSqr(existing.origin)<=1)
+            return InteractionResult.CONSUME;
         stop(p);
         var job=new Job(target,p,stack);
         if (!target.same(p)) return InteractionResult.FAIL;
@@ -206,7 +216,7 @@ final class FieldTools extends Item {
         if (energy<rate) { stop(p); info(p,"drill_fill"); return; }
         write(stack,energy-rate);
         if (job.progress%8==0) {
-            target.sound(job.level,EquipmentSeries.Signal.DRILL);
+            job.bit.stroke(job.level,target.hit,target.finish(),1.25f);
             PowerGrid.boring(job.level,target.hit,p);
             target.particles(job.level,true);
             info(p,"cut",job.progress*100/job.time,energy-rate);
@@ -232,7 +242,8 @@ final class FieldTools extends Item {
         if (YardPractice.raiding(p) || b!=null && !b.owner().equals(p.getUUID()) || t.node!=null && !t.node.access.owner(p) || !t.same(p)) return false;
         if (!w.setBlock(t.root,t.initial.setValue(Fort.SCAR,0),Block.UPDATE_ALL)) return false;
         stack.consume(1,p);
-        w.playSound(null,hit,SoundEvents.ANVIL_USE,SoundSource.BLOCKS,.38f,1.35f);
+        w.playSound(null,hit,DeviceSound.event(t.finish(),EquipmentSeries.Signal.SOLDER),SoundSource.BLOCKS,.47f,1f);
+        ToolPulse.repair(p,hit);
         info(p,"repaired");
         return true;
     }

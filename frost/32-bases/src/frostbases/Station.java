@@ -21,10 +21,15 @@ final class Station {
     final Guard guard;
     final Still still;
     final Sluice sluice;
+    final AirUnit air;
+    final Combat combat;
+    final PhotoTray tray;
+    final Ambush trap;
     final Hydraulics water;
     final Escape escape;
     final NoticeBoard board;
     long staticUntil,sealActive,calledAt=-1;
+    boolean sealPaused;
     private long sabotageUntil,sabotageReady;
     boolean sabotaged(){return sabotageUntil>0 && service()!=null && sabotageUntil>clock();}
     private boolean sabotageKind(){return type.sabotageable();}
@@ -39,13 +44,13 @@ final class Station {
     private boolean bypassActor(ServerPlayer p){return n.maySabotage(p) || practice(p);}
     /** The tool touches the physical pilot; the private menu carries only
      * an isolated timing exercise and no device configuration or network data. */
-    private boolean sabotage(ServerPlayer p,ItemStack held,BlockHitResult hit){
+    boolean sabotage(ServerPlayer p,ItemStack held,BlockHitResult hit){
         if(!sabotageKind() || p.isShiftKeyDown() || hit==null ||
-            ControlFace.pick(n,p.getEyePosition(),hit)==null || !bypassActor(p))return false;
+            (combat!=null ? !combat.terminal(p,hit) : air==null ? ControlFace.pick(n,p.getEyePosition(),hit)==null : !air.terminal(p,hit)) || !bypassActor(p))return false;
         if(!SabotageMenu.tool(held) || held!=p.getMainHandItem()){
             hint(p,"Нужен модуль «Перемычка» · наведи на выключатель.");return true;
         }
-        if(!enabled || !live || sabotaged() || clock()<sabotageReady){
+        if(!enabled || !live || sabotaged() || air!=null && air.overridden() || clock()<sabotageReady){
             hint(p,"Контакты заблокированы · повтор позже.");return true;
         }
         if(PhysicalPanel.repeating(n,p,72))return true;
@@ -55,10 +60,12 @@ final class Station {
         return true;
     }
     boolean sabotagePresent(ServerPlayer p){
-        return sabotageKind() && enabled && live && !sabotaged() && bypassActor(p);
+        return sabotageKind() && enabled && live && !sabotaged() && (air==null || (!air.overridden() && air.reachable(p))) && (combat==null || combat.behind(p)) && bypassActor(p);
     }
     void completeSabotage(ServerPlayer p){
         if(!sabotagePresent(p))return;
+        if(air!=null){air.override(p);return;}
+        if(combat!=null)combat.override();
         sabotageUntil=clock()+320;
         SignalLine.report(this,"Ручное отключение прибора");
         stop();n.persist();n.sound(OFF);
@@ -80,8 +87,42 @@ final class Station {
     String guestName="";
     long guestEnd;
     GuestRole guestRole=GuestRole.VIEW;
-    long until, lastRing, serviceEnd, alarmUntil, testUntil;
+    final SupplyService supply=new SupplyService(this);
+    long until, lastRing, ringingUntil, serviceEnd, alarmUntil, testUntil;
+    // Only the chosen duration is persistent. No stale loop after a
+    // restart, severed lead, muted post or chunk unload.
+    int alarmSpan,strokeCount;
+    boolean acknowledged,normalTail;
+    long hornDeadline;
+    Station alarmClock(){
+        if(type==HORN && group!=null && !wireless()){
+            var d=group.desk(this);
+            if(d!=null && !d.wireless() && wired(d))return d;
+        }
+        return this;
+    }
+    int alarmSeconds(){
+        int v=alarmClock().alarmSpan;
+        return v>0?v:Rules.ALARM_HOLD.get();
+    }
+    long alarmLeft(){
+        var e=alarmClock();
+        return Math.max(0,Math.max(e.alarmUntil,alarmUntil)-level().getGameTime());
+    }
+    void hush(){
+        if(type==PATROL){reset();log("Тревога снята");}
+        else if(type==HORN && severity!=5 && lit){
+            acknowledged=true;
+            lastRing=0;
+        }else return;
+        n.sound(type==PATROL && mode!=2?WATCH_CLEAR:OFF);finish();
+    }
+    long nextProbe,nextChime,probeUntil;
+    String probeText="";
+    boolean cam,tipped;
     long lastStatus, started=-1, nextSample;
+    Sensors.Sweep sweep;
+    Sensors.BeamPath beamPath;
     long crossedAt=Long.MIN_VALUE;
     boolean beamOccupied;
     int drive,direction=1;
@@ -90,18 +131,45 @@ final class Station {
     String message="",callZone="";
     SignalLine.Group group;
     final LocalRadio radio;
+    final LineContinuity continuity;
     int subscribers;
     boolean wireless(){return radio!=null && radio.fitted();}
     final ArrayDeque<Entry> journal=new ArrayDeque<>();
     record Entry(long time,String text) {}
+    // One mechanical tell per installed housing. It survives loss of power
+    // but never travels in a salvaged kit or through a shared signal line.
+    private long markEnd;
+    private boolean severed;
+    void leaveMark(boolean cut){
+        markEnd=service().store.until(3600);
+        severed=cut;
+        n.persist();
+    }
+    String mark(){
+        if(markEnd==0)return "";
+        long left=markEnd-clock();
+        if(left<=0 || left>3600)return "";
+        return switch(type){
+            case SNARE -> severed?"Срез нити":"Петля затянута";
+            case SENTRY -> "Снег у сопла";
+            case VIEWER -> "Обрывок у лотка";
+            default -> "";
+        };
+    }
     static final String[] ZONES={"Вход","Двор","Мастерская","Тамбур","Гараж","Склад","Подвал","Крыша"};
 
     Station(PowerNode node) {
         n=node;type=n.type();at=n.getBlockPos();
         radio=type.portable()?new LocalRadio(this):null;
+        continuity=type==PATROL?new LineContinuity():null;
         board=type==NOTICES?new NoticeBoard(this):null;
         escape=type==ESCAPE?new Escape(this):null;
         still=type==DIFFUSER?new Still(this):null;
+        air=type.air()?new AirUnit(this):null;
+        trap=type.trap()?new Ambush(this):null;
+        combat=type.turret()?new Combat(this):null;
+        tray=type==VIEWER?new PhotoTray(this):null;
+        if(type==BLOWER)enabled=false;
         water=type.hydraulic()?new Hydraulics(this):null;
         sluice=type==SLUICE?new Sluice(this):null;
         if(still!=null)enabled=false;
@@ -114,7 +182,9 @@ final class Station {
         if(type.camera()){angle=4;pitch=2;}
     }
     static VoxelShape shape(PowerType t,Direction face) {
-        if(t.hydraulic())return Block.box(0,0,0,16,16,16);
+        if(t.turret())return Combat.shape(t,face);
+        if(t.hydraulic() || t.camera() || t==HORN)return MachineOutline.of(t,face);
+        if(t.air())return Block.box(0,0,0,16,16,16);
         if(t==SNARE)return Block.box(1,0,1,15,2.2,15);
         double edge=t==MOTH?4:t==TRIP?3:t==BEAM?4:1;
         double depth=switch(t) { case LENS,PERISCOPE -> 14; case NOTICES -> 4; case MOTH -> 5; case TRIP -> 5; case BEAM,GEOPHONE -> 7; case BELL,WATCH -> 9; case HORN -> 12; default -> 15; };
@@ -131,17 +201,24 @@ final class Station {
     long clock(){return service().store.now;}
     String zone(){return label.isBlank()?ZONES[channel]:label;}
     boolean owner(ServerPlayer p) {return n.permitted(p);}
-    boolean canRead(ServerPlayer p) {
-        if(board!=null)return board.nearby(p);
-        return owner(p) || guestRole==GuestRole.VIEW && invited(p);
+    enum Access { NONE, VIEW, OWNER }
+    // A snapshot for one synchronous read. Never store it on a desk
+    // or a menu. Writing and using an item still require fresh checks.
+    Access reading(ServerPlayer p){
+        if(board!=null)return board.nearby(p)?Access.VIEW:Access.NONE;
+        if(owner(p))return Access.OWNER;
+        return guestRole==GuestRole.VIEW && invited(p)?Access.VIEW:Access.NONE;
     }
+    boolean canRead(ServerPlayer p){return reading(p)!=Access.NONE;}
     void revoke(){
+        supply.cancel();
+        if(combat!=null && guestRole==GuestRole.PASS)combat.revoked();
         guest=null;guestName="";guestEnd=0;guestRole=GuestRole.VIEW;
     }
     void revokeOrder(){
-        if(guestRole!=GuestRole.VIEW)revoke();
+        if(guestRole!=GuestRole.VIEW && guestRole!=GuestRole.PASS)revoke();
     }
-    private boolean invited(ServerPlayer p){
+    boolean invited(ServerPlayer p){
         return type!=LAST_SEAL && guest!=null && guest.equals(p.getUUID()) && service()!=null && service().player(p)
             && guestEnd>clock() && n.livePort() && !service().reserved(at) && n.inReach(p)
             && n.owner()!=null && level().getServer().getPlayerList().getPlayer(n.owner())!=null;
@@ -162,6 +239,9 @@ final class Station {
     int cost() {
         if(sabotaged())return 0;
         if(!enabled)return still!=null && still.connected()?type.operatingDraw(false):0;
+        if(air!=null)return air.demand();
+        if(combat!=null)return combat.cost();
+        if(trap!=null)return trap.cost();
         if(type==DISPATCH)return type.operatingDraw(lit)+(n.mast()?Rules.MAST_FE.get():0);
         return (wireless()?Rules.LOCAL_FE.get():0)+type.operatingDraw(switch(type){
             case SLUICE -> sluice.pumping();
@@ -173,11 +253,12 @@ final class Station {
     }
     void power(boolean supplied) {
         boolean next=!sabotaged() && (enabled || still!=null && still.connected()) && supplied && n.owner()!=null;
+        if(guard!=null)guard.supplied(supplied);
         if(live && !next) {
-            if(type==PATROL) log("Питание пропало");
-            if(enabled && !type.mechanical() && n.grid!=null && n.grid.outage(at))n.sound(BLACK_OUT);
+            if(type!=VIEWER && enabled && !type.mechanical() && (guard==null || !guard.shortOfPower()) && n.grid!=null && n.grid.outage(at))n.sound(BLACK_OUT);
             stop();
         }
+        if(type==RAILGUN && enabled && (!supplied || sabotaged()))combat.discharge();
         live=next;
         jam=live && staticUntil>level().getGameTime();
     }
@@ -186,19 +267,25 @@ final class Station {
         calledAt=-1;
         severity=faultTicks=0;
         until=alarmUntil=testUntil=0;
+        if(type==HORN || type==PATROL){lastRing=ringingUntil=hornDeadline=0;acknowledged=normalTail=false;strokeCount=0;}
         started=-1;lastReading=0;callZone="";contactDoor=null;
         output(0);
         if(logic!=null)logic.clear();
         if(guard!=null)guard.clear();
+        if(combat!=null)combat.clear();
+        if(trap!=null)trap.stop();
+        if(tray!=null)tray.stop();
+        if(continuity!=null)continuity.reset();
         if(still!=null)still.idle();
+        if(air!=null)air.idle();
         if(sluice!=null)sluice.suspend();
         if(escape!=null)escape.idle();
-        nextSample=nextTurn=0;
+        nextSample=nextTurn=0;sweep=null;
         crossedAt=Long.MIN_VALUE;beamOccupied=false;
-        publish(0);
+        publish(trap!=null?trap.dial():combat==null?0:combat.dial());
     }
     boolean busy(){return lit;}
-    boolean fault(){return jam || damaged;}
+    boolean fault(){return jam || damaged || guard!=null && guard.shortOfPower();}
     int gauge(){return live?(lit?10:1):0;}
     void output(int value) {
         if(!type.sourceSignal() || value==output) return;
@@ -211,17 +298,38 @@ final class Station {
             BlockPos p=at.relative(d);
             if(!here(p) || RaidPolicy.frozen(level(),p)) continue;
             var state=level().getBlockState(p);
+            // Do not feed a wired desk's output back into its own horn.
+            // A physical lever or an independent redstone circuit still works.
+            if(type==HORN && group!=null && state.getBlock() instanceof PowerBlock &&
+                level().getBlockEntity(p) instanceof PowerNode node && node.station!=null &&
+                node.station.group==group && (node.type()==PATROL || node.type().detector()))continue;
             if(state.getSignal(level(),p,d)>0) return true;
         }
         return false;
     }
     void finish() {
+        if(markEnd!=0 && markEnd<=clock()){markEnd=0;severed=false;n.persist();}
+        if(combat!=null){publish(combat.dial());return;}
+        if(trap!=null){publish(trap.dial());return;}
         boolean indicated=type==TRIP && mode==3 ? output!=0 : lit;
         int next=(enabled && !sabotaged()?1:0) | (live?2:0) | (indicated?4:0) | (fault()?8:0) | channel<<4 | (mode&15)<<7 |
             (severity&7)<<11 | (angle&31)<<14 |
             (still==null?(pitch&15)<<19:still.gauge()) | Math.min(sluice==null?63:128,charge)<<23;
-        if(type==LAST_SEAL && cassette)next|=1<<22;
+        if(air!=null)next=air.dial(next);
+        if(type==HORN){
+            next&=~(PowerNode.HORN_BEAT|PowerNode.HORN_DECAY);
+            if(!lit && normalTail)next|=PowerNode.HORN_DECAY;
+            if(acknowledged)next|=1<<22;
+            if(lit && !acknowledged && mode!=1 &&
+               (severity==4 || severity==5 || level().getGameTime()<ringingUntil))next|=PowerNode.HORN_BEAT;
+        }
+        if(type==LAST_SEAL){
+            if(cassette)next|=1<<22;
+            if(sealPaused && lit && severity==2)next|=PowerNode.SEAL_PAUSED;
+        }
+        if(type==BELL && cam)next|=1<<22 | (tipped?1<<23:0);
         if(type==TRIP && contactDoor!=null && contactDoor.getY()<at.getY())next|=1<<22;
+        if(tray!=null)next|=tray.dial();
         if(sluice!=null && sluice.flowing())next|=PowerNode.FLOWING;
         if(type.portable()){
             if(wireless()){next|=1<<26;if(radio.ready())next|=1<<27;}
@@ -242,6 +350,7 @@ final class Station {
         level().sendBlockUpdated(at,state,state,Block.UPDATE_CLIENTS);
     }
     void log(String text) {
+        if(type==PATROL && (!live || jam))return;
         long now=clock();
         if(!journal.isEmpty() && journal.peekFirst().text.equals(text) && now-journal.peekFirst().time<80) return;
         journal.addFirst(new Entry(now,text));
@@ -254,17 +363,24 @@ final class Station {
     }
     void changeChannel(int c) {
         if(c==channel)return;
+        supply.withdrawn();
+        if(combat!=null || trap!=null)enabled=false;
         if(still!=null)still.closePort();
-        channel=c; expected=0; group=null; calledAt=-1;revoke();
+        revoke();
+        if(type==VIEWER && live)n.sound(TUNER);
+        channel=c; expected=0; group=null; calledAt=-1;
         stop();
         if(n.grid!=null)n.grid.dirty();
         n.persist();
     }
     boolean switchBy(ServerPlayer p){
+        if(air!=null)return air.switchBy(p);
         if(sabotaged()){
             sabotageUntil=0;n.persist();n.sound(ON);hint(p,"Работа восстановлена.");
             return true;
         }
+        if(combat!=null && !enabled && !combat.arm(p))return false;
+        if(trap!=null && !enabled && !trap.arm(p))return false;
         if(!enabled && guard!=null && !guard.arm(p))return false;
         if(!enabled && still!=null && !still.readyToArm(p))return false;
         if(!enabled && still!=null)still.firstArm();
@@ -272,17 +388,24 @@ final class Station {
         return true;
     }
     void toggle() {
+        supply.withdrawn();
         revokeOrder();
         enabled=!enabled;
         if(!enabled){if(still!=null)still.closePort();stop();}
         n.persist();
-        n.sound(!enabled?OFF:guard!=null || still!=null?TRIP_READY:ON);
+        if(type!=VIEWER)n.sound(!enabled?OFF:guard!=null || still!=null?TRIP_READY:ON);
+        else if(enabled)n.sound(CONTACT);
     }
     String[] choices() {return choices(type);}
     static String[] choices(PowerType type) {
+        if(type.turret())return Combat.choices(type);
+        if(type.trap())return Ambush.choices(type);
         return switch(type) {
-            case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала"};
+            case ESCAPE -> new String[]{"Ручной","Тревога","Два сигнала","Промывка"};
             case DIFFUSER,SLUICE -> new String[]{"Ручной","Редстоун","Тревога","Два сигнала"};
+            case BLOWER -> new String[]{"Вытяжка","Подача","Тревога","Редстоун"};
+            case DAMPER -> new String[]{"Открыта","Закрыта"};
+            case GRILLE -> new String[]{"Заперта","Открыта"};
             case SNARE,SENTRY -> new String[]{"Чудовища","Два сигнала","Нарушители","Манекен"};
             case SEQUENCER -> Logic.MODES;
             case MOTH -> new String[]{"Помеха","Приманка","Контакт"};
@@ -335,17 +458,20 @@ final class Station {
     }
     void tilt(){pitch=(pitch+1)%5;n.persist();n.sound(CONTACT);}
     void mode(int value) {
+        if(air!=null){air.configure(value);return;}
         if(still!=null)still.configured=true;
+        supply.withdrawn();
         revokeOrder();
         mode=Math.floorMod(value,choices().length);
         previous=false;
         started=-1;
         if(logic!=null)logic.clear();
         if(type==TRIP || type==BEAM || type==WATCH)reset();
+        if(type==HORN){acknowledged=normalTail=false;lastRing=0;strokeCount=0;}
         if(escape!=null)escape.idle();
         if(still!=null)still.closePort();
         if(sluice!=null)sluice.suspend();
-        if(guard!=null || still!=null){enabled=false;stop();}
+        if(trap!=null || guard!=null || still!=null || combat!=null){enabled=false;stop();}
         if(type==PATROL){
             if(mode==3) serviceEnd=service().store.until(1200);
             reset();
@@ -353,17 +479,26 @@ final class Station {
         n.persist();n.sound(CONTACT);
     }
     void reset() {
+        if(continuity!=null)continuity.reset();
         lit=false;severity=0;alarmUntil=0;until=0;
+        if(type==PATROL)testUntil=0;
+        if(type==BEAM || type==WATCH){sweep=null;beamOccupied=false;crossedAt=Long.MIN_VALUE;}
         output(0);
     }
     String status() {
+        if(air!=null)return air.status();
         if(n.unsupported())return "Нет опоры · установи крепление";
         if(sabotaged())return "Ручное отключение · "+((sabotageUntil-clock()+19)/20)+" с";
+        if(combat!=null)return combat.status();
+        if(trap!=null)return trap.status();
         if(coil!=null)return coil.status();
         if(sluice!=null)return sluice.status();
         if(water!=null)return water.status();
+        if(type==TRIP && probeUntil>clock())return probeText;
+        if(type==BELL && cam && live)return tipped?"Кольцо опустилось. Потяни его, чтобы взвести пружину.":"Кулачок на оси · ложные шаги";
         if(!enabled && still!=null && still.connected())return live?"Заправка · без взвода":"Нужен ток для подачи";
         if(!enabled)return "Выключено";
+        if(guard!=null && guard.shortOfPower())return guard.shortage();
         if(!live)return "Нет тока · проверь контакты";
         if(jam)return "Помеха";
         if(wireless() && !radio.ready())return "Нет связи · проверь радиомодуль";
@@ -379,12 +514,22 @@ final class Station {
         if(type==PATROL && mode==3)return "Сервис · "+Math.max(0,(serviceEnd-clock()+19)/20)+" с";
         if(severity==5)return "Покинь убежище!";
         if(severity==4)return "Учебный сигнал";
+        if(lit && (type==HORN || type==PATROL)){
+            long left=(alarmLeft()+19)/20;
+            return (acknowledged || type==HORN && mode==1 || type==PATROL && mode==2?"Тихо":"Тревога")+
+                (left>0?" · "+left+" с":"");
+        }
         if(severity==3)return "Неисправность";
         if(severity==2)return "Подтверждено";
         return lit?"Сигнал":"Дежурство";
     }
     void strike(long t){
         if(type!=BELL || !live || t<lastRing)return;
+        if(cam){
+            // A slipped ring holds the mechanical cam out of mesh after a hand pull.
+            if(tipped)return;
+            until=t+39;lastRing=t+140;n.knock();return;
+        }
         until=t+(mode==0?22:6);
         lastRing=t+(mode==0?42:22);
         n.ringBell(mode!=0);
@@ -401,29 +546,35 @@ final class Station {
         n.sound(SPLIT);n.persist();
     }
     void use(ServerPlayer p,ItemStack held,BlockHitResult hit) {
+        if(supply.tryUse(p,held,hit))return;
+        if(markEnd!=0 && PhysicalPanel.selector(held) && !p.isShiftKeyDown() &&
+            held==p.getMainHandItem() && p.containerMenu==p.inventoryMenu &&
+            p.inventoryMenu.getCarried().isEmpty() && owner(p) && !mark().isEmpty()){
+            hint(p,mark()+" · след убран при осмотре");
+            markEnd=0;severed=false;n.persist();n.sound(CONTACT);return;
+        }
+        if(type==BELL && BellCam.use(this,p,held,hit))return;
+        if(combat!=null){combat.use(p,held,hit);return;}
+        if(trap!=null){trap.use(p,held,hit);return;}
+        if(tray!=null && tray.take(p,held,hit))return;
+        if(air!=null){
+            if((!owner(p) || SabotageMenu.tool(held) && practice(p)) && SabotageMenu.tool(held) && sabotage(p,held,hit))return;
+            air.use(p,held,hit);return;
+        }
         if(sluice!=null && Part.CUTTERS.is(held)){sluice.relief(p,held,hit);return;}
         if(still!=null && Part.CUTTERS.is(held) && still.interrupt(p,held))return;
         if((coil!=null || type==SNARE) && Part.CUTTERS.is(held)){
             if(!cuttable(p,held))return;
             if(!enabled){hint(p,"Модуль уже снят с дежурства");return;}
             if(coil!=null){coil.expire();n.sound(OFF);}
-            else {charge=Math.max(0,charge-1);toggle();}
+            else {
+                if(charge>0 && n.maySabotage(p))leaveMark(true);
+                charge=Math.max(0,charge-1);toggle();
+            }
             cut(p,held);
             hint(p,type==SNARE?"Петля разрезана":"Обмотка разомкнута");return;
         }
         if(!p.containerMenu.getCarried().isEmpty()){hint(p,"Пульт закрыт");return;}
-        if(guestRole!=GuestRole.VIEW && invited(p)){
-            if(PhysicalPanel.repeating(n,p,61))return;
-            var order=guestRole;
-            if(!order.supply(this,p,held)){
-                hint(p,"Запрос · "+order.label+(still==null?" · только загрузка с руки":" · флакон или порции × "+Rules.MIST_DOSE.get()));
-                return;
-            }
-            revoke();n.persist();
-            hint(p,"Принято · "+order.label+" · заказ выполнен");
-            log("Доставка · "+order.label);
-            return;
-        }
         if((!owner(p) || SabotageMenu.tool(held) && practice(p)) && sabotage(p,held,hit))return;
         if(!canRead(p)){hint(p,"Пульт закрыт");return;}
         if(PhysicalPanel.repeating(n,p,61))return;
@@ -444,7 +595,7 @@ final class Station {
             return;
         }
         if(escape!=null){
-            if(held.isEmpty()){
+            if(ControlFace.canFlush(mode,held)){
                 if(enabled && hit!=null && ControlFace.pick(n,p.getEyePosition(),hit)!=null)escape.pull(p);
                 else StationMenu.open(this,p);
                 return;
@@ -475,7 +626,7 @@ final class Station {
             var wheel=held.isEmpty() && hit!=null?ControlFace.pick(n,p.getEyePosition(),hit):null;
             if(wheel==null || sluice.draining() || wheel.button()==ControlFace.RETURN && !sluice.canReturn())
                 StationMenu.open(this,p);
-            else sluice.review(p,true);
+            else sluice.wheel(p,hit);
             return;
         }
         if(!held.isEmpty()){StationMenu.open(this,p);return;}
@@ -496,8 +647,13 @@ final class Station {
         }
         if(type==VIEWER){StationMenu.open(this,p);return;}
         if(type==PERISCOPE && live){turn(1);hint(p,"Поворот · "+(int)Optics.yaw(this)+"°");return;}
+        if(type==HORN && lit){
+            if(severity!=5 && !acknowledged && mode!=1)hush();
+            else StationMenu.open(this,p);
+            return;
+        }
         if(type==PATROL) {
-            if(lit && enabled){reset();log("Снят сигнал");n.sound(OFF);return;}
+            if(lit && enabled){hush();return;}
             StationMenu.open(this,p);return;
         }
         if(!switchBy(p))return;
@@ -519,6 +675,10 @@ final class Station {
     // Only the spent-for material moves with a salvaged kit. Never copy a post:
     // no owner, settings, bindings, security journal, target or remote permission.
     void pack(ItemStack kit){
+        if(type==BELL && cam){BellCam.pack(this,kit);return;}
+        if(combat!=null){combat.pack(kit);return;}
+        if(trap!=null){trap.pack(kit);return;}
+        if(air!=null){air.pack(kit);return;}
         if(this.water!=null){
             int water=this.water.stored();
             if(water>0)net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.putInt("tank",water));
@@ -538,6 +698,10 @@ final class Station {
         net.minecraft.world.item.component.CustomData.update(DataComponents.CUSTOM_DATA,kit,t->t.put("supply",bag));
     }
     void unpack(ItemStack kit){
+        if(type==BELL){BellCam.unpack(this,kit);return;}
+        if(combat!=null){combat.unpack(kit);return;}
+        if(trap!=null){trap.unpack(kit);return;}
+        if(air!=null){air.unpack(kit);return;}
         if(water!=null){
             var fill=kit.get(DataComponents.CUSTOM_DATA);
             if(fill!=null)water.restore(fill.copyTag().getInt("tank"));
@@ -560,18 +724,28 @@ final class Station {
         if(sabotageUntil>0)t.putLong("manualStop",sabotageUntil);
         if(sabotageReady>0)t.putLong("manualReady",sabotageReady);
         t.putInt("line",channel);t.putInt("mode",mode);t.putInt("t",delay);
+        if(alarmSpan>0 && (type==HORN || type==PATROL))t.putInt("alarmSeconds",alarmSpan);
         if(type==PERISCOPE)t.putInt("drive",drive);
         t.putInt("angle",angle);t.putInt("pitch",pitch);t.putInt("stock",charge);
         if(type==LAST_SEAL && cassette)t.putBoolean("cassette",true);
+        if(type==BELL && cam){t.putBoolean("striker",true);t.putBoolean("looseRing",tipped);}
         if(board!=null)board.save(t);
         if(escape!=null)escape.save(t);
         if(water!=null)water.save(t);
         if(sluice!=null)sluice.save(t);
         if(guard!=null)guard.save(t);
+        if(trap!=null)trap.save(t);
+        if(markEnd!=0){
+            t.putLong("markEnd",markEnd);
+            if(severed)t.putBoolean("cutThread",true);
+        }
+        if(combat!=null)combat.save(t);
+        if(tray!=null)tray.save(t);
+        if(air!=null)air.save(t);
         if(coil!=null)t.putInt("prepaid",coil.ticks);
         t.putInt("wires",expected);t.putLong("back",serviceEnd);
         if(!label.isEmpty())t.putString("zone",label);
-        if(guest!=null){
+        if(guest!=null && guestRole!=GuestRole.REPAIR){
             t.putUUID("permit",guest);t.putString("permitName",guestName);t.putLong("until",guestEnd);
             if(guestRole!=GuestRole.VIEW)t.putString("delivery",guestRole.name());
         }
@@ -586,15 +760,21 @@ final class Station {
         enabled=t.getBoolean("on");channel=t.getInt("line")&7;
         sabotageUntil=t.getLong("manualStop");sabotageReady=t.getLong("manualReady");
         mode=Math.floorMod(t.getInt("mode"),choices().length);
+        alarmSpan=t.contains("alarmSeconds")?Math.clamp(t.getInt("alarmSeconds"),3,90):0;
         if(type==PERISCOPE)drive=Math.clamp(t.getInt("drive"),0,2);
         delay=Math.clamp(t.getInt("t"),1,15);angle=Math.clamp(t.contains("angle")?t.getInt("angle"):type.camera()?4:0,0,8);pitch=Math.clamp(t.contains("pitch")?t.getInt("pitch"):type.camera()?2:0,0,4);
         charge=Math.clamp(t.getInt("stock"),0,64);expected=Math.clamp(t.getInt("wires"),0,512);
         cassette=type==LAST_SEAL && t.getBoolean("cassette");
+        cam=type==BELL && t.getBoolean("striker");tipped=cam && t.getBoolean("looseRing");
         if(board!=null)board.load(t);
         if(escape!=null)escape.load(t);
         if(water!=null)water.load(t);
         if(sluice!=null)sluice.load(t);
         if(guard!=null)guard.load(t);
+        if(trap!=null)trap.load(t);
+        markEnd=guard!=null || tray!=null?t.getLong("markEnd"):0;
+        severed=type==SNARE && t.getBoolean("cutThread");
+        if(air!=null)air.load(t);
         if(coil!=null){
             coil.ticks=Math.clamp(t.getInt("prepaid"),0,coil.duration()*20);
             charge=(coil.ticks+19)/20;enabled=enabled && charge>0;
@@ -605,7 +785,7 @@ final class Station {
             // Missing role denotes an older read permit. An invalid delivery must
             // never turn into a read permit or friend exemption after a reload.
             var role=t.contains("delivery")?GuestRole.read(t.getString("delivery")):GuestRole.VIEW;
-            if(role!=null){
+            if(role!=null && role!=GuestRole.REPAIR){
                 guest=t.getUUID("permit");guestName=clean(t.getString("permitName"),16);
                 guestEnd=t.getLong("until");guestRole=role;
             }
@@ -614,5 +794,7 @@ final class Station {
         for(int i=0;i<Math.min(10,list.size());i++) {
             var r=list.getCompound(i);journal.addLast(new Entry(r.getLong("time"),clean(r.getString("line"),48)));
         }
+        if(combat!=null)combat.load(t);
+        if(tray!=null)tray.load(t);
     }
 }
