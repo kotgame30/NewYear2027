@@ -180,6 +180,7 @@ public final class PlantMenu extends AbstractContainerMenu {
             else return false;
         }else if(type==FABRICATOR){
             if(key==PORTS){
+                machine.tuning=null;
                 machine.automate=!machine.automate;machine.n.persist();machine.n.sound(EquipmentSeries.Signal.LATCH);
                 WorkshopBeat.tell(machine.n,p,WorkshopBeat.Moment.CHANGED);
             }else if(key==EJECT){

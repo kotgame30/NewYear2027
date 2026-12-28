@@ -71,8 +71,8 @@ $argsFile = Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
-$jar = Join-Path $out 'FrostBases-0.10.0-rc.9.jar'
-& "$jdk/jar.exe" --create --date=2026-12-26T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
+$jar = Join-Path $out 'FrostBases-0.10.0.jar'
+& "$jdk/jar.exe" "-J-Djava.io.tmpdir=$out" --create --date=2026-12-26T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 Get-FileHash -LiteralPath $jar
 
@@ -88,7 +88,7 @@ function Build-TestFixture([string]$Name, [string]$Directory) {
     ) + $smokeSources, [Text.UTF8Encoding]::new($false))
     & "$jdk/javac.exe" "@$smokeArgs"
     if ($LASTEXITCODE -ne 0) { throw 'Fixture compilation failed.' }
-    & "$jdk/jar.exe" --create --date=2026-12-26T00:00:00Z --file $smokeJar -C $smokeClasses . -C "$PSScriptRoot/$Directory/resources" .
+    & "$jdk/jar.exe" "-J-Djava.io.tmpdir=$out" --create --date=2026-12-26T00:00:00Z --file $smokeJar -C $smokeClasses . -C "$PSScriptRoot/$Directory/resources" .
     if ($LASTEXITCODE -ne 0) { throw 'Fixture packaging failed.' }
     Get-FileHash -LiteralPath $smokeJar
 }

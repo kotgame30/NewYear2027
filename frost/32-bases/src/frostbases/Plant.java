@@ -22,6 +22,7 @@ final class Plant implements IEnergyStorage {
     private int buffer,work;
     Pattern plan=Pattern.LOGIC;
     boolean automate,protectReserve;
+    WorkshopEvents.Setting tuning;
     private boolean releasing;
     private long rotorUntil;
     // The head travels a six-tick stroke. Only its origin on the common
@@ -57,6 +58,7 @@ final class Plant implements IEnergyStorage {
         if(type!=FABRICATOR)return;
         long t=p.level().getGameTime();
         boolean finish=after==7 && ready();
+        tuning=finish?WorkshopEvents.tune(this,p):null;
         answered=finish && asked==before && t-askedAt<420;
         asked=-1;
         customer=finish?p.getUUID():null;
@@ -92,7 +94,11 @@ final class Plant implements IEnergyStorage {
     Plant(PowerNode n){
         this.n=n;type=n.type();
         slots=new SimpleContainer(type==FABRICATOR?4:type==CHARGER?1:0);
-        slots.addListener(unused->{if(type==FABRICATOR && slots.isEmpty())work=0;n.persist();});
+        slots.addListener(unused->{
+            tuning=null;
+            if(type==FABRICATOR && slots.isEmpty())work=0;
+            n.persist();
+        });
     }
     boolean open(){
         return !releasing && n.active && n.livePort() && !ShelterService.forLevel(n.getLevel()).reserved(n.getBlockPos());
@@ -182,6 +188,10 @@ final class Plant implements IEnergyStorage {
         // A redstone stop is a safety contact. The shredder cannot be activated by it.
         stopped=type!=SHREDDER && n.getLevel().hasNeighborSignal(n.getBlockPos());
         want=order();
+        if(tuning!=null){
+            if(!tuning.valid(this))tuning=null;
+            else want=tuning.order(want);
+        }
         return Math.max(0,want-(type==SHREDDER?0:buffer));
     }
     boolean moving(long now){return now<rotorUntil;}
@@ -191,17 +201,22 @@ final class Plant implements IEnergyStorage {
         int direct=type==SHREDDER?0:Math.min(want,buffer);
         int delivered=direct+n.allocated;
         used=delivered;
+        boolean completed=false;
         if(delivered>0){
             buffer-=direct;
             if(type==FABRICATOR){
                 contact(now);
-                work+=delivered;
+                // The grant only reduces a full, paid stroke. Never credit the FE port,
+                // speed up the head, or advance work on an unpaid/stalled tick.
+                int saved=tuning==null?0:tuning.apply(delivered,want);
+                work+=delivered+saved;
                 if(work>=plan.work){
                     for(int i=0;i<3;i++)slots.removeItem(i,1);
                     var out=slots.getItem(3);
                     if(out.isEmpty())slots.setItem(3,plan.result());
                     else out.grow(plan.batch);
-                    work=0;delivered(now);
+                    tuning=null;
+                    work=0;delivered(now);completed=true;
                 }
                 rotorUntil=now+3;
             }else if(type==CHARGER){
@@ -210,6 +225,7 @@ final class Plant implements IEnergyStorage {
                 rotorUntil=now+3;
             }else if(type==SHREDDER)buffer+=delivered;
             n.persist();
+            if(completed)WorkshopEvents.finished(this);
         }
         if(type==CHARGER || type==FABRICATOR){
             if(asked>=0 && asked!=filled())asked=-1;

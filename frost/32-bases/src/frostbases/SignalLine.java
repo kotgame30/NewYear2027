@@ -192,6 +192,7 @@ final class SignalLine {
             f.alarmUntil=t+f.alarmSeconds()*20L;
             f.severity=confirmed?2:1;
             f.n.sound(f.mode==2?QUIET_TAP:SENSOR_TRIP);
+            WorkshopEvents.alarm(f,confirmed);
         } else if(confirmed && f.alarmUntil>t) f.severity=2;
         f.previous=trigger;
         if(f.lit && f.alarmUntil<=t && !service && !f.jam && f.mode!=2)f.n.sound(WATCH_CLEAR);
