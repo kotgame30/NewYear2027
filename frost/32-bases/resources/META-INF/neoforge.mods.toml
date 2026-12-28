@@ -7,7 +7,7 @@ config="frostbases.mixins.json"
 
 [[mods]]
 modId="frostbases"
-version="0.10.0-rc.9"
+version="0.10.0"
 displayName="FrostBases"
 description="Соберите убежище из того, что нашли. Первый звонок работает даже без электричества."
 

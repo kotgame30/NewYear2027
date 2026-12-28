@@ -1,0 +1,2850 @@
+{
+  "despicable/ratchet/burst": {
+    "chance": 1.0,
+    "cooldown": 160,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 14,
+    "priority": 3,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": true,
+    "group": "ratchet/burst",
+    "takes": [
+      {
+        "event": "voice.battle_cry",
+        "weight": 1,
+        "jaw": "100479998999899888888898888999888888418598888722100",
+        "call": false
+      },
+      {
+        "event": "voice.battle_yell",
+        "weight": 1,
+        "jaw": "00987862698275566677777767789988867898410000000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/need_one": {
+    "chance": 1.0,
+    "cooldown": 35,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/need_one",
+    "takes": [
+      {
+        "event": "voice.lab_one",
+        "weight": 1,
+        "jaw": "00899846998720056765666632100000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/thanks": {
+    "chance": 1.0,
+    "cooldown": 24,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/thanks",
+    "takes": [
+      {
+        "event": "voice.lab_thanks",
+        "weight": 1,
+        "jaw": "067638930",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/assembled": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "fabricator/assembled",
+    "takes": [
+      {
+        "event": "voice.lab_tada",
+        "weight": 1,
+        "jaw": "06996999977777777777776655544200",
+        "call": false
+      },
+      {
+        "event": "voice.lab_tada_quick",
+        "weight": 1,
+        "jaw": "0997979899899777776665510",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/loading": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 850,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/loading",
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      }
+    ]
+  },
+  "despicable/patrol/lost": {
+    "chance": 1.0,
+    "cooldown": 180,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "patrol/lost",
+    "takes": [
+      {
+        "event": "voice.boss_wifi",
+        "weight": 1,
+        "jaw": "38888867777776422078762189996489426898645997620000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/patrol/found": {
+    "chance": 1.0,
+    "cooldown": 175,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "patrol/found",
+    "takes": [
+      {
+        "event": "voice.lab_kevin",
+        "weight": 1,
+        "jaw": "0000466985200000000006993221321200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/crank/rest": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "crank/rest",
+    "takes": [
+      {
+        "event": "voice.lab_tired",
+        "weight": 1,
+        "jaw": "5784432478654222455677737999998788401146789888630279998765576530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/ratchet/overheat": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "ratchet/overheat",
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "jaw": "00999304600588585167989998571000",
+        "call": false
+      },
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "jaw": "118769698300000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/ratchet/fed": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "ratchet/fed",
+    "takes": [
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "jaw": "001479933561400059777810",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/charger/received": {
+    "chance": 0.68,
+    "cooldown": 375,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "charger/received",
+    "takes": [
+      {
+        "event": "voice.lab_banana",
+        "weight": 1,
+        "jaw": "1974598995789999989776421100",
+        "call": true
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/battery/anim.cheer": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "battery/anim.cheer",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/bank/anim.cheer": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "battery/anim.cheer",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/changed",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/changed",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/patrol/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "patrol/changed",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.battle_command",
+        "weight": 1,
+        "jaw": "00887729882699898736654520",
+        "call": false
+      }
+    ]
+  },
+  "despicable/generator/dry": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "takes": [
+      {
+        "event": "voice.gru_gasp",
+        "weight": 1,
+        "jaw": "00199826996000",
+        "call": false
+      },
+      {
+        "event": "voice.awkward_laugh",
+        "weight": 1,
+        "jaw": "03469766669974433665637454355433200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/turbo/dry": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "takes": [
+      {
+        "event": "voice.gru_gasp",
+        "weight": 1,
+        "jaw": "00199826996000",
+        "call": false
+      },
+      {
+        "event": "voice.awkward_laugh",
+        "weight": 1,
+        "jaw": "03469766669974433665637454355433200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/service": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/service",
+    "takes": [
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "jaw": "118769698300000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/sluice/relief": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "sluice/relief",
+    "takes": [
+      {
+        "event": "voice.triple_oh",
+        "weight": 1,
+        "jaw": "069612249841788510",
+        "call": false
+      },
+      {
+        "event": "voice.flyaway_yell",
+        "weight": 1,
+        "jaw": "05899998887776666655432000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/cistern/filling": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "cistern/filling",
+    "takes": [
+      {
+        "event": "voice.water_bubble",
+        "weight": 1,
+        "jaw": "",
+        "call": false
+      }
+    ]
+  },
+  "despicable/sluice/wet": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "sluice/wet",
+    "takes": [
+      {
+        "event": "voice.gru_splash",
+        "weight": 1,
+        "jaw": "003346678787557889765753466334556667999850",
+        "call": false
+      }
+    ]
+  },
+  "despicable/shove/pushed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "shove/pushed",
+    "takes": [
+      {
+        "event": "voice.spring_a",
+        "weight": 1,
+        "jaw": "",
+        "call": false
+      },
+      {
+        "event": "voice.spring_b",
+        "weight": 1,
+        "jaw": "",
+        "call": false
+      }
+    ]
+  },
+  "despicable/drop_floor/fallen": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/fallen",
+    "takes": [
+      {
+        "event": "voice.gru_fall",
+        "weight": 1,
+        "jaw": "666458989998888776665544332200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/paint_jet/painted": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "paint_jet/painted",
+    "takes": [
+      {
+        "event": "voice.trap_duet",
+        "weight": 1,
+        "jaw": "3665296071055005033863592949167031600",
+        "call": false
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "jaw": "387399795545446930",
+        "call": false
+      }
+    ]
+  },
+  "despicable/snare/taken": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "snare/taken",
+    "takes": [
+      {
+        "event": "voice.trap_laugh",
+        "weight": 1,
+        "jaw": "1033220059769798580732604200",
+        "call": false
+      },
+      {
+        "event": "voice.gru_giggles",
+        "weight": 1,
+        "jaw": "2659934336323359724763430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/generator/manual_start": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "generator/manual_start",
+    "takes": [
+      {
+        "event": "voice.lab_hand",
+        "weight": 1,
+        "jaw": "036897798999999885000487777500",
+        "call": false
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "jaw": "6389898888883",
+        "call": false
+      }
+    ]
+  },
+  "despicable/turbo/manual_start": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "generator/manual_start",
+    "takes": [
+      {
+        "event": "voice.lab_hand",
+        "weight": 1,
+        "jaw": "036897798999999885000487777500",
+        "call": false
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "jaw": "6389898888883",
+        "call": false
+      }
+    ]
+  },
+  "despicable/generator/fuel": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/fuel",
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/turbo/fuel": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/fuel",
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/generator/changed": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      }
+    ]
+  },
+  "despicable/turbo/changed": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      }
+    ]
+  },
+  "despicable/bank/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      }
+    ]
+  },
+  "despicable/battery/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      }
+    ]
+  },
+  "despicable/cell/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      }
+    ]
+  },
+  "despicable/meter/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/inlet/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/distributor/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "jaw": "25599767876826558889403115743211479776666986410",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/charger/docked": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "charger/docked",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "jaw": "6389898888883",
+        "call": false
+      }
+    ]
+  },
+  "despicable/bank/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "jaw": "0199963777557766667655430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/battery/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "jaw": "0199963777557766667655430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/generator/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "jaw": "0199963777557766667655430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/turbo/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "jaw": "0199963777557766667655430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/fabricator/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "jaw": "0199963777557766667655430",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/loading": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/loading",
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/filtered": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/filtered",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/air_reverse": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/air_reverse",
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "jaw": "64798889998987987786300",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/blower/filter_rest": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/filter_rest",
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "jaw": "00999304600588585167989998571000",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/damper/air_stop": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "damper/air_stop",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      }
+    ]
+  },
+  "despicable/grille/air_flap": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "grille/air_flap",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/diffuser/fuel": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "diffuser/fuel",
+    "takes": [
+      {
+        "event": "voice.jelly_offer",
+        "weight": 1,
+        "jaw": "000046996447344000998897000013410000353000",
+        "call": false
+      },
+      {
+        "event": "voice.elixir_hmm",
+        "weight": 1,
+        "jaw": "05985400",
+        "call": false
+      },
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      }
+    ]
+  },
+  "despicable/sluice/drained": {
+    "chance": 0.68,
+    "cooldown": 560,
+    "offset": 7,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 980,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "sluice/drained",
+    "takes": [
+      {
+        "event": "voice.water_chill",
+        "weight": 1,
+        "jaw": "5544554459999998873029949988752298393358887768538477267220",
+        "call": false
+      },
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "jaw": "00999304600588585167989998571000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/viewer/loaded": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/loaded",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "jaw": "1467886220321999796747400",
+        "call": false
+      }
+    ]
+  },
+  "despicable/viewer/paper": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 13,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "viewer/paper",
+    "takes": [
+      {
+        "event": "voice.lab_lock",
+        "weight": 1,
+        "jaw": "33422752222226329999865554300",
+        "call": false
+      }
+    ]
+  },
+  "despicable/viewer/sheet": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/sheet",
+    "takes": [
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "jaw": "7439688710",
+        "call": false
+      }
+    ]
+  },
+  "despicable/viewer/tuner": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/tuner",
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "jaw": "64798889998987987786300",
+        "call": false
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      }
+    ]
+  },
+  "despicable/shredder/paper_cut": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 9,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "shredder/paper_cut",
+    "takes": [
+      {
+        "event": "voice.gru_giggles",
+        "weight": 1,
+        "jaw": "2659934336323359724763430",
+        "call": false
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "jaw": "387399795545446930",
+        "call": false
+      }
+    ]
+  },
+  "despicable/lancer/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "jaw": "001479933561400059777810",
+        "call": false
+      }
+    ]
+  },
+  "despicable/torchjet/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "jaw": "001479933561400059777810",
+        "call": false
+      }
+    ]
+  },
+  "despicable/sentry/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "jaw": "001479933561400059777810",
+        "call": false
+      }
+    ]
+  },
+  "despicable/snare/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "jaw": "001479933561400059777810",
+        "call": false
+      }
+    ]
+  },
+  "despicable/torchjet/overheat": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "heat",
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "jaw": "00999304600588585167989998571000",
+        "call": false
+      },
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "jaw": "118769698300000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/railgun/charged": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "railgun/charged",
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "jaw": "64798889998987987786300",
+        "call": false
+      }
+    ]
+  },
+  "despicable/tines/struck": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "tines/struck",
+    "takes": [
+      {
+        "event": "voice.battle_victory",
+        "weight": 1,
+        "jaw": "178876988888889899850",
+        "call": false
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "jaw": "387399795545446930",
+        "call": false
+      }
+    ]
+  },
+  "despicable/cut_gate/shut_in": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "cut_gate/shut_in",
+    "takes": [
+      {
+        "event": "voice.trap_tease",
+        "weight": 1,
+        "jaw": "002998877762200000000000",
+        "call": false
+      },
+      {
+        "event": "voice.battle_victory",
+        "weight": 1,
+        "jaw": "178876988888889899850",
+        "call": false
+      }
+    ]
+  },
+  "despicable/drop_floor/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "jaw": "43258999985432100",
+        "call": false
+      }
+    ]
+  },
+  "despicable/tines/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "jaw": "43258999985432100",
+        "call": false
+      }
+    ]
+  },
+  "despicable/cut_gate/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "jaw": "43258999985432100",
+        "call": false
+      }
+    ]
+  },
+  "despicable/paint_jet/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "jaw": "43258999985432100",
+        "call": false
+      }
+    ]
+  },
+  "despicable/lock/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "jaw": "04878988888998765200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/shutter/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "jaw": "04878988888998765200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/hatch/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "jaw": "6657999856875566530",
+        "call": false
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "jaw": "22336995443443320",
+        "call": false
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "jaw": "04878988888998765200",
+        "call": false
+      }
+    ]
+  },
+  "despicable/lock/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "jaw": "111499623000000",
+        "call": false
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "jaw": "7439688710",
+        "call": false
+      }
+    ]
+  },
+  "despicable/shutter/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "jaw": "111499623000000",
+        "call": false
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "jaw": "7439688710",
+        "call": false
+      }
+    ]
+  },
+  "despicable/hatch/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "jaw": "111499623000000",
+        "call": false
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "jaw": "7439688710",
+        "call": false
+      }
+    ]
+  },
+  "despicable/lock/refused": {
+    "chance": 1.0,
+    "cooldown": 650,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 5,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/refused",
+    "takes": [
+      {
+        "event": "voice.trap_law",
+        "weight": 1,
+        "jaw": "379730000000000000000024994108916994200000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/shutter/refused": {
+    "chance": 1.0,
+    "cooldown": 650,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 5,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/refused",
+    "takes": [
+      {
+        "event": "voice.trap_law",
+        "weight": 1,
+        "jaw": "379730000000000000000024994108916994200000",
+        "call": false
+      }
+    ]
+  },
+  "despicable/viewer/again": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 12,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/again",
+    "takes": [
+      {
+        "event": "voice.lab_next",
+        "weight": 1,
+        "jaw": "00039678990478997000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/viewer/loaded": {
+    "chance": 1.0,
+    "cooldown": 275,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/loaded",
+    "takes": [
+      {
+        "event": "voice.doof_loaded",
+        "weight": 1,
+        "jaw": "798878993699228886899468678886367400",
+        "call": false
+      }
+    ]
+  },
+  "phineas/viewer/paper": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/paper",
+    "takes": [
+      {
+        "event": "voice.doof_paper",
+        "weight": 1,
+        "jaw": "108947858983778952226983956836967336998817759799869500",
+        "call": false
+      }
+    ]
+  },
+  "phineas/viewer/sheet": {
+    "chance": 1.0,
+    "cooldown": 157,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "viewer/sheet",
+    "takes": [
+      {
+        "event": "voice.doof_sheet",
+        "weight": 1,
+        "jaw": "00796288678899730003773446898643000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/generator/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/turbo/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/crank/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/inlet/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/solar/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/wind/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/distributor/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/meter/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/lamp/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/cell/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/battery/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/bank/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/vault/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/hatch/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/lock/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/shutter/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/remote/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "jaw": "448999842100000000000000000",
+        "call": false
+      }
+    ]
+  },
+  "phineas/patrol/lost": {
+    "chance": 1.0,
+    "cooldown": 155,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "patrol/lost",
+    "takes": [
+      {
+        "event": "voice.doof_what",
+        "weight": 1,
+        "jaw": "2002568411369959720",
+        "call": false
+      }
+    ]
+  },
+  "phineas/generator/dry": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "takes": [
+      {
+        "event": "voice.doof_hate",
+        "weight": 1,
+        "jaw": "288978878968846765884300",
+        "call": false
+      }
+    ]
+  },
+  "phineas/turbo/dry": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "takes": [
+      {
+        "event": "voice.doof_hate",
+        "weight": 1,
+        "jaw": "288978878968846765884300",
+        "call": false
+      }
+    ]
+  },
+  "phineas/shove/pushed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/drop_floor/fallen": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/cut_gate/shut_in": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/paint_jet/painted": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/snare/taken": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/tines/struck": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "jaw": "444559998316922793249504889888740",
+        "call": false
+      }
+    ]
+  },
+  "phineas/shove/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "jaw": "0037677789998229960867678993786111200",
+        "call": false
+      }
+    ]
+  },
+  "phineas/drop_floor/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "jaw": "0037677789998229960867678993786111200",
+        "call": false
+      }
+    ]
+  },
+  "phineas/cut_gate/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "jaw": "0037677789998229960867678993786111200",
+        "call": false
+      }
+    ]
+  },
+  "phineas/paint_jet/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "jaw": "0037677789998229960867678993786111200",
+        "call": false
+      }
+    ]
+  },
+  "phineas/tines/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "jaw": "0037677789998229960867678993786111200",
+        "call": false
+      }
+    ]
+  }
+}

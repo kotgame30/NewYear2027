@@ -1,0 +1,3219 @@
+{
+  "album.0": {
+    "label": "Грю/Охрана/Обе части",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.gru_alarm_a",
+        "weight": 1,
+        "name": "Тревога · начало"
+      },
+      {
+        "event": "voice.gru_alarm_b",
+        "weight": 1,
+        "name": "Тревога · продолжение"
+      }
+    ]
+  },
+  "despicable/ratchet/burst": {
+    "chance": 1.0,
+    "cooldown": 160,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 14,
+    "priority": 3,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": true,
+    "group": "ratchet/burst",
+    "label": "Грю/Трещотка/Второй выстрел",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.battle_cry",
+        "weight": 1,
+        "name": "Боевой крик со смешком"
+      },
+      {
+        "event": "voice.battle_yell",
+        "weight": 1,
+        "name": "Крик командира"
+      }
+    ]
+  },
+  "despicable/fabricator/need_one": {
+    "chance": 1.0,
+    "cooldown": 35,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/need_one",
+    "label": "Грю/Станция/Нужна деталь",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_one",
+        "weight": 1,
+        "name": "Уно, плиз!"
+      }
+    ]
+  },
+  "despicable/fabricator/thanks": {
+    "chance": 1.0,
+    "cooldown": 24,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/thanks",
+    "label": "Грю/Станция/Деталь принята",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_thanks",
+        "weight": 1,
+        "name": "Тан кью!"
+      }
+    ]
+  },
+  "despicable/fabricator/assembled": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "fabricator/assembled",
+    "label": "Грю/Станция/Изделие готово",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_tada",
+        "weight": 1,
+        "name": "Та-дам!"
+      },
+      {
+        "event": "voice.lab_tada_quick",
+        "weight": 1,
+        "name": "Короткое «та-дам»"
+      }
+    ]
+  },
+  "despicable/fabricator/loading": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 850,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "fabricator/loading",
+    "label": "Грю/Станция/Загрузка",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      }
+    ]
+  },
+  "despicable/patrol/lost": {
+    "chance": 1.0,
+    "cooldown": 180,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "patrol/lost",
+    "label": "Грю/Пост/Обрыв связи",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.boss_wifi",
+        "weight": 1,
+        "name": "Кевин! Вайфай накрылся!"
+      }
+    ]
+  },
+  "despicable/patrol/found": {
+    "chance": 1.0,
+    "cooldown": 175,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "patrol/found",
+    "label": "Грю/Пост/Снова на связи",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_kevin",
+        "weight": 1,
+        "name": "Кевин? М?"
+      }
+    ]
+  },
+  "despicable/crank/rest": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "crank/rest",
+    "label": "Грю/Динамо/Отпустили рукоятку",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_tired",
+        "weight": 1,
+        "name": "Оператор запыхался"
+      }
+    ]
+  },
+  "despicable/ratchet/overheat": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "ratchet/overheat",
+    "label": "Грю/Трещотка/Остывание",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "name": "Кашель и хрип"
+      },
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "name": "Хелп ми!"
+      }
+    ]
+  },
+  "despicable/ratchet/fed": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "ratchet/fed",
+    "label": "Грю/Трещотка/Заряжена",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "name": "Ворчание с набитым ртом"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/charger/received": {
+    "chance": 0.68,
+    "cooldown": 375,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "charger/received",
+    "label": "Грю/Зажим/Сняли инструмент",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana",
+        "weight": 1,
+        "name": "Банана!"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/battery/anim.cheer": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "battery/anim.cheer",
+    "label": "Грю/Аккумулятор/Заряд",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/bank/anim.cheer": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "battery/anim.cheer",
+    "label": "Грю/Накопитель/Заряд",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/blower/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/changed",
+    "label": "Грю/Вытяжка/Режим",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/fabricator/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/changed",
+    "label": "Грю/Паяльная станция/Режим",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/patrol/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "patrol/changed",
+    "label": "Грю/Пост/Ручная смена режима",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.battle_command",
+        "weight": 1,
+        "name": "Двойная команда"
+      }
+    ]
+  },
+  "despicable/generator/dry": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "label": "Грю/Генератор/Не хватает топлива",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_gasp",
+        "weight": 1,
+        "name": "Поперхнулся"
+      },
+      {
+        "event": "voice.awkward_laugh",
+        "weight": 1,
+        "name": "Неловкая реакция на сорвавшийся запуск"
+      }
+    ]
+  },
+  "despicable/turbo/dry": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "label": "Грю/Турбина/Не хватает топлива",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_gasp",
+        "weight": 1,
+        "name": "Поперхнулся"
+      },
+      {
+        "event": "voice.awkward_laugh",
+        "weight": 1,
+        "name": "Неловкая реакция на сорвавшийся запуск"
+      }
+    ]
+  },
+  "despicable/blower/service": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/service",
+    "label": "Грю/Вытяжка/Фильтр",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "name": "Хелп ми!"
+      }
+    ]
+  },
+  "despicable/sluice/relief": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "sluice/relief",
+    "label": "Грю/Шлюз/Утечка",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.triple_oh",
+        "weight": 1,
+        "name": "Стрелка давления резко ползёт вверх"
+      },
+      {
+        "event": "voice.flyaway_yell",
+        "weight": 1,
+        "name": "Улёт от сброса давления"
+      }
+    ]
+  },
+  "despicable/cistern/filling": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "cistern/filling",
+    "label": "Грю/Бак/Заправка",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.water_bubble",
+        "weight": 1,
+        "name": "Бульканье из глубины"
+      }
+    ]
+  },
+  "despicable/sluice/wet": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "sluice/wet",
+    "label": "Грю/Шлюз/Первая струя",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_splash",
+        "weight": 1,
+        "name": "Вода, смех и паника"
+      }
+    ]
+  },
+  "despicable/shove/pushed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "shove/pushed",
+    "label": "Грю/Толкатель/Толчок",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.spring_a",
+        "weight": 1,
+        "name": "Пойн-г!"
+      },
+      {
+        "event": "voice.spring_b",
+        "weight": 1,
+        "name": "Более низкий «пойнг»"
+      }
+    ]
+  },
+  "despicable/drop_floor/fallen": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/fallen",
+    "label": "Грю/Настил/Падение",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_fall",
+        "weight": 1,
+        "name": "Крик на падении"
+      }
+    ]
+  },
+  "despicable/paint_jet/painted": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "paint_jet/painted",
+    "label": "Грю/Форсунка/Краска на одежде",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_duet",
+        "weight": 1,
+        "name": "Двое заливаются смехом"
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "name": "Тихий смешок"
+      }
+    ]
+  },
+  "despicable/snare/taken": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "snare/taken",
+    "label": "Грю/Петля/Захват",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_laugh",
+        "weight": 1,
+        "name": "Громкий смешок"
+      },
+      {
+        "event": "voice.gru_giggles",
+        "weight": 1,
+        "name": "Два смешка"
+      }
+    ]
+  },
+  "despicable/generator/manual_start": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "generator/manual_start",
+    "label": "Грю/Генератор/Ручной пуск",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_hand",
+        "weight": 1,
+        "name": "Доброволец"
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "name": "Мне-е-е!"
+      }
+    ]
+  },
+  "despicable/turbo/manual_start": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "generator/manual_start",
+    "label": "Грю/Турбина/Ручной пуск",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_hand",
+        "weight": 1,
+        "name": "Доброволец"
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "name": "Мне-е-е!"
+      }
+    ]
+  },
+  "despicable/generator/fuel": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/fuel",
+    "label": "Грю/Генератор/Топливо принято",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/turbo/fuel": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/fuel",
+    "label": "Грю/Турбина/Топливо принято",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/generator/changed": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Генератор/Экономичный режим",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      }
+    ]
+  },
+  "despicable/turbo/changed": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Турбина/Экономичный режим",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      }
+    ]
+  },
+  "despicable/bank/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Накопитель/Порог резерва",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      }
+    ]
+  },
+  "despicable/battery/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Аккумулятор/Порог резерва",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      }
+    ]
+  },
+  "despicable/cell/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Ячейка/Порог резерва",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      }
+    ]
+  },
+  "despicable/meter/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Счётчик/Переключение",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/inlet/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Ввод/Переключение",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/distributor/changed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "settings",
+    "label": "Грю/Распределитель/Переключение",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_orders",
+        "weight": 1,
+        "name": "Двое спорят о команде"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/charger/docked": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "charger/docked",
+    "label": "Грю/Зажим/Инструмент на месте",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "name": "Мне-е-е!"
+      }
+    ]
+  },
+  "despicable/bank/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "label": "Грю/Накопитель/Ответ соседу",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "name": "Ответ басом"
+      }
+    ]
+  },
+  "despicable/battery/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "label": "Грю/Аккумулятор/Ответ соседу",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "name": "Ответ басом"
+      }
+    ]
+  },
+  "despicable/generator/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "label": "Грю/Генератор/Ответ соседу",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "name": "Ответ басом"
+      }
+    ]
+  },
+  "despicable/turbo/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "label": "Грю/Турбина/Ответ соседу",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "name": "Ответ басом"
+      }
+    ]
+  },
+  "despicable/fabricator/answer": {
+    "chance": 0.23,
+    "cooldown": 940,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 7,
+    "priority": 1,
+    "rotation": 1540,
+    "first": false,
+    "reply": true,
+    "face": true,
+    "lead": false,
+    "group": "bank/answer",
+    "label": "Грю/Паяльная станция/Ответ соседу",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_banana_big",
+        "weight": 1,
+        "name": "Ответ басом"
+      }
+    ]
+  },
+  "despicable/blower/loading": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/loading",
+    "label": "Грю/Вытяжка/Порция принята",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/blower/filtered": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/filtered",
+    "label": "Грю/Вытяжка/Свежий фильтр",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/blower/air_reverse": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/air_reverse",
+    "label": "Грю/Вытяжка/Вал сменил направление",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "name": "Эй!"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/blower/filter_rest": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "blower/filter_rest",
+    "label": "Грю/Вытяжка/Воздух очищен",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "name": "Кашель и хрип"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/damper/air_stop": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "damper/air_stop",
+    "label": "Грю/Заслонка/До упора",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      }
+    ]
+  },
+  "despicable/grille/air_flap": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "grille/air_flap",
+    "label": "Грю/Решётка лаза/Откидная рамка",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/diffuser/fuel": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "diffuser/fuel",
+    "label": "Грю/Колба/Смесь принята",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.jelly_offer",
+        "weight": 1,
+        "name": "Передача банки на пробу"
+      },
+      {
+        "event": "voice.elixir_hmm",
+        "weight": 1,
+        "name": "Сомнение перед пробой"
+      },
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      }
+    ]
+  },
+  "despicable/sluice/drained": {
+    "chance": 0.68,
+    "cooldown": 560,
+    "offset": 7,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 980,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "sluice/drained",
+    "label": "Грю/Шлюз/Вода вернулась",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.water_chill",
+        "weight": 1,
+        "name": "Увидели что-то в воде"
+      },
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "name": "Кашель и хрип"
+      }
+    ]
+  },
+  "despicable/viewer/loaded": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/loaded",
+    "label": "Грю/Копир/Лоток пополнен",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.lab_gimme",
+        "weight": 1,
+        "name": "Давай сюда!"
+      }
+    ]
+  },
+  "despicable/viewer/paper": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 13,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": true,
+    "group": "viewer/paper",
+    "label": "Грю/Копир/Снимок готов",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_lock",
+        "weight": 1,
+        "name": "Щёлк, дзынь"
+      }
+    ]
+  },
+  "despicable/viewer/sheet": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/sheet",
+    "label": "Грю/Копир/Последний лист",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "name": "Короткое «а?»"
+      }
+    ]
+  },
+  "despicable/viewer/tuner": {
+    "chance": 0.53,
+    "cooldown": 235,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/tuner",
+    "label": "Грю/Видеопост/Смена канала",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "name": "Эй!"
+      },
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      }
+    ]
+  },
+  "despicable/shredder/paper_cut": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 9,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "shredder/paper_cut",
+    "label": "Грю/Уничтожитель/Лист разрезан",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_giggles",
+        "weight": 1,
+        "name": "Два смешка"
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "name": "Тихий смешок"
+      }
+    ]
+  },
+  "despicable/lancer/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "label": "Грю/Дротик/Заряды вставлены",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "name": "Ворчание с набитым ртом"
+      }
+    ]
+  },
+  "despicable/torchjet/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "label": "Грю/Огнемёт/Заряды вставлены",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "name": "Ворчание с набитым ртом"
+      }
+    ]
+  },
+  "despicable/sentry/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "label": "Грю/Морозная турель/Заряды вставлены",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "name": "Ворчание с набитым ртом"
+      }
+    ]
+  },
+  "despicable/snare/fed": {
+    "chance": 0.68,
+    "cooldown": 245,
+    "offset": 5,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lancer/fed",
+    "label": "Грю/Петля/Заряды вставлены",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.gru_mutter",
+        "weight": 1,
+        "name": "Ворчание с набитым ртом"
+      }
+    ]
+  },
+  "despicable/torchjet/overheat": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "heat",
+    "label": "Грю/Огнемёт/Остывание",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_phew",
+        "weight": 1,
+        "name": "Кашель и хрип"
+      },
+      {
+        "event": "voice.lab_help",
+        "weight": 1,
+        "name": "Хелп ми!"
+      }
+    ]
+  },
+  "despicable/railgun/charged": {
+    "chance": 0.53,
+    "cooldown": 245,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "railgun/charged",
+    "label": "Грю/Рельсотрон/Заряд готов",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_there",
+        "weight": 1,
+        "name": "Эй!"
+      }
+    ]
+  },
+  "despicable/tines/struck": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 2,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "tines/struck",
+    "label": "Грю/Шипы/Задели гостя",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.battle_victory",
+        "weight": 1,
+        "name": "Йес!"
+      },
+      {
+        "event": "voice.gru_snickers",
+        "weight": 1,
+        "name": "Тихий смешок"
+      }
+    ]
+  },
+  "despicable/cut_gate/shut_in": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "cut_gate/shut_in",
+    "label": "Грю/Отсечка/Гость остался внутри",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_tease",
+        "weight": 1,
+        "name": "Дразнилка из-за двери"
+      },
+      {
+        "event": "voice.battle_victory",
+        "weight": 1,
+        "name": "Йес!"
+      }
+    ]
+  },
+  "despicable/drop_floor/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "label": "Грю/Настил/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "name": "Оу…"
+      }
+    ]
+  },
+  "despicable/tines/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "label": "Грю/Шипы/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "name": "Оу…"
+      }
+    ]
+  },
+  "despicable/cut_gate/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "label": "Грю/Решётка/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "name": "Оу…"
+      }
+    ]
+  },
+  "despicable/paint_jet/missed": {
+    "chance": 0.21,
+    "cooldown": 540,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 1,
+    "rotation": 1130,
+    "first": false,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "drop_floor/missed",
+    "label": "Грю/Краска/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "name": "Оу…"
+      }
+    ]
+  },
+  "despicable/lock/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "label": "Грю/Замок/Локальный сканер",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "name": "Громкое приветствие"
+      }
+    ]
+  },
+  "despicable/shutter/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "label": "Грю/Дверь/Локальный сканер",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "name": "Громкое приветствие"
+      }
+    ]
+  },
+  "despicable/hatch/anim.scan": {
+    "chance": 0.47,
+    "cooldown": 435,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 920,
+    "first": true,
+    "reply": false,
+    "face": true,
+    "lead": false,
+    "group": "lock/anim.scan",
+    "label": "Грю/Люк/Локальный сканер",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.gru_ok",
+        "weight": 1,
+        "name": "А, окей, окей"
+      },
+      {
+        "event": "voice.lab_short",
+        "weight": 1,
+        "name": "Довольное «мех»"
+      },
+      {
+        "event": "voice.battle_hi",
+        "weight": 1,
+        "name": "Громкое приветствие"
+      }
+    ]
+  },
+  "despicable/lock/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "label": "Грю/Замок/Проход занят",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "name": "Оу! Уф!"
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "name": "Короткое «а?»"
+      }
+    ]
+  },
+  "despicable/shutter/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "label": "Грю/Дверь/Проход занят",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "name": "Оу! Уф!"
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "name": "Короткое «а?»"
+      }
+    ]
+  },
+  "despicable/hatch/obstructed": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 1,
+    "gain": 1.0,
+    "reach": 6,
+    "priority": 2,
+    "rotation": 560,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/obstructed",
+    "label": "Грю/Люк/Проход занят",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "name": "Оу! Уф!"
+      },
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "name": "Короткое «а?»"
+      }
+    ]
+  },
+  "despicable/lock/refused": {
+    "chance": 1.0,
+    "cooldown": 650,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 5,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/refused",
+    "label": "Грю/Замок/Панель временно закрыта",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_law",
+        "weight": 1,
+        "name": "Есть? Есть закон!"
+      }
+    ]
+  },
+  "despicable/shutter/refused": {
+    "chance": 1.0,
+    "cooldown": 650,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 5,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "lock/refused",
+    "label": "Грю/Дверь/Панель временно закрыта",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.trap_law",
+        "weight": 1,
+        "name": "Есть? Есть закон!"
+      }
+    ]
+  },
+  "album.78": {
+    "label": "Грю/Наблюдение/Запасные дубли",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.gru_huh",
+        "weight": 1,
+        "name": "Короткое «а?»"
+      },
+      {
+        "event": "voice.surprise",
+        "weight": 1,
+        "name": "Удивление при обнаружении подмены"
+      }
+    ]
+  },
+  "despicable/viewer/again": {
+    "chance": 0.68,
+    "cooldown": 320,
+    "offset": 12,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 850,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/again",
+    "label": "Грю/Копир/Ещё лист",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.lab_next",
+        "weight": 1,
+        "name": "Уна утро?"
+      }
+    ]
+  },
+  "phineas/viewer/loaded": {
+    "chance": 1.0,
+    "cooldown": 275,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/loaded",
+    "label": "Фуфел/Копир/Пополнение",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_loaded",
+        "weight": 1,
+        "name": "Да, тут полно бумаги!"
+      }
+    ]
+  },
+  "phineas/viewer/paper": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "viewer/paper",
+    "label": "Фуфел/Копир/Отпечаток",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_paper",
+        "weight": 1,
+        "name": "Удивительно, что можно сделать с туалетной бумагой!"
+      }
+    ]
+  },
+  "phineas/viewer/sheet": {
+    "chance": 1.0,
+    "cooldown": 157,
+    "offset": 14,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": true,
+    "face": false,
+    "lead": false,
+    "group": "viewer/sheet",
+    "label": "Фуфел/Копир/Конец стопки",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_sheet",
+        "weight": 1,
+        "name": "Один лист? И всё?"
+      }
+    ]
+  },
+  "phineas/generator/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Генератор/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/turbo/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Турбина/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/crank/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Динамо/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/inlet/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Ввод/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/solar/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Панель/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/wind/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Ветряк/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/distributor/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Распределитель/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/meter/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Счётчик/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/lamp/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Светильник/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/cell/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Ячейка/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/battery/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Аккумулятор/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/bank/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Накопитель/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/vault/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Сейф/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/hatch/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Люк/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/lock/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Замок/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/shutter/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Дверь/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/remote/boom": {
+    "chance": 1.0,
+    "cooldown": 85,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/boom",
+    "label": "Фуфел/Пульт/Бум!",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_boom",
+        "weight": 1,
+        "name": "Бум!"
+      }
+    ]
+  },
+  "phineas/patrol/lost": {
+    "chance": 1.0,
+    "cooldown": 155,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "patrol/lost",
+    "label": "Фуфел/Пост/Потеря связи",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_what",
+        "weight": 1,
+        "name": "Что? Что за…"
+      }
+    ]
+  },
+  "phineas/generator/dry": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "label": "Фуфел/Генератор/Не запустилась",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_hate",
+        "weight": 1,
+        "name": "О, ненавижу!"
+      }
+    ]
+  },
+  "phineas/turbo/dry": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 0,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "generator/dry",
+    "label": "Фуфел/Турбина/Не запустилась",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_hate",
+        "weight": 1,
+        "name": "О, ненавижу!"
+      }
+    ]
+  },
+  "phineas/shove/pushed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Толкатель/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/drop_floor/fallen": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Настил/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/cut_gate/shut_in": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Решётка/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/paint_jet/painted": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Краска/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/snare/taken": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Петля/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/tines/struck": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 3,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "success",
+    "label": "Фуфел/Шипы/Пойман",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_laugh",
+        "weight": 1,
+        "name": "Злодейский смех"
+      }
+    ]
+  },
+  "phineas/shove/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "label": "Фуфел/Толкатель/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "name": "М-да, толку немного."
+      }
+    ]
+  },
+  "phineas/drop_floor/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "label": "Фуфел/Настил/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "name": "М-да, толку немного."
+      }
+    ]
+  },
+  "phineas/cut_gate/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "label": "Фуфел/Решётка/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "name": "М-да, толку немного."
+      }
+    ]
+  },
+  "phineas/paint_jet/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "label": "Фуфел/Краска/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "name": "М-да, толку немного."
+      }
+    ]
+  },
+  "phineas/tines/missed": {
+    "chance": 0.31,
+    "cooldown": 620,
+    "offset": 4,
+    "gain": 1.0,
+    "reach": 8,
+    "priority": 2,
+    "rotation": 0,
+    "first": true,
+    "reply": false,
+    "face": false,
+    "lead": false,
+    "group": "miss",
+    "label": "Фуфел/Шипы/Промах",
+    "enabled": true,
+    "takes": [
+      {
+        "event": "voice.doof_failed",
+        "weight": 1,
+        "name": "М-да, толку немного."
+      }
+    ]
+  },
+  "album.114": {
+    "label": "Грю/Рупор/Короткие дубли",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.gru_pair",
+        "weight": 1,
+        "name": "Двойное «би-до»"
+      },
+      {
+        "event": "voice.gru_answer",
+        "weight": 1,
+        "name": "Один ответ через рупор"
+      },
+      {
+        "event": "voice.gru_bell",
+        "weight": 1,
+        "name": "Звонок"
+      },
+      {
+        "event": "voice.bido_megaphone",
+        "weight": 1,
+        "name": "Один ответ с мегафоном в паузе сигнала"
+      },
+      {
+        "event": "voice.bido_voice",
+        "weight": 1,
+        "name": "Два сигнала в одном клипе, без повтора"
+      }
+    ]
+  },
+  "album.115": {
+    "label": "Грю/Голоса/Запасная смена",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.battle_yell",
+        "weight": 1,
+        "name": "Крик командира"
+      },
+      {
+        "event": "voice.battle_error",
+        "weight": 1,
+        "name": "Оу! Уф!"
+      },
+      {
+        "event": "voice.lab_eager",
+        "weight": 1,
+        "name": "Мне-е-е!"
+      },
+      {
+        "event": "voice.lab_count",
+        "weight": 1,
+        "name": "Тре, плиз!"
+      },
+      {
+        "event": "voice.boss_missing",
+        "weight": 1,
+        "name": "Эй, Лэнс! Где Кевина носит вообще?"
+      },
+      {
+        "event": "voice.boss_break",
+        "weight": 1,
+        "name": "Лентяи! Надо бы мне пересмотреть ваш график отпусков!"
+      },
+      {
+        "event": "voice.boss_empty",
+        "weight": 1,
+        "name": "Как кто нужен, никого не найдёшь!"
+      }
+    ]
+  },
+  "album.116": {
+    "label": "Грю/Лаборатория/Пробы",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.elixir_hmm",
+        "weight": 1,
+        "name": "Сомнение перед пробой"
+      },
+      {
+        "event": "voice.elixir_gulp",
+        "weight": 1,
+        "name": "Глоток в момент пробы"
+      },
+      {
+        "event": "voice.jelly_spit",
+        "weight": 1,
+        "name": "Миньон выплёвывает желе"
+      },
+      {
+        "event": "voice.jelly_disaster",
+        "weight": 1,
+        "name": "Неудачная проба с общей реакцией одним файлом"
+      }
+    ]
+  },
+  "album.117": {
+    "label": "Грю/Вода/Запасные дубли",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.water_chill",
+        "weight": 1,
+        "name": "Увидели что-то в воде"
+      },
+      {
+        "event": "voice.water_fade",
+        "weight": 1,
+        "name": "Ке-е-евин!"
+      },
+      {
+        "event": "voice.water_sad",
+        "weight": 1,
+        "name": "Рыдания"
+      },
+      {
+        "event": "voice.water_drain",
+        "weight": 1,
+        "name": "Капли и сток"
+      }
+    ]
+  },
+  "album.118": {
+    "label": "Грю/Копир/Другой исход",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.copier_laugh",
+        "weight": 1,
+        "name": "Общая реакция на отпечаток целиком"
+      },
+      {
+        "event": "voice.copier_stop",
+        "weight": 1,
+        "name": "Короткая реакция после появления манипулятора"
+      },
+      {
+        "event": "voice.copier_again",
+        "weight": 1,
+        "name": "Возня у ксерокса возобновляется"
+      }
+    ]
+  },
+  "album.119": {
+    "label": "Грю/Сейф/Другой темп",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.vault_beep",
+        "weight": 1,
+        "name": "Сигнал допуска"
+      },
+      {
+        "event": "voice.vault_bolt",
+        "weight": 1,
+        "name": "Тяжёлый засов"
+      },
+      {
+        "event": "voice.vault_open",
+        "weight": 1,
+        "name": "Раздвигается тяжёлая дверь"
+      }
+    ]
+  },
+  "album.120": {
+    "label": "Грю/Ловушки/Другие дубли",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.spring_twice",
+        "weight": 1,
+        "name": "Два прыжка со смешком"
+      },
+      {
+        "event": "voice.trap_law",
+        "weight": 1,
+        "name": "Есть? Есть закон!"
+      },
+      {
+        "event": "voice.trap_law_laugh",
+        "weight": 1,
+        "name": "Заговорщический смех"
+      },
+      {
+        "event": "voice.trap_oops",
+        "weight": 1,
+        "name": "Оу…"
+      }
+    ]
+  },
+  "album.121": {
+    "label": "Фуфел/Бумага/Запас",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.doof_jam",
+        "weight": 1,
+        "name": "Зажевало."
+      }
+    ]
+  },
+  "album.122": {
+    "label": "НИИ/Личные/Механизмы",
+    "chance": 0,
+    "cooldown": 0,
+    "offset": 0,
+    "gain": 1.0,
+    "enabled": true,
+    "manual": true,
+    "takes": [
+      {
+        "event": "voice.nii_slide",
+        "weight": 1,
+        "name": "Взвод с треском храповика"
+      },
+      {
+        "event": "voice.nii_latch",
+        "weight": 1,
+        "name": "Глухой затвор"
+      },
+      {
+        "event": "voice.nii_feed",
+        "weight": 1,
+        "name": "Протяжка листа"
+      },
+      {
+        "event": "voice.nii_switch",
+        "weight": 1,
+        "name": "Сухой щелчок"
+      },
+      {
+        "event": "voice.nii_motor",
+        "weight": 1,
+        "name": "Короткий пуск механизма"
+      }
+    ]
+  }
+}

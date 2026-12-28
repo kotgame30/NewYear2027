@@ -3491,5 +3491,1435 @@
         "attenuation_distance": 8
       }
     ]
+  },
+  "local_scene.alarm_start": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.watch_alarm",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_alarm_a",
+        "pitch": 1.0,
+        "volume": 0.835,
+        "attenuation_distance": 32,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.alarm_reply": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.watch_answer",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_alarm_b",
+        "pitch": 1.0,
+        "volume": 0.867,
+        "attenuation_distance": 32,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_alarm_a": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_alarm_a",
+        "pitch": 1.0,
+        "volume": 0.835,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_alarm_b": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_alarm_b",
+        "pitch": 1.0,
+        "volume": 0.867,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_cry": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_cry",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_cry",
+        "pitch": 1.0,
+        "volume": 1.0,
+        "attenuation_distance": 19,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_yell": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_cry",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_yell",
+        "pitch": 1.0,
+        "volume": 0.747,
+        "attenuation_distance": 19,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_one": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_one",
+        "pitch": 1.0,
+        "volume": 0.412,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_thanks": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_reply",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_thanks",
+        "pitch": 1.0,
+        "volume": 0.508,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_tada": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_tada",
+        "pitch": 1.0,
+        "volume": 0.485,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_tada_quick": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_tada_quick",
+        "pitch": 1.0,
+        "volume": 0.547,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_gimme": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_gimme",
+        "pitch": 1.0,
+        "volume": 0.439,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.boss_wifi": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/boss_wifi",
+        "pitch": 1.0,
+        "volume": 0.433,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_kevin": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_reply",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_kevin",
+        "pitch": 1.0,
+        "volume": 0.42,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_tired": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_tired",
+        "pitch": 1.0,
+        "volume": 0.346,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_phew": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_phew",
+        "pitch": 1.0,
+        "volume": 0.488,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_help": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_help",
+        "pitch": 1.0,
+        "volume": 0.433,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_mutter": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_mutter",
+        "pitch": 1.0,
+        "volume": 0.357,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_short": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_short",
+        "pitch": 1.0,
+        "volume": 0.33,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_banana": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_banana",
+        "pitch": 1.0,
+        "volume": 0.594,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_ok": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_reply",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_ok",
+        "pitch": 1.0,
+        "volume": 0.521,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_orders": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_orders",
+        "pitch": 1.0,
+        "volume": 0.468,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_command": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_command",
+        "pitch": 1.0,
+        "volume": 0.615,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_gasp": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_gasp",
+        "pitch": 1.0,
+        "volume": 0.475,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.awkward_laugh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/awkward_laugh",
+        "pitch": 1.0,
+        "volume": 0.393,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.triple_oh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/triple_oh",
+        "pitch": 1.0,
+        "volume": 0.339,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.flyaway_yell": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_cry",
+    "sounds": [
+      {
+        "name": "frostbases:voice/flyaway_yell",
+        "pitch": 1.0,
+        "volume": 0.472,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.water_bubble": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_bubble",
+    "sounds": [
+      {
+        "name": "frostbases:voice/water_bubble",
+        "pitch": 1.0,
+        "volume": 0.368,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_splash": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_splash",
+        "pitch": 1.0,
+        "volume": 0.425,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.spring_a": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_spring",
+    "sounds": [
+      {
+        "name": "frostbases:voice/spring_a",
+        "pitch": 1.0,
+        "volume": 0.41,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.spring_b": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_spring",
+    "sounds": [
+      {
+        "name": "frostbases:voice/spring_b",
+        "pitch": 1.0,
+        "volume": 0.42,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_fall": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_cry",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_fall",
+        "pitch": 1.0,
+        "volume": 0.514,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_duet": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_duet",
+        "pitch": 1.0,
+        "volume": 0.444,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_snickers": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_snickers",
+        "pitch": 1.0,
+        "volume": 0.51,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_laugh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_laugh",
+        "pitch": 1.0,
+        "volume": 0.5,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_giggles": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_giggles",
+        "pitch": 1.0,
+        "volume": 0.33,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_hand": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_hand",
+        "pitch": 1.0,
+        "volume": 0.582,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_eager": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_eager",
+        "pitch": 1.0,
+        "volume": 0.711,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_banana_big": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_banana_big",
+        "pitch": 1.0,
+        "volume": 0.428,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_there": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_there",
+        "pitch": 1.0,
+        "volume": 0.663,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.jelly_offer": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_offer",
+        "pitch": 1.0,
+        "volume": 0.33,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.elixir_hmm": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/elixir_hmm",
+        "pitch": 1.0,
+        "volume": 0.381,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.water_chill": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/water_chill",
+        "pitch": 1.0,
+        "volume": 0.42,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_lock": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_lock",
+        "pitch": 1.0,
+        "volume": 0.517,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_huh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_huh",
+        "pitch": 1.0,
+        "volume": 0.517,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_victory": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_victory",
+        "pitch": 1.0,
+        "volume": 0.583,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_tease": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_tease",
+        "pitch": 1.0,
+        "volume": 0.506,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_oops": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_oops",
+        "pitch": 1.0,
+        "volume": 0.429,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_hi": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_hi",
+        "pitch": 1.0,
+        "volume": 0.59,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.battle_error": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/battle_error",
+        "pitch": 1.0,
+        "volume": 0.33,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_law": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_law",
+        "pitch": 1.0,
+        "volume": 0.394,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.surprise": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/surprise",
+        "pitch": 1.0,
+        "volume": 0.387,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_next": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_next",
+        "pitch": 1.0,
+        "volume": 0.403,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_loaded": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_loaded",
+        "pitch": 1.0,
+        "volume": 0.375,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_paper": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_paper",
+        "pitch": 1.0,
+        "volume": 0.4,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_sheet": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_sheet",
+        "pitch": 1.0,
+        "volume": 0.39,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_boom": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_boom",
+        "pitch": 1.0,
+        "volume": 0.42,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_what": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_what",
+        "pitch": 1.0,
+        "volume": 0.318,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_hate": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_hate",
+        "pitch": 1.0,
+        "volume": 0.409,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_laugh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_laugh",
+        "pitch": 1.0,
+        "volume": 0.36,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_failed": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_failed",
+        "pitch": 1.0,
+        "volume": 0.392,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.helper": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.helper",
+    "sounds": [
+      {
+        "name": "frostbases:voice/fruit_reply",
+        "pitch": 1.0,
+        "volume": 0.575,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.gallery": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.gallery",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_lift",
+        "pitch": 1.0,
+        "volume": 0.205,
+        "attenuation_distance": 8,
+        "stream": true
+      }
+    ]
+  },
+  "local_scene.taste": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.taste",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_taste",
+        "pitch": 1.0,
+        "volume": 0.376,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.misfire": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.misfire",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_panic",
+        "pitch": 1.0,
+        "volume": 0.559,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.mishap": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.mishap",
+    "sounds": [
+      {
+        "name": "frostbases:voice/awkward_laugh",
+        "pitch": 1.0,
+        "volume": 0.393,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.laundry": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.laundry",
+    "sounds": [
+      {
+        "name": "frostbases:voice/truselya_short",
+        "pitch": 1.0,
+        "volume": 0.19,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.proof": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.proof",
+    "sounds": [
+      {
+        "name": "frostbases:voice/copier_giggle",
+        "pitch": 1.0,
+        "volume": 0.336,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.pair": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.pair",
+    "sounds": [
+      {
+        "name": "frostbases:voice/copier_duet",
+        "pitch": 1.0,
+        "volume": 0.469,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.curtain": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.curtain",
+    "sounds": [
+      {
+        "name": "frostbases:voice/fake_button",
+        "pitch": 1.0,
+        "volume": 0.374,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.pennant": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.pennant",
+    "sounds": [
+      {
+        "name": "frostbases:voice/fart_short",
+        "pitch": 1.0,
+        "volume": 0.392,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.watch": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.watch",
+    "sounds": [
+      {
+        "name": "frostbases:voice/bido_megaphone",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.salute": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.salute",
+    "sounds": [
+      {
+        "name": "frostbases:voice/bido_voice",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.stamp": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.stamp",
+    "sounds": [
+      {
+        "name": "frostbases:voice/surprise",
+        "pitch": 1.0,
+        "volume": 0.387,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.stroke": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.stroke",
+    "sounds": [
+      {
+        "name": "frostbases:voice/row_once",
+        "pitch": 1.0,
+        "volume": 0.491,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.cover": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.cover",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_cap",
+        "pitch": 1.0,
+        "volume": 0.497,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.gauge": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.gauge",
+    "sounds": [
+      {
+        "name": "frostbases:voice/triple_oh",
+        "pitch": 1.0,
+        "volume": 0.339,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.drawer": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.drawer",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_perry",
+        "pitch": 1.0,
+        "volume": 0.315,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.peek": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.peek",
+    "sounds": [
+      {
+        "name": "frostbases:voice/perry_chatter",
+        "pitch": 1.0,
+        "volume": 0.456,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.escape": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.escape",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_curse",
+        "pitch": 1.0,
+        "volume": 0.301,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.office": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.office",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_tower",
+        "pitch": 1.0,
+        "volume": 0.218,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "local_scene.ridge": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.local_scene.ridge",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_igloo",
+        "pitch": 1.0,
+        "volume": 0.218,
+        "attenuation_distance": 8,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_pair": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_pair",
+        "pitch": 1.0,
+        "volume": 0.33,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_answer": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_answer",
+        "pitch": 1.0,
+        "volume": 0.366,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.gru_bell": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/gru_bell",
+        "pitch": 1.0,
+        "volume": 0.75,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.bido_megaphone": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/bido_megaphone",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.bido_voice": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/bido_voice",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.lab_count": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/lab_count",
+        "pitch": 1.0,
+        "volume": 0.395,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.boss_missing": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/boss_missing",
+        "pitch": 1.0,
+        "volume": 0.396,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.boss_break": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/boss_break",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.boss_empty": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/boss_empty",
+        "pitch": 1.0,
+        "volume": 0.417,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.elixir_gulp": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/elixir_gulp",
+        "pitch": 1.0,
+        "volume": 0.372,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.jelly_spit": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_spit",
+        "pitch": 1.0,
+        "volume": 0.46,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.jelly_disaster": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/jelly_disaster",
+        "pitch": 1.0,
+        "volume": 0.369,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.water_fade": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/water_fade",
+        "pitch": 1.0,
+        "volume": 0.653,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.water_sad": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/water_sad",
+        "pitch": 1.0,
+        "volume": 0.473,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.water_drain": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/water_drain",
+        "pitch": 1.0,
+        "volume": 0.332,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.copier_laugh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/copier_laugh",
+        "pitch": 1.0,
+        "volume": 0.298,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.copier_stop": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/copier_stop",
+        "pitch": 1.0,
+        "volume": 0.531,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.copier_again": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/copier_again",
+        "pitch": 1.0,
+        "volume": 0.504,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.vault_beep": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/vault_beep",
+        "pitch": 1.0,
+        "volume": 0.537,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.vault_bolt": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/vault_bolt",
+        "pitch": 1.0,
+        "volume": 0.334,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.vault_open": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/vault_open",
+        "pitch": 1.0,
+        "volume": 0.369,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.spring_twice": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_spring",
+    "sounds": [
+      {
+        "name": "frostbases:voice/spring_twice",
+        "pitch": 1.0,
+        "volume": 0.57,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.trap_law_laugh": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_laugh",
+    "sounds": [
+      {
+        "name": "frostbases:voice/trap_law_laugh",
+        "pitch": 1.0,
+        "volume": 0.45,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.doof_jam": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice",
+    "sounds": [
+      {
+        "name": "frostbases:voice/doof_jam",
+        "pitch": 1.0,
+        "volume": 0.426,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.nii_slide": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_lever",
+    "sounds": [
+      {
+        "name": "frostbases:voice/nii_slide",
+        "pitch": 1.0,
+        "volume": 0.393,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.nii_latch": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_lever",
+    "sounds": [
+      {
+        "name": "frostbases:voice/nii_latch",
+        "pitch": 1.0,
+        "volume": 0.28,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.nii_feed": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_lever",
+    "sounds": [
+      {
+        "name": "frostbases:voice/nii_feed",
+        "pitch": 1.0,
+        "volume": 0.558,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.nii_switch": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_lever",
+    "sounds": [
+      {
+        "name": "frostbases:voice/nii_switch",
+        "pitch": 1.0,
+        "volume": 0.483,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
+  },
+  "voice.nii_motor": {
+    "replace": true,
+    "subtitle": "subtitles.frostbases.voice_lever",
+    "sounds": [
+      {
+        "name": "frostbases:voice/nii_motor",
+        "pitch": 1.0,
+        "volume": 0.513,
+        "attenuation_distance": 10,
+        "stream": false
+      }
+    ]
   }
 }
