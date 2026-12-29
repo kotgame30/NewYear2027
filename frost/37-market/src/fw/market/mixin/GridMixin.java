@@ -12,6 +12,6 @@ abstract class GridMixin {
     @Inject(method="matches(Lnet/minecraft/world/item/crafting/CraftingInput;Lnet/minecraft/world/level/Level;)Z",
         at=@At("HEAD"),cancellable=true)
     private void market$protect(CraftingInput input,Level level,CallbackInfoReturnable<Boolean> cir){
-        for(int i=0;i<input.size();i++)if(Cash.isCoin(input.getItem(i))){cir.setReturnValue(false);return;}
+        for(int i=0;i<input.size();i++)if(Cash.marked(input.getItem(i))){cir.setReturnValue(false);return;}
     }
 }

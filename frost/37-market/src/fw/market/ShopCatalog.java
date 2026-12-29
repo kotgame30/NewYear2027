@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Read on the server at startup. No mod classes are loaded from optional catalogue rows. */
-record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew, Tailor upgrade) {
+record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> lists, Tailor sew, Tailor upgrade,int fitting,List<StockNotes.Entry> disabled) {
     private static final String FILE = "shops.json";
     private static final org.slf4j.Logger LOG = LogUtils.getLogger();
 
@@ -39,15 +39,15 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
         }
     }
 
-    record Goods(Item item, int amount, String name) {
-        ItemStack sample() { return new ItemStack(item); }
-        String id() { return BuiltInRegistries.ITEM.getKey(item).toString(); }
+    record Goods(Item item, int amount, String name, String id) {
+        ItemStack sample() { return CatalogIcon.stack(id); }
         String label() { return amount == 1 ? name : name + " × " + amount; }
     }
 
     /** STOCK is bought from a seller. SWAP consumes the listed goods in return for 'receive'. */
     record Offer(String id, Kind kind, Goods goods, int price, Goods receive, int limit,
-                 int from, String group, String line) {
+                 int from, String group, String line, int advance, Supply supply) {
+        boolean repeatable() { return supply != null; }
         boolean personal() { return kind == Kind.FIRST || kind == Kind.PERSONAL; }
         boolean demand() { return personal() || kind == Kind.ORDER; }
         boolean sell() { return kind == Kind.STOCK; }
@@ -64,16 +64,29 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
     List<Offer> active(ShopRole role, long shift) {
         Map<String,List<Offer>> pools = new LinkedHashMap<>();
         for (Offer o : lists.getOrDefault(role,List.of())) {
+            if(role.face.equals("foma")&&o.group.equals("pool/STOCK/rare")&&Parking.rest(shift))continue;
             if (shift < o.from || (!o.sell() && Legacy.sells(o.goods.item))) continue;
             pools.computeIfAbsent(o.group, k -> new ArrayList<>()).add(o);
         }
         List<Offer> result = new ArrayList<>();
-        for (var pool : pools.values()) result.add(pool.get(Math.floorMod(shift, pool.size())));
+        for (var pool : pools.values()) {
+            long turn = shift;
+            // Otherwise a pause every third shift permanently suppresses every third rare lot.
+            if (role.face.equals("foma") && pool.getFirst().group.equals("pool/STOCK/rare"))
+                turn = Parking.rareTurn(shift);
+            result.add(pool.get(Math.floorMod(turn, pool.size())));
+        }
         return result;
+    }
+
+    List<Offer> reservations(long shift) {
+        return lists.entrySet().stream().filter(e -> e.getKey().face.equals("foma"))
+            .flatMap(e -> e.getValue().stream()).filter(o -> o.advance>0 && shift>=o.from).toList();
     }
 
     static ShopCatalog load(Path directory) {
         Path path = directory.resolve(FILE);
+        var supplies = Supply.enabled(directory);
         String defaults;
         try (InputStream stream = ShopCatalog.class.getResourceAsStream("/catalog/" + FILE)) {
             if (stream == null) throw new IOException("Missing default market catalogue");
@@ -83,14 +96,44 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
         }
         try {
             if (Files.notExists(path)) Files.writeString(path, defaults, StandardOpenOption.CREATE_NEW);
-            return parse(Files.readString(path));
+            JsonObject cfg=JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+            var vendors=cfg.getAsJsonObject("vendors");
+            // A file from an existing world may contain a mix of old stock and hand-built shops.
+            // Upgrade only an unchanged vendor and never write over the operator's copy.
+            try(var in=ShopCatalog.class.getResourceAsStream("/catalog/shops-093.json")){
+                if(in!=null){
+                    var old=JsonParser.parseString(new String(in.readAllBytes(),StandardCharsets.UTF_8))
+                        .getAsJsonObject().getAsJsonObject("vendors");
+                    var updated=JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors");
+                    for(String key:old.keySet())if(old.get(key).equals(vendors.get(key))&&updated.has(key))
+                        vendors.add(key,updated.get(key));
+                }
+            }
+            if(!vendors.has("foma") || originalFoma(vendors.get("foma"))){
+                // Never overwrite an existing file. An explicit [] or any custom Foma rows win.
+                vendors.add("foma",JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors").get("foma"));
+                LOG.info("Using bundled Foma catalogue for absent or unchanged original rows. Kept {} intact.",path);
+            }
+            return parse(cfg.toString(),supplies);
         } catch (IOException | RuntimeException bad) {
             LOG.warn("Cannot read {}. Using bundled catalogue for this session.", path, bad);
-            return parse(defaults);
+            return parse(defaults,supplies);
         }
     }
 
-    private static ShopCatalog parse(String raw) {
+    private static boolean originalFoma(JsonElement rows) {
+        if(!rows.isJsonArray() || rows.getAsJsonArray().size()==0)return false;
+        try(var in=ShopCatalog.class.getResourceAsStream("/catalog/legacy-foma.json")){
+            return in!=null && rows.equals(JsonParser.parseString(new String(in.readAllBytes(),StandardCharsets.UTF_8)));
+        }catch(IOException|RuntimeException bad){
+            LOG.warn("Cannot compare original Foma catalogue. Keeping configured offers.",bad);
+            return false;
+        }
+    }
+
+    private static ShopCatalog parse(String raw, Set<Supply> supplies) {
+        OfferRules.reset();
+        var notes=new ArrayList<StockNotes.Entry>();
         JsonObject cfg = JsonParser.parseString(raw).getAsJsonObject();
         int minutes = between(cfg, "shiftMinutes", 10, 1440, 90);
         Map<ShopRole,List<Offer>> result = new LinkedHashMap<>();
@@ -108,11 +151,24 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
                 number++;
                 try {
                     var row = element.getAsJsonObject();
+                    if(row.has("testOnly")&&row.get("testOnly").getAsBoolean()&&!Boolean.getBoolean("frost.market.testLots")){
+                        StockNotes.skip(notes,role,row,number,"тестовый ассортимент выключен",false);
+                        continue;
+                    }
                     var key = key(row.get("id").getAsString());
                     var kind = Kind.valueOf(row.get("type").getAsString().toUpperCase(Locale.ROOT));
+                    if(role.face.equals("foma")&&(kind==Kind.FIRST||kind==Kind.PERSONAL))
+                        throw new IllegalArgumentException("Only shared batches at the car");
                     var goods = goods(row);
                     var other = kind == Kind.SWAP ? goods(row.getAsJsonObject("receive")) : null;
-                    if (goods == null || (kind == Kind.SWAP && other == null)) continue;
+                    if(goods==null||kind==Kind.SWAP&&other==null){
+                        StockNotes.skip(notes,role,row,number,"нет нужного предмета в сборке",true);
+                        continue;
+                    }
+                    if(!StockNotes.knownVariant(goods.id())||other!=null&&!StockNotes.knownVariant(other.id())){
+                        StockNotes.skip(notes,role,row,number,"вариант недоступен на сервере",true);
+                        continue;
+                    }
                     int price = kind == Kind.SWAP ? 0 : between(row,"coins",1,4096,0);
                     int limit = kind == Kind.FIRST || kind == Kind.PERSONAL ? 1 : between(row,"batches",1,512,1);
                     int start = between(row, "fromShift", 0, 99999,0);
@@ -120,27 +176,44 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
                     String line = row.has("note") ? row.get("note").getAsString() : role.hello;
                     if (line.isBlank() || line.length() > 200 || !ids.add(key))
                         throw new IllegalArgumentException("Invalid note or duplicate id");
-                    Offer offer = new Offer(role.face + "." + key, kind, goods, price, other, limit, start, group, line);
+                    int advance = 0;
+                    if (row.has("advance") && role.face.equals("foma") && kind==Kind.STOCK && !group.equals("pool/STOCK/rare"))
+                        advance = Math.min(price-1,between(row, "advance", 0, 4096, 0));
+                    Offer offer = new Offer(role.face + "." + key, kind, goods, price, other, limit, start, group, line, advance, null);
+                    OfferRules.read(offer.id(),row);
                     rows.add(offer);
                     if (offer.sell()) outputs.add(goods.item);
                     if (other != null) outputs.add(other.item);
                 } catch (RuntimeException bad) {
+                    StockNotes.skip(notes,role,element.isJsonObject()?element.getAsJsonObject():new JsonObject(),
+                        number,"ошибка строки "+number+" в shops.json",false);
                     LOG.warn("Skipped {} row {} for {} ({})", FILE, number, role.face, bad.getMessage());
                 }
             }
         }
+        Supply.extend(result,outputs,supplies);
+        // Smoking is the exact vanilla transformation of fish the customer supplied.
+        // Keep the fisherman's one-time job only when no other shop sells or gives cod.
+        boolean onlySmoke=result.values().stream().flatMap(List::stream)
+            .filter(o->o.sell()&&o.goods.item==Items.COOKED_COD||o.swap()&&o.receive.item==Items.COOKED_COD)
+            .allMatch(o->o.id.equals("walrus.smoke")&&o.swap()&&o.goods.item==Items.COD
+                &&o.goods.amount==6&&o.receive.amount==6&&o.limit<=2);
         int count = 0;
         for (List<Offer> rows : result.values()) {
             rows.removeIf(o -> {
-                if (o.sell() || !outputs.contains(o.goods.item)) return false;
+                if(onlySmoke&&o.id.equals("walrus.cod")&&o.kind==Kind.FIRST&&o.goods.item==Items.COOKED_COD
+                    &&o.goods.amount==6&&o.price==1)return false;
+                if (o.sell() || !outputs.contains(o.goods.item) || o.swap()&&Keepsakes.barter(o)) return false;
+                notes.add(new StockNotes.Entry(o.id,"",o.goods.name(),o.goods.id(),"конфликт выдачи и обратной скупки",false));
                 LOG.warn("Hiding {} to prevent immediate resale of {}", o.id, o.goods.id());
                 return true;
             });
             count += rows.size();
         }
+        StockNotes.supply(notes,result,supplies);
         if (count == 0) throw new IllegalArgumentException("Empty market catalogue");
         LOG.info("FrostMarket: loaded {} offers, {} active minutes per shift", count, minutes);
-        return new ShopCatalog(1200L * minutes, result, tailoring(cfg,false), tailoring(cfg,true));
+        return new ShopCatalog(1200L * minutes, 1200L*Math.min(minutes/2,between(cfg,"earlyMinutes",0,30,15)), result, tailoring(cfg,false), tailoring(cfg,true),between(cfg,"fittingCoins",1,16,1),List.copyOf(notes));
     }
 
     private static Goods goods(JsonObject r) {
@@ -151,11 +224,13 @@ record ShopCatalog(long shiftTicks, Map<ShopRole,List<Offer>> lists, Tailor sew,
             return null;
         }
         Item item = candidate.get();
-        if (item == Items.AIR || id.getNamespace().equals("frostmarket")) throw new IllegalArgumentException("invalid goods");
+        if (item == Items.AIR || id.getNamespace().equals("frostmarket")&&!Keepsakes.known(id.toString())) throw new IllegalArgumentException("invalid goods");
         int count = between(r, "amount", 1, 4096, 1);
         String label = r.get("name").getAsString().strip();
         if (label.isEmpty() || label.length() > 42) throw new IllegalArgumentException("invalid goods name");
-        return new Goods(item, count, label);
+        String icon=id.toString()+(r.has("variant") ? "#"+r.get("variant").getAsString() : "");
+        if (CatalogIcon.stack(icon).isEmpty()) throw new IllegalArgumentException("unsupported variant "+icon);
+        return new Goods(item, count, label, icon);
     }
 
     private static String key(String id) {

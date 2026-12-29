@@ -2,6 +2,8 @@ package fw.market.client;
 
 import com.google.gson.JsonObject;
 import fw.market.Wire;
+import fw.market.Foma;
+import fw.market.CatalogIcon;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -26,18 +28,26 @@ import org.lwjgl.glfw.GLFW;
 public final class MarketScreen extends Screen {
     private static final int W=400,H=246;
     private static final int INK=0xff362621, CREAM=0xfffff1cf, MINT=0xff98e8d2;
+    private static final ResourceLocation WAYBILL=art("waybill");
     private static final ResourceLocation PAPER=art("lodge");
+    private static final List<String> DESKS=List.of("wallet","exchange","trade","notices","demand","contract","mail","letter");
+    private static final List<String> SIGNS=List.of("Подарки","У очага","Находки","Улов","Механизмы","Пошив");
     private static final ResourceLocation PORTRAITS=ResourceLocation.fromNamespaceAndPath("frostwar","textures/gui/quest_portraits.png");
     private static final ResourceLocation TAILOR=ResourceLocation.fromNamespaceAndPath("frostwar","textures/gui/sable_portrait.png");
     private static final List<String> FACES=List.of("grinch","yeti","crow","walrus","beaver","sable");
+    private static final ResourceLocation COIN=itemArt("lucky_coin");
+    private static final ResourceLocation EMPTY_PURSE=itemArt("billfold_0");
     private static final Map<String,ResourceLocation> PAYMENTS=Map.of(
-        "frostmarket:coin",art("coin"), "frostmarket:advance",art("advance"),
+        "frostmarket:coin",COIN, "frostmarket:advance",art("advance"),
         "frostmarket:pledge",art("pledge"), "frostmarket:reserve",art("reserve"));
-    private static ResourceLocation art(String key) {
+    private static ResourceLocation itemArt(String key) {
+        return ResourceLocation.fromNamespaceAndPath("frostmarket","textures/item/"+key+".png");
+    }
+    static ResourceLocation art(String key) {
         return ResourceLocation.fromNamespaceAndPath("frostmarket","textures/gui/"+key+".png");
     }
 
-    private static String local(String input){
+    static String local(String input){
         if(input.indexOf(1)<0)return input;
         StringBuilder out=new StringBuilder();
         int pos=0,from;
@@ -51,26 +61,60 @@ public final class MarketScreen extends Screen {
         }
         return out.append(input,pos,input.length()).toString();
     }
-    private record Part(String kind,int x,int y,int w,int h,String text,String tip,int color,String key,int max,int action) {
+    record Part(String kind,int x,int y,int w,int h,String text,String tip,int color,String key,int max,int action,String delta) {
         Part(JsonObject p) {
             this(p.get("kind").getAsString(),p.get("x").getAsInt(),p.get("y").getAsInt(),
                 p.get("w").getAsInt(),p.get("h").getAsInt(),local(p.get("text").getAsString()),
                 local(p.get("tip").getAsString()),p.get("color").getAsInt(),p.get("key").getAsString(),
-                p.get("max").getAsInt(),p.get("action").getAsInt());
+                p.get("max").getAsInt(),p.get("action").getAsInt(),p.has("delta")?local(p.get("delta").getAsString()):"");
         }
+        Part at(int a,int b,int c,int d){return new Part(kind,a,b,c,d,text,tip,color,key,max,action,delta);}
         boolean contains(int mx,int my) {
             return mx>=x&&my>=y&&mx<x+w&&my<y+h;
         }
-        boolean button() {return kind.equals("button")||kind.equals("primary");}
+        boolean quick(){return kind.equals("adjust")||kind.equals("preset");}
+        boolean button(){return kind.equals("sample")||quick()||kind.equals("hand")||kind.equals("button")||kind.equals("primary")||kind.equals("seal")||kind.equals("offer");}
     }
 
+    private final CargoSheet cargo;
+    private final CoinFold fold;
+    private final Papers papers;
+    private final AtelierPanel atelier;
     private final long page;
-    private final String face,subtitle,hint;
+    private final String face,subtitle,skin;
+    private final long flow;
+    private String hint;
+    private boolean stale,peerSealed;
+    private long noticeAt;
+    private int reading,readMax,wing;
+    private final ResourceLocation desk;
+    private ResourceLocation purseArt=EMPTY_PURSE;
+    private List<FormattedCharSequence> readLines;
+    private boolean digits(Part p){
+        return face.equals("foma")&&p.key.equals("bid")||
+            flow!=0&&(p.key.equals("coins")||p.key.equals("count"))||
+            face.equals("wallet")&&p.key.equals("count");
+    }
+    private String inspected="";
+    public void notice(JsonObject patch){
+        if(page!=patch.get("id").getAsLong())return;
+        hint=local(patch.get("notice").getAsString());noticeAt=Util.getMillis();
+        if(patch.has("peerSealed"))peerSealed=true;
+        else stale=true;
+        if(patch.has("inspection"))inspected=patch.get("inspection").getAsString();
+    }
     private final List<Part> parts=new ArrayList<>(), focusOrder=new ArrayList<>();
     private final Map<String,EditBox> fields=new LinkedHashMap<>();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private int focus=-1, scroll, maxScroll, dragAnchor=-1, portrait=-1;
     private long busyUntil;
+    // A wallet reply always replaces the sheet. Until it arrives the previous
+    // controls must not accept digits that would then disappear on refresh.
+    private boolean pursePending;
+    private static long lastPress;
+    private static int pressX=-1,pressY=-1;
+    private final long displayed=Util.getMillis();
+    private Foma trader;
     private float scale,ox,oy;
     private String hover="",previousHover="";
     private List<FormattedCharSequence> tipLines=List.of();
@@ -79,36 +123,104 @@ public final class MarketScreen extends Screen {
         super(Component.literal(data.get("title").getAsString()));
         page=data.get("id").getAsLong();
         face=data.get("face").getAsString();
-        subtitle=data.get("subtitle").getAsString();
-        hint=data.get("hint").getAsString();
+        subtitle=local(data.get("subtitle").getAsString());
+        skin=data.has("skin")?data.get("skin").getAsString():face;
+        desk=DESKS.contains(skin)||FACES.contains(skin)?art("desk_"+skin):PAPER;
+        flow=data.has("flow")?data.get("flow").getAsLong():0;
+        hint=local(data.get("hint").getAsString());
         for (var el:data.getAsJsonArray("parts")) {
             Part p=new Part(el.getAsJsonObject());
             parts.add(p);
-            if (p.kind.equals("input")||p.button()&&p.action>=0) focusOrder.add(p);
+            if(face.equals("wallet")&&p.kind.equals("art")&&p.key.matches("billfold_[0-4]"))purseArt=itemArt(p.key);
+        }
+        atelier=AtelierPanel.make(face,skin,title.getString(),subtitle,parts,data);
+        papers=switch(skin){
+            case "pinboard","barter_mats","way_contract"->new Papers(skin,title.getString(),subtitle);
+            default->null;
+        };
+        fold=skin.equals("coin_fold")&&data.has("form")?new CoinFold(data.getAsJsonObject("form")):null;
+        cargo=skin.equals("tailgate")&&data.has("form")?new CargoSheet(data.getAsJsonObject("form"),parts):null;
+        arrange();
+    }
+    private void arrange(){
+        focusOrder.clear();
+        for(int i=0;i<parts.size();i++){
+            Part p=parts.get(i);
+            if(cargo!=null){p=cargo.at(p);parts.set(i,p);}
+            if(p.kind.equals("input")||p.quick()||p.button()&&p.action>=0)focusOrder.add(p);
+        }
+    }
+    public void restore(MarketScreen old){
+        if(cargo==null||old==null||old.cargo==null)return;
+        Part from=old.current();
+        boolean same=cargo.same(old.cargo);
+        if(same&&fields.containsKey("bid")&&old.fields.containsKey("bid")){
+            var src=old.fields.get("bid");
+            fields.get("bid").setValue(src.getValue());
+        }
+        if(from==null)return;
+        for(int i=0;i<focusOrder.size();i++){
+            Part p=focusOrder.get(i);
+            if(p.key.equals(from.key)&&(same||p.kind.equals("sample")&&from.text.equals(p.text))){
+                focusPart(i);
+                if(p.kind.equals("input")){var b=fields.get(p.key);b.moveCursorToEnd(false);b.setHighlightPos(0);}
+                return;
+            }
+        }
+        for(int i=0;i<focusOrder.size();i++)if(focusOrder.get(i).kind.equals("sample")&&focusOrder.get(i).color==1){
+            focusPart(i);break;
         }
     }
 
     @Override public boolean isPauseScreen() {return false;}
     @Override public void onClose() {
-        Wire.click(page,-1,Map.of());
+        Wire.click(page,-1,flow==0?Map.of():Map.of("leave",""+flow));
         super.onClose();
     }
     @Override protected void init() {
         // Prefer a whole number of physical pixels per texel at everyday GUI sizes.
         double gui=minecraft.getWindow().getGuiScale();
-        double fit=Math.min((width-6.0)/W,(height-6.0)/H);
-        double target=Math.min(fit,Math.max(1.0,Math.min(width/560.0,height/350.0)));
+        wing=FACES.contains(face)&&width*gui>=670&&height*gui>=347?112:0;
+        double fit=Math.min((width-6.0)/(W+wing),(height-6.0)/H);
+        double target=Math.min(fit,Math.max(1.0,Math.min(width/(wing==0?560.0:645.0),height/350.0)));
         double snapped=Math.min(Math.round(target*gui),Math.floor(fit*gui+1e-4))/gui;
         scale=(float)Math.max(.05,snapped>target*.90?snapped:target);
-        ox=(float)(Math.round(gui*(width-W*scale)/2)/gui);
+        ox=(float)(Math.round(gui*(width-(W-wing)*scale)/2)/gui);
         oy=(float)(Math.round(gui*(height-H*scale)/2)/gui);
+        if(face.equals("foma")){
+            double pixels=Math.min((width-6)*gui/512,(height-8)*gui/H);
+            double z=Math.floor(pixels);
+            if(z<pixels*.80)z=pixels*.94;
+            scale=(float)(Math.max(.15,z)/gui);
+            ox=(float)(Math.round(gui*((width-512*scale)*.68+112*scale))/gui);
+            oy=(float)(Math.round(gui*(height-H*scale)*.54)/gui);
+            if(minecraft.player!=null&&minecraft.level!=null)
+                trader=minecraft.level.getEntitiesOfClass(Foma.class,minecraft.player.getBoundingBox().inflate(14)).stream().findFirst().orElse(null);
+        }
+        if(book()){
+            double roomX=(width-5)*gui/CargoSheet.width,roomY=(height-6)*gui/CargoSheet.height;
+            double room=Math.min(roomX,roomY);
+            double aim=Math.min(room,Math.max(1,height*gui/340));
+            double px=Math.floor(aim+.25);
+            if(px<1||px>room)px=aim;
+            scale=(float)(px/gui);
+            ox=(float)(Math.round(gui*(Math.min(width*.026,(width-CargoSheet.width*scale)/2)))/gui);
+            oy=(float)(Math.round(gui*((height-CargoSheet.height*scale)*.42))/gui);
+            if(cargo!=null){cargo.layout();arrange();}
+        }
+        if(atelier!=null){
+            centreDesk(606,282,gui,334);
+            ox+=174*scale;oy+=15*scale;
+        }
+        if(papers!=null)centreDesk(W,H,gui,315);
+        if(fold!=null)centreDesk(CoinFold.W,CoinFold.H,gui,302);
         portrait=FACES.indexOf(face);
         if(portrait>=0&&minecraft.getResourceManager().getResource(portrait==5?TAILOR:PORTRAITS).isEmpty())portrait=-1;
         if(fields.isEmpty()) for(var p:parts) if(p.kind.equals("input")) {
             int w=Math.max(2,p.w-10);
             EditBox box=new EditBox(font,p.x+5,p.y+(p.h-8)/2,w,10,Component.literal(p.tip));
             box.setMaxLength(Math.clamp(p.max,1,240));
-            box.setFilter(v->v.codePoints().noneMatch(c->c==167||Character.isISOControl(c)
+            box.setFilter(v->(!digits(p)||v.matches("[0-9]*"))&&v.codePoints().noneMatch(c->c==167||Character.isISOControl(c)
                 ||Character.getType(c)==Character.FORMAT||Character.getType(c)==Character.SURROGATE));
             box.setBordered(false);
             box.setTextColor(CREAM);
@@ -126,28 +238,77 @@ public final class MarketScreen extends Screen {
         g.enableScissor((int)Math.floor(ox+scale*x),(int)Math.floor(oy+scale*y),
             (int)Math.ceil(ox+scale*right),(int)Math.ceil(oy+scale*bottom));
     }
-    private static boolean closeHit(int x,int y) {return x>=370&&x<388&&y>=13&&y<32;}
+    private void centreDesk(int w,int h,double gui,int targetHeight){
+        double room=Math.min((width-6)*gui/w,(height-6)*gui/h);
+        double aim=Math.min(room,Math.max(1,height*gui/targetHeight));
+        double px=Math.floor(aim+.5);
+        if(px<1||px>room)px=aim;
+        scale=(float)(px/gui);
+        ox=(float)(Math.round(gui*(width-w*scale)*.5)/gui);
+        oy=(float)(Math.round(gui*(height-h*scale)*.47)/gui);
+    }
+    boolean book(){return cargo!=null||skin.equals("waybill");}
+    private boolean closeHit(int x,int y) {return papers!=null?x>=369&&x<387&&y>=14&&y<32:fold!=null?CoinFold.close(x,y):book()?x>=167&&x<184&&y>=12&&y<28:x>=370&&x<388&&y>=13&&y<32;}
     private Part current() {return focus>=0?focusOrder.get(focus):null;}
+    private boolean rowAction(Part p,int x,int y){
+        if(atelier!=null&&atelier.hit(p,x,y))return true;
+        if(papers!=null)return papers.hit(p,x,y);
+        return skin.equals("waybill")&&p.button()&&p.x==132&&p.w==47&&
+            x>=14&&x<180&&y>=p.y-11&&y<p.y+14;
+    }
     private void focusPart(int i) {
         focus=i;
         dragAnchor=-1;
         for(var e:fields.entrySet()) e.getValue().setFocused(i>=0&&e.getKey().equals(current().key)&&current().kind.equals("input"));
     }
+    private int value(String key){
+        try{return Integer.parseInt(fields.get(key).getValue());}catch(NumberFormatException e){return -1;}
+    }
+    private void adjust(Part p){
+        var box=fields.get(p.key);
+        if(box==null)return;
+        int n=p.max;
+        if(p.kind.equals("adjust")){
+            int min=p.key.equals("count")?1:0;
+            n=Math.clamp((long)Math.max(0,value(p.key))+p.color,min,Math.max(min,p.max));
+        }
+        box.setValue(""+n);box.moveCursorToEnd(false);box.setHighlightPos(0);
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN,1.35f,.13f));
+    }
+    private boolean guarded(Part p){
+        return p.kind.equals("seal")&&(stale||Util.getMillis()-displayed<410);
+    }
     private void submit(Part p) {
-        if(p.action<0||Util.getMillis()<busyUntil)return;
-        busyUntil=Util.getMillis()+380;
+        if(pursePending)return;
+        if(p.quick()){adjust(p);return;}
+        if(guarded(p))return;
+        long now=Util.getMillis();
+        if(p.action<0||now<busyUntil)return;
+        if(cargo!=null&&p.key.equals("checkout")&&cargo.complete()&&now-displayed<410)return;
+        // Two mouse-downs on successive page ids must not turn a review into a purchase.
+        if(!p.kind.equals("sample")&&now-lastPress<265&&p.contains(pressX,pressY)&&p.w>36)return;
+        pressX=p.x+p.w/2;pressY=p.y+p.h/2;lastPress=now;
+        busyUntil=now+380;
         var values=new LinkedHashMap<String,String>();
         fields.forEach((name,box)->values.put(name,box.getValue()));
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,p.kind.equals("primary")?.88f:1.04f));
+        var sound=p.kind.equals("seal")?SoundEvents.BOOK_PUT:SoundEvents.BOOK_PAGE_TURN;
+        if(face.equals("foma"))minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(),p.kind.equals("primary")?.88f:1.04f,.22f));
+        else if(!face.equals("wallet"))minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound,p.kind.equals("primary")?.98f:1.16f,.17f));
+        if(face.equals("wallet")){
+            pursePending=true;focusPart(-1);
+            hint="Кошелёк · жду подтверждения суммы…";noticeAt=now;
+        }
         Wire.click(page,p.action,values);
     }
     @Override public boolean mouseClicked(double x,double y,int button) {
         if(button!=0)return false;
         int mx=localX(x),my=localY(y);
         if(closeHit(mx,my)){onClose();return true;}
+        if(pursePending)return true;
+        if(cargo!=null)cargo.aim(width,height,ox,oy,scale,mx,my);
         for(int i=focusOrder.size()-1;i>=0;i--) {
             var p=focusOrder.get(i);
-            if(!p.contains(mx,my)) continue;
+            if(!p.contains(mx,my)&&!rowAction(p,mx,my)&&(cargo==null||!cargo.hit(p)))continue;
             if(p.button()) submit(p);
             else {
                 EditBox field=fields.get(p.key);
@@ -174,6 +335,15 @@ public final class MarketScreen extends Screen {
         return false;
     }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(cargo!=null&&dy!=0&&maxScroll==0){
+            List<Part> slots=focusOrder.stream().filter(p->p.kind.equals("sample")).toList();
+            for(int i=0;i<slots.size();i++)if(slots.get(i).color==1){
+                submit(slots.get(Math.floorMod(i+(dy>0?-1:1),slots.size())));return true;
+            }
+        }
+        if(readMax>0&&dy!=0&&parts.stream().anyMatch(p->p.kind.equals("read")&&p.contains(localX(x),localY(y)))){
+            reading=Math.clamp(reading+(dy>0?-2:2),0,readMax);return true;
+        }
         if(!previousHover.isEmpty()&&maxScroll>0&&dy!=0) {
             scroll=Math.clamp(scroll+(dy>0?-2:2),0,maxScroll);
             return true;
@@ -182,15 +352,36 @@ public final class MarketScreen extends Screen {
     }
     @Override public boolean keyPressed(int key,int scan,int mods) {
         if(key==GLFW.GLFW_KEY_ESCAPE) {onClose();return true;}
+        if(pursePending)return true;
+        if(readMax>0&&(key==GLFW.GLFW_KEY_PAGE_UP||key==GLFW.GLFW_KEY_PAGE_DOWN)){
+            reading=Math.clamp(reading+(key==GLFW.GLFW_KEY_PAGE_UP?-5:5),0,readMax);return true;
+        }
         if(key==GLFW.GLFW_KEY_TAB&&!focusOrder.isEmpty()){
             int n=focusOrder.size();
             focusPart(Math.floorMod(focus<0?(hasShiftDown()?n-1:0):focus+(hasShiftDown()?-1:1),n));
             return true;
         }
+        if(cargo!=null&&(current()==null||!current().kind.equals("input"))){
+            var slots=focusOrder.stream().filter(p->p.kind.equals("sample")).toList();
+            int idx=key-GLFW.GLFW_KEY_1;
+            if(key==GLFW.GLFW_KEY_LEFT||key==GLFW.GLFW_KEY_RIGHT)
+                for(int i=0;i<slots.size();i++)if(slots.get(i).color==1)idx=Math.floorMod(i+(key==GLFW.GLFW_KEY_LEFT?-1:1),slots.size());
+            if(idx>=0&&idx<slots.size()){
+                var slot=slots.get(idx);focusPart(focusOrder.indexOf(slot));submit(slot);return true;
+            }
+        }
         if(focus>=0) {
             var p=current();
             if(p.kind.equals("input")){
                 if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER) {
+                    if(flow!=0){
+                        var publish=focusOrder.stream().filter(a->a.kind.equals("primary")).findFirst();
+                        if(publish.isPresent()){submit(publish.get());return true;}
+                    }
+                    if(face.equals("foma")&&p.key.equals("bid")){
+                        var bid=focusOrder.stream().filter(a->a.button()&&a.text.equals("Предложить")).findFirst();
+                        if(bid.isPresent()){submit(bid.get());return true;}
+                    }
                     focusPart((focus+1)%focusOrder.size());
                     return true;
                 }
@@ -203,7 +394,7 @@ public final class MarketScreen extends Screen {
         return super.keyPressed(key,scan,mods);
     }
     @Override public boolean charTyped(char c,int mods){
-        return focus>=0&&current().kind.equals("input")&&fields.get(current().key).charTyped(c,mods);
+        return !pursePending&&focus>=0&&current().kind.equals("input")&&fields.get(current().key).charTyped(c,mods);
     }
 
     private static void cut(GuiGraphics g,int x,int y,int w,int h,int c){
@@ -223,18 +414,49 @@ public final class MarketScreen extends Screen {
         if(font.width(s)<=w)return s;
         return font.plainSubstrByWidth(s,Math.max(1,w-font.width("…")))+"…";
     }
+    private void resident(GuiGraphics g){
+        if(wing==0)return;
+        g.blit(art("wing_"+face),-112,0,112,H,0f,0f,112,H,112,H);
+        if(portrait>=0&&portrait<5){
+            int u=portrait%2*512,v=portrait/2*512;
+            g.blit(PORTRAITS,-97,18,82,86,u+11f,v,489,512,1024,1536);
+        }else if(portrait==5)g.blit(TAILOR,-97,18,82,86,24f,0,976,1024,1024,1024);
+        String sign=SIGNS.get(FACES.indexOf(face));
+        g.drawString(font,sign,-56-font.width(sign)/2,223,CREAM,true);
+    }
     private void drawTitle(GuiGraphics g,int mx,int my){
         cut(g,13,9,29,27,0xff744328);
         cut(g,14,9,27,26,0xfff8cf78);
         g.fill(15,10,40,34,0xff193546);
-        if(portrait>=0&&portrait<5){
+        if(face.equals("foma")){
+            g.fill(17,15,39,30,0xff0f171d);
+            g.fill(19,12,37,19,0xff53636b);
+            g.fill(20,13,36,18,0xff253543);
+            for(int i=0;i<4;i++)g.fill(24,20+2*i,32,21+2*i,0xff9fabb2);
+            for(int a:new int[]{18,33}){
+                cut(g,a,20,5,5,0xffffbf63);cut(g,a+1,21,3,3,0xffffffe3);
+                g.fill(a,29,a+5,32,0xff0f171d);
+            }
+            g.fill(23,27,33,29,0xffc7cfcd);
+        }else if(wing>0){
+            String key=switch(face){
+                case "beaver"->"minecraft:iron_pickaxe";
+                case "sable"->"minecraft:shears";
+                case "walrus"->"minecraft:fishing_rod";
+                case "yeti"->"minecraft:campfire";
+                case "crow"->"minecraft:amethyst_shard";
+                default->"minecraft:chest";
+            };
+            icon(g,new Part("icon",18,13,19,19,key,"",0,"",0,-1,""),false);
+        }else if(portrait>=0&&portrait<5){
             int u=portrait%2*512,v=portrait/2*512;
             g.blit(PORTRAITS,15,10,25,24,u+6f,v+10f,500,481,1024,1536);
         } else if(portrait==5) {
             g.blit(TAILOR,15,10,25,24,4f,22f,1016,976,1024,1024);
         } else {
             var id=switch(face){
-                case "wallet","board"->ResourceLocation.fromNamespaceAndPath("frostmarket","textures/item/"+face+".png");
+                case "wallet"->purseArt;
+                case "board"->itemArt("board");
                 case "trade"->art("trade");
                 default->art("letter");
             };
@@ -246,8 +468,9 @@ public final class MarketScreen extends Screen {
             bold=Component.literal(font.substrByWidth(bold,306).getString()+"…").withStyle(ChatFormatting.BOLD);
             if(mx>=47&&mx<364&&my>=11&&my<24)hover=label;
         }
-        String note=shortLine(subtitle,315);
-        if(font.width(bold)<258){
+        String detail=inspected.isBlank()?subtitle:inspected;
+        String note=shortLine(detail,315);
+        if(!face.equals("foma")&&font.width(bold)<258){
             int glow=(int)(125+85*Math.sin(Util.getMillis()*.0018));
             int c=glow<<24|0xffedb0;
             g.fill(313,13,316,14,c);g.fill(314,11,315,16,c);
@@ -255,14 +478,15 @@ public final class MarketScreen extends Screen {
         if(font.width(bold)>194)cut(g,242,11,font.width(bold)-191,11,0x971a2a3a);
         if(font.width(note)>194)cut(g,242,23,font.width(note)-191,11,0xa21a2a3a);
         g.drawString(font,bold,48,13,0xffffda8a,true);
-        g.drawString(font,note,48,25,0xfff2edd3,true);
-        if(!note.equals(subtitle)&&mx>=47&&mx<364&&my>=24&&my<37)hover=subtitle;
+        g.drawString(font,note,48,25,inspected.isBlank()?0xfff2edd3:0xffffbb7a,true);
+        if(!note.equals(detail)&&mx>=47&&mx<364&&my>=24&&my<37)hover=detail;
         boolean hot=closeHit(mx,my);
         cut(g,370,14,17,17,0xffdcaf61);cut(g,371,15,15,15,hot?0xffa43527:0xff613233);
         for(int i=0;i<7;i++){
             g.fill(375+i,19+i,377+i,20+i,CREAM);g.fill(381-i,19+i,383-i,20+i,CREAM);
         }
         if(hot)hover="Закрыть · Esc";
+        if(noticeAt>0&&Util.getMillis()-noticeAt<4000)cut(g,26,219,362,20,0xff78452b);
         if(font.width(hint)<=352)g.drawString(font,hint,32,225,0xffebebce,false);
         else {
             var lines=font.split(Component.literal(hint),352);
@@ -298,22 +522,63 @@ public final class MarketScreen extends Screen {
     }
     private void button(GuiGraphics g,Part p,boolean hot) {
         int x=p.x,y=p.y,w=p.w,h=p.h;
-        boolean disabled=p.action<0,primary=p.kind.equals("primary"),focus=current()==p;
+        boolean disabled=pursePending||(!p.quick()&&p.action<0)||guarded(p),primary=p.kind.equals("primary")||p.kind.equals("seal"),focus=current()==p;
         boolean active=!disabled&&(hot||focus);
+        if(atelier!=null){
+            atelier.button(g,p,active,disabled);
+            if(!atelier.hover.isBlank())hover=atelier.hover;
+            return;
+        }
+        if(papers!=null){
+            papers.button(g,p,active,disabled);
+            if(active&&!p.tip.isBlank()&&hover.isBlank())hover=p.tip;
+            return;
+        }
+        if(fold!=null){
+            fold.button(g,p,active,disabled,value("count"));
+            if(active)hover=p.tip;
+            return;
+        }
+        if(face.equals("foma")){
+            if(cargo!=null)cargo.button(g,p,active);
+            else roadButton(g,p,disabled,primary,active);
+            if(active)hover=p.tip.isBlank()&&font.width(p.text)>w-10?p.text:p.tip;
+            return;
+        }
+        if(skin.equals("demand")&&p.text.isBlank()){
+            note(g,p);
+            if(active)g.fill(x+6,y+1,x+w-1,y+h-1,0x33edac39);
+            return;
+        }
         if(active)cut(g,x-1,y-1,w+2,h+2,primary?0xffe6ad58:0xff9d561d);
         int rim=disabled?0xffb6a387:primary?0xff11323c:0xff83512c;
         cut(g,x,y,w,h,rim);
         int top=disabled?0xffe1ceb0:primary?(active?0xff327b76:0xff266460):(active?0xffffecb5:0xffefd397);
         int bottom=disabled?0xffd0bc9d:primary?(active?0xff175452:0xff123e44):(active?0xffe0b56d:0xffd4a366);
+        if(primary&&!disabled&&!active){
+            switch(face){
+                case "grinch" -> {top=0xff34704c;bottom=0xff183c30;}
+                case "beaver" -> {top=0xff386783;bottom=0xff163a4e;}
+                case "walrus" -> {top=0xff266c81;bottom=0xff0f3e52;}
+                case "sable" -> {top=0xff8a4c67;bottom=0xff532a3a;}
+                case "crow" -> {top=0xff684774;bottom=0xff332541;}
+                case "wallet","yeti" -> {top=0xff97482b;bottom=0xff5d2f28;}
+            }
+        }
         g.fillGradient(x+1,y+1,x+w-1,y+h-1,top,bottom);
         g.fill(x+2,y+1,x+w-2,y+2,disabled?0xffebdfc4:primary?(active?0xffffdc7e:0xff6fa892):0xffffedbf);
         g.fill(x+2,y+h-2,x+w-2,y+h-1,disabled?0xffc7b69a:primary?0xff122e35:0xffb98042);
-        int raw=font.width(p.text);
+        String caption=p.text;
+        if(face.equals("wallet")&&primary&&fields.containsKey("count")){
+            int n=value("count");
+            caption+=" · "+(n>0?Integer.toString(n):"…");
+        }
+        int raw=font.width(caption);
         if(raw>0){
             int available=Math.max(1,w-5);
             // Real actions are always readable. On small controls use two lines before shrinking.
             if(raw>available&&h>=20) {
-                List<FormattedCharSequence> lines=font.split(Component.literal(p.text),available);
+                List<FormattedCharSequence> lines=font.split(Component.literal(caption),available);
                 if(lines.size()>=2) {
                     for(int i=0;i<2;i++) {
                         var s=lines.get(i);
@@ -326,11 +591,11 @@ public final class MarketScreen extends Screen {
                             g.drawString(font,"…",x+w-9,yy,ink,primary&&!disabled);
                         } else g.drawString(font,s,x+(w-font.width(s))/2,yy,ink,primary&&!disabled);
                     }
-                    if(hot||focus&&hover.isBlank())hover=p.tip.isBlank()?p.text:lines.size()==2?p.tip:p.text+"\n"+p.tip;
+                    if(hot||focus&&hover.isBlank())hover=p.tip.isBlank()?caption:lines.size()==2?p.tip:caption+"\n"+p.tip;
                     return;
                 }
             }
-            String visible=raw>available*1.25f?shortLine(p.text,available):p.text;
+            String visible=raw>available*1.25f?shortLine(caption,available):caption;
             int drawn=font.width(visible);
             float shrink=Math.min(1f,(float)available/Math.max(1,drawn));
             var pose=g.pose();pose.pushPose();
@@ -347,7 +612,7 @@ public final class MarketScreen extends Screen {
         }
         if(hot||focus&&hover.isBlank()){
             if(!p.tip.isBlank())hover=p.tip;
-            if(raw>w-5)hover=p.text+(p.tip.isBlank()?"":"\n"+p.tip);
+            if(raw>w-5)hover=caption+(p.tip.isBlank()?"":"\n"+p.tip);
         }
     }
     private void input(GuiGraphics g,Part p,int mx,int my,float delta){
@@ -367,31 +632,188 @@ public final class MarketScreen extends Screen {
         if(hot&&!focused) {
             var v=field.getValue();
             if(font.width(v)>w-10)hover=v;
-            else if(font.width(p.tip)>w-10||!v.isBlank())hover=p.tip;
+            else if(font.width(p.tip)>w-10&&v.isBlank())hover=p.tip;
         }
     }
     private void icon(GuiGraphics g,Part p,boolean hot){
         if(hot&&!p.tip.isBlank())hover=p.tip;
+        if(p.text.equals("frostmarket:sealed_sheet")){
+            g.blit(art("closed"),p.x,p.y,p.w,p.h,0f,0f,32,32,32,32);return;
+        }
         var symbol=PAYMENTS.get(p.text);
         if(symbol!=null) {
-            g.blit(symbol,p.x,p.y,16,16,0f,0f,16,16,16,16);
+            g.blit(symbol,p.x,p.y,p.w,p.h,0f,0f,16,16,16,16);
             return;
         }
         // Never reconstruct the offered stack, load a map or ask the client for item tooltips.
-        var icon=icons.computeIfAbsent(p.text,k->{
+        var icon=icons.computeIfAbsent(p.kind.equals("fabric")?"fabric/"+p.color:p.text,k->{
+            if(p.kind.equals("fabric")){
+                var sample=CatalogIcon.stack(p.text).copy();
+                if(!sample.isEmpty())sample.set(net.minecraft.core.component.DataComponents.DYED_COLOR,
+                    new net.minecraft.world.item.component.DyedItemColor(p.color,true));
+                return sample;
+            }
+            if(face.equals("foma")||k.indexOf('#')>=0)return CatalogIcon.stack(k);
             ResourceLocation key=ResourceLocation.tryParse(k);
             return key==null?ItemStack.EMPTY:new ItemStack(BuiltInRegistries.ITEM.get(key));
         });
-        if(!icon.isEmpty())g.renderItem(icon,p.x,p.y);
+        if(!icon.isEmpty()){
+            if(p.w==16)g.renderItem(icon,p.x,p.y);
+            else{
+                var pose=g.pose();pose.pushPose();pose.translate(p.x,p.y,0);
+                pose.scale(p.w/16f,p.h/16f,1);g.renderItem(icon,0,0);pose.popPose();
+            }
+        }
         else g.drawString(font,"?",p.x+5,p.y+4,INK,false);
+    }
+    private void gear(GuiGraphics g,Part p){
+        var pose=g.pose();pose.pushPose();
+        pose.translate(p.x+p.w/2f,p.y+p.h/2f,0);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees((Util.getMillis()%6000)*.06f*p.color+(p.color<0?22.5f:0)));
+        icon(g,new Part("icon",-p.w/2,-p.h/2,p.w,p.h,p.text,p.tip,0,"",0,-1,""),false);
+        pose.popPose();
+    }
+    private void roadButton(GuiGraphics g,Part p,boolean disabled,boolean primary,boolean active){
+        int x=p.x,y=p.y,w=p.w,h=p.h;
+        {
+            boolean tab=y==211;
+            int edge=disabled?0xff8a7965:primary?0xff0f2929:0xff62301c;
+            int high=disabled?0xffccbfa9:primary?active?0xff478177:0xff28564f:active?0xffffe39b:0xffedc47f;
+            int low=disabled?0xffb7a792:primary?0xff132c2c:0xffd69a58;
+            cut(g,x,y,w,h,edge);
+            g.fillGradient(x+1,y+1,x+w-1,y+h-1,high,low);
+            g.fill(x+2,y+1,x+w-2,y+2,primary?0xff76aaa0:0xffffe4a6);
+            if(w>75){
+                for(int i=6;i<w-6;i+=6)g.fill(x+i,y+h-3,x+i+3,y+h-2,primary?0xffc7ad7b:0xffb37a48);
+                if(tab&&primary)g.fill(x+3,y+h-2,x+w-3,y+h,0xffedb45e);
+            }
+            if(active)g.fill(x+1,y+2,x+3,y+h-2,0xffffeea5);
+        }
+        float k=Math.min(1f,(float)(w-5)/Math.max(1,font.width(p.text)));
+        var pose=g.pose();pose.pushPose();
+        pose.translate(x+(w-k*font.width(p.text))/2,y+(h-k*8)/2-(active?1:0),0);
+        pose.scale(k,k,1);
+        g.drawString(font,p.text,0,0,disabled?0xff584636:!primary?INK:CREAM,false);
+        pose.popPose();
+    }
+    private void large(GuiGraphics g,Part p){
+        float factor=Math.min(1.38f,p.w/(float)Math.max(1,font.width(p.text)));
+        var pose=g.pose();pose.pushPose();pose.translate(p.x,p.y,0);pose.scale(factor,factor,1);
+        g.drawString(font,p.text,0,0,p.color|0xff000000,false);
+        pose.popPose();
+    }
+    private void meter(GuiGraphics g,Part p){
+        cut(g,p.x,p.y,p.w,p.h,0xff361c23);
+        int n=(int)Math.round((p.w-2)*Math.clamp(p.color/(double)Math.max(1,p.max),0,1));
+        if(n>0)g.fillGradient(p.x+1,p.y+1,p.x+n+1,p.y+p.h-1,0xfffee78d,0xffc98433);
+        for(int i=1;i<=7;i++){int x=p.x+p.w*i/8;g.fill(x,p.y+1,x+1,p.y+4,0x77533222);}
+    }
+    private void note(GuiGraphics g,Part p){
+        int x=p.x,y=p.y,w=p.w,h=p.h;
+        int accent=switch(p.key){
+            case "stock" -> 0xffb77935;
+            case "order" -> 0xff9d372b;
+            case "personal","out" -> 0xff287269;
+            case "supply" -> 0xffa66d21;
+            case "in" -> 0xffac5834;
+            default -> 0xff716348;
+        };
+        cut(g,x+1,y+1,w,h,0x82170f13);
+        cut(g,x,y,w,h,0xffbb894e);
+        cut(g,x+1,y+1,w-2,h-2,p.key.equals("out")?0xffefe3c1:p.key.equals("personal")?0xffe6e9cc:0xffffebc7);
+        g.fill(x+3,y+1,x+5,y+h-1,accent);
+        g.fill(x+6,y+h-3,x+w-2,y+h-2,0x35bb8241);
+        g.fill(x+w-4,y+1,x+w-1,y+4,0xffdfb775);
+        if(skin.equals("notices"))g.blit(art("pin"),x-3,y+1,10,10,0f,0f,16,16,16,16);
+    }
+    private void read(GuiGraphics g,Part p){
+        if(readLines==null)readLines=font.split(Component.literal(p.text),p.w-10);
+        int lines=p.h/10;
+        readMax=Math.max(0,readLines.size()-lines);
+        reading=Math.min(reading,readMax);
+        for(int i=0;i<lines&&i+reading<readLines.size();i++)
+            g.drawString(font,readLines.get(i+reading),p.x,p.y+i*10,i+reading==0?0xff20574f:INK,false);
+        if(readMax>0){
+            int x=p.x+p.w-5,h=Math.max(9,lines*p.h/readLines.size());
+            cut(g,x,p.y,4,p.h,0x40563622);
+            cut(g,x,p.y+(p.h-h)*reading/readMax,4,h,0xff367068);
+        }
+    }
+    private void estimate(GuiGraphics g,Part p){
+        int n=value(p.key);
+        boolean valid=n>=0&&n<=p.max;
+        String s;
+        if(p.kind.equals("remaining")){
+            s=n>0&&valid?"Останется · "+(p.max-n)+" шт.":"Выбери от 1 до "+p.max;
+        }else if(!valid)s="Укажи от 0 до "+p.max;
+        else if(n==0)s="Монеты списаны не будут.";
+        else{
+            int loose=Math.min(n,p.color),hand=Math.min(n-loose,Integer.parseInt(p.text)),purse=n-hand-loose;
+            var parts=new ArrayList<String>();
+            if(loose>0)parts.add("сумка "+loose);
+            if(hand>0)parts.add("вторая рука "+hand);
+            if(purse>0)parts.add("кошельки "+purse);
+            s="К оплате · "+String.join(" · ",parts);
+        }
+        var lines=font.split(Component.literal(s),p.w);
+        for(int i=0;i<Math.min(lines.size(),p.h/10);i++)
+            g.drawString(font,lines.get(i),p.x,p.y+i*10,valid?0xff22594a:0xff932d21,false);
+    }
+    private void badge(GuiGraphics g,Part p){
+        boolean sealed=p.color==1||peerSealed&&p.key.equals("peer");
+        if(sealed)g.blit(art("wax"),p.x+8,p.y-2,19,19,0f,0f,32,32,32,32);
+        var text=shortLine(sealed?"Согласен":p.text,p.w-30);
+        g.drawString(font,text,p.x+p.w-font.width(text)-5,p.y+4,papers!=null?(sealed?0xffaddebe:0xffedd9b8):sealed?0xff165748:0xff795032,false);
+    }
+    private void hand(GuiGraphics g,Part p,boolean hot){
+        if(p.key.isEmpty()){button(g,p,hot);return;}
+        boolean focus=current()==p;
+        button(g,new Part("button",p.x,p.y,p.w,p.h,"",p.tip,0,"",0,p.action,""),hot||focus);
+        icon(g,new Part("icon",p.x+3,p.y+2,16,16,p.key,"",0,"",0,-1,""),false);
+        int w=p.w-21;
+        var name=shortLine(p.text,w);
+        g.drawString(font,name,p.x+19+(w-font.width(name))/2,p.y+6,p.action>=0?INK:0xff6c5e4d,false);
+    }
+    private void offer(GuiGraphics g,Part p,boolean hot){
+        int x=p.x,y=p.y,right=x+p.w;
+        boolean active=hot||current()==p;
+        if(active)cut(g,x,y,p.w,18,0x80e7b359);
+        else if(!p.delta.isBlank())cut(g,x,y,p.w,18,0xbfefbd66);
+        g.fill(x+21,y+18,right-2,y+19,0x27624027);
+        icon(g,new Part("icon",x+2,y+1,16,16,p.key,"",0,"",0,-1,""),false);
+        var amount=""+p.max;
+        int w=font.width(amount)+10;
+        cut(g,right-w-2,y+2,w,14,0xff27554e);
+        g.drawString(font,amount,right-w+3,y+5,CREAM,false);
+        int last=right-w-6;
+        if(!p.delta.isBlank()){
+            int before=font.width(p.delta);
+            g.drawString(font,p.delta,last-before,y+5,0xff82331d,false);
+            last-=before+4;
+        }
+        int available=Math.max(12,last-x-23);
+        if(font.width(p.text)<=available)g.drawString(font,p.text,x+22,y+5,INK,false);
+        else {
+            var lines=font.split(Component.literal(p.text),available);
+            if(lines.size()>2)lines=font.split(Component.literal(p.text),Math.max(10,available-8));
+            if(!lines.isEmpty())g.drawString(font,lines.getFirst(),x+22,y+1,INK,false);
+            if(lines.size()==2)g.drawString(font,lines.get(1),x+22,y+10,INK,false);
+            if(lines.size()>2){
+                g.drawString(font,lines.get(1),x+22,y+10,INK,false);
+                g.drawString(font,"…",last-8,y+10,INK,false);
+            }
+        }
+        if(active)hover=p.tip;
     }
     private void tip(GuiGraphics g,int mx,int my) {
         if(!previousHover.equals(hover)) {
             scroll=0;previousHover=hover;
-            tipLines=font.split(Component.literal(hover),Math.max(40,Math.min(236,width-38)));
+            int span=book()?Math.clamp((int)(width-ox-CargoSheet.width*scale)-29,80,209):Math.min(236,width-38);
+            tipLines=font.split(Component.literal(hover),Math.max(40,span));
         }
         if(hover.isBlank()||tipLines.isEmpty())return;
-        int n=Math.min(Math.max(2,(height-36)/11),tipLines.size());
+        int ceiling=Math.clamp((int)(oy+180*scale),66,height);
+        int n=Math.min(Math.max(2,(ceiling-36)/11),tipLines.size());
         maxScroll=Math.max(0,tipLines.size()-n);
         scroll=Math.clamp(scroll,0,maxScroll);
         int w=Math.max(maxScroll>0?142:0,tipLines.stream().mapToInt(font::width).max().orElse(0))+16;
@@ -402,6 +824,8 @@ public final class MarketScreen extends Screen {
             if(my+h+15<height)y=my+11;
             else if(my-h>=13)y=my-h-10;
         }
+        if(book())x=Math.clamp((int)(ox+CargoSheet.width*scale)+6,3,Math.max(3,width-w-3));
+        y=Math.min(y,Math.max(3,ceiling-h-3));
         var pose=g.pose();pose.pushPose();pose.translate(0,0,410);
         cut(g,x+1,y+2,w,h,0x73211918);
         cut(g,x,y,w,h,0xffd7a250);cut(g,x+1,y+1,w-2,h-2,0xff122b39);
@@ -412,23 +836,69 @@ public final class MarketScreen extends Screen {
     @Override public void render(GuiGraphics g,int mx,int my,float delta) {
         int x=localX(mx),y=localY(my);
         hover="";
-        g.fillGradient(0,0,width,height,0x7d091c29,0xbd08161d);
+        if(atelier!=null)g.fillGradient(0,0,width,height,0x86101a20,0xb0131618);
+        else if(!face.equals("foma")&&fold==null&&papers==null)g.fillGradient(0,0,width,height,0x7d091c29,0xbd08161d);
         var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale(scale,scale,1);
-        cut(g,1,3,W,H,0x6608151f);
-        g.blit(PAPER,0,0,W,H,0f,0f,W,H,W,H);
-        drawTitle(g,x,y);
+        if(atelier!=null){
+            atelier.render(g,x,y,hint,closeHit(x,y));
+            hover=atelier.hover;
+        }else if(papers!=null){
+            papers.render(g,x,y,hint,closeHit(x,y),stale||noticeAt!=0&&Util.getMillis()-noticeAt<3500);
+            hover=papers.hover;
+        }else if(fold!=null){
+            fold.render(g,x,y,pursePending);hover=fold.hover;
+        }else if(cargo!=null){
+            cargo.aim(width,height,ox,oy,scale,x,y);
+            cargo.render(g,x,y,trader);hover=cargo.hover;
+        }else if(book()){
+            g.blit(WAYBILL,0,0,CargoSheet.width,CargoSheet.height,0f,0f,CargoSheet.width,CargoSheet.height,CargoSheet.width,CargoSheet.height);
+            g.fill(167,12,184,28,closeHit(x,y)?0xff963521:0xff452727);
+            g.drawString(font,"×",173,16,CREAM,false);
+        }else{
+            cut(g,1,3,W,H,0x6608151f);
+            g.blit(desk,0,0,W,H,0f,0f,W,H,W,H);
+            resident(g);
+            drawTitle(g,x,y);
+        }
         for(var p:parts) {
-            boolean hot=p.contains(x,y);
+            boolean hot=p.contains(x,y)||rowAction(p,x,y)||cargo!=null&&cargo.hit(p);
             switch(p.kind) {
                 case "text" -> label(g,p,hot);
+                case "gear" -> gear(g,p);
+                case "sample" -> {
+                    if(cargo!=null){cargo.sample(g,p,hot||current()==p);if(hot&&!cargo.label(g,p,width,ox,oy,scale))hover=p.tip;}
+                }
+                case "strike" -> {label(g,p,hot);g.fill(p.x,p.y+4,p.x+Math.min(p.w,font.width(p.text)),p.y+5,0xffa43e2d);}
                 case "wrap" -> wrap(g,p,hot);
                 case "panel" -> panel(g,p);
-                case "button","primary" -> button(g,p,hot);
+                case "button","primary","adjust","preset","seal" -> button(g,p,hot);
+                case "remaining","sources" -> estimate(g,p);
+                case "offer" -> offer(g,p,hot);
+                case "hand" -> hand(g,p,hot);
+                case "art" -> g.blit(art(p.key),p.x,p.y,p.w,p.h,0f,0f,128,128,128,128);
+                case "badge" -> badge(g,p);
+                case "read" -> read(g,p);
+                case "note" -> {if(atelier!=null)atelier.note(g,p);else if(papers!=null)papers.note(g,p);else note(g,p);}
+                case "large" -> large(g,p);
+                case "meter" -> meter(g,p);
                 case "input" -> input(g,p,x,y,delta);
+                case "fabric" -> {
+                    if(atelier==null)cut(g,p.x-7,p.y-2,p.w+14,p.h+4,0xff000000|p.color);
+                    icon(g,p,hot);
+                }
                 case "icon" -> icon(g,p,hot);
             }
         }
         pose.popPose();
+        if(focus<0||face.equals("foma")||flow!=0){
+            // Opening a page centres the pointer over the middle offer. Wait for
+            // deliberate movement before covering the dialogue with an item tip.
+            if(pointerX<0){pointerX=mx;pointerY=my;}
+            if(Math.abs(pointerX-mx)+Math.abs(pointerY-my)>1)pointing=true;
+            if(!pointing)return;
+        }
         tip(g,mx,my);
     }
+    private int pointerX=-1,pointerY;
+    private boolean pointing;
 }

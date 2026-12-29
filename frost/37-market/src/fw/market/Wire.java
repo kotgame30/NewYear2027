@@ -33,7 +33,10 @@ public final class Wire {
     }
     static void send(ServerPlayer p,String s){PacketDistributor.sendToPlayer(p,new View(s));}
     static void register(RegisterPayloadHandlersEvent event){
-        var r=event.registrar("1");
+        Voice.register(event);
+        CarInput.register(event);
+        // v7 also sends optional, local workshop performances.
+        var r=event.registrar("7");
         r.playToClient(View.TYPE,CustomPacketPayload.codec(View::write,View::new),(m,c)->MarketClient.open(m.json));
         r.playToServer(Action.TYPE,CustomPacketPayload.codec(Action::write,Action::new),(m,c)->{
             if(c.player() instanceof ServerPlayer p)Page.click(p,m.page,m.slot,m.values);

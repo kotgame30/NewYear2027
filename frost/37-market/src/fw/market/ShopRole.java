@@ -10,7 +10,7 @@ final class ShopRole {
     private static final List<ShopRole> ALL = new CopyOnWriteArrayList<>();
     private static final ShopRole GRINCH = new ShopRole("grinch", "Гринч", "luckygroundwork:green_merchant", "60a51382-ff0b-4009-9279-26ea873d755a",
         "Лавка под навесом", "Снегом сдачу не даю. Только звонкой!",
-        "За обычными припасами поговори со мной без Shift.", "Сделка! Зайди ещё, пока не передумал."),
+        "Постоянные товары в припасах.", "Сделка! Зайди ещё, пока не передумал."),
     CROW = new ShopRole("crow", "Ворон", "luckygroundwork:crow_hoarder", "6d27cfa0-574e-4798-b91c-3a80fe96bdd6",
         "Башня барахольщика", "Кар-р! Покажи, что в карманах блестит.",
         "Для обмена наугад подойди к прилавку с аметистом.", "Спрятал понадёжнее. Не подглядывай!"),
@@ -19,7 +19,7 @@ final class ShopRole {
         "Шестерни и сплавы пригодятся для подъёмника.", "Будет держать. По лапам!"),
     SABLE = new ShopRole("sable", "Соболь", "luckygroundwork:sable_tailor", "65bb8988-cbf3-4f35-b006-427da9a0a23c",
         "Мастерская", "Нитку проверяю на разрыв. Привычка.",
-        "Пошив и расширение рюкзака — в разговоре без Shift.", "Вот и сошлось, стежок к стежку."),
+        "Пошив и расширение у портного.", "Вот и сошлось, стежок к стежку."),
     WALRUS = new ShopRole("walrus", "Морж", "luckygroundwork:walrus_fisherman", "c65ba991-502b-4918-a732-8dea33d98982",
         "Рыбацкий причал", "На льдине некогда разводить огонь!",
         "Для походной кухни рыбу сначала приготовь в печи.", "Спасибо! Теперь можно и на дальнюю льдину."),
@@ -48,6 +48,9 @@ final class ShopRole {
         }
     }
 
+    boolean resident() {
+        return this==GRINCH || this==CROW || this==BEAVER || this==SABLE || this==WALRUS || this==YETI;
+    }
     static List<ShopRole> values() { return List.copyOf(ALL); }
 
     static ShopRole identify(Entity actor) {

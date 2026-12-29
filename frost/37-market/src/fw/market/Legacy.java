@@ -28,7 +28,7 @@ public final class Legacy {
     private static final Map<ServerPlayer,Integer> cooldown=new WeakHashMap<>();
     private static boolean loading;
 
-    private record Supply(int price,ItemStack item) {
+    record Supply(int price,ItemStack item) {
         // Groundwork uses literal names from the world's offer.* rows. The underlying
         // vanilla translations are English on a dedicated server, even for Russian clients.
         private String type(){
@@ -43,6 +43,10 @@ public final class Legacy {
             String label=title==null?type():Cash.plain(title.getString());
             if(label.isBlank())label=Cash.plain(item.getHoverName().getString());
             return label+(item.getCount()>1?" × "+item.getCount():"");
+        }
+        String manifest(){
+            String label=name();int count=item.getCount();
+            return count<=1?label:"×"+count+" "+label.substring(0,label.length()-(" × "+count).length());
         }
         String description(){
             if(type().isEmpty())return Cash.describe(item);
@@ -61,13 +65,13 @@ public final class Legacy {
 
     public static void beginStock() { goods.clear(); cooldown.clear(); loading=true; }
     public static void stock(int price,ItemStack item) { if(loading)goods.add(new Supply(price,item.copy())); }
-    public static void finishStock() { loading=false; }
+    public static void finishStock() { loading=false; Shops.invalidateStock(); }
     static boolean sells(Item i) { return goods.stream().anyMatch(g->g.item.is(i)); }
 
     private static boolean valid(ServerPlayer p,Entity npc,String face) {
         ShopRole role=ShopRole.identify(npc);
         return role!=null && role.face.equals(face) && p.level().dimension()==Level.OVERWORLD
-            && Market.ready(p) && Market.near(p,npc) && Integrated.questAvailable(p)
+            && Market.ready(p) && Market.near(p,npc) && SiteBook.visible(face)
             && !Integrated.freezes(p.level()) && p.level().getWorldBorder().isWithinBounds(p.blockPosition());
     }
 
@@ -78,29 +82,35 @@ public final class Legacy {
     }
 
     public static void grinch(ServerPlayer p,Entity npc){
-        Page.open(p,()->valid(p,npc,"grinch"),false,()->pantry(p,npc,0,"",false));
+        Page.open(p,()->valid(p,npc,"grinch"),false,()->{Page.locate(p,"grinch");pantry(p,npc,0,"",false);});
     }
 
-    private static void pantry(ServerPlayer p,Entity npc,int page,String status,boolean error){
+    static void pantry(ServerPlayer p,Entity npc,int page,String status,boolean error){
         Bag bag=Bag.of(p);
         Page u=new Page("grinch","Гринч  ·  Лавка",bag.funds());
-        u.text(18,46,364,status.isEmpty()?"Кирку? Чай? Сперва покажи монеты.":status,status.isEmpty()?INK:error?RED:GREEN);
+        u.text(20,47,218,status.isEmpty()?"Поштучно или всё за раз?":status,status.isEmpty()?INK:error?RED:GREEN);
+        u.button(241,40,143,20,"Собрать посылку","Несколько припасов с одной оплатой",goods.isEmpty()?null:()->ParcelDesk.open(p,npc));
+        int pages=Math.max(1,(goods.size()+3)/4);
         for(int i=0;i<4 && page*4+i<goods.size();i++){
             Supply supply=goods.get(page*4+i);
             int y=61+i*31;
             u.panel(16,y,368,28);
-            u.icon(24,y+6,Cash.id(supply.item),supply.description());
+            u.icon(24,y+6,Cash.icon(supply.item),supply.description());
             u.text(47,y+10,176,supply.name());
-            u.text(225,y+10,66,supply.price+" мон.",bag.balance()<supply.price?RED:GREEN);
+            u.icon(226,y+6,"frostmarket:coin","Цена за партию · "+supply.price+" мон.");
+            u.text(247,y+10,43,""+supply.price,bag.balance()<supply.price?RED:GREEN);
             Runnable check=()->preview(p,npc,page,supply);
             if(bag.balance()>=supply.price)u.primary(295,y+4,83,20,"Купить",check);
             else u.button(295,y+4,83,20,"Условия",check);
         }
-        if(goods.isEmpty())u.wrap(23,94,345,2,"Утреннюю партию ещё не привезли. Загляни пока в сменные товары.");
+        if(goods.isEmpty()){
+            u.panel(16,86,368,38);
+            u.wrap(23,94,345,2,"Утреннюю партию ещё не привезли. Загляни пока в сменные товары.");
+        }
         u.button(16,190,191,23,"Заказы и редкости",()->Shops.open(p,npc));
-        if(goods.size()>4)u.button(214,190,170,23,page==0?"Другие товары":"К началу",()->pantry(p,npc,1-page,"",false));
+        if(goods.size()>4)u.button(214,190,170,23,page==pages-1?"К началу":"Другие товары",()->pantry(p,npc,(page+1)%pages,"",false));
         else u.text(218,198,161,"Постоянные товары");
-        u.hint("Смена товаров и заказы доступны и через Shift + ПКМ.");
+        u.hint("Расходники и заказы ждут на первом прилавке.");
         u.show(p);
     }
 
@@ -109,31 +119,52 @@ public final class Legacy {
         boolean enough=b.balance()>=supply.price;
         String debit=enough?Shops.debit(b,supply.price):"Не хватает монет: "+(supply.price-b.balance())+".";
         Page u=new Page("grinch","Гринч  ·  Покупка",b.funds());
+        u.skin("letter");
         u.panel(16,46,368,57);
         String description=supply.description();
-        u.icon(26,65,Cash.id(supply.item),description);
+        u.icon(26,65,Cash.icon(supply.item),description);
         u.text(52,54,322,supply.name(),GREEN);
         int detail=description.indexOf('\n');
         u.wrap(52,71,322,2,detail<0?"Постоянный товар из лавки Гринча.":description.substring(detail+1).replace('\n',' '));
-        u.icon(21,113,"frostmarket:coin","Монета удачи");
-        u.text(45,117,322,"Цена за всё: "+supply.price+" мон.");
-        u.wrap(21,139,356,2,debit);
-        u.text(21,168,356,enough?"Останется при себе: "+(b.balance()-supply.price)+" мон.":"Заработай на поставках для поселения.",enough?GREEN:RED);
+        u.note(16,108,368,25,"supply");
+        u.icon(26,112,"frostmarket:coin","Монета удачи");
+        u.text(52,117,322,"К оплате · "+supply.price+" мон.",enough?INK:RED);
+        u.wrap(23,140,354,2,debit);
+        u.text(23,168,354,enough?"Останется при себе · "+(b.balance()-supply.price)+" мон.":"Заработай на поставках для поселения.",enough?GREEN:RED);
         u.button(16,191,110,23,"Назад",()->pantry(p,npc,page,"",false));
         u.primary(133,191,251,23,"Купить за "+supply.price+" мон.",!enough?null:()->{
-            String reason=Ledger.commit(p,(root,bag)->{
-                if(!valid(p,npc,"grinch")||!goods.contains(supply))return "Лавка закрыта.";
-                if(p.tickCount<cooldown.getOrDefault(p,0))return "Погоди, я ещё считаю сдачу!";
-                if(bag.balance()<supply.price||!Shops.debit(bag,supply.price).equals(debit))return CHANGED;
-                if(!bag.pay(supply.price)||!bag.add(supply.item))return FULL;
-                spent(root,supply.price);
-                return null;
-            });
-            if(reason==null){cooldown.put(p,p.tickCount+8);Page.chime(p);}
+            String reason=purchase(p,npc,List.of(supply),supply.price,debit,false);
             pantry(p,npc,page,reason==null?"Куплено: "+supply.name()+"  ·  −"+supply.price+" мон.":reason,reason!=null);
         });
         u.hint("Покупка попадёт в инвентарь. Вещи в сундуках и рюкзаках не трогаем.");
         u.show(p);
+    }
+
+    static List<Supply> pantryStock(){return List.copyOf(goods);}
+
+    // One financial decision for the entire counter. No parcel item, NBT
+    // envelope or duplicate claim ticket. Uncommitted rows live on Page only.
+    static String purchase(ServerPlayer p,Entity npc,List<Supply> order,int total,String debit,boolean parcel){
+        String reason=Ledger.commit(p,(root,bag)->{
+            if(!valid(p,npc,"grinch")||order.isEmpty()||order.size()>4||new HashSet<>(order).size()!=order.size()
+                ||!goods.containsAll(order))return "Лавка закрыта.";
+            if(p.tickCount<cooldown.getOrDefault(p,0))return "Погоди, я ещё считаю сдачу!";
+            long due=0;
+            for(var supply:order){
+                if(supply.item.isEmpty()||supply.price<1)return "Изменился товар.";
+                due+=supply.price;
+            }
+            if(due!=total||bag.balance()<total||!Shops.debit(bag,total).equals(debit))return CHANGED;
+            if(!bag.pay(total))return CHANGED;
+            for(var supply:order)if(!bag.add(supply.item))return FULL;
+            spent(root,total);
+            for(var supply:order)MarketEvents.record(root,UUID.randomUUID(),p.getUUID(),"purchase","grinch.pantry",
+                Cash.id(supply.item),supply.item.getCount(),"sink",supply.price,0);
+            return null;
+        });
+        if(reason==null)cooldown.put(p,p.tickCount+8);
+        MarketEvents.cue(p,"grinch",reason!=null?"denied":parcel?"packed":"completed");
+        return reason;
     }
 
     private record Material(Item item,String name,int amount){}
@@ -145,14 +176,26 @@ public final class Legacy {
 
     public static void tailor(ServerPlayer p,Entity npc,boolean upgrade){
         if(npc instanceof SableTailor tailor)
-            Page.open(p,()->valid(p,tailor,"sable"),false,()->workshop(p,tailor,upgrade,""));
+            Page.open(p,()->valid(p,tailor,"sable"),false,()->{Page.locate(p,"sable");workshop(p,tailor,upgrade,"");});
+    }
+
+    /** The iron sewing machine offers the same service without leaving
+     * the counter. Keep the physical guard from the initiating block. */
+    static void machine(ServerPlayer p,Entity npc){
+        if(!(npc instanceof SableTailor tailor)||!valid(p,npc,"sable"))return;
+        if(Cash.backpack(p.getMainHandItem()))fitting(p,tailor,0,"");
+        else workshop(p,tailor,TailorBridge.hasBackpack(p),"");
     }
 
     private static String qualification(ServerPlayer p,boolean upgrade,ItemStack held){
         if(!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(BAG)))return "Мастерская рюкзаков сейчас недоступна.";
+        if(!MarketEvents.service(p,upgrade?"sable.expand":"sable.sew"))return "Эта работа пока недоступна.";
         if(!upgrade)return TailorBridge.hasBackpack(p)?"У тебя уже есть походный рюкзак.":null;
         if(!TailorBridge.upgradeAllowed.test(p))return "Сначала закончи моё второе задание.";
         if(!Cash.backpack(held)||held.getCount()!=1)return "Возьми обычный походный рюкзак в основную руку.";
+        if(!Cash.singlePack(p))return "Оставь один рюкзак при себе. Сними второй со спины.";
+        if(Cash.protectedGoods(p,held))return "Внутри личная вещь. Переложи её перед работой.";
+        if(Cash.blocked(held)!=null)return "Сними особые модули и убери защищённые вещи.";
         return held.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBoolean(EXPANDED)
             ?"У этого рюкзака уже есть дополнительный ряд.":null;
     }
@@ -161,6 +204,7 @@ public final class Legacy {
         ShopCatalog.Tailor fee=Shops.fee(upgrade);
         Bag bag=Bag.of(p);
         var u=new Page("sable",upgrade?"Соболь  ·  Расширение":"Соболь  ·  Пошив",bag.funds());
+        u.skin("letter");
         u.icon(19,47,BAG,upgrade?"Содержимое останется внутри.":"Походный рюкзак");
         u.wrap(43,46,337,2,upgrade?"Пришью ещё один ряд. Получишь девять новых ячеек в рюкзаке из руки.":"Сошью тебе походный рюкзак. Принеси всё для выкройки и оплати работу.");
         int slot=p.getInventory().selected;
@@ -176,17 +220,80 @@ public final class Legacy {
             u.text(x+28,96,87,have+" / "+mat.amount,have>=mat.amount?GREEN:RED);
             if(have<mat.amount)enough=false;
         }
-        u.icon(19,120,"frostmarket:coin","Монета удачи");
-        u.text(42,124,336,"Работа: "+fee.coins()+" мон.",bag.balance()>=fee.coins()?INK:RED);
+        u.note(16,117,368,23,"supply");
+        u.icon(26,120,"frostmarket:coin","Монета удачи");
+        u.text(52,124,322,"За работу · "+fee.coins()+" мон.",bag.balance()>=fee.coins()?INK:RED);
         String debit=bag.balance()<fee.coins()?"Не хватает монет: "+(fee.coins()-bag.balance())+".":Shops.debit(bag,fee.coins());
         u.wrap(19,143,358,2,debit);
         String status=!error.isEmpty()?error:problem!=null?problem:enough?"Материалы на месте. Начинаем?":"Принеси недостающие материалы и монеты.";
         u.text(19,171,360,status,problem!=null||!error.isEmpty()||!enough?RED:GREEN);
-        u.button(16,191,112,23,"Отказаться",()->Page.close(p));
-        u.primary(135,191,249,23,upgrade?"Добавить девять ячеек":"Сшить рюкзак",problem!=null||!enough?null:
+        if(upgrade){
+            u.button(16,191,91,23,"Назад",()->Shops.browse(p,npc,ShopRole.identify(npc),1,0,"",false));
+            u.button(111,191,110,23,"Подгонка","Цвет без изменения ячеек",()->fitting(p,npc,0,""));
+        }else u.button(16,191,112,23,"Отказаться",()->Page.close(p));
+        u.primary(upgrade?225:135,191,upgrade?159:249,23,upgrade?"Добавить девять ячеек":"Сшить рюкзак",problem!=null||!enough?null:
             ()->stitch(p,npc,upgrade,fee,slot,held,debit));
         u.hint("Материалы бери обычные, без меток. Кошельки годятся для оплаты.");
         u.show(p);
+    }
+
+    private record Cloth(String name,int color) {}
+    private static final List<Cloth> THREADS=List.of(new Cloth("Морошка",0xd07930),
+        new Cloth("Лёд",0x559ac2),new Cloth("Хвоя",0x396551));
+    private static String fittingProblem(ServerPlayer p,ItemStack item,Cloth target){
+        if(!MarketEvents.service(p,"sable.fitting"))return "Пока нет ткани на подгонку.";
+        if(!Cash.backpack(item)||item.getCount()!=1)return "Возьми обычный рюкзак в основную руку.";
+        if(!Cash.singlePack(p))return "Нужен один рюкзак. Проверь спину и вторую руку.";
+        if(Cash.protectedGoods(p,item)||Cash.blocked(item)!=null)return "Проверь личные вещи и особые модули внутри.";
+        var old=item.get(DataComponents.DYED_COLOR);
+        if(old!=null&&(old.rgb()&0xffffff)==target.color)return "Этот цвет уже на тебе. Выбери другой.";
+        return null;
+    }
+    private static void fitting(ServerPlayer p,SableTailor npc,int index,String note){
+        if(!valid(p,npc,"sable")){Page.close(p);return;}
+        var bag=Bag.of(p);int slot=p.getInventory().selected;
+        var seen=bag.get(slot);int cost=Shops.catalog.fitting();var target=THREADS.get(index);
+        String problem=fittingProblem(p,seen,target);
+        if(problem==null&&bag.balance()<cost)problem="Сейчас не хватает монет.";
+        String debit=Shops.debit(bag,cost);
+        var u=new Page("sable","Соболь  ·  Подгонка",bag.funds());u.skin("letter");
+        var pattern=u.form();pattern.addProperty("station","fit");
+        pattern.addProperty("option",index);pattern.addProperty("price",cost);
+        boolean actual=Cash.backpack(seen);
+        var dye=actual?seen.get(DataComponents.DYED_COLOR):null;
+        pattern.addProperty("old",dye==null?-1:dye.rgb()&0xffffff);
+        pattern.addProperty("actual",actual);
+        int slots=actual?seen.getOrDefault(ModDataComponents.STORAGE_SLOTS.get(),0):0;
+        var inside=actual?seen.get(ModDataComponents.BACKPACK_CONTAINER.get()):null;
+        int filled=0;
+        if(inside!=null)for(var item:inside.getItems())if(!item.isEmpty())filled++;
+        pattern.addProperty("slots",slots);pattern.addProperty("filled",filled);
+        u.text(21,46,352,"Подберём цвет ткани. Карманы и содержимое останутся на месте.",INK);
+        for(int i=0;i<THREADS.size();i++){
+            int k=i,x=19+122*i;var cloth=THREADS.get(k);
+            u.fabric(x+39,67,35,BAG,cloth.color,cloth.name);
+            if(i==index)u.primary(x,110,114,20,cloth.name,()->fitting(p,npc,k,""));
+            else u.button(x,110,114,20,cloth.name,()->fitting(p,npc,k,""));
+        }
+        u.wrap(21,140,357,2,"Новый цвет заменит старый. За ткань и работу "+cost+" мон.");
+        u.text(21,169,357,!note.isBlank()?note:problem==null?debit:problem,problem!=null&&note.isBlank()?RED:GREEN);
+        u.button(16,191,106,22,"Назад",()->{MarketEvents.cue(p,"sable","decline");workshop(p,npc,true,"");});
+        u.primary(128,191,256,22,"Окрасить · "+target.name+" · "+cost+" мон.",problem==null?()->{
+            String reason=Ledger.commit(p,(root,next)->{
+                if(!valid(p,npc,"sable")||p.getInventory().selected!=slot||!ItemStack.matches(seen,next.get(slot))
+                    ||Shops.catalog.fitting()!=cost)return "Рюкзак или цена изменились.";
+                String why=fittingProblem(p,next.get(slot),target);if(why!=null)return why;
+                if(!debit.equals(Shops.debit(next,cost))||!next.pay(cost))return CHANGED;
+                next.get(slot).set(DataComponents.DYED_COLOR,new net.minecraft.world.item.component.DyedItemColor(target.color,true));
+                spent(root,cost);
+                MarketEvents.record(root,UUID.randomUUID(),p.getUUID(),"fitting","sable",BAG,1,"sink",cost,0);
+                return null;
+            });
+            if(reason==null){if(Settlement.active("sable"))npc.stitch(p);MarketEvents.cue(p,"sable","completed");}
+            else MarketEvents.cue(p,"sable","denied");
+            fitting(p,npc,index,reason==null?"Готово · "+target.name+". Цвет изменён на твоём рюкзаке.":reason);
+        }:null);
+        u.hint("Примерка бесплатна. Краситель приношу сам.");u.show(p);
     }
 
     private static void stitch(ServerPlayer p,SableTailor npc,boolean upgrade,ShopCatalog.Tailor fee,
@@ -211,11 +318,13 @@ public final class Legacy {
             if(upgrade)bag.set(slot,result);
             else if(!bag.add(result))return FULL;
             spent(root,fee.coins());
+            MarketEvents.record(root,UUID.randomUUID(),p.getUUID(),upgrade?"alteration":"tailoring","sable",BAG,1,"sink",fee.coins(),0);
             return null;
         });
-        if(reason!=null){workshop(p,npc,upgrade,reason);return;}
+        if(reason!=null){MarketEvents.cue(p,"sable","denied");workshop(p,npc,upgrade,reason);return;}
         Page.close(p);
         npc.present(p,upgrade);
+        MarketEvents.cue(p,"sable","completed");
         Page.message(p,upgrade?"Соболь добавил девять ячеек. Содержимое осталось внутри.":"Соболь сшил походный рюкзак.");
     }
 }

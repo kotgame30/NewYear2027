@@ -1,0 +1,8 @@
+Original effects for FrostMarket. No dialogue, samples from other games, or music.
+Created with OpenAI Sound for this project. Edited, layered, metered and checked by ear.
+Per-character mono Vorbis effects. Motion values sampled at 25 frames per second.
+Voices: beaver, sable, crow, yeti, walrus, grinch.
+Workshop Foley: lever and ratchet; treadle and tape; brass locks, drawer, paper and stamp; embers, draft, steam and door; rope, water, winch and cap; scale, string, kraft paper and box.
+Personal recordings of Foma are separate and do not belong to this set.
+Exterior Foley from the same original production and mix.
+Tower chime, hoist, awning, floats, relief valve and packing chute.

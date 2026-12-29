@@ -1,0 +1,11 @@
+# Identical resources from Windows and Unix checkouts.
+*.java text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.tsv text eol=lf
+*.csv text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.png binary
+*.ogg binary

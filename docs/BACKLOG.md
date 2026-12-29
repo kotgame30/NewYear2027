@@ -99,7 +99,7 @@
 | [M06](specs/maps.md#m06) | Уничтожение отдельного экземпляра | P2 | M04, M05 | DESIGN | — |
 | [M07](specs/maps.md#m07) | Разведывательные следы без всеведения | P1 | P01 | DESIGN | — |
 | [M08](specs/maps.md#m08) | Контрразведка и ложные следы | P2 | M07, P05, B06 | DESIGN | — |
-| [M09](specs/maps.md#m09) | Личные сделки, союзы и временные договоры | P1 | E04 | IN PROGRESS | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · доска заказов и встреч, без союзов · основа 0.1.0 из №59 уже в 0.9.16 |
+| [M09](specs/maps.md#m09) | Личные сделки, союзы и временные договоры | P1 | E04 | REVIEW | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · доска заказов и встреч, без союзов · [проверка 0.10.0-beta.24](../frost/37-market/README.md) на 0.9.16, приёмка людьми открыта |
 | [M10](specs/maps.md#m10) | Приватность №34 · два клиента 0.9.7 пройдены, нужна живая проверка | P0 | — | REVIEW | — |
 | [M11](specs/maps.md#m11) | Сквозная торговля информацией | P1 | M04, M05, M07, M09, M10 | BLOCKED | — |
 
@@ -158,9 +158,9 @@
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
 | [E01](specs/economy.md#e01) | Аудит валюты, доходов и торговцев | P1 | — | REVIEW | Олег · 27.12.26 · `frost/economy-oleg` · [0.9.13, код и расчёты](E01.md) · [№58](https://github.com/kotgame30/NewYear2027/pull/58) · без игры, сверить темп с W01 |
-| [E02](specs/economy.md#e02) | Источники денег и полезные расходы | P1 | E01, W01 | IN PROGRESS | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · приёмка кассы и цен, события сделки · основа 0.1.0 из №59 уже в 0.9.16 |
-| [E03](specs/economy.md#e03) | Специализированные услуги персонажей | P1 | E02 | IN PROGRESS | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · Фома, жители и перенос лавок · основа 0.1.0 из №59 уже в 0.9.16 |
-| [E04](specs/economy.md#e04) | Безопасное подтверждение сделки | P1 | E01 | IN PROGRESS | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · подтверждение сделки, повтор и сохранение · основа 0.1.0 из №59 уже в 0.9.16 |
+| [E02](specs/economy.md#e02) | Источники денег и полезные расходы | P1 | E01, W01 | REVIEW | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · приёмка кассы и цен, события сделки · [проверка 0.10.0-beta.24](../frost/37-market/README.md) на 0.9.16, приёмка людьми открыта |
+| [E03](specs/economy.md#e03) | Специализированные услуги персонажей | P1 | E02 | REVIEW | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · Фома, жители и перенос лавок · [проверка 0.10.0-beta.24](../frost/37-market/README.md) на 0.9.16, приёмка людьми открыта |
+| [E04](specs/economy.md#e04) | Безопасное подтверждение сделки | P1 | E01 | REVIEW | Олег · 29.12.26 · frost/market-0100-oleg · frost/37-market, docs/BACKLOG.md, docs/MOD-REGISTRY.md, STATUS.md, CHANGELOG.md · подтверждение сделки, повтор и сохранение · [проверка 0.10.0-beta.24](../frost/37-market/README.md) на 0.9.16, приёмка людьми открыта |
 | [E05](specs/economy.md#e05) | Технологические цепочки и стоимость вещей | P1 | E02, P08 | BLOCKED | — |
 | [E06](specs/economy.md#e06) | Повторные убийства и защита от эксплуатации | P1 | D03 | DESIGN | — |
 | [E07](specs/economy.md#e07) | Закрытая оценка успешности без слежки | P3 | D03, P01, P04 | DESIGN | — |

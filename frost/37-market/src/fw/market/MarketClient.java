@@ -2,10 +2,43 @@ package fw.market;
 import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import fw.market.client.MarketScreen;
+import fw.market.client.SiteView;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.BlockPos;
 final class MarketClient {
+    // Consume only an actual button in the current overworld. Prediction
+    // never opens a shop or changes an inventory. The server decides that.
+    static boolean surface(Level level,BlockPos pos){
+        if(level.dimension()!=Level.OVERWORLD)return false;
+        var state=level.getBlockState(pos);
+        if(state.is(Blocks.STRIPPED_SPRUCE_LOG)){
+            var mine=SiteView.place("beaver");
+            return mine!=null?pos.equals(mine.local(5,0,5)):
+                SiteView.legacyDrive()&&pos.equals(SitePlan.HOME_MINE.offset(5,0,5));
+        }
+        if(!state.is(Blocks.BARRIER)&&!state.is(Blocks.DARK_OAK_PLANKS)&&!state.is(Blocks.POLISHED_DEEPSLATE))return false;
+        for(String id:SiteSync.ORDER)if(BenchService.surface(SiteView.place(id),pos,state))return true;
+        return false;
+    }
     static void open(String data){
         Minecraft mc=Minecraft.getInstance();
         if(data.isEmpty()){if(mc.screen instanceof MarketScreen)mc.setScreen(null);}
-        else mc.setScreen(new MarketScreen(JsonParser.parseString(data).getAsJsonObject()));
+        else {
+            var view=JsonParser.parseString(data).getAsJsonObject();
+            if(view.has("performance"))fw.market.client.Workshop.receive(view);
+            else if(view.has("stamp"))fw.market.client.Inspection.apply(view);
+            else if(view.has("places")||view.has("closeDesk"))fw.market.client.SiteView.accept(view);
+            else if(view.has("notice")){
+                if(mc.screen instanceof MarketScreen open)open.notice(view);
+            }else if(view.has("receipt")){
+                fw.market.client.TradeReceipt.show(view);
+            }else{
+                var old=mc.screen;
+                var screen=new MarketScreen(view);
+                mc.setScreen(screen);
+                if(old instanceof MarketScreen prior)screen.restore(prior);
+            }
+        }
     }
 }

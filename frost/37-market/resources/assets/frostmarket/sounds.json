@@ -1,0 +1,552 @@
+{
+  "drive.idle": {
+    "sounds": [
+      {
+        "name": "frostmarket:drivetrain/idle",
+        "attenuation_distance": 40,
+        "preload": true
+      }
+    ]
+  },
+  "drive.load": {
+    "sounds": [
+      {
+        "name": "frostmarket:drivetrain/load",
+        "attenuation_distance": 40,
+        "preload": true
+      }
+    ]
+  },
+  "drive.track": {
+    "sounds": [
+      {
+        "name": "frostmarket:drivetrain/track",
+        "attenuation_distance": 24,
+        "preload": true
+      }
+    ]
+  },
+  "drive.horn": {
+    "sounds": [
+      {
+        "name": "frostmarket:drivetrain/horn",
+        "attenuation_distance": 31,
+        "preload": true
+      }
+    ]
+  },
+  "coin.pickup.0": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.1": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.2": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.3": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.4": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_4_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_4_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_4_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.5": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_5_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_5_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_5_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pickup.6": {
+    "subtitle": "subtitles.frostmarket.coin.pickup",
+    "sounds": [
+      { "name": "frostmarket:coins/pickup_6_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_6_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pickup_6_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.toss.0": {
+    "subtitle": "subtitles.frostmarket.coin.toss",
+    "sounds": [
+      { "name": "frostmarket:coins/toss_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.toss.1": {
+    "subtitle": "subtitles.frostmarket.coin.toss",
+    "sounds": [
+      { "name": "frostmarket:coins/toss_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.toss.2": {
+    "subtitle": "subtitles.frostmarket.coin.toss",
+    "sounds": [
+      { "name": "frostmarket:coins/toss_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/toss_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.wood.0": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/wood_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.wood.1": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/wood_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.wood.2": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/wood_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.wood.3": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/wood_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/wood_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.hard.0": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/hard_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.hard.1": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/hard_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.hard.2": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/hard_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.hard.3": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/hard_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/hard_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.soft.0": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/soft_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.soft.1": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/soft_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.soft.2": {
+    "subtitle": "subtitles.frostmarket.coin.land",
+    "sounds": [
+      { "name": "frostmarket:coins/soft_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/soft_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.0": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.1": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.2": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.3": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.4": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_4_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_4_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_4_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.5": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_5_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_5_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_5_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.6": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_6_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_6_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_6_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.pay.7": {
+    "subtitle": "subtitles.frostmarket.coin.pay",
+    "sounds": [
+      { "name": "frostmarket:coins/pay_7_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_7_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/pay_7_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.0": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.1": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.2": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.3": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.4": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_4_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_4_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_4_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.5": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_5_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_5_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_5_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.6": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_6_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_6_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_6_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.earn.7": {
+    "subtitle": "subtitles.frostmarket.coin.earn",
+    "sounds": [
+      { "name": "frostmarket:coins/earn_7_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_7_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/earn_7_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.0": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.1": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.2": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.3": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.4": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_4_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_4_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_4_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.5": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_5_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_5_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_5_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.6": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_6_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_6_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_6_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.stow.7": {
+    "subtitle": "subtitles.frostmarket.coin.stow",
+    "sounds": [
+      { "name": "frostmarket:coins/stow_7_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_7_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/stow_7_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.0": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_0_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_0_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_0_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.1": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_1_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_1_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_1_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.2": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_2_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_2_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_2_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.3": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_3_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_3_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_3_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.4": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_4_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_4_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_4_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.5": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_5_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_5_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_5_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.6": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_6_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_6_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_6_2", "attenuation_distance": 10 }
+    ]
+  },
+  "coin.draw.7": {
+    "subtitle": "subtitles.frostmarket.coin.draw",
+    "sounds": [
+      { "name": "frostmarket:coins/draw_7_0", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_7_1", "attenuation_distance": 10 },
+      { "name": "frostmarket:coins/draw_7_2", "attenuation_distance": 10 }
+    ]
+  },
+  "settler.beaver.hello1": {"subtitle":"subtitles.frostmarket.settler.beaver.hello","sounds":[{"name":"frostmarket:settlers/beaver/hello1","attenuation_distance":15}]},
+  "settler.beaver.hello2": {"subtitle":"subtitles.frostmarket.settler.beaver.hello","sounds":[{"name":"frostmarket:settlers/beaver/hello2","attenuation_distance":15}]},
+  "settler.beaver.yes1": {"subtitle":"subtitles.frostmarket.settler.beaver.yes","sounds":[{"name":"frostmarket:settlers/beaver/yes1","attenuation_distance":15}]},
+  "settler.beaver.yes2": {"subtitle":"subtitles.frostmarket.settler.beaver.yes","sounds":[{"name":"frostmarket:settlers/beaver/yes2","attenuation_distance":15}]},
+  "settler.beaver.think1": {"subtitle":"subtitles.frostmarket.settler.beaver.think","sounds":[{"name":"frostmarket:settlers/beaver/think1","attenuation_distance":15}]},
+  "settler.beaver.think2": {"subtitle":"subtitles.frostmarket.settler.beaver.think","sounds":[{"name":"frostmarket:settlers/beaver/think2","attenuation_distance":15}]},
+  "settler.beaver.no1": {"subtitle":"subtitles.frostmarket.settler.beaver.no","sounds":[{"name":"frostmarket:settlers/beaver/no1","attenuation_distance":15}]},
+  "settler.beaver.no2": {"subtitle":"subtitles.frostmarket.settler.beaver.no","sounds":[{"name":"frostmarket:settlers/beaver/no2","attenuation_distance":15}]},
+  "settler.beaver.done1": {"subtitle":"subtitles.frostmarket.settler.beaver.done","sounds":[{"name":"frostmarket:settlers/beaver/done1","attenuation_distance":15}]},
+  "settler.beaver.done2": {"subtitle":"subtitles.frostmarket.settler.beaver.done","sounds":[{"name":"frostmarket:settlers/beaver/done2","attenuation_distance":15}]},
+  "settler.beaver.crank": {"subtitle":"subtitles.frostmarket.settler.beaver.work","sounds":[{"name":"frostmarket:settlers/beaver/crank","attenuation_distance":10}]},
+  "settler.beaver.drive": {"subtitle":"subtitles.frostmarket.settler.beaver.work","sounds":[{"name":"frostmarket:settlers/beaver/drive","attenuation_distance":10}]},
+  "settler.beaver.ratchet": {"subtitle":"subtitles.frostmarket.settler.beaver.work","sounds":[{"name":"frostmarket:settlers/beaver/ratchet","attenuation_distance":10}]},
+  "settler.beaver.switch": {"subtitle":"subtitles.frostmarket.settler.beaver.work","sounds":[{"name":"frostmarket:settlers/beaver/switch","attenuation_distance":10}]},
+  "settler.sable.hello1": {"subtitle":"subtitles.frostmarket.settler.sable.hello","sounds":[{"name":"frostmarket:settlers/sable/hello1","attenuation_distance":15}]},
+  "settler.sable.hello2": {"subtitle":"subtitles.frostmarket.settler.sable.hello","sounds":[{"name":"frostmarket:settlers/sable/hello2","attenuation_distance":15}]},
+  "settler.sable.yes1": {"subtitle":"subtitles.frostmarket.settler.sable.yes","sounds":[{"name":"frostmarket:settlers/sable/yes1","attenuation_distance":15}]},
+  "settler.sable.yes2": {"subtitle":"subtitles.frostmarket.settler.sable.yes","sounds":[{"name":"frostmarket:settlers/sable/yes2","attenuation_distance":15}]},
+  "settler.sable.think1": {"subtitle":"subtitles.frostmarket.settler.sable.think","sounds":[{"name":"frostmarket:settlers/sable/think1","attenuation_distance":15}]},
+  "settler.sable.think2": {"subtitle":"subtitles.frostmarket.settler.sable.think","sounds":[{"name":"frostmarket:settlers/sable/think2","attenuation_distance":15}]},
+  "settler.sable.no1": {"subtitle":"subtitles.frostmarket.settler.sable.no","sounds":[{"name":"frostmarket:settlers/sable/no1","attenuation_distance":15}]},
+  "settler.sable.no2": {"subtitle":"subtitles.frostmarket.settler.sable.no","sounds":[{"name":"frostmarket:settlers/sable/no2","attenuation_distance":15}]},
+  "settler.sable.done1": {"subtitle":"subtitles.frostmarket.settler.sable.done","sounds":[{"name":"frostmarket:settlers/sable/done1","attenuation_distance":15}]},
+  "settler.sable.done2": {"subtitle":"subtitles.frostmarket.settler.sable.done","sounds":[{"name":"frostmarket:settlers/sable/done2","attenuation_distance":15}]},
+  "settler.sable.needle": {"subtitle":"subtitles.frostmarket.settler.sable.work","sounds":[{"name":"frostmarket:settlers/sable/needle","attenuation_distance":10}]},
+  "settler.sable.tailor": {"subtitle":"subtitles.frostmarket.settler.sable.work","sounds":[{"name":"frostmarket:settlers/sable/tailor","attenuation_distance":10}]},
+  "settler.sable.tape": {"subtitle":"subtitles.frostmarket.settler.sable.work","sounds":[{"name":"frostmarket:settlers/sable/tape","attenuation_distance":10}]},
+  "settler.sable.trim": {"subtitle":"subtitles.frostmarket.settler.sable.work","sounds":[{"name":"frostmarket:settlers/sable/trim","attenuation_distance":10}]},
+  "settler.crow.hello1": {"subtitle":"subtitles.frostmarket.settler.crow.hello","sounds":[{"name":"frostmarket:settlers/crow/hello1","attenuation_distance":15}]},
+  "settler.crow.hello2": {"subtitle":"subtitles.frostmarket.settler.crow.hello","sounds":[{"name":"frostmarket:settlers/crow/hello2","attenuation_distance":15}]},
+  "settler.crow.yes1": {"subtitle":"subtitles.frostmarket.settler.crow.yes","sounds":[{"name":"frostmarket:settlers/crow/yes1","attenuation_distance":15}]},
+  "settler.crow.yes2": {"subtitle":"subtitles.frostmarket.settler.crow.yes","sounds":[{"name":"frostmarket:settlers/crow/yes2","attenuation_distance":15}]},
+  "settler.crow.think1": {"subtitle":"subtitles.frostmarket.settler.crow.think","sounds":[{"name":"frostmarket:settlers/crow/think1","attenuation_distance":15}]},
+  "settler.crow.think2": {"subtitle":"subtitles.frostmarket.settler.crow.think","sounds":[{"name":"frostmarket:settlers/crow/think2","attenuation_distance":15}]},
+  "settler.crow.no1": {"subtitle":"subtitles.frostmarket.settler.crow.no","sounds":[{"name":"frostmarket:settlers/crow/no1","attenuation_distance":15}]},
+  "settler.crow.no2": {"subtitle":"subtitles.frostmarket.settler.crow.no","sounds":[{"name":"frostmarket:settlers/crow/no2","attenuation_distance":15}]},
+  "settler.crow.done1": {"subtitle":"subtitles.frostmarket.settler.crow.done","sounds":[{"name":"frostmarket:settlers/crow/done1","attenuation_distance":15}]},
+  "settler.crow.done2": {"subtitle":"subtitles.frostmarket.settler.crow.done","sounds":[{"name":"frostmarket:settlers/crow/done2","attenuation_distance":15}]},
+  "settler.crow.leaf": {"subtitle":"subtitles.frostmarket.settler.crow.work","sounds":[{"name":"frostmarket:settlers/crow/leaf","attenuation_distance":10}]},
+  "settler.crow.locks": {"subtitle":"subtitles.frostmarket.settler.crow.work","sounds":[{"name":"frostmarket:settlers/crow/locks","attenuation_distance":10}]},
+  "settler.crow.stamp": {"subtitle":"subtitles.frostmarket.settler.crow.work","sounds":[{"name":"frostmarket:settlers/crow/stamp","attenuation_distance":10}]},
+  "settler.crow.tray": {"subtitle":"subtitles.frostmarket.settler.crow.work","sounds":[{"name":"frostmarket:settlers/crow/tray","attenuation_distance":10}]},
+  "settler.yeti.hello1": {"subtitle":"subtitles.frostmarket.settler.yeti.hello","sounds":[{"name":"frostmarket:settlers/yeti/hello1","attenuation_distance":15}]},
+  "settler.yeti.hello2": {"subtitle":"subtitles.frostmarket.settler.yeti.hello","sounds":[{"name":"frostmarket:settlers/yeti/hello2","attenuation_distance":15}]},
+  "settler.yeti.yes1": {"subtitle":"subtitles.frostmarket.settler.yeti.yes","sounds":[{"name":"frostmarket:settlers/yeti/yes1","attenuation_distance":15}]},
+  "settler.yeti.yes2": {"subtitle":"subtitles.frostmarket.settler.yeti.yes","sounds":[{"name":"frostmarket:settlers/yeti/yes2","attenuation_distance":15}]},
+  "settler.yeti.think1": {"subtitle":"subtitles.frostmarket.settler.yeti.think","sounds":[{"name":"frostmarket:settlers/yeti/think1","attenuation_distance":15}]},
+  "settler.yeti.think2": {"subtitle":"subtitles.frostmarket.settler.yeti.think","sounds":[{"name":"frostmarket:settlers/yeti/think2","attenuation_distance":15}]},
+  "settler.yeti.no1": {"subtitle":"subtitles.frostmarket.settler.yeti.no","sounds":[{"name":"frostmarket:settlers/yeti/no1","attenuation_distance":15}]},
+  "settler.yeti.no2": {"subtitle":"subtitles.frostmarket.settler.yeti.no","sounds":[{"name":"frostmarket:settlers/yeti/no2","attenuation_distance":15}]},
+  "settler.yeti.done1": {"subtitle":"subtitles.frostmarket.settler.yeti.done","sounds":[{"name":"frostmarket:settlers/yeti/done1","attenuation_distance":15}]},
+  "settler.yeti.done2": {"subtitle":"subtitles.frostmarket.settler.yeti.done","sounds":[{"name":"frostmarket:settlers/yeti/done2","attenuation_distance":15}]},
+  "settler.yeti.bellows": {"subtitle":"subtitles.frostmarket.settler.yeti.work","sounds":[{"name":"frostmarket:settlers/yeti/bellows","attenuation_distance":10}]},
+  "settler.yeti.embers": {"subtitle":"subtitles.frostmarket.settler.yeti.work","sounds":[{"name":"frostmarket:settlers/yeti/embers","attenuation_distance":10}]},
+  "settler.yeti.flue": {"subtitle":"subtitles.frostmarket.settler.yeti.work","sounds":[{"name":"frostmarket:settlers/yeti/flue","attenuation_distance":10}]},
+  "settler.yeti.steam": {"subtitle":"subtitles.frostmarket.settler.yeti.work","sounds":[{"name":"frostmarket:settlers/yeti/steam","attenuation_distance":10}]},
+  "settler.walrus.hello1": {"subtitle":"subtitles.frostmarket.settler.walrus.hello","sounds":[{"name":"frostmarket:settlers/walrus/hello1","attenuation_distance":15}]},
+  "settler.walrus.hello2": {"subtitle":"subtitles.frostmarket.settler.walrus.hello","sounds":[{"name":"frostmarket:settlers/walrus/hello2","attenuation_distance":15}]},
+  "settler.walrus.yes1": {"subtitle":"subtitles.frostmarket.settler.walrus.yes","sounds":[{"name":"frostmarket:settlers/walrus/yes1","attenuation_distance":15}]},
+  "settler.walrus.yes2": {"subtitle":"subtitles.frostmarket.settler.walrus.yes","sounds":[{"name":"frostmarket:settlers/walrus/yes2","attenuation_distance":15}]},
+  "settler.walrus.think1": {"subtitle":"subtitles.frostmarket.settler.walrus.think","sounds":[{"name":"frostmarket:settlers/walrus/think1","attenuation_distance":15}]},
+  "settler.walrus.think2": {"subtitle":"subtitles.frostmarket.settler.walrus.think","sounds":[{"name":"frostmarket:settlers/walrus/think2","attenuation_distance":15}]},
+  "settler.walrus.no1": {"subtitle":"subtitles.frostmarket.settler.walrus.no","sounds":[{"name":"frostmarket:settlers/walrus/no1","attenuation_distance":15}]},
+  "settler.walrus.no2": {"subtitle":"subtitles.frostmarket.settler.walrus.no","sounds":[{"name":"frostmarket:settlers/walrus/no2","attenuation_distance":15}]},
+  "settler.walrus.done1": {"subtitle":"subtitles.frostmarket.settler.walrus.done","sounds":[{"name":"frostmarket:settlers/walrus/done1","attenuation_distance":15}]},
+  "settler.walrus.done2": {"subtitle":"subtitles.frostmarket.settler.walrus.done","sounds":[{"name":"frostmarket:settlers/walrus/done2","attenuation_distance":15}]},
+  "settler.walrus.brine": {"subtitle":"subtitles.frostmarket.settler.walrus.work","sounds":[{"name":"frostmarket:settlers/walrus/brine","attenuation_distance":10}]},
+  "settler.walrus.cork": {"subtitle":"subtitles.frostmarket.settler.walrus.work","sounds":[{"name":"frostmarket:settlers/walrus/cork","attenuation_distance":10}]},
+  "settler.walrus.rope": {"subtitle":"subtitles.frostmarket.settler.walrus.work","sounds":[{"name":"frostmarket:settlers/walrus/rope","attenuation_distance":10}]},
+  "settler.walrus.winch": {"subtitle":"subtitles.frostmarket.settler.walrus.work","sounds":[{"name":"frostmarket:settlers/walrus/winch","attenuation_distance":10}]},
+  "settler.grinch.hello1": {"subtitle":"subtitles.frostmarket.settler.grinch.hello","sounds":[{"name":"frostmarket:settlers/grinch/hello1","attenuation_distance":15}]},
+  "settler.grinch.hello2": {"subtitle":"subtitles.frostmarket.settler.grinch.hello","sounds":[{"name":"frostmarket:settlers/grinch/hello2","attenuation_distance":15}]},
+  "settler.grinch.yes1": {"subtitle":"subtitles.frostmarket.settler.grinch.yes","sounds":[{"name":"frostmarket:settlers/grinch/yes1","attenuation_distance":15}]},
+  "settler.grinch.yes2": {"subtitle":"subtitles.frostmarket.settler.grinch.yes","sounds":[{"name":"frostmarket:settlers/grinch/yes2","attenuation_distance":15}]},
+  "settler.grinch.think1": {"subtitle":"subtitles.frostmarket.settler.grinch.think","sounds":[{"name":"frostmarket:settlers/grinch/think1","attenuation_distance":15}]},
+  "settler.grinch.think2": {"subtitle":"subtitles.frostmarket.settler.grinch.think","sounds":[{"name":"frostmarket:settlers/grinch/think2","attenuation_distance":15}]},
+  "settler.grinch.no1": {"subtitle":"subtitles.frostmarket.settler.grinch.no","sounds":[{"name":"frostmarket:settlers/grinch/no1","attenuation_distance":15}]},
+  "settler.grinch.no2": {"subtitle":"subtitles.frostmarket.settler.grinch.no","sounds":[{"name":"frostmarket:settlers/grinch/no2","attenuation_distance":15}]},
+  "settler.grinch.done1": {"subtitle":"subtitles.frostmarket.settler.grinch.done","sounds":[{"name":"frostmarket:settlers/grinch/done1","attenuation_distance":15}]},
+  "settler.grinch.done2": {"subtitle":"subtitles.frostmarket.settler.grinch.done","sounds":[{"name":"frostmarket:settlers/grinch/done2","attenuation_distance":15}]},
+  "settler.grinch.casebox": {"subtitle":"subtitles.frostmarket.settler.grinch.work","sounds":[{"name":"frostmarket:settlers/grinch/casebox","attenuation_distance":10}]},
+  "settler.grinch.fold": {"subtitle":"subtitles.frostmarket.settler.grinch.work","sounds":[{"name":"frostmarket:settlers/grinch/fold","attenuation_distance":10}]},
+  "settler.grinch.scale": {"subtitle":"subtitles.frostmarket.settler.grinch.work","sounds":[{"name":"frostmarket:settlers/grinch/scale","attenuation_distance":10}]},
+  "settler.grinch.tie": {"subtitle":"subtitles.frostmarket.settler.grinch.work","sounds":[{"name":"frostmarket:settlers/grinch/tie","attenuation_distance":10}]},
+  "street.crow": {"subtitle":"subtitles.frostmarket.street.crow","sounds":[{"name":"frostmarket:street/crow/strike","attenuation_distance":43}]},
+  "street.beaver": {"subtitle":"subtitles.frostmarket.street.beaver","sounds":[{"name":"frostmarket:street/beaver/cable","attenuation_distance":34}]},
+  "street.sable": {"subtitle":"subtitles.frostmarket.street.sable","sounds":[{"name":"frostmarket:street/sable/awning","attenuation_distance":22}]},
+  "street.walrus": {"subtitle":"subtitles.frostmarket.street.walrus","sounds":[{"name":"frostmarket:street/walrus/floats","attenuation_distance":28}]},
+  "street.yeti": {"subtitle":"subtitles.frostmarket.street.yeti","sounds":[{"name":"frostmarket:street/yeti/plume","attenuation_distance":31}]},
+  "street.grinch": {"subtitle":"subtitles.frostmarket.street.grinch","sounds":[{"name":"frostmarket:street/grinch/bin","attenuation_distance":27}]}
+}
