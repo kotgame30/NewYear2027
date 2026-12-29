@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "parcel=false": {
+      "model": "frostdeath:block/counter"
+    },
+    "parcel=true": {
+      "model": "frostdeath:block/parcel"
+    }
+  }
+}

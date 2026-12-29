@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "sack=false,dispatch=false": {
+      "model": "frostdeath:block/cairn"
+    },
+    "sack=false,dispatch=true": {
+      "model": "frostdeath:block/consignment"
+    },
+    "sack=true": {
+      "model": "frostdeath:block/stash"
+    }
+  }
+}

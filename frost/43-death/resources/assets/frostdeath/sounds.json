@@ -1,0 +1,376 @@
+{
+  "shop.sling": {
+    "subtitle": "subtitles.frostdeath.sling",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/sling1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sling2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sling3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.clasp": {
+    "subtitle": "subtitles.frostdeath.clasp",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/clasp1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/clasp2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/clasp3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.boot": {
+    "subtitle": "subtitles.frostdeath.boot",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/boot1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot3",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot4",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot5",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot6",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.spanner": {
+    "subtitle": "subtitles.frostdeath.spanner",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/spanner1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/spanner2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/spanner3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.rag": {
+    "subtitle": "subtitles.frostdeath.rag",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/rag1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/rag2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/rag3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.glass": {
+    "subtitle": "subtitles.frostdeath.glass",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/glass1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.door": {
+    "subtitle": "subtitles.frostdeath.door",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/door1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.hood": {
+    "subtitle": "subtitles.frostdeath.hood",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/hood1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.stool": {
+    "subtitle": "subtitles.frostdeath.stool",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/stool1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.stamp": {
+    "subtitle": "subtitles.frostdeath.stamp",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/stamp1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.socket": {
+    "subtitle": "subtitles.frostdeath.socket",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/socket1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.lathe": {
+    "subtitle": "subtitles.frostdeath.lathe",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/lathe1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.press": {
+    "subtitle": "subtitles.frostdeath.press",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/press1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.starter": {
+    "subtitle": "subtitles.frostdeath.starter",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/starter1",
+        "attenuation_distance": 17
+      }
+    ]
+  },
+  "shop.motor_on": {
+    "subtitle": "subtitles.frostdeath.motor_on",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/motor_on",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_idle": {
+    "subtitle": "subtitles.frostdeath.motor_idle",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/motor_idle",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_blip": {
+    "subtitle": "subtitles.frostdeath.motor_blip",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/motor_blip",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_rev": {
+    "subtitle": "subtitles.frostdeath.motor_rev",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/motor_rev",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_off": {
+    "subtitle": "subtitles.frostdeath.motor_off",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/motor_off",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.handle": {
+    "subtitle": "subtitles.frostdeath.handle",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/handle",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.catch": {
+    "subtitle": "subtitles.frostdeath.catch",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/catch",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.ignition": {
+    "subtitle": "subtitles.frostdeath.ignition",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/ignition",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.release": {
+    "subtitle": "subtitles.frostdeath.release",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/release",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.scuff": {
+    "subtitle": "subtitles.frostdeath.boot",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/scuff1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff3",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff4",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.lift": {
+    "subtitle": "subtitles.frostdeath.lift",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/lift1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/lift2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/lift3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.uncap": {
+    "subtitle": "subtitles.frostdeath.uncap",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/uncap1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/uncap2",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.crown": {
+    "subtitle": "subtitles.frostdeath.crown",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/crown1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/crown2",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.sip": {
+    "subtitle": "subtitles.frostdeath.sip",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/sip1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sip2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sip3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.coaster": {
+    "subtitle": "subtitles.frostdeath.coaster",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/coaster1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/coaster2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/coaster3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.keyring": {
+    "subtitle": "subtitles.frostdeath.keyring",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/keyring1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/keyring2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/keyring3",
+        "attenuation_distance": 13
+      }
+    ]
+  }
+}

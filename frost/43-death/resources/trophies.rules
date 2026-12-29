@@ -1,0 +1,710 @@
+# Белый след. Эксперимент для кампании на 10–15 дней. Все числа пробные.
+# Смена после перезапуска. У уже начатой операции остаются исходные цены и лимит.
+version 3
+# limit <источник> <reserve|fixed|share> <предел или фиксированное число> <процент>
+# reserve считает долю дорогой части отдельно от припасов. share — чистое сравнение 40%.
+limit pvp reserve 6 40
+limit safe reserve 4 35
+# points — проверка общей цены. classic — штатные 2 единицы RC9 за окно.
+vault points
+# Срок с момента гибели. Учитывается лишь запущенное выживание. Для проверок двора есть изолированные часы.
+hold_seconds 7200
+# Оружие. Набор патронов, вместимость магазина, стоимость встроенной оснастки уже в цене модели.
+load tacz:glock_17 tacz:9mm 17 Глок-17
+load tacz:sks_tactical tacz:762x39 10 СКС
+load tacz:m870 tacz:12g 5 M870
+# grade <группа> <обычная|необычная|редкая|эпическая> <очки> <порция> <supply|asset> <обоснование>
+# group <группа> <пространство имён> <имена через пробел>. Одна группа на ID.
+# item <пространство:имя> <группа> — явная замена цены поверх группы.
+# retain <ID ...> — вернуть только хозяину. Имеет приоритет даже над item.
+# Личные данные, непроверенные вложения, средства доступа и легендарные предметы всегда защищены.
+# Traveler's Backpack. Цена комплекта относится лишь к сумке без груза.
+# Ступень ёмкости и установленные улучшения учитывает TravelBags.
+grade pack редкая 3 1 asset Сборка походного рюкзака с двумя баками и спальником.
+grade pack_plus эпическая 4 1 asset Специальная модель с дополнительным свойством.
+grade pack_elite эпическая 5 1 asset Редкая модель со сложными материалами.
+grade mass обычная 1 64 supply Местный строительный материал, можно добыть рядом с базой.
+grade lumber обычная 1 24 supply Заготовка древесины и простая обработка.
+grade build обычная 1 32 supply Переплавка или несколько операций на верстаке.
+grade meal обычная 1 8 supply Походный запас на короткую вылазку.
+grade field обычная 1 16 supply Возобновляется на ферме или собирается по дороге.
+grade ration необычная 2 8 supply Готовая еда экономит топливо и время на маршруте.
+grade useful обычная 1 4 supply Расходник требует простого производства.
+grade camp обычная 1 1 supply Начальный инструмент или полезная мелочь.
+grade ore обычная 1 12 supply Распространённое сырьё и топливо.
+grade metal необычная 2 8 asset Поиск жилы и плавка или переработка.
+grade stock необычная 2 4 asset Заготовка из нескольких материалов.
+grade tool необычная 2 1 asset Железо, обработка и сборка снаряжения.
+grade part редкая 3 2 asset Несколько стадий работы цеха.
+grade rare редкая 3 1 asset Трудно заменить в одной вылазке.
+grade crafted эпическая 4 1 asset Ценное снаряжение или сложная сборка.
+grade machine эпическая 5 1 asset Продвинутая производственная цепочка или ключевая машина.
+grade unique эпическая 6 1 asset Очень дорогая замена для короткой кампании.
+# W07. Доступность cold и winter в основном мире пока условная. Источники этой таблицей не задаются.
+grade cold редкая 3 4 asset В обычной шахте не добыть. Ценится даже небольшая партия.
+grade winter эпическая 5 1 asset Редкая находка. Заменить её за одну экспедицию особенно трудно.
+grade bills обычная 1 4 supply Сейф считает порциями. В могиле монеты отдельно от расходников, без траты очков.
+grade rifle эпическая 4 1 asset Редкая винтовка в заводской комплектации.
+grade pistol редкая 3 1 asset Запасной пистолет, нужен доступ к арсеналу.
+grade shotgun эпическая 4 1 asset Арсенал, дробовик для ближнего боя.
+grade light обычная 1 12 supply Серия пистолетных патронов.
+grade heavy необычная 2 10 supply Боеприпасы к длинноствольному оружию.
+grade turret_ammo необычная 2 12 supply Партия боеприпасов оборонительного цеха.
+grade charge редкая 3 1 asset Инженерный инструмент со сменным источником энергии.
+# Материалы, выживание, шахта
+group mass minecraft cobblestone cobbled_deepslate stone deepslate dirt coarse_dirt gravel sand red_sand snow snow_block snowball ice andesite granite diorite tuff mossy_cobblestone calcite
+group lumber minecraft oak_planks spruce_planks birch_planks dark_oak_planks spruce_log stripped_spruce_log oak_log birch_log dark_oak_log spruce_slab spruce_stairs oak_stairs oak_slab spruce_fence spruce_door spruce_trapdoor spruce_wood
+group build minecraft glass glass_pane stone_bricks bricks smooth_stone stone_brick_stairs deepslate_bricks polished_andesite packed_ice white_wool ladder scaffolding torch lantern rail
+group field minecraft spruce_sapling wheat wheat_seeds apple carrot potato beetroot beetroot_seeds sweet_berries sugar_cane pumpkin melon_slice feather leather bone bone_meal rotten_flesh string stick paper kelp egg
+group meal minecraft bread baked_potato cookie cooked_cod dried_kelp cooked_salmon pumpkin_pie
+group ration minecraft cooked_beef cooked_porkchop cooked_mutton cooked_chicken golden_carrot
+group ore minecraft raw_copper copper_ingot iron_nugget gold_nugget amethyst_shard coal charcoal redstone flint lapis_lazuli clay_ball
+group metal minecraft iron_ingot gold_ingot raw_iron raw_gold obsidian copper_block
+group useful minecraft arrow spectral_arrow firework_rocket slime_ball gunpowder experience_bottle
+group stock minecraft emerald book glass_bottle lead tnt compass saddle name_tag
+group camp minecraft wooden_pickaxe wooden_sword wooden_axe stone_axe stone_pickaxe stone_shovel stone_hoe stone_sword leather_helmet leather_chestplate leather_leggings leather_boots bucket bowl crafting_table furnace spruce_boat oak_boat birch_boat dark_oak_boat shears flint_and_steel fishing_rod shield
+group tool minecraft iron_sword iron_pickaxe iron_axe iron_shovel iron_hoe iron_boots iron_helmet iron_leggings chainmail_chestplate bow crossbow water_bucket lava_bucket spyglass clock minecart
+group rare minecraft diamond iron_chestplate iron_block gold_block golden_apple diamond_shovel diamond_hoe diamond_helmet diamond_boots anvil enchanting_table enchanted_book
+group crafted minecraft diamond_sword diamond_pickaxe diamond_axe diamond_leggings diamond_chestplate totem_of_undying
+group unique minecraft diamond_block enchanted_golden_apple trident
+# Измерения. Будущая доступность через W07 отдельно от оценки.
+group cold minecraft quartz netherrack blaze_rod blaze_powder nether_wart glowstone_dust magma_cream ender_pearl soul_sand
+group winter minecraft ender_eye netherite_scrap ancient_debris netherite_ingot end_crystal dragon_breath
+# Инженерия и монтаж
+group ore create raw_zinc crushed_raw_iron crushed_raw_copper wheat_flour
+group metal create zinc_ingot andesite_alloy copper_sheet iron_sheet golden_sheet rose_quartz
+group stock create brass_ingot brass_sheet polished_rose_quartz cogwheel large_cogwheel shaft fluid_pipe
+group part create electron_tube precision_mechanism sturdy_sheet mechanical_pump
+group tool create wrench goggles encased_fan hand_crank
+group rare create mechanical_press mechanical_mixer millstone fluid_tank water_wheel brass_casing
+group crafted create steam_engine deployer mechanical_crafter
+group useful frostbases repair_kit wedge builders_chalk resin_dose mist_dose frost_dose
+group stock frostbases substrate winding cable duct grille round cassette timber timber_panel timber_slab timber_stairs masonry masonry_panel masonry_slab masonry_stairs concrete concrete_panel concrete_slab concrete_stairs
+group part frostbases servo driver optic board radio aerial escapement steel steel_panel steel_slab steel_stairs composite composite_panel composite_slab composite_stairs armour_glass
+group tool frostbases spanner tester cutters crank lamp lock_probe bell respirator
+group charge frostbases pack drill
+group rare frostbases lens meter battery damper inlet diffuser shutter lock beam call geophone horn blower charger paint_jet baffle blast_panel cladding cut_gate decoy_lens drop_floor dummy ratchet shove sluice snare tines trip
+group crafted frostbases generator core solar bank fabricator vault cistern air_filter hatch sequencer periscope booster cell distributor escape mechanical_seal moth patrol secret shredder turbo wind
+group machine frostbases sentry lancer railgun torchjet squall last_seal
+# Исключения и составные идентификаторы. Цена СКС указана за штатную модель целиком.
+item minecraft:gold_nugget@lucky_coin bills
+item minecraft:iron_chestplate rare
+item create:precision_mechanism rare
+item frostbases:round turret_ammo
+item tacz:modern_kinetic_gun@tacz:glock_17 pistol
+item tacz:modern_kinetic_gun@tacz:sks_tactical rifle
+item tacz:modern_kinetic_gun@tacz:m870 shotgun
+item tacz:ammo@tacz:9mm light
+item tacz:ammo@tacz:762x39 heavy
+item tacz:ammo@tacz:12g heavy
+retain minecraft:filled_map minecraft:written_book minecraft:writable_book minecraft:bundle minecraft:shulker_box minecraft:knowledge_book minecraft:recovery_compass
+retain frost_private_atlas:field_sheet frostwar:northern_atlas frostmarket:wallet
+retain frostbases:pass frostbases:impression frostbases:mark frostbases:finder frostbases:dispatch frostbases:notices frostbases:remote frostbases:tuner frostbases:viewer frostbases:watch
+
+# Пустые рюкзаки, расходники и отдельные улучшения
+item travelersbackpack:standard pack
+group pack travelersbackpack bookshelf cactus cake coal hay iron lapis melon pumpkin quartz redstone sandstone snow
+group pack_plus travelersbackpack bat bee chicken cow creeper emerald fox gold horse iron_golem ocelot pig sheep skeleton spider sponge squid villager wolf
+group pack_elite travelersbackpack blaze diamond dragon end enderman ghast magma_cube nether netherite warden wither
+group camp travelersbackpack black_sleeping_bag blue_sleeping_bag brown_sleeping_bag cyan_sleeping_bag gray_sleeping_bag green_sleeping_bag light_blue_sleeping_bag light_gray_sleeping_bag lime_sleeping_bag magenta_sleeping_bag orange_sleeping_bag pink_sleeping_bag purple_sleeping_bag red_sleeping_bag white_sleeping_bag yellow_sleeping_bag
+group tool travelersbackpack backpack_tank blank_upgrade hose hose_nozzle iron_tier_upgrade crafting_upgrade lantern_upgrade
+group rare travelersbackpack feeding_upgrade furnace_upgrade gold_tier_upgrade pickup_upgrade refill_upgrade smoker_upgrade tanks_upgrade jukebox_upgrade
+group crafted travelersbackpack blast_furnace_upgrade diamond_tier_upgrade magnet_upgrade void_upgrade
+group machine travelersbackpack netherite_tier_upgrade
+
+# Отдельные цены для стадий производства, ранних запасов и находок.
+grade glass обычная 1 32 supply Обычная кладка или стекло для отделки.
+grade paint обычная 1 16 supply Краситель или окрашенный материал. Легко заменить партиями.
+grade trim редкая 3 1 asset Шаблон требует поиска или копирования с алмазами.
+grade decor необычная 2 1 asset Декоративная находка из особого места, обычной добычей не заменить.
+grade box необычная 1 2 supply Пустая тара или простой рабочий блок. Вложение защищается отдельно.
+grade logic необычная 2 4 asset Детали сигнализации и управления из нескольких материалов.
+grade fittings необычная 2 8 asset Крепёж, стекло цеха или фасонные части для сборки.
+grade stage редкая 3 1 asset Промышленный узел, требует механической обработки.
+grade drive эпическая 4 1 asset Сложный привод. Выпуск требует нескольких разных узлов.
+grade factory эпическая 5 1 asset Ключевая машина или автоматизация нескольких операций.
+grade furnace эпическая 5 1 asset Источник нагрева с ифритом. Доступ в кампании зависит от поставок.
+grade precious эпическая 6 1 asset Конечная ступень, редкая основа и дорогая замена.
+grade flask обычная 1 3 supply Основа зелья. Действующего состава ещё нет.
+grade potion необычная 2 1 asset Зелье с одним действующим составом.
+grade strong редкая 3 1 asset Усиленный или особенно ценный боевой состав.
+grade cloud эпическая 4 1 asset Длительное облако или усиленная боевая смесь. Требуется редкий компонент.
+grade dart необычная 2 8 supply Порция обработанных стрел.
+grade powerful_dart редкая 3 8 asset Усиленный состав на партии стрел.
+grade cut обычная 1 24 supply Распил древесины. Размер партии меньше, чем у обычного камня.
+grade cold_stock необычная 2 12 supply Привозная древесина или кладка. Источник в кампании ещё требует проверки.
+grade ingot необычная 2 8 asset Плавка металла или подготовка листа.
+grade gem редкая 3 4 asset Концентрат или реагент, нужен редкий источник либо переработка.
+grade component необычная 2 2 asset Пара обработанных деталей из нескольких материалов.
+grade salvage обычная 1 8 supply Побочный продукт или материал из обычной охоты.
+grade hide необычная 2 4 asset Нужна добыча определённого животного либо переработка сырья.
+
+# Только перечисленные источники. Приоритет — запрет, конкретный вариант или ID, группа, затем первый совпавший тег.
+tag trim minecraft:trim_templates minecraft windswept
+tag decor minecraft:decorated_pot_sherds minecraft windswept
+tag cut minecraft:logs minecraft windswept
+tag cut minecraft:planks minecraft windswept
+tag cut minecraft:wooden_stairs minecraft windswept
+tag cut minecraft:wooden_slabs minecraft windswept
+tag cut minecraft:wooden_fences minecraft windswept
+tag cut minecraft:wooden_buttons minecraft windswept
+tag cut minecraft:wooden_pressure_plates minecraft windswept
+tag build minecraft:stairs minecraft create windswept naturalist
+tag build minecraft:slabs minecraft create windswept naturalist
+tag build minecraft:walls minecraft create windswept naturalist
+tag paint minecraft:terracotta minecraft
+tag paint minecraft:wool minecraft
+tag paint minecraft:wool_carpets minecraft
+tag field minecraft:flowers minecraft windswept
+tag field minecraft:saplings minecraft windswept
+tag useful minecraft:doors minecraft windswept
+tag useful minecraft:trapdoors minecraft windswept
+tag useful minecraft:signs minecraft windswept
+tag useful minecraft:hanging_signs minecraft windswept
+tag useful minecraft:candles minecraft
+tag camp minecraft:banners minecraft
+tag camp minecraft:beds minecraft
+tag camp minecraft:boats minecraft windswept
+
+# antiqueatlas
+item antiqueatlas:antique_atlas rare
+item antiqueatlas:empty_antique_atlas tool
+
+# create
+group build create andesite_pillar asurine_pillar calcite_pillar crimsite_pillar cut_andesite cut_andesite_brick_slab cut_andesite_brick_stairs cut_andesite_brick_wall
+group build create cut_andesite_bricks cut_andesite_slab cut_andesite_stairs cut_andesite_wall cut_asurine cut_asurine_brick_slab cut_asurine_brick_stairs cut_asurine_brick_wall
+group build create cut_asurine_bricks cut_asurine_slab cut_asurine_stairs cut_asurine_wall cut_calcite cut_calcite_brick_slab cut_calcite_brick_stairs cut_calcite_brick_wall
+group build create cut_calcite_bricks cut_calcite_slab cut_calcite_stairs cut_calcite_wall cut_crimsite cut_crimsite_brick_slab cut_crimsite_brick_stairs cut_crimsite_brick_wall
+group build create cut_crimsite_bricks cut_crimsite_slab cut_crimsite_stairs cut_crimsite_wall cut_deepslate cut_deepslate_brick_slab cut_deepslate_brick_stairs cut_deepslate_brick_wall
+group build create cut_deepslate_bricks cut_deepslate_slab cut_deepslate_stairs cut_deepslate_wall cut_diorite cut_diorite_brick_slab cut_diorite_brick_stairs cut_diorite_brick_wall
+group build create cut_diorite_bricks cut_diorite_slab cut_diorite_stairs cut_diorite_wall cut_dripstone cut_dripstone_brick_slab cut_dripstone_brick_stairs cut_dripstone_brick_wall
+group build create cut_dripstone_bricks cut_dripstone_slab cut_dripstone_stairs cut_dripstone_wall cut_granite cut_granite_brick_slab cut_granite_brick_stairs cut_granite_brick_wall
+group build create cut_granite_bricks cut_granite_slab cut_granite_stairs cut_granite_wall cut_limestone cut_limestone_brick_slab cut_limestone_brick_stairs cut_limestone_brick_wall
+group build create cut_limestone_bricks cut_limestone_slab cut_limestone_stairs cut_limestone_wall cut_ochrum cut_ochrum_brick_slab cut_ochrum_brick_stairs cut_ochrum_brick_wall
+group build create cut_ochrum_bricks cut_ochrum_slab cut_ochrum_stairs cut_ochrum_wall cut_scorchia cut_scorchia_brick_slab cut_scorchia_brick_stairs cut_scorchia_brick_wall
+group build create cut_scorchia_bricks cut_scorchia_slab cut_scorchia_stairs cut_scorchia_wall cut_scoria cut_scoria_brick_slab cut_scoria_brick_stairs cut_scoria_brick_wall
+group build create cut_scoria_bricks cut_scoria_slab cut_scoria_stairs cut_scoria_wall cut_tuff cut_tuff_brick_slab cut_tuff_brick_stairs cut_tuff_brick_wall
+group build create cut_tuff_bricks cut_tuff_slab cut_tuff_stairs cut_tuff_wall cut_veridium cut_veridium_brick_slab cut_veridium_brick_stairs cut_veridium_brick_wall
+group build create cut_veridium_bricks cut_veridium_slab cut_veridium_stairs cut_veridium_wall deepslate_pillar diorite_pillar dripstone_pillar granite_pillar
+group build create layered_andesite layered_asurine layered_calcite layered_crimsite layered_deepslate layered_diorite layered_dripstone layered_granite
+group build create layered_limestone layered_ochrum layered_scorchia layered_scoria layered_tuff layered_veridium limestone_pillar ochrum_pillar
+group build create polished_cut_andesite polished_cut_andesite_slab polished_cut_andesite_stairs polished_cut_andesite_wall polished_cut_asurine polished_cut_asurine_slab polished_cut_asurine_stairs polished_cut_asurine_wall
+group build create polished_cut_calcite polished_cut_calcite_slab polished_cut_calcite_stairs polished_cut_calcite_wall polished_cut_crimsite polished_cut_crimsite_slab polished_cut_crimsite_stairs polished_cut_crimsite_wall
+group build create polished_cut_deepslate polished_cut_deepslate_slab polished_cut_deepslate_stairs polished_cut_deepslate_wall polished_cut_diorite polished_cut_diorite_slab polished_cut_diorite_stairs polished_cut_diorite_wall
+group build create polished_cut_dripstone polished_cut_dripstone_slab polished_cut_dripstone_stairs polished_cut_dripstone_wall polished_cut_granite polished_cut_granite_slab polished_cut_granite_stairs polished_cut_granite_wall
+group build create polished_cut_limestone polished_cut_limestone_slab polished_cut_limestone_stairs polished_cut_limestone_wall polished_cut_ochrum polished_cut_ochrum_slab polished_cut_ochrum_stairs polished_cut_ochrum_wall
+group build create polished_cut_scorchia polished_cut_scorchia_slab polished_cut_scorchia_stairs polished_cut_scorchia_wall polished_cut_scoria polished_cut_scoria_slab polished_cut_scoria_stairs polished_cut_scoria_wall
+group build create polished_cut_tuff polished_cut_tuff_slab polished_cut_tuff_stairs polished_cut_tuff_wall polished_cut_veridium polished_cut_veridium_slab polished_cut_veridium_stairs polished_cut_veridium_wall
+group build create scorchia_pillar scoria_pillar small_andesite_brick_slab small_andesite_brick_stairs small_andesite_brick_wall small_andesite_bricks small_asurine_brick_slab small_asurine_brick_stairs
+group build create small_asurine_brick_wall small_asurine_bricks small_calcite_brick_slab small_calcite_brick_stairs small_calcite_brick_wall small_calcite_bricks small_crimsite_brick_slab small_crimsite_brick_stairs
+group build create small_crimsite_brick_wall small_crimsite_bricks small_deepslate_brick_slab small_deepslate_brick_stairs small_deepslate_brick_wall small_deepslate_bricks small_diorite_brick_slab small_diorite_brick_stairs
+group build create small_diorite_brick_wall small_diorite_bricks small_dripstone_brick_slab small_dripstone_brick_stairs small_dripstone_brick_wall small_dripstone_bricks small_granite_brick_slab small_granite_brick_stairs
+group build create small_granite_brick_wall small_granite_bricks small_limestone_brick_slab small_limestone_brick_stairs small_limestone_brick_wall small_limestone_bricks small_ochrum_brick_slab small_ochrum_brick_stairs
+group build create small_ochrum_brick_wall small_ochrum_bricks small_scorchia_brick_slab small_scorchia_brick_stairs small_scorchia_brick_wall small_scorchia_bricks small_scoria_brick_slab small_scoria_brick_stairs
+group build create small_scoria_brick_wall small_scoria_bricks small_tuff_brick_slab small_tuff_brick_stairs small_tuff_brick_wall small_tuff_bricks small_veridium_brick_slab small_veridium_brick_stairs
+group build create small_veridium_brick_wall small_veridium_bricks tuff_pillar veridium_pillar
+group component create andesite_encased_cogwheel andesite_encased_large_cogwheel andesite_encased_shaft andesite_funnel andesite_tunnel basin belt_connector brass_encased_cogwheel
+group component create brass_encased_large_cogwheel brass_encased_shaft chain_conveyor chute copycat_panel copycat_step depot encased_chain_drive
+group component create fluid_valve gantry_shaft item_hatch linear_chassis metal_bracket minecart_coupling nozzle piston_extension_pole
+group component create radial_chassis secondary_linear_chassis sticker track
+group drive create clockwork_bearing copper_backtank crushing_wheel elevator_pulley factory_gauge package_frogport packager redstone_requester
+group drive create repackager sequenced_gearshift
+group factory create extendo_grip mechanical_arm potato_cannon rotation_speed_controller schematicannon
+group fittings create andesite_bars andesite_door andesite_ladder andesite_scaffolding andesite_table_cloth black_seat black_table_cloth black_valve_handle
+group fittings create blue_seat blue_table_cloth blue_valve_handle brass_bars brass_door brass_ladder brass_scaffolding brass_table_cloth
+group fittings create brown_seat brown_table_cloth brown_valve_handle copper_bars copper_door copper_ladder copper_scaffolding copper_shingle_slab
+group fittings create copper_shingle_stairs copper_shingles copper_table_cloth copper_tile_slab copper_tile_stairs copper_tiles copper_valve_handle cyan_seat
+group fittings create cyan_table_cloth cyan_valve_handle exposed_copper_shingle_slab exposed_copper_shingle_stairs exposed_copper_shingles exposed_copper_tile_slab exposed_copper_tile_stairs exposed_copper_tiles
+group fittings create framed_glass_door framed_glass_trapdoor gray_seat gray_table_cloth gray_valve_handle green_seat green_table_cloth green_valve_handle
+group fittings create light_blue_seat light_blue_table_cloth light_blue_valve_handle light_gray_seat light_gray_table_cloth light_gray_valve_handle lime_seat lime_table_cloth
+group fittings create lime_valve_handle magenta_seat magenta_table_cloth magenta_valve_handle orange_seat orange_table_cloth orange_valve_handle oxidized_copper_shingle_slab
+group fittings create oxidized_copper_shingle_stairs oxidized_copper_shingles oxidized_copper_tile_slab oxidized_copper_tile_stairs oxidized_copper_tiles pink_seat pink_table_cloth pink_valve_handle
+group fittings create purple_seat purple_table_cloth purple_valve_handle red_seat red_table_cloth red_valve_handle train_door train_trapdoor
+group fittings create waxed_copper_shingle_slab waxed_copper_shingle_stairs waxed_copper_shingles waxed_copper_tile_slab waxed_copper_tile_stairs waxed_copper_tiles waxed_exposed_copper_shingle_slab waxed_exposed_copper_shingle_stairs
+group fittings create waxed_exposed_copper_shingles waxed_exposed_copper_tile_slab waxed_exposed_copper_tile_stairs waxed_exposed_copper_tiles waxed_oxidized_copper_shingle_slab waxed_oxidized_copper_shingle_stairs waxed_oxidized_copper_shingles waxed_oxidized_copper_tile_slab
+group fittings create waxed_oxidized_copper_tile_stairs waxed_oxidized_copper_tiles waxed_weathered_copper_shingle_slab waxed_weathered_copper_shingle_stairs waxed_weathered_copper_shingles waxed_weathered_copper_tile_slab waxed_weathered_copper_tile_stairs waxed_weathered_copper_tiles
+group fittings create weathered_copper_shingle_slab weathered_copper_shingle_stairs weathered_copper_shingles weathered_copper_tile_slab weathered_copper_tile_stairs weathered_copper_tiles white_seat white_table_cloth
+group fittings create white_valve_handle yellow_seat yellow_table_cloth yellow_valve_handle
+group gem create brass_hand rose_quartz_block rose_quartz_lamp rose_quartz_tiles small_rose_quartz_tiles unprocessed_obsidian_sheet whisk
+group glass create acacia_window acacia_window_pane bamboo_window bamboo_window_pane birch_window birch_window_pane cherry_window cherry_window_pane
+group glass create crimson_window crimson_window_pane dark_oak_window dark_oak_window_pane framed_glass framed_glass_pane horizontal_framed_glass horizontal_framed_glass_pane
+group glass create industrial_iron_window industrial_iron_window_pane jungle_window jungle_window_pane mangrove_window mangrove_window_pane oak_window oak_window_pane
+group glass create ornate_iron_window ornate_iron_window_pane spruce_window spruce_window_pane tiled_glass tiled_glass_pane vertical_framed_glass vertical_framed_glass_pane
+group glass create warped_window warped_window_pane weathered_iron_window weathered_iron_window_pane
+group ingot create andesite_alloy_block crushed_raw_gold crushed_raw_zinc deepslate_zinc_ore zinc_ore
+group logic create adjustable_chain_gearshift analog_lever clutch controller_rail desk_bell display_link gearshift nixie_tube
+group logic create powered_latch powered_toggle_latch pulse_extender pulse_repeater pulse_timer redstone_contact speedometer steam_whistle
+group logic create stressometer
+group mass create asurine crimsite limestone ochrum scorchia scoria veridium
+group meal create dough
+group ore create brass_nugget copper_nugget experience_nugget zinc_nugget
+group part create brass_funnel brass_tunnel content_observer contraption_controls controls display_board elevator_contact railway_casing
+group part create redstone_link smart_chute smart_fluid_pipe stockpile_switch track_observer track_signal
+group precious create netherite_backtank netherite_diving_boots netherite_diving_helmet
+group rare create brass_block copper_diving_boots copper_diving_helmet cuckoo_clock experience_block haunted_bell mysterious_cuckoo_clock peculiar_bell
+group ration create bar_of_chocolate builders_tea chocolate_glazed_berries honeyed_apple sweet_roll
+group stage create blaze_cake cart_assembler flywheel gantry_carriage hose_pulley item_drain item_vault mechanical_drill
+group stage create mechanical_harvester mechanical_piston mechanical_plough mechanical_roller mechanical_saw portable_fluid_interface portable_storage_interface rope_pulley
+group stage create spout sticky_mechanical_piston track_station weighted_ejector windmill_bearing
+group stock create blaze_cake_base cinder_flour industrial_iron_block metal_girder powdered_obsidian propeller weathered_iron_block
+group tool create andesite_casing chocolate_bucket copper_casing empty_blaze_burner gearbox honey_bucket large_water_wheel mechanical_bearing
+group tool create raw_zinc_block schematic_table turntable vertical_gearbox zinc_block
+group useful create bound_cardboard_block cardboard cardboard_block cardboard_boots cardboard_chestplate cardboard_helmet cardboard_leggings cardboard_sword
+group useful create crafter_slot_cover empty_schematic pulp red_sand_paper sail_frame sand_paper super_glue tree_fertilizer
+group useful create white_sail wooden_bracket
+item create:blaze_burner furnace
+protect container create black_postbox black_toolbox blue_postbox blue_toolbox brown_postbox brown_toolbox cardboard_package_10x12 cardboard_package_10x8
+protect container create cardboard_package_12x10 cardboard_package_12x12 chest_minecart_contraption cyan_postbox cyan_toolbox furnace_minecart_contraption gray_postbox gray_toolbox
+protect container create green_postbox green_toolbox light_blue_postbox light_blue_toolbox light_gray_postbox light_gray_toolbox lime_postbox lime_toolbox
+protect container create magenta_postbox magenta_toolbox minecart_contraption orange_postbox orange_toolbox pink_postbox pink_toolbox purple_postbox
+protect container create purple_toolbox rare_creeper_package rare_darcy_package rare_evan_package rare_jinx_package rare_kryppers_package rare_simi_package rare_starlotte_package
+protect container create rare_thunder_package rare_up_package rare_vector_package red_postbox red_toolbox white_postbox white_toolbox yellow_postbox
+protect container create yellow_toolbox
+protect personal create attribute_filter clipboard crafting_blueprint filter linked_controller package_filter placard schedule
+protect personal create schematic schematic_and_quill shopping_list stock_link stock_ticker transmitter
+protect technical create chromatic_compound copper_backtank_placeable creative_blaze_cake creative_crate creative_fluid_tank creative_motor handheld_worldshaper incomplete_precision_mechanism
+protect technical create incomplete_track netherite_backtank_placeable refined_radiance refined_radiance_casing shadow_steel shadow_steel_casing wand_of_symmetry
+
+# entracte
+protect special entracte case
+
+# frostlynx
+protect container frostlynx lynx_stash
+
+# frostmarket
+protect special frostmarket board
+
+# frosttrials
+protect personal frosttrials sealed_folio
+
+# luckygroundwork
+protect personal luckygroundwork field_atlas mockingbird
+protect special luckygroundwork aurora_block eclipse_block lucky_block
+
+# minecraft
+group box minecraft barrel cartography_table chest chiseled_bookshelf composter fletching_table grindstone lectern
+group box minecraft loom smoker
+group build minecraft chiseled_deepslate chiseled_red_sandstone chiseled_sandstone chiseled_stone_bricks chiseled_tuff chiseled_tuff_bricks cracked_deepslate_bricks cracked_deepslate_tiles
+group build minecraft cracked_stone_bricks cut_red_sandstone cut_sandstone deepslate_tiles mossy_stone_bricks mud_bricks packed_mud polished_deepslate
+group build minecraft polished_diorite polished_granite polished_tuff red_sandstone sandstone smooth_red_sandstone smooth_sandstone tuff_bricks
+group camp minecraft wooden_hoe wooden_shovel
+group cold_stock minecraft basalt blackstone blackstone_slab blackstone_stairs blackstone_wall chiseled_nether_bricks chiseled_polished_blackstone chorus_fruit
+group cold_stock minecraft chorus_plant cracked_nether_bricks cracked_polished_blackstone_bricks crimson_button crimson_door crimson_fence crimson_fence_gate crimson_fungus
+group cold_stock minecraft crimson_hanging_sign crimson_hyphae crimson_nylium crimson_planks crimson_pressure_plate crimson_roots crimson_sign crimson_slab
+group cold_stock minecraft crimson_stairs crimson_stem crimson_trapdoor crying_obsidian dark_prismarine end_rod end_stone end_stone_brick_slab
+group cold_stock minecraft end_stone_brick_stairs end_stone_brick_wall end_stone_bricks gilded_blackstone magma_block nether_brick nether_brick_fence nether_brick_slab
+group cold_stock minecraft nether_brick_stairs nether_brick_wall nether_bricks nether_sprouts nether_wart_block ochre_froglight pearlescent_froglight polished_basalt
+group cold_stock minecraft polished_blackstone polished_blackstone_brick_slab polished_blackstone_brick_stairs polished_blackstone_brick_wall polished_blackstone_bricks polished_blackstone_button polished_blackstone_pressure_plate polished_blackstone_slab
+group cold_stock minecraft polished_blackstone_stairs polished_blackstone_wall popped_chorus_fruit prismarine prismarine_bricks purpur_block purpur_pillar purpur_slab
+group cold_stock minecraft purpur_stairs red_nether_brick_slab red_nether_brick_stairs red_nether_brick_wall red_nether_bricks sea_lantern shroomlight smooth_basalt
+group cold_stock minecraft soul_campfire soul_lantern soul_soil soul_torch twisting_vines verdant_froglight warped_button warped_door
+group cold_stock minecraft warped_fence warped_fence_gate warped_fungus warped_fungus_on_a_stick warped_hanging_sign warped_hyphae warped_nylium warped_planks
+group cold_stock minecraft warped_pressure_plate warped_roots warped_sign warped_slab warped_stairs warped_stem warped_trapdoor warped_wart_block
+group cold_stock minecraft weeping_vines
+group crafted minecraft deepslate_diamond_ore diamond_horse_armor diamond_ore echo_shard emerald_block ghast_tear shulker_shell
+group cut minecraft acacia_fence_gate bamboo_block bamboo_fence_gate bamboo_mosaic bamboo_mosaic_slab bamboo_mosaic_stairs birch_fence_gate cherry_fence_gate
+group cut minecraft dark_oak_fence_gate jungle_fence_gate mangrove_fence_gate oak_fence_gate spruce_fence_gate stripped_bamboo_block
+group decor minecraft creeper_banner_pattern flow_banner_pattern flower_banner_pattern globe_banner_pattern guster_banner_pattern mojang_banner_pattern music_disc_11 music_disc_13
+group decor minecraft music_disc_5 music_disc_blocks music_disc_cat music_disc_chirp music_disc_creator music_disc_creator_music_box music_disc_far music_disc_mall
+group decor minecraft music_disc_mellohi music_disc_otherside music_disc_pigstep music_disc_precipice music_disc_relic music_disc_stal music_disc_strad music_disc_wait
+group decor minecraft music_disc_ward piglin_banner_pattern skull_banner_pattern
+group field minecraft acacia_leaves azalea_leaves bamboo big_dripleaf birch_leaves brown_mushroom brown_mushroom_block cactus
+group field minecraft carved_pumpkin cherry_leaves cocoa_beans dark_oak_leaves dead_bush fern flower_pot flowering_azalea_leaves
+group field minecraft glow_berries glow_lichen hanging_roots jack_o_lantern jungle_leaves large_fern lily_pad mangrove_leaves
+group field minecraft mangrove_roots melon melon_seeds moss_block moss_carpet muddy_mangrove_roots mushroom_stem oak_leaves
+group field minecraft poisonous_potato pumpkin_seeds red_mushroom red_mushroom_block sea_pickle seagrass short_grass small_dripleaf
+group field minecraft spruce_leaves sugar tall_grass vine
+group fittings minecraft chain copper_door copper_trapdoor cut_copper_slab cut_copper_stairs exposed_copper_door exposed_copper_trapdoor exposed_cut_copper_slab
+group fittings minecraft exposed_cut_copper_stairs iron_bars lightning_rod oxidized_copper_door oxidized_copper_trapdoor oxidized_cut_copper_slab oxidized_cut_copper_stairs redstone_torch
+group fittings minecraft tripwire_hook waxed_copper_door waxed_copper_trapdoor waxed_cut_copper_slab waxed_cut_copper_stairs waxed_exposed_copper_door waxed_exposed_copper_trapdoor waxed_exposed_cut_copper_slab
+group fittings minecraft waxed_exposed_cut_copper_stairs waxed_oxidized_copper_door waxed_oxidized_copper_trapdoor waxed_oxidized_cut_copper_slab waxed_oxidized_cut_copper_stairs waxed_weathered_copper_door waxed_weathered_copper_trapdoor waxed_weathered_cut_copper_slab
+group fittings minecraft waxed_weathered_cut_copper_stairs weathered_copper_door weathered_copper_trapdoor weathered_cut_copper_slab weathered_cut_copper_stairs
+group gem minecraft breeze_rod chiseled_quartz_block fermented_spider_eye fire_charge glistering_melon_slice glowstone honey_bottle honeycomb
+group gem minecraft large_amethyst_bud medium_amethyst_bud nautilus_shell nether_gold_ore nether_quartz_ore phantom_membrane prismarine_crystals prismarine_shard
+group gem minecraft pufferfish rabbit_foot small_amethyst_bud wind_charge
+group glass minecraft black_stained_glass black_stained_glass_pane blue_stained_glass blue_stained_glass_pane brain_coral brain_coral_block brain_coral_fan brown_stained_glass
+group glass minecraft brown_stained_glass_pane bubble_coral bubble_coral_block bubble_coral_fan cyan_stained_glass cyan_stained_glass_pane dead_brain_coral dead_brain_coral_block
+group glass minecraft dead_brain_coral_fan dead_bubble_coral dead_bubble_coral_block dead_bubble_coral_fan dead_fire_coral dead_fire_coral_block dead_fire_coral_fan dead_horn_coral
+group glass minecraft dead_horn_coral_block dead_horn_coral_fan dead_tube_coral dead_tube_coral_block dead_tube_coral_fan fire_coral fire_coral_block fire_coral_fan
+group glass minecraft gray_stained_glass gray_stained_glass_pane green_stained_glass green_stained_glass_pane horn_coral horn_coral_block horn_coral_fan light_blue_stained_glass
+group glass minecraft light_blue_stained_glass_pane light_gray_stained_glass light_gray_stained_glass_pane lime_stained_glass lime_stained_glass_pane magenta_stained_glass magenta_stained_glass_pane orange_stained_glass
+group glass minecraft orange_stained_glass_pane pink_stained_glass pink_stained_glass_pane purple_stained_glass purple_stained_glass_pane red_stained_glass red_stained_glass_pane tube_coral
+group glass minecraft tube_coral_block tube_coral_fan white_stained_glass white_stained_glass_pane yellow_stained_glass yellow_stained_glass_pane
+group hide minecraft armadillo_scute turtle_scute
+group ingot minecraft chiseled_copper copper_grate cut_copper exposed_chiseled_copper exposed_copper exposed_copper_grate exposed_cut_copper oxidized_chiseled_copper
+group ingot minecraft oxidized_copper oxidized_copper_grate oxidized_cut_copper waxed_chiseled_copper waxed_copper_block waxed_copper_grate waxed_cut_copper waxed_exposed_chiseled_copper
+group ingot minecraft waxed_exposed_copper waxed_exposed_copper_grate waxed_exposed_cut_copper waxed_oxidized_chiseled_copper waxed_oxidized_copper waxed_oxidized_copper_grate waxed_oxidized_cut_copper waxed_weathered_chiseled_copper
+group ingot minecraft waxed_weathered_copper waxed_weathered_copper_grate waxed_weathered_cut_copper weathered_chiseled_copper weathered_copper weathered_copper_grate weathered_cut_copper
+group logic minecraft activator_rail calibrated_sculk_sensor comparator copper_bulb daylight_detector detector_rail exposed_copper_bulb observer
+group logic minecraft oxidized_copper_bulb piston powered_rail redstone_lamp repeater sticky_piston target waxed_copper_bulb
+group logic minecraft waxed_exposed_copper_bulb waxed_oxidized_copper_bulb waxed_weathered_copper_bulb weathered_copper_bulb
+group mass minecraft clay dirt_path dripstone_block farmland grass_block mud mycelium podzol
+group mass minecraft pointed_dripstone rooted_dirt
+group meal minecraft beef chicken cod mutton porkchop rabbit salmon tropical_fish
+group metal minecraft coal_block deepslate_gold_ore deepslate_iron_ore deepslate_lapis_ore deepslate_redstone_ore gold_ore iron_ore lapis_ore
+group metal minecraft redstone_ore
+group ore minecraft brick coal_ore copper_ore deepslate_coal_ore deepslate_copper_ore
+group paint minecraft black_concrete black_concrete_powder black_dye black_glazed_terracotta blue_concrete blue_concrete_powder blue_dye blue_glazed_terracotta
+group paint minecraft brown_concrete brown_concrete_powder brown_dye brown_glazed_terracotta cyan_concrete cyan_concrete_powder cyan_dye cyan_glazed_terracotta
+group paint minecraft gray_concrete gray_concrete_powder gray_dye gray_glazed_terracotta green_concrete green_concrete_powder green_dye green_glazed_terracotta
+group paint minecraft light_blue_concrete light_blue_concrete_powder light_blue_dye light_blue_glazed_terracotta light_gray_concrete light_gray_concrete_powder light_gray_dye light_gray_glazed_terracotta
+group paint minecraft lime_concrete lime_concrete_powder lime_dye lime_glazed_terracotta magenta_concrete magenta_concrete_powder magenta_dye magenta_glazed_terracotta
+group paint minecraft orange_concrete orange_concrete_powder orange_dye orange_glazed_terracotta pink_concrete pink_concrete_powder pink_dye pink_glazed_terracotta
+group paint minecraft purple_concrete purple_concrete_powder purple_dye purple_glazed_terracotta red_concrete red_concrete_powder red_dye red_glazed_terracotta
+group paint minecraft white_concrete white_concrete_powder white_dye white_glazed_terracotta yellow_concrete yellow_concrete_powder yellow_dye yellow_glazed_terracotta
+group part minecraft quartz_block quartz_bricks quartz_pillar smooth_quartz
+group precious minecraft beacon conduit dragon_head elytra heart_of_the_sea heavy_core lodestone mace
+group precious minecraft nether_star netherite_axe netherite_block netherite_boots netherite_chestplate netherite_helmet netherite_hoe netherite_leggings
+group precious minecraft netherite_pickaxe netherite_shovel netherite_sword netherite_upgrade_smithing_template respawn_anchor wither_skeleton_skull
+group rare minecraft bell chainmail_boots chainmail_helmet chainmail_leggings creeper_head deepslate_emerald_ore disc_fragment_5 emerald_ore
+group rare minecraft goat_horn golden_horse_armor honey_block honeycomb_block iron_horse_armor ominous_bottle piglin_head pitcher_pod
+group rare minecraft raw_gold_block raw_iron_block sculk_catalyst sculk_sensor sculk_shrieker skeleton_skull sponge torchflower_seeds
+group rare minecraft turtle_helmet wet_sponge wolf_armor zombie_head
+group ration minecraft beetroot_soup cake cooked_rabbit hay_block mushroom_stew rabbit_stew suspicious_stew
+group salvage minecraft bone_block dried_kelp_block glow_ink_sac ink_sac rabbit_hide sculk sculk_vein spider_eye
+group stage minecraft blast_furnace brewing_stand crafter dispenser dropper ender_chest hopper hopper_minecart
+group stage minecraft trapped_chest
+group stock minecraft amethyst_block amethyst_cluster blue_ice lapis_block raw_copper_block redstone_block slime_block tinted_glass
+group tool minecraft armor_stand brush cauldron chest_minecart chipped_anvil damaged_anvil furnace_minecart golden_axe
+group tool minecraft golden_boots golden_chestplate golden_helmet golden_hoe golden_leggings golden_pickaxe golden_shovel golden_sword
+group tool minecraft jukebox leather_horse_armor milk_bucket note_block powder_snow_bucket smithing_table stonecutter tnt_minecart
+group useful minecraft bookshelf campfire carrot_on_a_stick cobweb firework_star glow_item_frame heavy_weighted_pressure_plate item_frame
+group useful minecraft lever light_weighted_pressure_plate map painting stone_button stone_pressure_plate
+item minecraft:netherite_scrap factory
+item minecraft:netherite_ingot precious
+protect container minecraft decorated_pot
+protect living minecraft bee_nest beehive frogspawn sniffer_egg turtle_egg
+protect personal minecraft player_head
+protect special minecraft dragon_egg ominous_trial_key trial_key
+protect technical minecraft barrier bedrock budding_amethyst chain_command_block command_block command_block_minecart debug_stick end_portal_frame
+protect technical minecraft infested_chiseled_stone_bricks infested_cobblestone infested_cracked_stone_bricks infested_deepslate infested_mossy_stone_bricks infested_stone infested_stone_bricks jigsaw
+protect technical minecraft light reinforced_deepslate repeating_command_block spawner structure_block structure_void suspicious_gravel suspicious_sand
+protect technical minecraft trial_spawner vault
+
+# naturalist
+group decor naturalist music_disc_death_by_hogs music_disc_wild_ones
+group field naturalist fat glow_goop
+group glass naturalist azure_froglass azure_froglass_pane crimson_froglass crimson_froglass_pane cut_shellstone cut_shellstone_slab cut_shellstone_stairs cut_shellstone_wall
+group glass naturalist shellstone shellstone_brick_slab shellstone_brick_stairs shellstone_brick_wall shellstone_bricks shellstone_slab shellstone_stairs shellstone_wall
+group glass naturalist smooth_shellstone smooth_shellstone_slab smooth_shellstone_stairs smooth_shellstone_wall verdant_froglass verdant_froglass_pane
+group hide naturalist ant_hill antler fur hide scorpion_poison_gland tooth
+group meal naturalist anglerfish bass blobfish bushmeat catfish clam_meat crab_meat drumstick
+group meal naturalist duck lizard_tail mammoth_meat morsel piranha venison
+group ration naturalist cooked_anglerfish cooked_bass cooked_blobfish cooked_bushmeat cooked_catfish cooked_clam_meat cooked_crab_meat cooked_drumstick
+group ration naturalist cooked_duck cooked_lizard_tail cooked_mammoth_meat cooked_piranha cooked_venison
+group salvage naturalist chrysalis
+group tool naturalist capture_net plush_bear whistle
+group useful naturalist alligator_egg alligator_spawn_egg anglerfish_spawn_egg ant_spawn_egg bass_spawn_egg bear_spawn_egg bird_spawn_egg black_bear_spawn_egg
+group useful naturalist blobfish_spawn_egg blue_starfish boar_spawn_egg butterfly_spawn_egg capybara_spawn_egg caterpillar_spawn_egg catfish_spawn_egg clam_spawn_egg
+group useful naturalist cooked_egg crab_spawn_egg deer_spawn_egg desert_scorpion_spawn_egg dragonfly_spawn_egg duck_egg duck_spawn_egg elephant_spawn_egg
+group useful naturalist firefly_spawn_egg giant_isopod_spawn_egg giraffe_spawn_egg great_white_shark_spawn_egg hedgehog_spawn_egg hippo_spawn_egg jellyfish_spawn_egg jungle_scorpion_spawn_egg
+group useful naturalist komodo_dragon_spawn_egg lion_spawn_egg lizard_spawn_egg mammoth_spawn_egg mole_spawn_egg orange_starfish ostrich_egg ostrich_spawn_egg
+group useful naturalist piranha_spawn_egg purple_starfish rat_spawn_egg ray_spawn_egg red_starfish rhino_spawn_egg snail_eggs snail_spawn_egg
+group useful naturalist snake_spawn_egg starfish_spawn_egg tiger_spawn_egg tortoise_egg tortoise_spawn_egg turkey_spawn_egg vulture_spawn_egg whale_spawn_egg
+group useful naturalist zebra_spawn_egg
+protect container naturalist knapsack
+protect living naturalist anglerfish_bucket ant bass_bucket bee blobfish_bucket butterfly caterpillar catfish_bucket
+protect living naturalist crab dragonfly duck_bucket endermite firefly giant_isopod_bucket hedgehog jellyfish_bucket
+protect living naturalist piranha_bucket queen_ant rat ray_bucket scorpion silverfish snail starfish_bucket
+
+# stitch
+protect special stitch scissors
+
+# tacz
+group component tacz glow_gun_pegboard
+group rare tacz ammo_storage gun_display_case target_minecart
+group tool tacz gun_pegboard statue target
+item tacz:ammo_storage_gold crafted
+item tacz:workbench_a drive
+# Стол модификаций с прямым рецептом, без вложений.
+item tacz:workbench_c tool
+item tacz:ammo_storage_diamond machine
+item tacz:gun_smith_table machine
+protect container tacz ammo_box
+
+# unionlib
+item unionlib:iron_emerald_necklace crafted
+item unionlib:golden_ring rare
+
+# weather2
+group crafted weather2 tornado_sensor tornado_siren
+group mass weather2 sand_layer
+group rare weather2 anemometer wind_vane
+# Weather2 2.8.7. 4 железа + 2 редстоуна + 1 золото. В самой детали нет настроек или хранилища.
+grade weather_core необычная 2 1 asset Метеодеталь. Для сборки нужны железо, золото и редстоун.
+item weather2:weather_item weather_core
+item weather2:wind_turbine factory
+item weather2:weather_forecast machine
+item weather2:weather_deflector unique
+
+# windswept
+group build windswept arkose arkose_brick_slab arkose_brick_stairs arkose_brick_wall arkose_bricks arkose_pillar arkose_slab arkose_stairs
+group build windswept arkose_tile_slab arkose_tile_stairs arkose_tile_wall arkose_tiles arkose_wall black_pinecone_shingles blue_ice_bricks blue_ice_slab
+group build windswept blue_pinecone_shingles brown_pinecone_shingles chiseled_blue_ice_bricks chiseled_cut_lunalite_bricks chiseled_icicle_block chiseled_packed_ice_bricks chiseled_polished_shale_bricks cut_lunalite
+group build windswept cut_lunalite_brick_slab cut_lunalite_brick_stairs cut_lunalite_brick_wall cut_lunalite_bricks cut_lunalite_slab cut_lunalite_stairs cut_lunalite_wall cyan_pinecone_shingles
+group build windswept dry_mossy_cobblestone dry_mossy_cobblestone_brick_slab dry_mossy_cobblestone_brick_stairs dry_mossy_cobblestone_brick_wall dry_mossy_cobblestone_bricks dry_mossy_cobblestone_slab dry_mossy_cobblestone_stairs dry_mossy_cobblestone_tile_slab
+group build windswept dry_mossy_cobblestone_tile_stairs dry_mossy_cobblestone_tile_wall dry_mossy_cobblestone_tiles dry_mossy_cobblestone_wall dry_mossy_stone_bricks frozen_branch gelisol gelisol_grass
+group build windswept gelisol_path gingerbread_bricks glazed_gingerbread_bricks gray_pinecone_shingles green_pinecone_shingles ice_chain ice_sheet icicle_bars
+group build windswept icicle_block icy_polished_shale_bricks lavender_thatch lavender_thatch_slab lavender_thatch_stairs light_blue_pinecone_shingles light_gray_pinecone_shingles lime_pinecone_shingles
+group build windswept lunalite lunalite_slab lunalite_stairs lunalite_wall magenta_pinecone_shingles orange_pinecone_shingles packed_ice_bricks packed_ice_slab
+group build windswept pinecone_shingles pink_pinecone_shingles polished_arkose polished_arkose_slab polished_arkose_stairs polished_arkose_wall polished_shale polished_shale_brick_slab
+group build windswept polished_shale_brick_stairs polished_shale_brick_wall polished_shale_bricks polished_shale_slab polished_shale_stairs polished_shale_wall purple_pinecone_shingles red_pinecone_shingles
+group build windswept shale shale_slab shale_stairs shale_wall smooth_lunalite smooth_lunalite_slab smooth_lunalite_stairs snow_bricks
+group build windswept white_pinecone_shingles yellow_pinecone_shingles
+group camp windswept chestnut_beehive chestnut_bookshelf chestnut_chest chestnut_furnace_boat chiseled_chestnut_bookshelf chiseled_holly_bookshelf chiseled_pine_bookshelf cupric_fairy_light
+group camp windswept ender_fairy_light fairy_light holly_beehive holly_bookshelf holly_chest holly_furnace_boat ice_lantern large_chestnut_boat
+group camp windswept large_holly_boat large_pine_boat night_fairy_light pine_beehive pine_bookshelf pine_chest pine_furnace_boat redstone_fairy_light
+group camp windswept soul_fairy_light trapped_chestnut_chest trapped_holly_chest trapped_pine_chest wooden_bucket
+group cut windswept chestnut_fence_gate holly_fence_gate pine_fence_gate
+group decor windswept drupes_pottery_sherd flake_pottery_sherd hoot_pottery_sherd music_disc_bumblebee music_disc_rain music_disc_snow offshoot_pottery_sherd plumage_pottery_sherd
+group decor windswept rose_flower_banner_pattern snow_charge_banner_pattern snow_golem_banner_pattern
+group field windswept blue_rose_bush brittlebush candy_cane chestnut_leaf_pile chestnut_leaves dry_moss_block dry_moss_carpet dry_mossy_sprouts
+group field windswept flowering_acacia_leaf_pile flowering_acacia_leaves ginger_soil holly_berries holly_leaf_pile holly_leaves mossy_sprouts nightshade
+group field windswept nightshade_bouquet pine_leaf_pile pine_leaves red_rose_bush sandy_sprouts snowy_sprouts white_rose_bush wild_ginger
+group field windswept yellow_petals yellow_rose_bush
+group lumber windswept chestnut_boards chestnut_button chestnut_ladder chestnut_pressure_plate holly_boards holly_button holly_ladder holly_pressure_plate
+group lumber windswept pine_boards pine_button pine_ladder pine_pressure_plate
+group meal windswept ginger_tea gingerbread_cookie lavender_tea minty_snow_cone pinecone_jam_bottle spicy_snow_cone sweet_snow_cone
+group paint windswept candy_cane_block carved_pinecone_block frozen_flesh_block gingerbread_block gingerbread_cookie_block glazed_gingerbread_block lavender_bale pinecone_block
+group ration windswept chestnut_soup christmas_pudding cooked_goat goat_stew mutton_pie roasted_chestnuts
+group salvage windswept chestnuts frozen_flesh ginger_root goat icicles pinecone wild_berries wild_berry_pips
+group tool windswept dream_catcher elder_ornament holly_berries_on_a_stick lavender_crown
+group useful windswept cherry_wreath chestnut_crate ginger_root_crate holly_berry_basket holly_wreath pinecone_jam_block pinecone_wreath roasted_chestnut_crate
+group useful windswept vine_wreath wild_berry_basket wooden_chocolate_bucket wooden_honey_bucket wooden_milk_bucket wooden_powder_snow_bucket wooden_water_bucket
+item windswept:feather_cloak crafted
+item windswept:frost_arrow dart
+item windswept:will_o_the_wisp decor
+item windswept:frostbiter_trophy machine
+item windswept:elder_wing precious
+item windswept:antler_helmet rare
+item windswept:elder_feather rare
+item windswept:snow_boots rare
+protect technical windswept suspicious_snow
+
+# minecraft:potion · только реестровые составы. Собственные смеси сохраняются за хозяином.
+item minecraft:potion@minecraft:awkward flask
+item minecraft:potion@minecraft:fire_resistance potion
+item minecraft:potion@minecraft:harming potion
+item minecraft:potion@minecraft:healing potion
+item minecraft:potion@minecraft:infested potion
+item minecraft:potion@minecraft:invisibility strong
+item minecraft:potion@minecraft:leaping potion
+item minecraft:potion@minecraft:long_fire_resistance potion
+item minecraft:potion@minecraft:long_invisibility strong
+item minecraft:potion@minecraft:long_leaping potion
+item minecraft:potion@minecraft:long_night_vision potion
+item minecraft:potion@minecraft:long_poison potion
+item minecraft:potion@minecraft:long_regeneration strong
+item minecraft:potion@minecraft:long_slow_falling potion
+item minecraft:potion@minecraft:long_slowness potion
+item minecraft:potion@minecraft:long_strength strong
+item minecraft:potion@minecraft:long_swiftness potion
+item minecraft:potion@minecraft:long_turtle_master strong
+item minecraft:potion@minecraft:long_water_breathing potion
+item minecraft:potion@minecraft:long_weakness potion
+item minecraft:potion@minecraft:luck strong
+item minecraft:potion@minecraft:mundane flask
+item minecraft:potion@minecraft:night_vision potion
+item minecraft:potion@minecraft:oozing potion
+item minecraft:potion@minecraft:poison potion
+item minecraft:potion@minecraft:regeneration strong
+item minecraft:potion@minecraft:slow_falling potion
+item minecraft:potion@minecraft:slowness potion
+item minecraft:potion@minecraft:strength strong
+item minecraft:potion@minecraft:strong_harming strong
+item minecraft:potion@minecraft:strong_healing strong
+item minecraft:potion@minecraft:strong_leaping strong
+item minecraft:potion@minecraft:strong_poison strong
+item minecraft:potion@minecraft:strong_regeneration strong
+item minecraft:potion@minecraft:strong_slowness strong
+item minecraft:potion@minecraft:strong_strength strong
+item minecraft:potion@minecraft:strong_swiftness strong
+item minecraft:potion@minecraft:strong_turtle_master strong
+item minecraft:potion@minecraft:swiftness potion
+item minecraft:potion@minecraft:thick flask
+item minecraft:potion@minecraft:turtle_master strong
+item minecraft:potion@minecraft:water flask
+item minecraft:potion@minecraft:water_breathing potion
+item minecraft:potion@minecraft:weakness potion
+item minecraft:potion@minecraft:weaving potion
+item minecraft:potion@minecraft:wind_charged strong
+item minecraft:potion@naturalist:antivenom potion
+item minecraft:potion@naturalist:forest_dasher potion
+item minecraft:potion@naturalist:long_forest_dasher potion
+item minecraft:potion@naturalist:strong_forest_dasher strong
+item minecraft:potion@windswept:frost_resistance potion
+item minecraft:potion@windswept:long_frost_resistance potion
+item minecraft:potion@windswept:long_thorns potion
+item minecraft:potion@windswept:strong_thorns strong
+item minecraft:potion@windswept:thorns potion
+
+# minecraft:splash_potion · только реестровые составы. Собственные смеси сохраняются за хозяином.
+item minecraft:splash_potion@minecraft:awkward flask
+item minecraft:splash_potion@minecraft:fire_resistance potion
+item minecraft:splash_potion@minecraft:harming potion
+item minecraft:splash_potion@minecraft:healing potion
+item minecraft:splash_potion@minecraft:infested potion
+item minecraft:splash_potion@minecraft:invisibility strong
+item minecraft:splash_potion@minecraft:leaping potion
+item minecraft:splash_potion@minecraft:long_fire_resistance potion
+item minecraft:splash_potion@minecraft:long_invisibility strong
+item minecraft:splash_potion@minecraft:long_leaping potion
+item minecraft:splash_potion@minecraft:long_night_vision potion
+item minecraft:splash_potion@minecraft:long_poison potion
+item minecraft:splash_potion@minecraft:long_regeneration strong
+item minecraft:splash_potion@minecraft:long_slow_falling potion
+item minecraft:splash_potion@minecraft:long_slowness potion
+item minecraft:splash_potion@minecraft:long_strength strong
+item minecraft:splash_potion@minecraft:long_swiftness potion
+item minecraft:splash_potion@minecraft:long_turtle_master strong
+item minecraft:splash_potion@minecraft:long_water_breathing potion
+item minecraft:splash_potion@minecraft:long_weakness potion
+item minecraft:splash_potion@minecraft:luck strong
+item minecraft:splash_potion@minecraft:mundane flask
+item minecraft:splash_potion@minecraft:night_vision potion
+item minecraft:splash_potion@minecraft:oozing potion
+item minecraft:splash_potion@minecraft:poison potion
+item minecraft:splash_potion@minecraft:regeneration strong
+item minecraft:splash_potion@minecraft:slow_falling potion
+item minecraft:splash_potion@minecraft:slowness potion
+item minecraft:splash_potion@minecraft:strength strong
+item minecraft:splash_potion@minecraft:strong_harming strong
+item minecraft:splash_potion@minecraft:strong_healing strong
+item minecraft:splash_potion@minecraft:strong_leaping strong
+item minecraft:splash_potion@minecraft:strong_poison strong
+item minecraft:splash_potion@minecraft:strong_regeneration strong
+item minecraft:splash_potion@minecraft:strong_slowness strong
+item minecraft:splash_potion@minecraft:strong_strength strong
+item minecraft:splash_potion@minecraft:strong_swiftness strong
+item minecraft:splash_potion@minecraft:strong_turtle_master strong
+item minecraft:splash_potion@minecraft:swiftness potion
+item minecraft:splash_potion@minecraft:thick flask
+item minecraft:splash_potion@minecraft:turtle_master strong
+item minecraft:splash_potion@minecraft:water flask
+item minecraft:splash_potion@minecraft:water_breathing potion
+item minecraft:splash_potion@minecraft:weakness potion
+item minecraft:splash_potion@minecraft:weaving potion
+item minecraft:splash_potion@minecraft:wind_charged strong
+item minecraft:splash_potion@naturalist:antivenom potion
+item minecraft:splash_potion@naturalist:forest_dasher potion
+item minecraft:splash_potion@naturalist:long_forest_dasher potion
+item minecraft:splash_potion@naturalist:strong_forest_dasher strong
+item minecraft:splash_potion@windswept:frost_resistance potion
+item minecraft:splash_potion@windswept:long_frost_resistance potion
+item minecraft:splash_potion@windswept:long_thorns potion
+item minecraft:splash_potion@windswept:strong_thorns strong
+item minecraft:splash_potion@windswept:thorns potion
+
+# minecraft:lingering_potion · только реестровые составы. Собственные смеси сохраняются за хозяином.
+item minecraft:lingering_potion@minecraft:awkward cloud
+item minecraft:lingering_potion@minecraft:fire_resistance cloud
+item minecraft:lingering_potion@minecraft:harming cloud
+item minecraft:lingering_potion@minecraft:healing cloud
+item minecraft:lingering_potion@minecraft:infested cloud
+item minecraft:lingering_potion@minecraft:invisibility cloud
+item minecraft:lingering_potion@minecraft:leaping cloud
+item minecraft:lingering_potion@minecraft:long_fire_resistance cloud
+item minecraft:lingering_potion@minecraft:long_invisibility cloud
+item minecraft:lingering_potion@minecraft:long_leaping cloud
+item minecraft:lingering_potion@minecraft:long_night_vision cloud
+item minecraft:lingering_potion@minecraft:long_poison cloud
+item minecraft:lingering_potion@minecraft:long_regeneration cloud
+item minecraft:lingering_potion@minecraft:long_slow_falling cloud
+item minecraft:lingering_potion@minecraft:long_slowness cloud
+item minecraft:lingering_potion@minecraft:long_strength cloud
+item minecraft:lingering_potion@minecraft:long_swiftness cloud
+item minecraft:lingering_potion@minecraft:long_turtle_master cloud
+item minecraft:lingering_potion@minecraft:long_water_breathing cloud
+item minecraft:lingering_potion@minecraft:long_weakness cloud
+item minecraft:lingering_potion@minecraft:luck cloud
+item minecraft:lingering_potion@minecraft:mundane cloud
+item minecraft:lingering_potion@minecraft:night_vision cloud
+item minecraft:lingering_potion@minecraft:oozing cloud
+item minecraft:lingering_potion@minecraft:poison cloud
+item minecraft:lingering_potion@minecraft:regeneration cloud
+item minecraft:lingering_potion@minecraft:slow_falling cloud
+item minecraft:lingering_potion@minecraft:slowness cloud
+item minecraft:lingering_potion@minecraft:strength cloud
+item minecraft:lingering_potion@minecraft:strong_harming cloud
+item minecraft:lingering_potion@minecraft:strong_healing cloud
+item minecraft:lingering_potion@minecraft:strong_leaping cloud
+item minecraft:lingering_potion@minecraft:strong_poison cloud
+item minecraft:lingering_potion@minecraft:strong_regeneration cloud
+item minecraft:lingering_potion@minecraft:strong_slowness cloud
+item minecraft:lingering_potion@minecraft:strong_strength cloud
+item minecraft:lingering_potion@minecraft:strong_swiftness cloud
+item minecraft:lingering_potion@minecraft:strong_turtle_master cloud
+item minecraft:lingering_potion@minecraft:swiftness cloud
+item minecraft:lingering_potion@minecraft:thick cloud
+item minecraft:lingering_potion@minecraft:turtle_master cloud
+item minecraft:lingering_potion@minecraft:water cloud
+item minecraft:lingering_potion@minecraft:water_breathing cloud
+item minecraft:lingering_potion@minecraft:weakness cloud
+item minecraft:lingering_potion@minecraft:weaving cloud
+item minecraft:lingering_potion@minecraft:wind_charged cloud
+item minecraft:lingering_potion@naturalist:antivenom cloud
+item minecraft:lingering_potion@naturalist:forest_dasher cloud
+item minecraft:lingering_potion@naturalist:long_forest_dasher cloud
+item minecraft:lingering_potion@naturalist:strong_forest_dasher cloud
+item minecraft:lingering_potion@windswept:frost_resistance cloud
+item minecraft:lingering_potion@windswept:long_frost_resistance cloud
+item minecraft:lingering_potion@windswept:long_thorns cloud
+item minecraft:lingering_potion@windswept:strong_thorns cloud
+item minecraft:lingering_potion@windswept:thorns cloud
+
+# minecraft:tipped_arrow · только реестровые составы. Собственные смеси сохраняются за хозяином.
+item minecraft:tipped_arrow@minecraft:awkward dart
+item minecraft:tipped_arrow@minecraft:fire_resistance dart
+item minecraft:tipped_arrow@minecraft:harming dart
+item minecraft:tipped_arrow@minecraft:healing dart
+item minecraft:tipped_arrow@minecraft:infested dart
+item minecraft:tipped_arrow@minecraft:invisibility powerful_dart
+item minecraft:tipped_arrow@minecraft:leaping dart
+item minecraft:tipped_arrow@minecraft:long_fire_resistance dart
+item minecraft:tipped_arrow@minecraft:long_invisibility powerful_dart
+item minecraft:tipped_arrow@minecraft:long_leaping dart
+item minecraft:tipped_arrow@minecraft:long_night_vision dart
+item minecraft:tipped_arrow@minecraft:long_poison dart
+item minecraft:tipped_arrow@minecraft:long_regeneration powerful_dart
+item minecraft:tipped_arrow@minecraft:long_slow_falling dart
+item minecraft:tipped_arrow@minecraft:long_slowness dart
+item minecraft:tipped_arrow@minecraft:long_strength powerful_dart
+item minecraft:tipped_arrow@minecraft:long_swiftness dart
+item minecraft:tipped_arrow@minecraft:long_turtle_master powerful_dart
+item minecraft:tipped_arrow@minecraft:long_water_breathing dart
+item minecraft:tipped_arrow@minecraft:long_weakness dart
+item minecraft:tipped_arrow@minecraft:luck powerful_dart
+item minecraft:tipped_arrow@minecraft:mundane dart
+item minecraft:tipped_arrow@minecraft:night_vision dart
+item minecraft:tipped_arrow@minecraft:oozing dart
+item minecraft:tipped_arrow@minecraft:poison dart
+item minecraft:tipped_arrow@minecraft:regeneration powerful_dart
+item minecraft:tipped_arrow@minecraft:slow_falling dart
+item minecraft:tipped_arrow@minecraft:slowness dart
+item minecraft:tipped_arrow@minecraft:strength powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_harming powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_healing powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_leaping powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_poison powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_regeneration powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_slowness powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_strength powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_swiftness powerful_dart
+item minecraft:tipped_arrow@minecraft:strong_turtle_master powerful_dart
+item minecraft:tipped_arrow@minecraft:swiftness dart
+item minecraft:tipped_arrow@minecraft:thick dart
+item minecraft:tipped_arrow@minecraft:turtle_master powerful_dart
+item minecraft:tipped_arrow@minecraft:water dart
+item minecraft:tipped_arrow@minecraft:water_breathing dart
+item minecraft:tipped_arrow@minecraft:weakness dart
+item minecraft:tipped_arrow@minecraft:weaving dart
+item minecraft:tipped_arrow@minecraft:wind_charged powerful_dart
+item minecraft:tipped_arrow@naturalist:antivenom dart
+item minecraft:tipped_arrow@naturalist:forest_dasher dart
+item minecraft:tipped_arrow@naturalist:long_forest_dasher dart
+item minecraft:tipped_arrow@naturalist:strong_forest_dasher powerful_dart
+item minecraft:tipped_arrow@windswept:frost_resistance dart
+item minecraft:tipped_arrow@windswept:long_frost_resistance dart
+item minecraft:tipped_arrow@windswept:long_thorns dart
+item minecraft:tipped_arrow@windswept:strong_thorns powerful_dart
+item minecraft:tipped_arrow@windswept:thorns dart

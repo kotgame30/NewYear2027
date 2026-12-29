@@ -1,0 +1,20 @@
+FrostDeath / workshop sound effects. 48 kHz mono.
+Original procedural motor, steps and counter sounds. Processed CC0 mechanical layers.
+All 56 sounds are included as audio assets. No spoken lines, film cuts or music.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+r / rubberduck / https://opengameart.org/content/100-cc0-sfx
+v / rubberduck / https://opengameart.org/content/100-cc0-sfx-2
+
+Intermediate mechanical layer, SHA-256 and source files.
+cartridge.ogg 5173b4d824e0321adef5455e428cf1fb88eee75d9596a3840f4dd70b18b2a3a8 v: sfx100v2_misc_17.ogg | r: switch_02.ogg
+crank.ogg 53b44c6d4231e22f9960aee7fa8cc1de555093901ddd3ab76c6edde586ece9ad v: sfx100v2_misc_09.ogg | r: machine_03.ogg | v: sfx100v2_metal_06.ogg
+drill.ogg 397f7e3db28604abdbbc4f97eb219c5f879aeccf1145b80093460b333d65d2b4 r: machine_01.ogg | v: sfx100v2_stones_03.ogg | v: sfx100v2_stones_01.ogg
+engine_start.ogg 4f823794e531669e3201d6ca12d4f355b71cf6afce019f57bd8a531759ab3063 v: sfx100v2_metal_05.ogg | r: machine_01.ogg | v: sfx100v2_loop_machine_04.ogg
+install.ogg 0a6c4fd6dea8fc73ce6e14e0f64c5f20970b8baf27dfc5b9959b87339027779e v: sfx100v2_metal_02.ogg | r: metal_07.ogg | v: sfx100v2_misc_19.ogg
+latch.ogg f8426f3c0dc16e3a3aae6294d2b80082ab491b732c410623cfa111c3d9a50a78 v: sfx100v2_misc_15.ogg | r: metal_06.ogg
+paper_cut.ogg 83bee135807039d0fa29b015e558237505380e89188dc4590fe8c7df60209899 r: paper_04.ogg | v: sfx100v2_metal_03.ogg
+paper_pin.ogg eb72b6d2d033f61fc41eda950f474e862810f58e1fabc6c7720ae739c6fa3fa8 r: paper_02.ogg | v: sfx100v2_misc_19.ogg
+quiet_tap.ogg 79f3e8ae941f3af0020e1f223fc39d78a67ce557bcc474c7d773ec341922c9f9 v: sfx100v2_wood_hit_03.ogg | v: sfx100v2_misc_11.ogg
+safe_close.ogg 3980164e72445d8ec54b679557ac070a0f34c6b263b8959b12bb12fd061a3db0 v: sfx100v2_door_03.ogg | r: metal_08.ogg | v: sfx100v2_misc_16.ogg | v: sfx100v2_metal_hit_01.ogg
+shelf_slide.ogg b35c00792b90440e007be0c02e99e99896d0f2c4bf5c63c831b2dc22f87efe9c v: sfx100v2_wood_hit_01.ogg | r: paper_03.ogg | v: sfx100v2_loop_machine_01.ogg | v: sfx100v2_wood_hit_02.ogg
