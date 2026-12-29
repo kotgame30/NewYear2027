@@ -79,14 +79,14 @@
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
-| [D07](specs/death.md#d07) | Проверка всей цепочки на двух клиентах | P1 | D06, K04 | BLOCKED | FrostDeath · только подготовка сценария. Нужны K04 и два участника |
-| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | IN PROGRESS | FrostDeath · `frost/death-29-review` · только техническая копия |
+| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D07](specs/death.md#d07) | Проверка всей цепочки на двух клиентах | P1 | D06, K04 | BLOCKED | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · K04 и два участника |
+| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
 
 ## Разведка и договоры
 

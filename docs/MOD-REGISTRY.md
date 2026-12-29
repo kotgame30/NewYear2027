@@ -87,6 +87,13 @@ Minecraft Java 1.21.1, NeoForge 21.1.268, Java 21. Источник — `mods.lo
 | [CoroUtil 1.21.0-1.3.8](https://modrinth.com/mod/coroutil/version/H2YXCYUY) | Совместный запуск с Weather2 |
 | [Traveler’s Backpack 10.1.41](https://modrinth.com/mod/travelersbackpack/version/JrOhWsXk) | Соболь, вложенные предметы, гибель, перерыв, отсутствие дубликатов |
 
+## D01–D08 · FrostDeath 0.7.0-rc.1-public · 29 декабря 2026
+
+| Проверено 29 декабря | Отдельный профиль 0.9.16 · Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21 | Результат и границы |
+| --- | --- | --- |
+| [Corpse 1.21.1-1.1.22](https://modrinth.com/mod/corpse/version/SElnDbg1) | Клиент и выделенный сервер, [настройка](../frost/43-death/profile/corpse-server.toml). Отдельная установка. | Смерть в выживании и возврат через один обработчик. История Corpse отключена. Одновременно не устанавливать YIGD и Gravestone. |
+| [FrostDeath 0.7.0-rc.1-public](../frost/43-death/README.md) | Обе стороны, 32 исходных мода и Corpse. Для сборки нужны Traveler’s Backpack 10.1.41, UnionLib 12.0.18 и TaCZ 1.2.0-hotfix2. | [Результаты](../frost/43-death/CHECKS.md). Для финансовых операций нужен API 1 FrostMarket. Проверка рейдовых пломб и общая приёмка отдельно. |
+
 ## Кандидаты, проверенные 14 декабря
 
 Сводка [предыдущей проверки](MOD-REVIEW-2026-12-14.md). Здесь указаны сведения о конкретных файлах и заявленных возможностях. Совместный игровой тест с 0.9.6 для этих кандидатов не подтверждён. Состав не утверждён.
