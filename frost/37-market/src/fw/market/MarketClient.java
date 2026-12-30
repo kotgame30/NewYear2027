@@ -17,6 +17,7 @@ final class MarketClient {
     @net.neoforged.bus.api.SubscribeEvent
     public static void leave(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event){
         fw.market.guide.GuideCache.disconnect();
+        fw.market.client.Workshop.steam(0);
     }
     // Consume only an actual button in the current overworld. Prediction
     // never opens a shop or changes an inventory. The server decides that.
@@ -24,6 +25,7 @@ final class MarketClient {
         if(level.dimension()!=Level.OVERWORLD)return false;
         var state=level.getBlockState(pos);
         if(Lifeline.hit(SiteView.place("walrus"),pos,state))return true;
+        if(state.is(Blocks.CAMPFIRE)&&Banya.grate(SiteView.place("yeti"),pos))return true;
         if(state.is(Blocks.STRIPPED_SPRUCE_LOG)){
             var mine=SiteView.place("beaver");
             return mine!=null?pos.equals(mine.local(5,0,5)):
@@ -38,7 +40,8 @@ final class MarketClient {
         if(data.isEmpty()){if(mc.screen instanceof MarketScreen)mc.setScreen(null);}
         else {
             var view=JsonParser.parseString(data).getAsJsonObject();
-            if(view.has("performance"))fw.market.client.Workshop.receive(view);
+            if(view.has("steam"))fw.market.client.Workshop.steam(view.get("steam").getAsInt());
+            else if(view.has("performance"))fw.market.client.Workshop.receive(view);
             else if(view.has("stamp"))fw.market.client.Inspection.apply(view);
             else if(view.has("places")||view.has("closeDesk"))fw.market.client.SiteView.accept(view);
             else if(view.has("notice")){

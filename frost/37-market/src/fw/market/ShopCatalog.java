@@ -119,6 +119,12 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
                     if("hitch".equals(without.get(i).getAsJsonObject().get("id").getAsString()))without.remove(i);
                 if(without.equals(vendors.get("crow")))vendors.add("crow",stock.get("crow"));
             }
+            if(stock.has("yeti")&&vendors.has("yeti")){
+                var former=stock.getAsJsonArray("yeti").deepCopy();
+                for(var entry:former)if("roots".equals(entry.getAsJsonObject().get("id").getAsString()))
+                    entry.getAsJsonObject().addProperty("note","Плотно поешь перед дорогой, согреешься изнутри.");
+                if(former.equals(vendors.get("yeti")))vendors.add("yeti",stock.get("yeti"));
+            }
             if(!vendors.has("foma") || originalFoma(vendors.get("foma"))){
                 // Never overwrite an existing file. An explicit [] or any custom Foma rows win.
                 vendors.add("foma",JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors").get("foma"));

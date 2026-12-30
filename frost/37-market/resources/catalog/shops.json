@@ -116,7 +116,7 @@
       {"id":"flue","type":"order","item":"minecraft:bricks","name":"Кирпичи","amount":16,"coins":2,"rotate":"heat","fromShift":3,"note":"Переложим печку целиком. Мне нужны готовые блоки, а не отдельные кирпичи."},
       {"id":"milk","type":"stock","item":"minecraft:milk_bucket","name":"Ведро молока","amount":1,"coins":1,"batches":3,"note":"Снимет все эффекты. Даже те, что хочется оставить."},
       {"id":"tea","type":"stock","item":"minecraft:honey_bottle","name":"Бутылочка мёда","amount":4,"coins":1,"rotate":"food","note":"Мёд помогает при отравлении. Одну бутылочку оставь на дорогу."},
-      {"id":"roots","type":"stock","item":"minecraft:golden_carrot","name":"Золотая морковь","amount":8,"coins":2,"rotate":"food","note":"Плотно поешь перед дорогой, согреешься изнутри."},
+      {"id":"roots","type":"stock","item":"minecraft:golden_carrot","name":"Золотая морковь","amount":8,"coins":2,"rotate":"food","note":"Запас еды на длинный переход. Не заменит сухой одежды."},
       {"id":"brew","type":"stock","item":"minecraft:glistering_melon_slice","name":"Сверкающий ломтик арбуза","amount":12,"coins":3,"rotate":"food","fromShift":3,"note":"Для зелий исцеления. Есть сырым бесполезно."},
       {"id":"benches","type":"swap","item":"minecraft:spruce_slab","name":"Еловая плита","amount":48,"receive":{"item":"minecraft:campfire","name":"Костёр","amount":2},"batches":2,"note":"Сложу из плит новый полок. Отдам два костра, по одному на каждой стороне перевала."},
       {"id":"kettle","type":"stock","item":"windswept:ginger_tea","name":"Имбирный чай","amount":2,"coins":1,"batches":3,"fromShift":0,"note":"Две кружки к выходу из бани. Можешь собрать сам из имбиря и сахара в бутылочке."}

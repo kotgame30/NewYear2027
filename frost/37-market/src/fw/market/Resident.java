@@ -15,7 +15,6 @@ final class Resident {
     private static Method discover,talk;
     private static boolean tried;
     private static final Map<ServerPlayer,Map<String,Long>> seen=new WeakHashMap<>();
-    private static final List<String> FACES=List.of("grinch","yeti","crow","walrus","beaver","sable");
     static final int INK=0x48392c, GREEN=0x155345, RED=0x923728;
 
     static boolean quick(Entity e,ItemStack held){
@@ -79,7 +78,7 @@ final class Resident {
             case "sable"->Legacy.hasPack(p)?"Примерка":"Сшить рюкзак";
             case "walrus"->"Буй и улов";
             case "crow"->"Листы и обмен";
-            default->"Баня";
+            default->"Растопка";
         };
         u.button(296,43,88,19,label,()->service(p,npc,role,tab));
     }
@@ -87,7 +86,6 @@ final class Resident {
         if(!Market.near(p,npc)||ShopRole.identify(npc)!=role)return;
         MarketEvents.cue(p,role.face,"service");
         if(role.face.equals("grinch")){Legacy.grinch(p,npc);return;}
-        Runnable back=()->Shops.browse(p,npc,role,tab,0,"",false);
         if(role.face.equals("sable")){
             Legacy.machine(p,npc);
             return;
@@ -95,12 +93,7 @@ final class Resident {
         if(role.face.equals("beaver")){Winch.open(p,npc,tab);return;}
         String id=role.face;
         if(id.equals("crow")){RavenPress.open(p,npc,tab,"");return;}
-        if(id.equals("yeti")){
-            Flue.offer(p,npc,role,back,()->{
-                Page.close(p);QuestBridge.service(p,FACES.indexOf(id),npc);
-            });
-            return;
-        }
+        if(id.equals("yeti")){Banya.offer(p,npc,tab);return;}
         Lifeline.offer(p,npc,tab);
     }
     static void repairs(ServerPlayer p,Entity npc,ShopRole role,int tab){

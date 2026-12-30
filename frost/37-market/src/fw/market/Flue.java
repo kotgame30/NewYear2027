@@ -80,9 +80,9 @@ final class Flue {
             show(p,npc,role,back,greet,notch,reading,reason,problem!=null);
         });else u.button(171,157,209,23,"Другие поставки",()->Shops.browse(p,npc,role,0,0,"",false));
         u.button(16,190,90,22,"Назад",back);
-        u.button(111,190,114,22,"Взять чай","Два корня имбиря, сахар и стеклянная бутылочка.",
+        u.button(111,190,114,22,"В дорогу","Припасы из лавки Йети",
             ()->Shops.browse(p,npc,role,1,0,"",false));
-        u.button(230,190,154,22,"Поприветствовать",greet);
+        u.button(230,190,154,22,"Первая топка",greet);
         u.hint("Для очага — обычный уголь и еловое полено.");
         u.show(p);
     }

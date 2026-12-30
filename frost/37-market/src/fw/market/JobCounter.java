@@ -82,6 +82,7 @@ final class JobCounter {
         if(LINK!=null)try{return LINK.number(p,q,LINK.state);}catch(ReflectiveOperationException ignored){}
         return -1;
     }
+    static boolean lighting(ServerPlayer p){int phase=stage(p,2);return phase==1||phase<0;}
     static void letters(ServerPlayer p,Entity actor,int tab){
         var role=ShopRole.identify(actor);
         if(role==null||!Market.near(p,actor))return;

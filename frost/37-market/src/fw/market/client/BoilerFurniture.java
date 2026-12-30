@@ -9,12 +9,14 @@ final class BoilerFurniture extends ShopStreet.Fittings {
     private static final int CINDER=0x32313a,COAL=0x1d2129,ASH=0x4c494d,SHINE=0xf69a48,
         FIRED=0xa23e1d,LOOP=0xab562b,HOT=0xff7222,SCALE=0xefe1b8,MINT=0x3c7872;
     private boolean lit;
+    private int steam;
     BoilerFurniture(WorkRenderer renderer){super(renderer);}
     @Override void draw(){
         mid=within(40);close=within(16);
         var hearth=level.getBlockState(place.local(-2,0,-2));
         lit=hearth.is(net.minecraft.world.level.block.Blocks.CAMPFIRE)&&
             hearth.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
+        steam=lit?Workshop.steam(level.getGameTime()):0;
         badge();south();crown();
         if(!mid)return;
         test();west();details();
@@ -135,7 +137,7 @@ final class BoilerFurniture extends ShopStreet.Fittings {
         b(37,51,-.09,5.4,5.42,5.43,BRONZE);
         // Relief bonnet opens just as the vapour reaches the end of the pipe.
         b(37,54,0,2.94,5.11,2.94,BRONZE);
-        double cap=lit?pulse((now+131)%659,0,4,35,42):0;
+        double cap=steam==2?pulse((now+131)%129,0,4,35,42):0;
         plate(37,56.67+1.68*cap,0,6.6,1.54,6.6,.81,CHERRY);
         b(37,57.83+1.68*cap,0,1.62,1.36,1.62,GOLD);
         for(int x:new int[]{-33,-7,31})b(x,1.65,-2,6,3.4,13,COAL);
@@ -164,7 +166,7 @@ final class BoilerFurniture extends ShopStreet.Fittings {
             }else valve(x,15.6,12,6.8,84);
         }
         if(mid){
-            meter(-19.68,35.27,5.2,7.1,lit?3+.20*sin(now*.05):0);
+            meter(-19.68,35.27,5.2,7.1,lit?1+2*steam+.20*sin(now*.05):0);
             b(-20,34.1,2.5,4,5,5,BRONZE);
             for(int i=0;i<3;i++){
                 double x=-2+i*4.65;
@@ -245,7 +247,7 @@ final class BoilerFurniture extends ShopStreet.Fittings {
         double pulse=.53+.44*sin(now*.26);
         for(int i=-2;i<=2;i++){
             b(i*8,3.54,4.45,7.47,4.35,1.3,COAL);
-            if(lit){
+            if(lit&&Math.abs(i)<=steam){
                 m.glow(true);
                 b(i*8,3.51,5.23,5.77,.88,.57,pulse+i*.18>.42?HOT:0xcd4425);
                 m.glow(false);
@@ -253,13 +255,13 @@ final class BoilerFurniture extends ShopStreet.Fittings {
         }
         pipe(-20,12,4,-20,32,4,1.71);
         pipe(-20,32,4,12,32,4,1.71);
-        meter(-20,19,6,6.11,lit?3+.18*pulse:0);
+        meter(-20,19,6,6.11,lit?1+2*steam+.18*pulse:0);
         end();
         at(-1.51,2.24,.05,0);
         band(0,0,0,47,BRONZE);
         for(int i=0;i<5;i++){
             b(-18+i*9,2.43,.04,5.86,1.43,.72,IRON);
-            b(-18+i*9,2.44,.45,4.41,.63,.24,lit?LOOP:COAL);
+            b(-18+i*9,2.44,.45,4.41,.63,.24,lit&&i<=steam*2?LOOP:COAL);
         }
         for(int j=0;j<3;j++){
             b(15+j*2.9,6.27,0,1.67,2+j*1.52,1.3,COAL);

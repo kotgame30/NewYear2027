@@ -53,7 +53,7 @@ public final class Workshop {
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){
         for(var a:active.values())a.silence();
-        cast.clear();active.clear();motion.clear();StreetSounds.clear();SiteView.clear();
+        cast.clear();active.clear();motion.clear();StreetSounds.clear();SiteView.clear();steam(0);
     }
     public static boolean dressed(String id){return cast.contains(id);}
     static boolean empty(){return cast.isEmpty();}
@@ -66,6 +66,14 @@ public final class Workshop {
         }
         return a;
     }
+    private static int pressure;
+    private static long until;
+    public static void steam(int phase){
+        var level=Minecraft.getInstance().level;
+        pressure=level==null?0:Math.clamp(phase,0,2);
+        until=level==null?0:level.getGameTime()+46;
+    }
+    static int steam(long now){return now<=until?pressure:0;}
     public static void receive(JsonObject packet){
         if(mc.level==null)return;
         var cue=packet.getAsJsonObject("performance");

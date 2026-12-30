@@ -122,7 +122,7 @@ public final class Market {
         System.err.println("[FrostMarket] No empty place at the pavilion. Skipped board.");
     }
     @SubscribeEvent public void stop(ServerStoppingEvent event){
-        MarketSources.stop();MarketCash.close();cashOnly=false;CoinSounds.clear();
+        Banya.stop();MarketSources.stop();MarketCash.close();cashOnly=false;CoinSounds.clear();
         MarketDirection.clear();Settlement.reset();Journey.shutdown();Foma.stop();Page.clear();Trade.clear();Ledger.stop();SiteActors.stop();SiteBook.stop();plaza=null;
     }
     @SubscribeEvent public void clonePlayer(PlayerEvent.Clone event){
@@ -158,6 +158,7 @@ public final class Market {
             if(Ledger.now()%20==0)for(var player:server.getPlayerList().getPlayers())if(ready(player))Ledger.collect(player,false);
             return;
         }
+        Banya.tick(server.overworld());
         Winch.tick(server.overworld());
         MarketDirection.tick();
         Parking.tick(server.overworld());
@@ -209,7 +210,7 @@ public final class Market {
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer player&&
-            (DriveBench.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
+            (DriveBench.click(player,e.getPos())||Banya.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(!e.getLevel().getBlockState(e.getPos()).is(BOARD.get()))return;

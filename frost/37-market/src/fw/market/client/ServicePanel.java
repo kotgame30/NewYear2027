@@ -18,6 +18,7 @@ abstract class ServicePanel {
         return switch(skin){
             case "winch"->new WinchPanel(caption,subtitle,form);
             case "stationery","ribbon"->new PostPanel(skin,caption,subtitle,form);
+            case "steam"->new StovePanel(caption,subtitle,form);
             case "diving"->new DivingPanel(caption,subtitle,form);
             case "press"->new PressPanel(caption,subtitle,form);
             case "fitter"->new FittingPanel(caption,subtitle,form);
