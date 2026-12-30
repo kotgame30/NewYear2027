@@ -19,8 +19,48 @@ final class PierFurniture extends ShopStreet.Fittings {
         boolean detail=mid;mid=within(48);
         lanterns();mast();outboard();mid=detail;
         if(!within(36))return;
-        bench();washerBox();smokehouse();twineTable();
+        lineMarker();bench();washerBox();smokehouse();twineTable();
         if(within(19))pallets();
+    }
+    private void lineMarker(){
+        // Genuine fittings, all on the same side of the water as the clickable
+        // cleat. Neither the body nor the rope closes the central casting lane.
+        at(-2.5,0,4.5,0);
+        finish(METAL);
+        b(0,8,0,16.33,9.23,16.33,DEEP);
+        for(int i:new int[]{4,12})b(0,i,0,16.75,1.42,16.75,FLOAT);
+        for(int y:new int[]{2,14})b(0,y,0,16.27,1.71,16.27,BRONZE);
+        for(int i:new int[]{-1,1}){
+            b(i*5,8,-8.51,1.31,9.4,.74,CURD);
+            pin(i*5,8,-9,1.1,1.04,GOLD);
+        }
+        pivot(0,8,-9.27,0,0,12+pull*247);
+        pin(0,0,0,3.55,2.18,OAK);
+        washer(0,0,-1.23,4.9,1.23,1.75,BRASS,10);
+        b(0,0,-1.55,1.2,8.4,1.11,BRONZE);
+        pin(0,4,-2.61,1.28,2.94,FLOAT);
+        end();
+        bar(0,9,-9.64,9,13,-12,1,1,BLEACHED);
+        bar(9,13,-12,13,5,-15,1,1,BLEACHED);
+        b(8.76,9,-8.13,1.21,9,8,EBONY);
+        b(8.76,13,-11.89,2.24,2.01,2.37,BRASS);
+        finish(LINEN);
+        double bob=.84*sin(now*.084)-1.21+pull*2.7;
+        floatAt(13,bob,-15,1.12,FLOAT);
+        bar(13,bob-5,-15,13,-27,-15,.82,.82,CURD);
+        bar(13,-27,-15,32,-32,-16,.78,.78,SILVER);
+        if(close){
+            for(int i=1;i<=5;i++)b(13,-i*4.56,-15,1.42,1.31,1.41,i%2==1?FLOAT:CURD);
+            // Brass bail at the centre of the waterlogged lid.
+            finish(METAL);
+            washer(32,-31.11,-16,3.12,.97,1.14,BRASS,10);
+            b(32,-33.71,-16,5.86,.8,4.53,BRONZE);
+            for(int i:new int[]{-1,1}){
+                b(32+i*4.91,-33.83,-16,1.32,.68,13.97,REEF);
+                b(32+i*4.91,-40,-23.28,1.34,12.34,.83,BRASS);
+            }
+        }
+        end();
     }
     private void cod(double x,double y,double z,double size,int heat){
         pivot(x,y,z,0,0,0);m.scale(size,size,size);

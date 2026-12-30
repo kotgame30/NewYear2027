@@ -30,6 +30,7 @@ public final class SiteActors {
         if(id.equals("walrus"))fish=obj;
     }
     static Object mine(){return mine;}
+    static Object pier(){return fish;}
     static void stop(){Winch.stop();host=null;activated=-1;SiteSync.clear();}
     static Object access(Object owner,String key,Object... values){
         try{

@@ -71,7 +71,7 @@ public final class Market {
         }
     }
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent e){
-        if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly){SiteSync.sync(p);MarketSources.dirty();}
+        if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly){SiteSync.sync(p);MarketSources.dirty();Lifeline.reconcile(p);}
     }
     static BlockPos noticeAnchor(){return plaza;}
     static void plaza(SiteFrame f){plaza=f.mode().equals("off")?null:f.anchor();}
@@ -209,7 +209,7 @@ public final class Market {
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer player&&
-            (DriveBench.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
+            (DriveBench.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(!e.getLevel().getBlockState(e.getPos()).is(BOARD.get()))return;

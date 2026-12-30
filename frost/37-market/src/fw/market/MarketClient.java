@@ -23,6 +23,7 @@ final class MarketClient {
     static boolean surface(Level level,BlockPos pos){
         if(level.dimension()!=Level.OVERWORLD)return false;
         var state=level.getBlockState(pos);
+        if(Lifeline.hit(SiteView.place("walrus"),pos,state))return true;
         if(state.is(Blocks.STRIPPED_SPRUCE_LOG)){
             var mine=SiteView.place("beaver");
             return mine!=null?pos.equals(mine.local(5,0,5)):

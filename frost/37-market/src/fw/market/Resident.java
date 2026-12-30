@@ -77,7 +77,7 @@ final class Resident {
             case "grinch"->"Припасы";
             case "beaver"->"Подъёмник";
             case "sable"->Legacy.hasPack(p)?"Примерка":"Сшить рюкзак";
-            case "walrus"->"У причала";
+            case "walrus"->"Буй и улов";
             case "crow"->"Листы и обмен";
             default->"Баня";
         };
@@ -101,9 +101,7 @@ final class Resident {
             });
             return;
         }
-        Galley.offer(p,npc,role,back,()->{
-            Page.close(p);QuestBridge.service(p,FACES.indexOf(id),npc);
-        });
+        Lifeline.offer(p,npc,tab);
     }
     static void repairs(ServerPlayer p,Entity npc,ShopRole role,int tab){
         workshop(p,npc,role,()->Winch.open(p,npc,tab));
