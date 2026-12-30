@@ -16,13 +16,13 @@ import static fw.market.SiteActors.*;
 public final class Seam {
     private static final String KEY="beaverCache";
     private static final Class<?>[] NONE=new Class<?>[0],INT={int.class};
-    private static final String[] NAMES={"Западная","Средняя","Восточная"};
+    private static final String[] NAMES={"Зелёная","Голубая","Лиловая"};
     private Seam(){}
     private static int chosen(Object round){return (int)invoke(round,"chosen",NONE);}
     private static boolean owns(Object round,ServerPlayer p,int route){
         return route>=0&&route<3&&(boolean)invoke(round,"owns",new Class<?>[]{UUID.class,int.class},p.getUUID(),route);
     }
-    static void map(ServerPlayer p,Entity actor,int tab){listen(p,actor,tab,-1,0);}
+    static void map(ServerPlayer p,Entity actor,int tab){listen(p,actor,tab,-1,Sounding.marks(p));}
     private static void listen(ServerPlayer p,Entity actor,int tab,int lane,int samples){
         if(!Market.near(p,actor)||!(actor instanceof groundwork.BeaverMiner)||!SiteBook.visible("beaver"))return;
         Object mine=SiteActors.mine(),data=mine==null?null:access(mine,"current");
@@ -33,8 +33,9 @@ public final class Seam {
         form.addProperty("marked",selected<0?lane:selected);
         String note;
         if(selected==-1){
-            note="Ударь по рельсу. У каждой ветки свой отклик.";
-            if(lane>=0){
+            note=samples==0?"У завалов стоят приборы. Дойди до каждого по рельсам.":"Выбери цвет и послушай записанное эхо.";
+            if(lane>=0&&(samples&1<<lane)==0)note="Нет замера. За этим цветом придётся идти вслепую.";
+            if(lane>=0&&(samples&1<<lane)!=0){
                 Object result=invoke(round,"outcome",INT,lane);
                 note=switch(result.toString()){
                     case "VEIN"->"Коротко звякнуло. Крепкая порода, есть вкрапления.";
@@ -44,17 +45,17 @@ public final class Seam {
             }
             for(int i=0;i<3;i++){
                 int route=i;
-                u.button(31+115*i,57,108,66,NAMES[i],"Простучать рельс",()->{
+                u.button(31+115*i,57,108,66,NAMES[i],(samples&(1<<i))!=0?"Послушать эхо":"Нет замера",()->{
                     var type=invoke(round,"outcome",INT,route).toString();
-                    if(Settlement.sounds("beaver")){
+                    if((samples&1<<route)!=0&&Settlement.sounds("beaver")){
                         p.playNotifySound(SoundEvents.ANVIL_HIT,SoundSource.BLOCKS,.24f,type.equals("VEIN")?1.32f:.57f);
                         if(type.equals("SPIDERS"))p.playNotifySound(SoundEvents.SPIDER_AMBIENT,SoundSource.HOSTILE,.33f,.92f);
                         if(type.equals("EMPTY"))p.playNotifySound(SoundEvents.STONE_HIT,SoundSource.BLOCKS,.57f,.54f);
                     }
-                    listen(p,actor,tab,route,samples|1<<route);
+                    listen(p,actor,tab,route,samples);
                 });
             }
-            if(lane>=0)u.primary(76,155,248,27,"Потратить связку · "+NAMES[lane],"Эта штольня откроется только тебе. Второй связки нет.",()->{
+            if(lane>=0)u.primary(76,155,248,27,((samples&1<<lane)==0?"Взорвать вслепую · ":"Потратить связку · ")+NAMES[lane],"Эта штольня откроется только тебе. Второй связки нет.",()->{
                 if(!Market.near(p,actor)||SiteActors.mine()!=mine||access(mine,"current")!=data||chosen(round)!=-1
                     ||Winch.occupied()||((groundwork.BeaverMiner)actor).phase()!=0){
                     MarketEvents.cue(p,"beaver","denied");

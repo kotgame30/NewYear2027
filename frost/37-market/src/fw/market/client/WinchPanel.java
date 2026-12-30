@@ -17,7 +17,7 @@ import static fw.market.client.MarketScreen.Part;
 final class WinchPanel {
     private static final ResourceLocation ART=MarketScreen.art("lift");
     private static final int IVORY=0xfff9e8c2,GOLD=0xffffcf76,INK=0xff302014,MINT=0xff8ce6cb;
-    private static final String[] LANES={"Западная","Средняя","Восточная"};
+    private static final String[] LANES={"Зелёная","Голубая","Лиловая"};
     private final JsonObject data;
     private final String state,caption,subtitle;
     private final Font font=Minecraft.getInstance().font;
@@ -95,10 +95,10 @@ final class WinchPanel {
                 text(g,i<count?"Есть отметка":"Засечка  "+(i+1),x0,108,97,INK);
             }
             text(g,switch(stage){
-                case 0->"Три забоя. Две ноги. Отметишься у каждой решётки?";
-                case 1->"Зайди в каждый из трёх проходов до самого завала.";
+                case 0->"Три забоя. Проверишь, что там за камнем скребётся?";
+                case 1->"Пройди по трём путям до стрелочных приборов.";
                 case 2->"Все три на месте. Сдавай журнал, сменщик!";
-                default->"Подходы целы. А что за камнями — слушай рельс.";
+                default->"Записал эхо. Давай послушаем, куда пустить тротил.";
             },200,138,344,IVORY);
             if(stage==1)text(g,"Обойдено  "+count+" / 3    ·    потом вернись к Бобру",200,168,325,GOLD);
             return;
@@ -123,7 +123,13 @@ final class WinchPanel {
             g.fill(x0-17,96,x0+17,99,0x8c03090a);g.fill(x0-12,94,x0+12,100,0x9403090a);
             sample(g,id,x0-3,76-lift,32,row.get("foil").getAsBoolean());
             if(amount>0)g.drawString(font,"×"+amount,x0+14,84-lift,hot?0xffffffff:GOLD,true);
-            text(g,name,x0,108,97,INK);
+            String label=switch(id){
+                case "minecraft:redstone"->"Редстоун";
+                case "minecraft:amethyst_shard"->"Аметист";
+                case "minecraft:clay_ball"->"Глина";
+                default->name;
+            };
+            text(g,label,x0,108,97,INK);
         }
         String error=str("err");
         String line=switch(state){
@@ -136,7 +142,7 @@ final class WinchPanel {
         };
         if(yes("taken")){
             wheel(g,109,155,28,Math.min(seconds,1)*90);
-            text(g,"Разгружено   № "+num("serial"),209,150,192,MINT);
+            text(g,state.equals("delivered")?"Тайник опустел":"Партия разгружена",209,150,192,MINT);
         }
         if(!line.isBlank()||!error.isBlank())text(g,error.isBlank()?line:error,200,181,300,error.isBlank()?IVORY:0xffffa477);
     }
@@ -144,11 +150,13 @@ final class WinchPanel {
         int mark=num("marked");
         for(int i=0;i<3;i++){
             int x=85+115*i;
+            int dye=i==0?0xffb7e553:i==1?0xff67e4fe:0xffcd93ff;
+            for(int k=0;k<=i;k++)g.fill(x-2+6*k-3*i,52,x+2+6*k-3*i,56,dye);
             boolean struck=(num("sampled")&(1<<i))!=0,hot=i==mark;
             int depth=hot?(int)(Math.min(1,seconds*2)*4):0;
             sample(g,hot?"minecraft:lantern":struck?"minecraft:rail":"minecraft:iron_pickaxe",x,77-depth,24,hot);
             text(g,LANES[i],x,108,95,INK);
-            if(hot){
+            if(hot&&struck){
                 for(int j=0;j<7;j++){
                     int h=(int)(2+7*Math.abs(Math.sin(seconds*14+j*2.4))*Math.max(0,1-seconds));
                     g.fill(x-12+4*j,98-h,x-10+4*j,98,0xfff7bf5e);

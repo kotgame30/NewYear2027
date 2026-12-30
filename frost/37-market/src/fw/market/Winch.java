@@ -31,6 +31,7 @@ final class Winch {
         if(handle!=null)handle.discard();
         if(cart!=null)cart.discard();
         handle=cart=null;rejected=0;lastBeat=-1;
+        Sounding.stop();
     }
     private static Entity miner(ServerLevel w){
         var e=w.getEntity(MINER);
@@ -48,6 +49,7 @@ final class Winch {
             part=(wagon?Foma.ORE_CART:Foma.HANDLE).get().create(w);
             if(part==null)return null;
             part.align(f,flags,age,wagon);
+            if(wagon&&part.obstructed(Vec3.ZERO))return null;
             part.setOldPosAndRot();
             if(!w.addFreshEntity(part))return null;
         }else part.align(f,flags,age,wagon);
@@ -76,12 +78,12 @@ final class Winch {
             }
         }
         if(rejected>clock)flags|=RED;
-        // The original blasting sequence owns the miner and the centre track.
-        if(((groundwork.BeaverMiner)e).phase()!=0){
-            stop();return;
-        }
+        // The miner leaves his stool to light the charge. The siding stays
+        // clear of all three paths, including the retreat from the centre.
+        if(((groundwork.BeaverMiner)e).phase()!=0)flags|=RED;
         handle=rig(w,f,handle,false,flags,age);
         cart=rig(w,f,cart,true,flags,age);
+        Sounding.tick(w,f);
     }
     private static void sound(ServerLevel w,BlockPos pos,SoundEvent effect,float gain,float tone){
         if(Settlement.sounds(ROLE))w.playSound(null,pos,effect,SoundSource.BLOCKS,gain,tone);
@@ -92,7 +94,7 @@ final class Winch {
         if((bits&LOADED)!=0){
             if(t==0)sound(w,track,SoundEvents.IRON_TRAPDOOR_OPEN,.72f,.72f);
             if(t==9)sound(w,track,SoundEvents.CHAIN_FALL,.57f,1.26f);
-            if(t<90&&t%15==0)w.sendParticles(ParticleTypes.WAX_OFF,track.getX()+.5,track.getY()+.94,track.getZ()+.5,3,.18,.07,.17,.02);
+            if(t<34&&t%17==0&&cart!=null&&cart.delivered())w.sendParticles(ParticleTypes.WAX_OFF,track.getX()+.5,track.getY()+.94,track.getZ()+.5,3,.18,.07,.17,.02);
             return;
         }
         if((bits&TURN)!=0){
@@ -132,6 +134,11 @@ final class Winch {
             Resident.enter(p,e,ShopRole.identify(e));
             open(p,e,0);
         });
+    }
+    static void brake(WinchRig rig){
+        if(now()<rejected-12)return;
+        rejected=now()+18;
+        sound((ServerLevel)rig.level(),rig.blockPosition(),SoundEvents.GRINDSTONE_USE,.53f,.78f);
     }
     private static void deny(ServerPlayer p,WinchRig hit){
         if(now()<rejected-12)return;
@@ -211,7 +218,7 @@ final class Winch {
         var u=new Page(ROLE,"Шахтный подъёмник",Shops.time());u.skin("winch");
         var form=u.form();
         form.addProperty("mode",state);form.addProperty("duration",Math.max(0,remaining));
-        form.addProperty("shift",shift);form.addProperty("err",feedback==null?"":feedback);
+        form.addProperty("shift",shift+1);form.addProperty("err",feedback==null?"":feedback);
         form.addProperty("coal",burn.isEmpty()?"":Cash.id(burn));
         if(pending||taken)ClaimTray.view(form,p,load);
         else ClaimTray.describe(form,goods(shift));
@@ -236,7 +243,7 @@ final class Winch {
             u.button(75,143,250,27,"Проверить путь",()->open(p,e,tab));
         }
         u.button(20,201,87,24,"В лавку",()->Shops.browse(p,e,role,tab,0,"",false));
-        u.button(111,201,119,24,"Ремонт и вал",()->Resident.repairs(p,e,role,tab));
+        u.button(111,201,119,24,"Мастерская","Ремонт инструмента и проверка привода",()->Resident.repairs(p,e,role,tab));
         u.button(234,201,146,24,"Три штольни",()->Seam.map(p,e,tab));
         u.hint("Новая партия придёт в начале смены.");u.show(p);
     }

@@ -38,6 +38,21 @@ final class MarketAdmin {
             entries.stream().limit(18).forEach(e->src.sendSuccess(()->Component.literal(e.id()+" · "+e.resource()+" · "+e.reason()),false));
             return 1;
         }));
+        command.then(literal("status").executes(c->{
+            var src=c.getSource();
+            if(!Ledger.live(src.getServer())||Shops.catalog==null){
+                src.sendFailure(Component.literal("Расчёты приостановлены."));return 0;
+            }
+            if(Market.cashOnly()){
+                src.sendSuccess(()->Component.literal("Только касса · API 1"),false);return 1;
+            }
+            String cast=String.join(", ",SitePlan.HOMES.stream().filter(Settlement::active).toList());
+            String mood=Dispute.closed()?" · восстанавливается ещё "+((Dispute.until()-Ledger.now()+19)/20)+" с":
+                Foma.live!=null?" · машина в мире":" · вне видимости";
+            String summary="Смена "+(Shops.active()+1)+" · касса API 1 · облики "+cast+
+                "\nФома · "+Journey.location()+mood;
+            src.sendSuccess(()->Component.literal(summary),false);return 1;
+        }));
         sites(command);
         event.getDispatcher().register(command);
     }

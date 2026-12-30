@@ -380,13 +380,24 @@ final class GelikArt {
         }
         double catchZ=z+.81;
         b(.916*s,1.098,catchZ,.032,.066,.192,SHADOW);
-        // Solid amber and two pips for an occupied seat. A denied latch
+        // Amber latch and a small lit lock for an occupied seat. A denied latch
         // blinks red. On the road the mechanical pin stays down.
         boolean taken=locked==8+i,red=locked==i&&((int)time/4&1)==0;
         m.glow(hover==i||red||taken);
         b(.95*s,1.101,catchZ,.031,.034,.16,red?0xe53928:taken?0xe98617:hover==i?0xbe864b:0x303947);
         side(s,.968,catchZ-.077,1.114,catchZ+.077,1.114,catchZ+.077,1.12,catchZ-.077,1.12,red?0xff8167:taken?0xffd24b:hover==i?0xffe0a4:STEEL);
-        if(taken)for(int d:SIDES)b(.969*s,1.1,catchZ+d*.036,.008,.021,.015,0xffefb4);
+        if(taken){
+            // Recessed plate just below the pull, big enough to read from the running board.
+            b(.934*s,.998,catchZ,.032,.123,.119,0x141d27);
+            for(int d:SIDES){
+                b(.969*s,1.1,catchZ+d*.036,.008,.021,.015,0xffefb4);
+                b(.952*s,1.017,catchZ+d*.024,.012,.043,.012,0xffd66e);
+            }
+            b(.952*s,1.038,catchZ,.012,.012,.052,0xffe399);
+            b(.955*s,.981,catchZ,.015,.05,.083,0xffb52c);
+            b(.965*s,.986,catchZ,.008,.014,.017,0x55391c);
+            b(.965*s,.973,catchZ,.008,.016,.009,0x55391c);
+        }
         m.glow(false);
         if(Math.abs(speed)>.015)b(.931*s,1.278,catchZ,.041,.018,.036,STEEL);
         for(int d:SIDES)b(.931*s,1.098,catchZ+d*.071,.058,.039,.024,PAINT);

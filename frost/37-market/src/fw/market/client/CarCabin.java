@@ -47,7 +47,7 @@ public final class CarCabin {
         boolean ice=f.level().getBlockState(under).is(net.minecraft.world.level.block.Blocks.ICE);
         GelikArt.drawCabin(m,rear,car.lamps(),mask,time,doors,car.radio(),car.dome(),car.press(partial),
             f.wheel(partial),f.steering(partial),f.driveSpeed(partial),f.brakes(),f.hazards(),f.backing(),f.lid(partial),hover,
-            ice,f.level().getSkyDarken()>4,car.lockedHandle(),new GelikArt.Suspension(f.bodyPitch(partial),f.bank(partial),contact,travel));
+            ice,f.level().getSkyDarken()>4,hover>=0&&hover<4&&car.occupiedSeat(hover)?8+hover:car.lockedHandle(),new GelikArt.Suspension(f.bodyPitch(partial),f.bank(partial),contact,travel));
     }
 
     private static Gelik seated(Minecraft mc){

@@ -14,6 +14,12 @@ final class WinchRenderer extends EntityRenderer<WinchRig> {
     private final WorkRenderer painter=new WorkRenderer();
     private final Casting casting=new Casting(painter);
     WinchRenderer(EntityRendererProvider.Context context){super(context);shadowRadius=0;}
+    @Override public boolean shouldRender(WinchRig rig,net.minecraft.client.renderer.culling.Frustum view,double x,double y,double z){
+        // The short loading branch belongs to the centre gauge even when that
+        // gauge is behind the customer's camera. No separate invisible actor.
+        return super.shouldRender(rig,view,x,y,z)||rig.panel()==1&&rig.shouldRender(x,y,z)
+            &&view.isVisible(rig.getBoundingBox().inflate(4,2,4));
+    }
     @Override public ResourceLocation getTextureLocation(WinchRig e){return WorkRenderer.grain();}
     @Override public void render(WinchRig rig,float yaw,float partial,PoseStack pose,MultiBufferSource buffers,int light){
         var mc=Minecraft.getInstance();
@@ -34,11 +40,85 @@ final class WinchRenderer extends EntityRenderer<WinchRig> {
         Casting(WorkRenderer renderer){super(renderer);}
         @Override void draw(){
             finish(METAL);
-            if(rig.cart())wagon();else controls();
+            if(rig.panel()>=0){
+                if(rig.panel()==1)siding();
+                gauge();
+            }else if(rig.cart()){
+                // Match the angle of the chord between the front and back axles.
+                double turn=toDegrees(atan2(WinchRig.trackX(travel+.1)-WinchRig.trackX(travel-.1),.688));
+                pivot(0,0,0,0,turn,0);wagon();end();
+            }else controls();
         }
         int light(){
             if(rig.blocked())return 0xff4431;
             return rig.delivered()?0x89ffd5:rig.turning()||rig.returning()?0xff8144:target?0xffefb5:0xffbd4a;
+        }
+        // All offsets measured from the blue dial. The short rails are visual
+        // details only, not harvestable blocks or a second set of loot slots.
+        void siding(){
+            pivot((WinchRig.trackX(0)-1.5)*16,-1.10*16,(1.13-2.14)*16,0,0,0);
+            finish(WOOD);
+            b(0,4.76,.18,18.42,4.99,2.77,0x684230);
+            for(int d=-1;d<=1;d+=2){
+                b(d*6.92,4,.28,2.55,8.06,2.26,IRON);
+                b(d*6.92,5.3,1.53,2.9,3.8,1.35,FIRE);
+                if(mid)pin(d*6.92,5.27,2.29,.58,.64,BLACK);
+            }
+            finish(METAL);end();
+            int pieces=mid?14:7;
+            // Pairs of rolled rails and cross ties through the points.
+            double lx=0,lz=0,a=0;
+            for(int i=0;i<=pieces;i++){
+                double k=-.218+1.055*i/pieces;
+                double x=(WinchRig.trackX(k)-1.5)*16,z=(WinchRig.trackZ(k)-2.14)*16;
+                double turn=toRadians(WinchRig.heading(k));
+                if(i<pieces&&k<.67&&(!mid||i%2==0)){
+                    pivot(x,-17.16,z,0,toDegrees(turn),0);
+                    b(0,0,0,17,.81,2.42,0x664532);
+                    if(close)for(int d=-1;d<=1;d+=2)b(7.43*d,.55,0,.92,.62,.9,BRASS);
+                    end();
+                }
+                if(i>0)for(int d=-1;d<=1;d+=2){
+                    double gauge=d*6.64;
+                    double x1=lx+cos(a)*gauge,z1=lz-sin(a)*gauge,x2=x+cos(turn)*gauge,z2=z-sin(turn)*gauge;
+                    bar(x1,-16.44,z1,x2,-16.44,z2,1.34,.83,STEEL);
+                    if(mid)bar(x1,-15.99,z1,x2,-15.99,z2,.93,.21,EDGE);
+                }
+                lx=x;lz=z;a=turn;
+            }
+        }
+        void gauge(){
+            int i=rig.panel();
+            int dye=i==0?0x9acd48:i==1?0x61cfe9:0xba7ad9;
+            int note=rig.echo();
+            double ring=note==0?0:1-Workshop.step((t-21)/42);
+            double thump=ring*Workshop.pulse(t,0,3,5,11);
+            plate(0,6,-.87,11.8,12.12,2.62,.79,INK);
+            plate(0,6,.22,11.35,11.69,1.36,.71,BRASS);
+            plate(0,6,.98,10.48,10.81,.94,.71,PINE);
+            if(mid)for(int a=-1;a<=1;a+=2)for(int b=-1;b<=1;b+=2)pin(4.41*a,6+b*4.4,1.59,.48,.42,LIGHT);
+            pin(0,7,1.6,4.27,1,STEEL);pin(0,7,2.15,3.8,.34,BRASS);
+            pin(0,7,2.36,3.46,.22,BLACK);
+            m.glow(ring>0||target);
+            for(int j=0;j<=i;j++)b((j-i*.5)*1.58,2.14,1.63,.88,1.76,.46,dye);
+            b(0,11.98,1.62,5.58,.81,.39,ring>0?0xffefb4:dye);
+            if(mid)for(int j=-4;j<=4;j++){
+                pivot(0,7,2.5,0,0,20*j);
+                b(0,2.94,0,.37,j%2==0?.93:.48,.16,j==-4?RED:j>2?dye:LIGHT);end();
+            }
+            m.glow(false);
+            double reading=switch(note){
+                case 1->146+8*sin(t*.71);
+                case 2->75+51*sin(t*1.7);
+                default->28+9*sin(t*.35);
+            };
+            pivot(0,6.45,2.63,0,0,76-ring*reading-(target?7:0));
+            b(0,1.57,0,.33,3.18,.24,0xffcf69);end();
+            pin(0,6.45,2.94,.84,.59,IRON);
+            pivot(0,4,.72-thump*1.29,0,0,0);
+            b(0,.27,2.6,.59,1.53,1.12,STEEL);
+            pin(0,0,3.35,1.38,1.23,COPPER);pin(0,0,4.04,1.13,.53,target?LIGHT:dye);
+            end();
         }
         void controls(){
             // The real hand and handle are attached to the seated mechanic.
@@ -74,7 +154,7 @@ final class WinchRenderer extends EntityRenderer<WinchRig> {
             }
         }
         void wagon(){
-            double roll=-travel*4.04*16*180/(PI*2.15);
+            double roll=-travel*3.89*16*180/(PI*2.15);
             for(int d=-1;d<=1;d+=2){
                 pivot(0,2.14,d*5.68,0,90,roll);
                 pin(0,0,0,.79,15,BLACK);
@@ -92,16 +172,20 @@ final class WinchRenderer extends EntityRenderer<WinchRig> {
             b(0,4,0,15,1.86,17.6,BLACK);
             b(0,5.27,0,15.2,.89,18,BRASS);
             b(0,5.92,0,14.4,1.26,17.2,INK);
-            double hinge=rig.delivered()?Workshop.step((t-1)/10):0;
-            if(hinge>0){
+            double hinge=rig.delivered()?Workshop.step((t-1)/10):rig.returning()&&travel>.88?1-Workshop.step(t/7):0;
+            if(hinge>0&&rig.delivered()){
                 for(int j=0;j<4;j++)for(int i=0;i<3;i++){
                     int k=3*j+i;
-                    int ore=(k%3==0?0xab6c4d:k%3==1?0x997565:0xaf3e37);
-                    double height=rig.full()?12:10;
+                    int ore=(k%3==0?0xe2924c:k%3==1?0x80afa0:0xb44027);
+                    double height=rig.full()?11.43:10.67;
                     pivot((i-1)*4.24,height+wave(k,2,7)*.91,(j-1.5)*3.76,16*k,47*k,21*k);
                     b(0,0,0,4.61,4.5,4.81,k%2==0?0x5b5753:0x413f41);
                     if(mid){b(.1,2.16,-.35,2.22,1.12,2.45,ore);b(-1.36,-1.44,.69,2.1,2,2.5,ore);}
                     end();
+                    if(mid&&hinge>.76&&j>0&&j<3){
+                        b((i-1)*4.06,height+2.42,(j-1.5)*3.76,1.71,.66,1.63,ore);
+                        b((i-1)*4.06-.7,height+2.54,(j-1.5)*3.76+.61,.89,.53,.73,0xffcf85);
+                    }
                 }
             }
             for(int s=-1;s<=1;s+=2){

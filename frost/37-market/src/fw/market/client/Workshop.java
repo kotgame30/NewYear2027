@@ -173,7 +173,7 @@ public final class Workshop {
             if(role.equals("beaver")&&t>=searchAt){
                 searchAt=t+8;
                 if(winch==null||!winch.isAlive()||winch.distanceToSqr(actor)>6)
-                    winch=actor.level().getEntitiesOfClass(fw.market.WinchRig.class,actor.getBoundingBox().inflate(2),r->!r.cart())
+                    winch=actor.level().getEntitiesOfClass(fw.market.WinchRig.class,actor.getBoundingBox().inflate(2),r->!r.cart()&&r.panel()<0)
                         .stream().findFirst().orElse(null);
                 if(state==0&&winch!=null&&!winch.turning()&&!winch.delivered()&&t-glanceAt>362
                     &&mc.player!=null&&mc.player.distanceToSqr(actor)<36&&mc.screen==null&&t-started>23)glanceAt=t;

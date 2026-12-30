@@ -128,6 +128,10 @@ final class Parking {
         if(!data.contains("pos"))return null;
         return new Site(BlockPos.of(data.getLong("pos")),data.getInt("turn"));
     }
+    static String location(){
+        Site site=read(Ledger.data().getCompound(KEY));
+        return "Рейс выключен · "+(site==null?"стоянка ещё не выбрана":site.pos.toShortString());
+    }
     static boolean save(Site site,long shift){
         return Ledger.update(root->{
             var data=new CompoundTag();

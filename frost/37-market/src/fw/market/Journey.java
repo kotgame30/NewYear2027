@@ -141,6 +141,19 @@ final class Journey {
     }
 
     static boolean enabled(){return run!=null;}
+    /** Read-only operator query. Do not warm chunks or create the actor. */
+    static String location(){
+        if(run==null)return Parking.location();
+        var area=run.area();
+        String phase=switch(run.phase){
+            case PARKED->"стоянка";case NOTICE->"сбор";case BOARDING->"посадка";
+            case ROAD->"в пути";case SETTLE->"паркуется";case TRANSFER->"смена района";
+        };
+        if(run.phase==Phase.TRANSFER)return area.name+" · "+phase;
+        var point=run.phase==Phase.ROAD||run.phase==Phase.SETTLE?run.road.at(run.distance):course.at(course.start(run.stop));
+        return area.name+" · "+phase+" · "+point.stop().pos().toShortString()+" · остановки  "+
+            course.stops.getFirst().pos().toShortString()+"   /   "+course.stops.getLast().pos().toShortString();
+    }
     static boolean leaving(){return run!=null&&run.phase!=Phase.PARKED;}
     static void configure(boolean on,int seconds)throws IOException{
         run=null;course=bypass=null;districts.clear();
