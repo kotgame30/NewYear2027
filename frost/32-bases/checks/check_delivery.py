@@ -16,18 +16,23 @@ def require(ok, why):
         raise ValueError(why)
 
 
-def verify(path, portable=False):
+def verify(path, portable=False, release=False):
+    with path.open('rb') as f:
+        digest = hashlib.file_digest(f, 'sha256').hexdigest()
+    if release:
+        mark = ROOT / 'dist/FrostBases-0.10.1.jar.sha256'
+        require(mark.read_text('ascii').split() == [digest, mark.stem], 'release SHA-256 mismatch')
     with zipfile.ZipFile(path) as jar:
         require(jar.testzip() is None, 'bad zip CRC')
         names = {p for p in jar.namelist() if not p.endswith('/')}
         require(len(names) == sum(not n.endswith('/') for n in jar.namelist()), 'duplicate entries')
         meta = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode('utf-8-sig'))
-        require([(v['modId'], v['version']) for v in meta['mods']] == [('frostbases', '0.10.0')], 'wrong mod/version')
+        require([(v['modId'], v['version']) for v in meta['mods']] == [('frostbases', '0.10.1')], 'wrong mod/version')
         classes = {p for p in names if p.endswith('.class')}
         resources = {p.relative_to(ROOT / 'resources').as_posix():p for p in (ROOT / 'resources').rglob('*') if p.is_file()}
         for p in classes:
             require(p.startswith('frostbases/') and not p.startswith('frostbases/smoke/'), 'foreign class '+p)
-        for name in ('WorkshopEvents', 'FieldTraining', 'RaidPolicy', 'api/ShelterEvents', 'Plant', 'FrostBases'):
+        for name in ('WorkshopEvents', 'FieldTraining', 'RaidPolicy', 'RaidSeal', 'GarageBoundaries', 'api/ShelterEvents', 'Plant', 'FrostBases'):
             require('frostbases/'+name+'.class' in classes, 'missing '+name)
         if not portable:
             for name in ('WorkshopRecipes', 'WorkshopLessons'):
@@ -69,14 +74,15 @@ def verify(path, portable=False):
             require(sum(k.startswith(prefix) for k in names)>=minimum, 'missing content '+prefix)
         print(f'{len(classes)} classes, {len(resources)} resources, {len(sounds)} sound events, '
               f'{len(voices)} takes, both languages, CRC and source contents OK')
-    with path.open('rb') as f:
-        print(hashlib.file_digest(f,'sha256').hexdigest(), path.name)
+    print(digest, path.name)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('jar',type=Path)
-    parser.add_argument('--without-integrations',action='store_true',
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--release', action='store_true', help='Require the published checksum as well')
+    mode.add_argument('--without-integrations', action='store_true',
                         help='Also allow a developer build without Ponder or JEI compilation')
     args = parser.parse_args()
-    verify(args.jar, args.without_integrations)
+    verify(args.jar, args.without_integrations, args.release)
