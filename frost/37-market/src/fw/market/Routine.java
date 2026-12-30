@@ -324,6 +324,18 @@ final class Routine {
         if(near)browsing.add(id);else browsing.remove(id);
         return near;
     }
+    // A guest waiting out the storm is neither a browser nor a booking.
+    // Sales and fights still take precedence. Walking to the driver's seat
+    // starts the engine normally, without changing the timetable or the belt.
+    private boolean shelter(){
+        if(!f.whiteout()||Journey.leaving()||f.trunk.busy()||now()<request||
+            now()<afterAlarm||f.dispute.reacting())return false;
+        var car=Gelik.cabin(f);
+        if(car==null||!crossing()&&car.occupiedSeat(0))return false;
+        for(var e:car.getPassengers())
+            if(e instanceof ServerPlayer p&&car.seat(p)>0&&Market.active(p)&&!f.dispute.banned(p))return true;
+        return false;
+    }
     void tick(List<ServerPlayer> here,int delay){
         if(closing&&f.door()<=.22){closing=false;f.voice.cue(f,"door_heavy",4);}
         if(!browsing.isEmpty())browsing.removeIf(id->here.stream().noneMatch(p->p.getUUID().equals(id)));
@@ -339,9 +351,19 @@ final class Routine {
         boolean active=visitor!=null||f.trunk.busy()||now()<request;
         if(active)lastGuest=now();
         if(Journey.leaving()&&f.action()==SIT){seat(1);return;}
-        if(crossing()){drive(active||f.dispute.reacting());return;}
+        boolean warm=shelter();
+        if(warm&&f.action()==SIT){
+            seat(1);change=now()+72;
+            return;
+        }
+        if(crossing()){drive(!warm&&(active||f.dispute.reacting()));return;}
         if(!Journey.leaving()&&clearDoor(visitor))return;
         if(MarketDirection.pose(f))return;
+        if(warm&&now()>=busyUntil){
+            corner=0;
+            if(stage>0||f.opening()||f.door()>.04){close();return;}
+            job=Job.DRIVER;drive(false);return;
+        }
         if(!active&&stage==0&&!Journey.leaving()&&now()>=afterAlarm){
             if(f.action()==WAVE&&f.age(0)<33){waitAt(WAVE,toward());return;}
             if(now()>=nextWave&&now()-parkedAt>42&&f.action()==WAIT&&!f.voice.speaking()){

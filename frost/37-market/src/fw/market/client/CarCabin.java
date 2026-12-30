@@ -230,6 +230,16 @@ public final class CarCabin {
                 int edge=cx+dir*(9+(int)Math.round(4*gap));
                 g.fill(edge-1,cy-2,edge+1,cy+2,gap>.02?0xffff9550:0xff717987);
             }
+            // Windshield demister. Only the closed, running cabin lights it.
+            int vent=car.heated()?0xffffbd62:0xff5e5044;
+            int left=x+14,bottom=top+12;
+            g.fill(left-1,bottom,left+8,bottom+1,vent);
+            for(int i=0;i<=6;i+=3){
+                int dx=left+i;
+                g.fill(dx,bottom-3,dx+1,bottom-1,vent);
+                g.fill(dx+1,bottom-5,dx+2,bottom-3,vent);
+                g.fill(dx,bottom-7,dx+1,bottom-5,vent);
+            }
             if(f!=null&&f.hazards()&&f.level().getGameTime()%17<8){
                 g.fill(cx-10,top,cx-7,top+2,0xffffa339);
                 g.fill(cx+7,top,cx+10,top+2,0xffffa339);
@@ -306,10 +316,17 @@ public final class CarCabin {
                         if(f.leavesIn()>0)yield "До закрытия дверей   "+f.leavesIn()+" с";
                         yield f.departing()?"Фома садится за руль":"Фома готовится к выезду";
                     }
-                    if(!f.rideOffered())yield f.departing()?"Посадка окончена":"Можно погреться. Рейса пока нет";
+                    if(!f.rideOffered())yield f.departing()?"Посадка окончена":
+                        car.heated()?"Печка греет. Рейса пока нет":"Стоянка. Рейса пока нет";
                     if(f.emergency())yield "Опасно. Пристегнись, чтобы уехать";
                     if(f.leavesIn()>0)yield "Посадка заканчивается через "+f.leavesIn()+" с";
-                    yield f.whiteout()?"Метель. Можно погреться или поехать":"Esc   ·   Остаться в салоне без поездки";
+                    if(f.whiteout()){
+                        if(car.heated())yield "Печка греет. Esc   ·   Переждать метель";
+                        if(car.doorOpen(seat))yield "Для тепла закрой дверь";
+                        if(f.waitingForTrade())yield "Фома заканчивает сделку";
+                        yield f.engine()?"Метель. Двери ещё открыты":"Метель. Двигатель заглушён";
+                    }
+                    yield "Esc   ·   Остаться в салоне без поездки";
                 }
             };
         }

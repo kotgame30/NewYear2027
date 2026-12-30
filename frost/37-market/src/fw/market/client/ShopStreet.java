@@ -44,6 +44,9 @@ public final class ShopStreet {
             mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit&&
             hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK?hit.getBlockPos():null;
         var block=sight==null?null:world.getBlockState(sight);
+        // Server time updates may turn world.getGameTime() backwards after
+        // a slow chunk load. The hand approaching a handle is local motion.
+        double touchClock=mc.player==null?0:mc.player.tickCount+(double)e.getPartialTick().getGameTimeDeltaPartialTick(false);
         boolean dirty=needle.render(e,world,camera,draw);
         for(var f:SiteView.frames()){
             if(!("north1".equals(f.design())||"north-grove".equals(f.design())||"north-dry".equals(f.design())||"north-hoist".equals(f.design())||"north-loom".equals(f.design())||"north-archive".equals(f.design()))||!SiteView.loaded(world,f.anchor()))continue;
@@ -71,11 +74,11 @@ public final class ShopStreet {
             art.place=f;art.level=world;
             art.now=world.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(false);
             var point=sight==null?ServicePoint.NONE:ServicePoint.at(f,sight,block);
-            art.touch(point);
+            art.touch(point,touchClock);
             art.sculpt();
             if(CrossingDisplay.active(f,world.getGameTime())){
                 flags.place=f;flags.level=world;flags.now=art.now;
-                flags.touch(point);
+                flags.touch(point,touchClock);
                 flags.sculpt();
                 flags.place=null;flags.level=null;
             }
@@ -95,13 +98,14 @@ public final class ShopStreet {
         private double sampled=-1;
         private long revision=Long.MIN_VALUE;
         final double aim(ServicePoint point){return Workshop.step(pull[point.ordinal()]);}
-        final void touch(ServicePoint point){
-            double dt=now-sampled;
-            if(revision!=place.revision()||dt<0||dt>20){
+        final void touch(ServicePoint point,double clock){
+            double dt=clock-sampled;
+            if(revision!=place.revision()||dt< -1||dt>20){
                 java.util.Arrays.fill(pull,0);
                 revision=place.revision();dt=0;
             }
-            sampled=now;
+            if(dt<0)return;
+            sampled=clock;
             dt=min(dt,3); // Retain travel at low frame rates without snapping after lag.
             for(int i=1;i<pull.length;i++)
                 pull[i]=i==point.ordinal()?min(1,pull[i]+dt/5.5):max(0,pull[i]-dt/7);

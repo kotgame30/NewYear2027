@@ -209,8 +209,21 @@ public final class SiteActors {
         }
         if(id==null||!belongs(id,e))return;
         var f=b.get(id);
-        if(f.mode().equals("off")&&f.revision()>0||SiteBook.moved(id)!=null&&!b.design(f).box(f).area().contains(e.position()))
-            event.setCanceled(true);
+        if(f.mode().equals("off")&&f.revision()>0||SiteBook.moved(id)!=null&&!b.design(f).box(f).area().contains(e.position())){
+            event.setCanceled(true);return;
+        }
+        // Older saves can stream a seated actor before the rest of the house.
+        // Adjust the old socket within the same block, without loading chunks
+        // inside EntityJoinLevelEvent or moving unrelated characters.
+        if(!NorthHouses.street(f.design())||!(id.equals("walrus")||id.equals("crow")||id.equals("yeti")))return;
+        var actor=b.design(f).actors.getFirst();
+        if(!actor.uuid().equals(e.getUUID()))return;
+        var revised=f.local(actor.x(),actor.y(),actor.z());
+        var old=b.designs.get(id).actors.getFirst();
+        if(e.position().distanceToSqr(f.local(old.x(),old.y(),old.z()))<.0001&&
+            BlockPos.containing(revised).equals(e.blockPosition())){
+            e.setPos(revised);e.setOldPosAndRot();
+        }
     }
     static void syncAll(SiteBook book){for(var p:book.level.players())SiteSync.sync(p);}
 }

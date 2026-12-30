@@ -3,7 +3,12 @@ package fw.market;
 import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 
@@ -46,9 +51,7 @@ final class BenchService {
         var role=ShopRole.values().stream().filter(r->r.face.equals(id)).findFirst().orElseThrow();
         var npc=p.serverLevel().getEntity(role.uuid);
         if(npc==null||ShopRole.identify(npc)!=role)return false;
-        BooleanSupplier check=()->SiteBook.here(role.face)==frame&&SiteBook.visible(role.face)&&
-            p.level().getBlockState(pos)==current&&pos.closerToCenterThan(p.position(),4.7)&&
-            Market.near(p,npc)&&visible(p,pos);
+        var check=new Contact(p,npc,role,frame,pos.immutable(),current);
         if(!check.getAsBoolean())return false;
         Page.open(p,check,false,()->{
             Page.locate(p,role.face);Resident.enter(p,npc,role);
@@ -61,6 +64,26 @@ final class BenchService {
             }else Resident.service(p,npc,role,0);
         });
         return true;
+    }
+    // A tall counter is made from solid barrier cells. From the customer
+    // side one can reach its face yet the ray to the seated clerk may cross it.
+    // Keep this exception tied to that exact player, desk, clerk and page.
+    record Contact(ServerPlayer viewer,Entity clerk,ShopRole role,SiteFrame frame,
+                   BlockPos pos,BlockState block) implements BooleanSupplier {
+        @Override public boolean getAsBoolean(){
+            if(!Market.within(viewer,clerk)||ShopRole.identify(clerk)!=role||
+                SiteBook.here(role.face)!=frame||!SiteBook.visible(role.face)||
+                !pos.closerToCenterThan(viewer.position(),4.7)||viewer.level().getBlockState(pos)!=block||
+                !visible(viewer,pos))return false;
+            if(viewer.hasLineOfSight(clerk))return true;
+            var path=new ClipContext(viewer.getEyePosition(),clerk.getEyePosition(),
+                ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,viewer){
+                @Override public VoxelShape getBlockShape(BlockState state,BlockGetter world,BlockPos at){
+                    return surface(frame,at,state)?Shapes.empty():super.getBlockShape(state,world,at);
+                }
+            };
+            return viewer.level().clip(path).getType()==HitResult.Type.MISS;
+        }
     }
     private static boolean visible(ServerPlayer p,BlockPos pos){
         var hit=p.level().clip(new ClipContext(p.getEyePosition(),Vec3.atCenterOf(pos),

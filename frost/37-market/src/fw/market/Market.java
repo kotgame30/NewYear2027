@@ -52,8 +52,11 @@ public final class Market {
     public static boolean ready(ServerPlayer p){
         return active(p)&&!Ledger.blocked(p.getUUID())&&p.containerMenu==p.inventoryMenu&&p.inventoryMenu.getCarried().isEmpty();
     }
+    static boolean within(ServerPlayer p,Entity e){
+        return p!=e&&e.isAlive()&&!e.isRemoved()&&p.level()==e.level()&&p.distanceToSqr(e)<=36;
+    }
     public static boolean near(ServerPlayer p,Entity e){
-        return p!=e&&e.isAlive()&&!e.isRemoved()&&p.level()==e.level()&&p.distanceToSqr(e)<=36&&p.hasLineOfSight(e);
+        return within(p,e)&&(p.hasLineOfSight(e)||Page.atCounter(p,e));
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public void startSites(ServerStartedEvent e){

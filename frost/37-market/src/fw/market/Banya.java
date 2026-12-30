@@ -153,9 +153,7 @@ final class Banya {
     static boolean cabin(ServerPlayer p){
         if(!(p.getVehicle() instanceof Gelik car)||car.seat(p)<=0)return false;
         var driver=Foma.live;
-        if(driver==null||!driver.isAlive()||!driver.engine()||car!=Gelik.cabin(driver)||driver.door()>.04)return false;
-        for(int i=0;i<4;i++)if(car.doorOpen(i)||car.opening(i,1)>.05)return false;
-        return true;
+        return car==Gelik.cabin(driver)&&car.heated();
     }
     private static void thaw(ServerPlayer p){
         // Vanilla progress from powder snow only. No ticks added, no cold

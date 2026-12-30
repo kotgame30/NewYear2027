@@ -136,6 +136,11 @@ final class Page {
         return page!=null&&pages.get(p.getUUID())==page&&page.viewer==p&&(page.place==null||!SiteBook.locked(page.place))&&Market.ready(p)&&
                p.containerMenu==p.inventoryMenu&&p.containerMenu.getCarried().isEmpty()&&page.guard.getAsBoolean();
     }
+    static boolean atCounter(ServerPlayer p,net.minecraft.world.entity.Entity clerk){
+        var page=pages.get(p.getUUID());
+        return page!=null&&page.viewer==p&&page.guard instanceof BenchService.Contact desk&&
+            desk.viewer()==p&&desk.clerk()==clerk&&desk.getAsBoolean();
+    }
     static boolean atBoard(ServerPlayer p){var page=pages.get(p.getUUID());return current(p,page)&&page.board;}
     static boolean showing(ServerPlayer p,Page page){return pages.get(p.getUUID())==page;}
     static boolean busy(ServerPlayer p){return pages.containsKey(p.getUUID());}

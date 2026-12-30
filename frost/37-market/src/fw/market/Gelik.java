@@ -223,6 +223,13 @@ public final class Gelik extends Entity {
     }
     public boolean dome(){return flag(DOME)||(entityData.get(STATE)&15)!=0;}
     public int radio(){return entityData.get(RADIO);}
+    // The amber heater lamp and the server-side thaw use the same physical
+    // conditions. A passenger opening any door interrupts the heat.
+    public boolean heated(){
+        if(owner==null||!owner.isAlive()||!owner.engine()||owner.opening()||owner.door()>.04)return false;
+        for(int i=0;i<4;i++)if(doorOpen(i)||opening(i,1)>.05)return false;
+        return true;
+    }
     public boolean doorOpen(int slot){return flag(1<<slot);}
     public double opening(int slot,float partial){
         double t=(lastMotion[slot]+(motion[slot]-lastMotion[slot])*partial)*.1;
