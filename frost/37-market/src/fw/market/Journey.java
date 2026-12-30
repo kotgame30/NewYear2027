@@ -44,7 +44,7 @@ final class Journey {
             passing=f.design().equals(SitePlan.VERSION)?book.paths.get(f.id()).bypass():null;
             if(passing!=null)passing=passing.place(f);
         }
-        boolean ferry=f!=null&&f.design().equals("file-inlet");
+        boolean ferry=f!=null&&(f.design().equals("inlet")||f.design().equals("file-inlet"));
         if(ferry){
             name="Ледовая переправа";ice=true;
             a="Западный мыс";b="Ледяная коса";

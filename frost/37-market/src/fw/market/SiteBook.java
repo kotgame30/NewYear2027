@@ -150,7 +150,7 @@ public final class SiteBook {
     static Set<String> known(){return current==null?Set.of():Set.copyOf(current.defaults.keySet());}
     static void validate(SiteFrame f)throws IOException{
         String m=f.mode(),v=f.design();
-        boolean ok=f.road()?(Set.of("legacy","off","route").contains(m)&&(v.equals(VERSION)||v.equals("loop")||v.matches("file-[a-z0-9_-]{1,24}"))):
+        boolean ok=f.road()?(Set.of("legacy","off","route").contains(m)&&(v.equals(VERSION)||v.equals("loop")||m.equals("route")&&v.equals("inlet")||v.matches("file-[a-z0-9_-]{1,24}"))):
             Grove.active(f)||Set.of("legacy","off","build","bind").contains(m)&&v.equals(VERSION)||
                 (m.equals("build")||m.equals("bind"))&&(v.equals(NorthHouses.VERSION)&&NorthHouses.ids().contains(f.id())||
                     v.equals(NorthHouses.ARCHIVE)&&f.id().equals("crow")||
@@ -187,6 +187,15 @@ public final class SiteBook {
     }
     static String custom(CompoundTag row){return new String(row.getByteArray("course"),StandardCharsets.UTF_8);}
     String survey(SiteFrame f)throws IOException{
+        // The archive stores only local offsets. Operators choose an anchor, face
+        // and dry-run on their own terrain. Freeze the exact bytes with the site
+        // so an update to the packaged course cannot move an approved road.
+        if(f.design().equals("inlet")){
+            try(var source=SiteBook.class.getResourceAsStream("/catalog/inlet.csv")){
+                if(source==null)throw new IOException("Не найден зимник в архиве рынка");
+                return new String(source.readAllBytes(),StandardCharsets.UTF_8);
+            }
+        }
         if(!f.design().startsWith("file-"))return "";
         Path file=dir.resolve(f.design().substring(5)+".csv");
         if(Files.size(file)>1_000_000)throw new IOException("Слишком большой маршрут");
