@@ -244,6 +244,7 @@ final class Satchel {
         if(!liveCash(road,actor))return "Касса не ответила. Ничего не списано.";
         road.clock.save();
         var changes=personal==null?new Lot[]{next}:new Lot[]{next,personal};
+        Exposure.commit(player);
         store.commit(player,image,changes);
         if(carry)road.game.follow(player,l.id);
         var owner=road.game.server.getPlayerList().getPlayer(l.owner);

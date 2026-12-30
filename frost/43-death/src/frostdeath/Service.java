@@ -61,6 +61,7 @@ final class Service {
         capture.respawn(p);forgetMenu(p);
         last.remove(p.getUUID());
         if(!Campaign.eligible(p))return;
+        Exposure.respawn(p,rates.route);
         var traces=visible(p);
         if(!traces.isEmpty()){
             var latest=traces.stream().filter(l->l.id.equals(target.get(p.getUUID()))).findFirst().orElse(traces.getFirst());
@@ -83,6 +84,7 @@ final class Service {
         int tick=server.getTickCount();
         if(tick%8!=0)return;
         for(var p:server.getPlayerList().getPlayers()) {
+            if(Campaign.present(p))Exposure.inside(p);
             sites.remember(p);
             ledger.post.deliver(p);
             if(tick%40==0&&ready(p))for(var l:visible(p))if(locate(p,l))sites.restore(p,l);

@@ -16,7 +16,7 @@ final class ParcelRoll {
     }
     private int first,per,columns,rightFirst,rightPer=1,quickPage,highlight=-1;
     private boolean quickFocus,overPocket;
-    private boolean leaving;
+    private boolean leaving,waive;
     private String problem="";
     private Wire.Line hover,flight;
     private int px,py,tx,ty,bagX,bagY,bagWidth,bagHeight;
@@ -36,7 +36,7 @@ final class ParcelRoll {
     }
     void update(boolean keep){
         if(!choose()){page=null;return;}
-        page=s.page;flight=null;highlight=-1;problem="";leaving=false;quickFocus=false;taps.clear();
+        page=s.page;flight=null;waive=false;highlight=-1;problem="";leaving=false;quickFocus=false;taps.clear();
         // Keep a reversible draft on a rejected click, never on a new visit or a changed lot.
         if(keep)return;
         first=rightFirst=quickPage=0;
@@ -86,7 +86,7 @@ final class ParcelRoll {
         return "Вынь несколько вещей из мешка";
     }
     private void changed(Wire.Line r){
-        highlight=r.key();leaving=false;quickFocus=false;problem="";
+        highlight=r.key();leaving=false;waive=false;quickFocus=false;problem="";
     }
     private void edit(Wire.Line r,int q,int x,int y){
         changed(r);
@@ -131,9 +131,10 @@ final class ParcelRoll {
     }
     private void turn(int by){
         first=Math.clamp(first+by*per,0,Math.max(0,(page.lines().size()-1)/per*per));
-        problem="";leaving=false;
+        problem="";leaving=false;waive=false;
     }
     boolean key(int key){
+        if(key==GLFW.GLFW_KEY_ESCAPE&&waive){waive=false;return true;}
         if(key==GLFW.GLFW_KEY_ESCAPE&&leaving){leaving=false;problem="";return true;}
         if(key==GLFW.GLFW_KEY_PAGE_DOWN||key==GLFW.GLFW_KEY_PAGE_UP){turn(key==GLFW.GLFW_KEY_PAGE_DOWN?1:-1);return true;}
         return false;
@@ -321,6 +322,13 @@ final class ParcelRoll {
         var r=hover!=null?hover:selected();
         if(r==null)r=page.lines().stream().filter(a->room(a)>0).findFirst().orElse(null);
         Kit.note(s.g,x,y,w,h,false);
+        if(waive){
+            s.wrap("Всё останется хозяину. Отменить отказ нельзя.",x+7,y+6,w-14,2,RUST);
+            int half=(w-15)/2;
+            s.button("undoWaive",x+6,y+h-22,half,16,"Назад",false,true,()->waive=false);
+            s.button("waive",x+w-6-half,y+h-22,half,16,"Отказаться",false,true,()->s.send(Wire.DECLINE,0,1));
+            return;
+        }
         boolean alert=!problem.isEmpty()||!page.hint().isBlank()&&highlight==-1;
         String clue=alert?(!problem.isEmpty()?problem:page.hint()):r==null?
             (sealed()>0?"Доставь монеты в гараж.":"Сразу получишь припасы.") :
@@ -387,16 +395,24 @@ final class ParcelRoll {
         }
         if(page.lines().isEmpty())s.center("Только монеты",ix+iw/2,top+14,MUTE);
         int clock=s.priority>0?s.priority:s.ticks;
-        s.label(s.priority>0?"Преимущество":"До возврата",ix,foot+9,iw-tickWidth(),MUTE);
+        if(s.priority<=0)waive=false;
+        if(s.priority>0){
+            int span=iw-tickWidth();
+            int btn=Math.min(span,63);
+            s.button("leaveLoot",ix,foot+5,btn,17,"Уступить",false,!waive,()->{waive=true;leaving=false;});
+            if(span-btn>5+s.len("Приоритет"))s.text("Приоритет",ix+btn+5,foot+9,MUTE);
+        }else s.label("До возврата",ix,foot+9,iw-tickWidth(),MUTE);
         s.right(Wire.time(clock),ix+iw,foot+9,clock<240?BAD:GOLD);
-        s.help(ix,foot,iw,24,s.priority>0?"Пока только ты можешь выбрать добычу. Затем хозяин сможет опередить тебя.":"Огонь скоро останется только хозяину.");
+        if(s.priority>0)s.help(ix,foot,62,24,"Отказаться от всей добычи в пользу хозяина. Esc просто закроет окно.");
+        int labelStart=s.priority>0?64:0;
+        s.help(ix+labelStart,foot,iw-labelStart,24,s.priority>0?"Пока только ты можешь выбрать добычу. Затем хозяин сможет опередить тебя.":"Огонь скоро останется только хозяину.");
         provisions(rx+4,y,rw-8);
         bagX=rx;bagY=y+51;bagWidth=rw;bagHeight=h-82;
         garage();
         strip(ix,foot-stripH-3,iw,stripH);
         boolean haul=sealed()>0||!s.cart.isEmpty(),ok=haul||cash()>0||!pocket.isEmpty();
         String label=leaving?sealed()>0?"В гараж только монеты":"Взять только припасы":haul?"Забрать мешок":"Взять в карман";
-        s.button("pack",rx+5,y+h-25,rw-10,24,label,true,ok,this::submit);
+        s.button("pack",rx+5,y+h-25,rw-10,24,label,true,ok&&!waive,this::submit);
         s.help(rx+5,y+h-25,rw-10,24,"Припасы получишь сразу. В гараже заберёшь всё из мешка одним действием.");
         if(flight!=null){
             float t=(System.nanoTime()-started)/165000000f;

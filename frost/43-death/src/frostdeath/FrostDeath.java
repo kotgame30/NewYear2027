@@ -55,7 +55,7 @@ public final class FrostDeath {
             });
             b.addListener((ServerStoppedEvent e)->{current=null;TrailEvents.stop();GarageAdmin.stop();});
             b.addListener((ServerTickEvent.Post e)->{if(current!=null)current.tick();});
-            b.addListener(EventPriority.HIGHEST,(LivingIncomingDamageEvent e)->{if(current!=null)current.shipping.garage.protect(e);});
+            b.addListener(EventPriority.HIGHEST,(LivingIncomingDamageEvent e)->{if(current!=null){Exposure.impact(e);if(!e.isCanceled())current.shipping.garage.protect(e);}});
             b.addListener((LivingDamageEvent.Post e)->{if(current!=null)Incident.hurt(e);});
             b.addListener(EventPriority.HIGHEST,(LivingDeathEvent e)->{
                 if(current!=null&&e.getEntity() instanceof ServerPlayer p)current.capture.remember(p);
@@ -68,7 +68,10 @@ public final class FrostDeath {
             });
             b.addListener(EventPriority.HIGHEST,(EntityJoinLevelEvent e)->{
                 if(current!=null&&!e.getLevel().isClientSide){
-                    current.shipping.garage.shot(e.getEntity());
+                    if(e.getEntity() instanceof net.minecraft.world.entity.projectile.Projectile shot&&
+                    (shot instanceof net.minecraft.world.entity.projectile.AbstractArrow||
+                     shot.getType().builtInRegistryHolder().key().location().getNamespace().equals("tacz")))Exposure.fired(shot);
+                current.shipping.garage.shot(e.getEntity());
                     current.capture.preventBody(e);
                 }
             });
@@ -77,6 +80,8 @@ public final class FrostDeath {
             });
             b.addListener(EventPriority.HIGHEST,this::click);
             b.addListener(EventPriority.HIGHEST,(AttackEntityEvent e)->{
+                if(current!=null&&e.getTarget() instanceof ServerPlayer&&e.getEntity() instanceof ServerPlayer hitter)
+                    Exposure.commit(hitter);
                 if(current!=null&&Campaign.DEMO&&e.getEntity() instanceof ServerPlayer p&&
                    !current.shipping.desk.contest.canWield(p,p.getMainHandItem())){
                     e.setCanceled(true);

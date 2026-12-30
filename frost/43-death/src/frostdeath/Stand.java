@@ -514,7 +514,13 @@ final class Stand {
         }
         if(ParcelPage.accepts(mode)){
             var lot=game.ledger.get(menu.lot());
-            if(lot==null||lot.revision!=menu.revision()){game.close(p,"Состав изменился. Открой заново.");return true;}
+            if(lot==null||lot.revision!=menu.revision()){
+                // Crossing the end of priority changes the revision, never the meaning of the old click.
+                if(mode==Wire.FOLD&&Satchel.choosing(lot)&&Dispatch.allowed(lot,p.getUUID(),road.clock.now())&&
+                    Sites.accessible(p,lot.place))road.parcels.choose(p,lot,"Огонь открыт всем. Проверь набор и подтверди.");
+                else game.close(p,"Состав изменился. Открой заново.");
+                return true;
+            }
             road.parcels.handle(p,lot,mode,r);return true;
         }
         if(mode!=Wire.PRICE&&mode!=Wire.PROMPT&&mode!=Wire.CARRIER&&mode!=Wire.GROUND&&mode!=Wire.MINE&&

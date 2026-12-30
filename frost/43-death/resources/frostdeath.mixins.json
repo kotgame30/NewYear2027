@@ -3,6 +3,6 @@
   "minVersion": "0.8.5",
   "package": "frostdeath.compat",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["SealBook", "PackNotice"],
+  "mixins": ["SealBook", "PackNotice", "SpawnWindow"],
   "injectors": {"defaultRequire": 1}
 }

@@ -115,7 +115,7 @@ final class Dispatch {
         var p=l.policy;
         if(!allowed(l,who,now)||hauled(l)||who.equals(l.owner)||!Surrender.cargo(l))throw new IllegalStateException("Invalid pickup");
         int before=bonusCount(l);
-        if(ground(l)&&who.equals(uid(l,"challenger"))&&p.hasUUID("drop_death")
+        if(ground(l)&&who.equals(uid(l,"challenger"))&&p.hasUUID("drop_death")&&!participant(l,who)
             &&before<p.getInt("extension_limit")&&until(l)<p.getLong("latest")){
             var earned=p.getCompound("awarded");
             if(!earned.contains(who.toString())&&p.getInt("extension")>0){
@@ -130,11 +130,34 @@ final class Dispatch {
         setCarrier(l,who,now,"pickup");
         return bonusCount(l)>before;
     }
+    // The durable route is also the membership record, including saves made before this rule.
+    // Finding a hidden parcel or accepting it from a friend counts as carrying it once.
+    static boolean participant(Lot l,UUID who){
+        if(who.equals(l.owner)||who.equals(uid(l,"winner"))||who.equals(uid(l,"first_carrier")))return true;
+        for(var item:l.policy.getList("route",Tag.TAG_COMPOUND)){
+            var e=(CompoundTag)item;
+            if(e.hasUUID("who")&&who.equals(e.getUUID("who"))&&switch(e.getString("event")){
+                case "pickup","handoff","vault_take","passed","granted","bonus" -> true;
+                default -> false;
+            })return true;
+        }
+        return false;
+    }
     static int bonusCount(Lot l){return l.policy.getCompound("awarded").size();}
     static void setCarrier(Lot l,UUID who,long now,String action){
         var p=l.policy;
         p.remove("challenger");p.remove("drop_death");p.remove("left");p.remove("lost_at");p.remove("exit_pos");
         p.remove("training_courier");
+        if(!p.hasUUID("first_carrier")){
+            UUID first=who;
+            for(var item:p.getList("route",Tag.TAG_COMPOUND)){
+                var e=(CompoundTag)item;
+                if(e.hasUUID("who")&&Set.of("pickup","handoff","vault_take").contains(e.getString("event"))){
+                    first=e.getUUID("who");break;
+                }
+            }
+            p.putUUID("first_carrier",first);
+        }
         p.putInt("stage",CARRIED);p.putUUID("holder",who);
         event(l,now,action,who);
     }

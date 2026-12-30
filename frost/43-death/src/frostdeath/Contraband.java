@@ -150,6 +150,10 @@ public final class Contraband {
             throw new IllegalStateException("Attach on the server thread after ServerStartingEvent");
         return game.shipping.register(Objects.requireNonNull(partner));
     }
+    /** Called on a server-verified lock attempt, before the first progress tick. */
+    public static void exposed(ServerPlayer actor){
+        if(FrostDeath.current!=null&&actor.server==FrostDeath.current.server&&actor.server.isSameThread())Exposure.commit(actor);
+    }
     /** Hook for a trusted turret that applies damage synchronously. Never accepts an owner from a packet. */
     public static boolean sentry(net.minecraft.world.entity.LivingEntity target,UUID owner,
                                  net.minecraft.world.damagesource.DamageSource source,float damage){

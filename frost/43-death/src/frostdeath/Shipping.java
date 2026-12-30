@@ -104,7 +104,7 @@ final class Shipping {
             reserved.add(fresh.place);
         }
         // Keep the first minute and original expiry. The killer inherits only an unfinished priority.
-        // Every physically carried bag instead falls as its own OPEN cache, even on a PvE death.
+        // Each travelling bag falls with its seal intact, even on a PvE death.
         if(enabled)for(var original:store.all()){
             if(!Dispatch.active(original)||!Dispatch.holder(original,victim))continue;
             var l=store.edit(original);
@@ -125,7 +125,7 @@ final class Shipping {
                 continue;
             }
             if(now>=Dispatch.until(l)){
-                Dispatch.release(l,now,"timeout",true);
+                Dispatch.release(l,now,"timeout",!Satchel.choosing(l));
             }else if(Dispatch.hauled(l)){
                 boolean voided=p.getY()<p.level().getMinBuildHeight()||p.isInLava();
                 if(voided)Dispatch.release(l,now,"destroyed",true);
@@ -134,6 +134,8 @@ final class Shipping {
                     reserved.add(l.place);
                     Dispatch.ground(l,fresh.id,winner,now,winner==null?"fallen":"ambush");
                 }
+            }else if(Satchel.choosing(l)&&now<Dispatch.priority(l)&&(winner==null||winner.equals(l.owner))){
+                Dispatch.release(l,now,winner==null?"claim_lost":"claim_recovered",false);
             }else if(winner!=null&&now<Dispatch.priority(l)){
                 Dispatch.transferPriority(l,winner,now);
             }else continue;
@@ -141,7 +143,8 @@ final class Shipping {
         }
         if(fresh.empty()&&!(p instanceof Training))p.sendSystemMessage(Component.literal(
             updates.isEmpty()?"У тебя не было вещей для возврата. Огонь не появился.":
-                "Чужой груз остался на месте боя. Своих вещей для возврата не было."));
+                updates.stream().anyMatch(Dispatch::ground)?"Чужой груз остался на месте боя. Своих вещей для возврата не было.":
+                "Приоритет у прежнего огня потерян. Своих вещей для возврата не было."));
         if(fresh.empty()&&winner!=null&&updates.stream().noneMatch(Dispatch::ground))
             note(winner,"У противника не осталось вещей для отдельной могилы.");
         if(updates.isEmpty())return;
@@ -158,8 +161,10 @@ final class Shipping {
             if(Dispatch.phase(changed)==Dispatch.READY){
                 var who=Dispatch.uid(changed,"holder");
                 if(changed==fresh)guide(who,changed,"У огня выбери добычу. Твоё преимущество ещё "+format(Dispatch.priority(changed)-now)+".");
-                else note(who,changed.owner.equals(who)?"Можешь забрать своё на месте первой гибели.":
+                else guide(who,changed,changed.owner.equals(who)?"Можешь забрать своё на месте первой гибели.":
                     "К тебе перешло право на ещё одну могилу. Осталось "+format(Dispatch.priority(changed)-now)+".");
+            }else if(changed!=fresh&&Dispatch.phase(changed)==Dispatch.PERSONAL){
+                guide(changed.owner,changed,"Угроза миновала. Все оставшиеся вещи можно забрать у своего огня.");
             }else if(Dispatch.ground(changed)&&!changed.owner.equals(winner))
                 note(winner,"Запечатанный мешок на земле. Его может забрать любой.");
         }
@@ -199,7 +204,8 @@ final class Shipping {
             var p=game.server.getPlayerList().getPlayer(next.owner);
             if(p!=null)game.follow(p,next.id);
         }
-        note(old,"Печать снята. Оставшееся имущество снова принадлежит хозяину.");
+        if(local&&Satchel.choosing(l))note(l.owner,"Огонь теперь личный. Можно забрать всё оставшееся.");
+        if(!reason.equals("waived"))note(old,"Печать снята. Оставшееся имущество снова принадлежит хозяину.");
         refreshLoads();
     }
     private void migrate(Lot l){
@@ -310,6 +316,12 @@ final class Shipping {
         invitations.remove(who);invitations.values().removeIf(t->who.equals(t.from()));
         direction.leave(who);speech.leave(who);actor.leave(who);seen.remove(who);straps.clear(who);garage.leave(p);menus.leave(p);
         clock.save();
+        // Esc only closes a draft. Leaving survival forfeits a personal first choice, never a signed bag.
+        // On a whole-server stop/freeze all players keep the remaining campaign time.
+        if(store.ready()&&game.server.isRunning()&&!Campaign.frozen(game.server)){
+            for(var l:store.all())if(Satchel.choosing(l)&&Dispatch.holder(l,who)&&clock.now()<Dispatch.priority(l))
+                release(l,"claim_left");
+        }
         if(store.ready())for(var l:bags(who))if(!l.policy.contains("left")&&!l.policy.contains("pending_fall"))
             departure(l,p.level()==game.server.overworld()?p.blockPosition():last.getOrDefault(who,l.place));
         last.remove(who);
@@ -380,6 +392,7 @@ final class Shipping {
         boolean bonus=Dispatch.carry(next,who,clock.now());
         if(p instanceof Training)next.policy.putUUID("training_courier",who);
         clock.save();
+        Exposure.commit(p);
         if(mine!=null)store.commit(null,null,next,mine);else store.commit(null,null,next);
         game.follow(p,l.id);
         refreshLoads();
@@ -401,6 +414,7 @@ final class Shipping {
         for(var e:items.entrySet())if(pack.insert(Pockets.foreign(l,e.getKey()),e.getValue(),-1)!=e.getValue())
             return "В инвентаре не хватило места. Ничего не списано.";
         var next=store.edit(l);
+        Exposure.commit(p);
         Quick.take(next,items,cost,p.getUUID(),clock.now());
         clock.save();store.commit(p,pack,next);
         if(!Dispatch.active(next)){
@@ -487,7 +501,7 @@ final class Shipping {
         if(restore){
             next.place=game.sites.locate(other);
             Dispatch.release(next,clock.now(),"handed_back",false);
-        }else Dispatch.setCarrier(next,other.getUUID(),clock.now(),"handoff");
+        }else {Exposure.commit(other);Dispatch.setCarrier(next,other.getUUID(),clock.now(),"handoff");}
         clock.save();store.commit(null,null,next);
         guide(other.getUUID(),next,restore?"Вещи вернули. Забери их у огня рядом.":"Груз за спиной · доставь к приёмщику. Осталось "+timer(next));
         refreshLoads();

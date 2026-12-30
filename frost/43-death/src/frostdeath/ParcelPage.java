@@ -173,6 +173,15 @@ final class ParcelPage {
     }
     void handle(ServerPlayer p,Lot l,int mode,Wire.Intent r){
         if(mode==Wire.FOLD){
+            if(r.verb()==Wire.DECLINE){
+                if(Satchel.choosing(l)&&r.basket().isEmpty()&&r.row()==0&&r.amount()==1&&
+                    Dispatch.holder(l,p.getUUID())&&road.clock.now()<Dispatch.priority(l)&&
+                    road.valid(p,l)&&!Dispatch.pending(l)&&Sites.accessible(p,l.place)){
+                    road.release(l,"waived");
+                    game.close(p,"Огонь оставлен хозяину. Ты ничего не взял.");
+                }else game.close(p,"Право уже изменилось.");
+                return;
+            }
             if(!Satchel.choosing(l)||r.verb()!=Wire.SEND||r.row()!=0||r.amount()!=1){game.close(p,"");return;}
             var issue=Satchel.pack(road,p,l,r.basket());
             if(!issue.isBlank()){
