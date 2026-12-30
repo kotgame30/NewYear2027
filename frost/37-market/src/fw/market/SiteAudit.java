@@ -7,13 +7,35 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 
 final class SiteAudit {
+    // Verify both ends of each joint in world space. A round trip alone
+    // also succeeds for the old all-false fence posts.
+    private static void joints(SitePlan h,SiteFrame f)throws IOException{
+        for(int[] edge:new int[][]{{-1,4,-1,1,0},{0,4,-1,1,0},{-3,8,-4,1,0},
+                                   {-1,8,-3,0,1},{-1,8,-2,0,1},{-1,8,-1,0,1},{-1,8,0,0,1}}){
+            for(int side:new int[]{0,1}){
+                var p=new BlockPos(edge[0]+side*edge[3],edge[1],edge[2]+side*edge[4]);
+                var state=h.cells.get(p);
+                if(state==null)throw new IOException("Башня · опора");
+                if(state.is(Blocks.STRIPPED_DARK_OAK_LOG)&&p.equals(new BlockPos(-1,8,-2)))continue;
+                Direction dir=edge[3]==1?Direction.EAST:Direction.SOUTH;
+                dir=f.spin().rotate(side==0?dir:dir.getOpposite());
+                var key=switch(dir){
+                    case WEST->FenceBlock.WEST;case EAST->FenceBlock.EAST;case SOUTH->FenceBlock.SOUTH;
+                    default->FenceBlock.NORTH;
+                };
+                if(!state.is(Blocks.DARK_OAK_FENCE)||!h.turn(state,f).getValue(key))
+                    throw new IOException("Башня · обрыв перил "+p+" при "+f.degrees()+"°");
+            }
+        }
+    }
     static String templates(SiteBook book)throws IOException{
         int cells=0,poses=0,points=0,doors=0;
         for(int angle:new int[]{0,90,180,270}){
             for(var id:book.defaults.keySet())for(String variant:id.equals("walrus")?
                 List.of("v1",NorthHouses.VERSION,NorthHouses.DRY):id.equals("beaver")?
                 List.of("v1",NorthHouses.VERSION,NorthHouses.HOIST):id.equals("sable")?
-                List.of("v1",NorthHouses.VERSION,NorthHouses.LOOM):NorthHouses.ids().contains(id)?
+                List.of("v1",NorthHouses.VERSION,NorthHouses.LOOM):id.equals("crow")?
+                List.of("v1",NorthHouses.VERSION,NorthHouses.ARCHIVE):NorthHouses.ids().contains(id)?
                 List.of("v1",NorthHouses.VERSION):List.of("v1")){
                 var origin=book.defaults.get(id).origin();
                 var f=new SiteFrame(id,origin,new BlockPos(102,106,-213),angle,1,id.startsWith("foma.")?"route":"build",variant);
@@ -32,6 +54,7 @@ final class SiteAudit {
                     continue;
                 }
                 var h=book.design(f);var taken=new HashSet<BlockPos>();
+                if(variant.equals(NorthHouses.ARCHIVE))joints(h,f);
                 var box=h.box(f);
                 for(var e:h.cells.entrySet()){
                     var pos=f.anchor().offset(e.getKey().rotate(f.spin()));

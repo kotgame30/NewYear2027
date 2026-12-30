@@ -85,6 +85,12 @@ final class JobCounter {
     static void letters(ServerPlayer p,Entity actor,int tab){
         var role=ShopRole.identify(actor);
         if(role==null||!Market.near(p,actor))return;
+        if(actor.getUUID().equals(SitePlan.COUNTER)){
+            var keeper=p.serverLevel().getEntity(role.uuid);
+            if(keeper!=null&&ShopRole.identify(keeper)==role&&Market.near(p,keeper))letters(p,keeper,tab);
+            else RavenPress.open(p,actor,tab,"Коллекцию принимает сам Ворон.");
+            return;
+        }
         int n=java.util.List.of(STATIONS).indexOf(role.face);
         if(n<0)return;
         if(!SiteBook.visible(role.face)||LINK==null||!Resident.session(p,actor,role)){

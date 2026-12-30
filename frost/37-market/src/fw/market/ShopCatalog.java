@@ -110,6 +110,15 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
                         vendors.add(key,updated.get(key));
                 }
             }
+            // Add the spool only to an untouched pre-archive shop. An explicit
+            // empty list, reordered rows or an operator edit always win.
+            var stock=JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors");
+            if(stock.has("crow")&&vendors.has("crow")){
+                var without=stock.getAsJsonArray("crow").deepCopy();
+                for(int i=without.size()-1;i>=0;i--)
+                    if("hitch".equals(without.get(i).getAsJsonObject().get("id").getAsString()))without.remove(i);
+                if(without.equals(vendors.get("crow")))vendors.add("crow",stock.get("crow"));
+            }
             if(!vendors.has("foma") || originalFoma(vendors.get("foma"))){
                 // Never overwrite an existing file. An explicit [] or any custom Foma rows win.
                 vendors.add("foma",JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors").get("foma"));

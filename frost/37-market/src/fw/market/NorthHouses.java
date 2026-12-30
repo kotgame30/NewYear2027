@@ -228,6 +228,33 @@ final class NorthHouses {
         }
     }
     // A separate revision keeps existing north1 builds verifiable in place.
+    // Older towers retain their exact undo fingerprint. New landings are joined
+    // in the template, before rotation, even when placed with neighbour updates off.
+    static final String ARCHIVE="north-archive";
+    static SitePlan tower(SitePlan base){
+        make(base);
+        for(int x=-1;x<=1;x++){
+            base.put(x,4,-1,DARK_OAK_FENCE.defaultBlockState()
+                .setValue(FenceBlock.WEST,x>-1).setValue(FenceBlock.EAST,x<1));
+        }
+        // Tall newels sit on the inside of the flights. Leave both stair lanes free.
+        for(int i=0;i<3;i++){
+            int z=2-i;
+            for(int y=0;y<=i;y++)base.put(1,y,z,DARK);
+        }
+        base.put(-1,4,0,DARK);
+        base.put(-1,5,0,DARK_OAK_FENCE);
+        base.put(-1,5,1,DARK);
+        base.put(-1,6,1,DARK_OAK_FENCE);
+        base.put(-1,6,2,DARK);
+        for(int z=-3;z<=1;z++)if(z!=-2)
+            base.put(-1,8,z,DARK_OAK_FENCE.defaultBlockState()
+                .setValue(FenceBlock.NORTH,true).setValue(FenceBlock.SOUTH,z<1));
+        for(int x=-3;x<=-2;x++)
+            base.put(x,8,-4,DARK_OAK_FENCE.defaultBlockState()
+                .setValue(FenceBlock.WEST,true).setValue(FenceBlock.EAST,true));
+        return base;
+    }
     static final String LOOM="north-loom";
     static SitePlan seamstress(SitePlan base){
         make(base);
@@ -771,7 +798,7 @@ final class NorthHouses {
         h.lamp(6,3,5);
     }
     static final String DRY="north-dry";
-    static boolean street(String design){return VERSION.equals(design)||DRY.equals(design)||HOIST.equals(design)||LOOM.equals(design);}
+    static boolean street(String design){return VERSION.equals(design)||DRY.equals(design)||HOIST.equals(design)||LOOM.equals(design)||ARCHIVE.equals(design);}
     static SitePlan dryStore(SitePlan base){
         if(!"walrus".equals(base.id))throw new IllegalArgumentException(base.id);
         new NorthHouses(base).dock(true);

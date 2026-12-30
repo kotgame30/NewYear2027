@@ -50,6 +50,7 @@
       {"id":"ward","type":"stock","item":"minecraft:ward_armor_trim_smithing_template","name":"Отделка «Хранитель»","amount":1,"coins":8,"rotate":"rare","fromShift":3,"note":"Не спрашивай, из какой глубины я это вытащил."},
       {"id":"clay","type":"swap","item":"minecraft:flint","name":"Кремень","amount":20,"receive":{"item":"minecraft:echo_shard","name":"Осколок эха","amount":1},"note":"Накопи восемь таких и сделай компас восстановления."},
       {"id":"coinless","type":"swap","item":"minecraft:gold_ingot","name":"Золотой слиток","amount":5,"receive":{"item":"minecraft:glow_berries","name":"Светящиеся ягоды","amount":16},"batches":2,"note":"Ты мне жёлтое, я тебе светлое. По лапам?"},
+      {"id":"hitch","type":"swap","item":"minecraft:amethyst_shard","name":"Осколок аметиста","amount":4,"receive":{"item":"minecraft:lead","name":"Поводок","amount":2},"batches":3,"note":"За один держишь лошадь. За другой — того, кто продал тебе карту."},
       {"id":"lens","type":"swap","item":"minecraft:amethyst_shard","name":"Осколок аметиста","amount":12,"receive":{"item":"create:goggles","name":"Инженерные очки","amount":1},"batches":1,"fromShift":2,"note":"Через них прочтёшь, где механизм встал. В чужие сундуки они не заглядывают."}
     ],
     "beaver": [

@@ -102,6 +102,7 @@ public final class Cash {
         if(marked(s))return "Форма монеты изменена. Она останется у тебя.";
         if(s.is(Market.WALLET.get()))return "Кошелёк не участвует в обмене";
         if(id(s).equals("tacz:ammo"))return ammo(s)?null:"Не удалось проверить точный калибр или свойства патронов.";
+        if(id(s).equals(RavenPress.NOTE))return "Перепродажа листа без подписи — у Ворона.";
         if(id(s).equals("frostmarket:sealed_gift"))return "Личный свёрток. Открывает только получатель.";
         if(Keepsakes.known(id(s)))return Keepsakes.exact(s)?null:"Особый экземпляр. Убери изменения перед передачей.";
         if(sheet(s))return !nested&&tag(s).hasUUID("frost_carrier")?null:"Печатный лист передавай отдельно";

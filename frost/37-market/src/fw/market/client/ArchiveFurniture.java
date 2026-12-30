@@ -31,6 +31,7 @@ final class ArchiveFurniture extends ShopStreet.Fittings {
         nib(0,0,1.5,-39,1);end();
         at(1,2.5,6.04,0);
         fanlight();end();
+        if(mid)balustrade();
         if(!within(28))return;
         at(.5,1.52,-3.95,0);
         // A pendulum visible from the street door, and two drop slots.
@@ -175,6 +176,74 @@ final class ArchiveFurniture extends ShopStreet.Fittings {
                 b(d*(width*.5+1),y,10,2.31,2,6,BRASS);
         }
     }
+    // One unbroken cap follows the two flights around the landing. The
+    // endpoints are the local centres of the actual newels, including the
+    // old north1 tower. ShopStreet rotates the whole assembly on its anchor.
+    void balustrade(){
+        at(0,0,0,0);
+        rail(24,32,40,24,80,-8,true);
+        rail(24,80,-8,-8,80,-8,false);
+        rail(-8,80,-8,-8,112,24,true);
+        for(int i=0;i<4;i++)cap(24,32+16*i,40-16*i,i==0||i==3);
+        cap(8,80,-8,false);
+        for(int i=0;i<3;i++)cap(-8,80+16*i,-8+16*i,i==0);
+        // Tie the returning rail into the underside of the gallery.
+        finish(WOOD);b(-8,109,24,5.25,6.1,5.25,EBONY);
+        b(-8,102,40,4.35,20,4.35,PINE);
+        bar(-8,93,40,-8,79,-8,3.8,4.2,EBONY);
+        if("north1".equals(place.design())){
+            for(int i=0;i<3;i++)b(24,8+i*8,40-16*i,4,16+16*i,4,EBONY);
+            b(-8,85,8,4,12,4,EBONY);b(-8,100,24,4,14,4,EBONY);
+        }
+        end();
+        at(0,8,0,0);
+        rail(-8,16,24,-8,16,-56,false);
+        rail(-8,16,-56,-56,16,-56,false);
+        for(int z=-3;z<=1;z++)if(z!=-2)cap(-8,16,z*16+8,z==1);
+        for(int x=-3;x<=-2;x++)cap(x*16+8,16,-56,x==-3);
+        end();
+    }
+    void rail(double x,double y,double z,double X,double Y,double Z,boolean slope){
+        finish(WOOD);
+        bar(x,y,z,X,Y,Z,4.32,3.02,EBONY);
+        bar(x,y+1.36,z,X,Y+1.36,Z,4.74,1.58,PINE);
+        finish(METAL);
+        bar(x,y+2.18,z,X,Y+2.18,Z,1.12,.54,GOLD);
+        bar(x,y-9.2,z,X,Y-9.2,Z,1.92,1.85,BRONZE);
+        if(close&&slope)bar(x,y-6.38,z,X,Y-6.38,Z,.76,.78,BRASS);
+    }
+    void cap(int x,int y,int z,boolean terminal){
+        finish(METAL);
+        b(x,y-.8,z,5.12,2.38,5.12,BRONZE);
+        b(x,y+1.22,z,5.41,1.83,5.41,BRASS);
+        if(terminal){
+            b(x,y+2.47,z,4.54,.87,4.54,EBONY);
+            pivot(x,y+3.68,z,0,45,0);
+            b(0,0,0,2.98,2.51,2.98,GOLD);b(0,1.61,0,1.75,1,1.75,CREAM);end();
+        }
+    }
+    void crystal(){
+        // A stone awaiting appraisal on the pedestal, refracted highlights
+        // travel only across facets. No flickering emissive light in the tower.
+        pivot(-15,1.25,0,0,26,0);
+        finish(METAL);b(0,.27,0,7.36,.63,6.39,BRONZE);
+        b(0,.67,0,6.67,.43,5.94,ENAMEL);
+        finish(PLAIN);
+        for(int i=0;i<3;i++){
+            pivot(1.33*i-1.42,.84,.17+(i%2)*.35,14-i*12,i*17,17-i*20);
+            double h=i==1?4.7:2.68;
+            int[] hue={0x9c60bd,0x71418e,0x472664,0x76419b,0xcd92e9,0x9165cd};
+            for(int j=0;j<6;j++){
+                double a=j*PI/3,b=a+PI/3;
+                double x=cos(a)*1.03,z=sin(a)*1.03,X=cos(b)*1.03,Z=sin(b)*1.03;
+                m.quad(x,0,z,x,h,z,X,h,Z,X,0,Z,hue[j]);
+                m.quad(x,h,z,0,h+1.55,0,0,h+1.55,0,X,h,Z,j%3==0?0xf9dcff:0xb285e3);
+            }
+            if(i==1&&cos(now*.092)>.8)b(.37,h-.49,.95,.93,.21,.23,PEARL);
+            end();
+        }
+        end();
+    }
     void bench(){
         // Local X follows the table edge. The scale loupe swings over the
         // spread, but the lens rim is carried on both sides by the fork.
@@ -188,6 +257,7 @@ final class ArchiveFurniture extends ShopStreet.Fittings {
             for(int j=0;j<4;j++)b(-.3,.16,2.11-1.31*j,5.32-j*.4,.11,.43,CORK);
             end();
         }
+        crystal();
         // Counterweighted movable magnifier.
         finish(METAL);
         pivot(-22,0,-1,-90,0,0);

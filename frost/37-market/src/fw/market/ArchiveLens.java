@@ -96,7 +96,7 @@ final class ArchiveLens {
         u.text(24,159,350,bar,INK);
         u.button(16,190,66,23,"Назад",back);
         u.button(86,190,67,23,"Бартер",()->Shops.browse(p,npc,role,2,0,"",false));
-        u.button(157,190,76,23,"Спросить",ask);
+        u.button(157,190,76,23,"Слухи",ask);
         if(found.size()>1){
             u.button(237,190,30,23,"‹",()->show(p,npc,role,back,ask,sample,at-1));
             u.primary(271,190,113,23,"Следующий  ›",()->show(p,npc,role,back,ask,sample,at+1));

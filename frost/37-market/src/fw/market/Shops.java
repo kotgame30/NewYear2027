@@ -91,6 +91,7 @@ public final class Shops {
         if (role != null && catalog != null && present(p,npc,role)){
             Page.locate(p,role.face);
             Resident.enter(p,npc,role);
+            if(role.face.equals("crow")&&npc.getUUID().equals(SitePlan.COUNTER)){RavenPress.open(p,npc,0,"");return;}
             if(role.face.equals("beaver")&&Winch.waiting(p)){Winch.open(p,npc,0);return;}
             long shift=active();
             var offers=schedule.get(role);

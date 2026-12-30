@@ -78,7 +78,7 @@ final class Resident {
             case "beaver"->"Подъёмник";
             case "sable"->Legacy.hasPack(p)?"Примерка":"Сшить рюкзак";
             case "walrus"->"У причала";
-            case "crow"->"Находки";
+            case "crow"->"Листы и обмен";
             default->"Баня";
         };
         u.button(296,43,88,19,label,()->service(p,npc,role,tab));
@@ -94,12 +94,7 @@ final class Resident {
         }
         if(role.face.equals("beaver")){Winch.open(p,npc,tab);return;}
         String id=role.face;
-        if(id.equals("crow")){
-            ArchiveLens.offer(p,npc,role,back,()->{
-                Page.close(p);QuestBridge.service(p,FACES.indexOf(id),npc);
-            });
-            return;
-        }
+        if(id.equals("crow")){RavenPress.open(p,npc,tab,"");return;}
         if(id.equals("yeti")){
             Flue.offer(p,npc,role,back,()->{
                 Page.close(p);QuestBridge.service(p,FACES.indexOf(id),npc);

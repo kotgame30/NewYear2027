@@ -36,6 +36,7 @@ public final class Market {
     private static boolean party(){return Boolean.getBoolean("frost.lodge");}
     public Market(IEventBus modBus){
         Keepsakes.register(ITEMS);
+        RavenPress.register(ITEMS);
         Foma.register(modBus);
         CoinSounds.register(modBus);
         BLOCKS.register(modBus);ITEMS.register(modBus);modBus.addListener(Wire::register);
@@ -181,7 +182,6 @@ public final class Market {
                 if(!actor.isShiftKeyDown())return;
             }else{
                 if(!Shops.handles(npc,true))return;
-                if(!actor.isShiftKeyDown()&&Resident.quick(npc,actor.getMainHandItem()))return;
             }
         }
         if(npc instanceof Player&&Trade.gunInHand(actor)){

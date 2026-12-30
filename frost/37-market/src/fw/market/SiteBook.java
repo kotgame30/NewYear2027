@@ -25,6 +25,7 @@ public final class SiteBook {
     // The version belongs to a placement, never to the ledger. During apply
     // and undo the old and proposed footprints may have different shapes.
     SitePlan design(SiteFrame frame){
+        if(NorthHouses.ARCHIVE.equals(frame.design())&&frame.id().equals("crow"))return northern.get("crow.archive");
         if(NorthHouses.LOOM.equals(frame.design())&&frame.id().equals("sable"))return northern.get("sable.loom");
         if(NorthHouses.HOIST.equals(frame.design())&&frame.id().equals("beaver"))return northern.get("beaver.hoist");
         if(NorthHouses.DRY.equals(frame.design())&&frame.id().equals("walrus"))return northern.get("walrus.dry");
@@ -64,6 +65,7 @@ public final class SiteBook {
         for(String id:HOMES){
             var site=SitePlan.house(id,board);designs.put(id,site);
             if(NorthHouses.ids().contains(id))northern.put(id,NorthHouses.make(SitePlan.house(id,board)));
+            if(id.equals("crow"))northern.put("crow.archive",NorthHouses.tower(SitePlan.house(id,board)));
             if(id.equals("sable"))northern.put("sable.loom",NorthHouses.seamstress(SitePlan.house(id,board)));
             if(id.equals("beaver"))northern.put("beaver.hoist",NorthHouses.hoist(SitePlan.house(id,board)));
             if(id.equals("walrus"))northern.put("walrus.dry",NorthHouses.dryStore(SitePlan.house(id,board)));
@@ -151,6 +153,7 @@ public final class SiteBook {
         boolean ok=f.road()?(Set.of("legacy","off","route").contains(m)&&(v.equals(VERSION)||v.equals("loop")||v.matches("file-[a-z0-9_-]{1,24}"))):
             Set.of("legacy","off","build","bind").contains(m)&&v.equals(VERSION)||
                 (m.equals("build")||m.equals("bind"))&&(v.equals(NorthHouses.VERSION)&&NorthHouses.ids().contains(f.id())||
+                    v.equals(NorthHouses.ARCHIVE)&&f.id().equals("crow")||
                     v.equals(NorthHouses.LOOM)&&f.id().equals("sable")||
                     v.equals(NorthHouses.HOIST)&&f.id().equals("beaver")||
                     v.equals(NorthHouses.DRY)&&f.id().equals("walrus"));

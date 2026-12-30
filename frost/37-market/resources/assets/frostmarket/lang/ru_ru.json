@@ -1,4 +1,6 @@
 {
+  "item.frostmarket.ink_leaf": "Лист без подписи",
+  "tooltip.frostmarket.ink_leaf": "ПКМ — читать · перепродажа у Ворона",
   "entity.frostmarket.foma": "Фома",
   "entity.frostmarket.gelik": "Гелик",
   "block.frostmarket.board": "Доска объявлений",
