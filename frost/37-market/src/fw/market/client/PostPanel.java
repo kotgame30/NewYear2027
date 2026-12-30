@@ -73,7 +73,7 @@ final class PostPanel extends ServicePanel {
                 case "board"->ledger(g,x,y);
                 default->sealed(g);
             }
-        }else letter(g);
+        }else letter(g,x,y);
         if(close)stamp(g,379,22,22);
         centre(g,"×",379,18,14,letter&&!close?INK:CREAM);
     }
@@ -184,17 +184,78 @@ final class PostPanel extends ServicePanel {
         new Letter("glow_ink_sac","Тут блестело. Где остальное?","По штучке. Осколок аметиста,","золотой самородок и светящийся","чернильный мешок. Заберу все.","2 очка навыков",3),
         new Letter("fishing_rod","Не подсекай, он думает.","Опусти поплавок в лунку у пирса.","Вытащи три рыбы. Старый башмак","уже здесь. Его обратно.","Удочка «Северный клёв»",3),
         new Letter("pufferfish","Хвосты считать умеешь?","Поймай три разных вида рыбы.","За повторы ус не отдам.","Лови на любом водоёме.","2 очка навыков",3),
-        null,
+        new Letter("lantern","Под землёй кто-то отвечает.","Дойди до прибора в каждой","из трёх штолен. Сними показания","и отнеси журнал Бобру.","1 очко навыков",3),
         new Letter("leather","Посиди. Заодно подумай.","Осмотри рюкзак на станке.","Где разойдётся первым делом,","если набить камнями?","3 кожи и 4 нити",1),
         new Letter("rabbit_hide","Далеко за нитками ходишь?","Выбери вылазку. За 48 блоками","от мастерской сложи добычу","в рюкзак. Покажи, не заберу.","1 очко и доступ к расширению",2)
     };
-    private void letter(GuiGraphics g){
+    private static final String[] AUTHORS={"Гринч","Гринч","Йети","Ворон","Ворон","Морж","Морж","Бобёр","Соболь","Соболь"};
+    private static final String[] WIND={"север","северо-восток","восток","юго-восток","юг","юго-запад","запад","северо-запад","у площади"};
+    private static String missing(int mask,int bit,String name){return ((mask&bit)!=0?"✓  ":"•  ")+name;}
+    private String[] todo(int q){
+        int bits=num("ink"),step=num("step");
+        if(bits<0)return null;
+        return switch(q){
+            case 0->new String[]{"В снегу остались посылки.","Вскрыто лично · "+step+" из 3","Содержимое оставь себе."};
+            case 1->{
+                if(step==0)yield new String[]{"Клюёт в лунках у Моржа.","Поймай треску или лосося.","В ужин пойдёт только твой улов."};
+                String fish=switch((step==1?bits:bits>>2)&3){
+                    case 1->"треску";case 2->"лосося";default->"рыбу";
+                };
+                if(step==1)yield new String[]{"Улов есть. Теперь к печке.","Приготовь "+fish+" и достань","из печи сам. Нужен ещё хлеб."};
+                yield new String[]{"Обед для Гринча",flag("plate")?"✓  Рыба с огня":"•  Возьми из печи "+fish,
+                    flag("bread")?"✓  Хлеб":"•  Нужна буханка хлеба"};
+            }
+            case 2->new String[]{missing(bits,1,"Каменный уголь в очаг"),
+                missing(bits,2,"Еловое бревно в очаг"),missing(bits,4,"Сесть на тёплую лавку")};
+            case 3->new String[]{"Положи осколок аметиста","на стол на верхнем этаже.","Первый обмен — и труба твоя."};
+            case 4->new String[]{missing(bits,1,"Осколок аметиста"),
+                missing(bits,2,"Самородок золота без чеканки"),
+                missing(bits,4,bits==3&&txt("stop").equals("walrus")?"Чернила из тайника Моржа":"Светящийся чернильный мешок")};
+            case 5->new String[]{"Пусть крючок нырнёт в лунку","на самой пристани. Улов · "+step+" из 3",
+                "Рыбу оставь себе."};
+            case 6->{
+                var fish=new ArrayList<String>();
+                if((bits&1)==0)fish.add("треска");
+                if((bits&2)==0)fish.add("лосось");
+                if((bits&4)==0)fish.add("тропическая рыба");
+                if((bits&8)==0)fish.add("иглобрюх");
+                yield new String[]{"Есть видов · "+step+" из 3. Ещё нужны",
+                    String.join(", ",fish.subList(0,Math.min(2,fish.size()))),
+                    fish.size()>2?"или "+String.join(", ",fish.subList(2,fish.size())):"Поймай любой недостающий вид."};
+            }
+            case 7->new String[]{"Проверь стрелочный прибор","в конце каждой штольни.","Стоит отметок · "+step+" из 3"};
+            case 8->new String[]{"Проверь швы у Соболя.","Где разойдётся первым делом,","если набить камнями?"};
+            case 9->{
+                if(bits==0)yield new String[]{"Надень рюкзак.","У Соболя выбери, чем его","испытаешь в дороге."};
+                String find=bits==1?"Уголь или сырая руда":bits==2?"Свежая рыба":"Хлеб или слиток железа";
+                yield new String[]{step==0?"Отойди от ателье на 48 блоков.":"Испытание пройдено.",
+                    step==0?(bits==1?"Вскрой руду. Убери в рюкзак":bits==2?"Поймай рыбу и убери в рюкзак":"Из лаки-блока в рюкзак"):"Пополнение в рюкзаке",
+                    find+"."};
+            }
+            default->null;
+        };
+    }
+    private void receipt(GuiGraphics g,int q){
+        int dy=(int)Math.round(6*Math.max(0,1-t*4));
+        int size=25-dy;
+        if(q==1||q==8){
+            icon(g,q==1?"minecraft:golden_apple":"minecraft:leather",190,165-dy,size);
+            icon(g,q==1?"minecraft:cooked_beef":"minecraft:string",227,165-dy,size);
+        }else if(q==3||q==5)icon(g,q==3?"minecraft:spyglass":"minecraft:fishing_rod",211,164-dy,size);
+        else centre(g,q==4||q==6?"+2 очка":"+1 очко",211,161,88,INK);
+        int seal=32+(int)(12*Math.max(0,1-t*3));
+        stamp(g,306,164,seal);
+    }
+    private void letter(GuiGraphics g,int mx,int my){
         int q=num("q"),stage=num("phase");
         var a=LETTERS[q];
-        boolean ready=stage==2,done=stage==3;
-        icon(g,"minecraft:"+a.picture,82,91,46);
+        boolean ready=stage==2,done=stage==3,pocket=flag("pocket");
+        String author=AUTHORS[q];
+        String mark=pocket&&num("total")>1?"  "+num("number")+"/"+num("total"):"";
+        centre(g,author+mark,80,49,89,RED);
+        icon(g,"minecraft:"+a.picture,82,96,39);
         centre(g,done?"Исполнено":ready?"Всё на месте":stage==4?"Подождёт":stage==0?"Лично в руки":"В работе",82,119,94,RED);
-        int start=77-(a.total-1)*9;
+        int start=79-(a.total-1)*9;
         for(int i=0;i<a.total;i++){
             int x=start+i*18;
             if(i<num("step")||ready||done)stamp(g,x,67,13);
@@ -202,11 +263,42 @@ final class PostPanel extends ServicePanel {
         }
         print(g,title,163,32,161,RED);
         print(g,a.lead,163,49,201,INK);
-        print(g,a.one,163,65,203,INK);print(g,a.two,163,80,203,INK);print(g,a.three,163,95,203,INK);
+        String[] now=stage==1?todo(q):null;
+        if(now==null)now=new String[]{a.one,a.two,a.three};
+        for(int i=0;i<3;i++){
+            String line=now[i];int y=65+15*i;
+            boolean ok=line.startsWith("✓"),check=ok||line.startsWith("•");
+            if(check){
+                g.fill(163,y+1,171,y+9,ok?0xff28564b:0xffae8050);
+                if(ok){
+                    g.fill(164,y+4,166,y+6,CREAM);
+                    g.fill(166,y+6,168,y+8,CREAM);
+                    for(int j=0;j<3;j++)g.fill(167+j,y+5-j,169+j,y+7-j,CREAM);
+                }else g.fill(164,y+2,170,y+8,0xffffdfaa);
+                line=line.substring(3);
+            }
+            print(g,line,check?175:163,y,check?191:203,ok?0xff245547:INK);
+            if(mx>=160&&mx<368&&my>=y-1&&my<y+11&&font.width(line)>(check?191:203))hover=line;
+        }
         String note=stage==4?(q==9?"Сначала надень рюкзак":"Сперва три рыбы у пирса"):sub;
         print(g,done?"Выдано":ready?"К выдаче":"За работу",163,120,190,0xff755539);
         print(g,a.reward,163,133,204,RED);
         if(!note.isBlank())centre(g,note,100,188,181,ROSE);
-        if(done&&q!=9){stamp(g,263,163,34);}
+        if(pocket){
+            String id=txt("stop");
+            String where=switch(id){
+                case "walrus"->"Морж";case "sable"->"Соболь";case "yeti"->"Йети";
+                case "grinch"->"Гринч";case "beaver"->"Бобёр";case "crow"->"Ворон";default->author;
+            };
+            if(!id.isBlank())Postmark.desk(g,id,163,151,27);
+            int x=id.isEmpty()?163:197;
+            print(g,(ready?"За наградой · ":"")+where,x,153,167,RED);
+            if(!id.isBlank()){
+                int dir=num("way");
+                print(g,dir==8?"У площади":"От площади · "+WIND[dir],x,167,169,INK);
+            }
+        }else if(done&&q!=9)receipt(g,q);
+        if((stage==1||ready)&&!pocket&&mx>=31&&mx<132&&my>=45&&my<142)
+            hover="Копия в кошельке\nКожа и нить";
     }
 }

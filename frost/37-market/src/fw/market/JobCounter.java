@@ -78,7 +78,32 @@ final class JobCounter {
         "Занять лунку","Спорим на три вида?","Пойти в обход","Проверить строчку","Выбрать вылазку"};
     private static final String[] FINISH={"Сверить находки","Подать рыбу с хлебом","Отчитаться за пар","Забрать трубу","Отдать три блеска",
         "Забрать удочку","Назвать три вида","Передать журнал","Показать слабое место","Предъявить рюкзак"};
-    private static int stage(ServerPlayer p,int q){
+    private static final Method MARKS=quest();
+    private static Method quest(){
+        try{
+            var m=Class.forName("northatlas.QuestSystem").getDeclaredMethod("marks",ServerPlayer.class,int.class);
+            m.setAccessible(true);return m;
+        }catch(ReflectiveOperationException|LinkageError|RuntimeException absent){return null;}
+    }
+    static int marks(ServerPlayer p,int q){
+        if(MARKS!=null)try{return ((Integer)MARKS.invoke(null,p,q));}
+        catch(ReflectiveOperationException|RuntimeException ignored){}
+        return -1;
+    }
+    static int steps(ServerPlayer p,int q){
+        if(LINK!=null)try{return LINK.number(p,q,LINK.steps);}catch(ReflectiveOperationException ignored){}
+        return -1;
+    }
+    static String sender(int q){
+        for(int i=FIRST.length-1;i>=0;i--)if(q>=FIRST[i])return STATIONS[i];
+        throw new IllegalArgumentException();
+    }
+    static String title(int q){return PAPERS[q];}
+    static int outing(ServerPlayer p){
+        if(LINK!=null)try{return route(p);}catch(ReflectiveOperationException ignored){}
+        return -1;
+    }
+    static int stage(ServerPlayer p,int q){
         if(LINK!=null)try{return LINK.number(p,q,LINK.state);}catch(ReflectiveOperationException ignored){}
         return -1;
     }
@@ -147,7 +172,7 @@ final class JobCounter {
             if(phase<0||phase>4||marks<0)throw new ReflectiveOperationException();
             if(n==5&&phase==1){hands(p,actor,role,tab,q,marks,error);return;}
             var u=new Page(role.face,PAPERS[q],error);u.skin("stationery");
-            var form=u.form();form.addProperty("q",q);form.addProperty("phase",phase);form.addProperty("step",marks);
+            PocketLetters.describe(p,q,marks,phase,u.form());
             if(phase==0||phase==2)u.primary(171,152,196,26,phase==0?START[q]:FINISH[q],()->{
                 if(ShopRole.identify(actor)!=role||!Resident.session(p,actor,role)){Page.close(p);return;}
                 try{

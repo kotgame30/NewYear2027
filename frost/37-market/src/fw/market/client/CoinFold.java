@@ -79,6 +79,19 @@ final class CoinFold {
         g.blit(FLAP,0,0,W,H,0f,0f,W,H,W,H);
     }
     void button(GuiGraphics g,Part p,boolean hot,boolean disabled,int amount){
+        if(p.x()<132){
+            int x=p.x(),y=p.y(),w=p.w();
+            int lift=hot?-2:0;
+            g.fill(x+1,y+2,x+w,y+20,0xff291517);
+            g.fill(x,y+lift,x+w-1,y+18,0xff482626);
+            g.fill(x+1,y+lift,x+w-2,y+16,hot?0xfff0cc95:0xffbf844d);
+            g.fill(x+2,y+1+lift,x+w-3,y+15,hot?0xffffe8b8:0xfff1cf94);
+            for(int i=0;i<6;i++)g.fill(x+4+i*4,y+1+lift,x+6+i*4,y+3+lift,0xff99472e);
+            Postmark.letter(g,x+5,y+4+lift,hot);
+            centre(g,p.text(),x+23,y+lift+1,w-26,15,INK,1f);
+            if(hot)hover=p.tip();
+            return;
+        }
         boolean main=p.kind().equals("primary"),line=p.kind().equals("button");
         String label=line?"Все · "+p.text().substring(p.text().lastIndexOf(' ')+1):p.text();
         if(main)label+=" · "+(amount>0?Integer.toString(amount):"…");

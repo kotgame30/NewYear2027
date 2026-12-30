@@ -1,7 +1,6 @@
 package fw.market;
 
 import com.google.gson.JsonObject;
-import java.lang.reflect.Method;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -25,17 +24,8 @@ final class Banya {
     private static final ShopRole KEEPER=ShopRole.values().stream().filter(r->ROLE.equals(r.face)).findFirst().orElseThrow();
     private static final ItemStack LOG=new ItemStack(Items.SPRUCE_LOG),COAL=new ItemStack(Items.CHARCOAL),
         FRUIT=new ItemStack(Items.SWEET_BERRIES),HONEY=new ItemStack(Items.HONEY_BOTTLE);
-    private static final Method MARKS=quest();
-    private static Method quest(){
-        try{
-            var m=Class.forName("northatlas.QuestSystem").getDeclaredMethod("marks",ServerPlayer.class,int.class);
-            m.setAccessible(true);return m;
-        }catch(ReflectiveOperationException|LinkageError|RuntimeException absent){return null;}
-    }
     private static int fuelMarks(ServerPlayer p){
-        if(MARKS!=null)try{return ((Integer)MARKS.invoke(null,p,2))&3;}
-        catch(ReflectiveOperationException|RuntimeException ignored){}
-        return 0;
+        return Math.max(0,JobCounter.marks(p,2))&3;
     }
     // Read only. The original handler consumes the exact coal/log pair and
     // remains solely responsible for setting the quest bits and its reward.

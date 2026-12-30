@@ -78,6 +78,7 @@ final class Wayfinder {
             if(dest==s)u.primary(300,y,85,23,dest.name,dest.sign,change);
             else u.button(300,y,85,23,dest.name,change!=null?dest.sign:"Пока закрыто",change);
         }
+        PocketLetters.pocket(p,u,s.id,()->show(p,s.id,back));
         u.button(303,191,79,20,"Назад",back);
         u.show(p);
     }

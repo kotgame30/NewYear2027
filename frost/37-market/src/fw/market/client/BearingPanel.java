@@ -16,10 +16,9 @@ import static fw.market.client.MarketScreen.Part;
 /** A bench compass and illustrated postal tabs. The needle reads a bearing from
  * the central board, not the mouse, a living actor or a live GPS position. */
 final class BearingPanel extends ServicePanel {
-    private static final ResourceLocation ART=MarketScreen.art("bearings"),BADGES=MarketScreen.art("supply_slips");
+    private static final ResourceLocation ART=MarketScreen.art("bearings");
     private static final List<String> PLACES=List.of("grinch","sable","beaver","crow","yeti","walrus");
     private static final String[] NAMES={"Север","Северо-восток","Восток","Юго-восток","Юг","Юго-запад","Запад","Северо-запад"};
-    private static final int[] STAMPS={5,4,1,0,3,2};
     private static final int PAPER=0xffffedc6,BRASS=0xffffc365,INK=0xff432118,JAM=0xff802322;
     private final JsonObject data;
     private final String title;
@@ -90,12 +89,18 @@ final class BearingPanel extends ServicePanel {
     }
     @Override void button(GuiGraphics g,Part p,boolean hot,boolean disabled){
         int x=p.x(),y=p.y(),w=p.w(),h=p.h();
+        if(x<160){
+            blit(g,x,y,w,h,353,hot?256:230,46,23);
+            Postmark.letter(g,x+10,y+4,hot);
+            label(g,p.text(),x+w/2+8,y+5,w-38,hot?PAPER:BRASS);
+            if(hot)hover=p.tip();
+            return;
+        }
         boolean selected=p.kind().equals("primary"),back=y>=190;
         int k=disabled?3:selected?2:hot?1:0;
         blit(g,x,y,w,h,353,230+26*k,46,23);
         if(!back){
-            int stamp=STAMPS[Math.clamp((y-38)/25,0,5)];
-            g.blit(BADGES,x+6,y+2,19,19,13f,144f*stamp+3,39,39,308,1008);
+            Postmark.desk(g,PLACES.get(Math.clamp((y-38)/25,0,5)),x+6,y+2,19);
         }
         label(g,p.text(),back?x+w/2:x+53,y+(h-8)/2,back?w-15:w-31,
             disabled?0xffafa08e:selected?PAPER:hot?0xffb5ffdd:BRASS);

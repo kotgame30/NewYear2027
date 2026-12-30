@@ -51,6 +51,7 @@ final class Wallet extends Item {
         u.primary(240,118,74,22,"Снять","Достать из этого кошелька в инвентарь",n==0?null:()->move(p,slot,wallet,u.value("count"),false));
         u.button(162,141,74,18,"Положить все · "+free,"Сколько поместится",free==0?null:()->move(p,slot,wallet,""+free,true));
         u.button(240,141,74,18,"Снять все · "+n,"Всё из этого кошелька",n==0?null:()->move(p,slot,wallet,""+n,false));
+        PocketLetters.pocket(p,u,"",()->open(p,slot,""));
         u.hint(note);u.show(p);
     }
     private static void move(ServerPlayer p,int slot,ItemStack seen,String count,boolean deposit){

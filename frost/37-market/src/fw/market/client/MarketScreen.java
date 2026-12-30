@@ -32,8 +32,6 @@ public final class MarketScreen extends Screen {
     private static final ResourceLocation PAPER=art("lodge");
     private static final List<String> DESKS=List.of("wallet","exchange","trade","notices","demand","contract","mail","letter");
     private static final List<String> SIGNS=List.of("Подарки","У очага","Находки","Улов","Механизмы","Пошив");
-    private static final ResourceLocation PORTRAITS=ResourceLocation.fromNamespaceAndPath("frostwar","textures/gui/quest_portraits.png");
-    private static final ResourceLocation TAILOR=ResourceLocation.fromNamespaceAndPath("frostwar","textures/gui/sable_portrait.png");
     private static final List<String> FACES=List.of("grinch","yeti","crow","walrus","beaver","sable");
     private static final ResourceLocation COIN=itemArt("lucky_coin");
     private static final ResourceLocation EMPTY_PURSE=itemArt("billfold_0");
@@ -107,7 +105,7 @@ public final class MarketScreen extends Screen {
     private final List<Part> parts=new ArrayList<>(), focusOrder=new ArrayList<>();
     private final Map<String,EditBox> fields=new LinkedHashMap<>();
     private final Map<String,ItemStack> icons=new HashMap<>();
-    private int focus=-1, scroll, maxScroll, dragAnchor=-1, portrait=-1;
+    private int focus=-1, scroll, maxScroll, dragAnchor=-1;
     private long busyUntil;
     // A wallet reply always replaces the sheet. Until it arrives the previous
     // controls must not accept digits that would then disappear on refresh.
@@ -220,8 +218,6 @@ public final class MarketScreen extends Screen {
         if(insert!=null)centreDesk(W,H,gui,313);
         if(papers!=null)centreDesk(W,H,gui,315);
         if(fold!=null)centreDesk(CoinFold.W,CoinFold.H,gui,302);
-        portrait=insert==null?FACES.indexOf(face):-1;
-        if(portrait>=0&&minecraft.getResourceManager().getResource(portrait==5?TAILOR:PORTRAITS).isEmpty())portrait=-1;
         if(fields.isEmpty()) for(var p:parts) if(p.kind.equals("input")) {
             int w=Math.max(2,p.w-10);
             EditBox box=new EditBox(font,p.x+5,p.y+(p.h-8)/2,w,10,Component.literal(p.tip));
@@ -301,8 +297,8 @@ public final class MarketScreen extends Screen {
         var sound=p.kind.equals("seal")?SoundEvents.BOOK_PUT:SoundEvents.BOOK_PAGE_TURN;
         if(insert instanceof WinchPanel)minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.LEVER_CLICK,p.kind.equals("primary")?.88f:1.28f,.22f));
         else if(face.equals("foma"))minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(),p.kind.equals("primary")?.88f:1.04f,.22f));
-        else if(!face.equals("wallet"))minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound,p.kind.equals("primary")?.98f:1.16f,.17f));
-        if(face.equals("wallet")){
+        else if(!face.equals("wallet")||p.x()<132)minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound,p.kind.equals("primary")?.98f:1.16f,.17f));
+        if(face.equals("wallet")&&p.x()>=132){
             pursePending=true;focusPart(-1);
             hint="Кошелёк · жду подтверждения суммы…";noticeAt=now;
         }
@@ -425,10 +421,7 @@ public final class MarketScreen extends Screen {
     private void resident(GuiGraphics g){
         if(wing==0)return;
         g.blit(art("wing_"+face),-112,0,112,H,0f,0f,112,H,112,H);
-        if(portrait>=0&&portrait<5){
-            int u=portrait%2*512,v=portrait/2*512;
-            g.blit(PORTRAITS,-97,18,82,86,u+11f,v,489,512,1024,1536);
-        }else if(portrait==5)g.blit(TAILOR,-97,18,82,86,24f,0,976,1024,1024,1024);
+        Postmark.desk(g,face,-92,26,72);
         String sign=SIGNS.get(FACES.indexOf(face));
         g.drawString(font,sign,-56-font.width(sign)/2,223,CREAM,true);
     }
@@ -446,21 +439,8 @@ public final class MarketScreen extends Screen {
                 g.fill(a,29,a+5,32,0xff0f171d);
             }
             g.fill(23,27,33,29,0xffc7cfcd);
-        }else if(wing>0){
-            String key=switch(face){
-                case "beaver"->"minecraft:iron_pickaxe";
-                case "sable"->"minecraft:shears";
-                case "walrus"->"minecraft:fishing_rod";
-                case "yeti"->"minecraft:campfire";
-                case "crow"->"minecraft:amethyst_shard";
-                default->"minecraft:chest";
-            };
-            icon(g,new Part("icon",18,13,19,19,key,"",0,"",0,-1,""),false);
-        }else if(portrait>=0&&portrait<5){
-            int u=portrait%2*512,v=portrait/2*512;
-            g.blit(PORTRAITS,15,10,25,24,u+6f,v+10f,500,481,1024,1536);
-        } else if(portrait==5) {
-            g.blit(TAILOR,15,10,25,24,4f,22f,1016,976,1024,1024);
+        }else if(FACES.contains(face)){
+            Postmark.desk(g,face,16,10,23);
         } else {
             var id=switch(face){
                 case "wallet"->purseArt;
