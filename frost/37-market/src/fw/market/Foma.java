@@ -93,6 +93,7 @@ public final class Foma extends PathfinderMob {
     private long stockShift;
     boolean pendingMove;
     private double aim,lastAim,handset,prevHandset,draw,prevDraw;
+    private int curbTicks;
     private Vec3 previousCentre,drawCentre;
     private float oldHeading,drawHeading,oldSteer,steer,oldSpeed,driveSpeed;
     private double oldRise,rise,oldPitch,bodyPitch,oldBank,bank;
@@ -192,6 +193,8 @@ public final class Foma extends PathfinderMob {
         entityData.set(LOOK,(float)Math.clamp(Mth.wrapDegrees(Math.toDegrees(Math.atan2(d.x,d.z))-180),-58,58));
     }
     public boolean roadside(){return travelling()&&(entityData.get(TRIP)&32)!=0;}
+    public double curbAge(float partial){return curbTicks==0?0:curbTicks-1+partial;}
+    public boolean inTransit(){return travelling()&&!roadside();}
     public boolean rideOffered(){return (entityData.get(TRIP)&16)!=0;}
     public boolean emergency(){return (entityData.get(TRIP)&64)!=0;}
     public boolean departing(){return (entityData.get(TRIP)&128)!=0;}
@@ -292,10 +295,10 @@ public final class Foma extends PathfinderMob {
     }
     public int attitude(ServerPlayer p){return Math.max(-3,dispute.attitude(p)+life.patience(p));}
     public boolean canBoard(ServerPlayer p){
-        return !travelling()&&!parking.busy()&&Journey.doorsAvailable()&&!dispute.down&&(!Dispute.closed()||Journey.leaving())&&dispute.allow(p)&&!life.restricted(p);
+        return !inTransit()&&!parking.busy()&&Journey.doorsAvailable()&&!dispute.down&&(!Dispute.closed()||Journey.leaving())&&dispute.allow(p)&&!life.restricted(p);
     }
     boolean canBoard(ServerPlayer p,int slot){
-        return (slot!=0||!guard.unsafe()&&!Journey.leaving())&&canBoard(p);
+        return (slot!=0||!travelling()&&!guard.unsafe()&&!Journey.leaving())&&canBoard(p);
     }
     public void mischief(ServerPlayer p,String event){
         routine.notice(p);voice.react(this,p,event);
@@ -440,6 +443,7 @@ public final class Foma extends PathfinderMob {
         super.tick();
         if(!level().isClientSide)return;
         ridePose();
+        curbTicks=roadside()?Math.min(50,curbTicks+1):0;
         oldElevation=elevation;
         elevation+=Math.clamp((action()==Act.AIM||action()==Act.FIRE?entityData.get(PITCH):0)-elevation,-7,7);
         lastAim=aim;aim+=Math.clamp(entityData.get(LOOK)-aim,-10,10);

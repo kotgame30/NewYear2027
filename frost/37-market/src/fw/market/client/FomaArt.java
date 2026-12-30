@@ -66,7 +66,7 @@ final class FomaArt {
     }
 
     // Positions for the cloth are in car space. The door does not move with the actor's shoulders.
-    enum Task { NONE, EAT, DRINK, CLEAN, WAVE }
+    enum Task { NONE, EAT, DRINK, CLEAN, WAVE, CURB }
     record Activity(Task task,double age,double x,double y,double z,double yaw,double returning){
         Activity(Task task,double age,double x,double y,double z,double yaw){this(task,age,x,y,z,yaw,0);}
         static final Activity NONE=new Activity(Task.NONE,0,0,0,0,0);
@@ -1410,6 +1410,10 @@ final class FomaArt {
 
     private void arm(int s){
         boolean right=s<0;
+        // One brief beckon inside the driver's glass. Keep the opposite
+        // hand exactly on the turned wheel. The arm uses the same elbow IK.
+        double beckon=!right&&job.task==Task.CURB?seat*pulse(job.age,2,10,20,31):0;
+        double flick=beckon*sin((job.age-10)*.59);
         double call=right?phone:0,grab=right?reach:0,adjust=right?0:glasses,give=right?0:point;
         double bid=right?0:offer,holdUp=right?0:palmOut,mine=right?0:chest;
         double visor=right?shade:0;
@@ -1424,6 +1428,10 @@ final class FomaArt {
         if(seat>0){
             double rim=93*cos(wheel)-s*140*sin(wheel);
             P grip=contact(new P(23+s*140*cos(wheel)+93*sin(wheel),1153+.891*rim,375+.454*rim));
+            if(beckon>0){
+                P up=contact(new P(282+16*flick,1453+9*flick,315-18*flick));
+                grip=grip.mix(up,beckon).add(new P(105,0,-94).mul(beckon*(1-beckon)));
+            }
             hand=hand.mix(grip,seat).add(new P(0,0,350*seat*(1-seat)));
         }
         if(give>0)hand=hand.mix(new P(468,1250,572),give);
@@ -1602,7 +1610,7 @@ final class FomaArt {
             m.ry(-twist*flat);m.rx(-lean*flat);m.rz(-bank*flat);
             m.ry(IEEEremainder(90-job.yaw,360)*flat);
         }
-        double onWheel=seat*(1-lift);
+        double onWheel=seat*(1-lift)*(1-beckon);
         if(onWheel>0){
             m.rx((27-lean)*onWheel);
             m.rz(-toDegrees(wheel)*onWheel);
@@ -1610,13 +1618,13 @@ final class FomaArt {
         m.ry(neckYaw*lift);m.rx(neckPitch*lift);m.rz(neckRoll*lift);
         double turned=ease(bid,.08,.91),inwardHand=ease(mine,.07,.87);
         m.ry(54*adjust+17*give-16*cuff*s+(right?0:-90)*(count+stop)+muzzleYaw*hold
-            +(right?28:-19)*rest+90*(salute+flat)+meal*(propYaw-s*21)+108*turned-90*holdUp-90*inwardHand);
+            +(right?28:-19)*rest+90*(salute+flat)-76*beckon+meal*(propYaw-s*21)+108*turned-90*holdUp-90*inwardHand);
         m.rx(-91*grab-84*give-205*adjust-160*call-107*onWheel
             -(right?181:95)*cuff-(lead?93:125)*strike-133*guard*(1-strike)+(-(right?87:99)+muzzlePitch)*hold
-            -(right?87:29)*rest-(right?12:29)*inspect+(-91+propPitch)*meal-101*inwardHand-7*holdUp);
+            -(right?87:29)*rest-(right?12:29)*inspect+(-91+propPitch)*meal-101*inwardHand-7*holdUp-9*flick);
         m.rz(s*8*(1-count)-3*adjust+56*call+41*strike*s+seat*s*15*(1-lift)-s*32*cuff
             +(right?90:180)*count+muzzleRoll*hold
-            +98*visor+170*stop-(right?12:17)*rest+188*(salute+flat)-78*turned+168*holdUp);
+            +156*beckon+12*flick+98*visor+170*stop-(right?12:17)*rest+188*(salute+flat)-78*turned+168*holdUp);
         b(0,-4,0,85,96,98,SKIN);
         if(far){
             b(s*6,-61,0,66,61,87,0xc08665);
@@ -1632,7 +1640,7 @@ final class FomaArt {
             double n=(i==3?43:53)+(i==0?give*68+adjust*24:-16*adjust);
             double extend=right?(i==0?count:0):(i==0?count:(i==1?count*next:0));
             n+=55*extend-18*(count-extend)+(32-abs(i-1)*6)*(visor+stop)+17*visor
-                +(45-abs(i-1)*7)*salute+(39-abs(i-1)*7)*(holdUp+1.35*turned+inwardHand);
+                +(45-abs(i-1)*7)*salute+(39-abs(i-1)*7)*(holdUp+1.35*turned+inwardHand+beckon)-10*flick;
             double inward=i==0?give:0;
             b(s*15,-26-n*.5,z,48-21*extend,n,21-3*extend,i==3?0xb97e5d:0xd59972);
             b(s*12,-26-n,z,43-19*extend,12,20-3*extend,0xc08765);

@@ -102,7 +102,7 @@ final class CrossingPanel extends ServicePanel {
         label(g,"×",373,18,14,close?0xffff6948:PAPER);
         if(x>25&&x<81&&y>118&&y<165)hover="Слева — ответ водителя";
         if(x>321&&x<373&&y>118&&y<165)hover=blizzard?"Рядом снежный фронт":"Сигнала метели нет";
-        if(x>26&&x<376&&y>36&&y<110)hover="Флажок зовёт машину. Брони мест нет.";
+        if(x>26&&x<376&&y>36&&y<110)hover="Флажок зовёт машину. Места не бронирует.\nНа обочине присядь с пустой рукой лицом к Гелику.\nУ водителя — покупки, сбоку — посадка.";
     }
     @Override void button(GuiGraphics g,Part p,boolean hot,boolean disabled){
         int k=disabled?3:hot?2:p.kind().equals("primary")?1:0;

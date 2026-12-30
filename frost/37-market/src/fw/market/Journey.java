@@ -123,9 +123,15 @@ final class Journey {
         }
         return false;
     }
+    // Only the deliberate, completely stationary roadside stop admits a
+    // new rider. Congestion, reversing and the final roll are still driving.
+    private boolean pickingUp(){
+        return phase==Phase.ROAD&&paused>0&&!sealing&&now()<haltUntil&&
+            velocity==0&&!urgent&&!reverse;
+    }
     static boolean accepting(){
         return enabled()&&!run.sealing&&
-            (run.phase==Phase.PARKED||run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
+            (run.phase==Phase.PARKED||run.phase==Phase.NOTICE||run.phase==Phase.BOARDING||run.pickingUp());
     }
     static boolean doorsAvailable(){
         return !enabled()||accepting()&&(run.lastCall==0||run.now()+8<run.lastCall);
@@ -314,13 +320,15 @@ final class Journey {
         if(Ledger.now()%20==0)run.signals.tick(w,crossing());
         if(Foma.live!=null){
             var f=Foma.live;
-            f.announce(run.phase==Phase.NOTICE?Math.clamp((run.until-Ledger.now()+19)/20,1,12):0);
+            boolean pickup=run.pickingUp();
+            f.announce(pickup?Math.clamp((run.haltUntil-Ledger.now()+19)/20,1,36):
+                run.phase==Phase.NOTICE?Math.clamp((run.until-Ledger.now()+19)/20,1,12):0);
             f.rideState(4,accepting()&&!f.dispute.down);
-            f.rideState(5,run.paused>0&&run.phase==Phase.ROAD&&run.haltUntil>Ledger.now());
+            f.rideState(5,pickup);
             f.rideState(6,!f.travelling()&&!f.dispute.down&&(f.guard.unsafe()||
                 run.urgent&&(run.phase==Phase.NOTICE||run.phase==Phase.BOARDING)));
             f.rideState(7,run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
-            f.rideState(9,run.phase==Phase.PARKED&&f.trunk.busy());
+            f.rideState(9,(run.phase==Phase.PARKED||pickup)&&f.trunk.busy());
             f.rideState(10,run.phase==Phase.ROAD&&run.velocity<.001&&run.blocked>=35);
             if(f.destination().isEmpty()||run.phase!=Phase.ROAD||Ledger.now()%5==0){
                 boolean back=run.reverse&&!run.retryAtFork;
@@ -625,16 +633,31 @@ final class Journey {
     private void travel(ServerLevel w,Foma f,double nearest){
         if(now()<until)return;
         if(paused>0){
-            if(f!=null&&f.trunk.busy())haltUntil=Math.min(paused+720,Math.max(haltUntil,now()+160));
+            if(f!=null&&!sealing){
+                var car=Gelik.cabin(f);
+                if(f.trunk.busy())haltUntil=Math.min(paused+720,Math.max(haltUntil,now()+160));
+                // No last-second ejection during a door stroke or while a
+                // passenger reads the buckle. Rotating friends cannot hold us.
+                long answer=f.ridePass.deciding(car)?f.ridePass.answerBy():0;
+                if(car.enteringPassenger())answer=Math.max(answer,now()+12);
+                haltUntil=Math.max(haltUntil,Math.min(paused+720,answer));
+            }
             if(now()<haltUntil){
                 if(f!=null){
                     f.ride(road.at(distance),-distance,0,steering(),10);
                     var guest=caller==null?null:w.getServer().getPlayerList().getPlayer(caller);
-                    if(guest!=null&&guest.distanceToSqr(f)<64)f.lookAside(guest);
+                    if(guest!=null&&!guest.isPassenger()&&guest.distanceToSqr(f)<64)f.lookAside(guest);
                 }
                 return;
             }
-            if(f!=null){f.trunk.close();f.rideState(5,false);Gelik.cabin(f).toot();}
+            if(f!=null){
+                if(!sealing){
+                    sealing=true;f.trunk.close();f.rideState(5,false);
+                    Gelik.cabin(f).toot();
+                }
+                f.ridePass.unloadOthers();Gelik.closeDoors(f);
+                if(!Gelik.sealed(f))return;
+            }
             paused=haltUntil=0;pullIn=-1;lastSignals=2;caller=null;
             stage(Phase.ROAD,18);return;
         }
@@ -739,7 +762,7 @@ final class Journey {
         if(Math.abs(target()-distance)<.0001){
             distance=target();velocity=0;
             if(pullIn>0&&!reverse){
-                paused=now();haltUntil=now()+240;lastSignals=10;
+                paused=now();haltUntil=now()+240;lastSignals=10;sealing=false;lastCall=0;
                 if(f!=null)f.ride(road.at(distance),-distance,0,steering(),lastSignals);
                 return;
             }

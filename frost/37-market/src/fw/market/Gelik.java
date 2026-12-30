@@ -356,7 +356,7 @@ public final class Gelik extends Entity {
                 motion[j]=Mth.clamp(motion[j]+(doorOpen(j)?1:-1),0,10);
                 if(!level().isClientSide&&entering[j]!=null&&motion[j]>=6){
                     var guest=entering[j];entering[j]=null;
-                    if(allowed(guest)&&!owner.travelling()&&doorOpen(j)&&owner.canBoard(guest,j)
+                    if(allowed(guest)&&!owner.inTransit()&&doorOpen(j)&&owner.canBoard(guest,j)
                         &&(aim(guest,guest.getLookAngle(),guest.isShiftKeyDown())==j||
                         j>0&&stillAtDoor(guest,j)))board(guest,j);
                 }
@@ -428,8 +428,11 @@ public final class Gelik extends Entity {
             var box=e.getBoundingBox().inflate(Math.min(.15,e.getPickRadius()));
             if(box.contains(origin)||box.clip(origin,hit).isPresent())return NONE;
         }
-        if(owner.roadside())return ROADSIDE;
-        if(owner.travelling()||best.area==NOSE)return NONE;
+        // Keep the driver's window and rear hatch as the counter. While
+        // parked on the shoulder the other three handles work as at a dock.
+        boolean stop=owner.roadside();
+        if(stop&&(best.area==NOSE||best.area==GATE||best.area==BOOT))return ROADSIDE;
+        if(owner.inTransit()||best.area==NOSE)return NONE;
         if(best.area==GATE||best.area==BOOT){
             if(a.z<2.10||best.area==BOOT&&(point.z<2.218||point.y<.53))return NONE;
             return rear>=.76?SHOP:REQUEST;
@@ -442,6 +445,7 @@ public final class Gelik extends Entity {
             if(Math.abs(point.x)<.80||point.y<.435||point.y>1.955||a.x*Math.signum(point.x)<.84)return NONE;
             slot=(point.x<0?0:1)+(point.z>=.095?2:0);
         }
+        if(stop&&slot==0)return ROADSIDE;
         return doorOpen(slot)&&sneak?CLOSE+slot:slot;
     }
     /** Shared client pick for the physical handle highlight and use binding. */
@@ -499,7 +503,7 @@ public final class Gelik extends Entity {
             // Use boards a passenger in one continuous stroke. Sneak-use just
             // operates the leaf. The driver still has a separate warning step.
             if(zone!=0&&!sneak&&!p.isShiftKeyDown())entering[zone]=p;
-            if(!owner.emergency()&&!owner.guard.unsafe()&&!Journey.leaving()){
+            if(!owner.emergency()&&!owner.guard.unsafe()&&(!Journey.leaving()||owner.roadside())){
                 owner.routine.notice(p);owner.voice.opened(owner,p,zone);
             }
         }else if(motion[zone]>=6)board(p,zone);
@@ -586,7 +590,7 @@ public final class Gelik extends Entity {
             int i=seat(rider);
             if(i>=0){
                 entityData.set(SEATS.get(i),-1);
-                if(owner!=null&&!owner.isRemoved()&&!owner.travelling())swing(i,true,38);
+                if(owner!=null&&!owner.isRemoved()&&!owner.inTransit()&&Journey.doorsAvailable())swing(i,true,38);
             }
         }
     }
@@ -673,7 +677,7 @@ public final class Gelik extends Entity {
             if(instrument(p)==CarInput.TALK)owner.voice.distract(owner,p);
             return;
         }
-        if(owner.travelling()){
+        if(owner.inTransit()){
             if(!owner.ridingAlong(slot)||action!=CarInput.CEILING&&!(slot==1&&action==CarInput.RADIO))return;
         }else if(!owner.canBoard(p,slot)||owner.emergency()&&action!=CarInput.CEILING&&action!=CarInput.DOOR)return;
         switch(action){

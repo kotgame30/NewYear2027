@@ -103,7 +103,7 @@ public final class CarCabin {
         if(f!=null&&f.travelling()&&!mc.isPaused())car.positionRider(mc.player);
         if(f==null){prompted=null;lastCall=false;return;}
         boolean calling=f.emergency()||f.departing();
-        if(f.travelling()){prompted=car;lastCall=false;return;}
+        if(f.inTransit()){prompted=car;lastCall=false;return;}
         int seat=car.seat(mc.player);
         if(!calling)lastCall=false;
         if(seat<=0||f.ridingAlong(seat)||prompted==car&&(!calling||lastCall))return;
@@ -160,10 +160,11 @@ public final class CarCabin {
     private static final class Console extends Screen {
         private final Gelik car;
         private final boolean openedOnRoad;
-        private int x,y,seat,down;
+        private int x,y,seat,down,lastStation;
+        private int tunedAt=-1000;
         Console(Gelik car){
             super(Component.literal("Салон Гелика"));
-            this.car=car;openedOnRoad=car.foma()!=null&&car.foma().travelling();
+            this.car=car;lastStation=car.radio();openedOnRoad=car.foma()!=null&&car.foma().inTransit();
         }
         @Override public boolean isPauseScreen(){return false;}
         @Override protected void init(){
@@ -172,13 +173,13 @@ public final class CarCabin {
         }
         @Override public void tick(){
             var f=car.foma();
-            if(seated(minecraft)!=car||f==null||!openedOnRoad&&f.travelling())onClose();
+            if(seated(minecraft)!=car||f==null||!openedOnRoad&&f.inTransit())onClose();
         }
         private boolean allowed(int key){
             var f=car.foma();
             if(f==null||seat<0)return false;
             if(key==CarInput.LEAVE)return true;
-            if(f.travelling())return key==CarInput.CEILING||seat==1&&key==CarInput.RADIO;
+            if(f.inTransit())return key==CarInput.CEILING||seat==1&&key==CarInput.RADIO;
             if(key==CarInput.RIDE)return seat>0&&f.rideOffered()&&!f.ridingAlong(seat);
             if(f.emergency())return seat>0&&(key==CarInput.DOOR||key==CarInput.CEILING);
             if(f.departing()&&(!f.rideOffered()||seat==0))return false;
@@ -242,17 +243,30 @@ public final class CarCabin {
             if(font.width(value)>span)value=font.plainSubstrByWidth(value,span-font.width("…"))+"…";
             g.drawString(font,value,x+centre-font.width(value)/2,y+row,tint,false);
         }
-        private void receiver(GuiGraphics g,VoicePlayer.Reception signal){
+        private void receiver(GuiGraphics g,VoicePlayer.Reception signal,float partial){
             int dial=car.radio();
+            if(lastStation!=dial){tunedAt=car.tickCount;lastStation=dial;}
+            float age=car.tickCount-tunedAt+partial;
+            boolean searching=signal==VoicePlayer.Reception.STATIC&&age>=0&&age<11;
             String station=dial==1?"96,5":dial==2?"98,2":"";
             int colour=dial==2?0xff83e7cc:0xffffbb67;
             String name=switch(signal){
                 case OFF->"РАДИО    ВЫКЛ";
                 case MUTED->station+"   ·   БЕЗ ЗВУКА";
-                case STATIC->station+"   ·   НЕТ СИГНАЛА";
+                case STATIC->station+(searching?"   ·   ПОИСК":"   ·   НЕТ СИГНАЛА");
                 case PLAYING->"FM    "+station+"    СТЕРЕО";
             };
             title(g,name,188,14,124,dial==0?0xffc19c72:colour);
+            if(dial!=0){
+                // Moving needle only after the server confirms the change.
+                int target=dial==1?32:85;
+                int p=searching?(int)Math.round(target+21*Math.sin(age*.9)*(1-age/11)):target;
+                for(int i=0;i<116;i+=4){
+                    int h=(i%20==0?2:1);
+                    g.fill(x+132+i,y+25-h,x+133+i,y+25,0xff815b38);
+                }
+                g.fill(x+131+p,y+22,x+134+p,y+25,signal==VoicePlayer.Reception.MUTED?0xff906852:colour);
+            }
             int dx=dial==1?0:dial==2?3:-3;
             g.fill(x+266+dx,y+12,x+268+dx,y+15,dial==0?0xffbdb8ae:colour);
         }
@@ -260,7 +274,7 @@ public final class CarCabin {
             if(f==null)return "";
             if(hot==CarInput.RIDE&&!allowed(hot))hot=0;
             if(hot!=0&&!allowed(hot)){
-                if(f.travelling())return hot==CarInput.DOOR?"Двери заблокированы на ходу":
+                if(f.inTransit())return hot==CarInput.DOOR?"Двери заблокированы на ходу":
                     hot==CarInput.RADIO?"Приёмник у переднего пассажира":"Только с водительского места";
                 if(f.emergency())return "Фома эвакуирует пассажиров";
                 if(hot==CarInput.RADIO)return "Приёмник у переднего пассажира";
@@ -276,11 +290,15 @@ public final class CarCabin {
                 };
                 case CarInput.CEILING->"Плафон над зеркалом";
                 case CarInput.DOOR->car.doorOpen(seat)?"Закрыть дверь":"Открыть дверь";
-                case CarInput.LEAVE->f.ridingAlong(seat)&&!f.travelling()?"Отменить поездку и выйти":"Выйти из машины";
+                case CarInput.LEAVE->f.ridingAlong(seat)&&!f.inTransit()?"Отменить поездку и выйти":"Выйти из машины";
                 case CarInput.RIDE->"Пристегнуться и ехать до остановки";
                 default->{
                     if(f.waitingOnRoad())yield "Путь занят. Можно выйти на обочину";
-                    if(f.travelling())yield f.roadside()?"Остановка на обочине":f.backing()?"Сдаём назад":"В пути";
+                    if(f.roadside()){
+                        if(f.waitingForTrade()&&f.ridingAlong(seat))yield "Ждём покупателя у окна";
+                        yield (f.ridingAlong(seat)?"Подбираем попутчиков":"Пристегнись, если едешь")+"   ·   "+f.leavesIn()+" с";
+                    }
+                    if(f.travelling())yield f.backing()?"Сдаём назад":"В пути";
                     if(seat==0)yield "Водительское место Фомы";
                     if(f.ridingAlong(seat)){
                         if(f.waitingForTrade())yield "Фома заканчивает сделку";
@@ -297,7 +315,7 @@ public final class CarCabin {
         }
         private void belt(GuiGraphics g,Foma f,int hot,float partial){
             if(f==null||seat<=0)return;
-            boolean road=f.travelling(),going=f.ridingAlong(seat)||road;
+            boolean road=f.inTransit(),going=f.ridingAlong(seat)||road;
             if(!going&&!allowed(CarInput.RIDE))return;
             plate(g,0,79,0,79,300,28);
             int accent=going?0xffa4ebcf:hot==CarInput.RIDE?0xffffffff:0xffffce89;
@@ -333,7 +351,7 @@ public final class CarCabin {
             title(g,alert?"ТРЕВОГА":seat==0?"ЗА РУЛЁМ":seat==1?"ШТУРМАН":"ЗАДНИЙ РЯД",57,14,64,
                 alert?0xffffa768:0xffe9e9dc);
             var signal=VoicePlayer.reception(f,car.radio());
-            receiver(g,signal);
+            receiver(g,signal,partial);
             for(int key=1;key<=6;key++){
                 int left=21+43*(key-1);
                 boolean on=switch(key){

@@ -261,6 +261,8 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
             &&BuiltInRegistries.ITEM.getKey(held.getItem()).getNamespace().equals("tacz");
         double reload=act==Foma.Act.RELOAD?Math.clamp(t/38.,0,1):0;
         var activity=activity(f,time,t,p,facing);
+        if(!portrait&&f.roadside()&&f.curbAge(partial)<32)
+            activity=new FomaArt.Activity(FomaArt.Task.CURB,f.curbAge(partial),0,0,0,0);
         var move=motion(f,partial,time,p,t,portrait,tyre);
         var speech=FomaArt.Expression.at(id,s,f.duration(),ease(0,1,visitor)*phone,f.travelling());
         boolean fighting=gun>0||switch(act){

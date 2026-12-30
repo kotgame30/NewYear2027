@@ -12,9 +12,10 @@ final class RidePass {
     private long answerBy;
     RidePass(Foma f){this.f=f;}
     void seated(){answerBy=Ledger.now()+140;}
+    long answerBy(){return answerBy;}
     boolean deciding(Gelik car){return Ledger.now()<answerBy&&unready(car);}
     void request(ServerPlayer p,Gelik car,int slot){
-        if(slot<1||slot>3||p.getVehicle()!=car||car!=Gelik.cabin(f)||car.seat(p)!=slot||f.travelling())return;
+        if(slot<1||slot>3||p.getVehicle()!=car||car!=Gelik.cabin(f)||car.seat(p)!=slot||f.inTransit())return;
         // The same physical click can arrive twice. Accepting a leg is not a toggle.
         if(seats.containsKey(p.getUUID()))return;
         if(!Journey.accepting()||!f.rideOffered()||!Market.ready(p)||f.dispute.banned(p)||
