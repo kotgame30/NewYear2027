@@ -168,6 +168,9 @@ final class Demand {
                 if(secure)u.button(256,190,128,23,"Заказ с оплатой",
                     ()->request(p,r,mode,page,shift,true));
             }
+        }else if(Wayfinder.available()&&SiteBook.visible(r.role.face)){
+            u.primary(94,190,290,23,"Куда идти · "+r.seller(),"Направление от площади",
+                ()->Wayfinder.show(p,r.role.face,()->details(p,mode,page,shift,id)));
         }else u.text(104,197,278,!r.room?"Нет места · проверь инвентарь":r.seller()+" · ПКМ",r.room?GREEN:RED);
         u.hint("К прилавку · ПКМ пустой рукой или Shift + ПКМ с вещью.");
         u.show(p);

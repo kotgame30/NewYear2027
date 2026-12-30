@@ -197,6 +197,8 @@ public final class MarketJei implements IModPlugin {
                 String how=c.route.id().startsWith("foma.")?"На стоянке, у багажника":
                     c.route.coins()?"В лавке → Купить":"В лавке → Обменять";
                 tip.add(Component.literal(how).withStyle(net.minecraft.ChatFormatting.GOLD));
+                if(!c.route.id().startsWith("foma."))
+                    tip.add(Component.literal("Направление от площади · доска → Куда идти"));
                 if(!c.route.coins()&&!c.route.id().startsWith("foma."))
                     tip.add(Component.literal("С предметом в руке нужный обмен будет выше."));
             }

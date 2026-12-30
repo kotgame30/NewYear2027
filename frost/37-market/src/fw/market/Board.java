@@ -286,7 +286,14 @@ public final class Board {
             if(mode==i)u.primary(x,14,50,21,name,"Обновить список",click);
             else u.button(x,14,50,21,name,click);
         }
-        if(Freight.active()){
+        if(Wayfinder.available()){
+            boolean urgent=Freight.active();
+            u.button(171,14,urgent?45:64,21,"Спрос","Где сегодня заработать",()->Shops.summary(p));
+            u.button(urgent?218:238,14,urgent?61:70,21,"Куда идти","Направления от доски и обмен в мастерских",
+                ()->Wayfinder.show(p,"",()->browse(p,mode,page,null)));
+            if(urgent)u.primary(281,14,64,21,Freight.label(p),"Подъёмник Бобра",()->Freight.show(p,null,0,null));
+            u.button(urgent?347:311,14,urgent?18:53,21,urgent?"?":"Правила","Правила",()->help(p));
+        }else if(Freight.active()){
             u.button(174,14,55,21,"Спрос","Где сегодня заработать",()->Shops.summary(p));
             u.primary(232,14,100,21,Freight.label(p),"Подъёмник Бобра",()->Freight.show(p,null,0,null));
             u.button(335,14,29,21,"?","Правила",()->help(p));

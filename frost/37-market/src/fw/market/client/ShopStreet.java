@@ -25,6 +25,7 @@ import static fw.market.client.Workshop.pulse;
 public final class ShopStreet {
     private static final MultiBufferSource.BufferSource draw=MultiBufferSource.immediate(new ByteBufferBuilder(262144));
     private static final WorkRenderer painter=new WorkRenderer();
+    private static final SignNeedle needle=new SignNeedle(painter);
     private static final Mill mill=new Mill(painter);
     private static final Attic attic=new Attic(painter);
     private static final BoilerFurniture boiler=new BoilerFurniture(painter);
@@ -36,7 +37,7 @@ public final class ShopStreet {
         var mc=Minecraft.getInstance();var world=mc.level;
         if(world==null||world.dimension()!=Level.OVERWORLD)return;
         Vec3 camera=e.getCamera().getPosition();
-        boolean dirty=false;
+        boolean dirty=needle.render(e,world,camera,draw);
         for(var f:SiteView.frames()){
             if(!("north1".equals(f.design())||"north-grove".equals(f.design())||"north-dry".equals(f.design())||"north-hoist".equals(f.design())||"north-loom".equals(f.design())||"north-archive".equals(f.design()))||!SiteView.loaded(world,f.anchor()))continue;
             Fittings art=switch(f.id()){
