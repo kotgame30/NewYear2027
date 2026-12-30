@@ -44,6 +44,7 @@ public final class WorkRenderer implements Mesh.Surface {
     private VertexConsumer out;
     int light;
     int tile;
+    static ResourceLocation grain(){return GRAIN;}
     private boolean icon;
     @SubscribeEvent public static void name(RenderNameTagEvent e){
         if(!Workshop.empty()&&Workshop.dressed(Settlement.actor(e.getEntity())))e.setCanRender(TriState.FALSE);

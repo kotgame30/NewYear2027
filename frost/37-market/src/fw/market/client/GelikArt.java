@@ -380,10 +380,15 @@ final class GelikArt {
         }
         double catchZ=z+.81;
         b(.916*s,1.098,catchZ,.032,.066,.192,SHADOW);
-        m.glow(hover==i||locked==i);
-        b(.95*s,1.101,catchZ,.031,.034,.16,locked==i?0xe53928:hover==i?0xbe864b:0x303947);
-        side(s,.968,catchZ-.077,1.114,catchZ+.077,1.114,catchZ+.077,1.12,catchZ-.077,1.12,locked==i?0xff8167:hover==i?0xffe0a4:STEEL);
+        // Solid amber and two pips for an occupied seat. A denied latch
+        // blinks red. On the road the mechanical pin stays down.
+        boolean taken=locked==8+i,red=locked==i&&((int)time/4&1)==0;
+        m.glow(hover==i||red||taken);
+        b(.95*s,1.101,catchZ,.031,.034,.16,red?0xe53928:taken?0xe98617:hover==i?0xbe864b:0x303947);
+        side(s,.968,catchZ-.077,1.114,catchZ+.077,1.114,catchZ+.077,1.12,catchZ-.077,1.12,red?0xff8167:taken?0xffd24b:hover==i?0xffe0a4:STEEL);
+        if(taken)for(int d:SIDES)b(.969*s,1.1,catchZ+d*.036,.008,.021,.015,0xffefb4);
         m.glow(false);
+        if(Math.abs(speed)>.015)b(.931*s,1.278,catchZ,.041,.018,.036,STEEL);
         for(int d:SIDES)b(.931*s,1.098,catchZ+d*.071,.058,.039,.024,PAINT);
         b(.942*s,1.098,catchZ+.108,.019,.027,.02,CHROME);
     }

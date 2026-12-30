@@ -81,6 +81,7 @@ abstract class Carving {
         double deskX,deskY,deskZ,deskYaw,actorYaw;
         double sit,stand,pace,cycle,foot,walk,breath,work,travel;
         String signal;
+        double ratchet,showLever,followCart;
         void sample(Act a,double partial,boolean icon){
             now=a.actor.level().getGameTime()+partial;portrait=icon;cropped=icon;
             deskX=deskY=deskZ=0;deskYaw=actorYaw=0;
@@ -114,6 +115,14 @@ abstract class Carving {
             foot=sin(cycle)*pace;walk=cos(cycle)*pace;
             travel=pace*abs(sin(cycle));
             work=idle*pulse(beat,56,71,118,144);
+            ratchet=-1;showLever=followCart=0;
+            if(!icon&&phase==0&&a.winch!=null&&a.winch.isAlive()){
+                if(a.winch.turning()){
+                    ratchet=a.winch.age((float)partial);
+                    followCart=step((ratchet-24)/15);
+                }else if(a.winch.delivered())followCart=1-step((a.winch.age((float)partial)-10)/22);
+                else showLever=pulse(now-a.glanceAt,0,9,38,53);
+            }
         }
     }
 }

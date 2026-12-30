@@ -30,6 +30,8 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event){
         event.registerEntityRenderer(Foma.ACTOR.get(),RoadRenderer::new);
         event.registerEntityRenderer(Foma.CAR.get(),NoopRenderer::new);
+        event.registerEntityRenderer(Foma.ORE_CART.get(),WinchRenderer::new);
+        event.registerEntityRenderer(Foma.HANDLE.get(),WinchRenderer::new);
     }
     private final Mesh mesh=new Mesh(this);
     private final JsonObject motion;

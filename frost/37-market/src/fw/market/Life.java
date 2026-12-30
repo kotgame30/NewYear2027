@@ -10,7 +10,7 @@ import net.neoforged.fml.ModList;
 final class Life {
     private final Foma f;
     private static final String NOTES="fomaCarNotes";
-    private long nextWeather,manual,remarkUntil;
+    private long nextWeather,manual,remarkUntil,nextOffer;
     private boolean storm,night;
     private final Map<UUID,Integer> leaning=new HashMap<>();
     private final Map<UUID,Long> cooldown=new HashMap<>();
@@ -47,6 +47,11 @@ final class Life {
         if(car==null)return;
         if(now>manual&&!Gelik.occupied(f))car.headlights(night||storm||w.isRaining()||f.engine());
         if(now%4!=0)return;
+        if(storm&&now>=nextOffer&&!f.guard.unsafe()&&!Journey.leaving()&&f.rideOffered()
+            &&!f.trunk.busy()&&!Gelik.occupied(f)&&!f.voice.speaking()){
+            nextOffer=now+16;
+            if(Gelik.invitePassenger(f,false))nextOffer=now+650;
+        }
         for(var p:here){
             if(p.isPassenger()||f.dispute.banned(p))continue;
             var v=f.relative(p.position());
@@ -68,7 +73,7 @@ final class Life {
     void record(ServerPlayer p,String event){
         long now=Ledger.now();
         if(f.dispute.down||f.travelling()||f.dispute.banned(p)||p.distanceToSqr(f.local(0,0,0))>49)return;
-        if(!Set.of("push","driver","honk","radio").contains(event))return;
+        if(!Set.of("push","driver","honk").contains(event))return;
         if(now<cooldown.getOrDefault(p.getUUID(),0L))return;
         cooldown.put(p.getUUID(),now+32);
         var notes=Ledger.data().getCompound(NOTES);

@@ -29,7 +29,8 @@ public final class SiteActors {
         if(id.equals("beaver"))mine=obj;
         if(id.equals("walrus"))fish=obj;
     }
-    static void stop(){host=null;activated=-1;SiteSync.clear();}
+    static Object mine(){return mine;}
+    static void stop(){Winch.stop();host=null;activated=-1;SiteSync.clear();}
     static Object access(Object owner,String key,Object... values){
         try{
             var type=owner instanceof Class<?> c?c:owner.getClass();
@@ -38,7 +39,7 @@ public final class SiteActors {
             return field.get(owner);
         }catch(ReflectiveOperationException e){throw new IllegalStateException("Нет поля "+key,e);}
     }
-    private static Object invoke(Object owner,String key,Class<?>[] signature,Object... args){
+    static Object invoke(Object owner,String key,Class<?>[] signature,Object... args){
         try{
             var cl=owner.getClass();var method=cl.getDeclaredMethod(key,signature);
             method.setAccessible(true);return method.invoke(owner,args);
@@ -47,6 +48,7 @@ public final class SiteActors {
     public static boolean owns(String key){return SiteBook.moved(key)!=null;}
     static boolean belongs(String id,Entity e){
         if(id.startsWith("foma."))return e==Foma.live||e instanceof Gelik;
+        if(id.equals("beaver")&&e instanceof WinchRig)return true;
         if(id.equals("beaver")&&e instanceof groundwork.BeaverProp&&(CART.equals(e.getUUID())||CHARGE.equals(e.getUUID())))return true;
         var role=ShopRole.identify(e);
         return role!=null&&role.face.equals(id);
@@ -80,6 +82,7 @@ public final class SiteActors {
     }
     static void close(SiteBook b,String id){
         if(id.equals("beaver")){
+            Winch.stop();
             for(var p:b.level.players())if(p.containerMenu.getClass().getName().equals("groundwork.BeaverMenu"))p.closeContainer();
         }
         // The vanilla quest dialog also validates the exact entity and distance again.

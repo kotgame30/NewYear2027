@@ -88,6 +88,7 @@ public final class Shops {
         if (role != null && catalog != null && present(p,npc,role)){
             Page.locate(p,role.face);
             Resident.enter(p,npc,role);
+            if(role.face.equals("beaver")&&Winch.waiting(p)){Winch.open(p,npc,0);return;}
             long shift=active();
             var offers=schedule.get(role);
             var held=p.getMainHandItem();
@@ -379,7 +380,7 @@ public final class Shops {
                 : tab==1 ? "Цена указана за всю партию. Перед оплатой увидишь, откуда спишутся монеты."
                 : "Отдай указанную партию и забери товар. Монеты не нужны.");
         }
-        if(guide)u.button(214,190,166,22,"Поставки и цех",
+        if(guide)u.button(214,190,166,22,"Рецепты обмена","Что принести в лавку и что можно сделать из полученного",
             ()->SupplyGuide.show(p,role.face,()->browse(p,npc,role,tab,page,"",false),()->browse(p,npc,role,2,0,"",false)));
         u.hint((error?note:"Смена через "+time()+" · "+(tab==0?(mine==null?"Личный заказ сдан.":"Одна личная поставка за смену."):tab==1?"Запас общий для всех.":"Без доплаты.")));
         u.show(p);

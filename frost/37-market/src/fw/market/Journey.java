@@ -217,6 +217,7 @@ final class Journey {
             f.rideState(6,!f.travelling()&&!f.dispute.down&&(f.guard.unsafe()||
                 run.urgent&&(run.phase==Phase.NOTICE||run.phase==Phase.BOARDING)));
             f.rideState(7,run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
+            f.rideState(9,run.phase==Phase.PARKED&&f.trunk.busy());
             if(f.destination().isEmpty()||run.phase!=Phase.ROAD||Ledger.now()%5==0){
                 boolean back=run.reverse&&!run.retryAtFork;
                 double goal=back?run.road.start(run.stop):run.road.end(run.stop);
@@ -234,7 +235,9 @@ final class Journey {
     private void notice(Foma f,boolean urgent){
         this.urgent=urgent;
         lastCall=0;sealing=false;
-        stage(Phase.NOTICE,urgent?120:240);
+        // A waiting passenger can call an idle vehicle. Never cut into a sale.
+        boolean requested=f!=null&&f.ridePass.booked()&&!f.trunk.busy();
+        stage(Phase.NOTICE,urgent?120:requested?104:240);
         if(f!=null&&urgent){
             f.trunk.close();f.voice.stereo(f,0);
             Gelik.vacateDriver(f);
@@ -288,7 +291,7 @@ final class Journey {
                     else if(w.players().stream().anyMatch(p->!p.isPassenger()&&Market.active(p)&&
                         p.distanceToSqr(here.pos())<36))
                         idleAt=Math.max(idleAt,Math.min(Math.min(until,since+2400),now()+400));
-                    if(f.ridePass.waiting()&&!f.trunk.busy()&&now()-since>400&&!f.guard.danger()
+                    if(f.ridePass.waiting()&&!f.trunk.busy()&&now()-since>65&&!f.guard.danger()
                         &&!f.voice.apologizing())idleAt=now();
                     if(now()>=until&&now()-until<500&&(f.guard.danger()||f.voice.apologizing()))return;
                 }
@@ -327,7 +330,7 @@ final class Journey {
                     // Finish any door stroke already requested. Give the last passenger
                     // time for an explicit answer, bounded even if people swap seats.
                     var car=Gelik.cabin(f);
-                    if(lastCall==0)lastCall=now()+110;
+                    if(lastCall==0)lastCall=now()+150;
                     if(!sealing&&now()<lastCall&&(car.enteringPassenger()||f.ridePass.deciding(car)))return;
                     sealing=true;
                     f.ridePass.unloadOthers();

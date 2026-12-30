@@ -26,13 +26,27 @@ final class Mechanic extends Carving {
         switchDown=max(lever*trigger,p.approve+p.success*.8);
         reach=max(lever,min(1,p.approve+p.success));
         turn=p.portrait?0:-p.gaze*.62*(1-check);
+        if(p.ratchet>=0){
+            // Eyes lead the hand, the paw closes on the rod, then the axle bites.
+            double t=p.ratchet;
+            check=0;
+            reach=pulse(t,5,16,31,43);
+            switchDown=pulse(t,17,23,31,39);
+            turn=35*pulse(t,0,6,21,34);
+        }else if(p.showLever>0){
+            check*=1-p.showLever;reach=max(reach,.97*p.showLever);
+            switchDown*=1-p.showLever;
+            turn=blend(turn,34,p.showLever);
+        }
+        turn=blend(turn,-51,p.followCart);
         rock=.25*p.foot+.28*p.travel;
         if(p.sit>.005)seat(p.sit);
         tail();
         legs();
         double lean=duck*36+lift*22+spark*16+march*13+p.inspect*5;
+        if(p.ratchet>=0||p.showLever>0)lean+=2*reach;
         pivot(0,up*3.35-duck*3.9-lift*1.1+rock+p.breath,0,0,0,0);
-        pivot(0,10,0,lean,turn*.27,-1.7*p.foot);m.move(0,-10,0);
+        pivot(0,10,0,lean,turn*.27*(1-reach),-1.7*p.foot);m.move(0,-10,0);
         coat();
         if(carries||a==3&&p.age>12)charge();
         upperArms(carries);
@@ -58,6 +72,11 @@ final class Mechanic extends Carving {
         plate(11.91,10.56,3.61,3.6,5.38,.36,.4,OCHRE);
         b(11.89,10.3,3.86,2.41,4.17,.23,INK);
         pin(11.91,10.41,4.22,.865,1.16,IRON);
+        if(p.showLever>.24||p.ratchet>=0&&p.ratchet<40){
+            m.glow(true);
+            b(11.9,10.43,4.14,3.54,5.25,.25,0xf09122);
+            m.glow(false);
+        }
         double angle=-45+92*switchDown;
         pivot(11.91,10.4,4.42,angle,0,0);
         b(0,0,1.57,.69,.66,3.5,EDGE);

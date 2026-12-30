@@ -52,7 +52,27 @@ public final class VoicePlayer {
         radio="false".equalsIgnoreCase(props.getProperty("radio","").strip())?0:setting(props,"radioVolume",75,0,100)/100f;
         duck=(float)Math.pow(10,-setting(props,"radioDuckDb",10,8,16)/20.0);
         long total=VoiceClip.ALL.keySet().stream().filter(key->packed(client,key)).count();
-        System.out.println("[FrostMarket] Foma local audio: "+total+"/"+VoiceClip.ALL.size()+" cues");
+        long game=VoiceClip.ALL.keySet().stream().filter(VoicePlayer::gameClip).count();
+        long loaded=VoiceClip.ALL.keySet().stream().filter(VoicePlayer::gameClip).filter(key->packed(client,key)).count();
+        System.out.println("[FrostMarket] Foma audio: "+loaded+"/"+game+" game cues, "+(total-loaded)+" local extras");
+    }
+    private static boolean gameClip(String key){return !VoiceClip.music(key)&&!key.equals("car_radio_scene");}
+
+    /** The receiver is shared, but reception belongs to each local listener. */
+    public enum Reception { OFF, MUTED, STATIC, PLAYING }
+    public static Reception reception(Foma f,int channel){
+        if(channel==0)return Reception.OFF;
+        var mc=Minecraft.getInstance();
+        if(radio<=0||!audible(mc,SoundSource.RECORDS))return Reception.MUTED;
+        var song=channels.get(RADIO);
+        return speaker==f&&song!=null&&!song.isStopped()&&clock<song.until&&
+            song.key.startsWith(channel==1?"radio_rock":"radio_pop")?Reception.PLAYING:Reception.STATIC;
+    }
+    private static void dial(Minecraft mc,Foma f,String effect){
+        if(mc.level==null||!audible(mc,SoundSource.NEUTRAL))return;
+        Vec3 pos=f.local(0,1.08,-.83);
+        mc.level.playLocalSound(pos.x,pos.y,pos.z,SoundEvent.createVariableRangeEvent(local("drive."+effect)),
+            SoundSource.NEUTRAL,.53f,1f,false);
     }
     private static int setting(Properties p,String key,int fallback,int low,int high){
         try{return Math.clamp(Integer.parseInt(p.getProperty(key,"").strip()),low,high);}
@@ -144,6 +164,7 @@ public final class VoicePlayer {
             key="_voice_off";
         }else if(key.equals("_reset")||key.equals("_voice_off"))f.privateCue("",0);
         if(key.startsWith("_")){
+            if(key.equals("_radio_off"))dial(mc,f,"dial");
             int bus=switch(key){case "_voice_off"->SPEECH;case "_radio_off"->RADIO;default->-1;};
             var current=channels.get(bus);
             if(bus==SPEECH)successor=null;
@@ -165,8 +186,17 @@ public final class VoicePlayer {
         int bus=bus(base,slot);
         if(bus==SPEECH&&!selected)f.privateCue("",0);
         boolean original=packed(mc,key);
+        if(bus==RADIO){
+            boolean muted=radio<=0||!audible(mc,SoundSource.RECORDS);
+            // The mechanical detent remains audible when playback is disabled.
+            // A missing second station must not keep playing the first one.
+            dial(mc,f,muted||original?"dial":key.startsWith("radio_rock")?"seek_a":"seek_b");
+            var old=channels.get(RADIO);
+            if(old!=null)old.release(3);
+            if(muted||!original)return;
+        }
         var location=original?local("foma."+key):fallback(base);
-        if(location==null||bus==RADIO&&radio<=0)return;
+        if(location==null)return;
         SoundSource layer=switch(bus){
             case SPEECH->SoundSource.VOICE;
             case RADIO->SoundSource.RECORDS;

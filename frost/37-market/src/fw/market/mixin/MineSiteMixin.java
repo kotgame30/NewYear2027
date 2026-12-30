@@ -58,6 +58,13 @@ abstract class MineSiteMixin {
     }
     @ModifyArg(method="playScene",index=1,at=@At(value="INVOKE",target="Lnet/minecraft/server/level/ServerLevel;playSound(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
     private BlockPos market$sound(BlockPos p){var f=SiteBook.moved("beaver");return f==null?p:f.map(p);}
+    // The stock method has already checked the gate, owner and spiders.
+    // Replace only the final inventory handoff by one reviewable receipt.
+    @Inject(method="click",at=@At(value="INVOKE",ordinal=0,
+        target="Lnet/minecraft/server/level/ServerPlayer;getInventory()Lnet/minecraft/world/entity/player/Inventory;"),cancellable=true)
+    private void market$reveal(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e,CallbackInfo ci){
+        if(e.getEntity() instanceof ServerPlayer p&&Seam.reveal(p,e.getPos(),this))ci.cancel();
+    }
     @Redirect(method="click",at=@At(value="INVOKE",target="Lgroundwork/BeaverMine;chest(I)Lnet/minecraft/core/BlockPos;"))
     private BlockPos market$loot(int route){
         int x=7*(route-1);var f=SiteBook.moved("beaver");

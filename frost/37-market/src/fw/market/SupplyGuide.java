@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Local advice only. A transaction still needs an open page at that particular resident. */
 final class SupplyGuide {
     private static final int INK=0x493728, GREEN=0x165740, RUST=0x814722;
-    private static final String[] TABS={"Электроника","Цех","Настои","Ферма"};
+    private static final String[] TABS={"Электроника","Механика","Настои","Ферма"};
 
     static boolean available() {
         return Shops.settlement().values().stream().flatMap(List::stream).anyMatch(Offer::repeatable);
@@ -26,7 +26,7 @@ final class SupplyGuide {
         if(part==3&&!kelp)part=brews?2:0;
         if(part==2&&!brews)part=0;
         var bag=Bag.of(p);
-        var u=new Page("letter","Из мастерской  ·  "+TABS[part],"Поставки без монет    ·    за сырьё");
+        var u=new Page("letter","Обмен  ·  "+TABS[part],"Сырьё за товар    ·    без монет");
         u.skin("letter");
         int width=372/(2+(kelp?1:0)+(brews?1:0)),next=0;
         for(int i=0;i<TABS.length;i++){
@@ -59,9 +59,9 @@ final class SupplyGuide {
             }
         }
         u.button(16,193,112,21,"Назад",back);
-        if(swap!=null)u.primary(134,193,250,21,"К обмену у этого продавца",swap);
+        if(swap!=null)u.primary(134,193,250,21,"Обмен в этой лавке",swap);
         else u.text(142,200,238,"Обмен на месте, без монет и очереди.",GREEN);
-        u.hint("Потерял вещь? Принеси сырьё снова, в ту же смену.");
+        u.hint("Эти обмены можно повторять. Запас общий только у товаров за монеты.");
         u.show(p);
     }
 

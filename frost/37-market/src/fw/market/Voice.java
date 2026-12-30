@@ -257,7 +257,8 @@ final class Voice {
             case RETURN,BID->p!=null&&s.customers.contains(line.who);
             case INVITE->p!=null&&canInvite(f,p,s.visit(p).offered);
             case RIDE->p!=null&&aboard(f,p)&&(!line.key.equals("dont_distract")||f.travelling())
-                &&(!line.key.equals("escort")||!f.travelling());
+                &&(!line.key.equals("escort")||!f.travelling())
+                &&(!line.key.equals("belt")||f.ridingAlong(Gelik.cabin(f).seat(p)));
             case PHONE->!f.travelling()&&s.customers.isEmpty()&&!Journey.leaving();
             case IDLE->!f.travelling()&&s.customers.isEmpty();
             case REPAIR->p!=null&&Apology.due(p)&&p.distanceToSqr(f)<49&&f.attitude(p)>=0;
@@ -730,7 +731,7 @@ final class Voice {
         if(!canInvite(f,p,slot)||s.rideLines>0||v.lastHit>0&&now()-v.lastHit<600)return;
         // A passenger must still be able to accept the invitation when the words start.
         if((f.life.cold()||s.lastTrouble>0&&now()-s.lastTrouble<300)&&
-            say(f,p,Kind.INVITE,"in_the_car","sit_down"))return;
+            say(f,p,Kind.INVITE,"sit_down","get_in_easy"))return;
         if(company(f).size()>1&&chance(f,45)&&say(f,p,Kind.INVITE,"lineup"))return;
         if(v.boardedAt!=null&&!v.boardedAt.equals(f.site)&&Journey.course.stops.contains(v.boardedAt)&&
             say(f,p,Kind.INVITE,"lift_home"))return;
@@ -738,7 +739,7 @@ final class Voice {
     }
     void joined(Foma f,ServerPlayer p){
         var v=arrive(f,p);v.passenger=true;v.escorted=false;v.distracted=0;
-        if(s.rideLines<2)say(f,p,Kind.RIDE,"belt");
+        if(s.rideLines<2&&!speaking())say(f,p,Kind.RIDE,"belt");
     }
     void cancelled(Foma f,ServerPlayer p){say(f,p,Kind.RIDE,"each_alone");}
     void distract(Foma f,ServerPlayer p){
@@ -818,7 +819,7 @@ final class Voice {
                 if(fresh("rescue",500))say(f,p,Kind.CAR,"rescue");
                 else say(f,p,Kind.CAR,"not_loud","what");
             }
-            case "seat"->{if(Journey.accepting())joined(f,p);}
+            case "seat"->{} // Shelter alone is not consent to travel.
             case "radio"->{if(!f.travelling()&&s.visit(p).lastHit>0&&now()-s.visit(p).lastHit<300)say(f,p,Kind.CAR,"hands","what");}
             case "attack"->say(f,p,Kind.WARNING,"warning","back_off");
             case "warn"->say(f,p,Kind.WARNING,"last_warning","warning_loud");

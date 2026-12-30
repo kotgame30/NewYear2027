@@ -11,18 +11,19 @@ final class RidePass {
     private long asked;
     private long answerBy;
     RidePass(Foma f){this.f=f;}
-    void seated(){answerBy=Ledger.now()+90;}
+    void seated(){answerBy=Ledger.now()+140;}
     boolean deciding(Gelik car){return Ledger.now()<answerBy&&unready(car);}
     void request(ServerPlayer p,Gelik car,int slot){
         if(slot<1||slot>3||p.getVehicle()!=car||car!=Gelik.cabin(f)||car.seat(p)!=slot||f.travelling())return;
-        if(seats.containsKey(p.getUUID())){forget(p);f.voice.cancelled(f,p);return;}
+        // The same physical click can arrive twice. Accepting a leg is not a toggle.
+        if(seats.containsKey(p.getUUID()))return;
         if(!Journey.accepting()||!f.rideOffered()||!Market.ready(p)||f.dispute.banned(p)||
             f.dispute.down||f.life.restricted(p)||p.isSleeping())return;
         if(seats.isEmpty())asked=Ledger.now();
         seats.put(p.getUUID(),slot);
         f.rideState(slot,true);
         f.routine.notice(p);
-        if(!f.voice.speaking())f.voice.joined(f,p);
+        f.voice.joined(f,p);
     }
     void forget(Entity e){
         Integer slot=seats.remove(e.getUUID());
@@ -40,7 +41,8 @@ final class RidePass {
         if(car!=null)for(var rider:List.copyOf(car.getPassengers()))
             if(!accepted(rider,car))rider.stopRiding();
     }
-    boolean waiting(){return !seats.isEmpty()&&Ledger.now()-asked>=100;}
+    boolean booked(){return !seats.isEmpty();}
+    boolean waiting(){return booked()&&Ledger.now()-asked>=40;}
     void clear(){
         for(int i:seats.values())f.rideState(i,false);
         seats.clear();answerBy=0;

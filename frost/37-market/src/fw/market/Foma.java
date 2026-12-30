@@ -30,6 +30,12 @@ public final class Foma extends PathfinderMob {
     public static final DeferredHolder<EntityType<?>,EntityType<Gelik>> CAR=TYPES.register("gelik",()->
         EntityType.Builder.<Gelik>of(Gelik::new,MobCategory.MISC).sized(1.94f,2.01f).clientTrackingRange(7)
         .updateInterval(2).fireImmune().noSave().noSummon().build("frostmarket:gelik"));
+    public static final DeferredHolder<EntityType<?>,EntityType<WinchRig>> ORE_CART=TYPES.register("ore_cart",()->
+        EntityType.Builder.<WinchRig>of(WinchRig::new,MobCategory.MISC).sized(1.02f,1.08f).clientTrackingRange(5)
+        .updateInterval(1).fireImmune().noSave().noSummon().build("frostmarket:ore_cart"));
+    public static final DeferredHolder<EntityType<?>,EntityType<WinchRig>> HANDLE=TYPES.register("lift_handle",()->
+        EntityType.Builder.<WinchRig>of(WinchRig::new,MobCategory.MISC).sized(.57f,.76f).clientTrackingRange(5)
+        .updateInterval(4).fireImmune().noSave().noSummon().build("frostmarket:lift_handle"));
     private static final DeferredRegister<SoundEvent> SOUNDS=DeferredRegister.create(Registries.SOUND_EVENT,"frostmarket");
     static final DeferredHolder<SoundEvent,SoundEvent> HORN=SOUNDS.register("drive.horn",id->SoundEvent.createVariableRangeEvent(id));
     static void register(IEventBus bus){
@@ -189,6 +195,7 @@ public final class Foma extends PathfinderMob {
     public boolean rideOffered(){return (entityData.get(TRIP)&16)!=0;}
     public boolean emergency(){return (entityData.get(TRIP)&64)!=0;}
     public boolean departing(){return (entityData.get(TRIP)&128)!=0;}
+    public boolean waitingForTrade(){return (entityData.get(TRIP)&512)!=0;}
     public boolean whiteout(){return (entityData.get(TRIP)&256)!=0;}
     void destination(String name,int metres){
         entityData.set(DESTINATION,name);entityData.set(REMAINING,metres);

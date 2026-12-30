@@ -170,9 +170,10 @@ public final class Gelik extends Entity {
         var car=cabin(f);
         if(car!=null)for(var rider:List.copyOf(car.getPassengers()))if(car.seat(rider)==0)rider.stopRiding();
     }
-    static void invitePassenger(Foma f){
+    static void invitePassenger(Foma f){invitePassenger(f,true);}
+    static boolean invitePassenger(Foma f,boolean urgent){
         var car=cabin(f);
-        if(car==null||!Journey.accepting()||f.travelling())return;
+        if(car==null||!Journey.accepting()||f.travelling())return false;
         ServerPlayer guest=null;
         int seat=-1;
         double best=Double.POSITIVE_INFINITY;
@@ -185,7 +186,8 @@ public final class Gelik extends Entity {
                 if(!car.freeSeat(i)||car.entering[i]!=null||at.x*side(i)<-.15)continue;
                 var door=car.worldSpace(new Vec3(1.05*side(i),1.18,seatZ(i)));
                 double d=door.distanceToSqr(p.getEyePosition());
-                if(d>36||!car.unobstructed(p,door))continue;
+                if(d>(urgent?36:20)||!car.unobstructed(p,door))continue;
+                if(!urgent&&(car.doorOpen(i)||p.getLookAngle().dot(door.subtract(p.getEyePosition()).normalize())<.06))continue;
                 // At the B-pillar both handles can be in reach. Respect the
                 // door being looked at before using distance as a tie breaker.
                 if(aimed!=i)d+=36;
@@ -195,8 +197,10 @@ public final class Gelik extends Entity {
         }
         if(guest!=null){
             car.swing(seat,true,106);
-            f.voice.urgentSeat(f,guest);
+            if(urgent)f.voice.urgentSeat(f,guest);
+            else{f.routine.notice(guest);f.voice.opened(f,guest,seat);}
         }
+        return guest!=null;
     }
     boolean enteringPassenger(){return entering[1]!=null||entering[2]!=null||entering[3]!=null;}
     boolean enclosed(ServerPlayer p){
@@ -367,13 +371,14 @@ public final class Gelik extends Entity {
     // The latch gives physical feedback on a refused click. No chat or HUD.
     private void locked(int slot){
         long now=level().getGameTime();
-        if(now-(entityData.get(LOCK)>>3)<12)return;
-        entityData.set(LOCK,(now<<3)|slot);
+        if(now-(entityData.get(LOCK)>>4)<12)return;
+        boolean occupied=slot<4&&(occupiedSeat(slot)||entering[slot]!=null);
+        entityData.set(LOCK,(now<<4)|(occupied?8:0)|slot);
         owner.voice.cue(owner,"lock",slot);
     }
     public int lockedHandle(){
-        long state=entityData.get(LOCK),elapsed=level().getGameTime()-(state>>3);
-        return elapsed>=0&&elapsed<12?(int)(state&7):-1;
+        long state=entityData.get(LOCK),elapsed=level().getGameTime()-(state>>4);
+        return elapsed>=0&&elapsed<21?(int)(state&15):-1;
     }
     private void swing(int slot,boolean open,int delay){
         if(!open)entering[slot]=null;
@@ -487,9 +492,10 @@ public final class Gelik extends Entity {
         if(zone>=CLOSE){swing(zone-CLOSE,false,0);return;}
         if(!doorOpen(zone)){
             swing(zone,true,155);
-            if(zone!=0&&(owner.emergency()||owner.guard.unsafe()||Journey.leaving())){
-                if(!p.isShiftKeyDown())entering[zone]=p;
-            }else{
+            // Use boards a passenger in one continuous stroke. Sneak-use just
+            // operates the leaf. The driver still has a separate warning step.
+            if(zone!=0&&!sneak&&!p.isShiftKeyDown())entering[zone]=p;
+            if(!owner.emergency()&&!owner.guard.unsafe()&&!Journey.leaving()){
                 owner.routine.notice(p);owner.voice.opened(owner,p,zone);
             }
         }else if(motion[zone]>=6)board(p,zone);
@@ -535,6 +541,7 @@ public final class Gelik extends Entity {
             }
         }finally{boarding=-1;}
         closeAt[slot]=level().getGameTime()+(owner.emergency()?5:19);
+        nextPress[slot]=0;
         if(slot>0)owner.ridePass.seated();
         owner.mischief(p,slot==0?"driver":"seat");
     }
@@ -655,9 +662,9 @@ public final class Gelik extends Entity {
         int slot=seat(p);
         if(slot<0)return;
         long now=level().getGameTime();
+        if(action==CarInput.RIDE){owner.ridePass.request(p,this,slot);return;}
         if(now<nextPress[slot])return;
         nextPress[slot]=now+4;
-        if(action==CarInput.RIDE){owner.ridePass.request(p,this,slot);return;}
         if(action==CarInput.TALK){
             if(instrument(p)==CarInput.TALK)owner.voice.distract(owner,p);
             return;
@@ -672,7 +679,7 @@ public final class Gelik extends Entity {
                 nextStation=now+14;
                 int station=(owner.voice.channel()+1)%3;
                 owner.voice.stereo(owner,station);
-                owner.mischief(p,"radio");
+                owner.voice.react(owner,p,"radio");
             }
             case CarInput.HORN->{
                 if(slot!=0||now-entityData.get(BEEP)<35)return;

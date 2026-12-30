@@ -57,25 +57,30 @@ final class Resident {
         }
         MarketEvents.cue(p,role.face,first?"first_meeting":"return_visit");
     }
+    static boolean session(ServerPlayer p,Entity npc,ShopRole role){
+        if(!atlas()||!Market.near(p,npc)||ShopRole.identify(npc)!=role)return false;
+        try{
+            return role.face.equals("grinch")?QuestBridge.merchantConversation.test(p,npc):
+                (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);
+        }catch(ReflectiveOperationException e){return false;}
+    }
     private static void conversation(ServerPlayer p,Entity npc,ShopRole role){
         if(!Market.near(p,npc)||ShopRole.identify(npc)!=role)return;
         Page.close(p);
-        if(atlas())try{
-            boolean opened=role.face.equals("grinch")?QuestBridge.merchantConversation.test(p,npc):
-                (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);
-            if(opened)return;
-        }catch(ReflectiveOperationException e){talk=null;}
+        if(session(p,npc,role))return;
         // Preserve the old reach and skill gates even if another module has changed them.
         Page.open(p,()->Market.near(p,npc)&&ShopRole.identify(npc)==role,false,
             ()->Shops.browse(p,npc,role,0,0,"Разговор пока недоступен. Попробуй с пустой рукой.",true));
     }
     static void tabs(Page u,ServerPlayer p,Entity npc,ShopRole role,int tab){
         if(!role.resident())return;
-        u.button(222,43,70,19,"Задания","Разговор и старые задания в атласе",
+        if(role.face.equals("beaver"))
+            u.button(222,43,70,19,"Обход","Проверить для Бобра три подхода к завалам",()->JobCounter.survey(p,npc,tab));
+        else u.button(222,43,70,19,"Дела","Узнать, где нужна помощь",
             atlas()?()->conversation(p,npc,role):null);
         String label=switch(role.face){
             case "grinch"->"Припасы";
-            case "beaver"->"Мастерская";
+            case "beaver"->"Подъёмник";
             case "sable"->"Пошив";
             case "walrus"->"У причала";
             case "crow"->"Находки";
@@ -93,7 +98,7 @@ final class Resident {
             else Legacy.tailor(p,npc,false);
             return;
         }
-        if(role.face.equals("beaver")){workshop(p,npc,role,back);return;}
+        if(role.face.equals("beaver")){Winch.open(p,npc,tab);return;}
         String id=role.face;
         if(id.equals("crow")){
             ArchiveLens.offer(p,npc,role,back,()->{
@@ -111,6 +116,9 @@ final class Resident {
             Page.close(p);QuestBridge.service(p,FACES.indexOf(id),npc);
         });
     }
+    static void repairs(ServerPlayer p,Entity npc,ShopRole role,int tab){
+        workshop(p,npc,role,()->Winch.open(p,npc,tab));
+    }
     private static void workshop(ServerPlayer p,Entity npc,ShopRole role,Runnable back){
         var bag=Bag.of(p);int slot=p.getInventory().selected;var held=bag.get(slot);
         var u=new Page("beaver","Бобёр  ·  Мастерская",bag.funds());u.skin("letter");
@@ -127,12 +135,12 @@ final class Resident {
             (held.getMaxDamage()-damage(held)):"Ремонт инструмента",INK);
         u.text(56,113,188,tool?"Вещь из основной руки":"Возьми изношенную кирку");
         u.button(250,100,127,23,MarketEvents.service(p,"beaver.repair")?"Починить · "+cost:"Ремонт закрыт",tool&&bag.balance()>=cost?()->repair(p,npc,role,held,slot,cost,back):null);
-        u.bigIcon(24,150,22,"minecraft:minecart","Старый выбор штольни");
-        u.text(56,157,184,"Три ветки шахты",INK);
-        u.button(250,149,127,23,"К вагонетке",()->{Page.close(p);QuestBridge.service(p,4,npc);});
-        u.button(16,191,112,22,"Назад",back);
-        u.button(135,191,249,22,"Поставки и цех",()->Shops.browse(p,npc,role,2,0,"",false));
-        u.hint("Инструмент у тебя в руках. Верстак не требует доступа к чужой базе.");u.show(p);
+        u.bigIcon(24,150,22,"minecraft:minecart","Лебёдка у кресла Бобра.");
+        u.text(56,157,184,"Руда этой смены",INK);
+        u.button(250,149,127,23,"К подъёмнику",back);
+        u.button(16,191,158,22,"В лавку",()->Shops.browse(p,npc,role,0,0,"",false));
+        u.button(180,191,204,22,"Обмен материалами",()->Shops.browse(p,npc,role,2,0,"",false));
+        u.hint("Сначала возьми инструмент в руку.");u.show(p);
     }
     private static boolean repairable(ItemStack s){
         return s.getCount()==1&&s.isDamaged()&&(s.is(Items.IRON_AXE)||s.is(Items.IRON_PICKAXE)||s.is(Items.IRON_SHOVEL)||

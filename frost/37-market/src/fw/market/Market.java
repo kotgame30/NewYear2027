@@ -157,6 +157,7 @@ public final class Market {
             if(Ledger.now()%20==0)for(var player:server.getPlayerList().getPlayers())if(ready(player))Ledger.collect(player,false);
             return;
         }
+        Winch.tick(server.overworld());
         MarketDirection.tick();
         Parking.tick(server.overworld());
         if(Foma.live!=null)Foma.live.voice.update(Foma.live);

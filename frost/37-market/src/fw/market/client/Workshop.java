@@ -24,6 +24,10 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
  * no character-by-character dialogue, no text overlay and no auto-chat. */
 @EventBusSubscriber(modid="frostmarket",value=Dist.CLIENT)
 public final class Workshop {
+    @SubscribeEvent public static void opening(net.neoforged.neoforge.client.event.ScreenEvent.Opening e){
+        if(Minecraft.getInstance().screen instanceof MarketScreen desk&&desk.localConversation()
+            &&e.getNewScreen()!=null&&"northatlas.QuestDialog".equals(e.getNewScreen().getClass().getName()))e.setCanceled(true);
+    }
     private static final Set<String> cast=new HashSet<>();
     private static final Map<String,Act> active=new HashMap<>();
     private static final Map<String,String> motion=new HashMap<>();
@@ -108,6 +112,8 @@ public final class Workshop {
     static final class Act {
         final String role;
         final Entity actor;
+        fw.market.WinchRig winch;
+        long glanceAt=-1000,searchAt;
         int take=-1,glance,phase=-1;
         double started=-1.e6,spoken=-1.e6,changedAt=-1.e6;
         double cycle,priorCycle,pace,priorPace,seated,lastSeated,weight,prevWeight;
@@ -164,6 +170,14 @@ public final class Workshop {
         void update(boolean begin){
             int state=stamp();long t=actor.level().getGameTime();
             if(state!=phase){phase=state;changedAt=begin?t-90:t;}
+            if(role.equals("beaver")&&t>=searchAt){
+                searchAt=t+8;
+                if(winch==null||!winch.isAlive()||winch.distanceToSqr(actor)>6)
+                    winch=actor.level().getEntitiesOfClass(fw.market.WinchRig.class,actor.getBoundingBox().inflate(2),r->!r.cart())
+                        .stream().findFirst().orElse(null);
+                if(state==0&&winch!=null&&!winch.turning()&&!winch.delivered()&&t-glanceAt>362
+                    &&mc.player!=null&&mc.player.distanceToSqr(actor)<36&&mc.screen==null&&t-started>23)glanceAt=t;
+            }
             double speed=Math.min(.235,Math.hypot(actor.getX()-actor.xOld,actor.getZ()-actor.zOld));
             boolean sitting=switch(role){
                 case "beaver" -> state==0||state==11;

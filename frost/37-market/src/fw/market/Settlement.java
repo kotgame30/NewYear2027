@@ -8,7 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
 /**
- * Opt-in performance layer. Each performer is the same Groundwork entity.
+ * Resident performances are part of a fresh campaign. Each performer is the same Groundwork entity.
  * Only public posture and a nonverbal vocalization reach nearby witnesses.
  * No contract, inventory, customer, receipt or quest data goes on this channel.
  */
@@ -33,7 +33,7 @@ public final class Settlement {
             if(Files.notExists(path))Files.writeString(path,"""
                 # Визуальный слой. После изменения перезапусти мир.
                 # false оставляет исходные образы. Счета и задания не меняются.
-                enabled=false
+                enabled=true
                 residents=beaver,sable,crow,yeti,walrus,grinch
                 sound=true
                 """,StandardOpenOption.CREATE_NEW);
@@ -42,7 +42,7 @@ public final class Settlement {
             System.err.println("[FrostMarket] Original resident art retained. Cannot read settlement.properties.");
             return;
         }
-        if(!Boolean.parseBoolean(p.getProperty("enabled","false")))return;
+        if(!Boolean.parseBoolean(p.getProperty("enabled","true")))return;
         sound=Boolean.parseBoolean(p.getProperty("sound","true"));
         var cast=new TreeSet<String>();
         for(String id:p.getProperty("residents",String.join(",",CAST)).split(","))
@@ -50,6 +50,7 @@ public final class Settlement {
         active=Set.copyOf(cast);
     }
     static void reset(){active=Set.of();voices.clear();sound=false;}
+    static boolean sounds(String id){return sound&&active(id);}
     static boolean active(String id){return active.contains(id);}
     static void wardrobe(JsonObject root){
         var a=new JsonArray();active.forEach(a::add);root.add("wardrobe",a);
