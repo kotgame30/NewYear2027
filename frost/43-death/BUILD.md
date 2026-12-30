@@ -32,12 +32,12 @@ python -B tools/build.py --jdk "$env:JAVA_HOME" --client $ClientLibraries --serv
   --tacz "$Mods\tacz-neoforge-1.21.1-1.2.0-hotfix2.jar" --output $Output --example
 if ($LASTEXITCODE) { throw "Сборка не завершена" }
 
-$Expected = (Get-Content -LiteralPath 'dist/FrostDeath-0.8.0-A.jar.sha256' -Raw).Split(' ')[0]
+$Expected = (Get-Content -LiteralPath 'dist/FrostDeath-0.8.1-B.jar.sha256' -Raw).Split(' ')[0]
 $Actual = (Get-FileHash -LiteralPath "$Output\FrostDeath.jar" -Algorithm SHA256).Hash
 if ($Actual -ne $Expected) { throw "Файл отличается от контрольной сборки" }
 ```
 
-[Скрипт](tools/build.py) пишет один игровой файл `FrostDeath.jar`. В [dist](dist) те же байты снабжены номером версии в имени. Выберите одну копию. При несовпадении проверьте версии JDK, Python, зависимости, изменённые ресурсы и исходники. Другой компилятор или библиотека сжатия могут менять байты архива.
+[Скрипт](tools/build.py) пишет один игровой файл `FrostDeath.jar`. Сверьте его с [контрольной суммой 0.8.1-B](dist/FrostDeath-0.8.1-B.jar.sha256). Для B нужна свежая сборка из этой ветки или согласованный местный файл. Прежний JAR версии A в истории поставки для этого не подходит. При несовпадении проверьте версии JDK, Python, зависимости, изменённые ресурсы и исходники. Другой компилятор или библиотека сжатия могут менять байты архива.
 
 ## Что отделено от игрового JAR
 

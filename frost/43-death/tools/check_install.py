@@ -12,6 +12,7 @@ import zipfile
 
 HOME = Path(__file__).resolve().parents[1]
 CORPSE = "3733d86452b9ac572e924c2946e15e6b7052cc8fc990911f1c79b36ac3651b9f"
+BASES = "fb314cb667adfbbf1184d3104723885a328f028fb8cf0fa5d5afe87043d16e85"
 ADAPTERS = {
     "travelersbackpack": "c0fabf0ff28654f23a5a11697f2222377b5df2eb870deddd646e1f911ce0ffd1",
     "unionlib": "c17d45e053844b1a5f6fa847f2658c0476a0770d476d3ffd3808ed877f8b6a96",
@@ -28,7 +29,7 @@ def digest(path: Path) -> str:
 
 
 def release() -> str:
-    mark = HOME / "dist/FrostDeath-0.8.0-A.jar.sha256"
+    mark = HOME / "dist/FrostDeath-0.8.1-B.jar.sha256"
     parts = mark.read_text("ascii").strip().split()
     if len(parts) != 2 or not re.fullmatch("[a-f0-9]{64}", parts[0]) or parts[1] != mark.stem:
         raise ValueError("Повреждён файл контрольной суммы")
@@ -153,6 +154,8 @@ def check_campaign(client: Path, server: Path, issues: list[str]):
             issues.append(f"{side} · для кампании нужен {mid}")
         if "frostdeath" in files:
             check_game(files["frostdeath"], issues)
+        if "frostbases" in files and digest(files["frostbases"]) != BASES:
+            issues.append(side + " · для рейдов нужна проверенная сборка FrostBases 0.10.1 из №63")
         if "frostmarket" in files:
             with zipfile.ZipFile(files["frostmarket"]) as z:
                 if "fw/market/api/CashDesk.class" not in z.namelist():
@@ -190,7 +193,7 @@ def main():
         return 1
     print("Совпали FrostDeath, Corpse и настройки выбранного мира.")
     if args.campaign:
-        print("Найдены ресурсы Доминика и Чарджера, классы кассы и профиль кампании 0.9.16.")
+        print("Совпала сборка FrostBases 0.10.1. Найдены ресурсы гаража, интерфейс кассы и профиль кампании 0.9.16.")
     print("Проверьте параметры запуска сервера по README, включая -Dfrost.death.copy=true.")
     return 0
 
