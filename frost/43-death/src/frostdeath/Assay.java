@@ -41,6 +41,11 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
     String unit(){return cost+" очк. за "+(portion>1?"каждые "+portion+" шт.":"1 шт.");}
     String notes(){return trade()?unit()+" "+why:why;}
     static Assay keep(String reason){return new Assay("","","","Остаётся владельцу",reason,0,1,0,false);}
+    static boolean bound(ItemStack s){
+        var data=s.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).getUnsafe();
+        return data.contains("frost_bound")||data.contains("frost_legendary")||
+            s.getTags().anyMatch(t->Set.of("frostwar:legendary","frostwar:bound","frostdeath:protected","frost:legendary").contains(t.location().toString()));
+    }
     static Assay assess(ItemStack s,Rates rules){
         if(s.isEmpty())return keep("Пусто");
         String id=Service.icon(s),key=id,name="";
@@ -55,8 +60,7 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
             return keep("Карты и книги хранятся у владельца.");
         if(TrailEvents.personal(s))return keep("Личное право. Только владельцу.");
         if(id.equals("frostmarket:wallet"))return keep("Кошелёк и его баланс вернутся вместе. Отдельно берут только россыпь.");
-        if(data.contains("frost_bound")||data.contains("frost_legendary")||
-            s.getTags().anyMatch(t->Set.of("frostwar:legendary","frostwar:bound","frostdeath:protected","frost:legendary").contains(t.location().toString())))
+        if(bound(s))
             return keep("Привязанный или легендарный предмет. Вернуть только хозяину.");
         if(id.startsWith("frostmarket:"))return keep("Товар рынка без трофейной ставки. Бесплатно возвращается владельцу.");
         if(PRIVATE.contains(id)||id.equals("antiqueatlas:antique_atlas")||id.startsWith("frost_private_atlas:")||

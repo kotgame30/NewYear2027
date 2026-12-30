@@ -23,8 +23,8 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
             boolean bag=Pockets.backpack(s);
             if(bag&&vault)continue;
             var q=Assay.assess(s,table);
-            if(!q.trade())continue;
-            if(!vault)q=q.series(table.route);
+            if(!q.trade()&&(!bag||!TravelBags.readable(s,table)))continue;
+            if(q.trade()&&!vault)q=q.series(table.route);
             if(bag){
                 int occupied=0;
                 for(boolean tools:new boolean[]{false,true})
@@ -32,8 +32,10 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
                 if(additional+occupied>240)continue;
                 additional+=occupied;
             }
-            amounts.merge(q,s.getCount(),Integer::sum);
-            rows.put(i,q);
+            if(q.trade()){
+                amounts.merge(q,s.getCount(),Integer::sum);
+                rows.put(i,q);
+            }
             if(!bag)continue;
             for(boolean tool:new boolean[]{false,true}){
                 var slots=TravelBags.contents(s,tool);

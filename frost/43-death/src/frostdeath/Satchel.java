@@ -19,6 +19,7 @@ final class Satchel {
     static void start(Lot l,Rules rules,int duration,int factor){
         var p=l.policy;
         p.putInt("loot_revision",30);
+        p.putBoolean("single_pocket",true); // Individual ordinary items only. Old sealed roots are immutable.
         p.putBoolean("single30",factor==100&&rules.oneTrophy());
         p.putInt("share30",rules.pledgeShare());
         p.putInt("per_cargo30",rules.pledgePerCargo());
@@ -27,7 +28,7 @@ final class Satchel {
     }
     static boolean single(Lot l,Terms t,int k,Assay q){
         if(!current(l)||!l.policy.getBoolean("single30")||q.cost()<=t.cap()||q.supply()||
-           q.free()||q.money()||q.special()||Pockets.inside(k))return false;
+           q.free()||q.money()||q.special()||Pockets.inside(k)&&!l.policy.getBoolean("single_pocket"))return false;
         var s=l.stock(k);
         return !s.isEmpty()&&!Pockets.backpack(s)&&!s.has(DataComponents.CONTAINER)&&
             !s.has(DataComponents.BUNDLE_CONTENTS)&&!s.has(DataComponents.CONTAINER_LOOT)&&

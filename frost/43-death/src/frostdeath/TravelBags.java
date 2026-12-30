@@ -45,6 +45,21 @@ final class TravelBags {
         s.set(tools?TOOLS_CONTAINER.get():BACKPACK_CONTAINER.get(),BackpackContainerContents.fromItems(slots.size(),slots));
         if(tools)s.remove(RENDER_INFO.get());
     }
+    /** Pricing the bag and reading known physical compartments are different questions. A name,
+     * crafting grid or tank can protect the shell, but must not turn a standard pack into a safe.
+     * Unknown storage components, explicitly bound and scenario items never enter this path. */
+    static boolean readable(ItemStack s,Rates rules){
+        if(!isBag(s)||s.getCount()!=1||rules.blocked(Service.icon(s))||rules.price(Service.icon(s))==null||
+           Assay.bound(s)||TrailEvents.personal(s))return false;
+        int tier=s.getOrDefault(TIER.get(),0);
+        if(tier<0||tier>4||contents(s,false).size()>27+18*tier||contents(s,true).size()>2+tier)return false;
+        for(var e:s.getComponentsPatch().entrySet()){
+            var key=e.getKey();
+            if(e.getValue().isEmpty()||!SHELL.contains(key)&&key!=DataComponents.CUSTOM_NAME&&
+               key!=FLUIDS.get()&&key!=FLUID_TANKS.get()&&key!=STARTER_UPGRADES.get())return false;
+        }
+        return true;
+    }
     private static String unsafe(ItemStack s,Rates rules){
         if(!isBag(s)||s.getCount()!=1)return "Нестандартная стопка рюкзаков.";
         if(s.has(STARTER_UPGRADES.get()))return "Комплект ещё не распакован.";
@@ -74,7 +89,7 @@ final class TravelBags {
         var grade=rules.price(id);
         if(grade==null)return Assay.keep("Модель рюкзака пока не оценена.");
         String block=unsafe(s,rules);
-        if(!block.isEmpty())return Assay.keep(block+" Весь комплект остаётся у хозяина.");
+        if(!block.isEmpty())return Assay.keep(block+" Оболочка остаётся у хозяина.");
         int tier=s.getOrDefault(TIER.get(),0),bonus=0;
         var parts=new ArrayList<String>();
         for(var u:upgrades(s))if(!u.isEmpty()){
