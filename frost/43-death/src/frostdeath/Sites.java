@@ -94,7 +94,13 @@ final class Sites {
         var state=w.getBlockState(l.place);
         boolean safe=ground(w,l.place)&&w.getBlockState(l.place.above()).isAir()&&
             !Campaign.held(w,l.place)&&approach(w,l.place);
-        if(state.is(FrostDeath.CAIRN.get())&&safe)return;
+        if(state.is(FrostDeath.CAIRN.get())&&safe){
+            // A crash can save the signed lot before Minecraft saves the visual block state.
+            var visible=ledger.at(l.place);
+            if(visible!=null&&(state.getValue(Cairn.SACK)!=Dispatch.ground(visible)||
+                state.getValue(Cairn.DISPATCH)!=(Dispatch.phase(visible)==Dispatch.READY)))mark(w,visible);
+            return;
+        }
         if(state.isAir()&&safe){
             mark(w,l);return;
         }
@@ -116,7 +122,10 @@ final class Sites {
         if(w.isOutsideBuildHeight(l.place)||!w.getWorldBorder().isWithinBounds(l.place)||
                 state.getFluidState().is(net.minecraft.tags.FluidTags.LAVA)||state.is(Blocks.FIRE)||state.is(Blocks.SOUL_FIRE))
             return false;
-        if(state.is(FrostDeath.CAIRN.get()))return true;
+        if(state.is(FrostDeath.CAIRN.get())){
+            if(!state.getValue(Cairn.SACK)&&ledger.at(l.place)==l)mark(w,l);
+            return true;
+        }
         if(state.isAir()&&ground(w,l.place)){
             mark(w,l);
             return true;
