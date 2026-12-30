@@ -64,20 +64,15 @@ final class Resident {
                 (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);
         }catch(ReflectiveOperationException e){return false;}
     }
-    private static void conversation(ServerPlayer p,Entity npc,ShopRole role){
-        if(!Market.near(p,npc)||ShopRole.identify(npc)!=role)return;
-        Page.close(p);
-        if(session(p,npc,role))return;
-        // Preserve the old reach and skill gates even if another module has changed them.
-        Page.open(p,()->Market.near(p,npc)&&ShopRole.identify(npc)==role,false,
-            ()->Shops.browse(p,npc,role,0,0,"Разговор пока недоступен. Попробуй с пустой рукой.",true));
-    }
     static void tabs(Page u,ServerPlayer p,Entity npc,ShopRole role,int tab){
         if(!role.resident())return;
         if(role.face.equals("beaver"))
             u.button(222,43,70,19,"Обход","Проверить для Бобра три подхода к завалам",()->JobCounter.survey(p,npc,tab));
-        else u.button(222,43,70,19,"Дела","Узнать, где нужна помощь",
-            atlas()?()->conversation(p,npc,role):null);
+        else if(role.face.equals("grinch"))
+            u.button(222,43,70,19,Ribbon.tab(p),"Первый свёрток за счёт Гринча",()->Ribbon.counter(p,npc,tab,""));
+        else u.button(222,43,70,19,switch(role.face){
+            case "crow"->"Коллекция";case "sable"->"Вылазка";case "walrus"->"На спор";default->"Первая топка";
+        },"Поручение хозяина",atlas()?()->JobCounter.letters(p,npc,tab):null);
         String label=switch(role.face){
             case "grinch"->"Припасы";
             case "beaver"->"Подъёмник";

@@ -332,14 +332,14 @@ final class Dispatch extends Carving {
     private void consignment(){
         pivot(7.43,20+boxH+.4*slide,13.38+slide*3.1,0,0,0);
         finish(LINEN);
-        plate(0,2.54,0,12.7,5.08,8.63,.65,WRAP);
-        plate(0,4.78,0,13.02,1.23,9.06,.43,BAG);
+        plate(0,2.54,0,12.7,5.08,8.63,.65,JADE);
+        plate(0,4.78,0,13.02,1.23,9.06,.43,UPPER);
         for(int s=-1;s<=1;s+=2){
             pivot(6.26*s,5.09,0,0,0,s*fold*36);
-            b(-1.73*s,.24,0,3.52,.32,8.86,BAG);end();
+            b(-1.73*s,.24,0,3.52,.32,8.86,UPPER);end();
         }
         finish(TWILL);
-        int ribbon=packing>.1?OX:JADE;
+        int ribbon=HONEY;
         b(2.07,2.8,0,1.31,5.64,9.19,ribbon);
         b(0,2.67,1.27,13.29,5.89,1.02,ribbon);
         b(2.07,2.83,4.7,.34,5.22,.19,STRING);
@@ -347,6 +347,14 @@ final class Dispatch extends Carving {
             plate(-2.87,2.58,4.43,4.33,2.67,.31,.41,HEM);
             b(-2.87,2.63,4.7,2.67,.28,.26,SHOE);
             b(-3.37,1.93,4.7,1.66,.25,.26,SHOE);
+        }
+        if(mid){
+            for(int sign:new int[]{-1,1}){
+                bar(2.07,5.86,1.26,2.07+sign*2.52,6.99,1.26,.65,.79,HONEY);
+                bar(2.07+sign*2.52,6.99,1.26,2.07+sign*2.63,6.16,1.26,.68,.83,STRING);
+                bar(2.07,5.73,1.26,2.07+sign*2.63,6.16,1.26,.41,.82,HONEY);
+            }
+            b(2.07,6.24,1.26,1.56,1.17,1.4,STRING);
         }
         pin(2.12,2.32,4.96,1.46,.63,SEAL);
         if(mid)pin(2.13,2.33,5.32,.82,.19,HONEY);

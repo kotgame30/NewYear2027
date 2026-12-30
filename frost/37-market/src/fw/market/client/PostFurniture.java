@@ -205,7 +205,22 @@ final class PostFurniture extends ShopStreet.Fittings {
         b(0,7.21-handover,0,4.22,3.41,3,BRONZE);
         plate(0,8.8-handover,0,14.55,.97,8.35,.42,BRASS2);
         // Anonymous stock only. No driver, address or contents are exposed here.
-        box(0,9.31-handover,0,11.24,5.81,7,WRAP,RUBY,true);end();
+        box(0,9.31-handover,0,11.24,5.81,7,JADE,GOLD,true);
+        // Same green paper, amber cross and red wax as the parcel in hand.
+        if(mid){
+            var focused=net.minecraft.client.Minecraft.getInstance().hitResult;
+            boolean looking=focused instanceof net.minecraft.world.phys.BlockHitResult hit&&
+                (hit.getBlockPos().equals(place.local(2,1,0))||hit.getBlockPos().equals(place.local(2,0,0)));
+            finish(TWILL);
+            double sway=.14*gust+(looking?.42:0);
+            b(-2.51,15.77-handover,.44,1.72,1.29,1.59,EDGE2);
+            pivot(-2.51,15.33-handover,3.8,0,0,4*sway);
+            bar(0,0,0,-1.47,-2.62,.45,.69,.27,GOLD);
+            bar(0,0,0,.98,-2.63,.45,.74,.27,EDGE2);end();
+            pin(3.13,11.81-handover,4.13,.91,.39,RUBY);
+            if(looking)pin(3.12,11.82-handover,4.38,.55,.3,EDGE2);
+        }
+        end();
         reel(-10,1.74,2.21,2.69,PLUM);
         reel(-5.09,1.74,4.08,1.72,JADE);
         b(-7,1.97,-3.75,11,.35,5.72,CREAM);b(-7,2.38,-3.75,8,.37,4.71,HEMP);

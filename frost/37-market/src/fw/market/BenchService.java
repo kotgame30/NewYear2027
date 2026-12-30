@@ -53,7 +53,9 @@ final class BenchService {
         Page.open(p,check,false,()->{
             Page.locate(p,role.face);Resident.enter(p,npc,role);
             if(id.equals("grinch")){
-                MarketEvents.cue(p,id,"service");ParcelDesk.open(p,npc);
+                MarketEvents.cue(p,id,"service");
+                if(frame.source(pos).getX()-frame.origin().getX()==2)Ribbon.counter(p,npc,0,"");
+                else ParcelDesk.open(p,npc);
             }else if(id.equals("sable")){
                 MarketEvents.cue(p,id,"measure");Legacy.machine(p,npc);
             }else Resident.service(p,npc,role,0);

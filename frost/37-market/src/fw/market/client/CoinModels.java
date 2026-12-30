@@ -46,7 +46,7 @@ public final class CoinModels {
             (stack,world,holder,seed)->Cash.fullness(Cash.inside(stack))*.25f));
     }
 
-    private static final List<String> KEEPSAKES=List.of("rainy_pack","house_reserve","grand_box","claim_stamp");
+    private static final List<String> KEEPSAKES=List.of("rainy_pack","house_reserve","grand_box","sealed_gift","claim_stamp");
     @SubscribeEvent public static void register(ModelEvent.RegisterAdditional event) {
         event.register(COIN);
         for(String key:KEEPSAKES)event.register(ModelResourceLocation.standalone(id(key+"_icon")));

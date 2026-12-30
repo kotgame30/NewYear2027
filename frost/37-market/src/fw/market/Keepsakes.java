@@ -26,6 +26,7 @@ final class Keepsakes {
         items.register("rainy_pack",()->new Souvenir("rainy_pack",16));
         items.register("house_reserve",()->new Souvenir("house_reserve",8));
         items.register("grand_box",Box::new);
+        items.register("sealed_gift",Ribbon.Sealed::new);
         items.register("claim_stamp",Stamp::new);
     }
     static boolean known(String id){return GOODS.contains(id);}
@@ -58,35 +59,11 @@ final class Keepsakes {
             info.add(Component.translatable("tooltip.frostmarket."+key).withColor(0xe4b65d));
         }
     }
-    /** A joke in a box. No embedded stack, no inventory cloning or spawned loot. */
+    /** Unbound. Anyone who receives this prop can actually open it. */
     private static final class Box extends Souvenir {
         Box(){super("grand_box",16);}
         @Override public InteractionResultHolder<ItemStack> use(Level level,Player player,InteractionHand hand){
-            var stack=player.getItemInHand(hand);
-            if(player instanceof ServerPlayer p){
-                if(!Market.ready(p)||Page.busy(p)||p.getCooldowns().isOnCooldown(this)||!exact(stack))
-                    return InteractionResultHolder.fail(stack);
-                int slot=hand==InteractionHand.OFF_HAND?36:p.getInventory().selected;
-                String problem=Ledger.commit(p,(root,b)->{
-                    if(!ItemStack.matches(stack,b.get(slot)))return "Коробка уже открыта.";
-                    b.get(slot).shrink(1);
-                    MarketEvents.record(root,java.util.UUID.randomUUID(),p.getUUID(),"gift_open","grinch",
-                        "frostmarket:grand_box",1,"use",0,0);
-                    return null;
-                });
-                if(problem!=null)return InteractionResultHolder.fail(stack);
-                p.getCooldowns().addCooldown(this,60);
-                var w=p.serverLevel();Vec3 eye=p.getEyePosition();
-                Vec3 end=eye.add(p.getLookAngle().scale(1.37)).add(0,-.22,0);
-                var contact=w.clip(new net.minecraft.world.level.ClipContext(eye,end,
-                    net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,p));
-                var at=eye.lerp(contact.getLocation(),.91);
-                w.sendParticles(ParticleTypes.FIREWORK,at.x,at.y,at.z,12,.23,.09,.19,.05);
-                w.sendParticles(ParticleTypes.HAPPY_VILLAGER,at.x,at.y,at.z,6,.31,.16,.17,.017);
-                w.playSound(null,p.blockPosition(),SoundEvents.FIREWORK_ROCKET_TWINKLE,SoundSource.PLAYERS,.48f,1.08f);
-                p.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP,SoundSource.PLAYERS,.32f,.78f);
-            }
-            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand),level.isClientSide);
+            return Ribbon.use(player,hand,true);
         }
     }
     /** Test shelf only. One prepared contact, with an ordinary attributed damage source.

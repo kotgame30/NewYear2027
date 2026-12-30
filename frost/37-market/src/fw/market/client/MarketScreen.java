@@ -81,6 +81,7 @@ public final class MarketScreen extends Screen {
     private final Papers papers;
     private final AtelierPanel atelier;
     private final WinchPanel winch;
+    private final PostPanel post;
     private final long page;
     private final String face,subtitle,skin;
     private final long flow;
@@ -135,7 +136,9 @@ public final class MarketScreen extends Screen {
             if(face.equals("wallet")&&p.kind.equals("art")&&p.key.matches("billfold_[0-4]"))purseArt=itemArt(p.key);
         }
         winch=skin.equals("winch")?new WinchPanel(title.getString(),subtitle,data.getAsJsonObject("form")):null;
-        atelier=winch==null?AtelierPanel.make(face,skin,title.getString(),subtitle,parts,data):null;
+        post=skin.equals("ribbon")||skin.equals("stationery")?
+            new PostPanel(skin,title.getString(),subtitle,data.getAsJsonObject("form")):null;
+        atelier=winch==null&&post==null?AtelierPanel.make(face,skin,title.getString(),subtitle,parts,data):null;
         papers=switch(skin){
             case "pinboard","barter_mats","way_contract"->new Papers(skin,title.getString(),subtitle);
             default->null;
@@ -154,7 +157,7 @@ public final class MarketScreen extends Screen {
     }
     // Only the original conversation opened from this counter is represented
     // inside it. All other atlas screens and conversations remain untouched.
-    boolean localConversation(){return face.equals("beaver");}
+    boolean localConversation(){return atelier!=null||post!=null||winch!=null;}
     public void restore(MarketScreen old){
         if(cargo==null||old==null||old.cargo==null)return;
         Part from=old.current();
@@ -217,10 +220,10 @@ public final class MarketScreen extends Screen {
             centreDesk(606,282,gui,334);
             ox+=174*scale;oy+=15*scale;
         }
-        if(winch!=null)centreDesk(W,H,gui,313);
+        if(winch!=null||post!=null)centreDesk(W,H,gui,313);
         if(papers!=null)centreDesk(W,H,gui,315);
         if(fold!=null)centreDesk(CoinFold.W,CoinFold.H,gui,302);
-        portrait=winch==null?FACES.indexOf(face):-1;
+        portrait=winch==null&&post==null?FACES.indexOf(face):-1;
         if(portrait>=0&&minecraft.getResourceManager().getResource(portrait==5?TAILOR:PORTRAITS).isEmpty())portrait=-1;
         if(fields.isEmpty()) for(var p:parts) if(p.kind.equals("input")) {
             int w=Math.max(2,p.w-10);
@@ -531,6 +534,11 @@ public final class MarketScreen extends Screen {
         int x=p.x,y=p.y,w=p.w,h=p.h;
         boolean disabled=pursePending||(!p.quick()&&p.action<0)||guarded(p),primary=p.kind.equals("primary")||p.kind.equals("seal"),focus=current()==p;
         boolean active=!disabled&&(hot||focus);
+        if(post!=null){
+            post.button(g,p,active,disabled);
+            if(!post.hover.isBlank())hover=post.hover;
+            return;
+        }
         if(winch!=null){
             winch.button(g,p,active,disabled);
             if(!winch.hover.isBlank())hover=winch.hover;
@@ -851,7 +859,10 @@ public final class MarketScreen extends Screen {
         if(atelier!=null)g.fillGradient(0,0,width,height,0x86101a20,0xb0131618);
         else if(!face.equals("foma")&&fold==null&&papers==null)g.fillGradient(0,0,width,height,0x7d091c29,0xbd08161d);
         var pose=g.pose();pose.pushPose();pose.translate(ox,oy,0);pose.scale(scale,scale,1);
-        if(winch!=null){
+        if(post!=null){
+            post.render(g,x,y,closeHit(x,y));
+            hover=post.hover;
+        }else if(winch!=null){
             winch.render(g,x,y,closeHit(x,y));
             hover=winch.hover;
         }else if(atelier!=null){

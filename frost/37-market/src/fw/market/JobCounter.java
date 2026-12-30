@@ -68,4 +68,70 @@ final class JobCounter {
             u.show(p);
         }catch(ReflectiveOperationException e){unavailable(p,actor,tab);}
     }
+    // Each slip enters a real native session at this NPC. No progress, cost,
+    // rewards or quest ownership live in FrostMarket, only the presentation.
+    private static final String[] STATIONS={"grinch","yeti","crow","walrus","beaver","sable"};
+    private static final int[] FIRST={0,2,3,5,7,8};
+    private static final String[] PAPERS={"Чужая почта","На две персоны","Первый пар","На просвет","Три блеска",
+        "В полоску","Усатая перепись","Обходчик","Выдержит?","По швам"};
+    private static final String[] START={"Искать посылки","Накрыть на двоих","Подкинуть дров","Проверить цену","Собрать коллекцию",
+        "Занять лунку","Спорим на три вида?","Пойти в обход","Осмотреть шов","Выбрать вылазку"};
+    private static final String[] FINISH={"Сверить находки","Подать рыбу с хлебом","Отчитаться за пар","Забрать трубу","Отдать три блеска",
+        "Забрать удочку","Назвать три вида","Передать журнал","Показать слабое место","Предъявить рюкзак"};
+    private static int stage(ServerPlayer p,int q){
+        if(LINK!=null)try{return LINK.number(p,q,LINK.state);}catch(ReflectiveOperationException ignored){}
+        return -1;
+    }
+    static void letters(ServerPlayer p,Entity actor,int tab){
+        var role=ShopRole.identify(actor);
+        if(role==null||!Market.near(p,actor))return;
+        int n=java.util.List.of(STATIONS).indexOf(role.face);
+        if(n<0)return;
+        if(!SiteBook.visible(role.face)||LINK==null||!Resident.session(p,actor,role)){
+            Shops.browse(p,actor,role,tab,0,"Подойди ближе. Отпусти приседание.",true);return;
+        }
+        int q=FIRST[n],last=n==1||n==4?q:q+1;
+        if(last>q&&(stage(p,last)==2||stage(p,q)==3))q=last;
+        slip(p,actor,role,n,tab,q,"");
+    }
+    private static void slip(ServerPlayer p,Entity actor,ShopRole role,int n,int tab,int q,String error){
+        if(!Market.near(p,actor)||ShopRole.identify(actor)!=role||!SiteBook.visible(role.face))return;
+        try{
+            int phase=LINK.number(p,q,LINK.state),marks=LINK.number(p,q,LINK.steps);
+            if(phase<0||phase>4||marks<0)throw new ReflectiveOperationException();
+            var u=new Page(role.face,PAPERS[q],error);u.skin("stationery");
+            var form=u.form();form.addProperty("q",q);form.addProperty("phase",phase);form.addProperty("step",marks);
+            if(phase==0||phase==2)u.primary(171,152,196,26,phase==0?START[q]:FINISH[q],()->{
+                if(ShopRole.identify(actor)!=role||!Resident.session(p,actor,role)){Page.close(p);return;}
+                try{
+                    int now=stage(p,q);
+                    if(now==phase)LINK.choose.invoke(null,p,LINK.packet.newInstance(n,actor.getId(),q,phase==0?0:1));
+                    boolean changed=stage(p,q)!=phase;
+                    MarketEvents.cue(p,role.face,!changed?"denied":phase==0?"accept":"completed");
+                    slip(p,actor,role,n,tab,q,changed?"":phase==2?"Нужны место и припасы":"Пока не вышло");
+                }catch(ReflectiveOperationException e){Page.close(p);}
+            });
+            else if(phase==1||phase==4||q==9){
+                String label=switch(n){
+                    case 0->"К свёрткам";
+                    case 1->"К печке";
+                    case 2->"К столу Ворона";
+                    case 3->"На пристань";
+                    case 5->"К портному";
+                    default->"К подъёмнику";
+                };
+                u.button(171,152,196,26,label,()->{
+                    if(n==0)Ribbon.counter(p,actor,tab,"");else Resident.service(p,actor,role,tab);
+                });
+            }
+            if(n!=1&&n!=4){
+                int other=q==FIRST[n]?q+1:q-1;
+                u.button(26,202,157,24,"Письмо · "+PAPERS[other],()->slip(p,actor,role,n,tab,other,""));
+            }
+            u.button(209,202,164,24,"К прилавку",()->Shops.browse(p,actor,role,tab,0,"",false));
+            u.show(p);
+        }catch(ReflectiveOperationException e){
+            Shops.browse(p,actor,role,tab,0,"Хозяин занят. Загляни позже.",true);
+        }
+    }
 }
