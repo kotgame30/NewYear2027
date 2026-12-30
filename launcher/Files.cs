@@ -143,12 +143,15 @@ internal static class Net
         PooledConnectionLifetime=TimeSpan.FromMinutes(8)
     }) { Timeout=Timeout.InfiniteTimeSpan };
 
+    internal static bool ForgeFile(Uri url) =>
+        (url.Host is "edge.forgecdn.net" or "mediafilez.forgecdn.net" or "mediafiles.forgecdn.net") &&
+        Regex.IsMatch(url.AbsolutePath,@"\A/files/\d+/\d+/[A-Za-z0-9._+%()~-]+\.jar\z");
     internal static void Check(Uri url)
     {
         Require(url.IsAbsoluteUri && url.Scheme=="https" && url.IsDefaultPort && url.UserInfo.Length==0 &&
-            url.Host is "api.github.com" or "github.com" or "objects.githubusercontent.com" or "release-assets.githubusercontent.com"
+            (url.Host is "api.github.com" or "github.com" or "objects.githubusercontent.com" or "release-assets.githubusercontent.com"
                 or "piston-meta.mojang.com" or "piston-data.mojang.com" or "resources.download.minecraft.net"
-                or "libraries.minecraft.net" or "maven.neoforged.net" or "cdn.modrinth.com",
+                or "libraries.minecraft.net" or "maven.neoforged.net" or "cdn.modrinth.com" || ForgeFile(url)),
             "Неизвестный источник файла.");
     }
     static async Task<HttpResponseMessage> Open(string source, CancellationToken token)

@@ -29,6 +29,15 @@ final class TrustRooms {
         return new BlockPos(-472 + index * 192, FLOOR + 1, 328);
     }
 
+    static BlockPos door(int index) {return desk(index).north(5);}
+    static boolean doorHit(BlockPos hit,int i){return hit.equals(door(i))||hit.equals(door(i).above());}
+    static boolean close(ServerPlayer p,int i) {
+        var door=door(i);
+        return p.distanceToSqr(door.getX()+.5,door.getY(),door.getZ()+.5)<2.65*2.65
+            && p.onGround() && !p.isPassenger() && p.isShiftKeyDown()
+            && p.getLookAngle().dot(net.minecraft.world.phys.Vec3.atCenterOf(door).add(0,.5,0)
+                .subtract(p.getEyePosition()).normalize())>.73;
+    }
     static void build(ServerLevel arena, int count) {
         if (!arena.dimension().location().equals(DIMENSION) || count < 1 || count > 6)
             throw new IllegalArgumentException("Invalid trust trial site");
@@ -37,6 +46,7 @@ final class TrustRooms {
         observatory.roseWindow();
         observatory.galleries();
         observatory.altar();
+        observatory.gate();
         for (int i = 0; i < count; i++) {
             var origin = desk(i).below();
             observatory.plan.forEach((offset,state) -> {
@@ -48,14 +58,14 @@ final class TrustRooms {
 
     static void enter(ServerPlayer player, ServerLevel arena, int index) {
         var lectern = desk(index);
-        var spawn = lectern.south(4);
+        var spawn = lectern.south(3);
         if (!arena.dimension().location().equals(DIMENSION)
                 || !arena.getBlockState(lectern).is(Blocks.LECTERN)
                 || !arena.getBlockState(spawn.below()).isSolidRender(arena,spawn.below())
                 || !arena.isEmptyBlock(spawn) || !arena.isEmptyBlock(spawn.above()))
             throw new IllegalStateException("Trust chamber unavailable");
-        // The crosshair rests on the lectern. There is no need to walk or turn to use it.
-        if (!player.teleportTo(arena,spawn.getX()+.5,spawn.getY(),spawn.getZ()+.5,Set.of(),180,13))
+        // Aim at the lectern's central column, clear of the sloped lip even during landing.
+        if (!player.teleportTo(arena,spawn.getX()+.5,spawn.getY(),spawn.getZ()+.5,Set.of(),180,19))
             throw new IllegalStateException("Could not enter trust chamber");
         player.resetFallDistance();
     }
@@ -204,6 +214,22 @@ final class TrustRooms {
             .setValue(BlockStateProperties.CANDLES,count).setValue(BlockStateProperties.LIT,true));
     }
 
+    private void gate(){
+        // Solid backing. This handle never opens a passage, plays a level sound or moves a player.
+        for(int x:new int[]{-1,1}){
+            for(int y=1;y<=3;y++)put(x,y,-5,Blocks.STRIPPED_DARK_OAK_LOG);
+            put(x,4,-5,metal(x));
+        }
+        put(0,3,-5,Blocks.CHISELED_COPPER);
+        put(0,4,-5,Blocks.OCHRE_FROGLIGHT);
+        put(0,0,-4,Blocks.WAXED_CUT_COPPER);
+        put(0,0,-3,Blocks.WAXED_CUT_COPPER);
+        for(int y=1;y<=2;y++)put(0,y,-5,Blocks.WAXED_COPPER_DOOR.defaultBlockState()
+            .setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.NORTH)
+            .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,y==1?
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER:
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+    }
     private void altar() {
         put(0,0,0,Blocks.OCHRE_FROGLIGHT);
         put(0,1,0,Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING,Direction.SOUTH));
@@ -217,6 +243,8 @@ final class TrustRooms {
             put(side,1,-2,Blocks.BOOKSHELF);
             candles(side,2,-2,2);
         }
+        put(0,1,3,Blocks.AIR);
+        put(0,2,3,Blocks.AIR);
         put(0,1,4,Blocks.AIR);
         put(0,2,4,Blocks.AIR);
     }

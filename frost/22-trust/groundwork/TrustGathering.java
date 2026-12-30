@@ -122,7 +122,7 @@ final class TrustGathering {
         int step=Math.floorMod(mod.server.getTickCount()/100,3);
         String text=switch(step){
             case 1->"Жребий определит напарника. Итог узнаете только вы двое.";
-            case 2->"От вашего выбора зависят припасы и порядок выхода.";
+            case 2->"Все начнут вместе. Припасы зависят от вас двоих.";
             default->ready?"Вы готовы  •  повторный звон снимет отметку":"ПКМ по колоколу у ёлки  •  отметить готовность";
         };
         p.displayClientMessage(Component.literal(text).withStyle(ready?ChatFormatting.AQUA:ChatFormatting.GOLD),true);

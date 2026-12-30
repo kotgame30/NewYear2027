@@ -1,0 +1,9 @@
+SPOILERS-Season.zip binary
+dist/*.jar binary
+dist/*.zip binary
+resources/** -text
+*.py text eol=lf
+*.json text eol=lf
+*.tsv text eol=lf
+*.properties text eol=lf
+*.java text eol=lf

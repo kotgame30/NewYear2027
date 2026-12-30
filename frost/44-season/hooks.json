@@ -1,0 +1,340 @@
+{
+  "WinterEvents": [
+    [
+      "    private final Integrated mod;",
+      "    private final Integrated mod;\n    private final CampaignLine line;"
+    ],
+    [
+      "WinterEvents(Integrated mod) { this.mod=mod; }",
+      "WinterEvents(Integrated mod) { this.mod=mod; this.line=new CampaignLine(mod); }"
+    ],
+    [
+      "private boolean disabled()",
+      "boolean disabled()"
+    ],
+    [
+      "private int online()",
+      "int online()"
+    ],
+    [
+      "private int start(Kind type)",
+      "int start(Kind type)"
+    ],
+    [
+      "cfg=mod.settings.winter();",
+      "cfg=mod.settings.winter();\n        line.load();"
+    ],
+    [
+      "private void write(CompoundTag root) {",
+      "private void write(CompoundTag root) {\n        line.write(root);"
+    ],
+    [
+      "        mod.arena.saveCombat(next);\n        commit(next);",
+      "        mod.arena.saveCombat(next);\n        commit(next);\n        line.shutdown();"
+    ],
+    [
+      "        for (var type:Kind.values())",
+      "        admin.then(Commands.literal(\"signal\").executes(c -> line.start(RotationClock.Due.SIGNAL)));\n        admin.then(Commands.literal(\"request\").executes(c -> line.start(RotationClock.Due.REQUEST)));\n        for (var type:Kind.values())"
+    ],
+    [
+      "            log(disabled()?",
+      "            line.status();\n            log(disabled()?"
+    ],
+    [
+      "                    tracking.remove(player.getUUID());",
+      "                    tracking.remove(player.getUUID());\n                    line.endTrack(player);"
+    ],
+    [
+      "        var next=mod.store.edit();\n        if (!action.equals(\"on\") && active())",
+      "        if(!action.equals(\"on\") && line.active())line.finish(false);\n        var next=mod.store.edit();\n        if (!action.equals(\"on\") && active())"
+    ],
+    [
+      "        return p!=null && p.isAlive() && !p.isRemoved() && Integrated.survival(p)",
+      "        return p!=null && p.isAlive() && !p.isRemoved() && !p.hasDisconnected()\n            && !(p instanceof net.neoforged.neoforge.common.util.FakePlayer) && Integrated.survival(p)"
+    ],
+    [
+      "if (!mod.ready() || active() || disabled() || mod.arena.active() || mod.arena.inviting()",
+      "if (!mod.ready() || active() || disabled() || mod.arena.active() || mod.arena.inviting()\n                || line.active() || line.enabled()&&!line.appropriate()"
+    ],
+    [
+      "        kind=type;",
+      "        if(line.pauseLegacy(target)){target=null;return 0;}\n        kind=type;"
+    ],
+    [
+      "    void tick() {",
+      "    void tick() {\n        if(line.enabled()){\n            line.tick();\n            if(!active() || line.pauseLegacy(target)){partner=null;return;}\n        }"
+    ],
+    [
+      "    void leave(ServerPlayer player) {",
+      "    void leave(ServerPlayer player) {\n        line.endTrack(player);"
+    ],
+    [
+      "    void welcome(ServerPlayer player) {",
+      "    void welcome(ServerPlayer player) {\n        line.welcome(player);"
+    ],
+    [
+      "    private int hint(ServerPlayer p) {",
+      "    private int hint(ServerPlayer p) {\n        if(line.active())return line.hint(p);"
+    ],
+    [
+      "if (!mod.ready() || !active() || mod.arena.active() || kind==Kind.RUSH || !inReach(player)) return hint(player);",
+      "if(line.active())return line.hint(player);\n        if (!mod.ready() || !active() || mod.arena.active() || kind==Kind.RUSH || !inReach(player) || line.pauseLegacy(target)) return hint(player);"
+    ],
+    [
+      "if (kind!=Kind.RUSH || mod.arena.active() ||",
+      "if (kind!=Kind.RUSH || mod.arena.active() || line.pauseLegacy(target) ||"
+    ],
+    [
+      "Потерянный мешок Деда Мороза",
+      "Праздничные сани"
+    ],
+    [
+      "Первый забирает мешок командой",
+      "Первый забирает подарок командой"
+    ],
+    [
+      "Мешок Деда Мороза найден!",
+      "Подарок в санях найден!"
+    ],
+    [
+      "\" ticks=\"+ticks+\n            (active()?\" site=\"+target.getX()+\",\"+target.getY()+\",\"+target.getZ():\"\")",
+      "\" ticks=\"+ticks"
+    ],
+    [
+      "if(line.pauseLegacy(target)){target=null;return 0;}",
+      "if(line.pauseLegacy(target)||line.forbidden(target)){target=null;return 0;}"
+    ],
+    [
+      "if(!active() || line.pauseLegacy(target)){partner=null;return;}",
+      "if(active()&&line.forbidden(target)){reset();save();return;}\n            if(!active() || line.pauseLegacy(target)){partner=null;return;}"
+    ],
+    [
+      "if (disabled() || weight(kind)==0",
+      "if (line.active() || disabled() || weight(kind)==0"
+    ]
+  ],
+  "Arena": [
+    [
+      "    private boolean announce() {",
+      "    private boolean announce() {\n        if(party==null&&net.neoforged.fml.ModList.get().isLoaded(\"frostseason\")){\n            System.out.println(\"FROST SPRINT DISABLED IN CAMPAIGN\");return false;\n        }"
+    ],
+    [
+      "if (announcement>0 && now()>=announcement) {",
+      "if(party==null&&net.neoforged.fml.ModList.get().isLoaded(\"frostseason\"))return;\n        if (announcement>0 && now()>=announcement) {"
+    ],
+    [
+      "        return Integrated.survival(player) && player.isAlive()",
+      "        if(player.containerMenu!=player.inventoryMenu||!player.inventoryMenu.getCarried().isEmpty()||\n            player.isUsingItem()||player.isFallFlying()||(!player.onGround()&&!trust.gather.active())||player.isInWater()||player.isOnFire()||\n            player.hurtTime>0||player.getLastHurtByMob()!=null||combat.getOrDefault(player.getUUID(),-1000000000L)+\n                mod.settings.combatDelay()*20L>survivalTick())return false;\n        return Integrated.survival(player) && player.isAlive()"
+    ],
+    [
+      "    final TrustCampaign trust;",
+      "    final TableRoom table;\n    final TrustCampaign trust;"
+    ],
+    [
+      "Arena(Integrated mod) { this.mod=mod;",
+      "Arena(Integrated mod) { this.mod=mod; table=new TableRoom(mod,this);"
+    ],
+    [
+      "    boolean inLodge(){return paused;}",
+      "    boolean racing(){return running;}\n    boolean transferable(ServerPlayer p){return canTransfer(p);}\n    int resumeTable(){return resume();}\n    boolean inLodge(){return paused;}"
+    ],
+    [
+      "        WinterLodge.build(arena); if (party!=null)",
+      "        WinterLodge.build(arena);\n        table.setup(party==null && old.getString(\"phase\").equals(\"pause\") && old.getBoolean(\"table\"));\n        if (party!=null)"
+    ],
+    [
+      "    void tick() { if(party!=null)",
+      "    void tick() {\n        table.tick();\n        if(party!=null)"
+    ],
+    [
+      "        state.putString(\"phase\",phase); trust.gather.save(state);",
+      "        state.putString(\"phase\",phase); trust.gather.save(state);\n        state.putBoolean(\"table\",table.recording());\n        state.putBoolean(\"tableSafe\",phase.equals(\"pause\")&&table.entryClear(participants));"
+    ],
+    [
+      "        record.putString(\"id\",state.getString(\"id\"));",
+      "        record.putString(\"id\",state.getString(\"id\"));\n        if(table.recording())record.putBoolean(\"tableTransfer\",true);"
+    ],
+    [
+      "        player.sendSystemMessage(Component.literal(\"Зимняя резиденция",
+      "        if(table.held())return;\n        player.sendSystemMessage(Component.literal(\"Зимняя резиденция"
+    ],
+    [
+      ".append(button(\"Готов\",\"/frost ready\")));",
+      ".append(button(\"Готов\",\"/frost ready\"))\n            .append(net.neoforged.fml.ModList.get().isLoaded(\"frostseason\")?TableRoom.link():Component.empty()));"
+    ],
+    [
+      "                if(trust.gather.active()){trust.gather.hint",
+      "                if(table.held())continue;\n                if(trust.gather.active()){trust.gather.hint"
+    ],
+    [
+      "    int toggleReady(ServerPlayer player) {",
+      "    int toggleReady(ServerPlayer player) {\n        if(table.held())return 0;"
+    ],
+    [
+      "    private int resume() {",
+      "    private int resume() {\n        if(table.locked())return 0;"
+    ],
+    [
+      "        state.putString(\"phase\",\"return\");",
+      "        state.putString(\"phase\",\"return\");\n        state.remove(\"table\");\n        state.remove(\"tableSafe\");"
+    ],
+    [
+      "    private static net.minecraft.world.phys.Vec3 returnPoint",
+      "    boolean returnPlacesClear(){\n        try{\n            var books=states();\n            for(String owner:books.getAllKeys()){\n                var record=books.getCompound(owner);\n                if(!record.getBoolean(\"tableTransfer\"))continue;\n                var key=ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse(record.getString(\"dimension\")));\n                var w=mod.server.getLevel(key);\n                if(w==null||w==arena)return false;\n                returnPoint(w,record);\n            }\n            return true;\n        }catch(IOException|RuntimeException bad){return false;}\n    }\n    private net.minecraft.world.phys.Vec3 returnPoint"
+    ],
+    [
+      "if (!level.getBlockCollisions(null,box).iterator().hasNext()) return original;",
+      "if (!level.getBlockCollisions(null,box).iterator().hasNext() && table.permits(record,level,original)) return original;"
+    ],
+    [
+      "if(!level.getWorldBorder().isWithinBounds(body) || !level.noCollision(body))continue;",
+      "if(!level.getWorldBorder().isWithinBounds(body) || !level.noCollision(body) || !table.permits(record,level,candidate))continue;"
+    ],
+    [
+      "                if (!pending(p)) {\n                    if (!canTransfer(p)) {",
+      "                if (!pending(p)) {\n                    if(table.held()){\n                        p.connection.disconnect(Component.literal(\"Общая партия. Дождись возвращения группы.\"));\n                        return false;\n                    }\n                    if (!canTransfer(p)) {"
+    ],
+    [
+      "    void useBlock(PlayerInteractEvent.RightClickBlock event) { if (mod.ready() && active()) event.setCanceled(true); }",
+      "    void useBlock(PlayerInteractEvent.RightClickBlock event) {\n        if (mod.ready() && active()) {\n            table.use(event);\n            event.setCanceled(true);\n        }\n    }"
+    ],
+    [
+      "        player.getInventory().clearContent();",
+      "        table.worn(player,false);\n        player.getInventory().clearContent();"
+    ],
+    [
+      "            p.getPersistentData().putString(\"lucky_restored\",id);",
+      "            table.worn(p,true);\n            mod.server.getPlayerList().sendActivePlayerEffects(p);\n            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetExperiencePacket(\n                p.experienceProgress,p.totalExperience,p.experienceLevel));\n            p.getPersistentData().putString(\"lucky_restored\",id);"
+    ],
+    [
+      "        if(choice==null)throw new IOException(\"Blocked return, clear the original location before recovery\");",
+      "        if(choice==null)throw new LandingPending();"
+    ],
+    [
+      "    void restore(ServerPlayer p) throws IOException {",
+      "    // A mob, snowfall or a later building can temporarily invalidate an offline guest's\n    // landing. This is decided before p.load and before removing anything from the journal.\n    private static final class LandingPending extends IOException {\n        LandingPending(){super(\"Return point unavailable\");}\n    }\n\n    void restore(ServerPlayer p) throws IOException {"
+    ],
+    [
+      "            if (pending(p)) restore(p);\n        } catch (Exception failure) {",
+      "            if (pending(p)) restore(p);\n        } catch (LandingPending blocked) {\n            System.out.println(\"FROST RETURN DEFERRED\");\n            p.connection.disconnect(Component.literal(\"Место возвращения пока опасно. Вещи сохранены. Попробуй войти позже или позови ведущего.\"));\n            return false;\n        } catch (Exception failure) {"
+    ]
+  ],
+  "Integrated": [
+    [
+      "private record Broken(int tier,UUID player) {}",
+      "private record Broken(int tier,UUID player,BlockEvent.BreakEvent notice) {}\n    void glints(net.minecraft.server.level.ServerLevel world,ServerPlayer p,FieldLuck field){\n        for(BlockPos b:sites.keySet())if(Math.abs(p.getX()-b.getX())<=12&&Math.abs(p.getZ()-b.getZ())<=12)\n            field.glint(world,p,b);\n        wild.glints(world,p,field);\n    }"
+    ],
+    [
+      "            winter.load();",
+      "            winter.load();\n            if(CampaignLine.supported(server))fortune.field=new FieldLuck(this);"
+    ],
+    [
+      "        if (mapped(pos) || wild.site(pos)!=null)\n            candidates.putIfAbsent(pos,new Broken(Fortune.tier(event.getState()),player.getUUID()));",
+      "        if (mapped(pos) || wild.site(pos)!=null){\n            if(player instanceof net.neoforged.neoforge.common.util.FakePlayer||!player.isAlive()||\n                player.hasDisconnected()||player.isRemoved()||player.serverLevel()!=server.overworld()||\n                server.getPlayerList().getPlayer(player.getUUID())!=player||\n                !player.canInteractWithBlock(pos,.2)||!questAvailable(player)||\n                !event.getState().equals(server.overworld().getBlockState(pos))){\n                event.setCanceled(true);return;\n            }\n            var prev=candidates.get(pos);\n            if(prev==null||prev.notice().isCanceled())\n                candidates.put(pos,new Broken(Fortune.tier(event.getState()),player.getUUID(),event));\n        }"
+    ],
+    [
+      "            if (Fortune.tier(server.overworld().getBlockState(pos))>=0) continue;",
+      "            if(hit.notice().isCanceled()||!server.overworld().getChunkSource().hasChunk(pos.getX()>>4,pos.getZ()>>4)\n                || Fortune.tier(server.overworld().getBlockState(pos))>=0) continue;"
+    ],
+    [
+      "var outcome=settings.outcomes().pick(",
+      "var table=fortune.field==null?settings.outcomes():fortune.field.table(pos);\n            var outcome=table.pick("
+    ],
+    [
+      "outcome=settings.outcomes().skillReroll(",
+      "outcome=table.skillReroll("
+    ],
+    [
+      "if (ThreadLocalRandom.current().nextInt(100)<settings.fireworkPercent()) fireworks.put(pos,0);",
+      "if (CampaignOdds.alert(settings.fireworkPercent(),ThreadLocalRandom.current().nextInt(100))){\n                var dice=ThreadLocalRandom.current();\n                double angle=dice.nextDouble()*2*Math.PI;\n                int distance=18+dice.nextInt(19);\n                var center=pos.offset((int)Math.round(Math.cos(angle)*distance),dice.nextInt(4,15),(int)Math.round(Math.sin(angle)*distance));\n                fireworks.put(center,0);\n            }"
+    ],
+    [
+      "    static boolean operational() {",
+      "    static TableRoom tableRoom(MinecraftServer server) {\n        if(!operational()||current.server!=server)throw new IllegalStateException(\"FW30 T04\");\n        return current.arena.table;\n    }\n    static boolean operational() {"
+    ]
+  ],
+  "Fortune": [
+    [
+      "    private record Circle(",
+      "    FieldLuck field;\n    private record Circle("
+    ],
+    [
+      "        switch(row.effect()){",
+      "        if(field!=null&&field.open(level,pos,id,tier,row))return;\n        switch(row.effect()){"
+    ],
+    [
+      "void clear(){circles.clear();",
+      "void clear(){if(field!=null)field.clear();field=null;circles.clear();"
+    ],
+    [
+      "        signals.removeIf(signal -> signal.tick(level));",
+      "        if(field!=null)field.tick(level);\n        signals.removeIf(signal -> signal.tick(level));"
+    ],
+    [
+      "p->p.isAlive() && Integrated.survival(p)",
+      "p->p.isAlive() && Integrated.survival(p) && !p.hasDisconnected() &&\n            !(p instanceof net.neoforged.neoforge.common.util.FakePlayer)&&Integrated.questAvailable(p)"
+    ],
+    [
+      "        System.out.println(\"FROST LUCK tier=\"+tier+\" outcome=\"+row.effect()+\" row=\"+row.id());",
+      ""
+    ]
+  ],
+  "LuckySignal": [
+    [
+      "&& Integrated.survival(p) && pos.closerToCenterThan",
+      "&& Integrated.survival(p)&&Integrated.questAvailable(p)&&!(p instanceof net.neoforged.neoforge.common.util.FakePlayer)\n            && pos.closerToCenterThan"
+    ]
+  ],
+  "WildLuck": [
+    [
+      "    void load() {",
+      "    void glints(ServerLevel world,ServerPlayer player,FieldLuck field){\n        for(var site:marks.keySet())field.glint(world,player,site);\n    }\n    void load() {"
+    ],
+    [
+      "if (mod.mapped(top) || !world.getWorldBorder()",
+      "if (mod.mapped(top) || CampaignLine.blockPlacement(world,top) || !world.getWorldBorder()"
+    ],
+    [
+      "+\" site=\"+pos.getX()+\",\"+pos.getY()+\",\"+pos.getZ()",
+      ""
+    ]
+  ],
+  "ExpandedLuck": [
+    [
+      "        if(pad)level.setBlock(",
+      "        // Yield this optional location for this session. No ticket, removal or change to a player base.\n        if(CampaignLine.blockPlacement(level,at))return true;\n        if(pad)level.setBlock("
+    ],
+    [
+      "\"FROST EXPANDED border={} center={},{} core=288 outerPlanned={} outerSaved={}\",l.getWorldBorder().getSize(),l.getWorldBorder().getCenterX(),l.getWorldBorder().getCenterZ(),NEW,built.size()",
+      "\"FROST EXPANDED border={} core=288 outerPlanned={} outerSaved={}\",l.getWorldBorder().getSize(),NEW,built.size()"
+    ]
+  ],
+  "Relics": [
+    [
+      "boolean guns() { return BuiltInRegistries.ITEM.containsKey(GUN); }",
+      "boolean guns() { return !CampaignLine.supported(mod.server)&&BuiltInRegistries.ITEM.containsKey(GUN); }"
+    ]
+  ],
+  "LodgeParty": [
+    [
+      "    private int invite(){",
+      "    boolean invited(){return deadline>0;}\n    private int invite(){\n        if(arena.table.held())return 0;"
+    ],
+    [
+      "        return msg;\n",
+      "        return net.neoforged.fml.ModList.get().isLoaded(\"frostseason\")?msg.append(TableRoom.link()):msg;\n"
+    ]
+  ],
+  "TrustGathering": [
+    [
+      "    int begin(){",
+      "    int begin(){\n        if(arena.table.held())return 0;"
+    ]
+  ],
+  "TrustCampaign": [
+    [
+      "    private int start(){",
+      "    private int start(){\n        if(arena.table.held())return 0;"
+    ]
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "overrides": [
+    {
+      "model": "frostseason:item/m43100",
+      "predicate": {
+        "custom_model_data": 43100
+      }
+    },
+    {
+      "model": "frostseason:item/m43101",
+      "predicate": {
+        "custom_model_data": 43101
+      }
+    },
+    {
+      "model": "frostseason:item/m43102",
+      "predicate": {
+        "custom_model_data": 43102
+      }
+    },
+    {
+      "model": "frostseason:item/m43103",
+      "predicate": {
+        "custom_model_data": 43103
+      }
+    },
+    {
+      "model": "frostseason:item/m43104",
+      "predicate": {
+        "custom_model_data": 43104
+      }
+    },
+    {
+      "model": "frostseason:item/m43105",
+      "predicate": {
+        "custom_model_data": 43105
+      }
+    },
+    {
+      "model": "frostseason:item/m43106",
+      "predicate": {
+        "custom_model_data": 43106
+      }
+    },
+    {
+      "model": "frostseason:item/m43107",
+      "predicate": {
+        "custom_model_data": 43107
+      }
+    },
+    {
+      "model": "frostseason:item/m43108",
+      "predicate": {
+        "custom_model_data": 43108
+      }
+    },
+    {
+      "model": "frostseason:item/m43109",
+      "predicate": {
+        "custom_model_data": 43109
+      }
+    },
+    {
+      "model": "frostseason:item/m43110",
+      "predicate": {
+        "custom_model_data": 43110
+      }
+    },
+    {
+      "model": "frostseason:item/m43111",
+      "predicate": {
+        "custom_model_data": 43111
+      }
+    },
+    {
+      "model": "frostseason:item/m43112",
+      "predicate": {
+        "custom_model_data": 43112
+      }
+    },
+    {
+      "model": "frostseason:item/m43113",
+      "predicate": {
+        "custom_model_data": 43113
+      }
+    },
+    {
+      "model": "frostseason:item/m43114",
+      "predicate": {
+        "custom_model_data": 43114
+      }
+    },
+    {
+      "model": "frostseason:item/m43115",
+      "predicate": {
+        "custom_model_data": 43115
+      }
+    },
+    {
+      "model": "frostseason:item/m43116",
+      "predicate": {
+        "custom_model_data": 43116
+      }
+    },
+    {
+      "model": "frostseason:item/m43117",
+      "predicate": {
+        "custom_model_data": 43117
+      }
+    },
+    {
+      "model": "frostseason:item/m43118",
+      "predicate": {
+        "custom_model_data": 43118
+      }
+    },
+    {
+      "model": "frostseason:item/m43119",
+      "predicate": {
+        "custom_model_data": 43119
+      }
+    },
+    {
+      "model": "frostseason:item/m43120",
+      "predicate": {
+        "custom_model_data": 43120
+      }
+    },
+    {
+      "model": "frostseason:item/m43121",
+      "predicate": {
+        "custom_model_data": 43121
+      }
+    },
+    {
+      "model": "frostseason:item/m43122",
+      "predicate": {
+        "custom_model_data": 43122
+      }
+    },
+    {
+      "model": "frostseason:item/m43123",
+      "predicate": {
+        "custom_model_data": 43123
+      }
+    },
+    {
+      "model": "frostseason:item/m43124",
+      "predicate": {
+        "custom_model_data": 43124
+      }
+    },
+    {
+      "model": "frostseason:item/m43130",
+      "predicate": {
+        "custom_model_data": 43130
+      }
+    },
+    {
+      "model": "frostseason:item/m43131",
+      "predicate": {
+        "custom_model_data": 43131
+      }
+    },
+    {
+      "model": "frostseason:item/m43132",
+      "predicate": {
+        "custom_model_data": 43132
+      }
+    },
+    {
+      "model": "frostseason:item/m43200",
+      "predicate": {
+        "custom_model_data": 43200
+      }
+    },
+    {
+      "model": "frostseason:item/m43201",
+      "predicate": {
+        "custom_model_data": 43201
+      }
+    },
+    {
+      "model": "frostseason:item/m43202",
+      "predicate": {
+        "custom_model_data": 43202
+      }
+    },
+    {
+      "model": "frostseason:item/m43203",
+      "predicate": {
+        "custom_model_data": 43203
+      }
+    },
+    {
+      "model": "frostseason:item/m43204",
+      "predicate": {
+        "custom_model_data": 43204
+      }
+    },
+    {
+      "model": "frostseason:item/m43205",
+      "predicate": {
+        "custom_model_data": 43205
+      }
+    },
+    {
+      "model": "frostseason:item/m43206",
+      "predicate": {
+        "custom_model_data": 43206
+      }
+    },
+    {
+      "model": "frostseason:item/m43207",
+      "predicate": {
+        "custom_model_data": 43207
+      }
+    },
+    {
+      "model": "frostseason:item/m43208",
+      "predicate": {
+        "custom_model_data": 43208
+      }
+    },
+    {
+      "model": "frostseason:item/m43209",
+      "predicate": {
+        "custom_model_data": 43209
+      }
+    },
+    {
+      "model": "frostseason:item/m43210",
+      "predicate": {
+        "custom_model_data": 43210
+      }
+    },
+    {
+      "model": "frostseason:item/m43211",
+      "predicate": {
+        "custom_model_data": 43211
+      }
+    },
+    {
+      "model": "frostseason:item/m43212",
+      "predicate": {
+        "custom_model_data": 43212
+      }
+    },
+    {
+      "model": "frostseason:item/m43213",
+      "predicate": {
+        "custom_model_data": 43213
+      }
+    },
+    {
+      "model": "frostseason:item/m43214",
+      "predicate": {
+        "custom_model_data": 43214
+      }
+    },
+    {
+      "model": "frostseason:item/m43215",
+      "predicate": {
+        "custom_model_data": 43215
+      }
+    },
+    {
+      "model": "frostseason:item/m43216",
+      "predicate": {
+        "custom_model_data": 43216
+      }
+    },
+    {
+      "model": "frostseason:item/m43217",
+      "predicate": {
+        "custom_model_data": 43217
+      }
+    },
+    {
+      "model": "frostseason:item/m43218",
+      "predicate": {
+        "custom_model_data": 43218
+      }
+    },
+    {
+      "model": "frostseason:item/m43219",
+      "predicate": {
+        "custom_model_data": 43219
+      }
+    },
+    {
+      "model": "frostseason:item/m43220",
+      "predicate": {
+        "custom_model_data": 43220
+      }
+    },
+    {
+      "model": "frostseason:item/m43221",
+      "predicate": {
+        "custom_model_data": 43221
+      }
+    },
+    {
+      "model": "frostseason:item/m43222",
+      "predicate": {
+        "custom_model_data": 43222
+      }
+    }
+  ],
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/paper"
+  }
+}
