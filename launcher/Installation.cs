@@ -55,12 +55,6 @@ internal sealed partial class Engine
         return pkg;
     }
 
-    static string JarName(string n)
-    {
-        Require(Regex.IsMatch(n,@"\A[A-Za-z0-9][A-Za-z0-9_+.\-]{0,170}\.jar\z"),"Некорректное имя мода.");
-        return n;
-    }
-
     internal async Task Install(Package pack)
     {
         pack.Validate();
@@ -82,48 +76,26 @@ internal sealed partial class Engine
             guest.Str("sha256").Equals(pack.Guest.Sha,StringComparison.OrdinalIgnoreCase),"Guest и манифест не совпадают.");
         await Bootstrap();
         await Download(pack.Guest,mrpack,87,92,"FROST WAR "+pack.Version);
-        string cache=At(folder,"mods");
+        await InstallContent(pack,manifest,mrpack,At(folder,"mods"));
+    }
+
+    // Content installation is also exercised offline against the verified release cache.
+    internal async Task InstallContent(Package pack,JsonElement manifest,string mrpack,string cache)
+    {
+        Require(Matches(mrpack,pack.Guest.Sha,pack.Guest.Bytes),"Пакет Guest изменился во время установки.");
         using var z=ZipFile.OpenRead(mrpack);
         var index=z.JsonEntry("modrinth.index.json");
         var deps=index.GetProperty("dependencies");
         Require(index.GetProperty("formatVersion").GetInt32()==1 && index.Str("game")=="minecraft" &&
             index.Str("versionId")==pack.Version.ToString() && deps.Str("minecraft")==Mc && deps.Str("neoforge")==Neo,
             "Этот пакет несовместим с платформой лаунчера.");
-        var builtins=manifest.Items("firstPartyMods").ToArray();
-        var external=manifest.Items("serverModLock").ToArray();
-        Require(builtins.Length is > 0 and <=32 && external.Length<=120 &&
-                z.Entries.Count==builtins.Length+1 && index.Items("files").Count()==external.Length,
-                "Состав модов изменился. Нужен обновлённый лаунчер.");
-        var verified=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var mod in builtins)
-        {
-            var name=JarName(mod.Str("file"));
-            var sha=mod.Str("sha256");
-            var entry=z.Entries.Single(e=>e.FullName=="overrides/mods/"+name);
-            Require(sha.Length==64 && entry.Length is >0 and <=160_000_000,"Неожиданный размер мода.");
-            verified.Add(name,sha);
-            CopyVerified(entry,At(cache,name),sha);
-        }
-        var add=new List<(Payload,string)>();
-        foreach(var mod in external)
-        {
-            var name=JarName(mod.Str("file"));
-            var f=index.Items("files").Single(x=>x.Str("path")=="mods/"+name);
-            var sha=mod.Str("sha512");
-            var url=mod.Str("url");
-            var len=mod.GetProperty("size").GetInt64();
-            Require(url.StartsWith("https://cdn.modrinth.com/data/",StringComparison.Ordinal) &&
-                f.Items("downloads").Single().GetString()==url &&
-                f.GetProperty("fileSize").GetInt64()==len && sha.Length==128 &&
-                f.GetProperty("hashes").Str("sha512")==sha && f.GetProperty("hashes").Str("sha1")==mod.Str("sha1"),
-                "Не совпала зависимость "+name);
-            verified.Add(name,sha);
-            add.Add((new(url,sha,len),At(cache,name)));
-        }
-        await Group(add,92,99,"Устанавливаю моды");
+        var plan=GuestPlan.ReadPlan(manifest,index,z,cache);
+        plan.Extract(token);
+        await Group(plan.Downloads,92,99,"Устанавливаю моды");
+        plan.CheckFiles(cache,token);
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Game);
-        Activate(pack,cache,verified);
+        plan.Activate(Game,()=>Activate(pack,cache,plan.Mods));
         notify(new(100,"Сборка готова",pack.Tag));
     }
 

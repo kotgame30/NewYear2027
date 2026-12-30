@@ -71,7 +71,15 @@ static void Unit()
     File.Delete(At(root,"prefs"));Directory.Delete(root);
 }
 Unit();
+GuestChecks.Unit();
 if(args.Length==0)return;
+if(args[0]=="--content")
+{
+    Require(args.Length==5,"--content MANIFEST GUEST EXTERNAL_CACHE EMPTY_DIR");
+    await GuestChecks.Local(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]),
+        Path.GetFullPath(args[3]),Path.GetFullPath(args[4]));
+    return;
+}
 string dest=Path.GetFullPath(args[0]);
 string marker=At(dest,"test-only");
 Require(!Directory.Exists(dest)||(File.Exists(marker)&&File.ReadAllText(marker)=="Disposable"),"Use an empty, fresh QA location.");
@@ -96,7 +104,7 @@ if(args.Contains("--repair"))
     Require(!File.Exists(At(dest,"session.json")),"Use an unplayed, disposable installation.");
     var demo=At(e.Game,"options.txt");
     var save=At(e.Game,"saves/check.txt");
-    Require(!File.Exists(save)&&!File.Exists(demo),"Use a fresh QA install.");
+    Require(!File.Exists(save),"Use a fresh QA install.");
     Atomic(demo,s=>s.Write("lang:ru_ru"u8));Atomic(save,s=>s.Write("keep"u8));
     string mod=Directory.GetFiles(At(e.Game,"mods")).First(), original=HashFile(mod);
     string resource=Directory.GetFiles(At(dest,"assets/objects"),"*",SearchOption.AllDirectories).First();
