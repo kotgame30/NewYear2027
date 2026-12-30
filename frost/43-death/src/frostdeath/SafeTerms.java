@@ -107,18 +107,22 @@ public final class SafeTerms {
             var stack=slots.get(i);
             if(stack.isEmpty())continue;
             var q=frozen==null?null:frozen.terms.rows().get(i);
-            boolean late=q==null&&frozen!=null;
+            boolean excluded=q==null&&frozen!=null;
             if(q==null)q=Assay.assess(stack,game.rates);
-            String why=late?"Новое вложение защищено до конца этого рейда.":q.trade()?
-                "Виден лишь случайный набор ячеек. У всех взломщиков одна доля.":q.why();
-            int amount=points?q.portion():1;
+            boolean blocked=excluded||!q.trade()||q.special()&&(frozen==null||left!=frozen.cap());
+            int cost=blocked?0:!points?1:q.special()?left:q.cost();
+            String why=!q.trade()?q.why():excluded?"Эта ячейка под защитой. Её нет в текущем выборе для взломщика.":
+                blocked?"Первую вещь уже взяли. Особый предмет остаётся здесь.":cost>left?"Оставшейся доли не хватит даже на одну вещь.":
+                q.special()?"Один предмет занимает всю долю.":q.volume()?"Читать книгу можно только после выдачи в гараже.":
+                "Взломщик увидит только часть ячеек. У всех одна общая доля.";
+            int flags=(blocked?Wire.CLOSED_ROW:0)|(q.special()?Wire.SPECIAL:0);
             lines.add(new Wire.Line(i,q.trade()?q.displayIcon():Service.icon(stack),q.name(),q.grade(),why,
-                stack.getCount(),points?q.cost():1,amount,q.tone()).layout(-1,late?Wire.CLOSED_ROW:0,"","",i));
+                stack.getCount(),cost,points?q.portion():1,q.tone()).layout(i,flags,"","",i));
         }
-        String info=points?"Сколько могут унести при вскрытии. Для каждой вещи показан максимум по отдельности.":"При вскрытии можно взять "+left+" шт. на всех.";
+        String info=points?"Показана возможная потеря по каждой ячейке отдельно. Эти числа не складываются.":"При вскрытии можно взять "+left+" шт. на всех.";
         if(lines.isEmpty())info="Сейф пуст. Положи вещь обычным нажатием по сейфу и вернись за оценкой.";
         else if(!points)info+=" Вещи останутся здесь.";
-        game.inspect(owner,info,lines,points?left:-1);
+        game.inspect(owner,info,lines,left);
     }
     public void show(ServerPlayer raider,List<ItemStack> slots,List<Integer> sample,int left,int ticks,String note,
                      BiConsumer<Integer,Integer> action){
@@ -130,19 +134,23 @@ public final class SafeTerms {
             var q=terms.rows().get(i);
             if(v.isEmpty()||q==null||!q.icon().equals(Service.icon(v)))continue;
             if(q.special()){
-                String why=left==cap()?"Вся доля. После доставки нужна матрица и заявка.":"Часть добычи уже взяли. Заявка закрыта.";
+                if(left!=cap())continue;
+                String why="Вся доля. После доставки нужна матрица и заявка.";
                 lines.add(new Wire.Line(i,q.icon(),q.name(),q.grade(),why,1,cap(),1,q.tone()).layout(
-                    -1,Wire.SPECIAL|(left==cap()?0:Wire.CLOSED_ROW),"Сейф","Под печатью",i));
+                    i,Wire.SPECIAL,"Сейф","Под печатью",i));
             }else{
                 int capacity=Math.min(v.getCount(),left/q.cost()*q.portion());
-                String detail=capacity<1?"Оставшейся доли не хватает.":q.portion()>1?
+                if(capacity<1)continue;
+                String detail=q.volume()?"Книга откроется после выдачи в гараже.":q.portion()>1?
                     "Удобнее брать по "+q.portion()+" шт. Неполная связка занимает столько же места.":
                     "Выбранное уйдёт под печать. Забрать можно будет у Доминика.";
-                lines.add(new Wire.Line(i,q.displayIcon(),q.name(),q.grade(),detail,v.getCount(),q.cost(),q.portion(),q.tone()));
+                lines.add(new Wire.Line(i,q.displayIcon(),q.name(),q.grade(),detail,capacity,q.cost(),q.portion(),q.tone())
+                    .layout(i,0,"","",i));
             }
         }
+        if(lines.isEmpty()){game.endVault(raider,"Оставшейся доли не хватит на эти вещи.");return;}
         boolean choice=left==cap()&&lines.stream().anyMatch(x->(x.flags()&Wire.SPECIAL)!=0);
-        game.vault(raider,note.isBlank()?(choice?"Обычная добыча закроет заявку на особый предмет.":"Лимит общий. Выбранное запечатается до приёмки."):note,
+        game.vault(raider,note.isBlank()?(choice?"Обычная добыча закроет заявку на особый предмет.":"Доля общая. Одно нажатие — один мешок. Выдача в гараже."):note,
             lines,left,ticks,action);
     }
     public static void finish(ServerPlayer p,String note){

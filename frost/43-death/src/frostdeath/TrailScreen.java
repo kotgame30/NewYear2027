@@ -67,7 +67,11 @@ final class TrailScreen extends FolioScreen {
     }
     int max(Wire.Line r){
         if(r==null||r.has(Wire.CLOSED_ROW))return 0;
-        if(mode()==Wire.INSPECT&&page.budget()>=0)return r.cost()<=0?0:Math.min(r.count(),page.budget()/r.cost()*r.portion());
+        if(mode()==Wire.INSPECT){
+            if(r.cost()<=0)return 0;
+            if(r.has(Wire.SPECIAL))return 1;
+            return Math.min(r.count(),Math.max(0,page.budget())/r.cost()*r.portion());
+        }
         if(!stock())return r.count();
         if(r.cost()<=0)return 0;
         int grouped=sum(r.family());
@@ -170,8 +174,13 @@ final class TrailScreen extends FolioScreen {
         if(sheet.supports())return sheet.scroll(x,y,delta,hasShiftDown());
         if(panel.inField()){fieldRoll.page(-delta);return true;}
         if(panel.handles())return panel.scroll(x,y,delta,hasShiftDown());
+        if(mode()==Wire.VAULT||mode()==Wire.INSPECT){
+            if(mode()==Wire.VAULT&&x>=manifest.ticketX)change(n+delta*(hasShiftDown()?8:1));
+            else select(selected-delta);
+            return true;
+        }
         if(mode()==Wire.DONE||mode()==Wire.OWN&&x<equipment.ticketX)equipment.turn(-delta);
-        else if(!review&&(mode()==Wire.OWN||stock()||mode()==Wire.INSPECT)&&x>=(mode()==Wire.OWN?equipment.ticketX:manifest.ticketX))
+        else if(!review&&(mode()==Wire.OWN||stock())&&x>=(mode()==Wire.OWN?equipment.ticketX:manifest.ticketX))
             change(n+delta*(hasShiftDown()?8:1));
         else scroll=Math.clamp(scroll-delta*(hasShiftDown()?visible:1),0,Math.max(0,(review?cart.size():page.lines().size())-visible));
         return true;
@@ -189,7 +198,7 @@ final class TrailScreen extends FolioScreen {
             if(key==GLFW.GLFW_KEY_TAB||key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_SPACE||key==GLFW.GLFW_KEY_KP_ENTER)return super.keyPressed(key,scan,mods);
             return true;
         }
-        if(mode()==Wire.OWN&&(key==GLFW.GLFW_KEY_LEFT||key==GLFW.GLFW_KEY_RIGHT)){
+        if((mode()==Wire.OWN||mode()==Wire.VAULT)&&(key==GLFW.GLFW_KEY_LEFT||key==GLFW.GLFW_KEY_RIGHT)){
             change(n+(key==GLFW.GLFW_KEY_LEFT?-1:1)*(hasShiftDown()?8:1));return true;
         }
         if(key==GLFW.GLFW_KEY_ESCAPE&&review){flip(false);return true;}

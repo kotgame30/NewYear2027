@@ -362,7 +362,10 @@ final class Service {
         info=info.isBlank()?"Выбор фиксируется здесь. Получи изъятое после доставки мешка.":info;
         var s=new Session(UUID.randomUUID(),Wire.VAULT,Wire.NONE,0,server.getTickCount()+ticks,List.of(),buy);
         sessions.put(p.getUUID(),s);
-        Wire.send(p,new Wire.Page(s.nonce,Wire.VAULT,"Замок вскрыт",info,"В мешок",left,rows,ticks));
+        int limit=shipping.rules.bags();
+        int slot=shipping.bags(p.getUUID()).size()+1;
+        String next=slot>limit?"Нет креплений":slot==limit?"Последний мешок":"Мешок "+slot+" из "+limit;
+        Wire.send(p,new Wire.Page(s.nonce,Wire.VAULT,"Замок вскрыт",info,"В мешок",left,rows,ticks,next,slot>=limit?"Больше не унести":""));
     }
     /** No training content is packaged in this jar. A separate local adapter may supply a one-use
      * list of actions. The callback also verifies the physical button and the visitor at execution. */
@@ -397,6 +400,7 @@ final class Service {
         if(s==null||!s.nonce.equals(r.page()))return;
         sessions.remove(p.getUUID()); // Single use, even on cancellation or full inventory.
         if(r.verb()==Wire.CANCEL){shipping.menus.leave(p);return;}
+        if(s.mode==Wire.INSPECT){close(p,"");return;}
         if(s.mode==Wire.PROPOSAL){shipping.answer(p,s,r.verb()==Wire.ACCEPT);return;}
         if(s.mode==Wire.DRILL){
             if(!Campaign.DEMO||s.purchase==null||r.verb()!=Wire.OPEN||r.amount()!=0||!r.basket().isEmpty()||

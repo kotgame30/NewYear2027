@@ -248,7 +248,7 @@ abstract class FolioScreen extends Screen {
         if(b==0)for(var target:List.copyOf(hits))if(target.over(x,y)){
             long now=System.nanoTime();
             if(now-lastPress<220_000_000L&&Math.abs(x-pressX)<5&&Math.abs(y-pressY)<5&&
-                (!target.action.equals(previous)||target.action.equals("confirm")||target.action.equals("quick")))return true;
+                (!target.action.equals(previous)||target.action.equals("confirm")||target.action.equals("quick")||target.action.equals("take")))return true;
             previous=target.action;pressX=x;pressY=y;
             if(!target.over(mouseX,mouseY))hideHover();lastPress=now;
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,.94f));

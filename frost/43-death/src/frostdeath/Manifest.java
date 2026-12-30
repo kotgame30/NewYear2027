@@ -11,8 +11,8 @@ final class Manifest {
     Manifest(TrailScreen screen){s=screen;}
     private boolean atSafe(){return s.mode()==Wire.VAULT||s.mode()==Wire.INSPECT;}
     private String safeUse(int cost){
-        if(s.mode()==Wire.INSPECT)return "Пример · "+s.n+" шт.";
         if(cost>=s.page.budget())return "Вся оставшаяся доля";
+        if(!s.page.stow().isBlank())return s.page.stow();
         for(var row:s.page.lines()){
             if(row.has(Wire.CLOSED_ROW)||row.has(Wire.SPECIAL)||row.cost()<1)continue;
             if(row.cost()<=s.page.budget()-cost&&(row!=s.row()||row.count()>s.n))return "Останется место";
@@ -24,7 +24,7 @@ final class Manifest {
             int k=s.max(v);
             if(v.has(Wire.CLOSED_ROW))return "Под защитой";
             if(v.cost()<1)return "Только владельцу";
-            return k<1?"Не поместится":k==v.count()?"Вся стопка":("До "+k+" шт.");
+            return k<1?"Не поместится":s.mode()==Wire.INSPECT&&k==v.count()?"Вся стопка":("До "+k+" шт.");
         }
         if(v.has(Wire.REST))return "Владельцу · "+v.source();
         if(s.mode()==Wire.BOOK||s.mode()==Wire.DONE)return v.hint().isEmpty()?v.result():v.hint();
@@ -60,6 +60,56 @@ final class Manifest {
         }
     }
     private String otherwise(Wire.Line v,int taken){return taken>0?taken+"/"+v.count():"×"+v.count();}
+    // Never compact the visible rows. An unoffered compartment must look the same
+    // whether it is empty, protected or full. Its contents never leave the server.
+    private void compartments(int x,int y,int w,int h){
+        var g=s.g;
+        int pitch=Math.min(Math.min((w-6)/3,(h-6)/3),50);
+        int size=pitch-3,ox=x+(w-pitch*3+3)/2,oy=y+(h-pitch*3+3)/2;
+        boolean owner=s.mode()==Wire.INSPECT;
+        tile(g,x,y,w,h,WELL,IRON);
+        for(int cell=0;cell<9;cell++){
+            int xx=ox+cell%3*pitch,yy=oy+cell/3*pitch;
+            int k=-1;
+            for(int j=0;j<s.page.lines().size();j++)if(s.page.lines().get(j).key()==cell){k=j;break;}
+            int cx=xx+size/2,cy=yy+size/2;
+            if(k<0){
+                tile(g,xx,yy,size,size,NIGHT,IRON);
+                if(owner)g.fill(cx-3,cy,cx+3,cy+1,LIP);
+                else{
+                    g.renderOutline(cx-4,cy-6,8,7,LIP);
+                    tile(g,cx-6,cy-1,12,8,IRON,LIP);
+                    g.fill(cx-1,cy+1,cx+1,cy+4,WELL);
+                    s.help(xx,yy,size,size,"Закрытая ячейка. Повторное вскрытие не покажет новые вещи в этом рейде.");
+                }
+                continue;
+            }
+            final int i=k;
+            var row=s.page.lines().get(i);
+            boolean selected=i==s.selected,hover=s.over(xx,yy,size,size);
+            int cap=s.max(row),ink=cap==0?(owner?MINT:BAD):owner?GOLD:MINT;
+            tile(g,xx,yy,size,size,selected?PINE:hover?IRON:WELL,selected?GOLD:hover?ICE:LIP);
+            if(selected)g.renderOutline(xx+2,yy+2,size-4,size-4,BRASS);
+            g.renderItem(s.icon(row),cx-8,cy-13);
+            String units=cap==0?"—":(owner&&cap<row.count()?"≤":"×")+cap;
+            s.center(units,cx,cy+4,ink);
+            s.hit("row-"+cell,xx,yy,size,size,()->s.select(i));
+            if(hover)s.explain(s.name(row)+(owner?"  ×"+row.count():"")+"\n"+summary(row)+"\n"+row.detail());
+        }
+    }
+    private void risk(Wire.Line v,int x,int y,int w,int last){
+        int cap=s.max(v);
+        s.label("В ячейке · "+v.count()+" шт.",x,y,w,NOTE);
+        String risk=cap==0?"Забрать нельзя":cap==v.count()?"Могут забрать всё":"Могут унести до "+cap+" шт.";
+        s.label(risk,x,y+14,w,cap==0?TEAL:RUST);
+        if(cap>0){
+            String keep="Останется не меньше "+(v.count()-cap)+" шт.";
+            s.label(keep,x,y+27,w,TEAL);
+        }
+        int text=y+(cap>0?43:32);
+        s.wrap(v.detail(),x,text,w,Math.max(1,(last-text)/10),NOTE);
+        s.help(x,text,w,last-text,v.detail());
+    }
     private void rows(int x,int y,int w,int h){
         var source=s.page.lines();
         var list=s.review?source.stream().filter(v->s.cart.containsKey(v.key())).toList():source;
@@ -133,6 +183,7 @@ final class Manifest {
                 s.wrap(v.detail(),l,yy+14,area,Math.max(2,(h-79)/10),NOTE);
                 stamp(l,last-20,area,"ВЫШЕ ЛИМИТА",RUST);
             }
+            case Wire.INSPECT -> risk(v,l,yy,area,last);
             default -> purchase(v,l,yy,area,last);
         }
     }
@@ -143,7 +194,6 @@ final class Manifest {
     }
     private void purchase(Wire.Line v,int x,int y,int w,int last){
         int cap=s.max(v);
-        boolean view=s.mode()==Wire.INSPECT;
         boolean saved=s.cart.containsKey(v.key());
         if(v.cost()==0||cap<1){
             String line=atSafe()?summary(v):v.cost()==0?"Только владельцу":v.cost()>s.page.budget()?"Слишком крупная вещь":"Нет места в лотке";
@@ -154,9 +204,9 @@ final class Manifest {
             return;
         }
         String src=v.has(Wire.INSIDE)?"Отдельно, без рюкзака":v.has(Wire.PACK)?"Без содержимого":v.hint();
-        s.label(src,x,y,w,TEAL);
-        int cost=view||s.mode()==Wire.VAULT?TrailScreen.price(v,s.n):s.increment(v,s.n);
-        int bottom=last-(view?20:42);
+        s.label(atSafe()?"Можно взять до "+cap+" шт.":src,x,y,w,TEAL);
+        int cost=s.mode()==Wire.VAULT?TrailScreen.price(v,s.n):s.increment(v,s.n);
+        int bottom=last-42;
         int lines=(bottom-y-26)/10;
         if(lines>=1)s.wrap(v.detail(),x,y+12,w,lines,NOTE);
         s.help(x,y,w,Math.max(1,bottom-y-12),v.detail());
@@ -164,7 +214,6 @@ final class Manifest {
         s.label(total,x,bottom-12,w,INK);
         s.help(x,bottom-13,w,12,atSafe()?v.detail():"Одинаковые вещи из разных отделений можно набрать в одну порцию.");
         s.stepper(x,bottom,w,v);
-        if(view)return;
         if(s.mode()==Wire.VAULT){
             s.button("take",x,last-20,w,20,"Опечатать ×"+s.n,true,!v.has(Wire.CLOSED_ROW),()->s.send(Wire.TAKE,v.key(),s.n));
         }else if(saved){
@@ -204,13 +253,14 @@ final class Manifest {
             }
             case Wire.VAULT,Wire.INSPECT -> {
                 int k=s.page.budget();
-                String title=s.mode()==Wire.INSPECT?"Вещи остаются в сейфе":"Доля на всех";
-                int used=Math.max(0,TrailScreen.price(s.row(),s.n));
+                String title=s.mode()==Wire.INSPECT?"Вещи остаются в сейфе":s.page.preview();
+                int used=Math.max(0,TrailScreen.price(s.row(),s.mode()==Wire.INSPECT?s.max(s.row()):s.n));
                 if(k>0&&w-122>s.len(title)+k*8){
                     pips(s.g,x+2,y+7,s.max(s.row())>0?Math.min(k,used):0,k);
                     x+=k*8+5;w-=k*8+5;
                 }
                 s.label(title,x+2,y+7,w-114,GOLD);
+                if(s.mode()==Wire.VAULT)s.help(x,y,w-110,22,"Каждая пломба занимает одно крепление до передачи, снятия или выдачи в гараже.");
                 s.button("dismiss",end-105,y,105,22,"Закрыть",false,true,s::onClose);
             }
             case Wire.BOOK -> {
@@ -276,9 +326,10 @@ final class Manifest {
             else s.button("dismiss",l+width/3,s.foot,width/3,22,"Понятно",true,true,s::onClose);
             return;
         }
-        int left=width/2+2;
+        int left=atSafe()?Math.min(164,Math.min(height,width*43/100)):width/2+2;
         ticketX=l+left+7;
-        rows(l,start,left,height);
+        if(atSafe())compartments(l,start,left,height);
+        else rows(l,start,left,height);
         int right=width-left-7;
         if(s.review)invoice(ticketX,start,right,height);
         else display(s.row(),ticketX,start,right,height);
