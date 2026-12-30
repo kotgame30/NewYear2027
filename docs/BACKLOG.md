@@ -45,15 +45,15 @@
 | [K06](specs/campaign.md#k06) | Удобная зимняя резиденция | P2 | K05 | BLOCKED | — |
 | [K07](specs/campaign.md#k07) | Тайные роли для малой компании | P2 | K05 | DESIGN | — |
 | [K08](specs/campaign.md#k08) | Переговоры в ограниченном убежище | P2 | K05 | DESIGN | — |
-| [K09](specs/campaign.md#k09) | Согласие на финал и отмена решения | P2 | K02 | DESIGN | — |
-| [K10](specs/campaign.md#k10) | Сценарий финала для разных стратегий | P2 | K09, P05 | DESIGN | — |
-| [K11](specs/campaign.md#k11) | Итоги и номинации без утечек | P2 | K09, M10 | DESIGN | — |
+| [K09](specs/campaign.md#k09) | Согласие на финал и отмена решения | P2 | K02 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
+| [K10](specs/campaign.md#k10) | Сценарий финала для разных стратегий | P2 | K09, P05 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
+| [K11](specs/campaign.md#k11) | Итоги и номинации без утечек | P2 | K09, M10 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
 | [K12](specs/campaign.md#k12) | Техническая встреча с гостями до 30 декабря | P0 | — | REVIEW | Codex · [лаунчер 1.0.0](../launcher/README.md) · frost/launcher-win-x64 · встреча впереди |
 | [K13](specs/campaign.md#k13) | Нагрузка и слабые ПК на текущей сборке | P0 | — | READY | — |
 | [K14](specs/campaign.md#k14) | Генеральная репетиция кампании | P0 | K03, K04, K05, K12, K13, K17, M10, W07 | BLOCKED | — |
 | [K15](specs/campaign.md#k15) | Проверка комплекта, резервной копии и отката | P0 | K14, K16 | BLOCKED | — |
 | [K16](specs/campaign.md#k16) | Позднее оформление путеводителя в лобби | P0 | K02, K05, M10 | BLOCKED | — |
-| [K17](specs/campaign.md#k17) | Вступление №35 · автопрогон 0.9.7 пройден, нужна группа | P0 | — | REVIEW | — |
+| [K17](specs/campaign.md#k17) | Вступление №35 · автопрогон 0.9.7 пройден, нужна группа | P0 | — | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · игровая проверка и доработка без повторного запуска в начатом мире |
 | [K18](specs/campaign.md#k18) | Репетиция отдельного вечера 31 декабря | P0 | K05, K12 | BLOCKED | — |
 
 ## Прогрессия
@@ -132,9 +132,9 @@
 | [W16-L](../frost/37-lynx/README.md) | Рысь · Дальний огонь | P1 | W16 и W11 | REVIEW | Роман · 27.12.26 · dungeon/01-lynx-overhaul · [проверка Синего дозора](../frost/37-lynx/QA.md) |
 | [W16](../frost/34-three-trials/README.md) | Три испытания. Бои и механизмы в трёх подземельях | P1 | 0.9.13 | DONE | Роман · 24.12.26 · gameplay/three-trials. Нужен игровой прогон группой |
 | [W15](../frost/31-lynx-fjord/README.md) | Синий дозор в кампании Театра, два входа в Северном атласе | P1 | 0.9.10 | DONE | Роман · feature/lynx-fjord |
-| [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | READY | — |
+| [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · анализ и совместимый слой LuckyGroundwork в frost/44-season |
 | [W02](specs/world.md#w02) | Таблицы добычи с модами | P1 | W01, W03, P08, E02 | BLOCKED | — |
-| [W03](specs/world.md#w03) | Разновидности блоков, риск и спасение | P1 | W01 | DESIGN | — |
+| [W03](specs/world.md#w03) | Разновидности блоков, риск и спасение | P1 | W01 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
 | [W04](specs/world.md#w04) | Неоднородные районы и маршруты | P1 | W01, W06 | BLOCKED | — |
 | [W05](specs/world.md#w05) | Скрытые точки и поиск ориентиров | P1 | W04, M02 | BLOCKED | — |
 | [W06](specs/world.md#w06) | Размер карты и темп перемещения | P1 | W01 | DESIGN | — |
@@ -144,14 +144,14 @@
 | [W10](specs/world.md#w10) | Первый проходимый маршрут подземелья | P2 | W09, W11, P08 | BLOCKED | — |
 | [W11](specs/world.md#w11) | Повторные посещения и раздел наград | P2 | W09, E02 | REVIEW | Роман · 24.12.26 · gameplay/w11-return · [Локальная сборка и проверки](../frost/35-return/CHECKS.md) · нужен групповой прогон и проверка экономики |
 | [W12](specs/world.md#w12) | Постепенное усложнение кампании | P1 | P04, E02 | DESIGN | — |
-| [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | — |
-| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | DESIGN | — |
+| [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | Codex C3 · 30.12.26 · frost/season-30-oleg · изолированная реализация, общий перерыв и W12 отдельно |
+| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · frost/44-season, AGENTS.md, STATUS, CHANGELOG, BACKLOG и упаковка кампании · проверка без раскрытия содержания |
 
 ## Необычные находки
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [L01](specs/lucky.md#l01) | Необычные исходы Lucky Blocks без спойлеров | P2 | W01, W03 | DESIGN | — |
+| [L01](specs/lucky.md#l01) | Необычные исходы Lucky Blocks без спойлеров | P2 | W01, W03 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
 
 ## Экономика и баланс
 
