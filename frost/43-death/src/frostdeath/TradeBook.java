@@ -26,6 +26,17 @@ final class TradeBook {
             int k=e.getKey();var q=e.getValue();var s=l.stock(k);
             boolean forced=Surrender.auto(l,q)&&!buyer;
             boolean looseCoin=!buyer&&q.money()&&!vault;
+            if(Satchel.fixed(l)){
+                int handle=TicketRows.id(l,k);
+                int count=Satchel.cargo(l).getOrDefault(handle,0);
+                if(count>0){
+                    int number=family.computeIfAbsent(q,key->family.size());
+                    shown.put(handle,new Line(handle,q.displayIcon(),q.name(),q.grade(),count,0,1,number,
+                        "Получишь вместе со всем мешком.","К выдаче",null,false,true,false));
+                }
+                handles.put(handle,k);
+                continue;
+            }
             if(Dispatch.phase(l)==Dispatch.PUBLIC&&q.free())throw new IllegalStateException("Protected public item");
             boolean special=q.special();
             boolean lock=special?Dispatch.spent(l)>0:forced||looseCoin||!buyer&&!vault&&(q.cost()>left||lot.policy.getBoolean("magazine"));
@@ -158,6 +169,18 @@ final class TradeBook {
         catch(ArithmeticException ex){return Preview.fail(State.INVALID,"Слишком крупная партия. Уменьши выбор.");}
     }
     private Preview evaluate(ServerPlayer p,Order o,Ledger store){
+        if(Satchel.fixed(lot)){
+            if(o.action()!=Action.TAKE||!o.items().isEmpty()||o.contribution()!=0)
+                return Preview.fail(State.INVALID,"Состав уже закреплён у огня.");
+            Satchel.check(lot,terms);
+            var contents=Satchel.cargo(lot);
+            var parcel=Remainder.award(store,lot,p.getUUID(),p.getGameProfile().getName(),physical(contents));
+            var space=new ReturnPlan(p,parcel,false,-1,0);
+            boolean fits=space.pending==0;
+            return new Preview(State.READY,fits?"Всё поместится в инвентарь.":
+                "Что не поместится, останется на стойке на твоё имя.",lot.policy.getInt("price30"),
+                0,0,0,0,contents,Map.of(),Satchel.pledge(lot),fits);
+        }
         var keys=new LinkedHashMap<>(o.items());
         if(o.action()!=Action.WORK&&o.contribution()!=0)throw new IllegalArgumentException("Лишний платёж.");
         boolean sale=o.action()==Action.SELL,mix=o.action()==Action.MIXED;

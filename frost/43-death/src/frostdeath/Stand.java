@@ -185,6 +185,8 @@ final class Stand {
         if(!held&&!Sites.accessible(p,l.place)){game.close(p,"Подойди к грузу.");return;}
         // Keep the carried view available even at the desk, e.g. for a voluntary handoff.
         boolean ground=Dispatch.ground(l),mine=l.owner.equals(who);
+        if(Satchel.choosing(l)&&!mine){road.parcels.choose(p,l,note);return;}
+        if(Satchel.fixed(l)){road.parcels.bag(p,l,note);return;}
         int mode=held?Wire.CARRIER:mine?Wire.MINE:ground?Wire.GROUND:Wire.PROMPT;
         var rows=manifest(l);
         if(rows.size()>Wire.MAX){game.close(p,"Слишком много строк. Обратись к смотрителю.");return;}
@@ -257,6 +259,10 @@ final class Stand {
         if(!gate.available()){game.close(p,gate.reason());return;}
         road.floor.visit(p);road.speech.menu(p);
         var all=cards(p);
+        if(note.isEmpty()&&!all.isEmpty()&&all.getFirst().carrier()&&all.stream().filter(Card::carrier).count()==1){
+            var single=game.ledger.get(all.getFirst().id());
+            if(Satchel.fixed(single)&&!Dispatch.pending(single)){show(p,single,"");return;}
+        }
         if(all.size()==1&&note.isEmpty()){
             var lot=game.ledger.get(all.getFirst().id());
             if(lot!=null&&!Dispatch.pending(lot)){show(p,lot,"");return;}
@@ -266,7 +272,7 @@ final class Stand {
         for(var c:all){
             if(ids.size()>=Wire.MAX)break;
             String detail=switch(c.kind()){
-                case CARGO -> "Забери вещи, продай долю или совмести оба варианта.";
+                case CARGO -> Satchel.fixed(game.ledger.get(c.id()))?"Забери всё, что выбрал у огня, вместе с монетами.":"Забери вещи, продай долю или совмести оба варианта.";
                 case RAID -> "Изъятие уже выбрано в сейфе. Здесь выдаётся только то, что ты довёз.";
                 case CLAIM -> "Заказ уже оплачен. Возьми вещи здесь. Повторно платить не придётся.";
                 case RETURN -> "Забери бесплатно. Если нет места, остаток можно получить позже.";
@@ -325,6 +331,7 @@ final class Stand {
             game.open(p,l,note);return;
         }
         if(Dispatch.sameCourier(l,p.getUUID())&&!road.here(p)){offer(p,l,note);return;}
+        if(Satchel.fixed(l)){road.parcels.show(p,l,note);return;}
         var view=desk.open(p,l.id);
         if(view.state()!=State.READY){game.close(p,view.note());return;}
         var c=view.card();
@@ -504,6 +511,11 @@ final class Stand {
                 counter(p,"Остаток изменился. Проверь список.");
             else show(p,lot,"");
             return true;
+        }
+        if(ParcelPage.accepts(mode)){
+            var lot=game.ledger.get(menu.lot());
+            if(lot==null||lot.revision!=menu.revision()){game.close(p,"Состав изменился. Открой заново.");return true;}
+            road.parcels.handle(p,lot,mode,r);return true;
         }
         if(mode!=Wire.PRICE&&mode!=Wire.PROMPT&&mode!=Wire.CARRIER&&mode!=Wire.GROUND&&mode!=Wire.MINE&&
             mode!=Wire.QUICK&&mode!=Wire.PEOPLE&&mode!=Wire.REDEEM&&mode!=Wire.PUBLIC&&mode!=Wire.FIXED&&

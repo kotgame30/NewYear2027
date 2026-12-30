@@ -470,7 +470,8 @@ final class Lead {
             segment(p,SHIN,ankle,knee,.38);segment(p,THIGH,knee,hip,.422);
         }
         p.push().at(0,bodyY+breath,0).x(lean);
-        p.add(JACKET);
+        p.add(TANK);
+        p.push().at(0,.378,.216).x(-lean*.92).z(2*step+1.6*sin(.091*now)).add(CROSS).pop();
         p.push().at(0,.719,.023).y(gaze).x(vertical).z(tilt);
         face(p,now,dist);
         p.pop().pop();

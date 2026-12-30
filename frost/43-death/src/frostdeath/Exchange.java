@@ -106,7 +106,7 @@ final class Exchange implements Desk {
             var set=EnumSet.noneOf(Action.class);
             if(special&&(raid||spent==0))set.add(Action.APPLY);
             if(!special||!raid)set.add(Action.TAKE);
-            if(!raid&&!l.policy.getBoolean("magazine")&&(!(road.partner instanceof Reception rx)||rx.openFor(who,"sell")))set.addAll(allowed(Action.SELL,Action.MIXED));
+            if(!raid&&!Satchel.fixed(l)&&!l.policy.getBoolean("magazine")&&(!(road.partner instanceof Reception rx)||rx.openFor(who,"sell")))set.addAll(allowed(Action.SELL,Action.MIXED));
             actions=Set.copyOf(set);
         }else if(Dispatch.free(l)&&who.equals(l.owner)){
             kind=Dispatch.phase(l)==Dispatch.PAID?Kind.CLAIM:Kind.RETURN;
@@ -187,6 +187,7 @@ final class Exchange implements Desk {
             return Preview.fail(State.STALE,"Заново открой партию возле приёмщика.");
         if(!CashPort.allow(ledger.server,p.getUUID()))return Preview.fail(State.WAITING,"Предыдущая выдача ещё сверяется. Вещи сохранены.");
         if(road.partner instanceof Reception rx){
+            if(Satchel.fixed(l)&&rx.tariff().isBlank())return Preview.fail(State.OFFLINE,"Касса не отвечает. Мешок остаётся у тебя.");
             if(o.action()==Action.BUY&&!rx.openFor(p.getUUID(),"public"))
                 return Preview.fail(State.OFFLINE,"Сейчас полка закрыта. Покупка не проведена.");
             if((o.action()==Action.REDEEM||o.action()==Action.WORK)&&rx.tariff().isBlank())
@@ -357,7 +358,19 @@ final class Exchange implements Desk {
             LossNotes.record(next,l,order.sold(),"sold");
             Dispatch.receipt(next,clock.now(),ticket.operation(),order.points()+Dispatch.spent(l),order.debit());
             if(Dispatch.raid(l)&&!next.empty())throw new IllegalStateException("Remainder in a fixed consignment");
-            if(Surrender.current(l)){
+            if(Satchel.fixed(l)){
+                // Everything outside the recorded subset was released at the fire.
+                var due=Satchel.pledge(l);
+                var actual=new LinkedHashMap<Integer,Integer>();
+                for(int k:Remainder.positions(next))actual.put(TicketRows.id(next,k),next.stock(k).getCount());
+                if(!actual.equals(due))throw new IllegalStateException("Changed pledge");
+                if(!actual.isEmpty()){
+                    Dispatch.setShelf(next,Dispatch.BUYBACK);
+                    Dispatch.freeze(next,terms);
+                    next.policy.putLong("buy_until",Math.addExact(clock.personal(next.owner),road.rules.buyback()));
+                    Dispatch.event(next,clock.now(),"buyback_ready",next.owner);
+                }
+            }else if(Surrender.current(l)){
                 var free=CounterTerms.split(ledger,next,terms,order,clock.now(),clock.personal(next.owner),road.rules.buyback());
                 if(free!=null)changed.add(free);
             }else if(!Dispatch.raid(l)){
@@ -372,21 +385,37 @@ final class Exchange implements Desk {
         // When an asynchronous proof arrives later, always hold the paid goods. The payer might be
         // offline, in the lobby or standing at another shop. They can collect from the same API.
         Packing packing=null;
+        var received=new LinkedHashMap<Integer,Integer>();
+        var held=new LinkedHashMap<>(order.items());
         if(parcel!=null&&p!=null&&ready(p)&&p.getUUID().equals(ticket.actor())&&road.here(p)
             &&CashPort.allow(ledger.server,p.getUUID())
             &&p.containerMenu==p.inventoryMenu&&p.containerMenu.getCarried().isEmpty()){
             var plan=new ReturnPlan(p,parcel,order.restore(),-1,0);
-            if(plan.pending==0){packing=plan.packing;parcel=null;}
+            if(plan.pending==0){
+                packing=plan.packing;parcel=null;received.putAll(held);held.clear();
+            }else if(Satchel.fixed(l)&&plan.given>0){
+                // Foreign awards append in sorted source order, with no home-slot remapping.
+                packing=plan.packing;
+                int out=41;
+                for(int k:new TreeSet<>(order.items().keySet())){
+                    var m=plan.moves.get(out++);
+                    if(m==null||m.qty()!=order.items().get(k))throw new IllegalStateException("Changed delivery");
+                    if(m.count()>0)received.put(k,m.count());
+                    if(m.left()==0)held.remove(k);else held.put(k,m.left());
+                }
+                plan.apply(parcel);
+            }
         }
         if(parcel!=null){
             parcel.policy.putUUID("receipt28",ticket.operation());
-            TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"claim.available",order.items(),"held");
+            TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"claim.available",held,"held");
         }
         if(closing)TrailEvents.add(next,ticket.operation(),ticket.actor(),Dispatch.raid(l)?"raid.delivered":"cargo.delivered","",1,"accepted");
         if(ticket.work()>0)TrailEvents.add(next,ticket.operation(),ticket.actor(),"work.finished","",ticket.work(),"accepted");
         if(!order.sold().isEmpty())TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"goods.sold",order.sold(),"accepted");
-        if(packing!=null)TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"goods.received",order.items(),"counter");
-        String text=parcel!=null?"Вещи отложены. Забери их на стойке, когда освободится место.":
+        if(packing!=null)TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"goods.received",received,"counter");
+        if(Satchel.fixed(l))order.request().put("held30",Dispatch.quantities(held));
+        String text=parcel!=null?received.isEmpty()?"Весь мешок ждёт на стойке. Освободи место.":"Часть в инвентаре. Остаток ждёт на стойке.":
             !closing?"Получено. Повторная оплата не нужна.":
             Dispatch.raid(l)?"Выдано ровно то, что изъято из сейфа. Полки не изменились.":
             next.empty()?"Груз оформлен полностью.":Dispatch.sale(next)?

@@ -1,84 +1,144 @@
 package frostdeath;
 
+import net.minecraft.world.phys.Vec3;
 import static frostdeath.Metal.*;
+import static frostdeath.LeadParts.*;
+import static java.lang.Math.*;
 
-/** Quilted rescue jacket cut around the same articulated shoulder, wrist and elbow sockets. */
+/** The white cotton is the surface itself. Each half is sewn on shared vertices.
+ * The former box of skin under the straps made gaps reappear when he leaned. */
 final class Workwear {
     private Workwear(){}
-
-    private static void strap(Forge b,int side,double... p){
-        b.mat(LEATHER);
-        for(int i=0;i+5<p.length;i+=3){
-            b.bar(0x71412c,side*p[i],p[i+1],p[i+2],side*p[i+3],p[i+4],p[i+5],.043,.010);
-        }
+    static Vec3 p(double x,double y,double z){return new Vec3(x,y,z);}
+    private static Vec3 m(Vec3 a,int s){return p(s*a.x,a.y,a.z);}
+    private static void piece(Forge b,int s,int col,Vec3 a,Vec3 u,Vec3 v,Vec3 d){
+        if(s<0){var swap=u;u=d;d=swap;}
+        b.panel(col,a.x*s,a.y,a.z,u.x*s,u.y,u.z,v.x*s,v.y,v.z,d.x*s,d.y,d.z);
     }
-
+    private static void tape(Forge b,int s,int col,Vec3 a,Vec3 z,double width){
+        b.bar(col,s*a.x,a.y,a.z,s*z.x,z.y,z.z,width,width*.84);
+    }
+    private static void seam(Forge b,int s,Vec3 a,Vec3 z){
+        tape(b,s,0xe3e1d6,a,z,.012);
+        if(a.z>.12&&z.z>.12)tape(b,s,0xfffcf2,a.add(0,0,.005),z.add(0,0,.005),.006);
+        if(a.z<-.10&&z.z<-.10)tape(b,s,0xfbf9ed,a.add(0,0,-.005),z.add(0,0,-.005),.006);
+    }
+    private static final Vec3[][] CUT={
+        // Half of the neck opening from centre front to centre back.
+        {p(0,.420,.190),p(.064,.420,.190),p(.106,.420,.190),p(.201,.420,.190)},
+        {p(0,.474,.187),p(.066,.482,.186),p(.111,.519,.176),p(.207,.506,.177)},
+        {p(0,.552,.158),p(.074,.560,.158),p(.130,.577,.157),p(.218,.564,.153)},
+        {p(0,.607,.123),p(.079,.610,.124),p(.135,.626,.127),p(.225,.602,.119)},
+        {p(0,.629,.077),p(.088,.644,.078),p(.137,.661,.075),p(.222,.637,.069)},
+        {p(0,.634,.001),p(.090,.642,.000),p(.136,.664,.000),p(.221,.645,-.002)},
+        {p(0,.624,-.068),p(.086,.633,-.072),p(.133,.648,-.073),p(.222,.623,-.081)},
+        {p(0,.605,-.132),p(.069,.610,-.134),p(.122,.623,-.121),p(.218,.584,-.136)},
+        {p(0,.559,-.156),p(.070,.559,-.156),p(.118,.563,-.155),p(.213,.551,-.155)},
+        {p(0,.495,-.167),p(.064,.495,-.167),p(.106,.496,-.167),p(.205,.492,-.163)},
+        {p(0,.420,-.162),p(.064,.420,-.162),p(.106,.420,-.162),p(.201,.420,-.162)}
+    };
+    // Each line is a closed, continuous ring. Unequal tension at the seams
+    // produces shallow folds, tapering away across the back. No floating strips.
+    // y width depth z bevel | rise(left,right) | tuck(left,right) | tint
+    private static void cotton(Forge b){
+        double[][] cut={
+            {-.078,.347,.235,.011,.035,0,0,0,0,0xfffcf4},
+            {-.017,.412,.267,.002,.037,0,0,0,0,0xf5f2ea},
+            { .008,.427,.294,.000,.037,0,0,0,0,0xfffcf4},
+            { .044,.446,.306,.001,.039,0,0,0,0,0xfffcf4},
+            { .060,.449,.308,.002,.041,0,0,0,0,0xefede4},
+            { .066,.440,.303,.003,.039,0,0,0,0,0xfdfbf4},
+            { .084,.434,.303,.003,.041,.002,-.004,0,.001,0xf1efe7},
+            { .106,.428,.300,.004,.042,.016,-.009,.003,.001,0xfbf9f1},
+            { .119,.423,.298,.004,.042,.017,-.011,.005,.002,0xfaf7ef},
+            { .127,.421,.295,.004,.042,.016,-.012,-.001,.001,0xf2f0e9},
+            { .151,.429,.302,.003,.046,.006,-.007,0,.003,0xfffcf4},
+            { .175,.435,.307,.003,.046,-.006,.010,.001,.005,0xfbf9f2},
+            { .184,.435,.302,.003,.046,-.007,.011,.002,-.001,0xf2efe8},
+            { .202,.442,.306,.003,.046,-.008,.014,.002,0,0xfffcf4},
+            { .227,.449,.309,.003,.045,-.012,.013,.004,.000,0xfffcf4},
+            { .239,.453,.311,.003,.047,-.012,.013,0,.001,0xf5f2eb},
+            { .270,.471,.325,.004,.054,-.008,.006,0,.003,0xfffcf4},
+            { .337,.507,.348,.007,.065,.003,.004,0,.002,0xfffcf4},
+            { .420,.530,.352,.014,.064,0,0,0,0,0xfffcf4}};
+        Vec3[] prior=null;
+        for(var c:cut){
+            var band=b.edge(0,c[0],c[3],c[1],c[2],c[4]);
+            for(int j=0;j<band.length;j++){
+                var a=band[j];int side=a.x<0?0:1;
+                double tuck=c[7+side];
+                band[j]=a.add(a.x*tuck*1.6,c[5+side],a.z>0?tuck:-.72*tuck);
+            }
+            if(prior==null)b.cap((int)c[9],band,false);
+            else b.bridge((int)c[9],prior,band);
+            prior=band;
+        }
+        b.cap(0xfffcf4,prior,true);
+    }
     static Metal make(){
         return cast(b->{
-            final int teal=0x28484a,ink=0x152f33,duck=0x35585a,trim=0xc7662f;
+            b.mat(SKIN);
+            b.rings(TAN,12,.84,.556,.142,.118,.007,.628,.142,.114,.002,.679,.129,.114,.004,.746,.120,.102,.017);
             b.mat(CLOTH);
-            b.shape(ink,-.074,.34,.241,.015,.045,-.012,.405,.274,.007,.040,.032,.438,.305,.005,.043);
-            b.shape(teal,.012,.438,.305,.004,.046,.078,.446,.306,.004,.044,
-                .161,.439,.306,.006,.047,.248,.466,.318,.004,.051,
-                .324,.501,.344,.006,.064,.42,.53,.352,.014,.064,
-                .502,.527,.338,.008,.062,.557,.508,.308,.005,.063,
-                .599,.449,.258,-.002,.073,.626,.354,.196,.001,.058);
-            b.shape(ink,.031,.45,.320,.004,.046,.054,.457,.320,.004,.05);
-            b.shape(duck,.194,.454,.317,.005,.048,.21,.462,.32,.005,.05);
-            b.shape(0x1d3437,.459,.535,.361,.010,.066,.512,.531,.346,.009,.06,
-                .559,.516,.315,.005,.06,.60,.459,.264,-.002,.072,.63,.36,.205,.001,.058);
-            b.shape(trim,.432,.541,.363,.013,.066,.467,.539,.364,.010,.065);
-            b.shape(0xf3dcaa,.440,.546,.371,.013,.066,.452,.545,.369,.013,.066);
-            b.rings(0x5c3324,12,.84,.552,.139,.118,.007,.646,.144,.114,.002,.679,.129,.114,.004,.746,.120,.102,.017);
-            // The collar and scarf clear the tip of the beard while he follows the customer.
-            b.rings(0xb24b2b,12,.76,.546,.185,.166,.000,.574,.197,.167,.006,
-                .614,.181,.151,.007,.635,.172,.143,.003);
-            b.rings(0xdb7234,12,.76,.557,.196,.169,.004,.567,.20,.170,.006);
-            b.rings(0x783520,12,.76,.592,.19,.167,.005,.60,.19,.163,.004);
-            b.bar(0x873423,.127,.562,.137,.063,.527,.197,.066,.022);
-            b.bar(0xb24823,.132,.575,.141,.06,.545,.190,.032,.017);
-            b.mat(LEATHER);
-            b.bar(ink,0,.033,.164,0,.248,.168,.034,.012);
-            b.bar(ink,0,.248,.168,0,.426,.201,.034,.012);
-            b.bar(ink,0,.426,.201,0,.533,.182,.034,.012);
-            b.mat(STEEL);
-            for(int i=0;i<19;i++){
-                double y=.086+i*.020;
-                double z=y<.25?.172:y<.426?.172+(y-.248)*.186:.205-(y-.426)*.18;
-                b.box(0x9ca49a,0,y,z+.004,.014,.008,.006);
-            }
-            b.bevel(0xe4b665,0,.493,.202,.026,.032,.013,.004);
-            b.bar(0xaf7c35,.001,.489,.210,.014,.452,.221,.013,.009);
-            for(int side:new int[]{-1,1}){
-                b.save().scale(side,1,1);
+            cotton(b);
+            for(int s:new int[]{1,-1}){
+                for(int r=1;r<CUT.length;r++){
+                    var a=CUT[r-1];var v=CUT[r];
+                    for(int j=0;j<3;j++){
+                        boolean cloth=j==2||r==1||r>=8;
+                        b.mat(cloth?CLOTH:SKIN);
+                        piece(b,s,cloth?(r==10?0xf9f7f0:0xfffdf6):r==2?CHEEK:TAN,
+                            a[j],a[j+1],v[j+1],v[j]);
+                    }
+                    b.mat(CLOTH);
+                    if(r>1&&r<8)seam(b,s,a[2],v[2]);
+                    seam(b,s,a[3],v[3]);
+                    if(r==1||r==7){
+                        for(int j=0;j<2;j++)seam(b,s,v[j],v[j+1]);
+                    }
+                }
+                // Follow the armhole up from the vest side. Each outside facet is
+                // joined to a deltoid socket, even with both elbows fully raised.
+                var outer=new Vec3[]{p(.265,.420,.126),p(.264,.479,.106),p(.261,.541,.102),p(.247,.574,.088),
+                    p(.230,.601,.055),p(.236,.603,.000),p(.234,.596,-.064),p(.251,.572,-.102),
+                    p(.260,.542,-.109),p(.264,.475,-.106),p(.265,.420,-.098)};
+                for(int r=1;r<outer.length;r++){
+                    boolean vest=r==1||r==10;
+                    b.mat(vest?CLOTH:SKIN);
+                    piece(b,s,vest?0xf5f2ea:TAN,CUT[r-1][3],outer[r-1],outer[r],CUT[r][3]);
+                    if(r==1||r==10){
+                        int ix=r==1?1:9;
+                        b.mat(CLOTH);seam(b,s,CUT[ix][3],outer[ix]);
+                    }
+                }
                 b.mat(CLOTH);
-                b.bevel(ink,.116,.326,.18,.148,.129,.024,.01);
-                b.bevel(duck,.116,.323,.187,.134,.112,.027,.01);
-                b.bevel(0x456868,.116,.375,.198,.145,.041,.018,.006);
-                b.box(ink,.116,.351,.200,.133,.008,.004);
-                b.mat(STEEL);b.circle(0xc2904f,.116,.368,.211,.009,.006,8);
-                b.mat(LEATHER);
-                b.bar(0x182b2d,.171,.172,.154,.08,.102,.166,.018,.011);
-                b.bar(0x446366,.165,.173,.162,.083,.11,.17,.011,.008);
-                b.back();
-                strap(b,side,.177,.054,.164,.183,.254,.166,.187,.404,.198,.174,.50,.184,
-                    .164,.588,.14,.155,.624,.086,.158,.624,-.07,.164,.563,-.145,
-                    .178,.425,-.174,.176,.24,-.161,.165,.087,-.157);
-                b.mat(STEEL);
-                b.bevel(0xd19c56,side*.183,.27,.189,.054,.050,.016,.006);
-                b.box(0x443020,side*.183,.27,.198,.033,.030,.009);
-                b.box(0xb17b3a,side*.183,.269,.206,.038,.007,.006);
+                piece(b,s,0xeeece3,outer[0],outer[10],outer[9],outer[1]);
+                b.mat(SKIN);piece(b,s,TAN,outer[1],outer[9],outer[8],outer[2]);
+                piece(b,s,TAN,outer[2],outer[8],outer[7],outer[3]);
+                piece(b,s,TAN,outer[3],outer[7],outer[6],outer[4]);
+                // A tiny hollow under the clavicle. No shirt or skin panel laid over the other.
+                tape(b,s,0xb87854,p(.028,.542,.166),p(.097,.559,.161),.006);
+                chain(b,s);
             }
-            // Worn enamel snowflake pin. Its relief remains legible from across the counter.
-            b.mat(ENAMEL);
-            b.circle(0xb58545,-.099,.309,.205,.036,.008,8);
-            b.circle(0x153539,-.099,.309,.212,.031,.008,8);
-            b.save().at(-.099,.309,.219);
-            for(int i=0;i<3;i++){
-                b.box(0xf8dfb4,0,0,i*.001,.007,.048,.003);
-                b.z(60);
-            }
-            b.back();
         });
+    }
+    private static void chain(Forge b,int s){
+        b.mat(STEEL);
+        Vec3[] points={p(0,.622,-.138),p(.079,.632,-.134),p(.122,.651,-.102),
+            p(.139,.672,-.031),p(.138,.673,.068),p(.137,.636,.138),
+            p(.119,.574,.17),p(.096,.525,.185),p(.060,.453,.207),
+            p(.012,.386,.216),p(0,.378,.216)};
+        for(int j=1;j<points.length;j++){
+            var a=points[j-1];var z=points[j];
+            tape(b,s,0x8c8172,a,z,.009);
+            int steps=max(1,(int)round(a.distanceTo(z)/.018));
+            for(int n=0;n<steps;n++){
+                var d=m(a.lerp(z,(n+.51)/steps),s);
+                var edge=m(a.lerp(z,(n+.065)/steps),s);
+                var tip=m(a.lerp(z,(n+.91)/steps),s);
+                double l=d.z>0?.004:-.004;
+                b.bar(n%2==0?0xfff2d2:0xc2bdb2,edge.x,edge.y,edge.z+l,tip.x,tip.y,tip.z+l,.011,.008);
+            }
+        }
     }
 }

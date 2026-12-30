@@ -48,6 +48,7 @@ public final class FrostDeath {
                 if(current!=null)try{current.shipping.move.startup();}
                 catch(IOException ex){throw new IllegalStateException("Данные приёмки сохранены. Проверьте журнал перемещения.",ex);}
             });
+            NoEnderChest.install(b);
             GarageProtection.install(b);
             b.addListener((ServerStoppingEvent e)->{
                 if(current!=null){current.ledger.disk.closeDrafts();current.shipping.clock.save();}

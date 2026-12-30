@@ -234,7 +234,7 @@ final class Service {
                 dock?"Получи на приёмке бесплатно. В инвентаре нет места? Возвращайся за оставшимся позже.":
                 Dispatch.ground(lot)?"Груз можно подобрать. Следа к тайнику нет. Если никто не доставит его вовремя, забери бесплатно у приёмщика.":
                 Dispatch.hauled(lot)?"В пути. Местоположение скрыто. Отбей мешок до сдачи или договорись о возврате.":
-                Dispatch.active(lot)?(mine?"Если груз не унесли, после первой минуты можешь забрать его первым.":
+                Dispatch.active(lot)?(mine?"После преимущества победителя можешь сразу вернуть всё, что не унесли.":
                     "Подойди к огню пешком. Можно взять припасы, а основную долю получить на приёмке.") :
                 "Нажми ПКМ по огню. Если знак исчез, встань рядом и открой этот след.";
             if(Workshop.owns(lot,p.getUUID()))detail=shipping.workshop.label(lot);
@@ -319,6 +319,11 @@ final class Service {
     }
     void open(ServerPlayer p,Lot l,String status) {
         if(!access(p,l))return;
+        if(Dispatch.phase(l)==Dispatch.PERSONAL&&!l.id.equals(l.root())&&shipping.parcels.owner(p,l,status))return;
+        openList(p,l,status);
+    }
+    void openList(ServerPlayer p,Lot l,String status) {
+        if(!access(p,l))return;
         var rows=new ArrayList<Wire.Line>();
         var plan=new ReturnPlan(p,l,true,-1,0);
         var stow=new ReturnPlan(p,l,false,-1,0);
@@ -374,6 +379,11 @@ final class Service {
             if(sessions.containsKey(p.getUUID())&&sessions.get(p.getUUID()).nonce.equals(r.page()))
                 close(p,"Сначала вернись в выживание и освободи руки в меню.");
             return;
+        }
+        if(r.verb()==Wire.STRAP){
+            long now=server.getTickCount();
+            if(requests.getOrDefault(p.getUUID(),-10L)+3>now)return;
+            requests.put(p.getUUID(),now);shipping.straps.open(p,r);return;
         }
         if(r.verb()==Wire.LIST&&r.page().equals(Wire.NONE)) {
             long now=server.getTickCount();
@@ -439,6 +449,7 @@ final class Service {
                 else close(p,"Следуй к стойке приёмки.");
             }else if(Dispatch.sameCourier(l,p.getUUID()))shipping.offer(p,l);
             else if(!locate(p,l)){
+                if(Satchel.fixed(l)&&shipping.parcels.owner(p,l,""))return;
                 close(p,Dispatch.active(l)?"Позиция скрыта. До конца доставки "+shipping.timer(l):"След недоступен.");
             }else if(Sites.accessible(p,l.place)){
                 if(Dispatch.active(l)&&Dispatch.allowed(l,p.getUUID(),shipping.clock.now()))shipping.offer(p,l);

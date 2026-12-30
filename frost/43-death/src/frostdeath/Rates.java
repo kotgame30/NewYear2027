@@ -49,7 +49,7 @@ final class Rates {
             Files.copy(Objects.requireNonNull(src),path);
         }
         try {
-            var r=parse(Files.readAllLines(path));
+            var r=parse(campaignRules(path));
             r.route=Rules.load();
             for(String key:r.ids()){
                 String ns=ResourceLocation.parse(key).getNamespace();
@@ -64,6 +64,34 @@ final class Rates {
             System.out.println("[FrostDeath] table v"+r.version+" | "+installed+" active IDs | "+r.vault);
             return r;
         }catch(IllegalArgumentException ex){throw new IOException(path+" | "+ex.getMessage(),ex);}
+    }
+    // Only migrate known stock fields. Unknown comments, local overrides and existing quotes survive.
+    static List<String> campaignRules(Path path)throws IOException {
+        var old=Files.readString(path);
+        String nl=old.contains("\r\n")?"\r\n":"\n";
+        var lines=new ArrayList<>(old.lines().toList());
+        boolean ender=false, stock=lines.stream().anyMatch(x->x.strip().equals("version 3"));
+        for(int i=0;i<lines.size();i++){
+            String line=lines.get(i),v=line.strip();
+            if(stock&&v.equals("limit pvp reserve 6 40"))line="limit pvp reserve 6 50";
+            if(v.equals("version 3"))line="version 4";
+            if(v.startsWith("retain ")&&Arrays.asList(v.split("\\s+")).contains("minecraft:ender_chest"))ender=true;
+            if(v.matches("group\\s+\\S+\\s+minecraft\\s+.*")){
+                line=line.replaceFirst("\\s+ender_chest(?=\\s|$)","");
+                if(line.strip().split("\\s+").length==3)line="";
+            }
+            lines.set(i,line);
+        }
+        if(!ender)lines.add("retain minecraft:ender_chest");
+        parse(lines);
+        if(!old.lines().toList().equals(lines)){
+            var backup=path.resolveSibling("trophies.rules.before-v4");
+            if(Files.notExists(backup))Files.copy(path,backup);
+            var tmp=Files.createTempFile(path.getParent(),"trophy-",".part");
+            Files.writeString(tmp,String.join(nl,lines)+nl);
+            Files.move(tmp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        }
+        return lines;
     }
     static boolean installed(String id){
         return BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(id));

@@ -14,8 +14,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** One moving mono source, even with multiple visitors. No local lottery. */
 final class Booth extends AbstractTickableSoundInstance {
     private static ResourceLocation key(String path){return ResourceLocation.fromNamespaceAndPath("frostdeath",path);}
-    private static final ResourceLocation TEST=key("mechanic.hello");
-    private static final ResourceLocation LIPS=key("mechanic/lips.json");
+    private static final ResourceLocation TEST=key("dom.hello");
+    private static final ResourceLocation LIPS=key("dom/lips.json");
     private static final Map<String,String> track=new HashMap<>();
     private static final Deque<UUID> received=new ArrayDeque<>();
     private static Object connection,pack;
@@ -48,7 +48,7 @@ final class Booth extends AbstractTickableSoundInstance {
             var root=JsonParser.parseReader(in).getAsJsonObject();
             for(var cue:Repertoire.INDEX.values()){
                 var id=cue.id();
-                if(!root.has(id)||mc.getSoundManager().getSoundEvent(key("mechanic."+id))==null)continue;
+                if(!root.has(id)||mc.getSoundManager().getSoundEvent(key("dom."+id))==null)continue;
                 var lip=root.get(id).getAsString();
                 if(lip.length()<=cue.ticks()+2&&lip.matches("[0-9a-f]+"))track.put(id,lip);
             }
@@ -95,7 +95,7 @@ final class Booth extends AbstractTickableSoundInstance {
         mc.getSoundManager().play(playing);
     }
     private Booth(Wire.Saying cue,BayProp prop){
-        super(SoundEvent.createVariableRangeEvent(key("mechanic."+cue.id())),SoundSource.VOICE,SoundInstance.createUnseededRandom());
+        super(SoundEvent.createVariableRangeEvent(key("dom."+cue.id())),SoundSource.VOICE,SoundInstance.createUnseededRandom());
         this.prop=prop;sequence=cue.sequence();shapes=track.get(cue.id());
         length=Repertoire.INDEX.get(cue.id()).ticks();
         start=prop.level().getGameTime();

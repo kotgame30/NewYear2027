@@ -19,8 +19,8 @@ final class Surrender {
         return count;
     }
     static void plan(Lot l,Terms t,Rules rules,int percent){
-        int m=Math.min(total(l,t),Math.min(24,rules.coins()))*percent/100;
-        int quick=Math.min(4,m);
+        int m=Math.min(total(l,t),Math.min(rules.pocketCoins()+rules.deliveryCoins(),rules.coins()))*percent/100;
+        int quick=Math.min(rules.pocketCoins(),m);
         l.policy.putInt("loot_revision",28);
         l.policy.putInt("limit_coins",quick);
         l.policy.putInt("bundle_coins",m-quick);
@@ -33,8 +33,10 @@ final class Surrender {
     }
     static boolean cargo(Lot l){
         if(!Dispatch.active(l))return false;
+        if(Satchel.fixed(l))return !Satchel.cargo(l).isEmpty();
         var t=Dispatch.terms(l);
         if(sealed(l)>0&&total(l,t)>=sealed(l))return true;
+        if(Satchel.choosing(l)&&Satchel.canPack(l,t))return true;
         for(var e:t.rows().entrySet())
             if(selectable(l,e.getValue())&&!l.stock(e.getKey()).isEmpty())return true;
         return false;

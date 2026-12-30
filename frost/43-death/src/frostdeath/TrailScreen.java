@@ -17,6 +17,8 @@ final class TrailScreen extends FolioScreen {
     boolean review,reveal;
     final ExchangePanel panel=new ExchangePanel(this);
     final FieldRoll fieldRoll=new FieldRoll(this);
+    final ParcelRoll roll=new ParcelRoll(this);
+    final Waybill bill=new Waybill(this);
     final JobSheet sheet=new JobSheet(this);
     int priority;
 
@@ -38,7 +40,7 @@ final class TrailScreen extends FolioScreen {
             if(r.has(Wire.CROWDED)||r.has(Wire.ACTIVE))suggested=i;
             if((mode()==Wire.PRICE||mode()==Wire.VAULT)&&!r.has(Wire.CLOSED_ROW)&&!r.has(Wire.SPECIAL)&&r.cost()<=page.budget())suggested=i;
         }
-        select(Math.max(0,suggested));sheet.update();
+        select(Math.max(0,suggested));sheet.update();roll.update();bill.update();
     }
     boolean stock(){return mode()==Wire.PRICE||mode()==Wire.VAULT;}
     int priceFor(Wire.Line row,int q){
@@ -133,6 +135,8 @@ final class TrailScreen extends FolioScreen {
         }
     }
     @Override public void render(GuiGraphics graphics,int mx,int my,float partial){
+        if(roll.choose()){roll.render(graphics,mx,my);end();return;}
+        if(bill.handles()){bill.render(graphics,mx,my);end();return;}
         if(sheet.supports()){sheet.render(graphics,mx,my);end();return;}
         if(mode()==Wire.OWN||mode()==Wire.DONE){equipment.render(graphics,mx,my);end();return;}
         if(panel.inField()){
@@ -151,10 +155,16 @@ final class TrailScreen extends FolioScreen {
         }
         end();
     }
+    @Override public boolean mouseClicked(double x,double y,int b){
+        if(!sent&&b==1&&roll.choose()&&roll.right(x,y))return true;
+        return super.mouseClicked(x,y,b);
+    }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
         if(vertical==0||row()==null)return false;
         hideHover();
         int delta=vertical>0?1:-1;
+        if(roll.choose())return roll.wheel(x,y,delta);
+        if(bill.handles()){bill.turn(-delta);return true;}
         if(sheet.supports())return sheet.scroll(x,y,delta,hasShiftDown());
         if(panel.inField()){fieldRoll.page(-delta);return true;}
         if(panel.handles())return panel.scroll(x,y,delta,hasShiftDown());
@@ -166,6 +176,8 @@ final class TrailScreen extends FolioScreen {
     }
     @Override public boolean keyPressed(int key,int scan,int mods){
         hideHover();
+        if(roll.choose())return roll.key(key)||super.keyPressed(key,scan,mods);
+        if(bill.handles())return bill.key(key)||super.keyPressed(key,scan,mods);
         if(sheet.supports()){
             if(sheet.key(key))return true;
             return super.keyPressed(key,scan,mods);

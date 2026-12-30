@@ -14,9 +14,10 @@ final class Wire {
     static final UUID NONE=new UUID(0,0);
     static final int BOOK=0, OWN=1, PRICE=2, PROMPT=3, CLOSED=4, VAULT=5, INSPECT=6, LESSON=7, DONE=8,
         CARRIER=9, QUICK=10, PEOPLE=11, DESK=12, REDEEM=13, PUBLIC=14, FIXED=15, VERIFY=16, CONTEST=17,
-        GROUND=18, MINE=19, DELIVERY=20, DRILL=21, SETTLED=22, JOB=23, STOP_JOB=24, PROPOSAL=25, LOSSES=26, STUB=27;
+        GROUND=18, MINE=19, DELIVERY=20, DRILL=21, SETTLED=22, JOB=23, STOP_JOB=24, PROPOSAL=25, LOSSES=26, STUB=27,
+        FOLD=28, UNSEAL=29, BAG=30, FOUND=31, DEED=32, OPENED=33;
     static final int LIST=0, OPEN=1, TAKE=2, ALL=3, HIDE=4, SEND=5, STAMP=6, DECLINE=7, STOW=8, ACK=9,
-        RATIONS=10, DROP=11, GIVE=12, PASS=13, CHECK=14, BACK=15, ACCEPT=16, CANCEL=17, REOPEN=18, PREPARE=19, GARAGE=20, HISTORY=21, QUIET=22, SKIP=23;
+        RATIONS=10, DROP=11, GIVE=12, PASS=13, CHECK=14, BACK=15, ACCEPT=16, CANCEL=17, REOPEN=18, PREPARE=19, GARAGE=20, HISTORY=21, QUIET=22, SKIP=23, STRAP=24;
     static final int MAX=640, BASKET=256;
     /** Campaign clocks display minutes on short intervals and hours once a full hour remains. */
     static String coins(int n){
@@ -53,7 +54,7 @@ final class Wire {
         }
     }
     static final int CROWDED=1, LEFT=2, ACTIVE=4, CLOSED_ROW=8, PACK=16, INSIDE=32, ENCHANTED=64, REST=128, SPECIAL=256, COIN=512, SOLD=1024, PUBLIC_ROW=2048, NO_COST=4096,
-        RESTRICTED=8192, DANGER=16384, SAMPLE=32768, FIRM=65536, CARRIER_ROW=131072, INCLUDED=262144, WORN_OUT=524288, PARKED=1048576, PARCEL=2097152, NO_ROOM=4194304;
+        RESTRICTED=8192, DANGER=16384, SAMPLE=32768, FIRM=65536, CARRIER_ROW=131072, INCLUDED=262144, WORN_OUT=524288, PARKED=1048576, PARCEL=2097152, NO_ROOM=4194304, ONLY_ONE=8388608;
     record Line(int key,String icon,String name,String hint,String detail,int count,int cost,int portion,int tone,
                 int cell,int flags,String source,String result,int family,int variable) {
         Line(int key,String icon,String name,String hint,String detail,int count,int cost,int portion,int tone,
@@ -163,6 +164,44 @@ final class Wire {
         static Bearing read(RegistryFriendlyByteBuf b){return new Bearing(b.readInt(),b.readUtf(180),b.readVarInt(),b.readInt(),b.readUtf(100),b.readUtf(20),b.readVarInt());}
     }
     // Entity IDs only, scoped to players in sight and in the same dimension. No names, positions or NBT.
+    record Unit(String icon,String name,int count){}
+    record Load(int ticks,int size,List<Unit> visible){}
+    record Harness(UUID token,List<Load> bags) implements CustomPacketPayload {
+        static final Type<Harness> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("frostdeath","bags"));
+        public Type<Harness> type(){return TYPE;}
+        void write(RegistryFriendlyByteBuf b){
+            b.writeUUID(token);b.writeByte(bags.size());
+            for(var load:bags){
+                b.writeVarInt(load.ticks);b.writeVarInt(load.size);b.writeByte(load.visible.size());
+                for(var el:load.visible){b.writeUtf(el.icon,192);b.writeUtf(el.name,128);b.writeVarInt(el.count);}
+            }
+        }
+        static Harness read(RegistryFriendlyByteBuf b){
+            var nonce=b.readUUID();int n=b.readUnsignedByte();
+            if(n>3)throw new IllegalArgumentException("Invalid straps");
+            var list=new ArrayList<Load>();
+            for(int j=0;j<n;j++){
+                int t=b.readVarInt(),size=b.readVarInt(),qty=b.readUnsignedByte();
+                if(qty>8||qty>size)throw new IllegalArgumentException("Invalid preview");
+                var items=new ArrayList<Unit>();
+                for(int i=0;i<qty;i++)items.add(new Unit(b.readUtf(192),b.readUtf(128),b.readVarInt()));
+                list.add(new Load(t,size,List.copyOf(items)));
+            }
+            return new Harness(nonce,List.copyOf(list));
+        }
+    }
+    record Watch(UUID token,List<Integer> remaining) implements CustomPacketPayload {
+        static final Type<Watch> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("frostdeath","watch"));
+        public Type<Watch> type(){return TYPE;}
+        void write(RegistryFriendlyByteBuf b){b.writeUUID(token);b.writeByte(remaining.size());remaining.forEach(b::writeVarInt);}
+        static Watch read(RegistryFriendlyByteBuf b){
+            UUID nonce=b.readUUID();int n=b.readUnsignedByte();
+            if(n>3)throw new IllegalArgumentException("Invalid clocks");
+            var list=new ArrayList<Integer>();
+            for(int i=0;i<n;i++)list.add(b.readVarInt());
+            return new Watch(nonce,List.copyOf(list));
+        }
+    }
     record Packs(List<Integer> ids) implements CustomPacketPayload {
         static final Type<Packs> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("frostdeath","straps"));
         public Type<Packs> type(){return TYPE;}
@@ -223,7 +262,9 @@ final class Wire {
         }
     }
     static void register(RegisterPayloadHandlersEvent event) {
-        var r=event.registrar("18");
+        var r=event.registrar("19");
+        r.playToClient(Harness.TYPE,StreamCodec.of((buf,v)->v.write(buf),Harness::read),(v,ctx)->InventoryRack.receive(v));
+        r.playToClient(Watch.TYPE,StreamCodec.of((buf,v)->v.write(buf),Watch::read),(v,ctx)->InventoryRack.receive(v));
         r.playToClient(Stage.TYPE,StreamCodec.of((buf,v)->v.write(buf),Stage::read),(v,ctx)->DirectionView.receive(v));
         r.playToClient(Cycle.TYPE,StreamCodec.of((buf,v)->v.write(buf),Cycle::read),(v,ctx)->Machining.receive(v));
         r.playToClient(Saying.TYPE,StreamCodec.of((buf,v)->v.write(buf),Saying::read),(v,ctx)->Booth.receive(v));

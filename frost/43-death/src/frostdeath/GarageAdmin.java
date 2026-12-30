@@ -36,7 +36,7 @@ final class GarageAdmin {
             if(FrostDeath.current==null)return;
             if(verb.equals("skip"))GarageCues.skip(p);else GarageCues.mute(p,verb.equals("off"));
             p.displayClientMessage(Component.literal(switch(verb){
-                case "skip"->"До следующего визита мастер занят делом.";
+                case "skip"->"До следующего визита Доминик занят делом.";
                 case "off"->"Разговоры в гараже выключены.";
                 default->"Разговоры в гараже включены.";
             }),true);

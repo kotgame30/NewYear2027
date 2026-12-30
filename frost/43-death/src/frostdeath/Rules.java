@@ -10,7 +10,8 @@ import net.neoforged.fml.loading.FMLPaths;
 record Rules(int priority,int interception,int bonuses,int buyback,int reconnect,int combat,int bags,
              int secondSlow,int thirdSlow,int food,int aid,int ammo,int coins,int quickShare,
              int repeatWindow,int secondKill,int furtherKill,int contest,int retention,
-             int wornAt,int discount,int enchantStep,int enchantExtra, Set<String> serial,boolean sks,int workBase,int workUnit) {
+             int wornAt,int discount,int enchantStep,int enchantExtra, Set<String> serial,boolean sks,int workBase,int workUnit,
+             int openTicks,int pocketCoins,int deliveryCoins,int pledgeShare,int pledgePerCargo,boolean oneTrophy) {
     static Rules load()throws IOException {
         var path=FMLPaths.CONFIGDIR.get().resolve("frostdeath/route.properties");
         Files.createDirectories(path.getParent());
@@ -46,6 +47,8 @@ record Rules(int priority,int interception,int bonuses,int buyback,int reconnect
         v.putIfAbsent("sksMagazine","0");
         v.putIfAbsent("workBase","30");
         v.putIfAbsent("workUnit","10");
+        v.putIfAbsent("openSeconds","30");v.putIfAbsent("pocketCoins","4");v.putIfAbsent("deliveryCoins","20");
+        v.putIfAbsent("pledgeShare","20");v.putIfAbsent("pledgePerCargo","50");v.putIfAbsent("oneTrophy","1");
         var series=new LinkedHashSet<String>();
         for(String key:((String)v.remove("cheapSeries")).split(",")){
             if(key.isBlank())continue;
@@ -58,7 +61,9 @@ record Rules(int priority,int interception,int bonuses,int buyback,int reconnect
             v.n("ammo",0,99),v.n("coins",0,512),v.n("quickShare",0,100),v.time("repeatWindow",60,86400),
             v.n("secondKill",1,100),v.n("furtherKill",1,100),v.time("contest",10,3600),v.time("retention",60,86400),
             v.n("wornAt",0,90),v.n("wearDiscount",0,2),v.n("enchantStep",1,20),v.n("enchantExtra",1,4),Set.copyOf(series),
-            v.n("sksMagazine",0,1)==1,v.n("workBase",1,300),v.n("workUnit",1,120));
+            v.n("sksMagazine",0,1)==1,v.n("workBase",1,300),v.n("workUnit",1,120),
+            v.time("openSeconds",0,300),v.n("pocketCoins",0,4),v.n("deliveryCoins",0,20),
+            v.n("pledgeShare",0,20),v.n("pledgePerCargo",0,50),v.n("oneTrophy",0,1)==1);
         if(!v.isEmpty()||r.retention<=r.contest||r.secondSlow>r.thirdSlow||r.furtherKill>r.secondKill)
             throw new IllegalArgumentException("Invalid route settings "+v.keySet());
         return r;

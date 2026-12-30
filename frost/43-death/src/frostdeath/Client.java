@@ -44,11 +44,13 @@ public final class Client {
         mod.addListener((RegisterKeyMappingsEvent event)->event.register(KEY));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e)->{
             Minecraft mc=Minecraft.getInstance();
-            Booth.poll(mc);Machining.tick(mc);DirectionView.poll(mc);PowerAudio.poll(mc);
+            InventoryRack.tick(mc);Booth.poll(mc);Machining.tick(mc);DirectionView.poll(mc);PowerAudio.poll(mc);
             if(mc.player==null){needle=null;carriers=java.util.Map.of();lifts.clear();return;}
             while(KEY.consumeClick())if(mc.screen==null&&mc.player.isAlive())
                 PacketDistributor.sendToServer(new Wire.Intent(Wire.NONE,Wire.LIST,-1,0));
         });
+        NeoForge.EVENT_BUS.addListener(InventoryRack::draw);
+        NeoForge.EVENT_BUS.addListener(InventoryRack::click);
         NeoForge.EVENT_BUS.addListener(this::hud);
     }
     static void open(Wire.Page page) {
@@ -58,7 +60,7 @@ public final class Client {
             if(mc.screen instanceof TrailScreen)mc.setScreen(null);
             if(!page.hint().isEmpty())mc.player.displayClientMessage(Component.literal(page.hint()),true);
         }else if(mc.screen instanceof TrailScreen screen)screen.update(page);
-        else if(mc.screen==null)mc.setScreen(new TrailScreen(page));
+        else if(mc.screen==null||mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen inv&&InventoryRack.requested(inv))mc.setScreen(new TrailScreen(page));
     }
     static void bearing(Wire.Bearing state){needle=state;}
     static String shortcut(){

@@ -37,7 +37,7 @@ final class Dispatch {
         if(phase(l)==PUBLIC||phase(l)==VAULT_PENDING)return false;
         return who.equals(l.owner)||holder(l,who)||student(l,who)||phase(l)==BIND&&who.equals(uid(l,"applicant"));
     }
-    static Set<Integer> locked(Lot l){return active(l)?terms(l).roots():Set.of();}
+    static Set<Integer> locked(Lot l){return active(l)?Satchel.roots(l,terms(l)):Set.of();}
     static Terms terms(Lot l){return Terms.read(l.policy.getCompound("terms"));}
     static boolean personal(Lot l){return phase(l)==PERSONAL||free(l)||active(l)&&l.policy.getInt("sealed")<l.stacks();}
     static boolean anchor(Lot l){return phase(l)==PERSONAL||phase(l)==READY||ground(l)||hauled(l)&&personal(l);}
@@ -78,19 +78,22 @@ final class Dispatch {
         l.policy.putLong("killed",now);
         // The last hit is a fact even when nothing fits into the resulting budget.
         TrailEvents.add(l,null,winner,"combat.confirmed","",1,"fatal");
-        t=AmmoEscrow.prepare(l,rates,t,percent);
-        if(!t.affordable(t.cap()))return;
-        freeze(l,t);
+        // A demonstration P09 claim is a separate procedure. Never dismantle a real gun.
+        boolean field=t.rows().values().stream().noneMatch(Assay::special);
+        if(!field&&!t.affordable(t.cap()))return;
         schedule(l,rates.route,now,rates.hold(),false);
         Surrender.plan(l,t,rates.route,percent);
         l.policy.putInt("stage",READY);
+        if(field)Satchel.start(l,rates.route,rates.hold(),percent);
+        if(!t.affordable(t.cap())&&!Satchel.canPack(l,t)){setShelf(l,PERSONAL);return;}
+        freeze(l,t);
         l.policy.putUUID("holder",winner);
         if(!Surrender.useful(l)){setShelf(l,PERSONAL);return;}
         event(l,now,"granted",winner);
     }
     static void freeze(Lot l,Terms t){
         l.policy.put("terms",t.save());
-        l.policy.putInt("sealed",t.roots().size());
+        l.policy.putInt("sealed",Satchel.roots(l,t).size());
     }
     static void transferPriority(Lot l,UUID victor,long now){
         if(victor!=null&&now<priority(l))l.policy.putUUID("holder",victor);
@@ -198,8 +201,10 @@ final class Dispatch {
         if(!active(l)&&!sale(l)&&phase(l)!=VAULT_PENDING)return;
         var t=terms(l);
         if(active(l)&&((hauled(l)&&!l.policy.hasUUID("holder"))||hauled(l)&&holder(l,l.owner)||until(l)<=0||
-                t.roots().size()!=l.policy.getInt("sealed")||spent(l)<0||spent(l)>t.cap()||!t.affordable(t.cap())))
+                Satchel.roots(l,t).size()!=l.policy.getInt("sealed")||spent(l)<0||spent(l)>t.cap()||
+                !t.affordable(t.cap())&&!Satchel.canPack(l,t)))
             throw new IllegalStateException("Invalid carrier or budget");
+        if(Satchel.fixed(l))Satchel.check(l,t);
         if(sale(l)&&t.rows().isEmpty()&&!l.empty())throw new IllegalStateException("No goods on shelf");
         t.rows().forEach((i,q)->{
             if(l.stock(i).isEmpty()||!q.icon().equals(Service.icon(l.stock(i))))throw new IllegalStateException("Invalid route stock");

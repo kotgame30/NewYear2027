@@ -22,6 +22,7 @@ final class CounterTerms {
     }
 
     static Map<Integer,Integer> owners(TradeBook b,Preview result){
+        if(Satchel.fixed(b.lot))return Satchel.pledge(b.lot);
         Map<Integer,Integer> selected=new LinkedHashMap<>();
         if(!Surrender.current(b.lot)||b.buyer||b.vault||b.lot.policy.getBoolean("magazine"))return selected;
         int budget=result.spent(); // quick food, loose change and unused points never contribute

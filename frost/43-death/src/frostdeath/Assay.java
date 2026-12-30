@@ -47,6 +47,7 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
         String extra="";
         int add=0;
         var data=s.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).getUnsafe();
+        if(id.equals("minecraft:ender_chest"))return keep("Эндер-сундуки отключены.");
         if(Legend.sample(s))return new Assay("frostdeath:claim_sample",id,"Образец P09","Особая процедура",
             "Только вместо всей доли. Обычная выдача и продажа закрыты.",1,1,4,false);
         if(s.is(Items.PAPER)&&s.has(DataComponents.CUSTOM_NAME))return keep("Записка. Вернётся к хозяину с надписью.");

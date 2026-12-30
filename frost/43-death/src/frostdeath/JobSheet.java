@@ -630,7 +630,7 @@ final class JobSheet {
                 money==0?"Забрать":(privateSale?"Вернуть за ":"Купить за ")+money;
             buttons("review",edge,w-a-b,name,true,selected&&funds&&s.page.permits(accept),()->check(accept,s.cart,0));
             if(!funds)s.help(edge,s.foot,w-a-b,20,"В наличии "+Wire.coins(s.page.funds())+". "+
-                (privateSale?"Возьми работу у мастера или выбери меньше.":"Уменьши выбор."));
+                (privateSale?"Возьми работу у Доминика или выбери меньше.":"Уменьши выбор."));
             return;
         }
         boolean empty=s.cart.isEmpty(),included=lines().stream().anyMatch(a->a.has(Wire.INCLUDED));
@@ -935,11 +935,11 @@ final class JobSheet {
         String title=switch(s.mode()){
             case Wire.SETTLED -> s.page.title();
             case Wire.STUB -> "Мои потери · последние 12 партий";
-            case Wire.DESK -> "Мастер · Приёмка";
+            case Wire.DESK -> "Доминик · Приёмка";
             case Wire.VERIFY -> s.page.permits(Action.WORK)?"Наряд на работу":"Проверка заказа";
             case Wire.REDEEM -> "Личный выкуп";
             case Wire.PUBLIC -> "Открытая полка";
-            default -> "Мастер · "+s.page.title();
+            default -> "Доминик · "+s.page.title();
         };
         fill(s.x-1,s.y+3,s.w+3,s.h-3,0x56301a0d);
         box(title);

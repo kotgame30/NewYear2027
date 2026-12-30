@@ -1,13 +1,13 @@
 # Белый след. Эксперимент для кампании на 10–15 дней. Все числа пробные.
 # Смена после перезапуска. У уже начатой операции остаются исходные цены и лимит.
-version 3
+version 4
 # limit <источник> <reserve|fixed|share> <предел или фиксированное число> <процент>
-# reserve считает долю дорогой части отдельно от припасов. share — чистое сравнение 40%.
-limit pvp reserve 6 40
+# reserve считает долю дорогой части отдельно от припасов. share — чистая доля.
+limit pvp reserve 6 50
 limit safe reserve 4 35
 # points — проверка общей цены. classic — штатные 2 единицы RC9 за окно.
 vault points
-# Срок с момента гибели. Учитывается лишь запущенное выживание. Для проверок двора есть изолированные часы.
+# Срок от упаковки. Учитывается лишь запущенное выживание. Для проверок двора есть изолированные часы.
 hold_seconds 7200
 # Оружие. Набор патронов, вместимость магазина, стоимость встроенной оснастки уже в цене модели.
 load tacz:glock_17 tacz:9mm 17 Глок-17
@@ -98,6 +98,7 @@ item tacz:ammo@tacz:9mm light
 item tacz:ammo@tacz:762x39 heavy
 item tacz:ammo@tacz:12g heavy
 retain minecraft:filled_map minecraft:written_book minecraft:writable_book minecraft:bundle minecraft:shulker_box minecraft:knowledge_book minecraft:recovery_compass
+retain minecraft:ender_chest
 retain frost_private_atlas:field_sheet frostwar:northern_atlas frostmarket:wallet
 retain frostbases:pass frostbases:impression frostbases:mark frostbases:finder frostbases:dispatch frostbases:notices frostbases:remote frostbases:tuner frostbases:viewer frostbases:watch
 
@@ -362,7 +363,7 @@ group rare minecraft raw_gold_block raw_iron_block sculk_catalyst sculk_sensor s
 group rare minecraft turtle_helmet wet_sponge wolf_armor zombie_head
 group ration minecraft beetroot_soup cake cooked_rabbit hay_block mushroom_stew rabbit_stew suspicious_stew
 group salvage minecraft bone_block dried_kelp_block glow_ink_sac ink_sac rabbit_hide sculk sculk_vein spider_eye
-group stage minecraft blast_furnace brewing_stand crafter dispenser dropper ender_chest hopper hopper_minecart
+group stage minecraft blast_furnace brewing_stand crafter dispenser dropper hopper hopper_minecart
 group stage minecraft trapped_chest
 group stock minecraft amethyst_block amethyst_cluster blue_ice lapis_block raw_copper_block redstone_block slime_block tinted_glass
 group tool minecraft armor_stand brush cauldron chest_minecart chipped_anvil damaged_anvil furnace_minecart golden_axe

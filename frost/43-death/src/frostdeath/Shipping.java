@@ -31,6 +31,8 @@ final class Shipping {
     final GarageDirection.Session direction;
     final GarageMove move;
     final Rules rules;
+    final ParcelPage parcels;
+    final StrapIndex straps=new StrapIndex(this);
     boolean enabled;
     Partner partner;
     Site site;
@@ -45,6 +47,7 @@ final class Shipping {
         garage=new Garage(game,this);
         desk=new Exchange(this);
         menus=new Stand(this);
+        parcels=new ParcelPage(this);
         workshop=new Workshop(this);
         speech=new Chatter(this);
         direction=new GarageDirection.Session(this);
@@ -154,7 +157,7 @@ final class Shipping {
         for(var changed:updates){
             if(Dispatch.phase(changed)==Dispatch.READY){
                 var who=Dispatch.uid(changed,"holder");
-                if(changed==fresh)guide(who,changed,"У огня можно взять припасы и груз. Первые "+format(Dispatch.priority(changed)-now)+" право у тебя.");
+                if(changed==fresh)guide(who,changed,"У огня выбери добычу. Твоё преимущество ещё "+format(Dispatch.priority(changed)-now)+".");
                 else note(who,changed.owner.equals(who)?"Можешь забрать своё на месте первой гибели.":
                     "К тебе перешло право на ещё одну могилу. Осталось "+format(Dispatch.priority(changed)-now)+".");
             }else if(Dispatch.ground(changed)&&!changed.owner.equals(winner))
@@ -189,7 +192,7 @@ final class Shipping {
         if(!Dispatch.active(l)||Dispatch.pending(l))return;
         var old=Dispatch.uid(l,"holder");
         var next=store.edit(l);
-        boolean local=!enabled||reason.equals("training_left")||reason.equals("counter_unavailable");
+        boolean local=Satchel.choosing(l)||!enabled||reason.equals("training_left")||reason.equals("counter_unavailable");
         Dispatch.release(next,clock.now(),reason,!local);
         clock.save();store.commit(null,null,next);
         if(!next.empty()){
@@ -284,7 +287,7 @@ final class Shipping {
                     var next=store.edit(l);Dispatch.transferPriority(next,null,now);
                     var recipient=Dispatch.uid(l,"holder");
                     store.commit(null,null,next);
-                    note(recipient,"Первая минута прошла. Теперь груз у огня может забрать любой.");
+                    note(recipient,"Преимущество закончилось. Огонь скоро останется только хозяину.");
                     note(l.owner,"Приоритет истёк. Если груз ещё у огня, ты можешь вернуть своё.");
                     continue;
                 }
@@ -305,7 +308,7 @@ final class Shipping {
     void leave(ServerPlayer p){
         var who=p.getUUID();
         invitations.remove(who);invitations.values().removeIf(t->who.equals(t.from()));
-        direction.leave(who);speech.leave(who);actor.leave(who);seen.remove(who);garage.leave(p);menus.leave(p);
+        direction.leave(who);speech.leave(who);actor.leave(who);seen.remove(who);straps.clear(who);garage.leave(p);menus.leave(p);
         clock.save();
         if(store.ready())for(var l:bags(who))if(!l.policy.contains("left")&&!l.policy.contains("pending_fall"))
             departure(l,p.level()==game.server.overworld()?p.blockPosition():last.getOrDefault(who,l.place));
@@ -326,7 +329,9 @@ final class Shipping {
         var online=game.server.getPlayerList().getPlayers();
         var couriers=new LinkedHashMap<ServerPlayer,Integer>();
         for(var p:online){
-            int n=Campaign.present(p)?bags(p.getUUID()).size():0;
+            var loads=Campaign.present(p)?bags(p.getUUID()):List.<Lot>of();
+            int n=loads.size();
+            straps.sync(p,loads,game.server.getTickCount()%80==0);
             burden(p,n);
             if(n>0)couriers.put(p,n);
         }
@@ -367,10 +372,11 @@ final class Shipping {
             game.follow(p,next.id);
             return "";
         }
+        if(Satchel.choosing(l))return "Выбери добычу у огня.";
         if(!Surrender.cargo(l))return "Перевозить нечего. Забери доступную россыпь у огня.";
         if(bags(who).size()>=rules.bags())return "Всё крепление занято. Положи или передай один из мешков.";
         var next=store.edit(l);
-        var mine=isolate(next);
+        var mine=Satchel.fixed(l)?null:isolate(next);
         boolean bonus=Dispatch.carry(next,who,clock.now());
         if(p instanceof Training)next.policy.putUUID("training_courier",who);
         clock.save();
@@ -385,6 +391,7 @@ final class Shipping {
         return enabled&&store.ready()&&!move.blocked()&&l!=null&&store.get(l.id)==l&&Campaign.present(p)&&!expire(l);
     }
     String fast(ServerPlayer p,Lot l,Map<Integer,Integer> items){
+        if(Satchel.current(l))return "Проверь весь набор у огня.";
         if(!valid(p,l)||p.getUUID().equals(l.owner)||!Dispatch.allowed(l,p.getUUID(),clock.now())||
             !Sites.accessible(p,l.place))return "Ты не у огня или права изменились.";
         if(!CashPort.allow(game.server,p.getUUID()))return "Закрой другую сделку. Вещи остаются у огня.";
