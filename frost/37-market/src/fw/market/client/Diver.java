@@ -40,7 +40,7 @@ final class Diver extends Carving {
         for(int s=-1;s<=1;s+=2){
             pivot(4.3*s,0,1.42,0,s*4.5,0);
             finish(TWILL);
-            plate(0,9.34,3.55,7.36,6.12,12,1,ALGAE);
+            plate(0,10.22,3.55,7.36,4.52,12,1,ALGAE);
             plate(0,8.05,8.25,7.14,5.63,6.77,1.18,KHAKI);
             finish(HIDE);
             plate(0,5.06,8.35,6.18,6.4,6.08,1.11,BOOT);
@@ -67,7 +67,7 @@ final class Diver extends Carving {
     }
     private void canvas(){
         finish(TWILL);
-        plate(0,14.48,.06,17.42,15.62,13.43,2.13,ALGAE);
+        plate(0,15.18,.06,17.42,14.22,13.43,2.13,ALGAE);
         plate(0,15.73,.46,15.62,14.72,14.09,2.22,KHAKI);
         b(0,11.35,7.19,10.97,5.24,2.3,ALGAE);
         for(int s=-1;s<=1;s+=2){

@@ -101,7 +101,14 @@ public final class SiteActors {
             if(!socket.name().isBlank())e.setCustomName(Component.literal(socket.name()));
             if(f.id().equals("grinch"))e.addTag("lucky_shelter_vendor");
         }else if(!type(e).equals(socket.type()))throw new IOException("Чужая сущность заняла ID · "+f.id());
-        if(!add&&!force&&e.distanceToSqr(point)<(f.id().equals("sable")?25:.08))return;
+        // A small correction of a fixed chair must also reach an old save.
+        // Leave the tailor his full walk to the shelves.
+        double slack=switch(f.id()){
+            case "sable" -> 25;
+            case "crow","walrus","yeti" -> NorthHouses.street(f.design())?.0025:.08;
+            default -> .08;
+        };
+        if(!add&&!force&&e.distanceToSqr(point)<slack)return;
         if(e instanceof groundwork.BeaverProp prop)prop.form(socket.uuid().equals(CART)?0:1);
         if(e instanceof groundwork.SableTailor){
             access(e,"routeX",Double.NaN);access(e,"audience",(Object)null);

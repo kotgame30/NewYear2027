@@ -97,11 +97,12 @@ public final class ShopStreet {
         final double aim(ServicePoint point){return Workshop.step(pull[point.ordinal()]);}
         final void touch(ServicePoint point){
             double dt=now-sampled;
-            if(revision!=place.revision()||dt<0||dt>3){
+            if(revision!=place.revision()||dt<0||dt>20){
                 java.util.Arrays.fill(pull,0);
                 revision=place.revision();dt=0;
             }
             sampled=now;
+            dt=min(dt,3); // Retain travel at low frame rates without snapping after lag.
             for(int i=1;i<pull.length;i++)
                 pull[i]=i==point.ordinal()?min(1,pull[i]+dt/5.5):max(0,pull[i]-dt/7);
         }

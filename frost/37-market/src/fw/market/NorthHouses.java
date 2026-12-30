@@ -35,6 +35,12 @@ final class NorthHouses {
         IRON=POLISHED_DEEPSLATE,SLATE=DEEPSLATE_TILES,BRICK=DEEPSLATE_BRICKS,
         GREEN=WAXED_WEATHERED_CUT_COPPER,RUST=WAXED_EXPOSED_CUT_COPPER;
     private NorthHouses(SitePlan model){h=model;}
+    // Offsets are measured in the room's own axes, before turning the house.
+    // Leave the native encounter tags and the original v1 sites untouched.
+    private void chair(double x,double y,double z){
+        var actor=h.actors.getFirst();
+        h.actors.set(0,new SitePlan.Socket(actor.type(),actor.uuid(),actor.name(),x,y,z,actor.yaw()));
+    }
     private void b(int x,int y,int z,Block block){h.put(x,y,z,block);}
     private void s(int x,int y,int z,BlockState value){h.put(x,y,z,value);}
     private void top(int x,int y,int z,Block slab){
@@ -654,6 +660,7 @@ final class NorthHouses {
     // quest hearth. Its long east loggia now serves both arrivals from the
     // road and the stoker; the test damper takes up a separate side pocket.
     private void boiler(){
+        chair(4.90,0,2.50); // The left heel clears the edge of the bench.
         h.cells.clear();h.access.clear();h.core.clear();
         h.area(-8,-1,-7,13,16,9);
         for(int z=-1;z<=1;z++){
@@ -810,6 +817,7 @@ final class NorthHouses {
      * use a sealed live-well on a raised stone slipway; the shop and pier
      * callbacks, keyed chest and six fishing cells are identical. */
     private void dock(boolean dry){
+        chair(.50,0,.69); // The boot heels sit on the deck ahead of the low stool.
         final var chest=h.cells.get(new BlockPos(-1,-3,3));
         if(chest==null||!chest.is(CHEST))throw new IllegalStateException("FishingPier.CHEST");
         h.cells.clear();h.access.clear();h.core.clear();
@@ -939,6 +947,7 @@ final class NorthHouses {
     private static Block yarn(int x,int z){return n(x,z)%4==1?STRIPPED_MANGROVE_LOG:SPRUCE_PLANKS;}
 
     private void archive(){
+        chair(.67,8.50,-1.60); // Clear the newel at the head of the stairs.
         h.cells.clear();h.access.clear();h.core.clear();
         h.area(-6,-1,-7,6,20,9);
         h.approach(0,-1,9);h.approach(1,-1,9);

@@ -32,7 +32,7 @@ final class Stoker extends Carving {
         for(int s=-1;s<=1;s+=2){
             pivot(5.63*s,0,s<0?-.65:1.67,0,s<0?-13:3.64,0);
             finish(TWILL);
-            plate(0,10.3,4.0,7.44,6.6,13,1.1,JERSEY);
+            plate(0,10.78,4.0,7.44,5.64,13,1.1,JERSEY);
             finish(HIDE);
             plate(0,5.3,8.0,6.25,8,6,.68,LEATHER);
             plate(0,2.38,9,7.1,3.8,8.73,.71,FELL);
