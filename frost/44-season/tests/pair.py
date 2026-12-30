@@ -61,7 +61,43 @@ def supplies(temp, jar):
     install.require(install.supply_plan(folder, True) is None and target.read_bytes() == text, "T08")
 
 
-def check(folder, version, root):
+def repo_inputs(root, bundle, profile):
+    # Reconstruct a small fixture from the installed pair. Never edit a real dist directory.
+    reject("P35", release.inputs, argparse.Namespace(from_repo=True, companions=root, death_config=None))
+    reject("P35", release.inputs, argparse.Namespace(from_repo=False, companions=root, death_config=None))
+    stage = root / "repo"
+    for rel in release.REPO_B:
+        dest = stage / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        data = bundle.read(release.MODS + dest.name)
+        dest.write_bytes(data)
+        dest.with_suffix(".jar.sha256").write_text(install.digest(data) + "  " + dest.name + "\n", "ascii")
+    config = stage / release.DEATH_B
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_bytes(profile.replace(b"\n", b"\r\n"))
+    market = stage / "37-market/dist/FrostMarket.jar"
+    extra = market.with_name("unrelated.jar")
+    extra.write_bytes(b"not shipped")
+    expected = release.repository(release.HOME.parent)
+    install.require(release.repository(stage) == expected and expected[1] == profile, "T15")
+    install.require(set(expected[0]) == {Path(k).name for k in release.REPO_B}, "T16")
+    note = market.with_suffix(".jar.sha256")
+    raw = note.read_bytes()
+    note.write_bytes(raw.replace(b"FrostMarket.jar", b"different.jar"))
+    reject("P37", release.repository, stage)
+    note.write_bytes(raw)
+    config.write_bytes(profile + b"# edited\n")
+    reject("P38", release.repository, stage)
+    config.write_bytes(profile)
+    market.write_bytes(b"bad")
+    reject("P37", release.repository, stage)
+    note.write_text(install.digest(b"bad") + "  FrostMarket.jar\n", "ascii")
+    reject("P37", release.repository, stage)
+    note.rename(stage / "missing")
+    reject("P36", release.repository, stage)
+
+
+def check(folder, version, root, from_repo=False):
     info, files = install.kit(True)
     index = json.loads((folder / f"FrostWar-{version}-manifest.json").read_text("utf-8-sig"))
     install.require(index["version"] == version, "T05")
@@ -81,6 +117,8 @@ def check(folder, version, root):
     packs.mkdir(parents=True)
     mods.mkdir()
     with zipfile.ZipFile(folder / f"FrostWar-{version}-Guest.mrpack") as bundle:
+        if from_repo:
+            repo_inputs(root, bundle, profile)
         # Only known, already-verified filenames enter the fixture.
         for name in (install.BASE, install.COMMON):
             (mods / name).write_bytes(bundle.read(release.MODS + name))
@@ -149,12 +187,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pair", required=True, type=Path)
     parser.add_argument("--version", default="0.9.16")
+    parser.add_argument("--from-repo", action="store_true", help="also check the tested B release inputs")
     args = parser.parse_args()
     try:
         install.require(re.fullmatch(r"\d+\.\d+\.\d+", args.version), "P29")
         dates()
         with tempfile.TemporaryDirectory(dir=args.pair.absolute().parent, prefix="verification-") as tmp:
-            check(args.pair.absolute(), args.version, Path(tmp))
+            check(args.pair.absolute(), args.version, Path(tmp), args.from_repo)
     except install.CheckError as issue:
         print("FW30 CHECK", issue)
         return 2

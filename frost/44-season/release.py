@@ -50,18 +50,67 @@ def stock(root):
     return spec
 
 
+# Only the three approved release artifacts are eligible. No directory-wide copy.
+# This shortcut targets one tested B set. Other builds use explicit, reviewed inputs.
+REPO_B = {
+    "32-bases/dist/FrostBases-0.10.1.jar": "fb314cb667adfbbf1184d3104723885a328f028fb8cf0fa5d5afe87043d16e85",
+    "43-death/dist/FrostDeath-0.8.1-B.jar": "b3348e505ac852f6f5531a0693e7ec16ca027ba92cedcc2232391b67f0d9a6cc",
+    "37-market/dist/FrostMarket.jar": "5d610e29c6faa98647018d24aa6a653f360949d328fc1865d5af232ae10dca59",
+}
+DEATH_B = "43-death/profile/corpse-server.toml"
+PROFILE_B = "32c95b7bae5b479dd01edf31e28be439fcb48e9f9a37d3d8b6d8007d0924fa28"
+
+
+def repository(root):
+    def read(rel, limit):
+        path = root / rel
+        require(all(regular(p) for p in (path, *path.parents)) and path.is_file()
+                and 0 < path.stat().st_size <= limit, "P36")
+        return path.read_bytes()
+
+    jars = {}
+    for rel, expected in REPO_B.items():
+        name = Path(rel).name
+        sidecar = read(rel + ".sha256", 512).removeprefix(b"\xef\xbb\xbf").split()
+        require(sidecar == [expected.encode(), name.encode()], "P37")
+        content = read(rel, 64 * 1024 * 1024)
+        require(digest(content) == expected, "P37")
+        jars[name] = content
+    profile = read(DEATH_B, 1024 * 1024).replace(b"\r\n", b"\n")
+    require(digest(profile) == PROFILE_B, "P38")
+    sources = ((name, io.BytesIO(content)) for name, content in jars.items())
+    return collect(sources), profile
+
+
+def inputs(args):
+    if args.from_repo:
+        require(args.companions is None and args.death_config is None, "P35")
+        return repository(HOME.parent)
+    require(args.companions is not None and args.death_config is not None, "P35")
+    selected = select(args.companions)
+    require(regular(args.death_config) and 0 < args.death_config.stat().st_size <= 1024 * 1024, "P30")
+    return selected, args.death_config.read_bytes()
+
+
 def select(folder):
+    return collect((p.name, p) for p in folder.glob("*.jar"))
+
+
+def collect(sources):
     choices = {}
-    for path in folder.glob("*.jar"):
-        require(regular(path) and path.is_file(), "P03")
-        mods = inspect_jar(path)
+    names = {}
+    for filename, source in sources:
+        if isinstance(source, Path):
+            require(regular(source) and source.is_file(), "P03")
+        mods = inspect_jar(source)
         matches = [mid for mid in mods if mid in NEEDED]
         if not matches:
             continue
         mid = matches[0]
         require(mid not in choices and len(mods) == 1 and
-                re.fullmatch(r"[a-zA-Z0-9._+-]{1,100}\.jar", path.name), "P04")
-        choices[mid] = (mods[mid], path)
+                re.fullmatch(r"[a-zA-Z0-9._+-]{1,100}\.jar", filename), "P04")
+        choices[mid] = (mods[mid], source)
+        names[mid] = filename
     require(set(choices) == set(NEEDED), "P05")
     dependencies({**choices, "luckygroundwork": ("0.9.8", None)})
     require(choices["frostbases"][0] != "0.9.0", "P06")
@@ -70,7 +119,8 @@ def select(folder):
         mods = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8-sig"))
         require(any(link.get("modId") == "corpse" and link.get("versionRange") == "[1.21.1-1.1.22]"
                     for link in mods["dependencies"]["frostdeath"]), "P07")
-    return {path.name: path.read_bytes() for _, path in choices.values()}
+    return {names[mid]: f.read_bytes() if isinstance(f, Path) else f.getvalue()
+            for mid, (_, f) in choices.items()}
 
 
 def calendar(days, at):
@@ -247,9 +297,7 @@ def assemble(args, folder):
     version = args.version
     require(re.fullmatch(r"\d+\.\d+\.\d+", version), "P29")
     info, files = kit(True)
-    selected = select(args.companions)
-    require(regular(args.death_config) and 0 < args.death_config.stat().st_size <= 1024 * 1024, "P30")
-    profile = args.death_config.read_bytes()
+    selected, profile = inputs(args)
     settings = calendar(args.days, args.final_at)
     shared = {**selected, COMMON: files[COMMON]}
     server = args.source / "FrostWar-0.9.16-Server-Setup.zip"
@@ -290,8 +338,11 @@ def assemble(args, folder):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("--source", "--companions", "--death-config", "--output"):
+    for key in ("--source", "--output"):
         parser.add_argument(key, required=True, type=Path)
+    parser.add_argument("--from-repo", action="store_true", help="use the pinned B releases in the same source tree")
+    parser.add_argument("--companions", type=Path, help="directory with reviewed companion JARs")
+    parser.add_argument("--death-config", type=Path, help="corpse-server.toml for those companions")
     parser.add_argument("--version", default="0.9.16")
     parser.add_argument("--days", type=int, default=12)
     parser.add_argument("--w07", action="store_true", help="seed W07 market switches for a fresh server")
