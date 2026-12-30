@@ -26,12 +26,53 @@ final class BearingPanel extends ServicePanel {
     private final ItemStack from,to;
     private final int index,tick;
 
-    BearingPanel(String title,JsonObject data){
+    // A copy of the bearing just read on the square, private to this client.
+    // It has no destination coordinates. Walking sideways will not correct it.
+    private record Course(String id,String name,int notch,long readAt){}
+    private static Course slip;
+    static void forget(){slip=null;}
+    private static float relative(int notch,float yaw){
+        return net.minecraft.util.Mth.wrapDegrees((float)(notch*5.625)-180-yaw);
+    }
+    static String pocket(GuiGraphics g,Font font,int mx,int my){
+        var c=slip;
+        if(c==null)return null;
+        var game=Minecraft.getInstance();var p=game.player;
+        if(p==null||game.level==null||game.level.dimension()!=net.minecraft.world.level.Level.OVERWORLD)return null;
+        long age=game.level.getGameTime()-c.readAt;
+        if(age<0||age>36000){forget();return null;}
+        float angle=relative(c.notch,p.getYRot());
+        boolean straight=Math.abs(angle)<=3;
+        int light=straight?0xff9afcd4:0xffe9bd72;
+        // Eighteen pixels of inlay between the bottom two seams of the purse.
+        blit(g,161,165,18,18,26,46,134,134);
+        g.fill(168,165,172,167,light);g.fill(169,166,171,168,light);
+        var pose=g.pose();pose.pushPose();
+        pose.translate(170,174,0);
+        pose.mulPose(Axis.ZP.rotationDegrees(angle));
+        g.fill(-1,-6,1,6,0xff301e24);g.fill(-1,1,1,5,0xffb5c6cb);
+        g.fill(-2,-4,2,-1,0xff92262c);g.fill(-1,-6,1,-1,0xffff6d50);
+        g.fill(-1,-1,1,1,0xffffdd95);pose.popPose();
+        String text=c.name+" · от доски";
+        int room=109;
+        float scale=Math.min(1,room/(float)Math.max(1,font.width(text)));
+        pose.pushPose();
+        pose.translate(Math.round(238-font.width(text)*scale*.5f),170,0);
+        pose.scale(scale,scale,1);g.drawString(font,text,0,0,light,false);pose.popPose();
+        Postmark.desk(g,c.id,298,166,16);
+        if(mx<159||mx>=316||my<164||my>=184)return "";
+        String course=NAMES[((c.notch+4)/8)&7];
+        return "От площади · "+course+"\nСтрелка хранит исходный курс.";
+    }
+
+    BearingPanel(String title,String vendor,JsonObject data){
         this.title=title;this.data=data;
         index=Math.max(0,PLACES.indexOf(txt("site")));tick=num("tick")&63;
         from=data.has("in")?CatalogIcon.stack(txt("in")):ItemStack.EMPTY;
         to=data.has("out")?CatalogIcon.stack(txt("out")):ItemStack.EMPTY;
         SignNeedle.point(tick);
+        var level=Minecraft.getInstance().level;
+        if(level!=null&&PLACES.contains(txt("site")))slip=new Course(txt("site"),vendor,tick,level.getGameTime());
     }
     private int num(String k){return data.has(k)?data.get(k).getAsInt():0;}
     private String txt(String k){return data.has(k)?data.get(k).getAsString():"";}
@@ -68,7 +109,7 @@ final class BearingPanel extends ServicePanel {
             g.fill(x-1,y-1,x+1,y+1,PAPER);
         }
         if(Math.hypot(mx-93,my-113)<77)
-            hover="Стрелка над доской укажет путь\nБирюзовая точка — твой взгляд";
+            hover="Стрелка над доской укажет путь\nБирюзовая точка — твой взгляд\nКурс останется в кошельке";
         label(g,txt("sign"),235,35,102,JAM);
         blit(g,181,50,108,54,108*(index%3),230+54*(index/3),108,54);
         label(g,txt("band"),235,109,102,INK);

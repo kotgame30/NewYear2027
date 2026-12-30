@@ -53,7 +53,7 @@ public final class Workshop {
     }
     @SubscribeEvent public static void leave(ClientPlayerNetworkEvent.LoggingOut e){
         for(var a:active.values())a.silence();
-        cast.clear();active.clear();motion.clear();StreetSounds.clear();SiteView.clear();SignNeedle.clear();steam(0);
+        cast.clear();active.clear();motion.clear();StreetSounds.clear();SiteView.clear();SignNeedle.clear();BearingPanel.forget();steam(0);
     }
     public static boolean dressed(String id){return cast.contains(id);}
     static boolean empty(){return cast.isEmpty();}

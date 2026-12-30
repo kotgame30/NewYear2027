@@ -20,7 +20,7 @@ abstract class ServicePanel {
             case "stationery","ribbon"->new PostPanel(skin,caption,subtitle,form);
             case "freight"->new FreightPanel(form);
             case "semaphore"->new CrossingPanel(form);
-            case "bearings"->new BearingPanel(caption,form);
+            case "bearings"->new BearingPanel(caption,subtitle,form);
             case "steam"->new StovePanel(caption,subtitle,form);
             case "diving"->new DivingPanel(caption,subtitle,form);
             case "press"->new PressPanel(caption,subtitle,form);

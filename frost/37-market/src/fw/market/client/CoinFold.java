@@ -65,7 +65,9 @@ final class CoinFold {
         if(mx>=160&&mx<=315&&my>=37&&my<=53)hover="Вместится ещё "+(limit-n)+" мон.";
         g.fill(296,15,315,33,close(mx,my)?0xff993927:0xff683428);centre(g,"×",296,15,19,18,TAN,1);
         String message=pending?"Пересчёт…":note.isEmpty()?"Кошелёк удачи":note;
-        centre(g,message,158,165,158,18,pending||note.isEmpty()?TAN:delta!=0?SEA:0xffffb59c,1);
+        String course=note.isEmpty()&&!pending?BearingPanel.pocket(g,font,mx,my):null;
+        if(course==null)centre(g,message,158,165,158,18,pending||note.isEmpty()?TAN:delta!=0?SEA:0xffffb59c,1);
+        else if(!course.isEmpty())hover=course;
         if(note.length()>21&&mx>=156&&mx<320&&my>=164&&my<184)hover=note;
         float age=(Util.getMillis()-opened)/370f;
         if(n>0){
