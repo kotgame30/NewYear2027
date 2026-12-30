@@ -28,7 +28,7 @@ final class Satchel {
     }
     static boolean single(Lot l,Terms t,int k,Assay q){
         if(!current(l)||!l.policy.getBoolean("single30")||q.cost()<=t.cap()||q.supply()||
-           q.free()||q.money()||q.special()||Pockets.inside(k)&&!l.policy.getBoolean("single_pocket"))return false;
+           q.free()||q.money()||q.special()||q.volume()||Pockets.inside(k)&&!l.policy.getBoolean("single_pocket"))return false;
         var s=l.stock(k);
         return !s.isEmpty()&&!Pockets.backpack(s)&&!s.has(DataComponents.CONTAINER)&&
             !s.has(DataComponents.BUNDLE_CONTENTS)&&!s.has(DataComponents.CONTAINER_LOOT)&&
@@ -124,6 +124,7 @@ final class Satchel {
             int addr=e.getKey(),k=addr<0?~addr:addr,n=e.getValue();
             var q=t.rows().get(k);
             require(q!=null&&q.trade()&&!q.money()&&!q.special()&&!q.free()&&n>0&&n<=l.stock(k).getCount());
+            if(q.volume())require(addr>=0&&n==1&&SpecialStock.recorded(l.stock(k)));
             if(addr<0){
                 require(n<=offer.pocket.getOrDefault(k,0));
                 pocket.put(k,n);

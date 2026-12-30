@@ -34,12 +34,39 @@ public final class SpecialStock {
     public static boolean canSealMap(ItemStack stack){
         return stack!=null&&atlas(stack)&&stack.getItem().canFitInsideContainerItems();
     }
+    // M05 stores pages under an opaque key in the world. The native number is NOT a route to
+    // old player folders. No page, pin or identity is sent to the counter or the loot screen.
+    static UUID carrier(ItemStack s){
+        var data=s.get(DataComponents.CUSTOM_DATA);
+        return data!=null&&data.getUnsafe().hasUUID("frost_carrier")?data.getUnsafe().getUUID("frost_carrier"):Wire.NONE;
+    }
+    static boolean recorded(ItemStack s){
+        var game=FrostDeath.current;
+        if(game==null||!game.server.isSameThread()||!atlas(s))return false;
+        try{
+            var store=Class.forName("privateatlas.FolioStore");
+            var access=store.getDeclaredMethod("get",net.minecraft.server.MinecraftServer.class);
+            var contents=store.getDeclaredField("volumes");
+            if(!access.trySetAccessible()||!contents.trySetAccessible())return false;
+            var bound=((Map<?,?>)contents.get(access.invoke(null,game.server))).get(carrier(s));
+            if(bound==null)return false;
+            var type=bound.getClass();
+            var sheet=type.getDeclaredField("sheet");
+            var title=type.getDeclaredField("name");
+            var empty=type.getDeclaredMethod("empty");
+            if(!sheet.trySetAccessible()||!title.trySetAccessible()||!empty.trySetAccessible()||
+                sheet.getBoolean(bound)||(boolean)empty.invoke(bound))return false;
+            var cover=net.minecraft.network.chat.Component.literal((String)title.get(bound)).withStyle(st->st.withItalic(false));
+            return cover.equals(s.get(DataComponents.CUSTOM_NAME));
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError incompatible){return false;}
+    }
     static Assay atlasPrice(ItemStack s,Rates rules){
+        if(!SafeTerms.route()||!recorded(s))return Assay.keep("Пустая или неподтверждённая книга останется у владельца.");
         String key=Service.icon(s);
         var q=rules.price(key);
         if(q==null||rules.blocked(key))return Assay.keep("Книга закрыта правилами кампании.");
-        return new Assay(key,key,"Полевой атлас · запечатан",q.name(),
-            "Только эта книга. Читать можно после выдачи. Другие карты и личный журнал не передаются.",
+        return new Assay(key,key,"Полевой атлас",q.name(),
+            "В мешке книга закрыта. Забери её в гараже, чтобы прочесть. Другие карты останутся у владельца.",
             q.points(),1,q.tone(),false);
     }
     static int wallet(ItemStack s){

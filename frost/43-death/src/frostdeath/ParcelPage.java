@@ -35,6 +35,7 @@ final class ParcelPage {
             String from=Pockets.inside(k)?"Из рюкзака":bag?"Пустой рюкзак":"У огня";
             String detail=one?"Занимает весь мешок. Припасы остаются в кармане.":
                 closed?"В эту долю не помещается. Останется хозяину.":
+                q.volume()?"Книга откроется после выдачи в гараже. Личные отметки из других книг останутся у владельца.":
                 bag?"Внутренние карманы выбирай отдельно. Чужие вещи внутрь не попадут.":
                 Pockets.inside(k)?"Вынешь отдельно. Остальное останется в рюкзаке.":
                 quick>0?"В кармане можно оставить до "+quick+" шт. Остальное расходует место в мешке.":
@@ -46,7 +47,7 @@ final class ParcelPage {
         }
         rows.sort(Comparator.comparingInt(r->r.has(Wire.CLOSED_ROW)?3:r.variable()>0?1:0));
         if(privateCount>0)rows.add(new Wire.Line(-1,"minecraft:tripwire_hook","Личное","Только хозяину",
-            "Документы, ключи и другие защищённые вещи в трофеи не входят.",1,0,1,0)
+            "Листы, ключи и личные записи в трофеи не входят.",1,0,1,0)
             .layout(-1,Wire.RESTRICTED|Wire.CLOSED_ROW,"Только хозяину","",-1));
         if(rows.size()>Wire.MAX){game.close(p,"Слишком много вещей. Всё осталось у огня.");return;}
         var menu=game.issue(p,Wire.FOLD,l,List.of());

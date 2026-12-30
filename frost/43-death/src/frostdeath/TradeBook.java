@@ -52,7 +52,7 @@ final class TradeBook {
             else if(forced){from="С пломбой";detail=q.money()?"Эти монеты получишь при сдаче. Они уже в мешке и не занимают место в нём.":"Семь патронов из магазина вместо всей предметной доли."; }
             else if(looseCoin)detail="Россыпь можно взять только у огня. Оставшиеся монеты вернутся владельцу бесплатно.";
             else if(lock)detail="В оставшуюся долю не помещается. "+detail;
-            else if(vault)detail="Уже изъято. Очки второй раз не списываются. "+detail;
+            else if(vault)detail="Уже изъято из сейфа. Забери на стойке. "+detail;
             int id=TicketRows.id(l,k);
             Price price=special||q.free()||looseCoin||forced||vault?null:units.computeIfAbsent(q,a->price(provider,s,a));
             if(buyer&&!q.free()&&price==null){lock=true;detail="Ставка не подтверждена. Вещь сохранена на стойке.";}
@@ -68,7 +68,7 @@ final class TradeBook {
         return new Product(q.key(),"",q.grade(),q.cost(),q.portion(),wear,q.supply());
     }
     static Price price(Partner partner,ItemStack s,Assay q){
-        if(partner==null)return null;
+        if(partner==null||q.volume())return null;
         try{return partner.quote(product(s,q));}
         catch(RuntimeException|LinkageError failure){return null;}
     }

@@ -37,7 +37,9 @@ final class Pockets {
     }
     static ItemStack foreign(Lot lot,int key){
         ItemStack v=payout(lot,key).copy();
-        if(!ItemStack.isSameItemSameComponents(v,Assay.coinShape()))
+        // The physical folio has a canonical, server-checked cover. Removing it breaks both
+        // subsequent M05 recognition and the owner's ability to seal the delivered book.
+        if(!SpecialStock.atlas(v)&&!ItemStack.isSameItemSameComponents(v,Assay.coinShape()))
             v.remove(net.minecraft.core.component.DataComponents.CUSTOM_NAME);
         return v;
     }

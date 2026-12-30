@@ -14,6 +14,7 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
     static Terms quote(Rates table,boolean vault,int count,IntFunction<ItemStack> stock,IntPredicate allowed) {
         Map<Assay,Integer> amounts=new LinkedHashMap<>();
         Map<Integer,Assay> rows=new LinkedHashMap<>();
+        var books=new HashMap<UUID,List<Integer>>();
         // Reserve room for every physical item should the shell leave its contents behind.
         int additional=Math.max(0,count-41);
         for(int i=0;i<count;i++){
@@ -33,7 +34,8 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
                 additional+=occupied;
             }
             if(q.trade()){
-                amounts.merge(q,s.getCount(),Integer::sum);
+                if(q.volume())books.computeIfAbsent(SpecialStock.carrier(s),k->new ArrayList<>()).add(i);
+                else amounts.merge(q,s.getCount(),Integer::sum);
                 rows.put(i,q);
             }
             if(!bag)continue;
@@ -45,9 +47,16 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
                     var child=Assay.assess(nested,table).series(table.route);
                     if(!child.trade()||child.special())continue;
                     rows.put(Pockets.key(i,tool,pos),child);
-                    amounts.merge(child,nested.getCount(),Integer::sum);
+                    if(child.volume())books.computeIfAbsent(SpecialStock.carrier(nested),k->new ArrayList<>()).add(Pockets.key(i,tool,pos));
+                    else amounts.merge(child,nested.getCount(),Integer::sum);
                 }
             }
+        }
+        // Genuine copies have distinct keys. Two pointers to the same pages must never be split
+        // between a raider and the original owner, or count twice towards the loot allowance.
+        for(var group:books.values()){
+            if(group.size()==1)amounts.merge(rows.get(group.getFirst()),1,Integer::sum);
+            else group.forEach(rows::remove);
         }
         int assets=0,supplies=0;
         for(var e:amounts.entrySet()){

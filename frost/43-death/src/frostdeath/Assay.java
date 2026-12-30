@@ -29,6 +29,7 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
         if(!trade()||supply||!r.serial().contains(key))return this;
         return new Assay(key,icon,name,grade,why+" Серийная деталь, вклад как у припасов.",cost,portion,tone,true);
     }
+    boolean volume(){return key.equals("antiqueatlas:antique_atlas");}
     boolean money(){return key.equals("minecraft:gold_nugget@lucky_coin");}
     boolean free(){return key.equals("frostdeath:owner_only");}
     static Assay privateUnit(ItemStack s){
@@ -62,13 +63,14 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
         if(Legend.sample(s))return new Assay("frostdeath:claim_sample",id,"Образец P09","Особая процедура",
             "Только вместо всей доли. Обычная выдача и продажа закрыты.",1,1,4,false);
         if(s.is(Items.PAPER)&&s.has(DataComponents.CUSTOM_NAME))return keep("Записка. Вернётся к хозяину с надписью.");
-        if(SpecialStock.atlas(s)||id.equals("minecraft:map")||id.equals("minecraft:book")||id.equals("minecraft:enchanted_book"))
+        if(id.equals("minecraft:map")||id.equals("minecraft:book")||id.equals("minecraft:enchanted_book"))
             return keep("Карты и книги хранятся у владельца.");
         if(TrailEvents.personal(s))return keep("Личное право. Только владельцу.");
         if(id.equals("frostmarket:wallet"))return keep("Кошелёк и его баланс вернутся вместе. Отдельно берут только россыпь.");
         if(bound(s))
             return keep("Привязанный или легендарный предмет. Вернуть только хозяину.");
         if(id.startsWith("frostmarket:"))return keep("Товар рынка без трофейной ставки. Бесплатно возвращается владельцу.");
+        if(SpecialStock.atlas(s))return SpecialStock.atlasPrice(s,rules);
         if(PRIVATE.contains(id)||id.equals("antiqueatlas:antique_atlas")||id.startsWith("frost_private_atlas:")||
             s.has(DataComponents.MAP_ID)||s.has(DataComponents.WRITTEN_BOOK_CONTENT)||s.has(DataComponents.WRITABLE_BOOK_CONTENT)||
             s.has(DataComponents.LODESTONE_TRACKER))return keep("Личные данные или право доступа. Остаётся у владельца.");

@@ -46,7 +46,7 @@ public final class SafeTerms {
         var q=terms.rows().get(index);
         if(!refusal(p).isEmpty()||game.server!=p.server||p.getUUID().equals(owner)||op.equals(Wire.NONE)||
             game.ledger.recorded(op)||take.isEmpty()||q==null||!Service.icon(take).equals(q.icon())||
-            !ownerCanStore(take,owner)||q.special()&&left!=cap())return false;
+            !ownerCanStore(take,owner)||q.volume()&&!SpecialStock.recorded(take)||q.special()&&left!=cap())return false;
         int points=cost(index,take.getCount());
         if(points<1||points>left||left>cap())return false;
         var who=game.server.getPlayerList().getPlayer(owner);
