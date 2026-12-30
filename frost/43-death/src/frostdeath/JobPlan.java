@@ -71,7 +71,7 @@ record JobPlan(int station,int part,boolean mistake) {
             case IN->BIN+part;
             case TRAY->part==1?POLISH:CUT;
             case CUT,POLISH->PRESS;
-            case PRESS->j.contains("wheel")&&Workshop.remaining(l)>=16?j.getInt("wheel"):IN;
+            case PRESS->j.contains("wheel")&&Workshop.remaining(l)>=8?j.getInt("wheel"):IN;
             case BIN,BIN+1,BIN+2->TRAY;
             default->IN;
         };
@@ -93,7 +93,7 @@ record JobPlan(int station,int part,boolean mistake) {
             case BIN,BIN+1,BIN+2->5;default->6;
         };
         int left=Workshop.remaining(l);
-        if(reserve()==0&&left<=cycle+2)return left;
+        if(mistake&&reserve()==0&&left<=cycle+2)return left;
         return Math.clamp(left-reserve(),1,cycle);
     }
     int credit(Lot l,boolean accurate){

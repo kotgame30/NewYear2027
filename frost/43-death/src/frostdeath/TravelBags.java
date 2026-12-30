@@ -103,7 +103,7 @@ final class TravelBags {
         if(parts.stream().anyMatch(x->FILTERS.stream().anyMatch(f->TITLES.get(f).equals(x))))
             what+=" Личные фильтры сбросятся. Автоматика выключена.";
         String note="Рюкзак без вещей. "+(27+18*tier)+" яч. Основа "+grade.points()+
-            (tier==0?"":", ёмкость +"+tier)+"."+what+" Содержимое выбирают отдельно за те же очки.";
+            (tier==0?"":", ёмкость +"+tier)+"."+what+" Вещи внутри можно выбрать отдельно.";
         return new Assay(id,id,"",grade.name(),note,cost,1,grade.tone(),false);
     }
     static ItemStack shell(ItemStack src){

@@ -154,9 +154,9 @@ final class Stand {
                 "Всё, что останется вне пломбы, вернётся хозяину.":q.notes();
             boolean rounds=!q.money()&&Surrender.auto(l,q);
             if(rounds)detail="Патроны за всю предметную долю. СКС и патрон в стволе остаются хозяину.";
-            if(q.special())detail=closed?"Очки уже потрачены. Заявка закрыта.":"Все очки или одно заявление. Выбор только у приёмщика.";
+            if(q.special())detail=closed?"Припасы уже взяты. Заявка закрыта.":"Заявка заменяет всю долю. Подать её можно на приёмке.";
             if(instant>0){if(!q.money())detail+=" Предел общий для всех посетителей.";}
-            else if(closed)detail="Нужно "+q.cost()+", доступно "+Dispatch.budget(l)+". "+detail;
+            else if(closed)detail="В оставшуюся долю не помещается. "+detail;
             else if(!q.money())detail=(Dispatch.raid(l)?"Выдача только на приёмке. ":"Пока под печатью. ")+detail;
             int flags=(inside?Wire.INSIDE:0)|(Pockets.backpack(stock)?Wire.PACK:0)|(q.special()?Wire.SPECIAL:0)|
                 (q.money()&&!Dispatch.raid(l)?Wire.COIN:0)|(closed?Wire.CLOSED_ROW:0);
@@ -201,12 +201,12 @@ final class Stand {
         String summary="Доставка · "+road.timer(l);
         int factor=l.policy.getInt("factor");
         if(factor>0&&factor<100)summary="Повтор · "+factor+" % доли";
-        String limit=Dispatch.raid(l)?"Сейф · состав закреплён":"Уже взято "+Dispatch.spent(l)+" из "+Dispatch.terms(l).cap()+" очк.";
+        String limit=Dispatch.raid(l)?"Сейф · состав закреплён":Dispatch.spent(l)>0?"Часть припасов уже взята":"Припасы пока не трогали";
         boolean cargo=Surrender.cargo(l);
         if(Surrender.sealed(l)>0){
             int keep=held||ground?0:Math.max(0,Surrender.total(l,Dispatch.terms(l))-Surrender.sealed(l)-
                 Math.max(0,l.policy.getInt("limit_coins")-l.policy.getInt("taken_coins")));
-            limit="В мешке "+Wire.coins(Surrender.sealed(l))+(keep>0?" · хозяину "+keep:"")+" · "+Dispatch.budget(l)+" очк.";
+            limit="В мешке "+Wire.coins(Surrender.sealed(l))+(keep>0?" · хозяину "+keep:"");
         }
         if(!cargo&&!mine)hint="Можно забрать только быструю часть. Путь до гаража не нужен.";
         else if(l.policy.getBoolean("magazine"))hint="За доставку "+contents(Surrender.sealed(l),7)+". СКС и патрон в стволе остаются хозяину.";
@@ -227,12 +227,11 @@ final class Stand {
                 .layout(-1,q.flags()|(special&&!q.has(Wire.COIN)?Wire.DANGER:0),q.source(),"Сразу в инвентарь",q.family()));
         }
         if(rows.isEmpty()){offer(p,l,note.isBlank()?"Быстрые порции закончились. Вези остаток к приёмщику.":note);return;}
-        int cap=Quick.limit(l)-Dispatch.spent(l);
         var menu=game.issue(p,Wire.QUICK,l,List.of());
         Wire.send(p,new Wire.Page(menu.nonce(),Wire.QUICK,"Взять сразу",note.isBlank()?
-            (special?"Трата очков закроет заявку на особое оружие. Монеты не тратят очки.":
+            (special?"Если взять припасы, заявку на оружие подать уже не получится. Монеты можно брать.":
             "Лимит на всю партию. Монеты идут отдельно. Каждую взятую порцию списываем из доли."):note,
-            "Взять",Dispatch.budget(l),rows,ticks(Dispatch.left(l,road.clock.now())),"На припасы сейчас · "+cap+" очк.","",0,ticks(Math.max(0,Dispatch.priority(l)-road.clock.now()))));
+            "Взять",Dispatch.budget(l),rows,ticks(Dispatch.left(l,road.clock.now())),"Выбери припасы","",0,ticks(Math.max(0,Dispatch.priority(l)-road.clock.now()))));
     }
     private void people(ServerPlayer p,Lot l){
         if(!road.valid(p,l)||!Dispatch.sameCourier(l,p.getUUID())){game.close(p,"У тебя уже нет груза.");return;}
@@ -350,7 +349,7 @@ final class Stand {
         String info=switch(mode){
             case Wire.REDEEM -> "Срок идёт только пока ты играешь. Выбери часть или всё. Можно вернуть без монет за работу.";
             case Wire.PUBLIC -> "Продаются реальные вещи. После чужой покупки свободное количество уменьшится.";
-            case Wire.FIXED -> "У сейфа уже выбран состав добычи. Забери его целиком без повторной траты очков.";
+            case Wire.FIXED -> "Мешок опечатан у сейфа. Забери всю добычу сразу.";
             case Wire.CONTEST -> rows.getFirst().detail();
             default -> c.legend()&&c.spent()==0?"Можно подать заявку вместо всей доли. Остальные вещи останутся у владельца.":
                 l.policy.getBoolean("magazine")?"К выдаче "+contents(sealedCount(rows,true),sealedCount(rows,false))+". Патроны заменяют предметную долю.":
@@ -372,7 +371,7 @@ final class Stand {
             default->"Проверить выбор";
         };
         var menu=game.issue(p,mode,l,List.of());
-        String summary=raid?"Уже списано · "+c.spent()+" очк.":c.carrier()?"Припасы · "+c.spent()+" очк.":buy?"До открытой продажи":"";
+        String summary=raid?"Сейф · под пломбой":c.carrier()?(c.spent()>0?"Припасы уже учтены":"Доставка"):buy?"До открытой продажи":"";
         Wire.send(p,new Wire.Page(menu.nonce(),mode,title,note.isBlank()?info:note,label,c.available(),
             rows,ticks(c.left()),summary,Campaign.DEMO?"Пробная квитанция":"",
             c.actions().stream().mapToInt(a->1<<a.ordinal()).sum(),0,road.rules.workBase(),road.rules.workUnit())
@@ -445,11 +444,11 @@ final class Stand {
             plan.work()>0?"Взнос "+plan.charge()+" · "+Wire.duration(CounterTerms.seconds(road.rules,plan.work())):"К оплате "+plan.charge()+" мон.":"Без оплаты";
         String used=view.card().carrier()?Dispatch.raid(l)?"Сейф · списано при изъятии":
             "Очки · "+view.card().available()+" − "+plan.spent()+" = "+plan.left():"";
-        String note=type==Action.WORK&&plan.work()>0?"После работы заказ останется у стойки.":plan.note();
+        String note=type==Action.WORK&&plan.work()>0?"Взнос "+Wire.coins(plan.charge())+" · работа "+Wire.duration(CounterTerms.seconds(road.rules,plan.work()))+". Забери заказ здесь, когда закончишь.":plan.note();
         if(view.card().carrier()&&!Dispatch.raid(l)&&!l.policy.getBoolean("magazine")&&type!=Action.APPLY){
             String sealed=Surrender.sealed(l)>0?" + "+Wire.coins(Surrender.sealed(l))+" из пломбы":"";
             if(plan.reward()>0)note="Продажа · "+Wire.coins(plan.reward())+sealed+". Остаток — хозяину.";
-            else if(plan.left()>0)note="Заберёшь выбранное"+sealed+". Остаток очков сгорит.";
+            else if(plan.left()>0)note="Заберёшь выбранное"+sealed+". Остальные вещи вернутся хозяину.";
             else note="Вся доля использована"+(sealed.isEmpty()?".":". Ещё "+Wire.coins(Surrender.sealed(l))+" из пломбы.");
             pay=plan.reward()>0?"Всего "+Wire.coins(plan.reward()+Surrender.sealed(l)):
                 Surrender.sealed(l)>0?"Пломба · "+Wire.coins(Surrender.sealed(l)):"Выбор без доплаты";
@@ -500,7 +499,7 @@ final class Stand {
         if(!binding&&check.lines().stream().anyMatch(a->a.has(Wire.INCLUDED)))
             pay="Всего "+contents(v.reward()+sealedCount(rows,true),sealedCount(rows,false));
         game.receipt(p,new Wire.Page(Wire.NONE,Wire.SETTLED,binding?"Заявка принята":parked?"Вещи на стойке":"Сделка завершена",result.note(),"Готово",0,
-            rows,0,Dispatch.raid(l)?"Списано в сейфе":result.points()>0?"Выбор · "+result.points()+" очк.":"",pay));
+            rows,0,Dispatch.raid(l)?"Списано в сейфе":result.points()>0?"Выбор подтверждён":"",pay));
     }
     boolean handle(ServerPlayer p,Service.Session menu,Wire.Intent r){
         int mode=menu.mode();
@@ -566,7 +565,7 @@ final class Stand {
             var next=game.ledger.get(l.id);
             if(!problem.isEmpty())quick(p,l,problem);
             else if(next==null||!Dispatch.active(next))game.close(p,"Получено ×"+r.amount()+". Больше доступной добычи нет.");
-            else offer(p,next,"В инвентарь ×"+r.amount()+" · списано "+price+" очк. Осталось "+Dispatch.budget(next)+" на приёмке.",Wire.Page.RECEIVED);
+            else offer(p,next,"У тебя в инвентаре ×"+r.amount()+". "+(Dispatch.budget(next)>0?"Остальное выберешь в гараже.":"Вся доля использована."),Wire.Page.RECEIVED);
             return true;
         }
         if(mode==Wire.PEOPLE){

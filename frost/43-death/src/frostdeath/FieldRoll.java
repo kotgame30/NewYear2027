@@ -46,13 +46,13 @@ final class FieldRoll {
     private boolean now(Wire.Line v){return fire()&&v.variable()>0&&!v.has(Wire.SPECIAL);}
     private String consequence(Wire.Line v){
         if(s.mode()==Wire.MINE)return "Вернётся тебе бесплатно";
-        if(v.has(Wire.CLOSED_ROW))return v.has(Wire.SPECIAL)?"Заявка закрыта":"Мало очков · "+v.cost()+" из "+s.page.budget();
+        if(v.has(Wire.CLOSED_ROW))return v.has(Wire.SPECIAL)?"Заявка закрыта":"Не входит в долю";
         if(v.has(Wire.COIN))return now(v)?"Сразу · "+Wire.coins(v.variable()):v.result();
         if(v.has(Wire.INCLUDED))return "В гараже · вся доля";
         if(v.has(Wire.SPECIAL))return "Особая заявка · в гараже";
         if(v.has(Wire.PACK))return "В гараже · рюкзак без вещей";
-        if(now(v))return "Сразу ×"+v.variable()+" · "+TrailScreen.price(v,v.variable())+" очк.";
-        return v.result().equals("Зафиксировано")?"Из сейфа · выдача в гараже":"В гараже · "+v.cost()+" очк."+(v.portion()>1?" за "+v.portion():"");
+        if(now(v))return "В карман до "+v.variable()+" шт.";
+        return v.result().equals("Зафиксировано")?"Из сейфа · выдача в гараже":"Выбор в гараже";
     }
     private void slot(int i,int x,int y){
         var v=s.page.lines().get(i);
@@ -126,7 +126,7 @@ final class FieldRoll {
             s.button("next",right-16,middle,16,18,"›",false,current()+1<pages(),()->page(1));
         }
         String available=p.stow(),time=Wire.time(s.ticks);
-        if(p.preview().startsWith("Повтор"))available=p.preview()+" · "+p.budget()+" очк.";
+        if(p.preview().startsWith("Повтор"))available=p.preview();
         int billY=open?y+25:rack+rows*CELL+15;
         String suffix=(!topPage&&pages()>1?(current()+1)+"/"+pages()+"  ·  ":"")+(open||s.width<371?"":"Доставка ")+time;
         if(s.len(available)+s.len(suffix)+6>right-left&&suffix.contains("Доставка "))suffix=suffix.replace("Доставка ","");

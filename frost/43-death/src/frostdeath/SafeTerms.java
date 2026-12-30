@@ -6,7 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-/** Only the RC9 server overlay invokes this. The lock owns permissions, sampling, stock and
+/** Server bridge for FrostBases. The lock owns permissions, sampling, stock and
  * the shared window. Its durable intent encloses a single atomic ledger write. */
 public final class SafeTerms {
     private final Terms terms;
@@ -96,7 +96,7 @@ public final class SafeTerms {
     public static SafeTerms load(CompoundTag vault){
         if(!vault.contains("D03"))return null;
         Terms t=Terms.read(vault.getCompound("D03"));
-        if(t.cap()>8)throw new IllegalStateException("Invalid RC9 window");
+        if(t.cap()>8)throw new IllegalStateException("Invalid vault window");
         return new SafeTerms(t);
     }
     public static void inspect(ServerPlayer owner,List<ItemStack> slots,SafeTerms frozen,int left,boolean points){
@@ -109,13 +109,15 @@ public final class SafeTerms {
             var q=frozen==null?null:frozen.terms.rows().get(i);
             boolean late=q==null&&frozen!=null;
             if(q==null)q=Assay.assess(stack,game.rates);
-            String addition=late?" В этом окне рейда ячейка закрыта.":"";
-            lines.add(new Wire.Line(i,Service.icon(stack),q.name(),q.grade(),q.notes()+addition,
-                stack.getCount(),q.cost(),q.portion(),q.tone()));
+            String why=late?"Новое вложение защищено до конца этого рейда.":q.trade()?
+                "Виден лишь случайный набор ячеек. У всех взломщиков одна доля.":q.why();
+            int amount=points?q.portion():1;
+            lines.add(new Wire.Line(i,q.trade()?q.displayIcon():Service.icon(stack),q.name(),q.grade(),why,
+                stack.getCount(),points?q.cost():1,amount,q.tone()).layout(-1,late?Wire.CLOSED_ROW:0,"","",i));
         }
-        String info=points?"Общий лимит при вскрытии · "+left+" очк.":"При вскрытии можно взять "+left+" шт. на всех.";
+        String info=points?"Сколько могут унести при вскрытии. Для каждой вещи показан максимум по отдельности.":"При вскрытии можно взять "+left+" шт. на всех.";
         if(lines.isEmpty())info="Сейф пуст. Положи вещь обычным нажатием по сейфу и вернись за оценкой.";
-        else info+=" Измени количество для оценки. Вещи останутся здесь.";
+        else if(!points)info+=" Вещи останутся здесь.";
         game.inspect(owner,info,lines,points?left:-1);
     }
     public void show(ServerPlayer raider,List<ItemStack> slots,List<Integer> sample,int left,int ticks,String note,
@@ -128,10 +130,16 @@ public final class SafeTerms {
             var q=terms.rows().get(i);
             if(v.isEmpty()||q==null||!q.icon().equals(Service.icon(v)))continue;
             if(q.special()){
-                String why=left==cap()?"Вся доля. После доставки нужна матрица и заявка.":"Уже потратили очки рейда. Заявка закрыта.";
+                String why=left==cap()?"Вся доля. После доставки нужна матрица и заявка.":"Часть добычи уже взяли. Заявка закрыта.";
                 lines.add(new Wire.Line(i,q.icon(),q.name(),q.grade(),why,1,cap(),1,q.tone()).layout(
                     -1,Wire.SPECIAL|(left==cap()?0:Wire.CLOSED_ROW),"Сейф","Под печатью",i));
-            }else lines.add(q.line(i,v.getCount()));
+            }else{
+                int capacity=Math.min(v.getCount(),left/q.cost()*q.portion());
+                String detail=capacity<1?"Оставшейся доли не хватает.":q.portion()>1?
+                    "Удобнее брать по "+q.portion()+" шт. Неполная связка занимает столько же места.":
+                    "Выбранное уйдёт под печать. Забрать можно будет у Доминика.";
+                lines.add(new Wire.Line(i,q.displayIcon(),q.name(),q.grade(),detail,v.getCount(),q.cost(),q.portion(),q.tone()));
+            }
         }
         boolean choice=left==cap()&&lines.stream().anyMatch(x->(x.flags()&Wire.SPECIAL)!=0);
         game.vault(raider,note.isBlank()?(choice?"Обычная добыча закроет заявку на особый предмет.":"Лимит общий. Выбранное запечатается до приёмки."):note,

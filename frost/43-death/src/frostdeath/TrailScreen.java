@@ -67,6 +67,7 @@ final class TrailScreen extends FolioScreen {
     }
     int max(Wire.Line r){
         if(r==null||r.has(Wire.CLOSED_ROW))return 0;
+        if(mode()==Wire.INSPECT&&page.budget()>=0)return r.cost()<=0?0:Math.min(r.count(),page.budget()/r.cost()*r.portion());
         if(!stock())return r.count();
         if(r.cost()<=0)return 0;
         int grouped=sum(r.family());

@@ -267,13 +267,15 @@ final class JobSheet {
     }
     private String location(Wire.Line v){
         if(receipted()||s.mode()==Wire.VERIFY||desk()||job()||s.mode()==Wire.STUB)return v.hint();
-        if(v.has(Wire.INCLUDED))return v.has(Wire.COIN)?"В пломбе · без очков":"Вся предметная доля";
+        if(v.has(Wire.INCLUDED))return v.has(Wire.COIN)?"В опечатанном мешке":"Вся предметная доля";
         if(fixed())return "Вся партия";
         if(v.has(Wire.SPECIAL))return v.has(Wire.CLOSED_ROW)?"Заявка закрыта":"Вместо всей доли";
-        if(v.has(Wire.CLOSED_ROW))return paying()?"Без ставки":v.has(Wire.RESTRICTED)?"Только хозяину":"Нужно "+v.cost()+" очк.";
+        if(v.has(Wire.CLOSED_ROW))return paying()?"Без ставки":v.has(Wire.RESTRICTED)?"Только хозяину":"Не войдёт в долю";
         if(chosen(v))return "В лотке ×"+s.cart.getOrDefault(v.key(),0);
         if(v.has(Wire.NO_COST))return "Бесплатно";
-        return v.cost()+(paying()?" мон.":" очк.")+(v.portion()>1?" за "+v.portion()+" шт.":" за шт.");
+        if(paying())return v.cost()+" мон."+(v.portion()>1?" за "+v.portion()+" шт.":" за шт.");
+        int fit=s.max(v);
+        return fit==0?"Убери часть из лотка":fit==v.count()?"Вся стопка":"До "+fit+" шт.";
     }
     private void row(int i,int x,int y,int w,int h,boolean icon){
         var v=lines().get(i);
@@ -374,7 +376,7 @@ final class JobSheet {
         int cost=share();
         if(paying())return s.cart.isEmpty()?"Ничего не выбрано":cost==0?"Бесплатно":"К оплате · "+Wire.coins(cost);
         if(fixed())return "Изъятие учтено";
-        return "Доля · "+cost+" из "+s.page.budget()+" очк.";
+        return cost==0?"Выбери добычу":cost>=s.page.budget()?"Вся доля выбрана":"В лотке · "+s.cart.size();
     }
     /** Same-price stack fragments contribute to one bid. Never advertise cash for a
      * fraction of a coin. The server independently re-quotes everything at confirmation. */
@@ -551,8 +553,8 @@ final class JobSheet {
             return;
         }
         if(v.has(Wire.CLOSED_ROW)||s.max(v)==0){
-            String explanation=s.max(v)==0&&!v.has(Wire.CLOSED_ROW)?"Освободи очки в лотке.":v.detail();
-            s.label(v.has(Wire.CLOSED_ROW)?location(v):"Не хватает очков",x,y,w,RED);
+            String explanation=s.max(v)==0&&!v.has(Wire.CLOSED_ROW)?"Убери из лотка часть вещей и попробуй снова.":v.detail();
+            s.label(v.has(Wire.CLOSED_ROW)?location(v):"Не помещается",x,y,w,RED);
             s.wrap(explanation,x,y+13,w,Math.max(1,(bottom-y-13)/10),PRINT);
             return;
         }
@@ -583,7 +585,7 @@ final class JobSheet {
             s.help(x,y,w,base-y-12,v.source()+"\n"+v.detail());
         }
         int delta=s.increment(v,s.n);
-        String cost=v.has(Wire.NO_COST)?"Бесплатно":delta==0?"В той же порции":delta+(paying()?" мон.":" очк.");
+        String cost=v.has(Wire.NO_COST)?"Бесплатно":delta==0?"В той же порции":paying()?Wire.coins(delta):"до "+s.max(v)+" шт.";
         if(base-y>=10)s.label("×"+s.n+" из "+v.count()+" · "+cost,x,base-11,w,GREEN);
         if(!single)s.stepper(x,base,w,v);
         if(single&&s.cart.containsKey(v.key())){

@@ -38,8 +38,14 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
     boolean special(){return key.equals("frostdeath:claim_sample");}
     boolean trade(){return cost>0;}
     int price(int count){return count<=0?0:((count-1)/portion+1)*cost;}
-    String unit(){return cost+" очк. за "+(portion>1?"каждые "+portion+" шт.":"1 шт.");}
-    String notes(){return trade()?unit()+" "+why:why;}
+    // A previous save can still contain the original appraisal text. Never print its
+    // internal arithmetic. The item, the frozen price and the receipt are unchanged.
+    String notes(){
+        String reason=why.startsWith("Основа ")?why.substring(Math.max(0,why.indexOf(". ")+2))
+                .replaceAll(" \\([+−][0-9]+\\)","").replaceAll("Чары \\+[0-9]+","Чары")
+                .replace("Отделка +1.","С отделкой."):why;
+        return portion>1?"Порция до "+portion+" шт. "+reason:reason;
+    }
     static Assay keep(String reason){return new Assay("","","","Остаётся владельцу",reason,0,1,0,false);}
     static boolean bound(ItemStack s){
         var data=s.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).getUnsafe();
@@ -104,7 +110,7 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
             var ammo=rules.price(AMMO+"@"+spec.ammo());
             if(ammo==null||rules.blocked(AMMO))return keep("Боеприпасы вне таблицы.");
             add=count==0?0:((count-1)/ammo.portion()+1)*ammo.points();
-            extra=count==0?" Магазин и патронник пусты.":" Внутри "+count+" патр. (+"+add+"), отдельно их взять нельзя.";
+            extra=count==0?" Магазин и патронник пусты.":" Внутри "+count+" патр. Получишь вместе с оружием.";
             key=id+"@"+model;
             name=spec.name()+(count==0?" · пусто":" · "+count+" патр.");
         }else if(id.equals(AMMO)){
@@ -120,7 +126,7 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
             boolean cell=id.startsWith("frostbases:")&&data.size()==1&&data.contains("remaining_fe",Tag.TAG_INT)&&data.getInt("remaining_fe")>=0;
             if(!tool&&!cell)return keep("Особые данные или вложение. Сохраняется целиком.");
             int fe=data.getInt(tool?field:"remaining_fe");
-            if(fe>0){add++;extra=" Заряд "+fe+" FE (+1).";}
+            if(fe>0){add++;extra=" Заряд "+fe+" FE.";}
         }
         // Never send a custom name, notes or a player-defined component to a stranger.
         for(var part:s.getComponentsPatch().entrySet()){
@@ -143,17 +149,16 @@ record Assay(String key,String icon,String name,String grade,String why,int cost
         if(stored!=null)levels+=stored.entrySet().stream().mapToInt(e->e.getIntValue()).sum();
         if(levels>0){
             int bonus=levels>=rules.route.enchantStep()?rules.route.enchantExtra():1;
-            add+=bonus;extra+=" Чары +"+bonus+" (уровней "+levels+").";
+            add+=bonus;extra+=" Чары, сумма уровней — "+levels+".";
         }
         if(s.isDamageableItem()&&s.getMaxDamage()>0){
             int life=Math.max(0,(int)((long)(s.getMaxDamage()-s.getDamageValue())*100/s.getMaxDamage()));
             int discount=life<=rules.route.wornAt()?Math.min(rules.route.discount(),Math.max(0,grade.points()+add-1)):0;
             add-=discount;
-            extra+=" Прочность "+(life==0&&s.getDamageValue()<s.getMaxDamage()?"<1":life)+" %"+(discount>0?" (−"+discount+").":".");
+            extra+=" Прочность "+(life==0&&s.getDamageValue()<s.getMaxDamage()?"<1":life)+" %"+(discount>0?". Износ учтён.":".");
         }
-        if(s.has(DataComponents.TRIM)){add++;extra+=" Отделка +1.";}
+        if(s.has(DataComponents.TRIM)){add++;extra+=" С отделкой.";}
         String why=grade.reason()+extra;
-        if(!extra.isEmpty())why="Основа "+grade.points()+". "+why;
         return new Assay(key,id,name,grade.name(),why,grade.points()+add,grade.portion(),grade.tone(),grade.bulk());
     }
     String displayIcon(){return money()||icon.startsWith("tacz:")||BREWS.contains(icon)?key:icon;}

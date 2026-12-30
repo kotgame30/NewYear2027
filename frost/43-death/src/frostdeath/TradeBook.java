@@ -49,9 +49,9 @@ final class TradeBook {
             if(special)from="Только перепривязка";
             String detail=q.free()?q.why():q.notes();
             if(special)detail=lock?"Припасы уже взяты. Право на заявку закрыто.":"Вместо всей доли. Потребуется подтверждение и защита заявки.";
-            else if(forced){from="С пломбой";detail=q.money()?"Эти монеты получишь при сдаче. Они уже в мешке и не стоят очков.":"Семь патронов из магазина вместо всей предметной доли."; }
+            else if(forced){from="С пломбой";detail=q.money()?"Эти монеты получишь при сдаче. Они уже в мешке и не занимают место в нём.":"Семь патронов из магазина вместо всей предметной доли."; }
             else if(looseCoin)detail="Россыпь можно взять только у огня. Оставшиеся монеты вернутся владельцу бесплатно.";
-            else if(lock)detail="Нужно "+q.cost()+", доступно "+left+". "+detail;
+            else if(lock)detail="В оставшуюся долю не помещается. "+detail;
             else if(vault)detail="Уже изъято. Очки второй раз не списываются. "+detail;
             int id=TicketRows.id(l,k);
             Price price=special||q.free()||looseCoin||forced||vault?null:units.computeIfAbsent(q,a->price(provider,s,a));
@@ -200,16 +200,16 @@ final class TradeBook {
             if(line.special()||line.locked())throw new IllegalArgumentException("Эта вещь закрыта для обычной сделки.");
         }
         int total=buyer||vault||keys.isEmpty()?0:terms.total(actual,lot::stock);
-        if(total<0||total>left)throw new IllegalArgumentException("Выбор превышает оставшиеся очки.");
+        if(total<0||total>left)throw new IllegalArgumentException("Столько не поместится. Убери часть из лотка.");
         Map<Integer,Integer> transferred=sale||mix?sell(keys,total):Map.of();
         int reward=coins(transferred,true);
         if((sale||mix)&&(transferred.isEmpty()||reward<=0))throw new IllegalArgumentException(
-            "Нет товаров для выплаты. Пустые очки скупщик не принимает.");
+            "Выбери вещи, которые хочешь продать.");
         if(!buyer&&!vault){
             var debit=new LinkedHashMap<>(actual);
             physical(transferred).forEach((k,n)->debit.merge(k,n,Math::addExact));
             total=debit.isEmpty()?0:terms.total(debit,lot::stock);
-            if(total<0||total==0&&automatic.isEmpty()||total>left)throw new IllegalArgumentException("Недостаточно очков.");
+            if(total<0||total==0&&automatic.isEmpty()||total>left)throw new IllegalArgumentException("Выбери вещи, которые помещаются в мешок.");
         }
         for(var e:automatic.entrySet()){
             int handle=TicketRows.id(lot,e.getKey());
@@ -246,7 +246,7 @@ final class TradeBook {
                 }
             }
         }
-        String note=buyer?(amount>cash?"После взноса останется отработать "+(amount-cash)+" ед.":"Проверь, какие вещи забираешь."):
+        String note=buyer?(amount>cash?"Внесёшь "+Wire.coins(cash)+". За работу зачтут ещё "+Wire.coins(amount-cash)+".":"Проверь, какие вещи забираешь."):
             transferred.isEmpty()?(vault?"Забираешь всё изъятое. Лимит уже учтён.":"Проверь, что получишь и что останется владельцу."):keys.isEmpty()?
                 "Отмеченные вещи перейдут скупщику. Ты получишь только выплату.":
                 "Зелёные строки получишь ты. Золотые выкупит скупщик.";

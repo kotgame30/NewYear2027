@@ -89,15 +89,14 @@ final class ExchangePanel {
         if(header())return v.hint();
         if(mode()==Wire.CONTEST)return "Под печатью";
         if(v.has(Wire.SPECIAL))return v.has(Wire.CLOSED_ROW)?"Заявка закрыта":"Вся доля · заявка";
-        if(v.has(Wire.INCLUDED))return "Уже в выдаче · без очков";
-        if(v.has(Wire.COIN))return mode()==Wire.QUICK?"Сразу · без очков":v.result();
+        if(v.has(Wire.INCLUDED))return "Уже в выдаче";
+        if(v.has(Wire.COIN))return mode()==Wire.QUICK?"Сразу в карман":v.result();
         if(v.has(Wire.NO_COST))return "Бесплатно";
         if(v.has(Wire.RESTRICTED))return "Только хозяину";
-        if(carrying()&&v.variable()>0)return (v.has(Wire.INSIDE)?"Из рюкзака · до "+v.variable():v.result())+" · "+v.cost()+" очк.";
-        if(v.has(Wire.CLOSED_ROW))return "Закрыто · "+v.cost()+" очк.";
-        String main=v.cost()+" очк.";
-        if(carrying()&&!v.has(Wire.PACK)&&!v.has(Wire.INSIDE))return "Под печатью · "+main+(v.portion()>1?" / "+v.portion():"");
-        return (v.has(Wire.INSIDE)?"Внутри":v.has(Wire.PACK)?"Без вещей":v.hint())+" · "+main+(v.portion()>1?" / "+v.portion():"");
+        if(carrying()&&v.variable()>0)return v.has(Wire.INSIDE)?"Из рюкзака · до "+v.variable():v.result();
+        if(v.has(Wire.CLOSED_ROW))return "Не войдёт в долю";
+        if(carrying()&&!v.has(Wire.PACK)&&!v.has(Wire.INSIDE))return "Под печатью";
+        return v.has(Wire.INSIDE)?"Из рюкзака":v.has(Wire.PACK)?"Без содержимого":v.hint();
     }
     private int color(Wire.Line v){
         if(v.has(Wire.INCLUDED))return MINT;
@@ -174,7 +173,7 @@ final class ExchangePanel {
             String stage=v.has(Wire.CLOSED_ROW)?"Закрыто":v.has(Wire.SPECIAL)?"Отдельная заявка":
                 mode()==Wire.MINE?"Вернётся тебе":v.variable()>0?"Можно взять до "+v.variable()+" шт.":v.result();
             s.label(stage,x,y,w,v.has(Wire.CLOSED_ROW)?RUST:TEAL);
-            String grade=v.has(Wire.COIN)?"Монеты · без очков":v.has(Wire.SPECIAL)?"Вся доля":v.hint()+" · "+v.cost()+" очк.";
+            String grade=v.has(Wire.COIN)?"Монеты идут отдельно":v.has(Wire.SPECIAL)?"Вся доля":v.hint();
             s.label(grade,x,y+13,w,INK);
             if(!v.source().isEmpty())s.label(v.source(),x,y+26,w,NOTE);
             s.wrap(v.detail(),x,y+40,w,(last-y-40)/10,INK);
@@ -182,7 +181,7 @@ final class ExchangePanel {
         }
         int limit=s.max(v);
         if(limit==0||v.has(Wire.CLOSED_ROW)){
-            s.label(v.has(Wire.RESTRICTED)?"Только хозяину":v.cost()>s.page.budget()?"Выше лимита":"Очков не хватает",x,y,w,RUST);
+            s.label(v.has(Wire.RESTRICTED)?"Только хозяину":v.cost()>s.page.budget()?"Не войдёт в долю":"Нет места в лотке",x,y,w,RUST);
             s.wrap(v.has(Wire.CLOSED_ROW)?v.detail():"Уменьши выбор. "+v.detail(),x,y+14,w,(h-14)/10,NOTE);
             return;
         }
@@ -195,7 +194,7 @@ final class ExchangePanel {
         s.help(x,y,w,bottom-y-12,explain);
         int delta=s.increment(v,s.n);
         String total=v.has(Wire.NO_COST)?"Бесплатно":
-            v.has(Wire.COIN)?"Без траты очков":delta==0?"Уже в порции":"За "+s.n+" шт. · "+delta+" очк.";
+            v.has(Wire.COIN)?"Монеты идут отдельно":delta==0?"Уже в порции":"Можно взять до "+limit+" шт.";
         s.label(total,x,bottom-12,w,INK);
         s.stepper(x,bottom,w,v);
         s.button("instant",x,last-20,w,20,"Взять ×"+s.n,true,true,()->{
@@ -248,7 +247,7 @@ final class ExchangePanel {
             case Wire.QUICK->{
                 option("back",x,mid-2,"К грузу",false,true,()->s.send(Wire.BACK,0,0));
                 int left=Math.max(0,s.page.budget()-s.priceFor(v,s.n));
-                s.label("После · "+left+" очк. на долю",x+mid+3,s.foot+7,w-mid-6,GOLD);
+                s.label(v.has(Wire.COIN)?"Доля сохранится":left==0?"Вся доля":"Часть доли",x+mid+3,s.foot+7,w-mid-6,GOLD);
             }
             case Wire.CARRIER->{
                 option("drop",x,third-2,"Спрятать",false,true,()->{hide=true;s.enterPage();});
@@ -274,7 +273,7 @@ final class ExchangePanel {
         int half=w/2;
         String title=hand?"Передача · "+s.name(v):hide?"Оставить тайник?":"Закрыть заявку на оружие?";
         String detail=hand?v.detail():hide?"Мешок останется на земле у твоих ног. Его может забрать любой. Ни ты, ни хозяин не увидите метку. Срок останется прежним.":
-            "Ты потратишь "+s.priceFor(v,s.n)+" очк. на припасы. В этой партии уже нельзя будет подать заявку на привязку.";
+            "Заберёшь припасы ×"+s.n+". После этого подать заявку на особое оружие уже нельзя.";
         ticket(s.g,x,y,w,h);
         s.g.renderItem(new ItemStack(hand?Items.LEAD:hide?Items.BARREL:Items.IRON_SWORD),x+10,y+6);
         s.label(title,x+32,y+10,w-43,INK);
