@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "porcelain": "frostbases:block/power/iron_porcelain",
+    "print": "frostbases:block/power/iron_marks"
+  },
+  "elements": [
+    {"from":[3.13,5.62,14.16],"to":[4.95,7.44,15.07],"faces":{"north":{"texture":"#porcelain","uv":[4.025,0.025,5.975,1.975]},"south":{"texture":"#print","uv":[12.025,12.025,13.975,13.975]},"east":{"texture":"#porcelain","uv":[4.5125,0.025,5.4875,1.975]},"west":{"texture":"#porcelain","uv":[4.5125,0.025,5.4875,1.975]},"up":{"texture":"#porcelain","uv":[4.025,0.5125,5.975,1.4875]},"down":{"texture":"#porcelain","uv":[4.025,0.5125,5.975,1.4875]}}}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "porcelain": "frostbases:block/power/iron_porcelain"
+  },
+  "elements": [
+    {"from":[1.53,15.53,0.14],"to":[2.99,16.31,0.51],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"south":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[1.74,16.11,0.092],"to":[2.78,16.49,0.28],"faces":{"east":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[2.01,16.4,0.092],"to":[2.51,16.78,0.28],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"south":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"east":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]},"down":{"texture":"#porcelain","uv":[12.025,0.025,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[1.74,16.11,0.28],"to":[2.78,16.4,0.28],"faces":{"south":{"texture":"#porcelain","uv":[12.025,0.486842,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[1.74,16.4,0.28],"to":[2.01,16.49,0.28],"faces":{"south":{"texture":"#porcelain","uv":[12.025,0.025,12.53125,0.486842]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[2.51,16.4,0.28],"to":[2.78,16.49,0.28],"faces":{"south":{"texture":"#porcelain","uv":[13.46875,0.025,13.975,0.486842]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[1.74,16.11,0.092],"to":[2.78,16.4,0.092],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.486842,13.975,1.975]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[1.74,16.4,0.092],"to":[2.01,16.49,0.092],"faces":{"north":{"texture":"#porcelain","uv":[13.46875,0.025,13.975,0.486842]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}},
+    {"from":[2.51,16.4,0.092],"to":[2.78,16.49,0.092],"faces":{"north":{"texture":"#porcelain","uv":[12.025,0.025,12.53125,0.486842]}},"shade":false,"neoforge_data":{"block_light":13,"ambient_occlusion":false}}
+  ]
+}

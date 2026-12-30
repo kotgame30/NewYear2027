@@ -50,10 +50,16 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
     BlockPos min() { return detached ? vault.min() : origin.offset(-radius, -height, -radius); }
     BlockPos max() { return detached ? vault.max() : origin.offset(radius, height, radius); }
     void chunks(java.util.function.LongConsumer visitor) {
-        for (int x = min().getX() >> 4; x <= max().getX() >> 4; x++)
-            for (int z = min().getZ() >> 4; z <= max().getZ() >> 4; z++) visitor.accept(ChunkPos.asLong(x, z));
+        var first=min();
+        var last=max();
+        for (int x = first.getX() >> 4; x <= last.getX() >> 4; x++)
+            for (int z = first.getZ() >> 4; z <= last.getZ() >> 4; z++) visitor.accept(ChunkPos.asLong(x, z));
     }
-    boolean anchor(BlockPos p) { return !detached && (origin.equals(p) || tall && origin.above().equals(p)) || vault != null && vault.contains(p); }
+    boolean anchor(BlockPos p) {
+        if(!detached && p.getX()==origin.getX() && p.getZ()==origin.getZ() &&
+            (p.getY()==origin.getY() || tall && p.getY()==origin.getY()+1))return true;
+        return vault!=null && vault.contains(p);
+    }
     boolean matches(Node n) {
         if (n == null || n.isRemoved()) return false;
         if (n.core()) return !detached && origin.equals(n.getBlockPos()) && core.equals(n.id()) && tall == n.tall();
@@ -87,11 +93,15 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
 
     enum Access { STATUS, DEPOSIT, WITHDRAW }
     record Grant(UUID subject, String name, UUID device, Access access, long until) {}
-    record Vault(UUID id, BlockPos pos, List<ItemStack> slots, long until, int remaining, Direction facing) {
+    record Vault(UUID id, BlockPos pos, List<ItemStack> slots, long until, int remaining, Direction facing, RaidSeal tariff) {
+        Vault(UUID id,BlockPos pos,List<ItemStack> slots,long until,int remaining,Direction facing){
+            this(id,pos,slots,until,remaining,facing,null);
+        }
         Vault {
             pos = pos.immutable();
             if (facing != null && facing.getAxis().isVertical()) throw new IllegalStateException("Vertical vault");
             slots = List.copyOf(slots);
+            if (tariff!=null && (until==0 || remaining>tariff.cap())) throw new IllegalStateException("Bad tariff");
             if (slots.isEmpty() || slots.size() > 9 || remaining < 0 || remaining > 8 || until < 0)
                 throw new IllegalStateException("Invalid vault");
         }
@@ -110,13 +120,31 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
             return new Vault(n.id(), n.getBlockPos(), Collections.nCopies(Rules.SLOTS.get(), ItemStack.EMPTY),
                 0, 0, n.tall() ? n.facing() : null);
         }
-        int budget(long now) { return now >= until ? Rules.CAP.get() : remaining; }
+        // A paid window retains the original mode, even after a config switch.
+        boolean metered(long now) {return now>=until ? RaidSeal.enabled() : tariff!=null;}
+        RaidSeal quote(long now) {
+            if (!metered(now)) return null;
+            return now>=until ? RaidSeal.quote(slots,VaultActions::depositable) : tariff;
+        }
+        int budget(long now) {
+            if (now<until) return tariff!=null&&!tariff.usable()?0:remaining;
+            return RaidSeal.enabled() ? quote(now).cap() : Rules.CAP.get();
+        }
+        Vault spend(int slot, ItemStack stack, RaidSeal quote, int price, long now) {
+            if (quote==null || !metered(now) || now<until && tariff!=quote ||
+                price<1 || price>(now>=until ? quote.cap() : remaining)) throw new IllegalStateException("Vault changed");
+            var next=new ArrayList<>(slots);
+            next.set(slot,stack.copy());
+            return new Vault(id,pos,next,now>=until ? now+Rules.WINDOW.get()*1200L : until,
+                (now>=until ? quote.cap() : remaining)-price,facing,quote);
+        }
         Vault updated(int slot, ItemStack stack, boolean raid, long now) {
-            if (raid && budget(now) == 0) throw new IllegalStateException("Raid budget exhausted");
+            if (raid && (metered(now) || budget(now) == 0)) throw new IllegalStateException("Raid budget exhausted");
             var next = new ArrayList<>(slots);
             next.set(slot, stack.copy());
             return new Vault(id, pos, next, raid && now >= until ? now + Rules.WINDOW.get() * 1200L : until,
-                raid ? budget(now) - 1 : remaining, facing);
+                raid ? budget(now) - 1 : remaining, facing,
+                !raid && now<until && tariff!=null ? tariff.exclude(slot) : null);
         }
     }
 
@@ -142,6 +170,7 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
             v.putLong("until", vault.until); v.putInt("remaining", vault.remaining);
             ListTag slots = new ListTag();
             for (ItemStack stack : vault.slots) slots.add(stack.saveOptional(lookup));
+            if(vault.tariff!=null)vault.tariff.save(v);
             v.put("slots", slots); t.put("vault", v);
         }
         return t;
@@ -168,7 +197,7 @@ record Base(UUID id, UUID owner, UUID core, BlockPos origin, int radius, int hei
             }
             vault = new Vault(v.getUUID("id"), BlockPos.of(v.getLong("pos")), slots,
                 v.getLong("until"), v.getInt("remaining"), v.contains("facing") ?
-                Objects.requireNonNull(Direction.byName(v.getString("facing"))) : null);
+                Objects.requireNonNull(Direction.byName(v.getString("facing"))) : null, RaidSeal.load(v));
         }
         return new Base(t.getUUID("id"), t.getUUID("owner"), t.getUUID("core"), BlockPos.of(t.getLong("origin")),
             t.getInt("radius"), t.getInt("height"), t.getBoolean("disabled"), vault, grants, t.getLong("revision"), t.getBoolean("detached"), t.getBoolean("off"), t.getBoolean("tall"));

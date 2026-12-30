@@ -71,9 +71,9 @@ def courtyard():
     fill(-37,57,-12,33,59,32,'stone')
     fill(-37,60,-12,33,60,32,'snow_block')
     for x,a in [(-37,-6),(-5,33)]:fill(x,61,-12,a,77,32,'air')
-    for x,z,h in ((-10,15,12),(-11,9,10),(-13,-3,9),(9,14,9),(9,21,11),
+    for x,z,h in ((-10,15,12),(-11,9,10),(-30,-6,9),(9,14,9),(9,21,11),
         (-17,19,12),(21,-4,10),(28,8,11),(27,20,13),(11,-8,7),(6,-9,10),
-        (-6,-7,11),(-24,-8,8),(-34,3,12),(-8,24,11),(-14,28,8),(3,26,10)):
+        (13,-6,11),(-29,-11,8),(-34,3,12),(-8,24,11),(-14,28,8),(3,26,10)):
         ranges.pine(X+x,z,h)
     # The central path leads to all three doors.
     for x,z,a,c in ((-5,-3,4,10),(-24,-2,20,1),(-25,0,-21,4),(14,0,18,4),
@@ -926,8 +926,8 @@ def pocket():
     field=base['result']['components']['minecraft:written_book_content']
     def route(text,command):
         return dict(text=text+'\n',underlined=True,color='#245b69',clickEvent=dict(action='run_command',value='/'+command))
-    def tab(text,num):
-        return dict(text=text+'\n',underlined=True,color='dark_red',clickEvent=dict(action='change_page',value=str(num)))
+    def tab(text,key):
+        return dict(text=text+'\n',underlined=True,color='dark_red',clickEvent=dict(action='change_page',value=key))
     def title(text):
         return dict(text=text+'\n\n',bold=True,color='#833629')
     def shift(entry):
@@ -937,32 +937,56 @@ def pocket():
         return entry
     def page(row):
         return json.dumps(row,ensure_ascii=False,separators=(',',':'))
-    start=[
-        ['',dict(text='БЫСТРАЯ ПРОБА\n',bold=True,color='#833629'),
-            tab('1. Сделать плату',2),
-            tab('2. Залить отсек',3),
-            tab('3. Иней на себе',4),
-            tab('4. Радиокамера',5),
-            tab('5. Найти маячок',6),
-            tab('6. Обрушить дом',7),
-            tab('7. Тайник',8),
-            tab('8. Пасека и смеси',9),
-            tab('9. Найти обрыв',10),
-            route('Сменить роль','tag @s add frostbases_flip'),
-            route('На площадь','tp @s 144.0 61 -2.35 0 -3'),
-            dict(tab('Книга механика',11),text='Книга механика')],
-        ['',title('Плата за минуту'),'Найди знак «Стопор». Потяни рычаг над ним. Подожди и забери платы из нижней бочки.\n\n',route('Перейти в цех','tp @s 162.5 61 -1.7 180 -4'),tab('‹ К опыту',1)],
-        ['',title('Вода и охрана'),'Рычаг заливает зал. Заднее колесо осушает.\n\nЖетон в слоте 8. Стань нарушителем, пройди через жёлтый луч.\n\n',route('К лаборатории','tp @s 161.5 61 0.4 0 4'),tab('‹ К опыту',1)],
-        ['',title('Иней на себе'),'Зелье из бочки в верхний слив. Крути ручку до 3 порций. Правый маховик колбы: нажми дважды. Стой перед соплом на полу.\n\n',route('К колбе','tp @s 165.5 62 7.4 0 0'),tab('‹ К опыту',1)],
-        ['',title('Камера без кабеля'),'Ключ — батарея и радио. Перемычка из бочки: ПКМ по кнопке камеры, поймай 3 импульса. Приёмник: «Пост», «Опрос».\n\n',route('К радиопосту','tp @s 130.7 61 -1.3 0 -7'),tab('‹ К опыту',1)],
-        ['',title('Найти маячок'),'Поверни перо. За полкой возьми трубу из бочки. Приёмник: «Вещи», «Проверить всё», выбери трубу и сними маячок.\n\n',route('К книжной лавке','tp @s 121.5 61 0.2 0 1'),tab('‹ К опыту',1)],
-        ['',title('Обрушить дом'),'Только новая копия! Кассету из бочки вставь в пульт. Взвод, затем пуск. Беги на холм. Сейф останется. Отбой до нуля.\n\n',route('К бункеру','tp @s 144.5 61 6.5 0 1'),tab('‹ К опыту',1)],
-        ['',title('Тайник и звонок'),'Пломба справа.\nОткрой и закрой дверь. ПКМ жетоном (8). Убери жетон. Войди снова.\n\nВерни роль, проверь пломбу.\n',route('К тайнику','tp @s 169.5 61 50.3 0 0'),route('К площадке','tp @s 154.7 61 43.8 180 9'),tab('‹ К опыту',1)],
-        ['',title('Пасека и смеси'),'Собери мёд пустым пузырьком у улья. В нагретой чаше смешай смолу. Для рецептов наведи на предмет и нажми R.\n\n',route('К пасеке','tp @s 161.5 61 16.3 0 8'),tab('‹ К опыту',1)],
-        ['',title('Найти обрыв'),'Слот 6: ПКМ по плитке. Подсветится трасса. Слот 4: нажми у стыка двух плиток. Снова мультиметр. Для ремонта нажми по тому же краю.\n\n',route('К плиткам бункера','tp @s 146.5 61 18.3 -40 45'),tab('‹ К опыту',1)],
-    ]
-    field['pages']=[page(x) for x in start]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
-    field['title']='Три убежища'
+    def plaza():
+        return route('На площадь','tp @s 143.31 63 -6.69 4 4')
+    start={
+        'home': ['',title('ДВОР 13'),tab('Пробраться','enter'),tab('Собрать своё','build'),tab('Эвакуация','exit'),
+         '\n',tab('Книга механика','manual'),'F7 — подробный справочник\n\n',
+         tab('Другие улицы','extra'),plaza(),route('Сменить роль','tag @s add frostbases_flip')],
+        'enter': ['',title('Пробраться'),
+         'За дверью пост. Возьми щит. Войди сам, закрой дверь. ПКМ жетоном из слота 8, убери его. Зайди снова.\n\n',
+         route('К проходной','tp @s 138.53 61 -1.32 0 7'),tab('‹ Домой','home')],
+        'build': ['',title('Собрать своё'),
+         'На поляне бери всё из одной бочки. Начни с двери. Поставь концевик над ней, соедини со звонком.\n\n',
+         route('За деталями','tp @s 140.6 61 41.15 180 9'),tab('Как сделать плату','plate'),tab('‹ Домой','home')],
+        'exit': ['',title('Эвакуация'),
+         'Подрыв разрушит этот дом. Для пробы создай свежий двор. В бочке у пульта лежит кассета. Успей выйти!\n\n',
+         route('К бункеру','tp @s 144.44 61 6.05 0 2'),tab('Вода и выход','water'),tab('‹ Домой','home')],
+        'extra': ['',title('Другие улицы'),
+         tab('Две лаборатории','labs'),tab('Заказ и покупка','market'),tab('Тайная полка','shelf'),
+         route('К жёлтому лучу','tp @s 161.45 61 1.15 0 4'),
+         route('На радиопост','tp @s 130.7 61 -1.3 0 -7'),
+         route('К пасеке','tp @s 161.5 61 16.3 0 8'),
+         route('К пломбе','tp @s 169.5 61 50.3 0 0'),tab('‹ Домой','home')],
+        'plate': ['',title('Первая плата'),
+         'У знака «Стопор» потяни рычаг. Проследи путь сырья до бочки. В ней через минуту будут платы.\n\n',
+         route('К конвейеру','tp @s 162.5 61 -1.7 180 -4'),tab('‹ Домой','home')],
+        'water': ['',title('Водяной зал'),
+         'Спустись по светлым ступеням вдоль цеха. У щита проверь ручную дверь. До подачи воды найди сухой выход.\n\n',
+         route('К ступеням','tp @s 136.5 61 16.25 0 26'),tab('‹ Домой','home')],
+        'labs': ['',title('Две лаборатории'),
+         'В западном цехе запусти мотор. Справа осмотри кнопку под часами. Осмотри обе машины сзади.\n\n',
+         route('В машинный ряд','tp @s 132.5 61 -15.44 180 -9'),tab('‹ Домой','home')],
+        'market': ['',title('Заказ и покупка'),
+         'Прочти доску. Возьми снежки из бочки. Перед уходом проверь топор приёмником из слота 5.\n\n',
+         route('К прилавку','tp @s 149.4 61 -1.84 0 4'),tab('‹ Домой','home')],
+        'shelf': ['',title('Тайная полка'),
+         'Поверни перо у книжника. За стеной возьми трубу. На приёмнике открой «Вещи» и проверь покупку.\n\n',
+         route('К книжнику','tp @s 121.5 61 0.2 0 1'),tab('‹ Домой','home')],
+    }
+    page_of={key:i+1 for i,key in enumerate(start)}
+    page_of['manual']=len(start)+1
+    chapters=dict(enter="#yardenter",build="#yardbuild",exit="#yardexit",water="#water",
+                  labs="#yardlabs",market="#yardshop",shelf="#beacon",plate="#feed")
+    for route_id,row in start.items():
+        row[1]['insertion']='fb.'+chapters.get(route_id,'#yard')
+        for part in row:
+            link=part.get('clickEvent',{}) if isinstance(part,dict) else {}
+            if link.get('action')=='change_page':
+                link['value']=str(page_of[link['value']])
+    field['pages']=[page(x) for x in start.values()]+[page([shift(part) for part in json.loads(text)]) for text in field['pages']]
+    assert len(field['pages'])<=100
+    field['title']='Двор 13'
     return 'minecraft:written_book[minecraft:written_book_content='+json.dumps(field,ensure_ascii=False,separators=(',',':'))+']'
 
 def welcome():
@@ -1064,7 +1088,9 @@ def first_hideout():
     sign(26,62,60,['СОБЕРИ САМ','Сырьё в бочке','Верстак справа','R - рецепт'],'north','yellow')
 
 
-def install(world,owner):
+def install(world,owner,variant=False):
+    import three_homes as h
+    import street13
     assert world.name=='SoloQA' and (world/'DISPOSABLE-COPY').is_file()
     folder=world/'datapacks/first-kit/data/playground/function'
     assert len(owner)==4 and (folder/'welcome.mcfunction').is_file()
@@ -1080,6 +1106,8 @@ def install(world,owner):
     skyline()
     lodge()
     bunker()
+    street13.plan(h)
+    if variant:(world/'EAST-BAY').touch()
     fill(7,61,9,7,65,9,'polished_blackstone')
     sign(8,62,9,['К ШЛЮЗУ →','за поворотом','бирюзовая','дверь'],'east','white')
     # Pure physical service. These one-shot functions are left out of the released save.
@@ -1087,8 +1115,9 @@ def install(world,owner):
     (folder/'common.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
     cmd.clear()
     finishing()
+    street13.yard(h,variant)
     (folder/'finishing.mcfunction').write_text('\n'.join(cmd)+'\n','utf8')
-    (folder/'tools.mcfunction').write_text('\n'.join(welcome())+'\n','utf8')
+    (folder/'tools.mcfunction').write_text('\n'.join(street13.welcome(h))+'\n','utf8')
     # Place layers from the bottom. Roof order grows from the supported edge.
     lines=[]
     for (x,y,z),(material,side) in sorted(shell.items(),key=lambda r:(r[0][1],r[1][0].startswith('@horn'),r[0][2],r[0][0])):

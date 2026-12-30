@@ -29,7 +29,10 @@ final class BaseStore {
     private final MinecraftServer server;
     private final Path file;
     private final Map<UUID, Base> bases = new LinkedHashMap<>();
-    private final Map<Long, List<UUID>> chunks = new HashMap<>();
+    // The energy grid and movement hooks ask for this on every live
+    // cell. Keep immutable IDs, never a stale pre-transfer Base object.
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<List<UUID>> chunks =
+        new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
     private boolean writing, failed;
     long now;
     // Timed permits on a freestanding gate also use active session time, even without a claim.
@@ -88,10 +91,21 @@ final class BaseStore {
         return box.intersects(a.getX(),a.getY(),a.getZ(),z.getX()+1,z.getY()+1,z.getZ()+1) && !service.online(b);
     }
 
+    // A report may give a direction in open country, never a hint about the interior of a shelter.
+    // Include a horizontal apron and all floors. No owners, block states or coordinates leave this query.
+    boolean privateApproach(BlockPos pos) {
+        for(var b:bases.values()){
+            BlockPos lo=b.min(),hi=b.max();
+            if(pos.getX()>=lo.getX()-24&&pos.getX()<=hi.getX()+24&&
+               pos.getZ()>=lo.getZ()-24&&pos.getZ()<=hi.getZ()+24)return true;
+        }
+        return false;
+    }
+
     Base at(BlockPos pos) {
         List<UUID> ids = chunks.get(ChunkPos.asLong(pos));
-        if (ids != null) for (UUID id : ids) {
-            Base b = bases.get(id);
+        if (ids != null) for (int i=0;i<ids.size();i++) {
+            Base b = bases.get(ids.get(i));
             if (b.contains(pos)) return b;
         }
         return null;
@@ -139,7 +153,11 @@ final class BaseStore {
         if (prior != null && (b.released() || prior.detached() != b.detached() || prior.radius() != b.radius())) uninstall(prior);
         if (b.released()) return;
         if (bases.put(b.id(), b) == null)
-            b.chunks(chunk -> chunks.computeIfAbsent(chunk, key -> new ArrayList<>()).add(b.id()));
+            b.chunks(chunk -> {
+                var ids=chunks.get(chunk);
+                if(ids==null){ids=new ArrayList<>(1);chunks.put(chunk,ids);}
+                ids.add(b.id());
+            });
     }
 
     private void recover(CompoundTag intent) throws IOException {
@@ -149,6 +167,14 @@ final class BaseStore {
         if (before == null || before.revision() + 1 != after.revision() ||
             !before.core().equals(after.core()) || !before.owner().equals(after.owner()))
             throw new IOException("Invalid FrostBases transfer revision");
+        if (intent.getBoolean("sealed")) {
+            if (after.vault()==null || before.vault()==null || !before.vault().id().equals(after.vault().id()))
+                throw new IOException("Missing vault in sealed transfer");
+            if (RaidSeal.sealed(server,intent.getUUID("op"),after.owner(),after.vault().id(),actor))
+                install(after);
+            persist(null,null);
+            return;
+        }
         CompoundTag player = intent.getBoolean("local") ? server.getWorldData().getLoadedPlayerTag() : read(playerFile(actor));
         if (player == null || !player.getUUID("UUID").equals(actor)) throw new IOException("Missing transfer participant");
         UUID receipt = receipt(player);
@@ -211,6 +237,27 @@ final class BaseStore {
             p.connection.send(new ClientboundContainerSetSlotPacket(
                 ClientboundContainerSetSlotPacket.PLAYER_INVENTORY, 0, slot, replacement.copy()));
             p.inventoryMenu.broadcastChanges();
+            return op;
+        } catch (Exception e) { throw fail(e); }
+        finally { writing = false; }
+    }
+
+    // A restart before the ledger rename keeps the stock, a restart after it installs the after-image.
+    // The intent never contains a second live payment or another inventory reachable by a player.
+    UUID dispatch(ServerPlayer p, Base next, java.util.function.Predicate<UUID> issue) {
+        ensureNext(next);
+        UUID op = UUID.randomUUID();
+        writing = true;
+        try {
+            var intent = new CompoundTag();
+            intent.putUUID("op",op);
+            intent.putUUID("player",p.getUUID());
+            intent.putBoolean("sealed",true);
+            intent.put("after",next.save(server.registryAccess()));
+            persist(null,intent);
+            if (!issue.test(op)) { persist(null,null); return null; }
+            persist(next,null);
+            install(next);
             return op;
         } catch (Exception e) { throw fail(e); }
         finally { writing = false; }

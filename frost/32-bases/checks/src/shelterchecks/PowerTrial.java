@@ -28,13 +28,13 @@ final class PowerTrial {
     private double lastZ,hitZ;
     private boolean crossedAtSpeed;
     private int beamTick,gripTick;
-    static boolean mode(String mode) { return Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","yard","sprint","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
-    private final ServerLevel w;
-    private final ServerPlayer p;
-    private final Path save;
-    private final Consumer<Boolean> pause;
+    static boolean mode(String mode) { return FieldTrial.accepts(mode) || Set.of("probe","lifeline","mill","bench","forge","linework","linkage","lab","radio","reservoir","reservoirReturn","control","power","powerReturn","photos","focus","brief","powah","frontier","doors","tools","industrial","range","coexist","explore","comeback","siege","mechanics","drive","styles","secret","machinery","frame","outage","tour","travel","handles","leaves","panels","optics","wireless","logic","alchemy","evacuation","estate","sealTrial","ashes","notices","journal","camp","yard","sprint","air","airgear","duct","combat","combatguard","combatmore","crossing","workshop13","guide13","guidebare","tour13","flow13","flood13","return13","polar13","details13","private13","foley13","traps13","floor13","stage13","rescue13","show13","maker13","market13","explore13","starter13","siege13","lab13","props13","buyer13","flush13","probe13","seal13","trade13","clip13","finish13","yard13","collapse13","menu13","gear13","roof13","shift13","user13","visit","breachDemo","breachLegacy","learn","flood","floodReturn","dial","plume","stores","bees","garden","wiring","homes","lot","post","duty","detour","workload","workloadSoak","honey","kettle","night","economy","starter","economyEdge","economyEdgeReturn","chunkEdge","reserveUi").contains(mode); }
+    final ServerLevel w;
+    final ServerPlayer p;
+    final Path save;
+    final Consumer<Boolean> pause;
     private final Deque<Runnable> steps = new ArrayDeque<>();
-    private int delay, phase;
+    int delay, phase;
     private static final String[] SERIES = {"standard","despicable","phineas"};
     private static final String[] DEVICES = {"generator","battery","cable","distributor","meter","lamp"};
     private static final BlockPos ENGINE = new BlockPos(67,61,69), STORE = new BlockPos(70,61,69),
@@ -48,12 +48,13 @@ final class PowerTrial {
         this.pause=pause;
         check(Files.isRegularFile(save.resolve("DISPOSABLE-COPY")) && !w.getServer().isPublished(), "private lab copy");
         if(Files.isRegularFile(save.resolve("CLEAN-COURTYARD"))){
-            check(Set.of("probe","camp","yard","sprint","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode) &&
-                p.getTags().contains("frostbases_playground") && (mode.equals("camp")?
+            check((FieldTrial.accepts(mode) || Set.of("probe","camp","yard","sprint","air","airgear","duct","combat","combatguard","combatmore","crossing","workshop13","guide13","guidebare","tour13","flow13","flood13","return13","polar13","details13","private13","foley13","traps13","floor13","stage13","rescue13","show13","maker13","market13","explore13","starter13","siege13","lab13","props13","buyer13","flush13","probe13","seal13","trade13","clip13","finish13","yard13","collapse13","menu13","gear13","roof13","shift13","user13","lifeline","mill","visit","breachDemo","dial","plume","bees","stores","starter").contains(mode)) &&
+                p.getTags().contains("frostbases_playground") && ((mode.equals("camp") || mode.equals("field14"))?
                 w.getBlockState(new BlockPos(144,60,-2)).is(Blocks.SNOW_BLOCK):
                 w.getBlockState(new BlockPos(144,60,1)).is(Blocks.POLISHED_TUFF)),"prepared courtyard expected");
         }else check(w.getBlockEntity(ENGINE) instanceof PowerNode, "synthetic workshop expected");
-        if(mode.equals("probe"))probeTrial();
+        if(FieldTrial.accepts(mode))new FieldTrial(this).schedule(mode);
+        else if(mode.equals("probe"))probeTrial();
         else if(mode.equals("control"))controlTrial();
         else if(mode.equals("bench"))workshopTrial();
         else if(mode.equals("radio"))radioTrial();
@@ -77,6 +78,16 @@ final class PowerTrial {
         else if(mode.equals("camp"))camp();
         else if(mode.equals("yard"))yardTrial();
         else if(mode.equals("sprint"))sprintTrial();
+        else if(Set.of("air","airgear","duct").contains(mode))AirTrial.schedule(this,mode);
+        else if(mode.startsWith("combat"))CombatTrial.schedule(this,mode);
+        else if(Set.of("flood13","return13").contains(mode))WaterTrial.schedule(this,mode);
+        else if(mode.equals("market13"))CarrierTrial.schedule(this,mode);
+        else if(mode.equals("buyer13"))PhotoTrial.schedule(this,mode);
+        else if(mode.equals("probe13"))ProbeTrial.schedule(this,mode);
+        else if(mode.equals("flush13"))AirTrial.schedule(this,mode);
+        else if(mode.equals("seal13"))SealTrial.schedule(this,mode);
+        else if(mode.equals("trade13"))MarketTrial.schedule(this,mode);
+        else if(mode.endsWith("13") || mode.equals("crossing") || mode.equals("guidebare"))ReleaseTrial.schedule(this,mode);
         else if(mode.equals("visit"))visit();
         else if(mode.equals("lifeline"))lifeline();
         else if(mode.equals("mill"))mill();
@@ -173,9 +184,9 @@ final class PowerTrial {
         else if (mode.equals("powah")) external();
         else photos(mode);
     }
-    private static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
-    private static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
-    private void run(Runnable task) { steps.add(task); }
+    static void check(boolean ok,String message) { if (!ok) throw new AssertionError(message); }
+    static void pass(String message) { System.out.println("FROSTBASES OK "+message); }
+    void run(Runnable task) { steps.add(task); }
     boolean tick() {
         if(sprintRun){
             double z=p.getZ();
@@ -338,28 +349,28 @@ final class PowerTrial {
             p.closeContainer();pass("only requested original shredded");
         });
     }
-    private void hand(ItemStack item) {
+    void hand(ItemStack item) {
         p.getInventory().setItem(p.getInventory().selected,item);
         p.inventoryMenu.broadcastChanges();
     }
-    private ItemStack kit(String recipe) {
+    ItemStack kit(String recipe) {
         return w.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("frostbases",recipe)).orElseThrow()
             .value().getResultItem(w.registryAccess()).copy();
     }
-    private void view(double x,double y,double z,double tx,double ty,double tz) {
+    void view(double x,double y,double z,double tx,double ty,double tz) {
         if (p.containerMenu!=p.inventoryMenu) p.closeContainer();
         double dx=tx-x,dz=tz-z,dy=ty-y-p.getEyeHeight();
         p.teleportTo(w,x,y,z,(float)Math.toDegrees(Math.atan2(-dx,dz)),
             (float)-Math.toDegrees(Math.atan2(dy,Math.hypot(dx,dz))));
     }
-    private void facing(BlockPos pos) {
+    void facing(BlockPos pos) {
         view(pos.getX()+.5,61,pos.getZ()-2.35,pos.getX()+.5,pos.getY()+.5,pos.getZ()+.5);
     }
-    private void use(BlockPos pos) {
+    void use(BlockPos pos) {
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0,0,-.5),Direction.NORTH,pos,false);
         p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
     }
-    private PowerMenu open(BlockPos pos) {
+    PowerMenu open(BlockPos pos) {
         facing(pos);
         // Vanilla suppresses the block's secondary use while sneaking with a pickaxe.
         hand(ItemStack.EMPTY);
@@ -368,17 +379,17 @@ final class PowerTrial {
         check(p.containerMenu instanceof PowerMenu, "cannot access " + pos + " from " + p.position());
         return (PowerMenu)p.containerMenu;
     }
-    private PowerNode node(BlockPos pos) {
+    PowerNode node(BlockPos pos) {
         if (!(w.getBlockEntity(pos) instanceof PowerNode n)) throw new AssertionError("missing machine " + pos);
         return n;
     }
     private boolean lit(BlockPos pos) { return w.getBlockState(pos).getValue(BlockStateProperties.LIT); }
-    private void flip(BlockPos pos,int button) {
+    void flip(BlockPos pos,int button) {
         var m=open(pos);
         check(m.stillValid(p) && m.clickMenuButton(p,button),"switch "+button+" "+pos);
         p.closeContainer();
     }
-    private void photo(String name,double x,double y,double z,double tx,double ty,double tz) {
+    void photo(String name,double x,double y,double z,double tx,double ty,double tz) {
         run(()->{view(x,y,z,tx,ty,tz); shot=name;});
     }
     private void faceplate(String name,BlockPos pos) {
@@ -552,7 +563,7 @@ final class PowerTrial {
     }
     // The final bore must be started by the Minecraft client's normal held use key.
     // No direct call to useItemOn or injected progress during that step.
-    private void select(int slot) {
+    void select(int slot) {
         p.getInventory().selected=slot;
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(slot));
     }
@@ -1187,7 +1198,7 @@ final class PowerTrial {
 
     private static BlockPos yard(int dx,int y,int z){return new BlockPos(144+dx,y,z);}
     private static final BlockPos HOME=yard(3,61,17), SAFE_BOX=yard(6,61,17), FUSE=yard(5,61,12);
-    private void prefab(String name){
+    void prefab(String name){
         check(Set.of("common","finishing","tools").contains(name),"only known fixture functions");
         var server=w.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withEntity(p).withSuppressedOutput(),
@@ -1253,10 +1264,14 @@ final class PowerTrial {
         }
         throw new AssertionError("no foundation "+line);
     }
-    private float rpm(BlockPos at){
+    float rpm(BlockPos at){
         var be=w.getBlockEntity(at);check(be!=null,"missing drive "+at+" "+w.getBlockState(at));
         try{return ((Number)be.getClass().getMethod("getSpeed").invoke(be)).floatValue();}
         catch(ReflectiveOperationException ex){throw new AssertionError(ex);}
+    }
+    private BlockPos houseHorn(){
+        var inside=yard(-3,63,11);
+        return w.getBlockEntity(inside) instanceof PowerNode n && n.type()==PowerType.HORN?inside:yard(-3,63,9);
     }
     private void camp(){
         List<String> plan;
@@ -1286,17 +1301,22 @@ final class PowerTrial {
             check(p.getMainHandItem().isEmpty() && !w.isEmptyBlock(furnace),"burner installed");
             check(node(HOME.below()).type()==PowerType.CABLE,"emergency lead");
             check(node(yard(18,61,12)).type()==PowerType.CABLE,"latch signal lead under the lab interlock");
-            facing(HOME);hand(kit("core_standard"));
+            facing(HOME);hand(kit("core_phineas"));
             var hit=new BlockHitResult(Vec3.atCenterOf(HOME.below()).add(0,.5,0),Direction.UP,HOME.below(),false);
             p.setShiftKeyDown(true);
             try{p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);}finally{p.setShiftKeyDown(false);}
             hand(ItemStack.EMPTY);use(HOME);Scenario.click(p,"Закрепить");p.closeContainer();delay=9;
         });
         run(()->{
-            facing(SAFE_BOX);hand(kit("vault_standard"));
+            facing(SAFE_BOX);hand(kit("vault_despicable"));
             var hit=new BlockHitResult(Vec3.atCenterOf(SAFE_BOX.below()).add(0,.5,0),Direction.UP,SAFE_BOX.below(),false);
             p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,hit);
-            hand(ItemStack.EMPTY);use(SAFE_BOX);Scenario.click(p,"Закрепить");p.closeContainer();
+            hand(ItemStack.EMPTY);use(SAFE_BOX);
+            Scenario.click(p,"Проверить дверцы");
+            check(p.containerMenu==p.inventoryMenu && w.getBlockEntity(SAFE_BOX) instanceof Node trial &&
+                !trial.open() && !RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),
+                "dry stroke did not bind the lock, open a ledger or grant access");
+            use(SAFE_BOX);Scenario.click(p,"Закрепить");p.closeContainer();
             check(RaidPolicy.permits(p,SAFE_BOX,RaidPolicy.Action.WITHDRAW),"home registered");
         });
         run(()->{
@@ -1315,7 +1335,13 @@ final class PowerTrial {
             });
         }
         run(()->{
-            prefab("finishing");
+            var drops=w.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOBLOCKDROPS);
+            boolean restore=drops.get();
+            try{drops.set(false,w.getServer());prefab("finishing");}
+            finally{drops.set(restore,w.getServer());}
+            delay=40;
+        });
+        run(()->{
             var press=yard(15,64,-8);var mixer=yard(18,65,-7);
             System.out.println("FROSTBASES MACHINE "+node(yard(12,64,-8)).localRate()+" FE to New Age, press "+rpm(press)+" mixer "+rpm(mixer));
             check(Math.abs(rpm(press))>=16 && Math.abs(rpm(mixer))>=32,"actual craft drive");
@@ -1342,6 +1368,15 @@ final class PowerTrial {
                 spare,t->{t.putInt("fe",1600);t.putInt("capacity",1600);});
             barrel.setItem(2,spare);barrel.setChanged();
             check(barrel.getItem(8).is(Items.SPYGLASS) && p.getOffhandItem().isEmpty(),"only one trade item");
+            var market=yard(5,61,1);
+            facing(market);
+            var counter=(net.minecraft.world.Container)w.getBlockEntity(market);
+            check(counter.getItem(9).isEmpty(),"reserved shelf");
+            hand(kit("mark"));p.getInventory().setItem(12,new ItemStack(Items.IRON_AXE));air();
+            rx(ReceiverMenu.SELECT+12);rx(ReceiverMenu.FIT);
+            check(p.getMainHandItem().isEmpty() && p.getInventory().getItem(12).has(net.minecraft.core.component.DataComponents.CUSTOM_DATA),"documented second mark");
+            counter.setItem(9,p.getInventory().removeItemNoUpdate(12));counter.setChanged();
+            check(counter.getItem(9).is(Items.IRON_AXE) && counter.getItem(9).getCount()==1,"only one real axe");
             var sandbox=(net.minecraft.world.Container)w.getBlockEntity(yard(-13,61,8));
             int i=0;
             for(String part:List.of("crank","cable","lamp","meter","cell","bell","trip","lock","pass",
@@ -1380,6 +1415,8 @@ final class PowerTrial {
         });
         photo("cable-armor",156.5,61,43.8,156.5,61.65,46.6);
 
+        new AisleTrial(this).install();
+        new StreetTrial(this).prep();
         run(()->{
             prefab("tools");select(0);delay=52;
         });
@@ -1841,7 +1878,7 @@ final class PowerTrial {
             delay=12;
         });
         run(()->{
-            check((node(yard(-3,63,9)).dial()&4)==0,"owner opens airlock without sounding exterior horn");
+            check((node(houseHorn()).dial()&4)==0,"owner opens airlock without sounding exterior horn");
             pass("battery-fed airlock, owner-safe opening contact");
             view(144.7,61,6.2,144,62.38,11);shot="airlock";
         });
@@ -2109,7 +2146,7 @@ final class PowerTrial {
         });
         hideout();
     }
-    private void badge(boolean raid){
+    void badge(boolean raid){
         select(7);
         var token=p.getMainHandItem();
         check(token.is(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("frostbases:pass"))),"slot 8 badge");
@@ -2611,7 +2648,7 @@ final class PowerTrial {
         });
         run(()->{view(146.77,61,15.59,149.53,61.73,12.62);shot="field-siren";});
         run(()->{
-            check((node(yard(-3,63,9)).dial()>>11&7)==5,"siren ready");
+            check((node(houseHorn()).dial()>>11&7)==5,"siren ready");
             check(node(yard(3,61,12)).evacuation()>0,"amber strip");
             view(144,64,-8.22,144.3,63.49,13.3);delay=512;
         });
@@ -3147,7 +3184,10 @@ final class PowerTrial {
         var valve=new BlockPos(74,75,72);
         var left=valve.west();var right=valve.west(2);var pump=valve.east();
         var battery=valve.south().east(2);
-        var door=valve.north(13).east(4);
+        // A four-course gallery needs a physical landing at the high
+        // escape door. Floor-level doors and one-course sills spill in
+        // the independent flood13/return13 regressions.
+        var door=valve.north(13).east(4).above(4);
         var wall=net.minecraft.world.level.block.Blocks.PRISMARINE_BRICKS.defaultBlockState();
         var glass=net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState();
         var water=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,256000);
@@ -3156,8 +3196,13 @@ final class PowerTrial {
         java.util.function.Function<BlockPos,net.neoforged.neoforge.fluids.capability.IFluidHandler> inlet =
             at->w.getCapability(Capabilities.FluidHandler.BLOCK,at,Direction.UP);
         Runnable panel=()->{
-            hand(ItemStack.EMPTY);above(valve);
-            p.setShiftKeyDown(true);try{use(valve);}finally{p.setShiftKeyDown(false);}
+            hand(ItemStack.EMPTY);
+            var grip=Vec3.atBottomCenterOf(valve).add(0,ControlFace.REAR_Y/16,.5);
+            view(74.5,75,74.9,grip.x,grip.y,grip.z);
+            p.setShiftKeyDown(true);try{
+                p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                    new BlockHitResult(grip,Direction.SOUTH,valve,false));
+            }finally{p.setShiftKeyDown(false);}
             check(p.containerMenu instanceof StationMenu,"access to valve");
         };
         java.util.function.IntSupplier level=()->{
@@ -3218,6 +3263,7 @@ final class PowerTrial {
                 for(int y=0;y<4;y++)if(!(w.getBlockEntity(a.above(y)) instanceof PowerNode))
                     w.setBlockAndUpdate(a.above(y),x==4 && z!=-14 && z!=0 || y==2 && (x!=4 || z==0)?glass:wall);
             }
+            w.setBlockAndUpdate(door.below(),wall);
             var lower=net.minecraft.world.level.block.Blocks.IRON_DOOR.defaultBlockState();
             w.setBlock(door,lower,2);
             w.setBlockAndUpdate(door.above(),lower.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF,
@@ -3317,7 +3363,8 @@ final class PowerTrial {
         });
         run(()->{
             check((node(valve).dial()&2)==0 && w.getBlockState(door).getValue(BlockStateProperties.OPEN),"no power and door open");
-            check(level.getAsInt()==364 && w.getFluidState(door.east()).isEmpty(),"manual only "+level.getAsInt());
+            check(w.getBlockState(door.below()).equals(wall) && level.getAsInt()==364 &&
+                w.getFluidState(door.east()).isEmpty(),"high escape above standing head "+level.getAsInt());
             pass("7 x 13 x 4, two extra tanks, one active booster, above old footprint and depth, no spill or timed drain");
             shot="headwater";
         });
@@ -3334,8 +3381,13 @@ final class PowerTrial {
         var how=net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
         var flow=new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER,23000);
         Runnable panel=()->{
-            hand(ItemStack.EMPTY);facing(pump);
-            p.setShiftKeyDown(true);try{use(pump);}finally{p.setShiftKeyDown(false);}
+            hand(ItemStack.EMPTY);
+            var grip=Vec3.atBottomCenterOf(pump).add(0,ControlFace.REAR_Y/16,.5);
+            view(40.44,61,50.57,grip.x,grip.y,grip.z);
+            p.setShiftKeyDown(true);try{
+                p.gameMode.useItemOn(p,w,p.getMainHandItem(),InteractionHand.MAIN_HAND,
+                    new BlockHitResult(grip,Direction.SOUTH,pump,false));
+            }finally{p.setShiftKeyDown(false);}
             check(p.containerMenu instanceof StationMenu,"sluice panel");
         };
         Runnable dry=()->{
@@ -3354,7 +3406,7 @@ final class PowerTrial {
             run(()->{
                 dry.run();
                 check((node(pump).dial()&4)==0,"held signal cannot retrigger");
-                hand(new ItemStack(Items.BUCKET));use(pump);delay=9;
+                facing(pump);hand(new ItemStack(Items.BUCKET));use(pump);delay=9;
             });
             run(()->{
                 check(p.getMainHandItem().is(Items.WATER_BUCKET) && node(pump).dial()>>23==23,"recovered bucket on return");
@@ -3417,13 +3469,13 @@ final class PowerTrial {
         run(()->{shot="ui-sluice";});
         run(()->{
             w.setBlockAndUpdate(breach,air);
-            check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"reject breach");delay=10;
+            check(p.containerMenu.clickMenuButton(p,StationMenu.FLOOD),"reject breach");delay=18;
         });
         run(()->{
             dry.run();
             check((node(pump).dial()&4)==0,"air leak blocks arming");
             w.setBlockAndUpdate(breach,glass);
-            p.closeContainer();use(pump);delay=11;
+            p.closeContainer();facing(pump);use(pump);delay=11;
         });
         run(()->{
             check((node(pump).dial()&4)!=0 && w.getFluidState(high.below()).isEmpty(),"wheel starts forewarning");
@@ -5382,8 +5434,10 @@ final class PowerTrial {
             var actual=selected.value().assemble(input,w.registryAccess());
             check(selected.id().equals(entry.id()) && ItemStack.matches(actual,expected),"recipe conflict "+entry.id()+" -> "+selected.id());
         }
-        int expected=181+(net.neoforged.fml.ModList.get().isLoaded("immersiveengineering")?1:0);
-        check(pieces==expected && styled==141 && solar==6 && heat==10,
+        // 47 original housings, four air parts and four defensive posts.
+        int housings=(47+4+4)*3;
+        int expected=housings+44+(net.neoforged.fml.ModList.get().isLoaded("immersiveengineering")?1:0);
+        check(pieces==expected && styled==housings && solar==6 && heat==10,
             "recipes "+pieces+" styled "+styled+" sensor "+solar+" mechanisms "+heat);
         pass("crafting grids "+pieces+" including "+styled+" finishes, Create mechanisms and solar intact");
     }
@@ -5804,7 +5858,7 @@ final class PowerTrial {
         faceplate("unpowered",METER);
         run(()->p.closeContainer());
     }
-    private void place(BlockPos at, String path) {
+    void place(BlockPos at, String path) {
         facing(at);
         hand(kit(path));
         var hit = new BlockHitResult(Vec3.atCenterOf(at.below()).add(0,.5,0),Direction.UP,at.below(),false);

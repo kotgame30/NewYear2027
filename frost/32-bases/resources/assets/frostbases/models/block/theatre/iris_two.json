@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "cloth17": "frostbases:block/power/tailor17",
+    "particle": "frostbases:block/power/chip_despicable"
+  },
+  "elements": [
+    {"from":[6.7802,4.5062,5.977],"to":[7.5078,5.2338,6.002],"faces":{"north":{"texture":"#cloth17","uv":[8.01,12.01,11.99,15.99]}}},
+    {"from":[8.4922,4.5062,5.977],"to":[9.2198,5.2338,6.002],"faces":{"north":{"texture":"#cloth17","uv":[8.01,12.01,11.99,15.99]}}}
+  ]
+}

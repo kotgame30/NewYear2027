@@ -62,7 +62,7 @@ def stage(id,title,items,blocks,steps):
     assert set(blocks)==shown,(id,set(blocks)-shown)
     LESSONS.append(dict(id=id,title=title,parts=items.split(),steps=script))
 
-WIRED=set('cable crank generator battery cell bank wind turbo solar inlet distributor lamp meter trip bell watch beam geophone horn patrol dispatch lens periscope viewer escape sequencer diffuser sentry lock shutter remote last_seal sluice booster fabricator charger shredder'.split())
+WIRED=set('cable crank generator battery cell bank wind turbo solar inlet distributor lamp meter trip bell watch beam geophone horn patrol dispatch lens periscope viewer escape sequencer diffuser sentry lock shutter remote last_seal sluice booster fabricator charger shredder lancer ratchet squall dummy blower'.split())
 def row(*indexes):return dict.fromkeys(indexes,'cable')
 def wood(*indexes):return dict.fromkeys(indexes,'minecraft:stripped_spruce_wood')
 def floor(*indexes):return dict.fromkeys(indexes,'minecraft:polished_andesite')
@@ -70,7 +70,7 @@ def step(mark,blocks,line,item='',effect=''):return mark,blocks,item,effect,line
 
 stage('home','Своё убежище за три шага','core vault builders_chalk',{
     **floor(213,313,413,314,315),223:'core',423:'vault', **wood(215,225,415,425),325:'minecraft:lantern'},[
-    step(223,[213,313,413,314,315,223],'Поставь ядро в центре. Кабель снизу даст аварийное питание для дверей, тревоги и ламп.','hand'),
+    step(223,[213,313,413,314,315,223],'Найди центр будущего дома. Поставь ядро и открой его пустой рукой. Для регистрации ток не нужен.','hand'),
     step(223,[215,225,415,425,325],'Сверь границы и подтверди регистрацию. При выходе дом защищён даже без света.','hand'),
     step(423,[423],'Оставь справа и сверху место для сейфа. Нажми по нему и привяжи к дому.','hand'),
     step(225,[],'Общую комнату строй с мелом во второй руке. Печать её пропустит.','frostbases:builders_chalk')])
@@ -91,13 +91,15 @@ stage('coal','От мотора к запасу','generator turbo cable battery 
     step(323,[],'Запас тратится автоматически, когда мотор стоит.','hand','light'),
     step(312,[312],'Прибор со шкалой показывает запас. Его задняя часть должна касаться кабеля.','hand','run')])
 stage('bell','Дверь, провод и звонок','trip bell cable spanner',{
-    213:'minecraft:spruce_planks',223:'minecraft:spruce_door facing=north half=lower',233:'minecraft:spruce_door facing=north half=upper',
-    323:'trip facing=west',523:'bell', **row(313,413,513)},[
-    step(223,[213,223,233],'Для первого звонка годится простая деревянная дверь. Ток не нужен.'),
-    step(323,[323],'Поставь концевик сбоку. Его язычок должен смотреть прямо на дверь.'),
-    step(523,[313,413,513,523],'Соедини свои приборы проводом снизу. Для врезки открой его ключом и выбери блок стены.','frostbases:spanner'),
-    step(223,[],'Открой дверь. Концевик отзовётся даже в обесточенном доме.','hand','door'),
-    step(523,[],'Звонок слышно только рядом. Для громкой тревоги нужен рупор и ток.','','signal')])
+    **wood(114,124,134,314,324,414,424,514,524),214:'minecraft:spruce_door facing=north half=lower',
+    224:'minecraft:spruce_door facing=north half=upper', **row(234,334,434,534),
+    233:'trip facing=north',533:'bell facing=north'},[
+    step(214,[114,124,134,314,324,214,224],'Для первого звонка годится простая деревянная дверь. Ток пока не нужен.'),
+    step(234,[234,334,414,424,434,514,524,534],'Вместо перемычки над дверью поставь кабель. Продли его по стене ещё на три блока.'),
+    step(233,[233],'На первый кабель со стороны комнаты прикрепи концевик. Под ним должен остаться воздух.','frostbases:trip'),
+    step(533,[533],'На последний кабель поставь звонок. Нажми на чашу и послушай.','hand','signal'),
+    step(233,[],'Открой концевик и нажми «Проба цепи». Команда пройдёт по кабелю и без генератора.','hand','handshake'),
+    step(214,[],'Сам ты входишь тихо. Попроси друга без доступа открыть закрытую дверь. Раздастся звон.','hand','stranger')])
 stage('lookout','Тревога сама выбирает камеру','lens periscope viewer patrol horn watch geophone dispatch',{
     114:'battery',**row(214,314,414,514),224:'watch',324:'periscope',424:'patrol',524:'viewer'},[
     step(224,[114,214,224],'Поставь заряженную батарею. Смотрящий видит движение перед собой.','frostbases:tester','signal'),
@@ -137,23 +139,23 @@ stage('guard','Два рубежа вместо стены','beam snare sentry d
     step(524,[514,524],'Дымовая порция скроет коридор. Выбери выпуск по тревоге. Встань за углом.','frostbases:mist_dose','run'),
     step(524,[],'Проверь сектор и оставь себе выход за угол. Облако заденет своих.','frostbases:tester','risk')])
 stage('sluice','Вода остаётся до команды на слив','sluice cistern booster',{
-    115:'cell',**row(215,315,415,515),314:'sluice series=phineas',414:'cistern',514:'booster',
+    115:'battery facing=west',**row(215,315,415,515),314:'sluice series=phineas facing=north',414:'cistern',514:'booster facing=north',
     **dict.fromkeys([111,211,311,411,511,112,113,114,214,512,513],'minecraft:glass'),
     **dict.fromkeys([212,312,412,213,313,413],'minecraft:water')},[
-    step(314,[115,215,315,314],'Затвор поставь у пола. Вентиль смотрит в тамбур. Подведи ток снизу.'),
+    step(314,[115,215,315,314],'Затвор поставь у пола. Большой маховик смотрит в тамбур. Питание в этом разрезе с тыла.'),
     step(414,[414],'Воду подай сверху или налей ведром. Для большого зала пристыкуй баки.','water_bucket'),
     step(514,[415,515,514],'Дополнительный насос ускорит подачу и поднимет воду ещё на блок. Ему тоже нужен ток.','','run'),
     step(314,[112,113,114,214,512,513,511,411,311,211,111],'Тестер покажет щель или объём. В корпусе выбери глубину. Над водой нужен воздух.','frostbases:tester'),
-    step(314,[],'Один слой на шести свободных клетках потребует шесть вёдер.','water_bucket','prime'),
-    step(314,[313,213,413,312,212,412],'Поверни вентиль. Вода останется, даже если ты откроешь дверь или потеряешь питание.','hand','run'),
-    step(314,[],'Кнопки − и + меняют уровень по рядам. Вентили осушат весь отсек. Защити задний от кусачек.','hand','drain')])
+    step(314,[],'Шесть свободных клеток в один слой потребуют шесть вёдер. Держи запас для повторной подачи.','water_bucket','prime'),
+    step(314,[313,213,413,312,212,412],'Поверни вентиль. Потеря питания воду не уберёт. Дыра у пола выпустит весь запас.','hand','run'),
+    step(314,[],'Тыльный вентиль вернёт оставшуюся воду даже без тока. Не загораживай к нему проход.','hand','drain')])
 stage('patrol','Датчик закрывает дверь и зовёт на пост','watch horn lock patrol escape diffuser viewer beam',{
     114:'battery',**row(214,314,414,514,213,212,112,413,412,512),
     122:'watch',222:'patrol',224:'horn',324:'lock',424:'escape',524:'diffuser facing=north',
     422:'lens facing=west',522:'viewer'},[
     step(222,[114,214,213,212,112,122,222],'Проведи одну линию от батареи к датчику и посту. Все приборы поставь сам.'),
     step(224,[224],'Подключи рупор. На посту открой «Связи». Пробный звонок проверит только звук.','hand','signal'),
-    step(424,[314,324,414,424],'Поставь аварийный рычаг сбоку замка. Включи режим «Тревога». При сигнале он закроет дверь.','hand','run'),
+    step(424,[314,324,414,424],'Поставь аварийный рычаг сбоку замка. Включи режим «Тревога». По сигналу он закроет дверь.','hand','run'),
     step(524,[514,524],'Заряди смолу. Задай режим «Тревога». У липких стен копать сложнее даже хозяину.','frostbases:resin_dose','risk'),
     step(522,[413,412,422,512,522],'Добавь камеру и экран. Включи «По сигналу». Заряд батареи смотри в «Связях».','hand','signal'),
     step(424,[],'После тревоги отойди от струи и верни рычаг вверх. Дверь сама не откроется.','hand','stop')])
@@ -165,7 +167,7 @@ stage('seal','Покинуть убежище','last_seal cassette builders_chal
     step(335,[],'Уходи за пределы дома. После нуля отмены нет. Не доверяй укрытию внутри.','','risk')])
 
 stage('assembly','Пресс, обмотка и первая плата','fabricator substrate board servo driver winding',{
-    114:'create:basin',134:'create:mechanical_press',**row(315,415,515),215:'cell',
+    114:'create:basin',134:'create:mechanical_press',**row(315,415,515),215:'cell facing=west',
     314:'fabricator',514:'minecraft:barrel'},[
     step(114,[114,134],'Установи пресс Create над чашей и подай вращение на вал. Под прессом оставь зазор.','brick'),
     step(114,[],'Сложи в чашу кирпич, медный лист и красную пыль. Пресс выдаст пару подложек.','create:copper_sheet','press'),
@@ -198,17 +200,17 @@ stage('beacon','Метка на вещи и ложный след','mark finder 
     step(114,[114],'Нажми ПКМ с маячком. Выбери инструмент или снаряжение и закрепи метку.','frostbases:mark'),
     step(214,[214],'В сундуке вещь молчит. В рюкзаке или на земле её услышит твой приёмник.','diamond_pickaxe'),
     step(414,[514,515,415,414],'Заряди приёмник. В «Связи» выбери частоту метки. Держи прибор в руке и сделай два замера.','frostbases:finder','receiver'),
-    step(414,[],'Покупатель может проверить весь рюкзак в разделе «Вещи» и снять маячок кусачками.','frostbases:cutters'),
+    step(414,[],'Покупатель может проверить весь рюкзак в разделе «Маячки» и снять маячок кусачками.','frostbases:cutters'),
     step(214,[],'Снятая метка ещё звучит. Оставь её как приманку или выбери «Погасить».','frostbases:mark','lure'),
     step(312,[312],'Глушитель питается от приёмника. Рядом с ним можно потерять след.','frostbases:finder','risk')])
 stage('lab','Составы в чаше и выпуск','diffuser mist_dose frost_dose resin_dose',{
     114:'create:blaze_burner blaze=kindled',124:'create:basin',144:'create:mechanical_mixer',
     **row(314,414,514),214:'cell',424:'diffuser',524:'patrol'},[
-    step(124,[114,124,144],'Поставь чашу над горелкой, смеситель через зазор над чашей. Подай вращение.','coal'),
+    step(124,[114,124,144],'Нужна горелка с ифритом. Проверь поставки. Между чашей и смесителем оставь один блок.','coal'),
     step(124,[],'Подогрей древесный уголь, муку, бумагу и четверть ведра воды для дымовой смеси.','create:wheat_flour','brew'),
     step(124,[],'Для смолы возьми еловое бревно, саженец ели и воду. Для инея хватит снежка и льда с водой.','spruce_sapling'),
     step(424,[214,314,414,424],'Подключи ток. Выбери одну смесь в окне заправки. Впуск для зелья открывается краном.','frostbases:mist_dose'),
-    step(524,[514,524],'В режиме «Тревога» пост управляет колбой. Ручной пуск делай правым маховиком.','hand','signal'),
+    step(524,[514,524],'В режиме «Тревога» пост управляет колбой. Правый маховик запускает подачу.','hand','signal'),
     step(424,[],'Заметил шипение — уходи за угол. Дым заденет своих и на время помешает наблюдению.','hand','cloud')])
 stage('service','Лист с заказом и оригинал документа','notices shredder',{
     114:'notices',**wood(115,125,225),414:'shredder',**row(415),515:'cell'},[
@@ -216,6 +218,41 @@ stage('service','Лист с заказом и оригинал документ
     step(114,[],'Напиши объявление. За публикацию уйдёт один лист из рюкзака. Подписывать не обязательно.','paper'),
     step(414,[515,415,414],'Письмо с подписью можно уничтожить на отдельном станке. С тыла подведи питание.','written_book'),
     step(414,[],'Выбери свой подлинник и подтверди. Останутся и копии у читателей, и записи на доске.','hand','paper')])
+stage('duty','Угол обстрела и обслуживание','lancer ratchet round squall dummy',{
+    215:'battery facing=west',315:'cable',325:'lancer facing=north',
+    411:'minecraft:oak_planks',421:'minecraft:target',311:'minecraft:oak_planks',321:'minecraft:target',
+    413:'minecraft:polished_tuff',423:'minecraft:polished_tuff'},[
+    step(325,[215,315,325],'Снизу подведи кабель к заряженному аккумулятору. Сзади оставь место для смены магазина.','','carriage'),
+    step(325,[311,321,411,421],'Ключом открой «Показать сектор». Искры укажут края и мёртвую зону вблизи ствола.','frostbases:spanner','arc'),
+    step(423,[413,423],'Кирпичи или камень обрывают луч. За укрытие можно отойти после щелчка.','','blocked'),
+    step(325,[],'В режиме «Учение» нажми «Проба». Пост повернётся без расхода заряда.','hand','training'),
+    step(325,[],'Останови пост. Подойди с тыла. Справа нажми зарядом на лоток. Слева находится выключатель.','frostbases:round','reload'),
+    step(325,[],'«Заслон» держит прямую. «Трещотка» бьёт дважды в широком секторе. «Метель» сдувает дым.','','career')])
+stage('extract','Реверс по лентам решёток','blower duct grille damper air_filter respirator',{
+    23:'create:hand_crank facing=west',123:'create:gearshift axis=x',133:'minecraft:lever face=floor facing=north',
+    223:'create:encased_fan facing=east',323:'blower facing=east',423:'duct west=true north=true south=true',
+    422:'duct north=true south=true',421:'grille facing=north open=false',
+    424:'damper facing=south open=true',425:'grille facing=south open=false',
+    **floor(113,213,313,413,412,411,414,415)},[
+    step(323,[313,323,413,423],'Раструб машины смотрит в воздуховод. От тройника пойдут две ветки. Выпусти их в разные комнаты.'),
+    step(421,[412,422,411,421,414,424,415,425],'Разверни обе решётки в комнаты. Вставь заслонку вдоль одной трубы. Решётки можно оставить закрытыми.'),
+    step(223,[213,223,113,123,23,133],'Вентилятор в кожухе ставь вплотную к тылу машины. Его крыльчатка должна смотреть в неё.'),
+    step(323,[],'Загрузи порцию и выбери подачу. Вращай рукоять. Если ленты идут внутрь, переключи реверс.','frostbases:mist_dose','push'),
+    step(424,[],'Закрой заслонку. Теперь весь поток идёт по свободной ветке.','hand','isolate'),
+    step(133,[],'Открой заслонку. Переведи рычаг на реверсе и крути, как раньше. Ленты тянутся внутрь.','hand','pull'),
+    step(223,[],'Останови вал. Воздух встанет. Чтобы перейти на ток, выключи машину и сними вентилятор.','','coast')])
+stage('interlock','Открылась дверь — пресс остановился','trip tester bell',{
+    211:'minecraft:oak_planks',411:'minecraft:oak_planks',
+    **wood(212,222,232,412,422,432,332),
+    312:'minecraft:oak_door facing=south half=lower',322:'minecraft:oak_door facing=south half=upper',
+    333:'trip facing=south',134:'create:mechanical_press facing=east',114:'create:basin',234:'create:shaft axis=x',
+    334:'create:clutch axis=x',434:'create:shaft axis=x',534:'create:hand_crank facing=east'},[
+    step(134,[114,134,234,334,434,534],'Поставь муфту между двумя участками вала. Ось у всех одна. Пресс стоит через зазор над чашей.','','shaft'),
+    step(312,[211,411,212,222,232,312,322,332,412,422,432],'Огороди доступ к прессу. Оставь под концевиком со стороны цеха воздух.'),
+    step(333,[333],'Прикрепи концевик с внутренней стороны перемычки. Выбери «Пока открыто». Корпус касается муфты.','hand','peek'),
+    step(312,[],'Открой дверь. Концевик подаст сигнал на муфту. Вал у рукояти ещё крутится, а пресс уже стоит.','hand','halt'),
+    step(334,[],'Если встал весь привод, проверь нагрузку. Муфта разрывает только свой участок.','frostbases:tester'),
+    step(312,[],'Закрой дверь. Сигнал погаснет, и пресс снова получит вращение. Для станка на FE сделай отдельный стоп.','hand','resume')])
 stage('breach','Бур, клин и ремонт','drill wedge repair_kit steel cladding baffle composite concrete blast_panel geophone',{
     113:'cell',**row(213,313,413),223:'geophone',323:'steel',423:'charger',**wood(123,523,133,233,333,433,533)},[
     step(323,[123,323,523,133,233,333,433,533],'Вместо прочной двери можно ослабить стену. Клин оставит трещины под обычную кирку.','frostbases:wedge'),

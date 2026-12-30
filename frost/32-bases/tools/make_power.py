@@ -2,6 +2,7 @@
 from copy import deepcopy
 from surfaces import resolve
 from pathlib import Path
+from atomic_art import put
 import json
 from power_paint import FINISHES, atlas
 from power_machines import machinery
@@ -46,7 +47,7 @@ def write(path, data):
         pieces=resolve(base.pop("elements")) if path.parent.name in ("entrance","power") else base.pop("elements")
         file=json.dumps(base,indent=2)[:-2]+',\n  "elements": [\n    '
         file+=',\n    '.join(json.dumps(q,separators=(",",":")) for q in pieces)+'\n  ]\n}'
-    path.write_text(file+"\n",encoding="utf-8",newline="\n")
+    put(path,(file+"\n").encode("utf-8"))
 
 
 def move(parts,dx=0,dy=0,dz=0):

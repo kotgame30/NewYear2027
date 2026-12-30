@@ -18,29 +18,36 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 public final class PowerKit extends BlockItem {
     /** Construction geometry only. Do not query ownership or claim boundaries when aiming. */
     public record Fitting(PowerType type,net.minecraft.core.Direction facing,List<BlockPos> cells,boolean clear) {}
+    public static boolean floorSample(ItemStack material){return WallCover.material(material)!=null;}
     public static Fitting fitting(BlockPlaceContext ctx){
         if(!(ctx.getItemInHand().getItem() instanceof PowerKit kit) || !ctx.canPlace() || kit.type.door())return null;
         var state=kit.getBlock().getStateForPlacement(ctx);
         if(state==null)return null;
-        var dir=kit.type==PowerType.CABLE?net.minecraft.core.Direction.NORTH:
+        var dir=(kit.type==PowerType.CABLE || kit.type==PowerType.DUCT)?net.minecraft.core.Direction.NORTH:
             state.getValue(((PowerBlock)kit.getBlock()).facingKey());
         var root=ctx.getClickedPos().immutable();
         var cells=new java.util.ArrayList<BlockPos>(4);
         var w=ctx.getLevel();
         boolean clear=true;
+        if((kit.type.turret() || kit.type==PowerType.TINES || kit.type==PowerType.CUT_GATE) && !Combat.support(w,root))clear=false;
         for(int i=0;i<kit.type.cells();i++){
             var at=i==0?root:PowerFoot.other(state,root,i);
             cells.add(at);
             clear&=w.hasChunkAt(at) && !w.isOutsideBuildHeight(at) && w.getWorldBorder().isWithinBounds(at) &&
                 w.getFluidState(at).isEmpty() && (i==0 || w.getBlockState(at).canBeReplaced());
         }
-        if(kit.type.bracket() && PowerBlock.cameraMount(w,root,dir)==null)clear=false;
+        if((kit.type.bracket() || kit.type==PowerType.SHOVE || kit.type==PowerType.PAINT_JET) && PowerBlock.cameraMount(w,root,dir)==null)clear=false;
+        if(kit.type==PowerType.DROP_FLOOR){
+            var below=root.below();
+            clear&=w.hasChunkAt(below) && !w.isOutsideBuildHeight(below) &&
+                    w.getBlockState(below).getCollisionShape(w,below).isEmpty();
+        }
         return new Fitting(kit.type,dir,cells,clear);
     }
     final PowerType type;
 
     PowerKit(PowerBlock block) {
-        super(block, new Item.Properties().stacksTo(block.type.paired() || block.type.buffer() && block.type != PowerType.CABLE ? 1 : 64));
+        super(block, new Item.Properties().stacksTo(block.type==PowerType.BLOWER || block.type.turret() || block.type==PowerType.PAINT_JET || block.type.paired() || block.type.buffer() && block.type != PowerType.CABLE ? 1 : 64));
         type = block.type;
     }
 
@@ -63,18 +70,29 @@ public final class PowerKit extends BlockItem {
         EquipmentSeries finish = Equipment.Kit.series(stack);
         boolean expanded=BenchNotes.detail(out,type.id(),finish);
         if(expanded)BenchNotes.rating(out,type);
+        if(type.storage() && expanded){
+            out.add(Component.literal("Замена · выключи накопитель той же серии.").withStyle(ChatFormatting.AQUA));
+            out.add(Component.literal("Ключ во второй руке. ПКМ по лицевой панели.").withStyle(ChatFormatting.GRAY));
+        }
         if(expanded && finish==EquipmentSeries.PHINEAS &&
             !type.station() && !type.plant() && type!=PowerType.CABLE && type!=PowerType.CALL && type!=PowerType.SECRET)
             out.add(Component.literal("Красная кнопка — розыгрыш").withStyle(ChatFormatting.GOLD));
         var data=stack.get(DataComponents.CUSTOM_DATA);
+        if(type.air())AirUnit.tooltip(type,data,out);
+        if(type==PowerType.DIFFUSER)out.add(Component.literal("На каждое открытое сопло уходит отдельная порция.").withStyle(ChatFormatting.GRAY));
         if((type==PowerType.SLUICE || type==PowerType.CISTERN) && data!=null && data.copyTag().getInt("tank")>0)
             out.add(Component.literal("В баке · "+data.copyTag().getInt("tank")/1000+" полных вёдер").withStyle(ChatFormatting.AQUA));
-        if(data!=null && (type.guard() || type==PowerType.DIFFUSER)){
+        if(data!=null && (type==PowerType.PAINT_JET || type.guard() || type.turret() || type==PowerType.DIFFUSER)){
             var bag=data.copyTag().getCompound("supply");
+            if(type==PowerType.RAILGUN && bag.getInt("railFE")>0)
+                out.add(Component.literal("В накопителе · "+bag.getInt("railFE")+" FE · без взвода").withStyle(ChatFormatting.GREEN));
             if(bag.contains("stock")){
                 String title=switch(type){
                     case SNARE->"Нити";
                     case SENTRY->"Снежки";
+                    case PAINT_JET->"Краситель";
+                    case LANCER,RATCHET->"Заряды";
+                    case TORCHJET->"Огненные заряды";
                     default->Still.name(bag.getInt("brew"));
                 };
                 out.add(Component.literal(title+" · "+bag.getInt("stock")+(bag.contains("measure")?" + остаток":"")+
@@ -111,7 +129,8 @@ public final class PowerKit extends BlockItem {
         if (!w.hasChunkAt(floor)) return false;
         BlockState below=w.getBlockState(floor);
         return below.isFaceSturdy(w,floor,net.minecraft.core.Direction.UP) ||
-            type.electric() && below.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE;
+            (type.electric() || type==PowerType.TINES || type==PowerType.CUT_GATE) &&
+            below.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE;
     }
     @Override protected boolean placeBlock(BlockPlaceContext ctx, BlockState state) {
         var w = ctx.getLevel();
@@ -125,11 +144,16 @@ public final class PowerKit extends BlockItem {
             if (ctx.getPlayer() instanceof ServerPlayer p) ShelterService.hint(p, "Здесь нельзя ставить оборудование. Выберите сухое место за пределами общей площадки.");
             return false;
         }
-        if (type.door() && (!supported(ctx,root) || type.wide() && !supported(ctx,PowerFoot.other(state,root,1)))) {
+        if(type.turret() && !Combat.support(w,root)){
+            if(ctx.getPlayer() instanceof ServerPlayer p)ShelterService.hint(p,"Поставь тумбу на прочный пол или кабель.");
+            return false;
+        }
+        if ((type.door() || type==PowerType.TINES || type==PowerType.CUT_GATE) && (!supported(ctx,root) || type.wide() && !supported(ctx,PowerFoot.other(state,root,1)))) {
             if (ctx.getPlayer() instanceof ServerPlayer p) PhysicalPanel.hint(p,"support");
             return false;
         }
-        if(type.bracket() && PowerBlock.cameraMount(w,root,state.getValue(((PowerBlock)getBlock()).facingKey()))==null){
+        if((type.bracket() || type==PowerType.SHOVE || type==PowerType.PAINT_JET) &&
+                PowerBlock.cameraMount(w,root,state.getValue(((PowerBlock)getBlock()).facingKey()))==null){
             if(ctx.getPlayer() instanceof ServerPlayer p)
                 ShelterService.hint(p,"Прибору нужна опора: стена сзади, пол или потолок.");
             return false;

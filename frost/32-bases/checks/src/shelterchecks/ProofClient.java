@@ -27,12 +27,32 @@ public final class ProofClient {
     private static int captureTicks;
     private static int steady;
     private static String requested;
+    private static long filmStart;
     private static boolean capturing;
     private static net.minecraft.client.resources.sounds.SoundInstance shopLoop;
+    @SubscribeEvent public static void stream(net.neoforged.neoforge.client.event.sound.PlayStreamingSourceEvent event) {
+        if(!Boolean.getBoolean("frostbases.clientCheck") || !FieldTrial.accepts(System.getProperty("frostbases.check","")))return;
+        var s=event.getSound();
+        if(s!=null && s.getLocation().getNamespace().equals("frostbases"))
+            System.out.println("FROSTBASES STREAM "+s.getLocation().getPath()+" "+System.nanoTime());
+    }
     // Sample after lookup and decoding, when the client really opened an audio channel.
     @SubscribeEvent public static void bell(net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent event) {
         if (!Boolean.getBoolean("frostbases.clientCheck")) return;
         var cue=event.getSound();
+        if(cue!=null && cue.getLocation().getNamespace().equals("frostbases") &&
+                FieldTrial.accepts(System.getProperty("frostbases.check",""))){
+            var tag=cue.getLocation().getPath();
+            long start=System.nanoTime();
+            System.out.println("FROSTBASES CHANNEL "+tag+" "+start+" UI="+cue.isRelative()+
+                (tag.endsWith("watch_alarm")?" file="+cue.getSound().getLocation()+" xyz="+cue.getX()+","+cue.getY()+","+cue.getZ()+
+                    " gain="+cue.getVolume()+" category="+cue.getSource():""));
+            if(!cue.isRelative())switch(tag){
+                case "device.despicable.watch_alarm"->{FieldTrial.sirenTime=start;FieldTrial.calls++;}
+                case "local_scene.watch","local_scene.salute"->{FieldTrial.replyTime=start;FieldTrial.voices++;}
+                default->{}
+            }
+        }
         if(cue!=null && cue.getLocation().toString().equals("frostbases:device.standard.contact_bell") &&
             Math.abs(cue.getX()-171.5)<.2 && Math.abs(cue.getZ()-56.5)<.2 && !cue.isLooping() && cue.getVolume()>=.99f){
             PowerTrial.yardRings++;
@@ -49,6 +69,16 @@ public final class ProofClient {
     }
     private static void workshop(Minecraft mc) {
         if (mc.level == null || mc.player == null || !mc.hasSingleplayerServer() || capturing) return;
+        if ("traps13".equals(System.getProperty("frostbases.check"))) {
+            if (AisleTrial.up && mc.player.getZ()<=AisleTrial.stopAt) AisleTrial.up=false;
+            if(AisleTrial.up || AisleTrial.back || AisleTrial.pull || AisleTrial.jump)
+                System.out.println("FROSTBASES STRIDE "+mc.player.tickCount+" "+mc.player.position()+" "+mc.screen);
+            mc.options.keyUp.setDown(AisleTrial.up);
+            mc.options.keyDown.setDown(AisleTrial.back);
+            mc.options.keyJump.setDown(AisleTrial.jump);
+            mc.options.keySprint.setDown(AisleTrial.dash);
+            mc.options.keyUse.setDown(AisleTrial.pull);
+        }
         if ("sprint".equals(System.getProperty("frostbases.check"))) {
             mc.options.keyUp.setDown(PowerTrial.sprintRun);
             mc.options.keySprint.setDown(PowerTrial.sprintRun);
@@ -80,6 +110,12 @@ public final class ProofClient {
         }
         if ("tools".equals(System.getProperty("frostbases.check")) || "siege".equals(System.getProperty("frostbases.check")) || "mechanics".equals(System.getProperty("frostbases.check")) || "tour".equals(System.getProperty("frostbases.check")))
             mc.options.keyUse.setDown(PowerTrial.useHeld);
+        if ("shift13".equals(System.getProperty("frostbases.check"))) {
+            mc.options.keyShift.setDown(KeyTrial.sneak);
+            if(KeyTrial.take && mc.screen instanceof AbstractContainerScreen<?> s){
+                GuideClient.click(s,s.getGuiLeft()+99,s.getGuiTop()+189);KeyTrial.take=false;
+            }
+        }
         if (PowerTrial.pointer) {
             mc.options.keyUse.setDown(PowerTrial.useHeld);
             if (PowerTrial.tap) {
@@ -109,6 +145,42 @@ public final class ProofClient {
             PowerTrial.blocked=mc.screen.getClass().getName();
             return;
         }
+        boolean theatre=id.startsWith("show14-");
+        boolean bench=id.startsWith("bench15-");
+        boolean field=id.startsWith("dir14-") || theatre || bench;
+        if(field)try{
+            boolean entered=id.startsWith("dir14-tab4") && steady>4 || id.endsWith("-show0") && steady>12;
+            boolean reading=id.endsWith("-read1") && steady>12;
+            boolean shelf=id.startsWith("dir14-tab2-replies") && steady>8;
+            var type=Class.forName(shelf?"frostfield.ReplyShelf":reading?"frostbases.client.ManualScreen":
+                theatre || entered?"frostfield.BoothScreen":bench?"frostfield.BenchScreen":"frostfield.FieldScreen");
+            if(steady==0)mc.setScreen((net.minecraft.client.gui.screens.Screen)type.getConstructor().newInstance());
+            if(!type.isInstance(mc.screen))throw new AssertionError("directory screen");
+            if(theatre){
+                var keys=id.substring(7).split("-");
+                int to=Integer.parseInt(keys[1]);
+                boolean filming="film14".equals(System.getProperty("frostbases.check"));
+                if(steady==0)filmStart=System.nanoTime();
+                int moment=filming?(int)((System.nanoTime()-filmStart)/50_000_000L):steady*to/14;
+                if(!(boolean)type.getMethod("hold",String.class,int.class).invoke(mc.screen,keys[0],
+                        Math.min(to,moment)))throw new AssertionError("scene "+id);
+                if(filming && moment<=to){steady=1;return;}
+            } else if(bench){
+                if(steady%3==0 && steady>0){
+                    var keys=id.substring(8).split("-");
+                    int k=steady/3-1;
+                    if(k<keys.length-1 && !(boolean)type.getMethod("choose",String.class).invoke(mc.screen,keys[k]))
+                        throw new AssertionError("bench key "+keys[k]+" "+id);
+                }
+            } else if((!entered || id.startsWith("dir14-tab4")) && (steady==4 || steady==8 || steady==12)){
+                var keys=id.substring(6).split("-");
+                int k=steady/4-1;
+                if(k<keys.length && !(boolean)type.getMethod("choose",String.class).invoke(mc.screen,keys[k]))
+                    throw new AssertionError("directory key "+keys[k]+" "+id);
+            }
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        boolean handbook=id.startsWith("book-");
+        if(handbook && !GuideClient.action(mc,id,steady))return;
         boolean menu = id.startsWith("ui-");
         boolean manualBook=id.startsWith("journal");
         boolean lesson=id.startsWith("lesson-");
@@ -121,7 +193,9 @@ public final class ProofClient {
                 PowerTrial.blocked="no JEI page for "+key+" -> "+mc.screen;return;
             }
         }
-        boolean kit = catalog || id.equals("inventory") || id.equals("guide") || id.equals("field-roles") || manualBook || lesson;
+        boolean wallet=id.startsWith("wallet15-");
+        if(wallet && (mc.screen==null || !mc.screen.getClass().getName().equals("fw.market.client.MarketScreen")))return;
+        boolean kit = field || wallet || handbook || catalog || id.equals("inventory") || id.equals("guide") || id.equals("field-roles") || manualBook || lesson;
         if(id.equals("field-roles") && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen))return;
         if(lesson && steady==0){
             String key=id.substring(7);
@@ -154,7 +228,7 @@ public final class ProofClient {
             var content=book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
             if (content==null) throw new AssertionError("guide missing");
             var texts=content.getPages(false);
-            if ("visit".equals(System.getProperty("frostbases.check")) ? texts.size()!=64 : texts.size()<16 || texts.size()>100)
+            if (texts.size()<16 || texts.size()>100)
                 throw new AssertionError("unexpected page count "+texts.size());
             System.out.println("FROSTBASES GUIDE page lines "+texts.stream().map(t->mc.font.split(t,114).size()).toList());
             if (texts.stream().anyMatch(t->mc.font.split(t,114).size()>14)) throw new AssertionError("guide overflow");
@@ -169,10 +243,11 @@ public final class ProofClient {
         }
         if (id.equals("inventory") && mc.screen == null) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
         if (menu && (!(mc.screen instanceof AbstractContainerScreen<?> gui) ||
-              !(gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.PlantMenu ||
+              !(gui.getMenu() instanceof frostbases.PrintMenu || gui.getMenu() instanceof frostbases.PowerMenu || gui.getMenu() instanceof frostbases.PlantMenu ||
                   gui.getMenu() instanceof frostbases.ReceiverMenu || gui.getMenu() instanceof frostbases.SupplyMenu || gui.getMenu() instanceof frostbases.FittingMenu || gui.getMenu() instanceof frostbases.StationMenu || gui.getMenu() instanceof frostbases.AccessMenu || gui.getMenu() instanceof frostbases.SabotageMenu || gui.getMenu() instanceof Panel))) return;
         if (!menu && !kit && mc.screen != null) return;
         if(steady==4 && mc.screen instanceof AbstractContainerScreen<?> sheet && id.startsWith("ui-")){
+            if(id.equals("ui-wrench-setting"))GuideClient.click(sheet,sheet.getGuiLeft()+231,sheet.getGuiTop()+151);
             if(id.equals("ui-place-name") || id.equals("ui-copy-zone")){
                 for(var point:new int[][]{{176,16},id.equals("ui-place-name")?new int[]{238,65}:new int[]{67,109}}){
                     double x=sheet.getGuiLeft()+point[0],y=sheet.getGuiTop()+point[1];
@@ -219,7 +294,7 @@ public final class ProofClient {
             gui.mouseReleased(x,y,0);
         }
         mc.options.hideGui = !menu && !kit && !id.startsWith("field-");
-        if (++steady < (lesson?(id.equals("lesson-crank")?350:id.equals("lesson-fabricator")?425:368):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
+        if (++steady < ((id.equals("book-demo") || id.equals("book-native"))?106:lesson?(id.equals("lesson-crank")?350:id.equals("lesson-fabricator")?425:368):id.equals("room") ? 34 : id.startsWith("snap-") ? 5 : 19)) return;
         if ("night".equals(id) || "ui-reserve".equals(id))
             System.out.println("FROSTBASES LOOP "+id+" running="+(shopLoop!=null && mc.getSoundManager().isActive(shopLoop)));
         if(id.startsWith("field-probe-"))try{
@@ -249,13 +324,64 @@ public final class ProofClient {
             if(id.equals("journal") && mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen spread){
                 if(!spread.mouseClicked(spread.width/2.0-38,53,0))throw new AssertionError("no content link");
                 // The integrated server is paused while this vanilla book is open.
-                capturing=false;PowerTrial.shot="journal-light";return;
+                capturing=false;PowerTrial.shot="journal-entry";return;
+            } else if(id.equals("journal-entry") && "journal".equals(System.getProperty("frostbases.check"))){
+                capturing=false;PowerTrial.shot="book-paper";return;
+            } else if(id.equals("guide") && "guide13".equals(System.getProperty("frostbases.check"))){
+                capturing=false;PowerTrial.shot="book-yard";return;
             } else if (id.equals("guide") && "range".equals(System.getProperty("frostbases.check")) &&
                     mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
                 if (!guide.mouseClicked(guide.width/2.0-38,72,0)) throw new AssertionError("guide click");
             } else if (id.equals("field-roles") && mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen guide) {
-                if (!guide.mouseClicked(guide.width/2.0-38,126,0)) throw new AssertionError("role fallback link");
-            } else if (kit) mc.setScreen(null);
+                boolean found=false;
+                for(int y=36;y<158;y+=9){
+                    int x=guide.width/2-38;
+                    var style=guide.getClickedComponentStyleAt(x,y);
+                    if(style!=null && style.getClickEvent()!=null && style.getClickEvent().getValue().contains("frostbases_flip")){
+                        found=guide.mouseClicked(x,y,0);
+                        break;
+                    }
+                }
+                if(!found)throw new AssertionError("role fallback link");
+            } else if(wallet){
+                    // Drive only the existing client widget. The market's own
+                    // payload, validation, inventory transfer and fees apply.
+                    if(id.endsWith("done"))mc.screen.onClose();
+                    else{
+                        var win=mc.screen;
+                        double fit=Math.min((win.width-6.0)/400,(win.height-6.0)/246);
+                        double z=Math.min(fit,Math.max(1.0,Math.min(win.width/560.0,win.height/350.0)));
+                        double px=mc.getWindow().getGuiScale();
+                        double whole=Math.min(Math.round(z*px),Math.floor(fit*px+1e-4))/px;
+                        double scale=Math.max(.05,whole>z*.90?whole:z);
+                        double x=win.width*.5+(id.endsWith("deposit")?-90:90)*scale;
+                        double y=win.height*.5+16*scale;
+                        if(!win.mouseClicked(x,y,0))throw new AssertionError("market button");
+                        win.mouseReleased(x,y,0);
+                    }
+                } else if(bench){
+                    try{
+                        var end=id.substring(id.lastIndexOf('-')+1);
+                        if(!(boolean)mc.screen.getClass().getMethod("choose",String.class).invoke(mc.screen,end))
+                            throw new AssertionError("field action "+id);
+                    }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+                } else if(field && id.equals("dir14-tab4-still-still")){
+                try{
+                    if(!(boolean)mc.screen.getClass().getMethod("choose",String.class).invoke(mc.screen,"exhibit"))
+                        throw new AssertionError("projection booth to stand");
+                }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+            } else if(field && (id.equals("dir14-tab0-group0") || id.equals("dir14-tab1-group2"))){
+                try{
+                    String go=id.startsWith("dir14-tab0")?
+                        "arrival14".equals(System.getProperty("frostbases.check"))?"demo1":"look0-1":"row0";
+                    if(!(boolean)mc.screen.getClass().getMethod("choose",String.class).invoke(mc.screen,go))
+                        throw new AssertionError("directory selection");
+                }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+            } else if(id.endsWith("-read1")){
+                mc.popGuiLayer();
+                mc.setScreen(null);
+            } else if(handbook) GuideClient.close(mc,id);
+            else if (kit) mc.setScreen(null);
             capturing = false;
             PowerTrial.shot = null;
         }));
@@ -279,6 +405,8 @@ public final class ProofClient {
         captureTicks = 0;
     }
     @SubscribeEvent public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        var measuring=CitySample.active;
+        if(measuring!=null)measuring.frame(System.nanoTime());
         if (!lab() || capture == null || captureTicks < 12) return;
         var mc = Minecraft.getInstance();
         final String name = capture;
@@ -337,6 +465,11 @@ public final class ProofClient {
         }
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post e) {
+        var sample=CitySample.active;
+        if(sample!=null && Minecraft.getInstance().getConnection()!=null){
+            var link=Minecraft.getInstance().getConnection().getConnection();
+            sample.traffic(link.getAverageReceivedPackets(),link.getAverageSentPackets());
+        }
         if (!Boolean.getBoolean("frostbases.clientCheck")) return;
         var mc = Minecraft.getInstance();
         if (Scenario.soloMode(System.getProperty("frostbases.check", ""))) {

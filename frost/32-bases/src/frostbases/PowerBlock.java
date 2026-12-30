@@ -29,6 +29,9 @@ class PowerBlock extends Block implements EntityBlock {
             case CABLE -> new Wire();
             case HATCH, LOCK, SHUTTER, SECRET -> new GateBlock(type);
             case LAMP -> new Lamp();
+            case DAMPER, GRILLE -> new AirBlock(type);
+            case DUCT -> new AirBlock.Pipe();
+            case BLOWER -> new AirBlock.Casing();
             default -> type.recess()?new Recess(type):new PowerBlock(type);
         };
     }
@@ -38,13 +41,16 @@ class PowerBlock extends Block implements EntityBlock {
         this.type = type;
         var state = defaultBlockState().setValue(Equipment.SERIES, EquipmentSeries.STANDARD);
         if(type.recess())state=state.setValue(LINED,false);
-        if (type != PowerType.CABLE) state = state.setValue(facingKey(), Direction.NORTH);
+        if (type != PowerType.CABLE && type != PowerType.DUCT) state = state.setValue(facingKey(), Direction.NORTH);
         registerDefaultState(state);
     }
     private static Properties properties(PowerType type) {
         var p = Properties.of().strength(type == PowerType.CABLE ? Conduit.BARE.hardness() : 5f, type.paired() ? 1200f : 6f)
             .noOcclusion().noLootTable().pushReaction(PushReaction.BLOCK).sound(SoundType.METAL);
+        if(type.trap())p.dynamicShape().isSuffocating((s,l,b)->false).isViewBlocking((s,l,b)->false).isRedstoneConductor((s,w,pos)->false);
+        if(type.camera())p.dynamicShape().isSuffocating((s,l,b)->false).isViewBlocking((s,l,b)->false);
         if(type.recess())p.isRedstoneConductor((s,w,pos)->false);
+        if(type.air())p.isSuffocating((s,l,b)->false).isViewBlocking((s,l,b)->false).isRedstoneConductor((s,l,b)->false);
         if (type.door()) p.strength(GateBlock.hardness(type),1200).isSuffocating((s,l,b)->false);
         return type == PowerType.LAMP ? p.lightLevel(s -> s.getValue(BlockStateProperties.LIT) ? 15 : 0) : p;
     }
@@ -54,31 +60,47 @@ class PowerBlock extends Block implements EntityBlock {
     }
     /** Public physical support, independent of owner, power and style. */
     static Direction cameraMount(Level world,BlockPos pos,Direction front) {
-        for (Direction side : new Direction[]{front.getOpposite(),Direction.DOWN,Direction.UP}) {
-            var at=pos.relative(side);
-            if(!world.hasChunkAt(at))continue;
-            var support=world.getBlockState(at);
-            if(support.isFaceSturdy(world,at,side.getOpposite()) || side!=Direction.UP &&
-                support.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE) return side;
-        }
-        return null;
+        Direction back=front.getOpposite();
+        if(supportsBracket(world,pos,back))return back;
+        if(supportsBracket(world,pos,Direction.DOWN))return Direction.DOWN;
+        return supportsBracket(world,pos,Direction.UP)?Direction.UP:null;
+    }
+    private static boolean bracketChunk(Level world,BlockPos at) {
+        return world instanceof net.minecraft.server.level.ServerLevel server ?
+                server.getChunkSource().getChunkNow(at.getX()>>4,at.getZ()>>4)!=null : world.hasChunkAt(at);
+    }
+    private static boolean supportsBracket(Level world,BlockPos pos,Direction side) {
+        var at=pos.relative(side);
+        if(!bracketChunk(world,at))return false;
+        var support=world.getBlockState(at);
+        // Two opposed camera brackets are not each other's bearing wall.
+        if(support.getBlock() instanceof DecoyLens ||
+            support.getBlock() instanceof PowerBlock instrument && instrument.type.camera())return false;
+        return support.isFaceSturdy(world,at,side.getOpposite()) || side!=Direction.UP &&
+            support.getBlock() instanceof PowerBlock wire && wire.type==PowerType.CABLE;
     }
     static boolean mountAreaLoaded(Level world,BlockPos pos,Direction front){
-        return world.hasChunkAt(pos.relative(front.getOpposite())) && world.hasChunkAt(pos.below()) &&
-            world.hasChunkAt(pos.above());
+        // Both vertical supports share this chunk. A neighbour still
+        // loading is never evidence that a mounted device should drop.
+        return bracketChunk(world,pos) && bracketChunk(world,pos.relative(front.getOpposite()));
     }
     @Override public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         var state = defaultBlockState().setValue(Equipment.SERIES, Equipment.Kit.series(ctx.getItemInHand()));
         if (type == PowerType.CABLE) return state;
         // A wall panel follows its supporting surface even when placed at an angle.
         var face = ctx.getClickedFace();
-        var facing = type == PowerType.LAMP || (type.wall() || type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
+        var facing = type.airway() || type == PowerType.LAMP || (type.wall() || type == PowerType.METER || type == PowerType.REMOTE || type == PowerType.CALL || type == PowerType.INLET) && face.getAxis().isHorizontal()
             ? face : ctx.getHorizontalDirection().getOpposite();
         return state.setValue(facingKey(), facing);
     }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override protected VoxelShape getShape(BlockState state, BlockGetter w, BlockPos pos, CollisionContext ctx) {
+        if(type.trap())return TrapGeometry.shape(type,state.getValue(Equipment.FACING),w,pos,false);
         if (WallCover.lined(state))return Shapes.block();
+        if(type.camera() && w instanceof Level world){
+            var facing=state.getValue(Equipment.FACING);
+            return MachineOutline.of(type,facing,cameraMount(world,pos,facing));
+        }
         if (type.station()) return Station.shape(type,state.getValue(Equipment.FACING));
         if (type == PowerType.CHARGER)return box(1,0,1,15,12,15);
         if (type == PowerType.SHREDDER)return box(1,0,1,15,14,15);
@@ -98,11 +120,29 @@ class PowerBlock extends Block implements EntityBlock {
         if (who instanceof ServerPlayer p && w.getBlockEntity(pos) instanceof PowerNode n) {
             n.install(p, PowerKit.carried(stack, type));
             if(n.station!=null)n.station.unpack(stack);
+            if(type.trap())n.station.trap.placed(p);
         }
     }
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level w, BlockPos pos,
             Player p, InteractionHand hand, BlockHitResult hit) {
-        if(!p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
+        if(type.trap() && (Part.wrench(stack) || PhysicalPanel.selector(stack) || type==PowerType.DROP_FLOOR && !p.isShiftKeyDown() &&
+                WallCover.material(stack)!=null)){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                node.station.use(sp,stack,hit);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if(type.station() && p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node &&
+            node.station.supply.tryUse(sp,stack,hit))return ItemInteractionResult.sidedSuccess(false);
+        if(type.storage() && hand==InteractionHand.MAIN_HAND && !p.isShiftKeyDown() &&
+            Part.wrench(p.getOffhandItem()) && stack.getItem() instanceof PowerKit kit && kit.type.storage()){
+            if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node)
+                SupplyService.swap(node,sp,stack,hit);
+            return ItemInteractionResult.sidedSuccess(w.isClientSide);
+        }
+        if (stack.getItem() instanceof BlockItem && (type.air() ||
+            type==PowerType.DIFFUSER && stack.getItem() instanceof PowerKit part && part.type.air()))
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        if(!type.air() && !type.turret() && !p.isShiftKeyDown() && (Part.wrench(stack) || type.portable() && (Part.PACK.is(stack) || Part.RADIO.is(stack)) ||
                 type==PowerType.DISPATCH && Part.AERIAL.is(stack))){
             if(p instanceof ServerPlayer sp && w.getBlockEntity(pos) instanceof PowerNode node){
                 if(node.fittings!=null && (node.lined() || type.embedded() || type.portable()))FittingMenu.open(node,sp);
@@ -189,18 +229,28 @@ class PowerBlock extends Block implements EntityBlock {
     @Override protected boolean isSignalSource(BlockState state) { return type == PowerType.METER || type.sourceSignal(); }
     @Override protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction dir) {
         if((type==PowerType.SEQUENCER || type==PowerType.ESCAPE) && dir!=state.getValue(Equipment.FACING).getOpposite())return 0;
-        // SignalGetter asks from the receiver towards the source. Never feed
-        // the monitored door, even when the contact stays closed for minutes.
-        if(type==PowerType.TRIP && dir==state.getValue(Equipment.FACING).getOpposite())return 0;
-        if(type.sourceSignal() && level.getBlockEntity(pos) instanceof PowerNode unit)
-            return unit.active && unit.station!=null ? unit.station.output : 0;
+        if(type.sourceSignal() && level.getBlockEntity(pos) instanceof PowerNode unit){
+            if(!unit.active || unit.station==null)return 0;
+            if(type==PowerType.TRIP){
+                // Direction points from receiver to source. A tongue facing
+                // the door must not power it. A lintel mount instead keeps
+                // its support quiet and leaves the exposed face available.
+                var front=state.getValue(Equipment.FACING);
+                var door=unit.station.contactDoor;
+                boolean lintel=door!=null && door.getY()<pos.getY();
+                if(dir==(lintel?front:front.getOpposite()))return 0;
+            }
+            return unit.station.output;
+        }
         return type == PowerType.METER && dir != state.getValue(Equipment.FACING) &&
             level.getBlockEntity(pos) instanceof PowerNode n && n.panel.cut && n.active ? 15 : 0;
     }
     @Override protected void tick(BlockState state, net.minecraft.server.level.ServerLevel level,
             BlockPos pos, net.minecraft.util.RandomSource random) {
-        if(type.bracket() && level.getBlockEntity(pos) instanceof PowerNode n && n.trackedMount() &&
-            n.unsupported() && mountAreaLoaded(level,pos,n.front())){
+        if(type.trap() && level.getBlockEntity(pos) instanceof PowerNode node)node.station.trap.spring();
+        if((type.bracket() || type.turret()) && level.getBlockEntity(pos) instanceof PowerNode n &&
+            (type.turret() || n.trackedMount()) && n.unsupported() &&
+            (type.turret()?level.hasChunkAt(pos.below()):mountAreaLoaded(level,pos,n.front()))){
             var service=ShelterService.forLevel(level);
             if(service!=null && !service.paused() && !service.reserved(pos) && n.editableFootprint()){
                 level.destroyBlock(pos,true);
@@ -225,6 +275,7 @@ class PowerBlock extends Block implements EntityBlock {
                 f.station.cassette=false;Block.popResource(w,pos,Part.CASSETTE.stack());
             }
             if (type.plant() && !w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n)n.plant.release();
+            if(!w.isClientSide && type==PowerType.VIEWER && w.getBlockEntity(pos) instanceof PowerNode n)n.station.tray.release();
             if (!w.isClientSide && w.getBlockEntity(pos) instanceof PowerNode n) n.releaseFuel();
             for (int i = 1; i < type.cells(); i++) {
                 var other = PowerFoot.other(s, pos, i);
@@ -241,6 +292,7 @@ class PowerBlock extends Block implements EntityBlock {
             boolean harvest, FluidState fluid) {
         if (!w.isClientSide && (RaidPolicy.held(w, pos) || type.paired() &&
             (!(w.getBlockEntity(pos) instanceof PowerNode n) || !n.editableFootprint()))) return false;
+        if(!w.isClientSide && player instanceof ServerPlayer sp)Combat.tamper(sp,pos);
         return super.onDestroyedByPlayer(state, w, pos, player, harvest, fluid);
     }
 
@@ -251,6 +303,7 @@ class PowerBlock extends Block implements EntityBlock {
         var be = loot.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
         if (!(be instanceof PowerNode n) || n.getLevel() == null || RaidPolicy.held(n.getLevel(), n.getBlockPos()))
             return List.of();
+        if(n.type().turret())return Combat.drops(n,loot.getOptionalParameter(LootContextParams.THIS_ENTITY));
         return List.of(n.kit(true));
     }
 
@@ -321,7 +374,24 @@ class PowerBlock extends Block implements EntityBlock {
             return mask;
         }
         @Override protected VoxelShape getShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
-            return s.getValue(LINED)?Shapes.block():SHAPES[mask(s)];
+            if(s.getValue(LINED))return Shapes.block();
+            int arms=mask(s);
+            // The cut leaves a real gap. With cutters only, the outline follows
+            // the two mating ends so a second click on the same spot can join
+            // them. No collision, electrical port or model in the gap.
+            if(w instanceof Level level && ctx.isHoldingItem(Part.CUTTERS.item())){
+                for(Direction d:PowerGrid.SIDES){
+                    int bit=1<<d.ordinal();
+                    if((arms&bit)!=0)continue;
+                    var other=pos.relative(d);
+                    if(!level.hasChunkAt(other))continue;
+                    var state=level.getBlockState(other);
+                    if(state.is(this) && !state.getValue(LINED) &&
+                            (s.getValue(BAND) || state.getValue(BAND)) &&
+                            !state.getValue(prop(d.getOpposite())))arms|=bit;
+                }
+            }
+            return SHAPES[arms];
         }
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter w, BlockPos pos, CollisionContext ctx) {
             return s.getValue(LINED)?Shapes.block():COLLISIONS[mask(s)];

@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TTT",
+    " W ",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:duct",
+    "count": 8,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  },
+  "group": "frostbases:duct"
+}

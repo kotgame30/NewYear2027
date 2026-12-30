@@ -37,13 +37,13 @@ public final class AudioOverrideQa {
             var event=manager.getSoundEvent(id(cue));check(event!=null,"registered "+cue);
             var sub=event.getSubtitle();check(sub!=null && sub.getContents() instanceof TranslatableContents t && t.getKey().equals("subtitles.frostbases."+cue),"subtitle "+cue);
             var sound=event.getSound(RandomSource.create(434));
-            String expected=override&&cue.equals("alarm")?"local/despicable/alarm":"hardware/despicable/"+(cue.equals("drill_call")?"install":"alarm");
+            String expected=override&&cue.equals("alarm")?"local/despicable/alarm":"foley/"+cue;
             check(sound.getLocation().getPath().equals(expected),"resolved cue "+cue+" -> "+sound.getLocation());
             var res=mc.getResourceManager().getResource(sound.getPath()).orElseThrow();
             check(res.sourcePackId().contains("FrostBases-QA-Audio")==(override&&cue.equals("alarm")),"resource source independent "+cue+" "+res.sourcePackId());
             float pitch=sound.getPitch().sample(RandomSource.create(32)),gain=sound.getVolume().sample(RandomSource.create(33));
-            float p=cue.equals("watch_alarm")?1.14f:cue.equals("drill_call")?1.33f:1f;
-            float g=cue.equals("watch_alarm")?1.26f:cue.equals("drill_call")?.93f:1f;
+            float p=1f;
+            float g=cue.equals("watch_alarm")?1.26f:1f;
             int range=cue.equals("watch_alarm")?23:cue.equals("drill_call")?12:16;
             check(Math.abs(pitch-p)<.001f&&Math.abs(gain-g)<.001f&&sound.getAttenuationDistance()==range,"metadata "+cue);
         }

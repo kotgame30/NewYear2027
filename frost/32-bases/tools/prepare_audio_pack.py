@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Build a private FrostBases sound pack from local, user-provided clips only."""
+STAGE={"despicable/beacons":4,"despicable/cheer":3,"despicable/scan":3,"despicable/laundry":10,"despicable/puff":3,"despicable/bulb":3,"despicable/freeze":3,"despicable/panic":3,"phineas/hat":5,"phineas/revenge":4,"phineas/welcome":8}
 
 import argparse
 import json
@@ -11,29 +12,62 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 SERIES = ("despicable", "phineas")
-CUES = ("access_granted", "access_denied", "sensor_trip", "alarm", "power_lost",
-        "install", "open", "close", "breached", "on", "off",
-        "engine_start", "engine_work", "engine_stop", "contact", "fuel", "reserve", "low", "load_lost",
-        "crank", "rotor", "latch", "seal", "link", "drill", "split",
-        "watch_alarm", "contact_bell", "quiet_tap", "drill_call", "line_fault", "line_live",
-        "black_out", "trip_ready", "trip_warning", "reload", "mist_prime", "interference",
-        "escape_trip", "evacuation", "paper_pin", "paper_print",
-        "sluice_fill", "sluice_return", "valve", "solder", "charged", "paper_cut", "cartridge",
-        "radio_lock", "plume_smoke", "plume_resin", "plume_frost", "plume_weak")
+CUES = (
+    "access_granted", "access_denied", "sensor_trip", "alarm", "power_lost", "install",
+    "open", "close", "breached", "on", "off", "engine_start",
+    "engine_work", "engine_stop", "contact", "fuel", "reserve", "low",
+    "load_lost", "crank", "rotor", "latch", "seal", "link",
+    "drill", "split", "watch_alarm", "watch_answer", "grate_pull", "pressure_lock",
+    "noose_draw", "ram_hit", "grate_free", "ink_step", "watch_clear", "filter_rest",
+    "contact_bell", "quiet_tap", "drill_call", "line_fault", "line_live", "black_out",
+    "trip_ready", "trip_warning", "reload", "mist_prime", "interference", "escape_trip",
+    "evacuation", "paper_pin", "paper_print", "sluice_fill", "sluice_return", "valve",
+    "solder", "charged", "paper_cut", "cartridge", "radio_lock", "plume_smoke",
+    "plume_resin", "plume_frost", "plume_weak", "aim", "fix", "fire",
+    "burst", "burst_follow", "shield", "impact", "empty_feed", "cool", "gust",
+    "air_change", "air_hiss", "air_scrape", "air_flap", "footfall", "spring",
+    "canopy", "final_call", "settle", "pawl", "safe_dial", "safe_unlock",
+    "safe_close", "shelf_slide", "door_stop", "seal_stop", "breaker_cut", "crt_on",
+    "crt_off", "tuner", "air_work", "transformer", "bleed", "core_blast",
+    "flow_start", "drain_start", "freeze_shot_1", "freeze_shot_2", "freeze_shot_3", "freeze_hit",
+    "trap_catch", "trap_floor", "trap_lift", "trap_compress", "trap_ram", "trap_retract",
+    "trap_gate_warn", "trap_gate", "trap_gate_stop", "trap_winch", "trap_paint", "trap_splat",
+    "trap_spikes", "jet_valve", "jet_burst", "rail_charge", "rail_shot", "air_reverse",
+    "air_stop",
+)
 
-
-RANGE={"watch_alarm":23,"contact_bell":20,"quiet_tap":5,"drill_call":12,"line_fault":10,"line_live":9,"black_out":9,"trip_ready":8,"trip_warning":12,"reload":9,"mist_prime":10,"interference":8,"escape_trip":14,"evacuation":24,"paper_pin":7,"paper_print":6,
-    "sluice_fill":13,"sluice_return":12,"valve":10,"solder":7,"charged":7,"paper_cut":9,
-    "cartridge":8,"radio_lock":6,"plume_smoke":11,"plume_resin":11,"plume_frost":11,"plume_weak":11}
+RANGE = {
+    "watch_alarm":32, "watch_answer":32, "grate_pull":10, "pressure_lock":13,
+    "noose_draw":12, "ram_hit":12, "grate_free":12, "ink_step":5, "watch_clear":18, "filter_rest":10,
+    "contact_bell":20, "quiet_tap":5, "drill_call":12, "line_fault":10, "line_live":9, "black_out":9,
+    "trip_ready":8, "trip_warning":12, "reload":9, "mist_prime":10, "interference":8, "escape_trip":14,
+    "evacuation":24, "paper_pin":7, "paper_print":6, "sluice_fill":13, "sluice_return":12, "valve":10,
+    "solder":7, "charged":7, "paper_cut":9, "cartridge":8, "radio_lock":6, "plume_smoke":11,
+    "plume_resin":11, "plume_frost":11, "plume_weak":11, "aim":17, "fix":18, "fire":23,
+    "burst":19, "burst_follow":19, "shield":15, "impact":14, "empty_feed":10, "cool":11, "gust":13,
+    "air_change":12, "air_hiss":9, "air_scrape":8, "air_flap":11, "footfall":12, "spring":8,
+    "canopy":8, "final_call":21, "settle":22, "pawl":9, "safe_dial":5,
+    "crt_on":7,
+    "crt_off":7, "tuner":6, "air_work":12, "transformer":7, "bleed":10, "core_blast":29,
+    "flow_start":13, "drain_start":12, "freeze_hit":14,
+    "trap_catch":11, "trap_floor":13, "trap_lift":11, "trap_compress":12, "trap_ram":14, "trap_retract":11,
+    "trap_gate_warn":13, "trap_gate":14, "trap_gate_stop":14, "trap_winch":12, "trap_paint":13, "trap_splat":12,
+    "trap_spikes":12, "jet_valve":15, "rail_charge":26, "rail_shot":29, "air_reverse":12,
+    "air_stop":8,
+}
+RANGE.update({"beacons":6,"cheer":6,"scan":6,"laundry":5,"puff":7,"bulb":7,"freeze":8,"panic":7,"hat":7,"revenge":7,"welcome":8})
 
 # Sound-level modifiers match the stock manifest for both humorous series.
 # Retaining these keeps their relative audibility and warning character even
 # when the source file changes. The test checks the table against resources.
-STYLE={"watch_alarm":(1.14,1.26),"quiet_tap":(.79,.65),
-    "drill_call":(1.33,.93),"line_fault":(.75,1),"line_live":(1.17,.92),
-    "black_out":(1.18,.88),"trip_ready":(1.17,.93),"trip_warning":(.73,1.3),
-    "reload":(1.22,.91),"interference":(.68,.74),"escape_trip":(.74,1.09),
-    "evacuation":(.7,1.45),"paper_pin":(1.31,.83),"paper_print":(1.32,.79)}
+# These dedicated recordings are already cut to their mechanical phases.
+# The neutral-pitch CLI flag remains accepted for existing callers.
+STYLE={"watch_alarm":(1,1),"quiet_tap":(1,.72),
+    "drill_call":(1,1),"line_fault":(1,1),"line_live":(1,1),
+    "black_out":(1,.93),"trip_ready":(1,.95),"trip_warning":(1,1.17),
+    "reload":(1,1),"interference":(1,.96),"escape_trip":(1,1.1),
+    "evacuation":(1,1.31),"paper_pin":(1,.82),"paper_print":(1,.89),
+    "crt_on":(1,.7),"crt_off":(1,.78),"tuner":(1,.96)}
 
 
 def sound_entry(key, neutral_pitch=False):
@@ -48,7 +82,7 @@ def sound_entry(key, neutral_pitch=False):
 # Direct clips can use any of these local media containers. A manifest can select
 # explicitly bounded audio intervals from a local file, without modifying it.
 MEDIA=(".ogg",".wav",".mp3",".m4a",".flac",".opus",".aac",".mp4",".mkv",".webm")
-LOOPS={"engine_work","sluice_fill","sluice_return"}
+LOOPS={"engine_work","sluice_fill","sluice_return","air_work","transformer"}
 
 def vorbis_info(data):
     ident=data[:64].find(b"\x01vorbis")
@@ -93,14 +127,14 @@ def clips_for(root):
     manifest=root/"clips.json"
     chosen=json.loads(manifest.read_text("utf-8-sig"),object_pairs_hook=unique_object) if manifest.exists() else {}
     if not isinstance(chosen,dict):raise ValueError("clips.json must be an object.")
-    allowed={f"{series}/{cue}" for series in SERIES for cue in CUES}
+    allowed={f"{series}/{cue}" for series in SERIES for cue in CUES} | set(STAGE)
     if set(chosen)-allowed:raise ValueError(f"Unknown cue(s): {', '.join(sorted(set(chosen)-allowed))}")
     for key in sorted(allowed):
         series,cue=key.split("/")
         direct=[root/series/(cue+ext) for ext in MEDIA if (root/series/(cue+ext)).exists()]
         if len(direct)>1 or (direct and key in chosen):
             raise ValueError(f"Several sources for {key}; keep exactly one.")
-        limit=6.0 if cue in LOOPS else 10.0
+        limit=STAGE.get(key,6.0 if cue in LOOPS else 10.0)
         if key in chosen:
             spec=chosen[key]
             if not isinstance(spec,dict) or set(spec)!={"file","start","end"}:

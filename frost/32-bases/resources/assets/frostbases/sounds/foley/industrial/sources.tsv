@@ -1,0 +1,31 @@
+﻿name	description_ru	group	seconds	loop	sources
+nii_relay	Каскад реле	НИИ «Мороз»	0.54252	0	i: OGG/metalLatch.ogg | v: sfx100v2_misc_19.ogg | h: bfh1_metal_hit_01.ogg | v: sfx100v2_misc_17.ogg
+nii_step	Щёлкнул счётчик	НИИ «Мороз»	0.1671	0	v: sfx100v2_misc_11.ogg | i: OGG/metalClick.ogg
+nii_crt_on	Прогрелся экран	НИИ «Мороз»	0.631	0	v: sfx100v2_switch_01.ogg | y: hum | y: tube | r: machine_02.ogg
+nii_crt_off	Погас экран	НИИ «Мороз»	0.36831	0	v: sfx100v2_misc_18.ogg | y: drop | r: noise_01.ogg
+nii_tuner	Настройка приёмника	НИИ «Мороз»	0.88142	0	v: sfx100v2_misc_17.ogg | r: machine_02.ogg | y: dial | i: OGG/metalClick.ogg
+nii_phone	Дребезг двойного звонка	НИИ «Мороз»	1.11102	0	r: bell_03.ogg | h: bfh1_metal_hit_01.ogg
+nii_dial	Возврат наборного диска	НИИ «Мороз»	0.906	0	i: OGG/metalClick.ogg | v: sfx100v2_misc_11.ogg | v: sfx100v2_misc_14.ogg
+nii_print	Ход печатающей головки	НИИ «Мороз»	1.14994	0	v: sfx100v2_misc_13.ogg | y: buzz | h: bfh1_metal_hit_01.ogg | r: paper_04.ogg | v: sfx100v2_misc_14.ogg
+nii_vault	Ход ригелей	НИИ «Мороз»	1.63896	0	v: sfx100v2_lock_open_01.ogg | v: sfx100v2_misc_16.ogg | h: bfh1_metal_hit_02.ogg | r: metal_08.ogg
+nii_hatch	Тяжёлая створка	НИИ «Мороз»	1.6864	0	i: OGG/metalLatch.ogg | r: door_01.ogg | v: sfx100v2_air_02.ogg | r: metal_08.ogg | h: bfh1_metal_falling_03.ogg
+nii_bleed	Сброс давления	НИИ «Мороз»	0.75065	0	v: sfx100v2_misc_20.ogg | v: sfx100v2_air_01.ogg | v: sfx100v2_misc_19.ogg
+nii_starter	Запуск дизеля	НИИ «Мороз»	1.263	0	h: bfh1_metal_hit_03.ogg | y: spin | r: machine_01.ogg | v: sfx100v2_loop_machine_04.ogg | r: metal_03.ogg
+nii_diesel	Дизель под нагрузкой	НИИ «Мороз»	4.21	1	v: sfx100v2_loop_machine_04.ogg | y: hum | y: air
+nii_fan	Вытяжка	НИИ «Мороз»	4.0	1	v: sfx100v2_loop_machine_01.ogg | y: air
+nii_transformer	Гул трансформатора	НИИ «Мороз»	4.0	1	y: hum | v: sfx100v2_loop_machine_01.ogg | y: air
+nii_horn	Низкий рупор	НИИ «Мороз»	1.49	0	v: sfx100v2_misc_12.ogg | y: hum
+nii_crank	Трещотка ручного привода	НИИ «Мороз»	0.50708	0	v: sfx100v2_misc_09.ogg | r: spring_01.ogg | h: bfh1_metal_hit_01.ogg
+nii_breaker	Отщёлкнулся рубильник	НИИ «Мороз»	0.43654	0	v: sfx100v2_misc_15.ogg | h: bfh1_metal_hit_04.ogg | y: hum | r: noise_01.ogg
+trap_catch	Защёлка отпущена	Ловушки · все серии	0.31508	0	i: OGG/metalLatch.ogg | h: bfh1_metal_hit_01.ogg
+trap_floor	Провал настила	Ловушки · все серии	0.6815	0	h: bfh1_wood_falling_02.ogg | i: OGG/knifeSlice.ogg | h: bfh1_wood_hit_03.ogg | h: bfh1_wood_hit_02.ogg | h: bfh1_metal_falling_03.ogg
+trap_lift	Возврат настила	Ловушки · все серии	0.8824	0	v: sfx100v2_loop_machine_01.ogg | h: bfh1_wood_hit_01.ogg | v: sfx100v2_misc_13.ogg
+trap_compress	Взвод толкателя	Ловушки · все серии	0.45465	0	r: spring_01.ogg | v: sfx100v2_air_02.ogg | v: sfx100v2_misc_19.ogg
+trap_ram	Удар толкателя	Ловушки · все серии	0.93721	0	v: sfx100v2_air_03.ogg | h: bfh1_misc_02.ogg | h: bfh1_metal_hit_04.ogg | r: metal_09.ogg | r: spring_04.ogg
+trap_retract	Возврат штока	Ловушки · все серии	0.61938	0	v: sfx100v2_air_02.ogg | v: sfx100v2_misc_16.ogg
+trap_gate_warn	Сорвался стопор	Ловушки · все серии	0.57452	0	h: bfh1_metal_falling_03.ogg | i: OGG/metalClick.ogg
+trap_gate	Опускается решётка	Ловушки · все серии	1.30029	0	h: bfh1_metal_falling_01.ogg | r: metal_08.ogg | h: bfh1_metal_falling_02.ogg
+trap_winch	Лебёдка поднимает решётку	Ловушки · все серии	1.11325	0	r: machine_01.ogg | i: OGG/metalLatch.ogg | v: sfx100v2_misc_13.ogg
+trap_paint	Выброс краски	Ловушки · все серии	0.53029	0	h: bfh1_misc_01.ogg | v: sfx100v2_air_03.ogg | w: splash_12.ogg
+trap_splat	Краска на поверхности	Ловушки · все серии	0.47698	0	w: splash_14.ogg | w: slime_06.ogg
+trap_spikes	Шипы поднялись	Ловушки · все серии	0.37392	0	i: OGG/drawKnife2.ogg | i: OGG/drawKnife1.ogg | h: bfh1_metal_hit_01.ogg | h: bfh1_metal_hit_05.ogg

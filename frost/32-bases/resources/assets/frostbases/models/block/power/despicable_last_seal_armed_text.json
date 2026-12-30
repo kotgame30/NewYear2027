@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_despicable",
+    "stock17": "frostbases:block/power/atelier_despicable",
+    "folio17": "frostbases:block/power/folio_despicable"
+  },
+  "elements": [
+    {"from":[4.78,8.74,-0.023],"to":[11.22,11.24,0.074],"faces":{"west":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"east":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"down":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"up":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]},"north":{"texture":"#folio17","uv":[12.045,4.045,15.955,7.955]},"south":{"texture":"#stock17","uv":[4.025,4.025,5.975,5.975]}},"neoforge_data":{"block_light":13,"sky_light":13}}
+  ]
+}

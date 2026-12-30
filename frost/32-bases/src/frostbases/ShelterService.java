@@ -31,6 +31,7 @@ final class ShelterService {
     BaseStore store;
     VaultActions vaults;
     final YardPractice yard = new YardPractice();
+    final Guard.SnowTakes snowTakes = new Guard.SnowTakes();
     private Console console;
     private boolean paused, stopping;
 
@@ -41,6 +42,7 @@ final class ShelterService {
     @SubscribeEvent public void start(ServerStartingEvent event) {
         server = event.getServer();
         yard.clear();
+        snowTakes.clear();
         try { store = new BaseStore(server); }
         catch (IOException e) { throw new IllegalStateException("Cannot open FrostBases ledger safely", e); }
         campaign = new Campaign();
@@ -63,6 +65,7 @@ final class ShelterService {
     @SubscribeEvent public void stopped(ServerStoppedEvent event) {
         if (current == this) current = null;
         store = null; vaults = null; console = null; server = null; campaign = null;
+        snowTakes.clear();
         disconnected.clear();
     }
 
@@ -117,10 +120,11 @@ final class ShelterService {
     }
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (current != this || !(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        vaults.logout(p.getUUID());
         disconnected.add(p.getUUID());
+        DyeTrail.left(p);
         yard.reset(p);
         FieldTools.stop(p);
-        vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
         console.forget(p);
         Protection.forget(p);
@@ -137,11 +141,12 @@ final class ShelterService {
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p) {
-            yard.reset(p);vaults.interrupt(p.getUUID(), true);
+            yard.reset(p);vaults.interrupt(p.getUUID(), false);
         }
     }
     @SubscribeEvent public void travel(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p) {
+            DyeTrail.left(p);
             yard.reset(p);vaults.interrupt(p.getUUID(), false);
         }
     }
@@ -168,6 +173,7 @@ final class ShelterService {
         return owner != null && !(owner instanceof FakePlayer) && owner.connection != null &&
             owner.connection.getConnection().isConnected() && campaign.eligible(owner);
     }
+    boolean signedOut(UUID owner){return disconnected.contains(owner);}
     boolean player(ServerPlayer p) {
         return !(p instanceof FakePlayer) && !p.isSpectator() && p.isAlive() && !p.isRemoved() &&
             p.level() == world() && !paused() && !disconnected.contains(p.getUUID()) &&
@@ -246,13 +252,13 @@ final class ShelterService {
         if (b == null) {
             if (n.core() && p.getUUID().equals(n.installer()) && store.owned(p.getUUID()) == null)
                 console.setup(p, n, console.selection(p, n));
-            else if (p.getUUID().equals(n.installer())) hint(p, n.core() ?
-                "У вас уже есть база. Снимите старое ядро перед регистрацией." :
-                "Сначала зарегистрируйте рядом ядро по ПКМ.");
+            else if (p.getUUID().equals(n.installer()) && !n.core()) LockTravel.test(this,p,n,null);
+            else if (p.getUUID().equals(n.installer())) hint(p,
+                "У тебя уже есть дом. Для переезда сними старое ядро через его панель.");
             else hint(p, "Устройство не зарегистрировано");
             return;
         }
-        if (!online(b)) { hint(p, "Сейчас недоступно"); return; }
+        if (!online(b)) { if(!vaults.resume(p,n))hint(p, "Сейчас недоступно"); return; }
         if (!b.matches(n)) {
             if (!b.owner().equals(p.getUUID()) || !p.getUUID().equals(n.installer())) {
                 hint(p, "Устройство не закреплено"); return;
@@ -378,7 +384,7 @@ final class ShelterService {
         if (!vaultOnly) console.clearSurvey(p);
         invalidatePorts(b);
         closeStale();
-        signal(n, EquipmentSeries.Signal.CLOSE);
+        signal(n, EquipmentSeries.Signal.LATCH);
         post(p, n, b, vaultOnly ? VAULT_REMOVED : CORE_REMOVED);
         hint(p, vaultOnly ? "Крепление снято. Заберите сейф киркой." : "Регистрация снята. Оборудование можно забрать киркой.");
     }
@@ -393,6 +399,7 @@ final class ShelterService {
         }
         Base off = b.disabled(true);
         store.put(off);
+        RaidSeal.breach(p);
         reflectFault(off);
         n.indicate(rest(n));
         signal(n, EquipmentSeries.Signal.POWER_LOST);
@@ -415,6 +422,7 @@ final class ShelterService {
         n.indicate(rest(n));
         signal(n, EquipmentSeries.Signal.ON);
         committed(p, n, repaired, REPAIRED, op);
+        ToolPulse.repair(p,n.getBlockPos());
         hint(p, "Контроллер отремонтирован");
     }
     private void reflectFault(Base b) {
@@ -435,6 +443,8 @@ final class ShelterService {
         committed(p, n, b, stage, UUID.randomUUID());
     }
     static void committed(ServerPlayer p, Node n, Base b, ShelterEvents.Stage stage, UUID op) {
+        if(stage==ShelterEvents.Stage.BREACH_STARTED || stage==ShelterEvents.Stage.BREACHED ||
+            stage==ShelterEvents.Stage.RAID_TAKEN || stage==ShelterEvents.Stage.DISABLED)Combat.breach(p,b);
         NeoForge.EVENT_BUS.post(new ShelterEvents.Action(op, b.id(), p.getUUID(), n.id(), stage));
     }
 }

@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "turrets": "frostbases:block/power/turret_works"
+  },
+  "elements": [
+    {"from":[10.53,8.25,2.97],"to":[11.51,11.73,3.35],"faces":{"north":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]},"south":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]},"east":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]},"west":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]},"up":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]},"down":{"texture":"#turrets","uv":[10.025,12.025,11.975,13.975]}}}
+  ]
+}

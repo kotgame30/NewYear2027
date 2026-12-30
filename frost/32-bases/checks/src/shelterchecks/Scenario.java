@@ -42,7 +42,21 @@ public final class Scenario {
     private CargoTrip cargo;
     private final boolean radioRun=mode.equals("radioPair");
     private RadioPair fieldRadio;
-    private final boolean nightRun=radioRun || deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
+    private final boolean combatRun=mode.equals("combatPair");
+    private CombatPair defence;
+    private final boolean airPair=mode.equals("airPair");
+    private AirPair airPairScene;
+    private final boolean ambushPair=mode.equals("ambushPair");
+    private AmbushPair ambushScene;
+    private final boolean photoPair=mode.equals("photoPair");
+    private PhotoPair photoPairScene;
+    private final boolean marketPair=mode.equals("marketPair");
+    private MarketPair marketPairScene;
+    private final boolean collapsePair=mode.equals("collapsePair") || mode.equals("collapseVeto");
+    private SealPair collapsePairScene;
+    private final boolean duelPair=mode.equals("duelPair") || mode.equals("duelSwap");
+    private DuelPair duel;
+    private final boolean nightRun=duelPair || collapsePair || marketPair || photoPair || airPair || ambushPair || combatRun || radioRun || deliveryRun || mode.equals("nightPair") || mode.equals("nightReturn");
     private NightPair night;
     private final boolean frontier=mode.equals("frontierPair");
     private MinecraftServer server;
@@ -55,7 +69,7 @@ public final class Scenario {
     private long energy;
 
     public Scenario(IEventBus bus) {
-        if (nightRun || soloMode(mode) || Set.of("raidTools","probePair","physicalPair","sealPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
+        if (nightRun || soloMode(mode) || Set.of("coinPair","coinReturn","raidTools","probePair","physicalPair","sealPair", "frontierPair", "powerPair", "pair", "design", "restart", "before", "after", "create").contains(mode)) {
             NeoForge.EVENT_BUS.addListener(this::tick);
             NeoForge.EVENT_BUS.addListener(this::pause);
         }
@@ -116,7 +130,7 @@ public final class Scenario {
                     Boolean.getBoolean("frostbases.clientCheck"), "only a marked, private quick-play copy");
             w = server.overworld();
         }
-        check(++ticks < (mode.equals("workloadSoak") ? 14000 : mode.equals("tour") ? 4400 : mode.equals("visit") ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
+        check(++ticks < (mode.equals("workloadSoak") ? 14000 : mode.equals("tour") ? 4400 : (mode.equals("visit") || mode.equals("flow13")) ? 3400 : PowerTrial.mode(mode) ? 2500 : 1200) && !server.isPublished(), "private lab timeout");
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
         check(players.size()==1 && server.isSingleplayerOwner(players.getFirst().getGameProfile()), "local host only");
@@ -234,7 +248,7 @@ public final class Scenario {
                 if (owner == null || guest == null) return;
                 check(server.getPlayerList().getPlayers().size() == 2, "only QA players");
                 w.getChunkAt(CORE);
-                if (mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || mode.equals("sealPair") || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
+                if (mode.equals("coinPair") || mode.equals("raidTools") || mode.equals("probePair") || mode.equals("physicalPair") || mode.equals("sealPair") || collapsePair || marketPair || photoPair || airPair || ambushPair || combatRun || radioRun || deliveryRun || mode.equals("nightPair") || frontier || mode.equals("powerPair") || mode.equals("pair") || mode.equals("design")) {
                     check(!Files.exists(snapshotRoot.resolve("data/frostbases.nbt")), "fresh world required");
                     for (var p : BlockPos.betweenClosed(CORE.offset(-10,-1,-10), CORE.offset(12,-1,frontier?27:12)))
                         w.setBlockAndUpdate(p, Blocks.STONE_BRICKS.defaultBlockState());
@@ -245,7 +259,28 @@ public final class Scenario {
                 position(guest, SAFE);
                 next(115); return;
             }
-            if(radioRun){
+            if(duelPair){
+                if(duel==null)duel=new DuelPair(this,w,mode.equals("duelSwap"));
+                duel.step();
+            }else if(collapsePair){
+                if(collapsePairScene==null)collapsePairScene=new SealPair(this,w);
+                collapsePairScene.step();
+            }else if(marketPair){
+                if(marketPairScene==null)marketPairScene=new MarketPair(this,w);
+                marketPairScene.step();
+            }else if(photoPair){
+                if(photoPairScene==null)photoPairScene=new PhotoPair(this,w);
+                photoPairScene.step();
+            }else if(ambushPair){
+                if(ambushScene==null)ambushScene=new AmbushPair(this,w);
+                ambushScene.step();
+            }else if(airPair){
+                if(airPairScene==null)airPairScene=new AirPair(this,w);
+                airPairScene.step();
+            }else if(combatRun){
+                if(defence==null)defence=new CombatPair(this,w);
+                defence.step();
+            }else if(radioRun){
                 if(fieldRadio==null)fieldRadio=new RadioPair(this,w);
                 fieldRadio.step();
             }else if(deliveryRun){
@@ -256,6 +291,7 @@ public final class Scenario {
                 if(mode.equals("nightReturn"))night.afterRestart();
                 else night.step();
             }
+            else if (mode.equals("coinPair") || mode.equals("coinReturn")) VaultCoins.step(this,CORE,SAFE,mode.equals("coinReturn"));
             else if (mode.equals("raidTools")) raidTools();
             else if (mode.equals("probePair")) probePair();
             else if (mode.equals("physicalPair")) physicalPair();

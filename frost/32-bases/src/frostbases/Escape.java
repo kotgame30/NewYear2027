@@ -11,6 +11,67 @@ import static frostbases.PowerType.*;
 final class Escape {
     static final String[] CUT={"","Левый","Верх","Правый","Не резать"};
     private final Station f;
+    static final int WASH=3;
+    private boolean rinsing;
+    private long ordered;
+    private boolean sameLine(Station device){
+        return device!=f && (device.type==BLOWER || device.still!=null) && device.n.grid==f.n.grid &&
+            device.level()==f.level() && device.n.circuit==f.n.circuit && !f.wireless() && !device.wireless() &&
+            device.linked(f) && device.n.livePort() && AirRoute.same(f,device.at);
+    }
+    // A held handle is an interlock, not a radio command or timed restart.
+    // Replacing a device can never energise it. Returning the handle does
+    // not restore an order to spray, a reversed shaft or a cut feeder.
+    static boolean flushing(Station device){
+        if(device.group==null || device.n.circuit==null || !device.n.active)return false;
+        for(var peer:device.group.posts)if(peer.escape!=null && peer.escape.down && peer.escape.rinsing &&
+            peer.live && !peer.jam && peer.n.livePort() && peer.escape.sameLine(device))return true;
+        return false;
+    }
+    private String wash(){
+        rinsing=true;ordered=f.clock();
+        boolean fan=false,shaft=false,flask=false;
+        for(var peer:f.group.posts)if(sameLine(peer)){
+            if(peer.still!=null){flask=true;peer.still.closeForWash();}
+            else {
+                fan=true;peer.air.exhaust();
+                shaft|=peer.air.checkShaft();
+            }
+        }
+        if(shaft)return "Промывка · проверь вал Create и направление тяги";
+        if(fan)return "Промывка · проверь тягу у решётки";
+        return flask?"Выпуск колб закрыт":"Промывка · нет приборов на линии";
+    }
+    void read(CompoundTag t,boolean owner){
+        if(!owner || f.mode!=WASH && !rinsing)return;
+        int fans=0,turns=0,clear=0,stills=0;
+        boolean shaft=false;
+        if(f.group!=null && f.n.livePort())for(var peer:f.group.posts)if(sameLine(peer)){
+            if(peer.still!=null){stills++;continue;}
+            fans++;
+            if(peer.air.pulling())turns++;
+            if(peer.air.clearSince(ordered))clear++;
+            if(peer.air.checkShaft())shaft=true;
+        }
+        t.putBoolean("washing",down && rinsing);
+        t.putInt("washFans",fans);t.putInt("washTurns",turns);t.putInt("washClosed",stills);
+        t.putBoolean("washed",down && rinsing && fans>0 && clear==fans);
+        String condition=fans==0?stills==0?"Нет приборов на этой линии":rinsing?"Выпуск колб закрыт":"Колб "+stills+" · вытяжки нет":
+            !down?"Моторов "+fans+" · колб "+stills:
+            !rinsing?"Сначала подними рычаг":
+            shaft?"Проверь обороты вала Create":
+            turns<fans?"Тяга "+turns+"/"+fans+" · проверь ток и заслонки":
+            clear<fans?"Идёт вытяжка · чисто "+clear+"/"+fans:"У решёток чисто · проверь путь";
+        t.putString("stock",condition);
+        String hint=down && rinsing?
+            "Для возврата подними рукоять. Подать смесь снова можно только новой командой.":
+            "Потяни рукоять. Колбы закроются, машины на этой линии получат команду на вытяжку.";
+        if(shaft && down)hint="Проверь, крутится ли вал Create на вытяжку. После очистки подними рукоять.";
+        if(fans==0 && stills==0)hint="Соедини проводом с тяговой машиной или колбой. Выбери у них ту же линию.";
+        if(f.delay!=4 && adjacent(false)!=null)
+            hint+=down?" Проверь питание ветки на щитке.":" Рычаг также отключит выбранную ветку щитка.";
+        t.putString("washTip",hint);
+    }
     private boolean down,sampled;
     private long release;
     private String latch="",breaker="";
@@ -19,8 +80,11 @@ final class Escape {
     void idle(){
         sampled=false;release=0;thrown=null;
     }
-    void save(CompoundTag t){t.putBoolean("tripped",down);}
-    void load(CompoundTag t){down=t.getBoolean("tripped");if(f.delay<1 || f.delay>4)f.delay=2;}
+    void save(CompoundTag t){t.putBoolean("tripped",down);t.putBoolean("rinsing",down && rinsing);}
+    void load(CompoundTag t){
+        down=t.getBoolean("tripped");rinsing=down && t.getBoolean("rinsing");ordered=0;
+        if(f.delay<1 || f.delay>4)f.delay=2;
+    }
     void next(){
         f.delay=f.delay%4+1;
         f.n.sound(CONTACT);
@@ -42,13 +106,19 @@ final class Escape {
     }
     String checkDoor(){
         if(down)return "Верни рычаг вверх";
+        if(f.mode==WASH)return "";
         var n=adjacent(true);
         if(n==null)return "Сбоку нужна одна дверь";
         if(!n.access.powered())return "Подай ток на дверь";
         return "";
     }
-    String status(){return down?"Рычаг внизу":"Готов к сбросу";}
+    String status(){
+        if(rinsing)return "Идёт промывка";
+        return down?"Рычаг внизу":f.mode==WASH?"Готов к промывке":"Готов к сбросу";
+    }
     String display(){
+        if(rinsing)return "Промывка · подача закрыта";
+        if(!down && f.mode==WASH)return "Подача не заблокирована";
         if(down)return breaker.isEmpty()?"Проверьте щиток вручную":breaker+" · "+latch;
         String cut=f.delay==4?"Без отсечки":adjacent(false)==null?"Проверьте щиток":"Щиток · "+CUT[f.delay];
         return cut+(adjacent(true)==null?" / дверь не найдена":" / есть дверь");
@@ -60,16 +130,30 @@ final class Escape {
         }
         if(down){
             if(actor==null)return;
-            if(f.clock()<release){f.hint(actor,"Дождитесь конца импульса");return;}
-            down=false;f.lit=false;f.previous=true;f.output(0);thrown=null;
-            f.hint(actor,"Рычаг взведён · питание верните на щитке");
+            if(f.clock()<release){f.hint(actor,"Подними рукоять через "+((release-f.clock()+19)/20)+" с");return;}
+            var panel=f.delay==4?null:adjacent(false);
+            boolean off=panel!=null && (panel.switches()&(1<<(f.delay-1)))==0;
+            boolean washed=rinsing;
+            down=false;rinsing=false;ordered=0;f.lit=false;f.previous=true;f.output(0);thrown=null;
+            f.hint(actor,off?"Рычаг взведён · проверь ветку на щитке":
+                washed?"Промывка снята · для подачи нужна новая команда":"Рычаг снова взведён");
             f.n.sound(CONTACT);f.n.persist();return;
+        }
+        String washNote=null;
+        if(f.mode==WASH){
+            if(actor==null || !f.owner(actor) || !f.service().player(actor) || f.jam || !AirRoute.same(f,f.at)){
+                if(actor!=null)f.hint(actor,"Нет связи с линией промывки");
+                return;
+            }
+            washNote=wash();
         }
         down=true;f.lit=true;release=f.service().store.until(Rules.TRIP_TICKS.get());
         f.output(15);f.n.sound(ESCAPE_TRIP);
         PowerNode door=adjacent(true);
         latch="Нет двери";
-        if(door!=null){
+        if(rinsing){
+            latch=door!=null && door.type()==HATCH?"Ручной выход":"Проверь выход";
+        }else if(door!=null){
             if(!door.access.powered())latch="Замок без тока";
             else if(!door.access.isOpen())latch="Закрыто";
             else if(door.access.closing() || door.access.setBy(false,false,actor)){
@@ -83,8 +167,9 @@ final class Escape {
             if((cutoff.switches()&(1<<(f.delay-1)))!=0)cutoff.toggle(f.delay);
             breaker=CUT[f.delay]+" снят";
         }
-        if(actor!=null)f.hint(actor,display());
-        SignalLine.report(f,display());f.n.persist();
+        String extra=rinsing && cutoff!=null && f.delay!=4?" · "+breaker:"";
+        if(actor!=null)f.hint(actor,(washNote!=null?washNote:display())+extra);
+        SignalLine.report(f,display()+extra);f.n.persist();
     }
     void step(long t){
         if(down && thrown!=null){
@@ -96,7 +181,7 @@ final class Escape {
         f.lit=down;
         f.severity=down?2:0;
         f.output(down && f.clock()<release?15:0);
-        if(f.mode==0)return;
+        if(f.mode==0 || f.mode==WASH)return;
         boolean hit=f.mode==1?SignalLine.request(f):SignalLine.hits(f)>=2;
         var desk=f.group.desk(f);
         if(desk!=null && (!desk.live || desk.mode==3 || desk.mode==2))hit=false;

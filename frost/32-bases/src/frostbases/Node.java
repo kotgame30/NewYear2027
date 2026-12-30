@@ -57,10 +57,29 @@ public final class Node extends BlockEntity {
     private Display display = Display.NORMAL;
     private long changedAt;
     private float lidStart;
+    // A spring test on the unbound shell never enters a menu and never
+    // changes display, the storage revision or any state persisted to disk.
+    private long checkedAt=-1000L;
+    boolean tryStroke(){
+        if(level==null || display!=Display.NORMAL || core())return false;
+        long now=level.getGameTime();
+        if(now>=checkedAt && now-checkedAt<74)return false;
+        checkedAt=now;
+        return true;
+    }
+    public boolean testing(){
+        if(level==null || !level.isClientSide || display!=Display.NORMAL)return false;
+        long elapsed=level.getGameTime()-checkedAt;
+        return elapsed>=0 && elapsed<62;
+    }
     public Display display() { return display; }
     public boolean open() { return display == Display.OPEN || display == Display.BREACHED; }
     public float phase(float partial) {
         if (level == null) return 0f;
+        if(testing()){
+            float t=level.getGameTime()-checkedAt+partial;
+            return Math.clamp(Math.min(t,62f-t)/15f,0f,1f);
+        }
         float t = Math.clamp((level.getGameTime() - changedAt + partial) / 15f, 0f, 1f);
         return lidStart + ((open() ? 1f : 0f) - lidStart) * t;
     }
@@ -79,15 +98,21 @@ public final class Node extends BlockEntity {
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
         CompoundTag t = new CompoundTag();
         t.putByte("display", (byte)display.ordinal());
+        if (exhibit!=null)t.putByte("exhibit",(byte)exhibit.ordinal());
         return t;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
     }
     @Override public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider lookup) {
+        if (level!=null && level.isClientSide && (exhibit!=null || tag.contains("exhibit"))) {
+            int value=tag.contains("exhibit")?tag.getByte("exhibit"):-1;
+            exhibit=value>=0 && value<EquipmentSeries.values().length ? EquipmentSeries.values()[value] : null;
+        }
         int index = tag.getByte("display");
         if (index < 0 || index >= Display.values().length || display.ordinal() == index) return;
         lidStart = phase(0);
+        checkedAt=-1000L;
         changedAt = level == null ? 0 : level.getGameTime();
         display = Display.values()[index];
     }
@@ -100,12 +125,22 @@ public final class Node extends BlockEntity {
     public boolean tall() { return getBlockState().getValue(Equipment.TALL); }
     public net.minecraft.core.Direction facing() { return getBlockState().getValue(Equipment.FACING); }
     net.minecraft.world.item.ItemStack kit() {
-        return (core() ? FrostBases.CORE_KIT : FrostBases.VAULT_KIT).get().stack(series());
+        return (core() ? FrostBases.CORE_KIT : FrostBases.VAULT_KIT).get().stack(getBlockState().getValue(Equipment.SERIES));
     }
     public boolean core() { return getBlockState().is(FrostBases.CORE.get()); }
     UUID id() { return id; }
     UUID installer() { return installer; }
-    public EquipmentSeries series() { return getBlockState().getValue(Equipment.SERIES); }
+    // The local training world uses a transient finish. Never write into a
+    // registered anchor, change its kit, or persist the preview in the save.
+    private EquipmentSeries exhibit;
+    void exhibit(EquipmentSeries requested) {
+        if(!(level instanceof ServerLevel w) || isRemoved())return;
+        var style=requested==getBlockState().getValue(Equipment.SERIES)?null:requested;
+        if(style==exhibit)return;
+        exhibit=style;
+        w.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),2);
+    }
+    public EquipmentSeries series() { return exhibit!=null?exhibit:getBlockState().getValue(Equipment.SERIES); }
     void place(UUID installer) {
         this.installer = installer;
         id = UUID.randomUUID();

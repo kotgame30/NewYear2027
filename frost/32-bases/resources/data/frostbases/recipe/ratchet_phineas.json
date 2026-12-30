@@ -1,0 +1,51 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "DOD",
+    "SWS",
+    "YMZ"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dispenser"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    },
+    "O": {
+      "item": "frostbases:optic"
+    },
+    "S": {
+      "item": "frostbases:servo"
+    },
+    "W": [
+      {
+        "item": "minecraft:purple_wool"
+      },
+      {
+        "item": "minecraft:purple_dye"
+      },
+      {
+        "item": "minecraft:lapis_lazuli"
+      }
+    ],
+    "Y": {
+      "item": "frostbases:driver"
+    },
+    "Z": {
+      "tag": "c:plates/brass"
+    }
+  },
+  "result": {
+    "id": "frostbases:ratchet",
+    "count": 1,
+    "components": {
+      "minecraft:block_state": {
+        "series": "phineas"
+      },
+      "minecraft:custom_model_data": 3
+    }
+  },
+  "group": "frostbases:ratchet"
+}

@@ -21,7 +21,7 @@ public final class ShelterEvents {
         }
     }
     /** Vetoable per-target transaction. No client mirror. */
-    public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY, COLLAPSE }
+    public enum Hazard { SNARE, SNOW, MIST, FATIGUE, GLIMMER, FRAILTY, COLLAPSE, LANCER, RATCHET, GUST, DROP_FLOOR, SHOVE, CUT_GATE, PAINT_JET, TINES, TORCHJET, RAILGUN }
     public static final class Defence extends Event implements ICancellableEvent {
         public final UUID operation, owner, shelter, device, target;
         public final Hazard cause;
@@ -29,6 +29,20 @@ public final class ShelterEvents {
         public Defence(UUID operation, UUID owner, UUID shelter, UUID device, UUID target, Hazard cause, boolean applied) {
             this.operation=operation; this.owner=owner; this.shelter=shelter; this.device=device;
             this.target=target; this.cause=cause; this.applied=applied;
+        }
+    }
+    /** A veto, interruption, shield or complete miss ends the same transaction.
+     * There is at most one applied Defence for a paid pair. No reward for this event. */
+    public static final class DefenceAborted extends Event {
+        public final UUID operation, owner, shelter, device, target;
+        public final Hazard cause;
+        public DefenceAborted(UUID operation, UUID owner, UUID shelter, UUID device, UUID target, Hazard cause) {
+            this.operation=operation;
+            this.owner=owner;
+            this.shelter=shelter;
+            this.device=device;
+            this.target=target;
+            this.cause=cause;
         }
     }
     public enum Stage { REGISTERED, VAULT_INSTALLED, DISABLED, REPAIRED, BREACH_STARTED, BREACH_ABORTED, BREACHED,

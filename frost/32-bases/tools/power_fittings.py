@@ -129,7 +129,9 @@ def inator_meter(m):
     b(11.28,6.87,11.29,14.7,13.14,12.24,"rubber")
     m.bars([(11.86+1.27*(i%2),7.51+(i//2)*1.02,11.06,1.01,.87) for i in range(10)],"gem")
     b(1.32,1.07,11.34,8.22,6.7,12.14,"pale")
-    m.status(1.77,1.52,11.03,5.98,4.64,True)
+    # The lower relay window and the gauge rim must leave all three nodes
+    # of the live network schematic visible, even with the selector raised.
+    m.status(1.71,1.52,11.03,5.21,3.98,True)
     b(9.54,1.63,11.28,14.78,6.06,12.07,"rubber")
     b(10.47,2.41,10.56,13.88,5.19,11.47,"knob",axis="x",angle=22.5)
     m.guard(9.29,1.51,10.19,5.74,4.47)

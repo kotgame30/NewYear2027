@@ -1,0 +1,13 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "skin": "frostbases:block/power/night_standard",
+    "print": "frostbases:block/power/iron_marks",
+    "safety": "frostbases:block/power/iron_safety"
+  },
+  "elements": [
+    {"from":[0.29,0.86,6.49],"to":[1.13,1.23,9.51],"faces":{"north":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"south":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"east":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"west":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"up":{"texture":"#safety","uv":[6.025,2.025,7.975,3.975]},"down":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]}},"shade":false,"neoforge_data":{"block_light":6,"ambient_occlusion":false}},
+    {"from":[14.85,0.86,6.49],"to":[15.69,1.23,9.51],"faces":{"north":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"south":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"east":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"west":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]},"up":{"texture":"#safety","uv":[6.025,2.025,7.975,3.975]},"down":{"texture":"#print","uv":[2.025,0.025,3.975,1.975]}},"shade":false,"neoforge_data":{"block_light":6,"ambient_occlusion":false}}
+  ]
+}

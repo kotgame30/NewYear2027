@@ -1,0 +1,16 @@
+*.java text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.mcmeta text eol=lf
+*.tsv text eol=lf
+*.txt text eol=lf
+*.html text eol=lf
+*.ps1 text eol=lf
+*.py text eol=lf
+*.ogg binary
+*.png binary
+*.nbt binary
+*.jar binary
+*.sha256 text eol=lf
+.gitignore text eol=lf

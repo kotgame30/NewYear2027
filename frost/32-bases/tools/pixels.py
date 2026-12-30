@@ -2,6 +2,7 @@
 import math
 import struct
 import zlib
+from atomic_art import put
 
 
 def mix(a, b, f):
@@ -35,8 +36,8 @@ class Sprite:
             for v in row:
                 out.extend((0 if v is None else (v << 8) | 255).to_bytes(4, "big"))
         hdr = struct.pack(">IIBBBBB", self.w, self.h, 8, 6, 0, 0, 0)
-        path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", hdr) +
-                         chunk(b"IDAT", zlib.compress(out, 9)) + chunk(b"IEND", b""))
+        put(path,b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", hdr) +
+            chunk(b"IDAT", zlib.compress(out, 9)) + chunk(b"IEND", b""))
 
     def dot(self, x, y, c):
         if 0 <= x < self.w and 0 <= y < self.h:

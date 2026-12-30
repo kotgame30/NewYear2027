@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "NNN",
+    "CKC",
+    "NNN"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "K": {
+      "item": "minecraft:charcoal"
+    },
+    "N": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "frostbases:air_filter",
+    "count": 3
+  },
+  "group": "frostbases:air_filter"
+}

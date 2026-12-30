@@ -1,0 +1,23 @@
+{
+  "parent": "frostbases:block/power/standard_duct_kit",
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1
+      },
+      "model": "frostbases:block/power/standard_duct_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 2
+      },
+      "model": "frostbases:block/power/despicable_duct_kit"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 3
+      },
+      "model": "frostbases:block/power/phineas_duct_kit"
+    }
+  ]
+}

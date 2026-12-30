@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "EEE",
+    "JWH",
+    "EEE"
+  ],
+  "key": {
+    "E": {
+      "item": "minecraft:iron_bars"
+    },
+    "H": {
+      "item": "minecraft:tripwire_hook"
+    },
+    "J": {
+      "item": "minecraft:iron_nugget"
+    },
+    "W": [
+      {
+        "item": "minecraft:yellow_wool"
+      },
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "type": "neoforge:components",
+        "items": "minecraft:gold_nugget",
+        "components": {},
+        "strict": true
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:grille",
+    "count": 2,
+    "components": {
+      "minecraft:block_state": {
+        "series": "despicable"
+      },
+      "minecraft:custom_model_data": 2
+    }
+  },
+  "group": "frostbases:grille"
+}

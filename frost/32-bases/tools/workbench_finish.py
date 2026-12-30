@@ -16,6 +16,9 @@ def ident(name):
 def obj(name):
     if isinstance(name,tuple):return [obj(x) for x in name]
     if name.startswith('#'):return {'tag':name[1:]}
+    # An unmodified nugget is trim. Coins use the same item with a component patch.
+    if ident(name)=='minecraft:gold_nugget':
+        return dict(type='neoforge:components',items='minecraft:gold_nugget',components={},strict=True)
     return {'item':ident(name)}
 def mc(name,n=1):return dict(id=ident(name),count=n)
 styles={

@@ -24,7 +24,41 @@ public final class WorkshopLessons implements PonderPlugin {
     private record Step(String line, int target, int[] reveal, String item, String effect) {}
     private record Lesson(String id, String title, String[] parts, Step[] steps) {}
 
-    public static void install() { PonderIndex.addPlugin(new WorkshopLessons()); }
+    public static void install() {
+        PonderIndex.addPlugin(new WorkshopLessons());
+        var key=net.createmod.ponder.enums.PonderKeybinds.PONDER;
+        frostbases.client.ManualScreen.lessons(()->key.message().getString(),key::isDown,
+            part->PonderIndex.getSceneAccess().doScenesExistForId(ResourceLocation.parse(part)),FromBook::open);
+    }
+
+    /** The book may itself be layered over an open machine. Return there
+     * without closing its container or taking over Catnip's screen stack. */
+    private static final class FromBook extends net.createmod.ponder.foundation.ui.PonderUI {
+        private FromBook(java.util.List<net.createmod.ponder.foundation.PonderScene> scenes) {
+            super(scenes);
+        }
+        static FromBook open(String part,String name) {
+            if(name.isEmpty()){
+                var nativeScenes=PonderIndex.getSceneAccess().compile(ResourceLocation.parse(part));
+                return nativeScenes.isEmpty()?null:new FromBook(nativeScenes);
+            }
+            var id=FrostBases.key("bench_"+name);
+            var path=FrostBases.key("bench/"+name);
+            for(var scene:PonderIndex.getSceneAccess().compile(FrostBases.key(part)))
+                if(id.equals(scene.getId()) || path.equals(scene.getLocation()))return new FromBook(java.util.List.of(scene));
+            return null;
+        }
+        @Override protected void renderWindow(net.minecraft.client.gui.GuiGraphics g,int x,int y,float tick){
+            // A light sheet of writing under the miniature makes its callouts
+            // unnecessarily hard to read, especially over a container.
+            g.fillGradient(0,0,width,height,0xd0182a2c,0xec091719);
+            super.renderWindow(g,x,y,tick);
+        }
+        @Override public boolean isPauseScreen(){return false;}
+        @Override public void onClose(){
+            if(minecraft!=null && minecraft.screen==this)minecraft.popGuiLayer();
+        }
+    }
     @Override public String getModId() { return FrostBases.ID; }
 
     @Override public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> scenes) {
@@ -62,6 +96,54 @@ public final class WorkshopLessons implements PonderPlugin {
             scene.idle(2);
         }
     }
+    // Only the schematic cells passed here carry a Create block entity.
+    // Using Ponder's public NBT operation also keeps the small compile-only path.
+    private static void shaft(SceneBuilder scene, SceneBuildingUtil util,float rpm,int... cells){
+        for(int pos:cells)scene.world().modifyBlockEntityNBT(util.select().position(cell(pos)),
+                net.minecraft.world.level.block.entity.BlockEntity.class,tag->tag.putFloat("Speed",rpm));
+    }
+    private static void gust(SceneBuilder scene,SceneBuildingUtil util,int direction,boolean split){
+        int bits=direction==0?1:7 | (direction>0?1<<11|1<<17:0) | 1<<14;
+        boolean on=direction!=0;
+        shaft(scene,util,64,23,123);
+        shaft(scene,util,direction*64,223);
+        if(!on)shaft(scene,util,0,23,123);
+        scene.world().modifyBlock(cell(133),s->s.setValue(BlockStateProperties.POWERED,direction<0),false);
+        scene.world().modifyBlock(cell(123),s->s.setValue(BlockStateProperties.POWERED,direction<0),false);
+        display(scene,cell(323),bits | 1<<19 | (on?32<<4:0) | (direction>0?4<<29:0),0,on);
+        for(int pos:new int[]{423,422,421,424,425}){
+            boolean exposed=on && (split || pos!=424 && pos!=425);
+            display(scene,cell(pos),exposed?bits:0,0,exposed);
+        }
+        scene.world().modifyBlock(cell(424),s->s.setValue(BlockStateProperties.OPEN,split),false);
+        if(!on)return;
+        for(int side:new int[]{-1,1}){
+            if(side>0 && !split)continue;
+            var start=Vec3.atCenterOf(cell(side<0?421:425)).add(0,0,side*(direction>0?.48:1.55));
+            var delta=new Vec3(0,.002,side*direction*.112);
+            scene.effects().emitParticles(start,scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD,delta),1,52);
+            scene.overlay().showLine(direction>0?PonderPalette.OUTPUT:PonderPalette.INPUT,start,start.add(delta.scale(10)),64);
+        }
+    }
+    private static void arcs(SceneBuilder scene,BlockPos at,boolean behindStone){
+        var origin=Vec3.atCenterOf(at).add(0,.09,-.46);
+        for(int i=-2;i<=2;i++){
+            boolean stopped=behindStone && i>0;
+            var point=origin.add(i*(stopped?.53:1.16),0,stopped?-1.12:-3.67);
+            scene.overlay().showLine(stopped?PonderPalette.RED:PonderPalette.GREEN,origin,point,70);
+            scene.idle(2);
+        }
+    }
+    private static void carriage(SceneBuilder scene,BlockPos at,int yaw,int rounds,boolean running){
+        display(scene,at, (running?3:0) | (128+yaw)<<11 | 64<<19 | (rounds<<4),0,running);
+    }
+    private static void interlock(SceneBuilder scene,SceneBuildingUtil util,boolean open){
+        scene.world().modifyBlocks(util.select().fromTo(cell(312),cell(322)),s->s.setValue(BlockStateProperties.OPEN,open),false);
+        scene.world().modifyBlock(cell(334),s->s.setValue(BlockStateProperties.POWERED,open),false);
+        display(scene,cell(333),open?7:3,0,open);
+        shaft(scene,util,open?0:32,134,234);
+        pulses(scene,cell(333),cell(334),open?PonderPalette.RED:PonderPalette.GREEN);
+    }
     private static void play(SceneBuilder scene, SceneBuildingUtil util, Lesson lesson) {
         scene.title("bench_"+lesson.id,lesson.title);
         scene.configureBasePlate(0,0,7);
@@ -76,8 +158,8 @@ public final class WorkshopLessons implements PonderPlugin {
             }
             scene.idle(7);
             var point=util.vector().centerOf(at);
-            int read=Math.clamp(22+step.line.length(),58,102);
-            boolean warning="risk".equals(step.effect);
+            int read=Math.clamp(28+step.line.length()*6/5,76,159);
+            boolean warning="risk".equals(step.effect) || "halt".equals(step.effect) || "blocked".equals(step.effect);
             var ink=warning?PonderPalette.RED:PonderPalette.GREEN;
             scene.overlay().showOutline(ink,step,util.select().position(at),read-3);
             if(!step.item.isEmpty()){
@@ -87,6 +169,38 @@ public final class WorkshopLessons implements PonderPlugin {
                 scene.idle(18);
             }
             switch(step.effect) {
+                case "push" -> gust(scene,util,1,true);
+                case "isolate" -> gust(scene,util,1,false);
+                case "pull" -> gust(scene,util,-1,true);
+                case "coast" -> gust(scene,util,0,true);
+                case "carriage" -> carriage(scene,at,0,0,false);
+                case "arc" -> arcs(scene,at,false);
+                case "blocked" -> arcs(scene,cell(325),true);
+                case "training" -> {
+                    carriage(scene,at,22,0,true);
+                    scene.idle(16);
+                    carriage(scene,at,-12,0,true);
+                    scene.idle(14);
+                    carriage(scene,at,0,0,false);
+                    scene.rotateCameraY(158);
+                }
+                case "reload" -> {
+                    for(int i=1;i<=4;i++){carriage(scene,at,0,i,false);scene.idle(6);}
+                }
+                case "career" -> {scene.rotateCameraY(-158);carriage(scene,at,0,4,true);}
+                case "shaft" -> shaft(scene,util,32,134,234,334,434,534);
+                case "peek" -> scene.rotateCameraY(112);
+                case "halt","resume" -> interlock(scene,util,step.effect.equals("halt"));
+                case "handshake","stranger" -> {
+                    if(step.effect.equals("stranger")){
+                        scene.world().modifyBlocks(util.select().fromTo(at,at.above()),s->s.setValue(BlockStateProperties.OPEN,true),false);
+                    }
+                    display(scene,cell(233),7,0,true);
+                    pulses(scene,cell(234),cell(534),PonderPalette.INPUT);
+                    display(scene,cell(533),7,0,true);
+                    scene.effects().emitParticles(Vec3.atCenterOf(cell(533)).add(0,.08,-.24),
+                            scene.effects().simpleParticleEmitter(ParticleTypes.NOTE,new Vec3(.06,.018,-.015)),1,2);
+                }
                 case "light","dark" -> scene.world().modifyBlock(at,s->s.hasProperty(BlockStateProperties.LIT)?
                     s.setValue(BlockStateProperties.LIT,step.effect.equals("light")):s,false);
                 case "door" -> scene.world().modifyBlocks(util.select().fromTo(at,at.above()),s->

@@ -1,11 +1,16 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "side": "frostbases:block/fort/concrete_0",
     "face": "frostbases:block/fort/concrete_0",
+    "stock": "frostbases:block/fort/concrete_0",
     "particle": "frostbases:block/fort/concrete_0"
   },
   "elements": [
-    {"from":[0,0,11],"to":[16,16,16],"faces":{"north":{"texture":"#face"},"east":{"texture":"#side"},"south":{"texture":"#side"},"west":{"texture":"#side"},"up":{"texture":"#side"},"down":{"texture":"#side"}}}
+    {"from":[0,0,11.44],"to":[16,16,16],"faces":{"north":{"texture":"#face","uv":[0,0,16,16]},"south":{"texture":"#stock","uv":[0,0,16,16],"cullface":"south"},"east":{"texture":"#stock","cullface":"east"},"west":{"texture":"#stock","cullface":"west"},"down":{"texture":"#stock","cullface":"down"},"up":{"texture":"#stock","cullface":"up"}}},
+    {"from":[3.75,0.6500000000000004,11.14],"to":[12.25,15.35,11.44],"faces":{"north":{"texture":"#face","uv":[3.75,0.6500000000000004,12.25,15.35]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[12.31,12.1,11.04],"to":[15,14.79,11.44],"faces":{"north":{"texture":"#face","uv":[1,1.2100000000000009,3.6899999999999995,3.9000000000000004]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[1.0,12.1,11.04],"to":[3.6899999999999995,14.79,11.44],"faces":{"north":{"texture":"#face","uv":[12.31,1.2100000000000009,15.0,3.9000000000000004]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[12.31,1.2700000000000014,11.04],"to":[15,3.960000000000001,11.44],"faces":{"north":{"texture":"#face","uv":[1,12.04,3.6899999999999995,14.729999999999999]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[1.0,1.2700000000000014,11.04],"to":[3.6899999999999995,3.960000000000001,11.44],"faces":{"north":{"texture":"#face","uv":[12.31,12.04,15.0,14.729999999999999]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}}
   ]
 }

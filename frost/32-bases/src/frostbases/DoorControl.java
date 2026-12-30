@@ -33,6 +33,7 @@ final class DoorControl {
     private int code=-1, errors;
     int label;
     private long blockedUntil, relayUntil, closeAt, sliding;
+    private final DoorSound stroke=new DoorSound();
     boolean closing() { return sliding!=0; }
     private long lastDenied=Long.MIN_VALUE;
     private int revision;
@@ -112,7 +113,8 @@ final class DoorControl {
     /** Power loss and restart remove the open latch. No code change, ownership change or energy refund. */
     void power(boolean powered,boolean force) {
         lit=powered;
-        if (!isOpen()) { closeAt=sliding=0; return; }
+        if (!isOpen()) { closeAt=sliding=0; stroke.reset(); return; }
+        if(!force && sliding==0)stroke.tick(node,now());
         if (force || (closeAt==0 && sliding==0)) set(false,true);
         else if (sliding!=0 && now()>=sliding || sliding==0 && (!powered || closeAt<=now()))
             set(false,false);
@@ -166,10 +168,15 @@ final class DoorControl {
         UUID who=YardPractice.actor(actor);
         if(!open && explicit){pendingActor=who;pendingSet=true;}
         if (!open && !force) {
-            if (occupied(state)) { sliding=0; closeAt=now()+8; return false; }
+            if (occupied(state)) {
+                if(explicit && actor!=null && InatorButton.visibleScanner(node))
+                    WorkshopBeat.tell(node,actor,WorkshopBeat.Moment.OBSTRUCTED);
+                if(sliding!=0)stroke.open(node,now(),false);
+                sliding=0; closeAt=now()+8; return false;
+            }
             if (sliding==0) {
                 sliding=now()+GateBlock.duration(node.type())+1;
-                node.sound(node.type()==PowerType.SHUTTER?SEAL:LATCH);
+                stroke.close(node);
                 return true;
             }
             if (now()<sliding) return false;
@@ -197,8 +204,12 @@ final class DoorControl {
             } finally { if (!open) SEALING.remove(); }
             if(changed)MechanicalSeal.gateChanged(level(),pos,open,contactActor);
         }
+        if(open && explicit && !force && actor!=null && actor.serverLevel()==level()
+                && node.getBlockPos().closerToCenterThan(actor.position(),5)) InatorButton.scan(node);
         closeAt=open?now()+Rules.HOLD.get()*20L:0;
-        if (open && !force) node.sound(node.type()==PowerType.SHUTTER?SEAL:LATCH);
+        if(force)stroke.reset();
+        else if(open)stroke.open(node,now(),true);
+        else stroke.stop(node);
         return true;
     }
 
@@ -348,6 +359,7 @@ final class DoorControl {
         if (match) errors=0;
         else if (++errors>=3) {
             blockedUntil=clock().until(Rules.LOCKOUT.get()*20L);
+            if(InatorButton.visibleScanner(node))WorkshopBeat.tell(node,p,WorkshopBeat.Moment.REFUSED);
             errors=0;
         }
         node.setChanged();
@@ -359,6 +371,7 @@ final class DoorControl {
         if (lastDenied==Long.MIN_VALUE || now()-lastDenied>15) {
             lastDenied=now();
             node.sound(ACCESS_DENIED);
+            node.deniedCatch();
         }
     }
     static void hint(ServerPlayer p,String key) {

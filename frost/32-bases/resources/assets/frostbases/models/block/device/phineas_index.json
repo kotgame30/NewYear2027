@@ -1,0 +1,31 @@
+{
+  "parent": "frostbases:block/vault_shell",
+  "textures": {
+    "coat": "frostbases:block/phineas",
+    "dial": "frostbases:block/vault_phineas",
+    "lamp": "frostbases:block/violet",
+    "badge": "frostbases:block/phineas_badge",
+    "rear": "frostbases:block/phineas_rear",
+    "title": "frostbases:block/phineas_title",
+    "reaction": "frostbases:block/phineas_display",
+    "display": "frostbases:block/phineas_display",
+    "label": "frostbases:block/phineas_label",
+    "denim": "frostbases:block/denim",
+    "turquoise": "frostbases:block/turquoise",
+    "red": "frostbases:block/red",
+    "tube": "frostbases:block/tube",
+    "mouth": "frostbases:block/despicable_label",
+    "skin": "frostbases:block/power/night_phineas",
+    "print": "frostbases:block/power/iron_marks",
+    "cast": "frostbases:block/power/iron_cast",
+    "notes": "frostbases:block/power/iron_notes",
+    "chassis": "frostbases:block/power/iron_chassis",
+    "particle": "frostbases:block/power/chip_phineas",
+    "stock17": "frostbases:block/power/atelier_phineas"
+  },
+  "elements": [
+    {"from":[7.87,2.99,0.35],"to":[8.91,3.17,0.54],"faces":{"north":{"texture":"#skin","uv":[14.025,0.83125,15.975,1.16875]},"south":{"texture":"#skin","uv":[14.025,0.83125,15.975,1.16875]},"east":{"texture":"#skin","uv":[14.025,0.025,15.975,1.975]},"west":{"texture":"#skin","uv":[14.025,0.025,15.975,1.975]},"up":{"texture":"#skin","uv":[14.025,0.82187,15.975,1.17813]},"down":{"texture":"#skin","uv":[14.025,0.82187,15.975,1.17813]}}},
+    {"from":[7.84,2.92,0.17],"to":[8.16,3.24,0.39],"faces":{"north":{"texture":"#skin","uv":[6.025,14.025,7.975,15.975]},"south":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"east":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"west":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"up":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"down":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]}}},
+    {"from":[8.63,3.025,0.107],"to":[8.96,3.135,0.24],"faces":{"west":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]},"east":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]},"down":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]},"up":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]},"north":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]},"south":{"texture":"#stock17","uv":[8.025,4.025,9.975,5.975]}}}
+  ]
+}

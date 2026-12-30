@@ -1,0 +1,11 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "turrets": "frostbases:block/power/turret_works"
+  },
+  "elements": [
+    {"from":[6.87,10.045,1.16],"to":[9.13,11.14,1.39],"faces":{"north":{"texture":"#turrets","uv":[8.025,8.025,9.975,9.975]},"south":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"east":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"west":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"up":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]},"down":{"texture":"#turrets","uv":[8.025,2.025,9.975,3.975]}}},
+    {"from":[7.32,10.115,1.09],"to":[8.68,11.015,1.24],"faces":{"north":{"texture":"#turrets","uv":[14.025,12.025,15.975,13.0]},"south":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"east":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"west":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"up":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]},"down":{"texture":"#turrets","uv":[2.025,2.025,3.975,3.975]}}}
+  ]
+}

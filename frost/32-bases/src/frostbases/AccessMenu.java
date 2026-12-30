@@ -85,6 +85,7 @@ public final class AccessMenu extends AbstractContainerMenu {
     public int read(Dial key) { return data[key.ordinal()]; }
     public Page page() { return Page.values()[Math.clamp(read(PAGE),0,Page.values().length-1)]; }
     public int track(int n) { return data[TRACK.ordinal()+n]; }
+    public static ItemStack jumper(){return new ItemStack(FrostBases.TUNER.get());}
     private static int seconds(long ticks) { return (int)Math.clamp((ticks+19)/20,0,32767); }
     private void sync() {
         refresh=control.now();
@@ -208,7 +209,7 @@ public final class AccessMenu extends AbstractContainerMenu {
             if (id!=RELEASE || remotes.isEmpty()) return false;
             var target=remotes.get(index);
             if (!control.remote(target) || !target.setBy(!target.isOpen(),false,p)) info(13);
-            else info(14);
+            else { control.node.threwSwitch(); info(14); }
         } else if (page==RELAY) {
             if (id<TURN || id>=TURN+12 || puzzle.moves<=0 || !control.live()) return false;
             if (puzzle.turn(id-TURN)) {

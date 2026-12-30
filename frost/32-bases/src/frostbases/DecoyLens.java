@@ -49,7 +49,10 @@ final class DecoyLens extends Block {
     }
     @Override protected RenderShape getRenderShape(BlockState s){return RenderShape.MODEL;}
     @Override protected VoxelShape getShape(BlockState s,BlockGetter w,BlockPos at,CollisionContext ctx){
-        return Station.shape(PowerType.LENS,s.getValue(Equipment.FACING));
+        var side=switch(s.getValue(MOUNT)){
+            case FLOOR->Direction.DOWN;case CEILING->Direction.UP;case WALL->null;
+        };
+        return MachineOutline.of(PowerType.LENS,s.getValue(Equipment.FACING),side);
     }
     @Override protected void onPlace(BlockState s,Level w,BlockPos pos,BlockState before,boolean moving){
         if(w instanceof ServerLevel level && !before.is(this))level.scheduleTick(pos,this,1);

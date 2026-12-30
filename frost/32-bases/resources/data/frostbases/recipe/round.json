@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "Tj",
+    "AP"
+  ],
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "P": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "j": {
+      "item": "minecraft:flint"
+    }
+  },
+  "result": {
+    "id": "frostbases:round",
+    "count": 4
+  },
+  "group": "frostbases:round"
+}

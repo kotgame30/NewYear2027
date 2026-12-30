@@ -73,6 +73,18 @@ final class PowerBank implements IEnergyStorage {
     // The vanilla client repeats an empty-hand use every four ticks. One impulse buys only
     // those four ticks. No client timer, keepalive, second hand or UI can mint future FE.
     private static final int IMPULSE = 4;
+    private java.util.UUID operator;
+    private int strokes;
+    private void breath(long t){
+        // Keep only the worker's memory of a sustained effort across
+        // a missed 4-tick use. The flywheel and FE still stop on time.
+        if(operator==null || t<coastUntil+6)return;
+        var id=operator;operator=null;
+        if(t>coastUntil+8 || strokes<12 || !node.enabled() || !node.livePort())return;
+        if(node.getLevel() instanceof net.minecraft.server.level.ServerLevel level &&
+           level.getPlayerByUUID(id) instanceof net.minecraft.server.level.ServerPlayer p && node.permitted(p))
+            WorkshopBeat.tell(node,p,WorkshopBeat.Moment.REST);
+    }
     boolean turning(long tick) { return tick < coastUntil; }
     void stroke(net.minecraft.server.level.ServerPlayer player) {
         long time = node.getLevel().getGameTime();
@@ -91,6 +103,11 @@ final class PowerBank implements IEnergyStorage {
         int effort = Rules.HAND.get() * IMPULSE + Math.min(fraction, period - 1);
         stored = Math.min(capacity(), stored + effort / period);
         fraction = stored == capacity() ? 0 : effort % period;
+        if(time>=coastUntil+6 || !player.getUUID().equals(operator)){
+            operator=player.getUUID();
+            strokes=0;
+        }
+        strokes++;
         strokeAt = time + IMPULSE;
         coastUntil = time + IMPULSE + 3;
         player.getCooldowns().addCooldown(FrostBases.kit(type), IMPULSE);
@@ -108,6 +125,7 @@ final class PowerBank implements IEnergyStorage {
         if (epoch == time) return;
         epoch = time;
         in = out = 0;exported=false;
+        if(type==PowerType.CRANK)breath(time);
         if (type.ambient() && time >= sampleAt) {
             var reading = Exposure.measure(node);
             potential = reading.available();

@@ -22,8 +22,71 @@ final class Plant implements IEnergyStorage {
     private int buffer,work;
     Pattern plan=Pattern.LOGIC;
     boolean automate,protectReserve;
+    WorkshopEvents.Setting tuning;
     private boolean releasing;
     private long rotorUntil;
+    // The head travels a six-tick stroke. Only its origin on the common
+    // animation clock is visible, never the job or its remaining time.
+    static final int STROKE=6, PATH=STROKE*8;
+    private long paidAt=Long.MIN_VALUE,clickAt;
+    int start;
+    private int asked=-1;
+    private long askedAt,deliveryUntil;
+    private java.util.UUID customer;
+    private boolean answered;
+    int filled(){
+        if(type==CHARGER)return slots.getItem(0).isEmpty()?0:1;
+        if(type!=FABRICATOR)return 0;
+        int mask=0;
+        for(int i=0;i<3;i++)if(valid(i,slots.getItem(i)))mask|=1<<i;
+        return mask;
+    }
+    void requestPart(ServerPlayer p){
+        if(type!=FABRICATOR || !open() || stopped || !space() || !slots.getItem(3).isEmpty())return;
+        int mask=filled();
+        if(Integer.bitCount(mask)!=2 || mask==asked)return;
+        asked=mask;askedAt=p.level().getGameTime();
+        WorkshopBeat.tell(n,p,WorkshopBeat.Moment.NEED_ONE);
+    }
+    // Both the physical tray and the menu pass through these edges.
+    // Hoppers cannot hold a conversation or summon a remote player.
+    void handled(ServerPlayer p,int before){
+        int after=filled();
+        if(before==after)return;
+        if(type==CHARGER && before==0 && n.series()==EquipmentSeries.DESPICABLE)
+            WorkshopBeat.tell(n,p,WorkshopBeat.Moment.DOCKED);
+        if(type!=FABRICATOR)return;
+        long t=p.level().getGameTime();
+        boolean finish=after==7 && ready();
+        tuning=finish?WorkshopEvents.tune(this,p):null;
+        answered=finish && asked==before && t-askedAt<420;
+        asked=-1;
+        customer=finish?p.getUUID():null;
+        deliveryUntil=finish?t+400:0;
+        if(answered)WorkshopBeat.tell(n,p,WorkshopBeat.Moment.THANKS);
+        else if(before==0 && Integer.bitCount(after)==1)
+            WorkshopBeat.tell(n,p,WorkshopBeat.Moment.LOADING);
+    }
+    void takeCharge(ServerPlayer p,boolean full){
+        if(full && slots.getItem(0).isEmpty())WorkshopBeat.tell(n,p,WorkshopBeat.Moment.RECEIVED);
+    }
+    boolean fullTool(){
+        return type==CHARGER && !slots.isEmpty() && goal()>0 && progress()>=goal();
+    }
+    private void contact(long t){
+        if(paidAt!=t-1)start=Math.floorMod(t,PATH);
+        paidAt=t;
+        if(t>=clickAt && Math.floorMod(t-start,STROKE)==STROKE/2){
+            n.sound(SOLDER);
+            clickAt=t+3*STROKE;
+        }
+    }
+    private void delivered(long t){
+        if(!answered && customer!=null && t<=deliveryUntil &&
+           n.getLevel() instanceof ServerLevel level && level.getPlayerByUUID(customer) instanceof ServerPlayer p &&
+           n.permitted(p))WorkshopBeat.tell(n,p,WorkshopBeat.Moment.ASSEMBLED);
+        customer=null;answered=false;asked=-1;
+    }
     private int image;
     int want,used;
     boolean stopped;
@@ -31,7 +94,11 @@ final class Plant implements IEnergyStorage {
     Plant(PowerNode n){
         this.n=n;type=n.type();
         slots=new SimpleContainer(type==FABRICATOR?4:type==CHARGER?1:0);
-        slots.addListener(unused->{if(type==FABRICATOR && slots.isEmpty())work=0;n.persist();});
+        slots.addListener(unused->{
+            tuning=null;
+            if(type==FABRICATOR && slots.isEmpty())work=0;
+            n.persist();
+        });
     }
     boolean open(){
         return !releasing && n.active && n.livePort() && !ShelterService.forLevel(n.getLevel()).reserved(n.getBlockPos());
@@ -44,9 +111,10 @@ final class Plant implements IEnergyStorage {
             var stack=slots.getItem(i);
             if(!stack.isEmpty() && (!ItemStack.isSameItemSameComponents(hand,stack) || stack.getCount()>=stack.getMaxStackSize()))return false;
             if(PhysicalPanel.repeating(n,p,72+i))return true;
+            int before=filled();
             slots.setItem(i,hand.copyWithCount(stack.getCount()+1));
             hand.consume(1,p);p.getInventory().setChanged();
-            p.inventoryMenu.broadcastChanges();n.sound(CONTACT);return true;
+            p.inventoryMenu.broadcastChanges();n.sound(CONTACT);handled(p,before);return true;
         }
         return false;
     }
@@ -57,17 +125,21 @@ final class Plant implements IEnergyStorage {
         }
         if(type==FABRICATOR && hit!=null && !p.isShiftKeyDown() && held==p.getMainHandItem() && open()){
             if(!held.isEmpty() && input(p,held))return;
-            if(held.isEmpty() && !slots.getItem(3).isEmpty() && ControlFace.pick(n,p.getEyePosition(),hit)!=null){
+            boolean tray=held.isEmpty() && ControlFace.pick(n,p.getEyePosition(),hit)!=null;
+            if(tray && slots.getItem(3).isEmpty())requestPart(p);
+            if(tray && !slots.getItem(3).isEmpty()){
                 p.setItemInHand(InteractionHand.MAIN_HAND,slots.removeItem(3,64));
                 p.inventoryMenu.broadcastChanges();n.sound(LATCH);return;
             }
         }
         if(type==CHARGER && !p.isShiftKeyDown() && held==p.getMainHandItem() && open()){
             if(Part.Charge.accepts(held) && slots.isEmpty() && (!p.isCreative() || held.getComponentsPatch().isEmpty())){
-                slots.setItem(0,p.isCreative()?held.copy():held.split(1));n.sound(CONTACT);p.inventoryMenu.broadcastChanges();return;
+                slots.setItem(0,p.isCreative()?held.copy():held.split(1));n.sound(CONTACT);p.inventoryMenu.broadcastChanges();
+                handled(p,0);return;
             }
             if(held.isEmpty() && !slots.isEmpty() && p.getMainHandItem().isEmpty()){
-                p.setItemInHand(InteractionHand.MAIN_HAND,slots.removeItem(0,1));n.sound(LATCH);
+                boolean full=fullTool();
+                p.setItemInHand(InteractionHand.MAIN_HAND,slots.removeItem(0,1));n.sound(LATCH);takeCharge(p,full);
                 p.inventoryMenu.broadcastChanges();return;
             }
         }
@@ -91,6 +163,7 @@ final class Plant implements IEnergyStorage {
     boolean choose(int value){
         if(type!=FABRICATOR || value<0 || value>=Pattern.values().length || plan.ordinal()==value)return false;
         if(!slots.isEmpty() || work!=0)return false;
+        asked=-1;customer=null;answered=false;
         plan=Pattern.values()[value];n.persist();n.sound(CONTACT);return true;
     }
     void reset(){if(type==FABRICATOR && slots.isEmpty()){work=0;n.persist();}}
@@ -104,7 +177,7 @@ final class Plant implements IEnergyStorage {
         if(type==CHARGER)return new Part.Charge(slots.getItem(0)).getEnergyStored();
         return buffer;
     }
-    int gauge(){return PowerCircuit.scale(progress(),goal());}
+    int gauge(){return PowerCircuit.fillScale(progress(),goal());}
     private int order(){
         if(stopped)return 0;
         if(type==FABRICATOR)return ready()?Math.min(Rules.SOLDER_RATE.get(),plan.work-work):0;
@@ -115,6 +188,10 @@ final class Plant implements IEnergyStorage {
         // A redstone stop is a safety contact. The shredder cannot be activated by it.
         stopped=type!=SHREDDER && n.getLevel().hasNeighborSignal(n.getBlockPos());
         want=order();
+        if(tuning!=null){
+            if(!tuning.valid(this))tuning=null;
+            else want=tuning.order(want);
+        }
         return Math.max(0,want-(type==SHREDDER?0:buffer));
     }
     boolean moving(long now){return now<rotorUntil;}
@@ -124,16 +201,22 @@ final class Plant implements IEnergyStorage {
         int direct=type==SHREDDER?0:Math.min(want,buffer);
         int delivered=direct+n.allocated;
         used=delivered;
+        boolean completed=false;
         if(delivered>0){
             buffer-=direct;
             if(type==FABRICATOR){
-                work+=delivered;
+                contact(now);
+                // The grant only reduces a full, paid stroke. Never credit the FE port,
+                // speed up the head, or advance work on an unpaid/stalled tick.
+                int saved=tuning==null?0:tuning.apply(delivered,want);
+                work+=delivered+saved;
                 if(work>=plan.work){
                     for(int i=0;i<3;i++)slots.removeItem(i,1);
                     var out=slots.getItem(3);
                     if(out.isEmpty())slots.setItem(3,plan.result());
                     else out.grow(plan.batch);
-                    work=0;n.sound(SOLDER);
+                    tuning=null;
+                    work=0;delivered(now);completed=true;
                 }
                 rotorUntil=now+3;
             }else if(type==CHARGER){
@@ -142,8 +225,11 @@ final class Plant implements IEnergyStorage {
                 rotorUntil=now+3;
             }else if(type==SHREDDER)buffer+=delivered;
             n.persist();
+            if(completed)WorkshopEvents.finished(this);
         }
         if(type==CHARGER || type==FABRICATOR){
+            if(asked>=0 && asked!=filled())asked=-1;
+            if(customer!=null && filled()!=7){customer=null;answered=false;}
             int kind=0;
             if(type==CHARGER){
                 var tool=slots.getItem(0);

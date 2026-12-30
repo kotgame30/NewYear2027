@@ -21,6 +21,16 @@ final class Hydraulics implements IFluidHandler {
     private static final int MAX_CASES=96;
     private final Station f;
     private int water;
+    private long lastIn=-80;
+    private void incoming(ServerPlayer player){
+        if(f.type!=CISTERN)return;
+        long t=f.level().getGameTime();
+        if(t-lastIn>=60){
+            if(player!=null)WorkshopBeat.tell(f.n,player,WorkshopBeat.Moment.FILLING);
+            else WorkshopBeat.operator(f,WorkshopBeat.Moment.FILLING);
+        }
+        lastIn=t;
+    }
     private boolean pipe;
     private long runUntil;
     private UUID serving;
@@ -96,7 +106,7 @@ final class Hydraulics implements IFluidHandler {
         var where=f.at.above();
         var owner=w.getServer().getPlayerList().getPlayer(f.n.owner());
         var base=f.service().store.at(f.at);
-        if(owner==null || !f.service().player(owner) || base!=null && (!base.owner().equals(f.n.owner()) ||
+        if(owner==null || base==null && !f.service().player(owner) || base!=null && (!base.owner().equals(f.n.owner()) ||
                 base.detached() || !f.service().online(base)))return false;
         return f.here(where) && !RaidPolicy.held(w,where) && !f.service().reserved(where) &&
             f.service().store.at(where)==base;
@@ -112,7 +122,7 @@ final class Hydraulics implements IFluidHandler {
     @Override public int fill(FluidStack s,FluidAction action){
         if(!isFluidValid(0,s) || !port())return 0;
         int n=Math.min(free(),s.getAmount());
-        if(n>0 && action.execute()){water+=n;changed();}
+        if(n>0 && action.execute()){water+=n;changed();incoming(null);}
         return n;
     }
     @Override public FluidStack drain(int amount,FluidAction action){return FluidStack.EMPTY;}
@@ -148,6 +158,7 @@ final class Hydraulics implements IFluidHandler {
         }
         changed();
         f.level().playSound(null,f.at,add?SoundEvents.BUCKET_EMPTY:SoundEvents.BUCKET_FILL,SoundSource.BLOCKS,.64f,1);
+        if(add)incoming(p);
         f.hint(p,stock());return true;
     }
 
@@ -252,6 +263,19 @@ final class Hydraulics implements IFluidHandler {
         }
         // A pipe can split the last bucket across several cases. First
         // prove the whole transfer fits, then settle the same mB exactly.
+        // A short counterflow is consumed at the breach. It never acquires
+        // a reservation and cannot move an old claim between two tanks.
+        boolean compensate(){
+            if(water()<B)return false;
+            int left=B;
+            for(var t:tanks){
+                int take=Math.min(left,t.water);
+                if(take==0)continue;
+                t.water-=take;t.changed();
+                if((left-=take)==0)return true;
+            }
+            return false;
+        }
         boolean debit(UUID key){
             int available=0;
             for(var t:tanks){

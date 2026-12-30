@@ -24,8 +24,14 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private static final String[] NAMES={"left","top","right"};
     private final ResourceLocation panel;
     private static final ResourceLocation SIGNALS=art("signals");
-    private final int accent, select, casing;
+    private final int accent;
+    private final Dials brass;
+    private final Dials.Hand[] hands={new Dials.Hand(),new Dials.Hand(),new Dials.Hand()};
     private boolean readingLoads;
+    private int pointerX,pointerY;
+    private String detail;
+    private boolean plateText;
+    private final Dials.Reading reading=new Dials.Reading();
     private void page(boolean second) {
         readingLoads=second;
         for (var w:children()) if (w instanceof Switch button && button.index>=0)
@@ -41,10 +47,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         super(menu,inv,title);
         imageWidth=264;
         imageHeight=menu.type.engine() ? 220 : 176;
-        panel=art(menu.series.getSerializedName()+(menu.type.engine() ? "_engine" : "_station"));
-        accent=switch(menu.series) {case STANDARD->0xffffcc79; case DESPICABLE->0xffffd247; case PHINEAS->0xff77e4d8;};
-        select=switch(menu.series) {case STANDARD->0xff516448; case DESPICABLE->0xff345d93; case PHINEAS->0xff733e82;};
-        casing=switch(menu.series) {case STANDARD->0xff41494b; case DESPICABLE->0xff303c54; case PHINEAS->0xff443656;};
+        brass=Dials.of(menu.series);
+        panel=brass.art(menu.type.engine()?"engine":"power");
+        accent=brass.highlight;
     }
 
     private int v(PowerMenu.Reading key) { return menu.read(key); }
@@ -85,7 +90,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     }
     private String trend(){
         int rate=v(NET_TENTHS);
-        return (rate>0?"+":"")+String.format(Locale.ROOT,"%.1f",rate/10d)+" FE/t";
+        return (rate>0?"+":"")+String.format(Locale.ROOT,"%.1f",rate/10d).replace('.',',')+" FE/т";
     }
     private String hint() { return t("hint."+menu.state().name().toLowerCase(Locale.ROOT)); }
     private int signal() {
@@ -97,27 +102,14 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         };
     }
     private void text(GuiGraphics g,String value,int x,int y,int max,int color,boolean center) {
-        int length=font.width(value);
-        if (length==0) return;
-        float scale=Math.min(1f,(float)max/length);
-        g.pose().pushPose();
-        g.pose().translate(Math.round(x-(center ? length*scale/2 : 0)),y+Math.round((1-scale)*4),0);
-        g.pose().scale(scale,scale,1);
-        g.drawString(font,value,0,0,color,false);
-        g.pose().popPose();
+        int start=center?x-max/2:x;
+        if(plateText && pointerX>=start && pointerX<start+max && pointerY>=y && pointerY<y+9 && font.width(value)>max)detail=value;
+        Dials.line(g,font,value,start,y,max,color,center);
     }
     private void label(GuiGraphics g,String s,int x,int y,int w,int color) { text(g,s,x,y,w,color,false); }
     private void middle(GuiGraphics g,String s,int x,int y,int w,int color) { text(g,s,x,y,w,color,true); }
     private void bar(GuiGraphics g,int x,int y,int w,int value,int total,int color) {
-        g.fill(x,y,x+w,y+10,INK);
-        int parts=w>120 ? 25 : 14;
-        int n=total<=0 ? 0 : (int)Math.ceil((double)parts*value/total);
-        for (int i=0;i<parts;i++) {
-            int a=x+2+i*(w-3)/parts, b=x+1+(i+1)*(w-3)/parts;
-            g.fill(a,y+2,b,y+8,i<n ? color : 0xff39434a);
-            g.fill(a,y+2,b,y+3,i<n ? 0x7affffff : 0x16ffffff);
-            g.fill(a,y+7,b,y+8,0x48000000);
-        }
+        brass.bar(g,x,y,w,10,value,total,color);
     }
     /** The amber section is the configured protected floor, even when it is
      * currently empty. The threshold is continuous rather than rounded to one
@@ -156,12 +148,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             index==0 ? ON : index==1 ? MUTED : index==2 ? GOLD : RED);
     }
     private void needle(GuiGraphics g,int x,int y,int n,int total) {
-        double angle=Math.PI*(1+Math.clamp((double)n/Math.max(1,total),0,1));
-        for (int r=1;r<8;r++) {
-            int u=x+(int)Math.round(r*Math.cos(angle)), v=y+(int)Math.round(r*Math.sin(angle));
-            g.fill(u,v,u+1,v+1,0xffac3023);
-        }
-        g.fill(x-1,y-1,x+2,y+2,INK);
+        brass.needle(g,x,y,7,hands[x<100?0:1].read(Dials.ratio(n,total)));
     }
 
     @Override protected void init() {
@@ -194,8 +181,14 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         ),mx,my);
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial) {
+        detail=null;pointerX=mx-leftPos;pointerY=my-topPos;
         super.render(g,mx,my,partial);
         renderTooltip(g,mx,my);
+        if(!reading.ready(mx,my))return;
+        if(detail!=null){
+            g.renderTooltip(font,font.split(Component.literal(detail),Math.min(width-35,220)),mx,my);
+            return;
+        }
         if(isHovering(50,9,105,24,mx,my) || readingLoads && !menu.type.engine() && isHovering(118,41,123,12,mx,my))
             units(g,font,mx,my);
         if (menu.type.engine() && isHovering(19,55,25,26,mx,my) && !menu.getSlot(0).hasItem())
@@ -208,13 +201,19 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             g.renderComponentTooltip(font,java.util.List.of(Component.literal(t("battery_network_help")),Component.literal(t("battery_network_help_local"))),mx,my);
         if (!readingLoads && menu.type==METER && isHovering(20,103,219,16,mx,my))
             g.renderTooltip(font,Component.literal("Оценка запаса при отключении источников"),mx,my);
+        if(!readingLoads && menu.type==METER && shared() && isHovering(20,58,224,28,mx,my))
+            g.renderTooltip(font,font.split(Component.literal("Шкала общая для трёх стрелок. Самый большой поток задаёт её предел. Показания рядом даны в FE за такт."),205),mx,my);
+        if(menu.type.engine() && (isHovering(16,129,26,26,mx,my) || isHovering(222,129,26,26,mx,my)))
+            g.renderTooltip(font,Component.literal(mx<leftPos+132?"Остаток топлива в топке":"Мощность на выходе"),mx,my);
     }
     @Override protected void renderBg(GuiGraphics g,float partial,int mx,int my) {
+        plateText=true;
         g.pose().pushPose();
         g.pose().translate(leftPos,topPos,0);
-        g.blit(panel,0,0,0f,0f,imageWidth,imageHeight,imageWidth,imageHeight);
+        Dials.back(g,panel,0,0,imageWidth,imageHeight);
         label(g,readingLoads?"Моя линия":title.getString(),52,12,103,PAPER);
         label(g,readingLoads?(menu.type.engine()?"Есть / нужно · FE/т":"Баланс питания"):t("head."+menu.type.id()),52,22,103,accent);
+        if(menu.type.engine())brass.bar(g,18,115,142,10,v(FLOW),v(RATE_OUT),ON);
         if (readingLoads) ledger(g,mx-leftPos,my-topPos);
         else switch (menu.type) {
             case GENERATOR, TURBO -> generator(g);
@@ -227,6 +226,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             default -> {}
         }
         g.pose().popPose();
+        plateText=false;
     }
     private String coreSupply(){
         return "Резерв ядра · "+v(CORE_DRAW)+" FE/т · ≈ "+(v(CORE_LEFT)/Math.max(1,20*v(CORE_DRAW)))+" с";
@@ -272,7 +272,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
                     case DEFENCE -> "Снегомёт, колба, затвор и печать";
                     case WORKSHOP -> "Заряд ядра и внешние машины";
                 };
-                g.fill(x0,y-1,243,y+9,select);
+                g.fill(x0,y-1,243,y+9,0x4466bd95);
             } else if((k&1)==0)g.fill(x0,y-1,243,y+9,0x14e3e1cb);
             label(g,group.label,x0+3,y,78,need==0?MUTED:PAPER);
             g.fill(bar,y+1,bar+length+2,y+7,INK);
@@ -323,7 +323,12 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private void battery(GuiGraphics g) {
         status(g,20,147);
         middle(g,t("rate",signed(v(FLOW))),204,44,78,accent);
-        label(g,t("total",num(v(LEVEL)),num(v(MAX))),23,62,171,PAPER);
+        int reels=Math.max(5,Integer.toString(v(MAX)).length());
+        int spacing=Math.min(11,83/reels);
+        String reading=Integer.toString(v(LEVEL));
+        String digits="0".repeat(Math.max(0,reels-reading.length()))+reading;
+        brass.counter(g,font,digits,23,56,spacing*reels,false);
+        label(g,"из "+num(v(MAX))+" FE",28+spacing*reels,61,163-spacing*reels,PAPER);
         middle(g,percent(v(LEVEL),v(MAX)),220,62,46,accent);
         batteryReserveBar(g,22,75,220,v(LEVEL),v(MAX),v(RESERVE_MODE));
         label(g,t("battery_rates",v(RATE_IN),v(RATE_OUT)),23,89,218,MUTED);
@@ -337,9 +342,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         status(g,20,147);
         middle(g,t("rate",signed(v(FLOW))),204,44,78,accent);
         int level=hand?v(LEVEL):v(POTENTIAL);
-        label(g,t(hand?"total":"potential",num(level),num(v(MAX))),23,62,171,PAPER);
-        middle(g,percent(level,v(MAX)),220,62,46,accent);
-        bar(g,22,75,220,level,v(MAX),armed()? ON : MUTED);
+        label(g,t(hand?"total":"potential",num(level),num(v(MAX))),23,62,145,PAPER);
+        middle(g,percent(level,v(MAX)),147,77,43,accent);
+        bar(g,22,75,100,level,v(MAX),armed()?ON:MUTED);
+        brass.gauge(g,179,56,2,hands[0].read(Dials.ratio(level,v(MAX))));
         label(g,t("port."+menu.type.id()),23,92,218,MUTED);
         label(g,signal()==2 || !armed() ? hint() : t("tip."+menu.type.id()),23,108,218,PAPER);
         middle(g,hand ? t("hold") : estimate(),89,141,121,accent);
@@ -366,14 +372,14 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
             return;
         }
         middle(g,t("supply",v(LIT),v(LOADS)),199,44,92,accent);
+        int extent=Math.max(1,Math.max(Math.abs(v(BALANCE)),Math.max(v(MADE),v(USED))));
         for (int i=0;i<3;i++) {
-            int x=56+i*76;
+            int x=20+i*76;
             int flow=i==0?v(MADE):i==1?v(USED):Math.abs(v(BALANCE));
             String key=i==0?"in":i==1?"out":v(BALANCE)<0?"reserve_drop":"net";
-            g.fill(x-35,58,x+35,85,INK);
-            g.fill(x-32,59,x+32,60,i==0?ON:i==1?accent:v(BALANCE)<0?GOLD:MUTED);
-            middle(g,t(key),x,63,64,MUTED);
-            middle(g,t("rate",num(flow)),x,74,63,i==0?ON:i==1?PAPER:accent);
+            brass.gauge(g,x,59,0,hands[i].read(Dials.ratio(flow,extent)));
+            label(g,t(key),x+25,61,48,MUTED);
+            label(g,t("rate",num(flow)),x+25,74,48,i==0?ON:i==1?PAPER:accent);
         }
         label(g,v(TOTAL)>0?t("total",num(v(LEFT)),num(v(TOTAL))):t("no_storage"),23,90,173,PAPER);
         if (v(TOTAL)>0) middle(g,percent(v(LEFT),v(TOTAL)),221,90,42,accent);
@@ -394,10 +400,9 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
     private void lamp(GuiGraphics g) {
         status(g,20,144);
         middle(g,t("lamp_draw",v(COST)),202,44,83,accent);
-        int color=v(FLOW)>0?GOLD:0xff495359;
-        g.fill(25,65,57,95,INK);
+        g.fill(25,64,57,96,INK);
         for (int j=0;j<3;j++) for(int i=0;i<3;i++)
-            g.fill(28+9*i,68+8*j,36+9*i,75+8*j,color);
+            brass.bulb(g,31+10*i,70+10*j,v(FLOW)>0?Dials.AMBER:Dials.OFF);
         label(g,t("rates",v(FLOW),v(COST)),66,69,166,PAPER);
         label(g,t("lamp_socket"),66,83,170,MUTED);
         middle(g,armed()?hint():t("lamp_line"),132,107,215,PAPER);
@@ -408,7 +413,7 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         if (id<0) return t("close");
         if(id==7)return menu.type.storage()?t("reserve_button",v(RESERVE_MODE)*25):t(v(ENGINE_AUTO)>0?"economy_on":"economy_off");
         if (id==6) return t(v(EXPORT)==1?"flow_out":"flow_in");
-        if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : t(v(AUTOMATIC)==1?"auto":"manual");
+        if (id==5) return menu.type==INLET ? t("tap",v(RATE_IN)) : v(AUTOMATIC)==1?"Автоматика":"Вручную";
         if (id>0) return t(NAMES[id-1])+" · "+t(closed(id-1)?"yes":"no");
         return switch (menu.type) {
             case GENERATOR, TURBO -> t(armed()?"stop":"start");
@@ -430,14 +435,10 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float partial) {
             int x=getX(),y=getY(),w=getWidth(),h=getHeight();
             boolean hot=isHoveredOrFocused(), active=index>=1 && index<=3?closed(index-1):armed();
-            int edge=hot?accent:0xff6a737c;
-            int base=index==-1 ? hot?0xff934330:0xff5e3632 : hot?select:casing;
-            g.fill(x+1,y,x+w-1,y+h,INK);
-            g.fill(x,y+1,x+w,y+h-1,INK);
-            g.fill(x+1,y+1,x+w-1,y+h-1,edge);
-            g.fill(x+2,y+2,x+w-2,y+h-2,base);
-            g.fill(x+2,y+2,x+w-2,y+3,0x2dffffff);
-            g.fill(x+2,y+h-4,x+w-2,y+h-2,0x44000000);
+            boolean down=index==-2 && readingLoads || index==7 && (menu.type.storage()?v(RESERVE_MODE)>0:v(ENGINE_AUTO)>0)
+                || index>=1 && index<=3 && active;
+            int travel=brass.key(g,x,y,w,h,true,hot,down,index==-1);
+            y+=travel;
             if (index==-1) {
                 for (int j=0;j<8;j++) {
                     g.fill(x+5+j,y+5+j,x+7+j,y+7+j,PAPER);
@@ -451,26 +452,29 @@ public final class PowerScreen extends AbstractContainerScreen<PowerMenu> {
                 middle(g,label,x+w/2,y+h/2-4,w-8,hot?PAPER:accent);
                 return;
             }
+            if(index==7 && menu.type.storage()){
+                brass.rotary(g,x+14,y+10,v(RESERVE_MODE)/4.0,true);
+                middle(g,label,x+w/2+9,y+h/2-5,w-31,hot?PAPER:accent);
+                return;
+            }
             if (index==5 || index==6 || index==7) {
-                middle(g,label,x+w/2,y+h/2-4,w-8,armed() ? accent : MUTED);
+                if(h>=20){
+                    boolean raised=index==6?v(EXPORT)==1:menu.type==INLET?v(FLOW)>0:v(AUTOMATIC)==1;
+                    brass.bulb(g,x+11,y+h/2-1,raised?Dials.GREEN:Dials.AMBER);
+                    middle(g,label,x+w/2+5,y+h/2-5,w-23,PAPER);
+                }else middle(g,label,x+w/2,y+h/2-5,w-8,hot?PAPER:accent);
                 return;
             }
             if (index==0) {
                 int center=y+h/2;
-                g.fill(x+6,center-5,x+15,center+5,INK);
-                g.fill(x+7,center-4,x+14,center+4,active?RED:ON);
-                g.fill(x+8,center-3,x+13,center-2,PAPER);
-                middle(g,label,x+w/2+6,center-4,w-24,PAPER);
+                brass.toggle(g,x+3,center-11,active);
+                middle(g,label,x+w/2+10,center-5,w-30,PAPER);
                 return;
             }
-            middle(g,t(NAMES[index-1]),x+w/2,y+6,w-8,PAPER);
-            int k=x+9+(active?18:0);
-            g.fill(x+7,y+20,x+43,y+35,INK);
-            g.fill(x+9,y+22,x+41,y+33,active?0xff344a31:0xff512d28);
-            g.fill(k,y+21,k+14,y+34,0xff8a8173);
-            g.fill(k,y+21,k+14,y+31,active?ON:RED);
-            g.fill(k+2,y+22,k+12,y+23,PAPER);
-            middle(g,t(active?"yes":"no"),x+55,y+23,21,active?ON:RED);
+            brass.bulb(g,x+11,y+10,!wired(index-1)?Dials.OFF:active?Dials.GREEN:Dials.RED);
+            middle(g,t(NAMES[index-1]),x+40,y+6,44,PAPER);
+            brass.slider(g,x+5,y+20,active);
+            middle(g,active?"I":"O",x+53,y+23,23,active?ON:PAPER);
         }
     }
 }

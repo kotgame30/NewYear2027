@@ -1,0 +1,5 @@
+# Only the checked campaign build and its checksum belong here.
+*
+!/.gitignore
+!/FrostBases-0.10.1.jar
+!/FrostBases-0.10.1.jar.sha256

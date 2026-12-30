@@ -1,0 +1,12 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "powder": "minecraft:block/snow",
+    "particle": "frostbases:block/power/chip_despicable"
+  },
+  "elements": [
+    {"from":[12.44,12.6019,11.7619],"to":[13.98,13.4181,12.5781],"faces":{"west":{"texture":"#powder","uv":[0,0,9,9]},"east":{"texture":"#powder","uv":[0,0,9,9]},"down":{"texture":"#powder","uv":[0,0,9,9]},"up":{"texture":"#powder","uv":[0,0,9,9]},"north":{"texture":"#powder","uv":[0,0,9,9]},"south":{"texture":"#powder","uv":[0,0,9,9]}}},
+    {"from":[12.748,12.24,11.7927],"to":[13.672,13.78,12.5396],"faces":{"west":{"texture":"#powder","uv":[0,0,9,9]},"east":{"texture":"#powder","uv":[0,0,9,9]},"down":{"texture":"#powder","uv":[0,0,9,9]},"up":{"texture":"#powder","uv":[0,0,9,9]},"north":{"texture":"#powder","uv":[0,0,9,9]},"south":{"texture":"#powder","uv":[0,0,9,9]}}},
+    {"from":[12.7249,12.4941,11.4],"to":[13.6951,13.5259,12.94],"faces":{"west":{"texture":"#powder","uv":[0,0,9,9]},"east":{"texture":"#powder","uv":[0,0,9,9]},"down":{"texture":"#powder","uv":[0,0,9,9]},"up":{"texture":"#powder","uv":[0,0,9,9]},"north":{"texture":"#powder","uv":[0,0,9,9]},"south":{"texture":"#powder","uv":[0,0,9,9]}}}
+  ]
+}

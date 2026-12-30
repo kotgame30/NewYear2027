@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_standard",
+    "engraving": "frostbases:block/power/iron_engraving"
+  },
+  "elements": [
+    {"from":[2.26,5.28,1.09],"to":[13.75,13.23,1.17],"faces":{"north":{"texture":"#engraving","uv":[0.025,8.025,1.975,9.975]}},"shade":false,"neoforge_data":{"block_light":9,"ambient_occlusion":false}}
+  ]
+}

@@ -2,7 +2,77 @@
   "multipart": [
     {
       "when": {
-        "series": "standard"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_body"
@@ -10,8 +80,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "sleeve": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_band"
@@ -19,8 +161,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "line": "cold"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "cold"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_hub_cold"
@@ -28,17 +242,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "line": "live"
-      },
-      "apply": {
-        "model": "frostbases:block/power/standard_cable_hub_live"
-      }
-    },
-    {
-      "when": {
-        "series": "standard",
-        "line": "low"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "low"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_hub_low"
@@ -46,8 +323,161 @@
     },
     {
       "when": {
-        "series": "standard",
-        "north": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "north": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_arm"
@@ -55,18 +485,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "east": "true"
-      },
-      "apply": {
-        "model": "frostbases:block/power/standard_cable_arm",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "series": "standard",
-        "south": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "south": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_arm",
@@ -75,8 +567,162 @@
     },
     {
       "when": {
-        "series": "standard",
-        "west": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "west": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_arm",
@@ -85,8 +731,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "up": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "up": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_arm",
@@ -95,8 +813,80 @@
     },
     {
       "when": {
-        "series": "standard",
-        "down": "true"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "down": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/standard_cable_arm",
@@ -105,7 +895,423 @@
     },
     {
       "when": {
-        "series": "despicable"
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_span"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_strap"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_cold"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_low"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_span",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_strap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_cold",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_span",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_strap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_cold",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_low",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "standard"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/standard_cable_diode_live",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_body"
@@ -113,8 +1319,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "sleeve": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_band"
@@ -122,8 +1400,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "line": "cold"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "cold"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_hub_cold"
@@ -131,17 +1481,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "line": "live"
-      },
-      "apply": {
-        "model": "frostbases:block/power/despicable_cable_hub_live"
-      }
-    },
-    {
-      "when": {
-        "series": "despicable",
-        "line": "low"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "low"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_hub_low"
@@ -149,8 +1562,161 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "north": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "north": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_arm"
@@ -158,18 +1724,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "east": "true"
-      },
-      "apply": {
-        "model": "frostbases:block/power/despicable_cable_arm",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "series": "despicable",
-        "south": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "south": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_arm",
@@ -178,8 +1806,162 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "west": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "west": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_arm",
@@ -188,8 +1970,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "up": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "up": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_arm",
@@ -198,8 +2052,80 @@
     },
     {
       "when": {
-        "series": "despicable",
-        "down": "true"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "down": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/despicable_cable_arm",
@@ -208,7 +2134,423 @@
     },
     {
       "when": {
-        "series": "phineas"
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_span"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_strap"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_cold"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_low"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_span",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_strap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_cold",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_span",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_strap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_cold",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_low",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "despicable"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/despicable_cable_diode_live",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_body"
@@ -216,8 +2558,80 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "sleeve": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_band"
@@ -225,8 +2639,80 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "line": "cold"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "cold"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_hub_cold"
@@ -234,17 +2720,80 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "line": "live"
-      },
-      "apply": {
-        "model": "frostbases:block/power/phineas_cable_hub_live"
-      }
-    },
-    {
-      "when": {
-        "series": "phineas",
-        "line": "low"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "low"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_hub_low"
@@ -252,8 +2801,161 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "north": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_hub_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "north": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_arm"
@@ -261,18 +2963,80 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "east": "true"
-      },
-      "apply": {
-        "model": "frostbases:block/power/phineas_cable_arm",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "series": "phineas",
-        "south": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "south": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_arm",
@@ -281,8 +3045,162 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "west": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "east": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "west": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_arm",
@@ -291,8 +3209,80 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "up": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "up": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_arm",
@@ -301,12 +3291,430 @@
     },
     {
       "when": {
-        "series": "phineas",
-        "down": "true"
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "OR": [
+              {
+                "north": "false"
+              },
+              {
+                "south": "false"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "false"
+              },
+              {
+                "west": "false"
+              },
+              {
+                "up": "true"
+              },
+              {
+                "down": "true"
+              }
+            ]
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "up": "false"
+              },
+              {
+                "down": "false"
+              }
+            ]
+          },
+          {
+            "down": "true"
+          }
+        ]
       },
       "apply": {
         "model": "frostbases:block/power/phineas_cable_arm",
         "x": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_span"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_strap"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_cold"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_low"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_live"
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_span",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_strap",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_cold",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_span",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "sleeve": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_strap",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "cold"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_cold",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "low"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_low",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "series": "phineas"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "line": "live"
+          }
+        ]
+      },
+      "apply": {
+        "model": "frostbases:block/power/phineas_cable_diode_live",
+        "x": 270
       }
     }
   ]

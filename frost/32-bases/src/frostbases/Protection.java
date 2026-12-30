@@ -76,12 +76,31 @@ public final class Protection {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void right(PlayerInteractEvent.RightClickBlock e) {
         Level w = e.getLevel();
+        if(e.getEntity() instanceof ServerPlayer user && LineKey.blocks(user)){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if(YardPractice.badge(e.getItemStack())){
             if(e.getEntity() instanceof ServerPlayer p)YardPractice.flip(p);
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
+        // Sneaking normally bypasses block use. Never let a reload turn
+        // into vanilla ignition of the block immediately behind the cabinet.
+        if(e.getEntity().isShiftKeyDown() && e.getItemStack().is(net.minecraft.world.item.Items.FIRE_CHARGE) &&
+            w.hasChunkAt(e.getPos()) && w.getBlockState(e.getPos()).getBlock() instanceof PowerBlock gun &&
+            gun.type==PowerType.TORCHJET){
+            if(e.getEntity() instanceof ServerPlayer user)
+                ShelterService.hint(user,"Подавай огненный заряд с тыла без приседания");
+            e.setCancellationResult(InteractionResult.SUCCESS);
+            e.setCanceled(true);
+            return;
+        }
         if (!(e.getEntity() instanceof ServerPlayer p) || ShelterService.forLevel(w) == null) return;
         BlockPos pos = e.getPos();
+        if (e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && frozen(w,pos) &&
+                p.containerMenu==p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty() &&
+                ShelterService.forLevel(w).vaults.resume(p,Assembly.resolve(w,pos))) {
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (frozen(w,pos) && e.getItemStack().isEmpty() && DoorControl.exitFrozen(p,pos)) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS); return;
         }

@@ -19,6 +19,12 @@ public final class RaidPolicy {
 
     private RaidPolicy() {}
 
+    /** Privacy filter for server-side road reports. Fails closed until the base index is online. */
+    public static boolean sheltered(Level level,BlockPos pos){
+        var service=ShelterService.forLevel(level);
+        return service==null||!service.world().getServer().isSameThread()||service.store.privateApproach(pos);
+    }
+
     /** Check source AND destination each time. Anchored devices never ride a moving structure. */
     public static boolean canMove(Level world, BlockPos from, BlockPos to) {
         return !held(world, from) && !held(world, to) && !machine(world, from) && !machine(world, to);

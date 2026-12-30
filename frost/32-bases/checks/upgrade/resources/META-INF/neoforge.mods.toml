@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="frostbases_upgrade"
+version="0.10.0"
+displayName="FrostBases upgrade fixture (disposable copy only)"
+
+[[dependencies.frostbases_upgrade]]
+modId="frostbases"
+type="required"
+versionRange="[0.9.0,0.10.0]"
+ordering="AFTER"
+side="BOTH"

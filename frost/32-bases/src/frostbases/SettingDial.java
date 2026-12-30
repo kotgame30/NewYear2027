@@ -8,14 +8,15 @@ import static frostbases.PowerType.*;
  * screen. Nothing changes until the owner commits one bounded button ID. */
 public final class SettingDial {
     public static final int FUNCTION=50, LINE=62, SECONDS=70, END=76;
-    private static final int[] TIMES={1,2,3,5,8,15};
+    private static final int[] TIMES={1,2,3,5,8,15}, ALERT={6,12,18,30,45,60};
+    private static boolean alarm(PowerType type){return type==HORN || type==PATROL;}
     private SettingDial(){}
     public static int size(PowerType type,int selector){
-        if(!type.station() || type==LAST_SEAL || type==NOTICES || type==MOTH)return 0;
+        if(!type.station() || type.airway() || type==LAST_SEAL || type==NOTICES || type==MOTH)return 0;
         return switch(selector){
             case FUNCTION -> Station.choices(type).length;
             case LINE -> Station.ZONES.length;
-            case SECONDS -> type==ESCAPE?4:type==SEQUENCER?TIMES.length:0;
+            case SECONDS -> alarm(type)?ALERT.length:type==ESCAPE?4:type==SEQUENCER?TIMES.length:0;
             default -> 0;
         };
     }
@@ -24,13 +25,14 @@ public final class SettingDial {
         return switch(selector){
             case FUNCTION -> Station.choices(type)[i];
             case LINE -> (i+1)+" · "+Station.ZONES[i];
-            case SECONDS -> type==ESCAPE?Escape.CUT[i+1]:TIMES[i]+" с";
+            case SECONDS -> alarm(type)?ALERT[i]+" с":type==ESCAPE?Escape.CUT[i+1]:TIMES[i]+" с";
             default -> "";
         };
     }
     static int index(PowerType type,int delay){
         if(type==ESCAPE)return delay-1;
-        for(int i=0;i<TIMES.length;i++)if(TIMES[i]==delay)return i;
+        int[] values=alarm(type)?ALERT:TIMES;
+        for(int i=0;i<values.length;i++)if(values[i]==delay)return i;
         return -1;
     }
     private static void count(byte[] meters,Station peer){
@@ -40,13 +42,13 @@ public final class SettingDial {
         if(j>0 && meters[k+j]<127)meters[k+j]++;
     }
     static boolean labelable(PowerType type){
-        return type!=LAST_SEAL && type!=NOTICES && type!=MOTH && type!=VIEWER && !type.hydraulic();
+        return type!=LAST_SEAL && type!=NOTICES && type!=MOTH && type!=VIEWER && !type.hydraulic() && !type.airway();
     }
     /** Count the private wire segment, plus radio peers actually reaching
      * this channel. Never scan nearby homes or advertise their feed names. */
     static void survey(Station f,CompoundTag out){
         out.putInt("dialLine",f.channel);
-        out.putInt("dialTime",index(f.type,f.delay));
+        out.putInt("dialTime",index(f.type,alarm(f.type)?f.alarmSeconds():f.delay));
         if(labelable(f.type))out.putString("plate",f.label);
         var bus=f.n.circuit;
         if(bus==null || !bus.readable(f.n) || f.n.grid==null || !f.n.grid.current() || !f.n.active)return;
@@ -96,6 +98,15 @@ public final class SettingDial {
                 f.n.sound(EquipmentSeries.Signal.CONTACT);
             }
             case SECONDS -> {
+                if(alarm(f.type)){
+                    var clock=f.alarmClock();
+                    if(f.alarmSeconds()==ALERT[idx] || clock!=f && (!f.linked(clock) ||
+                        !f.wired(clock) || !clock.n.livePort() || clock.service().reserved(clock.at)))return false;
+                    clock.alarmSpan=ALERT[idx];
+                    clock.n.persist();
+                    f.n.sound(EquipmentSeries.Signal.CONTACT);
+                    return true;
+                }
                 if(idx==index(f.type,f.delay))return false;
                 if(f.escape!=null)f.delay=idx+1;
                 else{

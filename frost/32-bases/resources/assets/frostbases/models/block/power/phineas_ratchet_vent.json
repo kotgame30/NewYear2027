@@ -1,0 +1,16 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "frostbases:block/power/chip_phineas",
+    "skin": "frostbases:block/power/night_phineas",
+    "print": "frostbases:block/power/iron_marks",
+    "notes": "frostbases:block/power/iron_notes"
+  },
+  "elements": [
+    {"from":[5.37,10.14,12.58],"to":[10.63,11.73,12.93],"faces":{"north":{"texture":"#print","uv":[8.025,10.025,9.975,11.975]},"south":{"texture":"#skin","uv":[12.025,4.025,13.975,5.975]},"east":{"texture":"#skin","uv":[12.78538,2.025,13.21462,3.975]},"west":{"texture":"#skin","uv":[12.78538,2.025,13.21462,3.975]},"down":{"texture":"#skin","uv":[12.025,2.87325,13.975,3.12675]}}},
+    {"from":[4.21,11.44,12.34],"to":[11.79,12.07,13.09],"faces":{"north":{"texture":"#skin","uv":[12.025,0.87325,13.975,1.12675]},"south":{"texture":"#skin","uv":[8.025,6.025,9.975,7.975]},"east":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"west":{"texture":"#skin","uv":[12.025,0.025,13.975,1.975]},"up":{"texture":"#skin","uv":[12.025,0.87325,13.975,1.12675]},"down":{"texture":"#skin","uv":[12.025,0.87325,13.975,1.12675]}}},
+    {"from":[5.21,10.19,12.89],"to":[6.14,11.31,13.07],"faces":{"north":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"south":{"texture":"#skin","uv":[14.025,4.025,15.975,5.975]},"west":{"texture":"#skin","uv":[6.8433,0.025,7.1567,1.975]},"up":{"texture":"#skin","uv":[6.025,0.81129,7.975,1.18871]},"down":{"texture":"#skin","uv":[6.025,0.81129,7.975,1.18871]}}},
+    {"from":[9.87,10.19,12.89],"to":[10.8,11.31,13.07],"faces":{"north":{"texture":"#skin","uv":[6.025,0.025,7.975,1.975]},"south":{"texture":"#skin","uv":[14.025,4.025,15.975,5.975]},"east":{"texture":"#skin","uv":[6.8433,0.025,7.1567,1.975]},"up":{"texture":"#skin","uv":[6.025,0.81129,7.975,1.18871]},"down":{"texture":"#skin","uv":[6.025,0.81129,7.975,1.18871]}}},
+    {"from":[5.43,10.15,12.92],"to":[10.57,11.72,13.24],"faces":{"south":{"texture":"#notes","uv":[4.025,2.60391,5.975,3.42656]},"east":{"texture":"#skin","uv":[8.80127,0.025,9.19873,1.975]},"west":{"texture":"#skin","uv":[8.80127,0.025,9.19873,1.975]},"up":{"texture":"#skin","uv":[8.025,0.87325,9.975,1.12675]},"down":{"texture":"#skin","uv":[8.025,0.87325,9.975,1.12675]}}}
+  ]
+}

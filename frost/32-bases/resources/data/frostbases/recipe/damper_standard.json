@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "TQT",
+    "LWT",
+    "TUT"
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "Q": {
+      "item": "create:cogwheel"
+    },
+    "T": {
+      "tag": "c:plates/iron"
+    },
+    "U": {
+      "item": "create:shaft"
+    },
+    "W": [
+      {
+        "item": "minecraft:snow_block"
+      },
+      {
+        "item": "minecraft:white_wool"
+      },
+      {
+        "item": "minecraft:green_wool"
+      },
+      {
+        "item": "minecraft:green_dye"
+      }
+    ]
+  },
+  "result": {
+    "id": "frostbases:damper",
+    "count": 2,
+    "components": {
+      "minecraft:block_state": {
+        "series": "standard"
+      },
+      "minecraft:custom_model_data": 1
+    }
+  },
+  "group": "frostbases:damper"
+}

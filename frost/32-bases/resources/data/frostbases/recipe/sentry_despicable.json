@@ -2,25 +2,22 @@
   "type": "minecraft:crafting_shaped",
   "category": "redstone",
   "pattern": [
-    "OXH",
-    "SWS",
-    "DMZ"
+    " b ",
+    "CWQ",
+    "ARA"
   ],
   "key": {
-    "D": {
-      "item": "frostbases:driver"
+    "A": {
+      "item": "create:andesite_alloy"
     },
-    "H": {
-      "tag": "c:plates/iron"
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
-    "M": {
-      "item": "create:precision_mechanism"
+    "Q": {
+      "item": "create:cogwheel"
     },
-    "O": {
-      "item": "frostbases:optic"
-    },
-    "S": {
-      "item": "frostbases:servo"
+    "R": {
+      "item": "minecraft:redstone"
     },
     "W": [
       {
@@ -30,14 +27,14 @@
         "item": "minecraft:yellow_dye"
       },
       {
-        "item": "minecraft:gold_nugget"
+        "type": "neoforge:components",
+        "items": "minecraft:gold_nugget",
+        "components": {},
+        "strict": true
       }
     ],
-    "X": {
-      "item": "minecraft:crossbow"
-    },
-    "Z": {
-      "tag": "c:plates/brass"
+    "b": {
+      "item": "minecraft:bow"
     }
   },
   "result": {

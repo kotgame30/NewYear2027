@@ -45,7 +45,7 @@ final class PatrolPlan {
         if(!f.enabled || !f.live || f.jam || f.group==null)return "";
         boolean red=f.type==SLUICE || f.type==DIFFUSER;
         if(f.type!=ESCAPE && f.type!=HORN && !red)return "";
-        if(red && f.mode<2 || f.type==ESCAPE && (f.mode==0 || f.lit))return "";
+        if(red && f.mode<2 || f.type==ESCAPE && (f.mode==0 || f.mode==3 || f.lit))return "";
         if(!f.wireless() && f.n.physical()==0)return "Для тревоги подведи кабель снизу или сзади";
         if(f.wireless() && !f.radio.ready())return "Проверь связь с радиопостом";
         var desk=f.group.desk(f);

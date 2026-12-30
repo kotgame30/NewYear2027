@@ -1,11 +1,14 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "side": "frostbases:block/fort/masonry_1",
     "face": "frostbases:block/fort/masonry_1",
+    "stock": "frostbases:block/fort/masonry_1",
     "particle": "frostbases:block/fort/masonry_1"
   },
   "elements": [
-    {"from":[0,0,11],"to":[16,16,16],"faces":{"north":{"texture":"#face"},"east":{"texture":"#side"},"south":{"texture":"#side"},"west":{"texture":"#side"},"up":{"texture":"#side"},"down":{"texture":"#side"}}}
+    {"from":[0,0,11.78],"to":[16,16,16],"faces":{"north":{"texture":"#face","uv":[0,0,16,16]},"south":{"texture":"#stock","uv":[0,0,16,16],"cullface":"south"},"east":{"texture":"#stock","cullface":"east"},"west":{"texture":"#stock","cullface":"west"},"down":{"texture":"#stock","cullface":"down"},"up":{"texture":"#stock","cullface":"up"}}},
+    {"from":[0,6.75,11.17],"to":[16,9.25,11.78],"faces":{"north":{"texture":"#face","uv":[0,6.75,16,9.25]},"east":{"texture":"#stock","cullface":"east"},"west":{"texture":"#stock","cullface":"west"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[12.780000000000001,7,11],"to":[14.83,9,11.17],"faces":{"north":{"texture":"#face","uv":[1.17,7,3.219999999999999,9]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}},
+    {"from":[1.3500000000000014,7,11],"to":[3.4000000000000004,9,11.17],"faces":{"north":{"texture":"#face","uv":[12.6,7,14.649999999999999,9]},"east":{"texture":"#stock"},"west":{"texture":"#stock"},"down":{"texture":"#stock"},"up":{"texture":"#stock"}}}
   ]
 }

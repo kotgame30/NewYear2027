@@ -19,6 +19,20 @@ public final class ControlFace {
     public static boolean acceptsHand(PowerType type,ItemStack held) {
         return held.isEmpty() || type.engine() && !(held.getItem() instanceof FieldTools);
     }
+    // A held battery, ration or paper is not a request for the service
+    // panel. Preserve tool, naming and building actions on the same face.
+    public static boolean canGrip(ItemStack held){
+        if(held.isEmpty())return true;
+        var item=held.getItem();
+        return !(item instanceof net.minecraft.world.item.BlockItem || item instanceof FieldTools ||
+            item instanceof Finder || held.is(net.minecraft.world.item.Items.NAME_TAG) ||
+            Part.wrench(held) || Part.TESTER.is(held) || Part.CUTTERS.is(held) ||
+            Part.REPAIR_KIT.is(held) || SabotageMenu.tool(held));
+    }
+    public static boolean canFlush(int mode,ItemStack held){
+        // Other trip modes retain deliberate empty-hand use.
+        return held.isEmpty() || mode==Escape.WASH && canGrip(held);
+    }
     public static float angle(EquipmentSeries series,float on) {
         return series==PHINEAS ? (1-on)*58f : (on*2-1)*49f;
     }
@@ -113,6 +127,8 @@ public final class ControlFace {
     private static final Target[] RECESSED=new Target[PowerType.values().length];
     private static void bind(PowerType type,double x,double y,double z,double w,double h){
         double width=Math.max(3.41,w+1.16),height=Math.max(2.83,h+.96);
+        // Preserve the centre of the housing above a lintel when seen from below.
+        if(type==TRIP)height=h+.12;
         READY[type.ordinal()]=pad(9,x+w*.5,y+h*.5,z-.53,width,height);
         RECESSED[type.ordinal()]=pad(9,x+w*.5,y+h*.5,z-.53-type.insetShift(),width,height);
     }

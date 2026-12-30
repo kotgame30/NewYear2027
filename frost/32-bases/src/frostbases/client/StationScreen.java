@@ -7,6 +7,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,20 +18,24 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 @EventBusSubscriber(modid=FrostBases.ID,value=Dist.CLIENT)
 public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     static final int PAPER=0xffffedc4, BLACK=0xff13191e, BRASS=0xffcd9254, GOOD=0xffb3efb1, HAZARD=0xffff915e;
-    private final int shell,edge;
-    private boolean built,choosing,routing;
+    private final Dials brass;
+    private final int edge;
+    private final ResourceLocation panel,deck;
+    private static final ResourceLocation SCHEMES=Dials.graphic("schemes");
+    private boolean built,choosing,routing,footsteps;
     private int age, frameTick, sequence=-1;
     private net.minecraft.client.renderer.texture.DynamicTexture live;
     private net.minecraft.resources.ResourceLocation image;
     private int pixels;
-    private boolean pan,stream,sheet;
-    private int keys;
+    private byte[] displayed;
+    private boolean pan,stream,sheet,inTray;
+    private int keys,autoChannel;
     private boolean controls(){
         return menu.panel.getBoolean("owner") && menu.panel.getBoolean("pivot") && !menu.panel.getBoolean("incoming");
     }
     private void release(){
         if(image!=null)minecraft.getTextureManager().release(image);
-        live=null;image=null;sequence=-1;
+        live=null;image=null;sequence=-1;displayed=null;
     }
     @Override public void removed(){release();super.removed();}
     private void receive(){
@@ -46,7 +51,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             image=minecraft.getTextureManager().register("frostbases_monitor",live);
         }
         sequence=t.getInt("seq");frameTick=age;
-        upload(live,raw,w,h);
+        if(!java.util.Arrays.equals(displayed,raw))upload(live,raw,w,h);
+        displayed=raw;
     }
     static void upload(net.minecraft.client.renderer.texture.DynamicTexture live,byte[] raw,int w,int h){
         var map=live.getPixels();
@@ -68,8 +74,12 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
     StationScreen(StationMenu m,Inventory inv,Component c) {
         super(m,inv,c);imageWidth=282;imageHeight=206;
-        shell=switch(m.series){case STANDARD->0xff394a55;case DESPICABLE->0xff40556f;case PHINEAS->0xff483958;};
-        edge=switch(m.series){case STANDARD->0xff8a9e9f;case DESPICABLE->0xffffc945;case PHINEAS->0xffd0b694;};
+        brass=Dials.of(m.series);
+        edge=brass.edge;
+        deck=brass.art("deck");
+        panel=brass.art(m.type.hydraulic()?"tank":switch(m.type){
+            case NOTICES->"notes";case LAST_SEAL->"seal";case VIEWER->"viewer";default->"station";
+        });
     }
     @Override public void init() {
         super.init();build();
@@ -97,7 +107,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
     private void labelCard(GuiGraphics g){
         ink(g,"ТАБЛИЧКА  /  Линия "+(nameChannel+1),17,14,230,PAPER);
-        g.fill(13,34,269,170,PAPER);
+        brass.slip(g,13,34,256,136);
         ink(g,"Название зоны",21,42,148,BLACK);
         ink(g,nextName.length()+" / 18",211,42,48,0xff78452a);
         String other=menu.type.camera()?"С датчиков":menu.type.detector()?"С камер":"";
@@ -158,24 +168,28 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
     private void draft(GuiGraphics g){
         var t=menu.panel;
-        g.fill(12,31,270,131,0xff3d2c24);
-        g.fill(15,34,267,128,PAPER);
+        brass.slip(g,15,34,252,95);
         g.fill(21,38,27,45,0xffad442e);
         g.fill(22,39,25,42,0xffe98a58);
         String who=t.getString("author");
         ink(g,t.getString("head")+" · "+(who.isBlank()?"Без подписи":who),32,38,166,0xff783b24);
         ink(g,t.getInt("minutes")+" мин",210,38,50,0xff783b24);
         for(int i=0;i<3;i++)g.fill(23,65+i*12,258,66+i*12,0xffd0b782);
-        int y=55;
-        for(var line:font.split(Component.literal(draftText),234)){
-            g.drawString(font,line,23,y,BLACK,false);
-            if((y+=12)>83)break;
-        }
+        Dials.rows(g,font,draftText,23,54,234,35,BLACK,false);
         ink(g,"Текст",23,95,148,0xff783b24);
         ink(g,draftText.length()+" / 48",206,95,52,0xff783b24);
         String help=!t.getBoolean("blank")?"Нужен чистый лист в рюкзаке":t.getInt("wait")>0?"Снова через "+t.getInt("wait")+" с":
             t.getBoolean("mine")?"Заменит твою записку · 1 лист":t.getInt("posted")>=t.getInt("limit")?"На доске пока нет места":"Один лист · видно у этой доски";
         ink(g,help,20,136,246,PAPER);
+    }
+    private boolean noSupply(){
+        return menu.type==BLOWER && dial==SettingDial.FUNCTION && selectedPosition==1 &&
+            (menu.panel.getBoolean("airFlush") || menu.panel.getInt("airCells")==0 ||
+                menu.panel.getBoolean("shaft") && !menu.panel.getBoolean("shaftFeeds"));
+    }
+    private String positionName(int i){
+        if(menu.type==BLOWER && dial==SettingDial.FUNCTION && i==0 && menu.panel.getBoolean("shaft"))return "Без смеси";
+        return SettingDial.label(menu.type,dial,i);
     }
     private int current(){
         return menu.panel.getInt(dial==SettingDial.LINE?"dialLine":dial==SettingDial.SECONDS?"dialTime":"function");
@@ -224,9 +238,61 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         int y=count>8?31:38;
         for(int i=0;i<count;i++){
             int side=twin?i%2:0,row=twin?i/2:i;
-            key(dial+i,13+side*129,y+row*(count>8?21:22),twin?127:256);
+            int offset=twin || count<2?0:78;
+            key(dial+i,13+offset+side*129,y+row*(count>8?21:22),twin?127:256-offset);
         }
-        key(LEAVE,13,181,96);key(APPLY,111,181,158);
+        if(dial==SettingDial.LINE && LineKey.supported(menu.type)){
+            key(LEAVE,13,181,56);key(ON_WRENCH,71,181,82);key(APPLY,155,181,114);
+        }else{key(LEAVE,13,181,96);key(APPLY,111,181,158);}
+    }
+    private boolean turning;
+    private static double angle(int position,int count){return 4.5*Dials.ratio(position,count-1)-2.25;}
+    private void knob(GuiGraphics g,int count){
+        int x=51,y=77;
+        brass.wheel(g,x,y);
+        for(int i=0;i<count;i++){
+            double a=angle(i,count);
+            int u=x+(int)Math.round(29*Math.sin(a)),v=y-(int)Math.round(29*Math.cos(a));
+            brass.bulb(g,u,v,i==current()?Dials.GREEN:i==selectedPosition?Dials.AMBER:Dials.OFF);
+        }
+        double a=angle(selectedPosition,count);
+        int u=x+(int)Math.round(17*Math.sin(a)),v=y-(int)Math.round(17*Math.cos(a));
+        Dials.stroke(g,x+1,y+1,u+1,v+1,BLACK);
+        Dials.stroke(g,x,y,u,v,brass.highlight);
+        brass.bulb(g,x,y,selectedPosition==current()?Dials.GREEN:Dials.AMBER);
+        Dials.line(g,font,"Поверни",18,115,66,PAPER,true);
+    }
+    // The local pointer only previews a detent. Committing it uses the usual Apply key.
+    private boolean turn(double x,double y,boolean start){
+        if(dial==0)return false;
+        int count=SettingDial.size(menu.type,dial);
+        if(count<2 || count>4)return false;
+        double dx=x-leftPos-51,dy=y-topPos-77;
+        if(start && dx*dx+dy*dy>34*34)return false;
+        if(dx*dx+dy*dy>=9){
+            double f=(Math.atan2(dx,-dy)+2.25)/4.5;
+            selectedPosition=Math.clamp(Math.round(f*(count-1)),0,count-1);
+        }else if(start)selectedPosition=(selectedPosition+1)%count;
+        return true;
+    }
+    @Override public boolean mouseClicked(double x,double y,int button){
+        turning=button==0 && turn(x,y,true);
+        return turning || super.mouseClicked(x,y,button);
+    }
+    @Override public boolean mouseDragged(double x,double y,int button,double dx,double dy){
+        return turning && button==0 && turn(x,y,false) || super.mouseDragged(x,y,button,dx,dy);
+    }
+    @Override public boolean mouseReleased(double x,double y,int button){
+        if(turning && button==0){turning=false;return true;}
+        return super.mouseReleased(x,y,button);
+    }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+        if(dial!=0 && vertical!=0 && isHovering(12,31,258,128,x,y)){
+            int count=SettingDial.size(menu.type,dial);
+            if(count>0)selectedPosition=Math.floorMod(selectedPosition+(vertical>0?-1:1),count);
+            return count>0;
+        }
+        return super.mouseScrolled(x,y,horizontal,vertical);
     }
     private void dialPlate(GuiGraphics g){
         int count=SettingDial.size(menu.type,dial);
@@ -234,12 +300,14 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         int y=packed?158:129;
         String subject=dial==SettingDial.LINE?"ЛИНИЯ":dial==SettingDial.SECONDS?
             (menu.type==ESCAPE?"ВЕТКА":"ВРЕМЯ"):"РЕЖИМ";
-        ink(g,subject+"   /   "+(packed?"Сейчас · "+SettingDial.label(menu.type,dial,current()):title.getString()),17,14,247,PAPER);
-        g.fill(13,y,269,179,PAPER);
+        ink(g,subject+"   /   "+(packed?"Сейчас · "+positionName(current()):title.getString()),17,14,229,PAPER);
+        if(count>1 && count<5)knob(g,count);
+        else brass.rotary(g,258,18,Dials.ratio(selectedPosition,count-1),selectedPosition>=0);
+        brass.slip(g,13,y,256,179-y);
         if(!packed){
             g.fill(16,y+16,266,y+17,0x44477977);
-            String name=dial==SettingDial.LINE?menu.panel.getString("zone"):SettingDial.label(menu.type,dial,current());
-            ink(g,"Сейчас · "+name,19,y+5,241,0xff78452a);
+            String name=dial==SettingDial.LINE?menu.panel.getString("zone"):positionName(current());
+            ink(g,"Сейчас · "+name,20,y+5,241,0xff78452a);
             y+=18;
         }
         if(selectedPosition<0){
@@ -248,38 +316,316 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         boolean line=dial==SettingDial.LINE;
         String note;
         if(line)note=DialNotes.lines(menu.panel,selectedPosition);
+        else if(dial==SettingDial.SECONDS && (menu.type==HORN || menu.type==PATROL))
+            note=menu.type==PATROL || menu.panel.getBoolean("postClock")?
+                "Задаёт время тревоги для всего поста. Новое время применяется со следующего вызова.":
+                "Время звучания от кнопки или датчика. На радиолинии длительность задаёт сам пост.";
         else if(dial==SettingDial.SECONDS)note=menu.type==ESCAPE?
             "С какой ветки соседнего щитка снять ток при сбросе.":
             "Время удержания, задержки или второго шага. Зависит от режима.";
         else note=DialNotes.explain(menu.type,selectedPosition,menu.panel);
-        int row=y+2;
-        for(var part:font.split(Component.literal(note),243)){
-            if(row+8>178)break;
-            g.drawString(font,part,19,row,BLACK,false);row+=9;
-        }
         String warning=line?"Смена линии отзовёт допуск прибора":
-            (menu.type.guard() || menu.type==DIFFUSER)?"Смена режима снимет взвод и заказ":
-            menu.type==PATROL?"Смена режима сбросит тревогу":"";
-        if(!packed && !warning.isBlank() && selectedPosition!=current())
-            ink(g,warning,19,168,242,0xff972d20);
+            (menu.type.guard() || menu.type.turret() || menu.type==DIFFUSER)?"Смена режима снимет взвод и заказ":
+            menu.type==PATROL && dial==SettingDial.FUNCTION?"Смена режима сбросит тревогу":"";
+        boolean caution=!packed && !warning.isBlank() && selectedPosition!=current();
+        int h=(caution?167:178)-y;
+        Dials.rows(g,font,note,20,y,241,h,BLACK,false);
+        if(font.width(note)>241)extend(note,17,y,248,h);
+        if(caution)ink(g,warning,20,168,241,0xff972d20);
     }
+    private static final int SERVICE=106;
+    private boolean servicing,manualPost;
+    private boolean manual(){
+        return menu.type==LANCER && menu.panel.getInt("function")==4 && menu.panel.getBoolean("on");
+    }
+    private int mouseX,mouseY;
+    private String extended;
+    private final Dials.Reading reading=new Dials.Reading();
+    private boolean drawingButton;
+    private void faceKeys(){
+        if(menu.type.trap()){
+            key(SWITCH,13,140,96);key(MODE,110,140,96);key(CHANNEL,207,140,62);
+            key(TEST,13,164,menu.type==PAINT_JET?95:147);
+            if(menu.type==PAINT_JET)key(SUPPLY,109,164,86);
+            key(PERMIT,menu.type==PAINT_JET?196:161,164,menu.type==PAINT_JET?73:108);
+            return;
+        }
+        if(menu.type.airway()){
+            if(menu.type!=DUCT)key(SWITCH,13,163,256);
+            return;
+        }
+        if(!servicing){
+            key(SWITCH,13,140,75);
+            if(menu.type!=DUMMY)key(MODE,89,140,123);
+            key(CHANNEL,menu.type==DUMMY?89:213,140,menu.type==DUMMY?180:56);
+            if(menu.type==BLOWER)key(105,13,164,101);
+            else if(menu.type!=DUMMY)key(manualPost?DRIVE:TEST,13,164,101);
+            else key(PUFF,13,164,101);
+            key(PERMIT,115,164,73);key(SERVICE,189,164,80);
+        }else if(menu.type==BLOWER){
+            key(101,13,140,128);key(102,142,140,127);
+            key(103,13,164,90);key(104,104,164,98);key(SERVICE,203,164,66);
+        }else{
+            key(LEFT,13,140,70);key(RIGHT,84,140,70);
+            if(menu.type!=DUMMY)key(manualPost?TEST:TILT,155,140,114);
+            key(RESET,13,164,81);
+            if(menu.panel.getInt("capacity")>0 &&
+                (!menu.panel.getBoolean("on") || menu.panel.getInt("function")!=0))key(SUPPLY,95,164,107);
+            else if(menu.type!=DUMMY)key(PUFF,95,164,107);
+            key(SERVICE,203,164,66);
+        }
+    }
+    private void trapPage(GuiGraphics g){
+        var t=menu.panel;
+        boolean armed=t.getBoolean("on"), live=t.getBoolean("live");
+        String status=armed && !live && t.getBoolean("foundation")?t.getString("status"):t.getString("trap");
+        brass.bulb(g,22,47,!t.getBoolean("foundation") || armed && !live?Dials.RED:armed?Dials.GREEN:Dials.AMBER);
+        if(font.width(status)<=235){
+            ink(g,status,31,37,231,PAPER);
+            String current=t.getInt("cost")+" FE/т";
+            String power=current+"  /  ход "+t.getInt("driveCost")+" FE/т";
+            int x=263-font.width(power);
+            ink(g,"Линия "+t.getString("zone"),31,49,x-35,0xffbecad0);
+            ink(g,power,x,48,263-x,BRASS);
+        }else paragraph(g,status,31,37,231,2,PAPER);
+        brass.slip(g,15,65,252,70);
+        ink(g,TrapCard.heading(menu.type,t),22,68,238,0xff782f20);
+        TrapCard.diagram(g,menu.type,21,80,t.getInt("phase"),t.getBoolean("pair"),armed);
+        paragraph(g,TrapCard.instruction(menu.type,t),84,80,177,5,0xff383a33);
+        if(!built)paragraph(g,"У тебя гостевой допуск. Можно посмотреть состояние этого прибора. Менять настройки может хозяин.",20,147,239,3,PAPER);
+    }
+    // Each print depicts the actual part. The highlighted path is the armed circuit,
+    // never a target, a line of sight or a guessed frame of movement.
+    private void scheme(GuiGraphics g){
+        int tile=switch(menu.type){
+            case TRIP->0;case BEAM->1;case WATCH->2;case GEOPHONE->3;case BELL->4;
+            case HORN->5;case LENS->6;case PERISCOPE->7;case MOTH->8;case DISPATCH->9;
+            case SEQUENCER->10;case SNARE->11;case SENTRY->12;case DIFFUSER->13;case ESCAPE->14;
+            case BLOWER->15;case DUCT->16;case DAMPER->17;case GRILLE->18;case LANCER->19;
+            case RATCHET->20;case DUMMY->21;case SQUALL->22;case TORCHJET->23;case RAILGUN->24;
+            default->-1;
+        };
+        if(tile<0)return;
+        var t=menu.panel;
+        boolean path=t.getBoolean("on") && (t.getBoolean("live") || menu.type.mechanical());
+        int x=20,y=74;
+        g.blit(SCHEMES,x,y,(float)(56*(tile%5)+(path?280:0)),52f*(tile/5),56,52,560,260);
+        if(menu.type==DIFFUSER){
+            int h=(int)Math.round(18*Dials.ratio(t.getInt("charge"),t.getInt("capacity")));
+            if(h>0){
+                g.fill(x+17,y+35-h,x+28,y+35,0xff569c8a);
+                g.fill(x+17,y+35-h,x+28,y+36-h,0xff2a6e66);
+            }
+        }
+        if(menu.type.turret() && t.getInt("capacity")>0){
+            int cap=t.getInt("capacity");
+            for(int i=0;i<Math.min(4,cap);i++){
+                int a=x+26+4*i;
+                g.fill(a,y+44,a+3,y+49,0xff634733);
+                if(i<t.getInt("charge"))g.fill(a+1,y+45,a+3,y+48,0xfff3bb42);
+            }
+        }
+    }
+    private void card(GuiGraphics g){
+        brass.slip(g,15,68,252,66);
+        scheme(g);
+    }
+    private static String amount(int n,String one,String few,String many){
+        int i=n%10;
+        return n+" "+(n%100>=11 && n%100<=14?many:i==1?one:i>=2 && i<=4?few:many);
+    }
+    private static String cells(int n){return amount(n,"блок","блока","блоков");}
+    private static String buckets(int n){return amount(n,"ведро","ведра","вёдер");}
+    private static String doses(int n){return amount(n,"порция","порции","порций");}
+    private String fieldInstruction(String full){
+        // Keep the entire service note legible on hover. The short plate answers
+        // what to do next, without squeezing paragraphs into a single line.
+        if(font.width(full)<=470)return full;
+        var t=menu.panel;
+        if(menu.type==DUMMY)return "Взведи пружину. Сигнал с датчика или импульс даст холостой выстрел.";
+        if(!t.getBoolean("on") && t.getInt("charge")<t.getInt("capacity"))
+            return "Для загрузки нажми зарядом на правый лоток с тыла. Не приседай.";
+        if(full.contains("FE/"))return full;
+        return switch(t.getInt("function")){
+            case 0->"Поставь стойку для брони перед установкой. Учение не тратит боеприпасы.";
+            case 1->"Стреляет по монстрам. Человек в проёме перекроет линию огня.";
+            case 2->"На базе предупредит чужого. Гостю выдай «Белый проход». Ключ не защитит.";
+            case 3->"Реагирует на взлом или порчу твоих приборов. Укрытие сорвёт захват.";
+            default->full;
+        };
+    }
+    private void facePage(GuiGraphics g){
+        var t=menu.panel;
+        boolean armed=t.getBoolean("on"),live=t.getBoolean("live") || menu.type.mechanical();
+        String status=t.getString("status").replace("яч./такт","блоков за такт");
+        int cap=t.getInt("capacity");
+        boolean fault=t.getBoolean("warn") || armed && !live;
+        brass.bulb(g,23,48,fault?Dials.RED:!armed?Dials.OFF:Dials.GREEN);
+        int color=fault?HAZARD:PAPER;
+        if(menu.type.airway())paragraph(g,status,33,38,227,2,color);
+        else{
+            ink(g,status,33,38,227,color);
+            String gauge=menu.type==BLOWER?t.getString("airDrive"):t.getString("arc");
+            int dose=Math.max(1,t.getInt("airDose"));
+            boolean meter=cap>0 && font.width(gauge)<160;
+            ink(g,gauge,33,50,meter?155:227,0xffbdcdcb);
+            if(meter){
+                int quantity=menu.type==BLOWER?t.getInt("airCells"):t.getInt("charge");
+                brass.bar(g,193,49,68,10,quantity,(long)cap*dose,quantity>0?brass.highlight:HAZARD);
+            }
+        }
+        card(g);
+        int red=0xff773620,grey=0xff46413a,x=82,w=178;
+        if(menu.type==BLOWER){
+            int rate=t.getInt("airRate");
+            String route=t.getString("airRoute").replace(rate+" яч. за ¼ с",cells(rate)+" за ¼ с");
+            int stored=t.getInt("airCells"),dose=Math.max(1,t.getInt("airDose"));
+            String stock=t.getString("stock");
+            int split=stock.indexOf(" · ");
+            if(split>0 && stored>0)stock=stock.substring(0,split)+" · "+doses(stored/dose)+(stored%dose>0?" + "+cells(stored%dose):"");
+            ink(g,route,x,73,w,red);
+            ink(g,stock,x,85,w,BLACK);
+            ink(g,t.getString("airFilter"),x,97,w,grey);
+            ink(g,"В воздухе · "+cells(t.getInt("airCount")),x,109,w,grey);
+            ink(g,footnote("Линия "+t.getString("zone")),x,121,w,red);
+        }else if(menu.type.airway()){
+            String text=switch(menu.type){
+                case DAMPER -> "Поверни рукоять, чтобы открыть или перекрыть ветку. Сигнал красной пыли меняет её положение на обратное.";
+                case GRILLE -> "Открой рамку и подойди к лазу пригнувшись. При закрытой рамке воздух проходит, а залезть внутрь нельзя.";
+                default -> "Соедини раструб машины с решёткой. Лицевая сторона решётки должна выходить в комнату.";
+            };
+            paragraph(g,text,x,74,w,5,BLACK);
+            if(menu.type==DUCT && built){
+                brass.bulb(g,24,157,fault?Dials.RED:Dials.AMBER);
+                paragraph(g,"Утечку слышно по свисту. Затяни разрыв монтажным ключом.",35,147,221,2,PAPER);
+            }
+        }else{
+            ink(g,t.getString("stock"),x,73,w,red);
+            String note=servicing?
+                menu.type==DUMMY?"Разверни подставку к проходу. Макет стреляет вхолостую.":
+                manualPost?"Проверь сектор. Чтобы взять рычаги, нажми «Назад».":
+                armed?"Для поворота или смены угла сначала сними установку с охраны.":
+                menu.type==RAILGUN?"Проверь ток под нагрузкой. Энергию выстрела накапливают катушки.":
+                menu.type==SQUALL?"Оставь свободное место перед жалюзи и за воздухозаборником.":
+                menu.type==TORCHJET?"Вставь огненный заряд с тыла. Не стой перед соплом.":
+                t.getBoolean("rear")?"Ты у лотка. Загружай заряды прямо в гнездо.":"Для работы с лотком подойди к тумбе сзади.":
+                t.getString("guidance");
+            Dials.rows(g,font,servicing?note:fieldInstruction(note),x,82,w,36,grey,false);
+            extend(note,80,82,w,36);
+            String trace=t.getString("trace");
+            ink(g,servicing?trace:footnote(trace),x,121,w,red);
+            extend(t.getString("guidance"),19,73,58,54);
+        }
+        if(built && t.contains("mount"))footer(g,t.getString("mount"),HAZARD);
+        else if(built && t.contains("lineHint"))footer(g,t.getString("lineHint"),HAZARD);
+        if(!built)paragraph(g,"Доступен только просмотр. Управление осталось у хозяина.",20,149,239,3,PAPER);
+    }
+    private void paragraph(GuiGraphics g,String value,int x,int y,int width,int lines,int color){
+        int height=lines*10;
+        if(font.width(value)>width || value.indexOf('\n')>=0)extend(value,x,y,width,height);
+        Dials.rows(g,font,value,x,y,width,height,color,false);
+    }
+    private void extend(String text,int x,int y,int width,int height){
+        if(!drawingButton){x+=leftPos;y+=topPos;}
+        if(mouseX>=x-2 && mouseX<x+width+2 && mouseY>=y-2 && mouseY<y+height+2)extended=text;
+    }
+    private String faceCaption(int id){
+        var t=menu.panel;
+        if(menu.type.trap())return switch(id){
+            case SWITCH -> t.getBoolean("on")?"Снять с охраны":"Взвести";
+            case MODE -> t.getString("mode");
+            case CHANNEL -> "Линия";
+            case TEST -> "Показать зону";
+            case SUPPLY -> "Взять краску";
+            case PERMIT -> t.getInt("guest")>0?"Отозвать":"Допуск";
+            default -> null;
+        };
+        if(menu.type==DAMPER || menu.type==GRILLE)return id==SWITCH?"Перевести рукоять":null;
+        if(id==SERVICE)return servicing?"Назад":"Сервис";
+        if(id==CHANNEL)return "Линия";
+        if(menu.type==BLOWER)return switch(id){
+            case 101 -> "Порции · "+(t.getInt("airLimit")==0?"весь бак":t.getInt("airLimit"));
+            case 102 -> t.getBoolean("airRecover")?"С возвратом":"Без возврата";
+            case 103 -> "Снять фильтр";
+            case 104 -> "Взять порции";
+            case 105 -> t.getBoolean("shaft") && !t.getBoolean("shaftReady")?"Вал стоит":
+                t.getBoolean("shaftFeeds")?"Закрыть смесь":"Вытянуть всё";
+            default -> null;
+        };
+        if(!menu.type.turret())return null;
+        return switch(id){
+            case SWITCH -> t.getBoolean("on")?"Снять":t.getInt("function")==0?"Запустить":"Взвести";
+            case TEST -> "Показать сектор";
+            case TILT -> "Ширина сектора";
+            case LEFT -> "‹ Влево";
+            case RIGHT -> "Вправо ›";
+            case DRIVE -> "За рычаги";
+            case SUPPLY -> menu.type==TORCHJET?"Снять топливо":"Вынуть заряды";
+            case RESET -> "Сброс следа";
+            case PUFF -> menu.type==DUMMY?"Проверить":menu.type==SQUALL?"Продувка":"Проба";
+            default -> null;
+        };
+    }
+    private String faceHelp(int id,String fallback){
+        if(menu.type.trap())return switch(id){
+            case SWITCH -> "Сначала проверь проход. Если кто-то стоит у прибора, дождись, пока он отойдёт.";
+            case MODE -> "Сравни три способа запуска. После смены режима снова взведи прибор.";
+            case CHANNEL -> "Для команды от датчика соедини его с прибором и выставь один номер. После смены линии взведи прибор заново.";
+            case PERMIT -> "Гость увидит показания. Этот прибор его пропустит. Проверь допуск к остальным секциям.";
+            case TEST -> "Показать границу возле прибора. Показ видишь только ты. Механизм останется в текущем положении.";
+            case SUPPLY -> "Сними с охраны, чтобы вернуть неиспользованные порции в рюкзак.";
+            default -> fallback;
+        };
+        if(menu.type==BLOWER)return switch(id){
+            case 101 -> "Сколько порций разрешено выпустить за одно включение. Каждая делится между открытыми решётками.";
+            case 102 -> "Улавливать часть однородной смеси при вытяжке. Нужен фильтр.";
+            case 103 -> "Забрать фильтр из остановленной машины с оставшимся ресурсом.";
+            case 104 -> "Вернуть запечатанные порции в инвентарь.";
+            case MODE -> "Режим работы. Для выпуска смеси выбери «Подача». Дозу за один пуск задай в сервисе.";
+            case 105 -> menu.panel.getBoolean("shaft")?
+                "Перекрывает смесь. Чтобы вытянуть остатки, вал Create должен тянуть из комнаты.":
+                "Перекрыть подачу и включить вытяжку.";
+            default -> fallback;
+        };
+        if(!menu.type.turret())return fallback;
+        return switch(id){
+            case TEST -> "Увидеть границы сектора и места, где мешает укрытие. Этот замер не расходует заряды.";
+            case TILT -> "Изменить ширину сектора. Сначала сними установку с охраны.";
+            case LEFT,RIGHT -> "Повернуть основание на четверть оборота. Сначала отключи установку.";
+            case DRIVE -> "Монтажный ключ в основную руку. Встань за тумбой и возьми рычаги. Держи прицел на чужом игроке до щелчка и нажми ПКМ. Чтобы выйти, смени предмет.";
+            case SUPPLY -> menu.type==TORCHJET?"Сними с охраны и подойди с тыла. Вернутся только целые огненные заряды.":
+                "Сними установку с охраны. Подойди сзади и забери оставшиеся заряды.";
+            case RESET -> "Убрать отметку о срабатывании на корпусе.";
+            case PUFF -> menu.type==DUMMY?"Встань сзади и взведи пружину. Панель закроется, чтобы было видно флажок.":
+                menu.type==SQUALL?"Проверить поток или рассеять дым без толчка.":"Проверить механику без боевого выстрела.";
+            case PERMIT -> "Выдай только нужное право. Разовая загрузка и просмотр не защищают от огня.";
+            default -> fallback;
+        };
+    }
+
     void build(){
+        turning=false;
+        reading.reset();
         setFocused(null);
         clearWidgets();
+        addRenderableWidget(Handbook.ribbon(this));
         built=menu.panel.getBoolean("owner");
+        footsteps=menu.type==BELL && menu.panel.getBoolean("cam");
+        if(footsteps && dial==SettingDial.FUNCTION)dial=0;
+        manualPost=manual();
         choosing=menu.panel.getBoolean("choose");
         routing=menu.type==PATROL && built && menu.panel.getBoolean("plan");
         if(!built || routing || choosing || jammed())dial=0;
         if(dial!=0){positions();return;}
         if(!canName())naming=false;
         if(naming){labelControls();return;}
-        if(canName())key(PLATE,147,8,66);
+        if(canName())key(PLATE,menu.type.trap()?203:147,8,66);
         if(routing){
             key(ROUTE,13,175,125);key(TEST,139,175,130);return;
         }
         if(choosing){
             pan=stream=sheet=false;
-            if(menu.type.guard() || menu.type==DIFFUSER)key(ASSIGN,23,106,234);
+            if(menu.panel.contains("assignable"))key(ASSIGN,23,106,234);
             key(CYCLE,13,163,88);key(ISSUE,102,163,98);key(BACK,201,163,68);
             return;
         }
@@ -290,6 +636,8 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(menu.type==VIEWER){
             sheet=menu.panel.getBoolean("paper");
+            inTray=menu.panel.getBoolean("trayFull");
+            autoChannel=menu.panel.getInt("autoChannel");
             pan=controls();stream=image!=null;keys=menu.panel.getInt("keys");
             key(NEXT,211,34,59);key(QUALITY,211,56,59);
             if(!pan)for(int i=0;i<keys;i++)key(CARD+i,211,78+22*i,59);
@@ -298,12 +646,14 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 key(LEFT,211,78,29);key(RIGHT,241,78,29);
                 key(TILT,211,100,59);key(ZOOM,211,122,59);key(DRIVE,211,144,59);
             }
-            key(ON_CALL,13,145,98);
-            if(sheet)key(PRINT,113,145,94);
+            key(ON_CALL,13,145,78);
+            if(sheet)key(PRINT,92,145,47);
+            key(inTray?EJECT:autoChannel>0?AIM_TRAY:EXPOSE,140,145,67);
             key(SWITCH,13,170,75);key(CHANNEL,89,170,72);key(PERMIT,162,170,108);
             return;
         }
         if(!built)return;
+        if(menu.type.trap() || menu.type.turret() || menu.type.air()){faceKeys();return;}
         if(menu.type.extension()){
             key(SWITCH,13,160,119);
             if(menu.type==CISTERN)key(PIPE,134,160,135);
@@ -324,9 +674,14 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(menu.type.guard()){key(SUPPLY,13,165,80);key(TEST,94,165,69);key(PERMIT,164,165,105);return;}
         if(menu.type==PATROL){
-            key(ROUTE,13,165,58);key(TEST,72,165,60);key(RESET,133,165,60);key(PERMIT,194,165,75);
+            key(ROUTE,13,165,43);key(TEST,57,165,45);key(DELAY,103,165,44);key(RESET,148,165,54);key(PERMIT,203,165,66);
             return;
         }
+        if(menu.type==HORN){
+            key(DELAY,13,165,77);key(RESET,91,165,102);key(PERMIT,194,165,75);
+            return;
+        }
+        if(footsteps){key(SUPPLY,13,165,102);key(PERMIT,116,165,153);return;}
         if(menu.type.detector() || menu.type.guard())key(TEST,13,165,73);
         if(menu.type.camera()){
             key(TILT,13,165,73);
@@ -346,26 +701,35 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             naming=false;entry=null;build();
         }
         if(dial!=0 && jammed()){dial=0;build();}
-        if(routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
+        if(menu.type==BELL && footsteps!=menu.panel.getBoolean("cam") ||
+           manualPost!=manual() || routing!=menu.panel.getBoolean("plan") || choosing!=menu.panel.getBoolean("choose") || built!=menu.panel.getBoolean("owner") || menu.type==VIEWER && (inTray!=menu.panel.getBoolean("trayFull") || autoChannel!=menu.panel.getInt("autoChannel") || sheet!=menu.panel.getBoolean("paper") || pan!=controls() || stream!=(image!=null) || keys!=menu.panel.getInt("keys")))build();
     }
     @Override protected void renderLabels(GuiGraphics g,int mx,int my){}
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
+        mouseX=mx;mouseY=my;extended=null;
         super.render(g,mx,my,partial);
+        if(!reading.ready(mx,my))return;
         if(!naming && dial==0 && !choosing && menu.type!=NOTICES && isHovering(218,10,53,16,mx,my))
             PowerScreen.units(g,font,mx,my);
+        if(extended!=null)g.renderTooltip(font,font.split(Component.literal(extended),Math.min(246,width-34)),mx,my);
     }
     private String caption(int id) {
         var t=menu.panel;
+        if(menu.type.trap() || menu.type.turret() || menu.type.air()){
+            String face=faceCaption(id);
+            if(face!=null)return face;
+        }
         if(id==PLATE)return "Зона";
         if(id==QUIT_LABEL)return "Назад";
         if(id==SAVE_LABEL)return nextName.isBlank()?"Без названия":"Подписать";
         if(id==ERASE_LABEL)return "Стереть";
         if(id>=PEER && id<PEER+4)return presets[id-PEER];
         if(id==LEAVE)return "Назад";
-        if(id==APPLY)return selectedPosition==current()?"Без изменений":"Применить";
+        if(id==ON_WRENCH)return "На ключ";
+        if(id==APPLY)return selectedPosition==current()?"Без изменений":noSupply()?"Подача закрыта":"Применить";
         if(position(id)){
             if(dial==SettingDial.LINE && id-dial==current())return menu.panel.getString("zone");
-            return SettingDial.label(menu.type,dial,id-dial);
+            return positionName(id-dial);
         }
         if(id>=CARD && id<CARD+4){
             String name=t.getString("card"+(id-CARD));
@@ -391,34 +755,40 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             case CHANNEL -> menu.type==SLUICE?"Линия":"Линия  ›";
             case MODE -> t.getString("mode")+(fixedMode()?"":" ›");
             case NEXT -> "Канал ›";
-            case PRINT -> "Снять кадр";
-            case ON_CALL -> t.getBoolean("incoming")?"✓ По сигналу":"По сигналу";
+            case PRINT -> "Снимок";
+            case ON_CALL -> "По тревоге";
+            case AIM_TRAY -> "К автокадру";
+            case EXPOSE -> "Автокадр";
+            case EJECT -> "Снять лист";
             case LEFT -> "‹";
             case RIGHT -> "›";
-            case QUALITY -> switch(t.getInt("quality")){case 0->"Эко";case 2->"Чётко";default->"Норма";};
+            case QUALITY -> switch(t.getInt("quality")){case 0->"Экономно";case 2->"Чётко";default->"Норма";};
             case DRIVE -> switch(t.getInt("drive")){case 1->"Обход";case 2->"Входы";default->"Вручную";};
             case TILT -> "Наклон";
             case ZOOM -> "Оптика";
-            case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):"Время "+t.getInt("range")+" с";
-            case RESET -> menu.type==SEQUENCER?"Сброс":"Принять";
-            case FLOOD -> t.getBoolean("survey")?"Отмена":t.getBoolean("drain")?"Уходит…":t.getBoolean("flood")?"Осушить":"Затопить";
+            case DELAY -> menu.type==ESCAPE?"Ветка · "+t.getString("cut"):
+                (menu.type==PATROL?"":"Время ")+t.getInt("range")+" с";
+            case RESET -> menu.type==SEQUENCER?"Сброс":menu.type==HORN?
+                t.getBoolean("hushed")?"Приглушено":"Убрать звук":t.getBoolean("alarmLive")?"Снять":"Принять";
+            case FLOOD -> t.getBoolean("survey")?"Отмена":t.getBoolean("drain")?"Идёт слив":t.getBoolean("flood")?"Осушить":"Затопить";
             case ROOM -> t.getBoolean("refill")?"Долить":"Замер";
             case HEIGHT -> "+";
             case LOWER -> "−";
-            case SUPPLY -> menu.type==DIFFUSER?"Заправка":"Магазин";
+            case SUPPLY -> menu.type==BELL?"Снять кулачок":menu.type==DIFFUSER?"Заправка":"Магазин";
             case PUFF -> t.getBoolean("spray")?"Закрыть":"Выпуск";
-            case PIPE -> t.getBoolean("pipe")?"Впуск: вкл":"Впуск: выкл";
-            case TEST -> routing?"Пробный звонок":menu.type==PATROL?"Учения":"Охват";
-            case PERMIT -> menu.type==SLUICE || menu.type==DIFFUSER?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск…";
+            case PIPE -> t.getBoolean("pipe")?"Впуск открыт":"Впуск закрыт";
+            case TEST -> menu.type==TRIP?"Проба цепи":routing?"Пробный звонок":menu.type==PATROL?"Проба":"Охват";
+            case PERMIT -> menu.type==SLUICE || menu.type==DIFFUSER?(t.getInt("guest")>0?"Снять":"Гости"):t.getInt("guest")>0?"Отозвать":"Допуск";
             case CYCLE -> t.getString("near").isBlank()?"Искать":"Другой ›";
-            case ISSUE -> t.contains("order")?"Заказать":"Разрешить";
-            case ASSIGN -> !t.getBoolean("assignable")?"Только просмотр":
+            case ISSUE -> t.contains("joint")?"Поручить":t.getBoolean("pass")?"Дать проход":t.contains("order")?"Заказать":"Разрешить";
+            case ASSIGN -> t.contains("joint")?"Муфта · "+t.getString("joint")+"  ›":
+                t.getBoolean("pass")?"Безопасный проход  ›":!t.getBoolean("assignable")?"Только просмотр":
                 t.contains("order")?"Загрузка · "+t.getString("order")+"  ›":"Доступ · просмотр  ›";
             case BACK -> "Назад";
             default -> "";
         };
     }
-    private boolean fixedMode(){return menu.type==LENS || menu.type==DISPATCH;}
+    private boolean fixedMode(){return footsteps || menu.type==DUMMY || menu.type==LENS || menu.type==DISPATCH;}
     private String footnote(String normal){
         var t=menu.panel;
         if(!built || t.getInt("guest")<=0)return normal;
@@ -431,7 +801,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         var t=menu.panel;
         String name=t.getString("near");
         g.fill(17,36,270,156,0xff121617);
-        g.fill(14,33,267,153,0xffefdbb3);
+        brass.slip(g,14,33,253,120);
         g.fill(14,33,267,51,0xff915135);
         ink(g,"ВРЕМЕННЫЙ ДОПУСК   /   "+t.getInt("term")+" мин",23,38,235,PAPER);
         ink(g,name.isBlank()?"Некого выбрать":name,23,58,235,0xff382a20);
@@ -439,22 +809,24 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         String scope=switch(menu.type){
             case VIEWER -> "Обзор всех камер этой линии без управления объективом.";
             case PATROL -> "Только показания поста и его недавний журнал.";
-            case SNARE,SENTRY -> "Показания прибора. Именно этот прибор пощадит гостя.";
+            case SNARE,SENTRY,DROP_FLOOR,SHOVE,PAINT_JET,CUT_GATE,TINES -> "Показания прибора. Именно этот прибор пощадит гостя.";
             case SLUICE -> "Уровень воды и состояние клапана. Только чтение.";
             case DIFFUSER -> "Показания колбы. Смесь подействует и на гостя!";
             case WATCH -> "Показания. В режиме «Чужой шаг» глаз пропустит гостя.";
             default -> "Только показания этого прибора. Дверь и сейф останутся закрыты.";
         };
-        if(t.contains("order"))scope="Загрузка с руки один раз. Без просмотра, управления и защиты от охраны.";
-        int y=79;
-        for(var part:font.split(Component.literal(scope),229)){
-            g.drawString(font,part,23,y,BLACK,false);y+=10;
-        }
-        boolean delivery=menu.type.guard() || menu.type==DIFFUSER;
+        if(t.getBoolean("pass"))scope="Здесь и у связанной охраны в секторе. За его пределами защита закончится.";
+        else if(t.contains("joint"))scope="Один стык. Ремкомплектом по корпусу. Без управления, чтения и защиты.";
+        else if(t.contains("order"))scope="Загрузка с руки один раз. Без просмотра, управления и защиты от охраны.";
+        Dials.rows(g,font,scope,23,75,229,29,BLACK,false);
+        boolean delivery=t.contains("assignable");
         if(!delivery)ink(g,"Действует только на этом приборе.",23,115,233,0xff5d3b2b);
         String note=name.isBlank()?"Встаньте рядом, в поле зрения.":"Сверьте имя перед выдачей.";
         if(delivery && !name.isBlank()){
-            if(t.getBoolean("unavailable"))note="Прибор больше не ждёт эту загрузку.";
+            if(t.getBoolean("pass"))note="Без доступа к дверям, сейфу и управлению.";
+            else if(t.getBoolean("unavailable"))note="Заявка устарела · выбери заново.";
+            else if(t.contains("joint"))note="После ремонта подай питание сам.";
+            else if(menu.type.detector())note="Для ремонта отключи прибор у обрыва.";
             else if(!t.getBoolean("assignable"))note="Заказ · снимите взвод, проверьте место.";
             else if(t.contains("order"))note="Взвод или смена режима отменят заказ.";
             else note="Для разовой загрузки смените доступ.";
@@ -462,6 +834,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,note,23,133,233,0xff77382b);
     }
     private void push(int action){
+        if(action==SERVICE){servicing=!servicing;build();return;}
         if(menu.type==NOTICES){
             if(action==WRITE || action==CLOSE_NOTE){
                 composing=action==WRITE;revision=menu.panel.getInt("revision");
@@ -476,21 +849,47 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         }
         if(nameAction(action) || select(action))return;
         if(action==APPLY){
-            if(dial==0 || selectedPosition<0 || selectedPosition==current() || jammed())return;
+            if(dial==0 || selectedPosition<0 || selectedPosition==current() || jammed() || noSupply())return;
             action=dial+selectedPosition;
             dial=0;build();
         }
         if(menu.type==SLUICE && menu.panel.getBoolean("full") && !choosing)
             action=switch(action){case HEIGHT->RISE;case LOWER->FALL;case ROOM->TOP_UP;default->action;};
         if(action==ISSUE && menu.panel.contains("confirm"))action=menu.panel.getInt("confirm");
+        if((action==PUFF && menu.type==DUMMY || action==TEST && menu.type==DIFFUSER) && minecraft!=null)
+            TheatreCues.preparation(menu,action,net.minecraft.client.gui.screens.Screen.hasShiftDown());
         if(minecraft!=null && minecraft.gameMode!=null)minecraft.gameMode.handleInventoryButtonClick(menu.containerId,action);
-        if(action==TEST && menu.type!=PATROL)onClose();
+        if(action==TEST && menu.type!=PATROL && menu.type!=TRIP && !menu.type.turret() ||
+            action==PUFF && menu.type==DUMMY && menu.panel.getBoolean("live"))onClose();
+    }
+    // Issued text only, mirrored in the scrollable handbook for this menu.
+    void describe(java.util.Set<String> into){
+        var t=menu.panel;
+        into.add(t.getString("status"));
+        into.add(t.getString("lineHint"));
+        if(menu.type.hydraulic()){
+            if(t.getInt("measure")>t.getInt("reserve"))into.add(t.getString("shortfall"));
+            into.add(t.getString("result"));
+        }else if(menu.type.trap()){
+            into.add(TrapCard.heading(menu.type,t));into.add(TrapCard.instruction(menu.type,t));
+        }else if(menu.type.turret() || menu.type.air()){
+            into.add(t.getString("guidance"));into.add(t.getString("trace"));
+        }else if(menu.type==VIEWER)into.add(t.getString("trayHint"));
+        else if(menu.type!=LAST_SEAL && menu.type!=NOTICES){
+            String s=tip();
+            if(!s.startsWith("power.frostbases."))into.add(s);
+        }
     }
     private String tip(){
+        if(menu.type==HORN)return menu.panel.getBoolean("hushed")?
+            "До конца этой тревоги горит только лампа. Следующий вызов снова будет слышен.":
+            "Убери звук до конца вызова или выбери «Только свет» для постоянной тишины.";
         if(menu.type==ESCAPE){
+            if(menu.panel.contains("washTip"))return menu.panel.getString("washTip");
             if(menu.panel.contains("lineHint"))return menu.panel.getString("lineHint")+". Рукоять работает и вручную.";
             return "Потяни рукоять, чтобы закрыть соседнюю дверь и отключить выбранную ветку щитка.";
         }
+        if(menu.type==BELL)return menu.panel.getBoolean("cam")?"Кулачок имитирует шаги. Потяни кольцо для пробы. Для обычного звона нажми «Снять кулачок».":"Нажми по чаше, чтобы проверить звук. Для проверки проводки выбери «Проба цепи» на концевике у двери.";
         if(menu.type==TRIP)return menu.panel.getInt("function")==3?
             "Сзади и сбоку есть сигнал, пока открыто. Пост услышит только открытие. Своя дверь не запитывается.":
             "Язычком к двери или люку. Выход со свободных сторон. В режиме «Пока открыто» можно остановить муфту.";
@@ -517,34 +916,28 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         return Component.translatable("power.frostbases.use."+menu.type.id()).getString();
     }
     private void ink(GuiGraphics g,String text,int x,int y,int width,int color){
-        String s=font.width(text)<=width?text:font.plainSubstrByWidth(text,Math.max(1,width-7))+"…";
-        g.drawString(font,s,x,y,color,false);
+        if(font.width(text)>width)extend(text,x,y,width,10);
+        Dials.line(g,font,text,x,y,width,color,false);
     }
     @Override protected void renderBg(GuiGraphics g,float delta,int mx,int my){
         g.pose().pushPose();g.pose().translate(leftPos,topPos,0);
-        g.fill(2,2,imageWidth+3,imageHeight+4,0x77000000);
-        g.fill(2,0,imageWidth-2,imageHeight,BLACK);g.fill(0,2,imageWidth,imageHeight-2,BLACK);
-        g.fill(2,2,imageWidth-2,imageHeight-2,edge);g.fill(4,4,imageWidth-4,imageHeight-4,shell);
-        g.fill(9,8,imageWidth-9,28,BLACK);g.fill(11,10,imageWidth-11,26,0xff29353a);
-        for(int x:new int[]{7,imageWidth-11})for(int y:new int[]{7,imageHeight-11}){
-            g.fill(x,y,x+4,y+4,BLACK);g.fill(x,y,x+3,y+3,0xffc7b9a2);g.fill(x,y+1,x+3,y+2,0xff6a6862);
-        }
+        Dials.back(g,dial!=0 || naming || choosing || routing?deck:panel,0,0,imageWidth,imageHeight);
         var t=menu.panel;
         if(dial!=0){dialPlate(g);g.pose().popPose();return;}
         if(naming){labelCard(g);g.pose().popPose();return;}
-        ink(g,title.getString(),17,14,canName()?127:192,PAPER);
+        ink(g,title.getString(),17,14,menu.type.trap()?(canName()?183:246):canName()?127:192,PAPER);
         if(choosing){passCard(g);g.pose().popPose();return;}
         if(menu.type==NOTICES){
             ink(g,t.getInt("posted")+" / "+t.getInt("limit"),222,14,48,BRASS);
             if(composing)draft(g);else slips(g);g.pose().popPose();return;
         }
+        if(menu.type.trap()){trapPage(g);g.pose().popPose();return;}
         ink(g,t.getInt("cost")+" FE/т",222,14,48,BRASS);
+        if(menu.type.air() || menu.type.turret()){facePage(g);g.pose().popPose();return;}
         if(routing){route(g);g.pose().popPose();return;}
         if(menu.type.hydraulic()){sluice(g);g.pose().popPose();return;}
         if(menu.type==LAST_SEAL){irreversible(g);g.pose().popPose();return;}
         if(menu.type==VIEWER){
-            g.fill(11,32,209,146,0xff081516);g.fill(12,33,208,145,0xff3e5450);
-            g.fill(13,34,207,144,BLACK);
             if(!pan)for(int i=keys;i<4;i++){
                 int y=78+22*i;
                 g.fill(212,y+1,269,y+19,BLACK);
@@ -557,12 +950,14 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 for(int y=36;y<143;y+=3)g.fill(14,y,206,y+1,0x1706252d);
                 g.fill(14,35,206,47,0x95071719);
                 ink(g,t.getInt("source")+"/"+t.getInt("cameras")+"   "+t.getString("name"),18,37,127,PAPER);
-                ink(g,age-frameTick<2?"сейчас":(age-frameTick)*50+" мс",154,37,49,GOOD);
+                brass.bulb(g,154,40,Dials.GREEN);
+                ink(g,"В эфире",162,37,40,GOOD);
                 g.fill(14,131,206,143,0x9a041413);
                 ink(g,t.getString("lens")+"    "+t.getInt("angle")+"° / "+t.getInt("tilt")+"°",18,133,180,GOOD);
             } else {
                 for(int y=40;y<140;y+=4)g.fill(15,y,205,y+1,0xff1a2529);
-                ink(g,image!=null?"Сигнал устарел":t.getString("video"),25,86,174,HAZARD);
+                brass.bulb(g,110,66,Dials.RED);
+                Dials.rows(g,font,image!=null?"Сигнал устарел":t.getString("video"),23,74,174,25,HAZARD,true);
             }
             if(!built)ink(g,t.getString("zone"),16,152,103,PAPER);
             if(valid && t.contains("callAge")){
@@ -572,7 +967,15 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             if(!sheet){
                 String feedback=valid && t.contains("sheet")?t.getString("sheet"):valid?t.getString("video"):"Нет кадра";
-                ink(g,feedback,114,152,92,valid?GOOD:HAZARD);
+                if(built){
+                    String shortNote=switch(feedback){
+                        case "Кадр готов"->"Готово";case "Нужен чистый лист"->"Нужен лист";
+                        case "Освободите слот"->"Освободи место";default->feedback;
+                    };
+                    brass.slip(g,92,145,47,21);
+                    Dials.rows(g,font,shortNote,95,146,41,18,valid?0xff205743:0xff9d3724,true);
+                    extend(feedback,92,145,47,21);
+                }else ink(g,feedback,147,152,112,valid?GOOD:HAZARD);
             }
             if(!built){
                 int left=t.getInt("remaining");
@@ -580,127 +983,196 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             }
             String advice=!built?"Допуск · только просмотр":t.getBoolean("incoming")?
                 "Канал вернёт ручное управление":"Для снимка · бумага в рюкзаке";
-            if(sheet)advice="Один лист · выцветет за "+t.getInt("printLife")+" мин";
-            ink(g,sheet?advice:footnote(advice),17,191,244,0xffcbd6c3);
+            if(built && valid){
+                if("Кадр готов".equals(t.getString("sheet")))advice="Снимок в рюкзаке · ПКМ по нему в воздухе";
+                else if(t.getBoolean("incoming"))advice="Тревога выбирает камеру · «Канал» вернёт ручной выбор";
+                else if(sheet)advice="Лист на снимок · выцветет через "+t.getInt("printLife")+" мин";
+                else if(t.contains("sheet"))advice=switch(t.getString("sheet")){
+                    case "Нужен чистый лист"->"Для снимка положи в рюкзак чистую бумагу";
+                    case "Освободите слот"->"Освободи одну ячейку для отпечатка";
+                    case "Кассета занята"->"Кассета заполнена · нужен свободный кадр";
+                    default->"Следующий снимок · "+t.getString("sheet").toLowerCase(java.util.Locale.ROOT);
+                };
+            }
+            if(built && valid && autoChannel>0 && !"Кадр готов".equals(t.getString("sheet")))
+                advice="Автокадр на камере "+autoChannel+" · "+t.getString("autoLabel");
+            if(built && !t.getString("trayHint").isBlank())advice=t.getString("trayHint");
+            boolean marked=t.contains("mark") && !inTray;
+            footer(g,marked?t.getString("mark")+" · сброс ПКМ тестером":sheet?advice:footnote(advice),marked?HAZARD:0xffcbd6c3);
+            if(valid && built)PrivatePrint.render(menu,g,delta);
             g.pose().popPose();return;
         }
-        g.fill(13,33,269,64,BLACK);
-        ink(g,t.getString("zone"),21,38,119,PAPER);
-        ink(g,t.getString("status"),146,38,118,t.getBoolean("warn")?HAZARD:GOOD);
-        int amount=t.getInt("nodes"),total=t.getInt("total");
-        String what=menu.type.camera()?"экранов":"датчиков";
-        boolean dry=t.contains("capacity");
-        if(dry){
-            total=t.getInt("capacity");amount=t.getInt("charge");
-            what=menu.type==DIFFUSER?"порций":menu.type==SENTRY?"снежков":"петель";
-        }else if(menu.type==SEQUENCER || menu.type==ESCAPE){
-            total=15;amount=t.getInt("output");what="выход";
-        }
-        int bars=Math.min(14,Math.max(1,total));
-        if(total>0){
-            int unit=81/bars,lit=(amount*bars+total-1)/total;
-            for(int i=0;i<bars;i++){
-                int x=21+i*unit;
-                g.fill(x,51,x+unit-2,59,i<lit?GOOD:0xff485050);
-                if(i>=lit)g.fill(x+1,52,x+unit-3,58,BLACK);
-            }
-            ink(g,amount+" / "+total+" · "+what,111,51,149,0xffcadfd9);
-        } else ink(g,menu.type.camera()?"Подключите видеопост":"Нет датчиков на линии",21,51,237,0xffcadfd9);
-        g.fill(16,71,271,137,0x77000000);g.fill(14,69,267,135,0xffdac7a1);
-        for(int y=menu.type==PATROL?81:84;y<134;y+=12)g.fill(16,y,266,y+1,0xffc4b393);
-        if(menu.type==PATROL){
-            for(int i=0;i<5;i++){
-                var text=t.getString("row"+i);
-                if(i==0 && text.isEmpty())text="Журнал пуст. Проверьте датчик.";
-                ink(g,text,23,72+i*12,232,BLACK);
-            }
-        } else {
-            int y=75;
-            for(var part:font.split(Component.literal(tip()),230)){
-                g.drawString(font,part,23,y,BLACK,false);y+=12;
-                if(y>102)break;
-            }
-            if(menu.type==ESCAPE){
-                ink(g,t.getString("stock"),23,111,238,0xff673a2c);
-                ink(g,"Рукоять · спуск и возврат",23,123,238,0xff5d3b2b);
-            } else if(menu.type==PERISCOPE){
-                ink(g,"Поворот до 60° вбок",23,111,138,0xff673a2c);
-                ink(g,"Привод объектива   ›",23,123,136,0xff5d3b2b);
-            } else if(menu.type==DIFFUSER){
-                String control=switch(t.getInt("function")){
-                    case 1->"Импульс на корпус";
-                    case 2->"По тревоге линии";
-                    case 3->"Нужны два датчика";
-                    default->"Правое колесо · пуск";
-                };
-                String stock=t.getString("stock");
-                ink(g,font.width(stock+" · "+control)<=236?stock+" · "+control:stock,23,111,238,0xff673a2c);
-                ink(g,t.getBoolean("lair")?"Заденет своих! Тягу режут кусачками":"Вне дома эффекты только на монстрах",23,123,238,0xff742a20);
-            } else if(menu.type.guard()){
-                ink(g,t.getString("stock")+"  ·  Смена цели снимет взвод",23,111,238,0xff673a2c);
-                ink(g,t.contains("order")?"Заказ не даёт защиты от прибора":"Только допуск на просмотр защищает",23,123,238,0xff5d3b2b);
-            } else if(menu.type==SEQUENCER){
-                int pins=t.getInt("pins");
-                for(int i=0;i<3;i++){
-                    int x=23+i*78;
-                    boolean on=(pins&(1<<i))!=0;
-                    g.fill(x,111,x+7,118,0xff604731);
-                    g.fill(x+1,112,x+6,117,on?0xfff8a637:0xffe6d9ba);
-                    String name=i==0?"А слева":i==1?"Б справа":"Пост";
-                    ink(g,name+(on?" +":" −"),x+10,111,67,BLACK);
-                }
-                ink(g,"Режим · порядок входов",23,123,238,0xff5d3b2b);
-            } else {
-                ink(g,t.contains("rf")?t.getString("rf"):"Корпус · настройки линии",23,111,230,0xff5d3b2b);
-                if(t.contains("routes")){
-                    int links=t.getInt("routes");
-                    String peer=menu.type.camera()?"Датчиков":"Камер";
-                    String line=links>0?peer+" в паре · "+links:
-                        t.getInt("partners")>0 && t.getBoolean("live")?"Для пары выбери общую зону":
-                        t.getInt("partners")==0?peer+" на линии нет":"Нет активной пары";
-                    ink(g,line,23,123,230,links>0?0xff285740:0xff6e4228);
-                }else if(!built)ink(g,"Управление у владельца",23,123,230,0xff5d3b2b);
-            }
-        }
+        boolean local=menu.type==TRIP || menu.type==BELL;
+        readings(g,local);
+        if(menu.type==PATROL)journal(g);
+        else operatingCard(g);
         if(!built){
-            ink(g,"Гостевой доступ  /  только показания",20,151,240,PAPER);
+            ink(g,"Гостевой доступ · только показания",20,151,240,PAPER);
             int left=t.getInt("remaining");
             ink(g,"До конца · "+left/60+" мин "+left%60+" с",20,169,240,BRASS);
         }
         boolean warn=t.contains("lineHint") && menu.type!=ESCAPE;
-        ink(g,footnote(warn?t.getString("lineHint"):built?"Допуск · по имени, на один прибор":"Настройки у установщика"),17,191,248,warn?HAZARD:0xffced7cf);
+        String note=warn?t.getString("lineHint"):t.contains("mount")?t.getString("mount"):
+            t.contains("mark")?t.getString("mark")+" · сброс ПКМ тестером":"";
+        footer(g,footnote(note),warn || t.contains("mark")?HAZARD:0xffced7cf);
         g.pose().popPose();
+    }
+    private void footer(GuiGraphics g,String text,int color){
+        if(text.isBlank())return;
+        g.fill(12,190,270,202,brass.shade);
+        ink(g,text,17,192,248,color);
+    }
+    private void readings(GuiGraphics g,boolean local){
+        var t=menu.panel;
+        String state=t.getString("status"),zone=t.getString("zone");
+        boolean fault=t.getBoolean("warn"),on=t.getBoolean("on"),live=t.getBoolean("live") || menu.type.mechanical();
+        int light=fault || on && !live?Dials.RED:on?Dials.GREEN:Dials.OFF;
+        brass.bulb(g,23,42,light);
+        int hue=light==Dials.RED?HAZARD:on?GOOD:PAPER;
+        if(local){
+            if(font.width(state)>230)paragraph(g,state,32,37,229,2,hue);
+            else{
+                ink(g,zone,32,38,227,PAPER);
+                ink(g,state,21,51,240,hue);
+            }
+            return;
+        }
+        int name=font.width(zone);
+        if(name+font.width(state)<=215){
+            ink(g,zone,32,38,Math.max(1,name),PAPER);
+            ink(g,state,261-font.width(state),38,Math.max(1,font.width(state)),hue);
+        }else{
+            ink(g,state,32,38,228,hue);
+            extend(zone+" · "+state,20,36,241,12);
+        }
+        int amount=t.getInt("nodes"),total=t.getInt("total");
+        String what=menu.type.camera()?"Экраны":"Датчики";
+        if(t.contains("capacity")){
+            total=t.getInt("capacity");amount=t.getInt("charge");
+            what=menu.type==DIFFUSER?"Порции":menu.type==SENTRY?"Снежки":"Петли";
+        }else if(menu.type==SEQUENCER || menu.type==ESCAPE){
+            total=15;amount=t.getInt("output");what="Выход";
+        }
+        if(total>0){
+            brass.bar(g,19,49,94,10,amount,total,brass.highlight);
+            ink(g,what+" · "+amount+" из "+total,120,51,139,0xffcadfd9);
+        }else ink(g,menu.type.camera()?"Подключи видеопост":"Нет датчиков на линии",21,51,237,0xffcadfd9);
+    }
+    private void journal(GuiGraphics g){
+        brass.slip(g,15,68,252,66);
+        g.fill(34,70,35,131,0x899f684c);
+        var t=menu.panel;
+        for(int i=0;i<5;i++){
+            int y=72+12*i;
+            g.fill(21,y+9,262,y+10,0x367f7854);
+            var text=t.getString("row"+i);
+            if(i==0 && text.isEmpty())text="Журнал пуст. Проверь датчик.";
+            ink(g,Integer.toString(i+1),23,y,9,0xff874e32);
+            ink(g,text,40,y,219,BLACK);
+        }
+    }
+    private void operatingCard(GuiGraphics g){
+        card(g);
+        var t=menu.panel;
+        int x=82,w=178,brown=0xff633621,red=0xff912e20;
+        String full=tip(),shortNote=full;
+        if(menu.type==DIFFUSER)shortNote=full.replace(" Одно работающее сопло расходует одну порцию.","");
+        if(menu.type==SENTRY)shortNote="Вложи снежки. Услышав хлопок, шагни вбок или подними щит.";
+        if(menu.type==SNARE)shortNote="Вставь нить. Петлю можно перепрыгнуть или перерезать кусачками.";
+        if(menu.type==DISPATCH)shortNote="Провод идёт к посту. Проверь номер у радиомодуля датчика. На приёмнике выбери «Пост».";
+        Dials.rows(g,font,shortNote,x,72,w,36,BLACK,false);
+        extend(full,19,71,244,36);
+        String line1="",line2="";
+        int last=brown;
+        switch(menu.type){
+            case TRIP->{
+                line1="Кнопка снизу включает охрану";
+                line2="Ток не нужен";
+            }
+            case BELL->{
+                line1=footsteps?"Кулачок отводит боёк от чаши":"Пустой рукой по чаше · проба";
+                line2=footsteps?"Снять можно после остановки":"Работает без питания";
+            }
+            case HORN->{
+                line1=t.getBoolean("postClock")?"Время задаёт пост":"Прямой вызов · "+t.getInt("range")+" с";
+                line2=!t.getBoolean("on")?"Рупор отключён":!t.getBoolean("live")?"Проверь питание":
+                    t.getBoolean("hushed")?"Следующий вызов будет слышен":
+                    t.getInt("function")==1?"Горит только лампа":
+                    t.getBoolean("alarmLive")?"Кнопка уберёт звук до отбоя":"Первый сигнал, ответ и пауза";
+            }
+            case ESCAPE->{
+                line1=t.getString("stock");
+                line2="Рукоять · спуск и возврат";
+            }
+            case PERISCOPE->{
+                w=80;line1="Предел ±60°";line2="Привод ›";
+            }
+            case DIFFUSER->{
+                line1=switch(t.getInt("function")){
+                    case 1->"Импульс на корпус";case 2->"По тревоге линии";case 3->"Нужны два датчика";
+                    default->"Правое колесо · пуск";
+                };
+                line2=t.getBoolean("lair")?"Заденет своих! Срежь тягу кусачками":"Вне базы действует на монстров";
+                last=red;
+            }
+            case SNARE,SENTRY->{
+                line1="Смена цели снимет взвод";
+                line2=t.contains("order")?"Заказ не защищает от охраны":"Против игроков · на своей базе";
+                last=red;
+            }
+            case SEQUENCER->{
+                int pins=t.getInt("pins");
+                for(int i=0;i<3;i++){
+                    int a=x+i*60;
+                    boolean on=(pins&(1<<i))!=0;
+                    brass.bulb(g,a+4,114,on?Dials.GREEN:Dials.OFF);
+                    ink(g,(i==0?"Слева":i==1?"Справа":"Пост")+(on?" +":" −"),a+11,110,48,BLACK);
+                }
+                line2="Режим задаёт порядок входов";
+            }
+            default->{
+                line1=t.contains("rf")?t.getString("rf"):"";
+                if(t.contains("routes")){
+                    int links=t.getInt("routes");
+                    String peer=menu.type.camera()?"Датчиков":"Камер";
+                    line2=links>0?peer+" в паре · "+links:
+                        t.getInt("partners")>0 && t.getBoolean("live")?"Для пары выбери общую зону":
+                        t.getInt("partners")==0?peer+" на линии нет":"Нет активной пары";
+                    if(links>0)last=0xff285740;
+                }
+            }
+        }
+        ink(g,line1,x,110,w,brown);
+        ink(g,line2,x,122,w,last);
     }
     private void slips(GuiGraphics g){
         var t=menu.panel;
-        if(t.getInt("pages")<1)return;
-        g.fill(12,31,270,131,0xff3d2c24);
         for(int i=0;i<3;i++){
             int y=33+33*i;
             boolean paper=!t.getString("msg"+i).isEmpty();
-            g.fill(14,y,268,y+31,paper?i==1?0xffedd7a8:PAPER:0xff604534);
             if(!paper){
-                ink(g,i==0?"Здесь может быть ваш первый заказ":"Свободное место",25,y+11,225,0xffb49473);
+                if(i==0){
+                    g.fill(27,y+4,255,y+27,0xaa3e2d25);
+                    Dials.line(g,font,"Здесь может быть твой первый заказ",32,y+12,215,PAPER,true);
+                }
                 continue;
             }
-            g.fill(17,y+3,21,y+7,0xff86482f);
-            ink(g,t.getString("who"+i),24,y+2,170,0xff783b24);
-            ink(g,t.getInt("left"+i)+" мин",218,y+2,46,0xff78472f);
-            int k=0;
-            for(var line:font.split(Component.literal(t.getString("msg"+i)),238)){
-                if(k>=2)break;
-                g.drawString(font,line,21,y+12+9*k,BLACK,false);k++;
-            }
+            int left=i==1?18:14;
+            g.fill(left+2,y+2,left+252,y+32,0x71442d19);
+            brass.slip(g,left,y,251,31);
+            brass.bulb(g,left+9,y+6,i==0?Dials.RED:i==1?Dials.AQUA:Dials.AMBER);
+            ink(g,t.getString("who"+i),left+16,y+3,174,0xff783b24);
+            ink(g,t.getInt("left"+i)+" мин",left+199,y+3,46,0xff78472f);
+            String message=t.getString("msg"+i);
+            Dials.rows(g,font,message,left+7,y+12,236,18,BLACK,false);
+            if(font.width(message)>236)extend(message,left,y,251,31);
         }
         String draft=t.getString("draft");
         String hint=t.getString("tip");
         String status=!hint.isBlank() && (draft.isBlank() || t.getInt("wait")>0)?hint:
             draft.isBlank()?t.getBoolean("blank")?"Чистый лист в рюкзаке · можно писать":"Чтобы оставить записку, принеси бумагу":"Готовый лист · "+draft;
-        int lineY=132;
-        for(var line:font.split(Component.literal(status),251)){
-            g.drawString(font,line,15,lineY,PAPER,false);
-            if((lineY+=9)>143)break;
-        }
+        g.fill(13,132,269,151,brass.shade);
+        Dials.rows(g,font,status,16,133,250,18,PAPER,true);
     }
     private static final String[] STEPS={"Датчики","Рупор","Дверь","Колба","Затвор","Видео","Батарея"};
     private void route(GuiGraphics g){
@@ -715,10 +1187,7 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
             int y=54+i*14,state=t.getInt("led"+i);
             int color=switch(state){case 1->GOOD;case 2->HAZARD;case 3->0xff77e3ff;default->0xff9aaba8;};
             g.fill(29,y,268,y+13,(i&1)==0?0xff263136:0xff20282e);
-            g.fill(18,y+2,28,y+12,BLACK);
-            g.fill(20,y+4,26,y+10,color);
-            if(state==0)g.fill(21,y+5,25,y+9,BLACK);
-            else g.fill(20,y+4,23,y+5,PAPER);
+            brass.bulb(g,23,y+6,switch(state){case 1->Dials.GREEN;case 2->Dials.RED;case 3->Dials.AQUA;default->Dials.OFF;});
             ink(g,STEPS[i],36,y+3,62,state==0?color:PAPER);
             ink(g,t.getString("part"+i),104,y+3,160,color);
         }
@@ -729,48 +1198,46 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         int wet=t.getInt("wet"),wanted=t.getInt("planned"),water=t.getInt("water");
         boolean busy=t.getBoolean("flood"),tank=menu.type==CISTERN,motor=menu.type==BOOSTER;
         int depth=t.getInt("height"),units=t.getInt("boosters");
-        g.fill(12,33,270,99,BLACK);
-        g.fill(16,37,266,95,0xff192b32);
-        g.fill(21,42,45,90,0xff091d25);
-        int y=88-water*44/Math.max(1,t.getInt("tank"));
-        g.fill(23,y,43,88,0xff2583a3);
-        if(water>0)g.fill(23,y,43,y+1,0xff98f9fe);
-        for(int i=0;i<9;i++){
-            int cap=t.getInt("depth");
-            boolean active=motor?i>8-cap:!tank && i>8-depth;
-            g.fill(23,45+i*5,active?43:i%2==0?31:27,46+i*5,active?BRASS:0xffbbd2c2);
-        }
-        ink(g,motor?"Напор до "+t.getInt("depth")+" бл.":tank?"Бак · "+t.getString("stock"):
-            "Вода · "+t.getString("quantity")+" / "+t.getInt("volume")+" вёд.",53,43,207,0xffa4e7ef);
-        ink(g,t.getString("status"),53,56,207,t.getBoolean("live") || t.getBoolean("full")?PAPER:HAZARD);
-        String action=tank?"Под возврат · "+t.getString("occupied")+" вёд.":motor?
+        int head=t.getInt("depth"),volume=t.getInt("volume"),reserve=t.getInt("reserve");
+        brass.glass(g,22,43,22,46,motor?Dials.ratio(head,8):Dials.ratio(water,t.getInt("tank")),motor?0xffb98a46:0xff2788ae);
+        extend(motor?"Высота подъёма · "+cells(head):"В этом баке · "+t.getString("stock"),19,40,28,52);
+        boolean measuring=busy && wanted>0 && !t.getBoolean("survey");
+        brass.gauge(g,210,38,1,measuring?Dials.ratio(wet,wanted):Dials.ratio(reserve,volume));
+        extend(measuring?"Залив · "+wet+" из "+wanted+" вёдер":"Общий запас · "+reserve+" из "+volume+" вёдер",207,37,54,30);
+        ink(g,motor?"Напор · "+cells(head):tank?"Бак · "+t.getString("stock"):
+            "Вода · "+t.getString("quantity")+" / "+buckets(volume),53,43,150,0xffa4e7ef);
+        String state=!busy && !motor && !tank && t.getInt("measure")>reserve?"Наполни баки":t.getString("status");
+        ink(g,state.replace(" бл."," блоков"),53,56,150,t.getBoolean("live") || t.getBoolean("full") || tank?PAPER:HAZARD);
+        String action=tank?"Под возврат · "+t.getString("occupied")+" вёдер":motor?
             "При подаче · "+t.getInt("power")+" FE/т":busy && !t.getBoolean("survey")?
-            t.getBoolean("full")?"В зале · "+wet+" вёд. · "+t.getInt("surface")+" бл.":
-            "В зале · "+wet+" / "+wanted+" вёд.":"Глубина · "+depth+" из "+t.getInt("depth")+" бл.";
+            t.getBoolean("full")?"В зале · "+buckets(wet)+" · "+cells(t.getInt("surface")):
+            "В зале · "+wet+" / "+buckets(wanted):"Глубина · "+depth+" из "+head+" блоков";
         ink(g,action,53,69,207,BRASS);
         ink(g,"Баков "+t.getInt("cisterns")+"   Насосов "+units+"   Затворов "+t.getInt("outlets"),53,82,207,edge);
         if(tank || motor){
+            brass.slip(g,15,104,252,48);
             ink(g,t.getInt("outlets")==0?"Приставь корпус к затвору или его бакам":
-                "В системе · "+t.getInt("reserve")+" из "+t.getInt("volume")+" вёд.",16,106,252,GOOD);
-            ink(g,motor?"Каждый насос поднимает воду ещё на блок":"Ведро в руку или труба с водой сверху",16,120,252,PAPER);
-            ink(g,motor?"Подведи ток сзади или снизу":"Для возврата оставь бак подключённым",16,134,252,PAPER);
+                "В системе · "+reserve+" из "+volume+" вёдер",21,110,239,0xff773620);
+            ink(g,motor?"Насос поднимает воду ещё на блок":"Ведро в руку или труба с водой сверху",21,123,239,BLACK);
+            ink(g,motor?"Подведи ток сзади или снизу":"Для возврата оставь бак подключённым",21,136,239,BLACK);
             return;
         }
         int measured=t.getInt("measure");
         if(!busy && measured>0){
             int deficit=measured-t.getInt("reserve"),tanks=t.getInt("shortTanks");
-            String need=tanks>0?"добавь баков · "+tanks:deficit>0?"долей "+deficit+" вёд.":"запас есть";
-            ink(g,"Замер · "+measured+" вёд. / "+need,16,104,252,deficit>0?HAZARD:GOOD);
-            ink(g,footnote(depth>t.getInt("depth")?"Нужен дополнительный насос":
-                "При "+t.getInt("peak")+" FE/т залив ≈ "+t.getInt("seconds")+" с"),16,118,252,PAPER);
+            ink(g,deficit>0?t.getString("shortfall"):"Запаса хватает на отсек · "+buckets(measured),16,104,252,deficit>0?HAZARD:GOOD);
+            String next=depth>t.getInt("depth")?"Нужен дополнительный насос":
+                tanks>0?(tanks==1?"Нужен ещё один бак":"Дополнительных баков · "+tanks)+"   Всего "+buckets(measured):
+                "При "+t.getInt("peak")+" FE/т залив ≈ "+t.getInt("seconds")+" с";
+            ink(g,footnote(next),16,118,252,PAPER);
             return;
         }
         String tip=t.getString("result");
         if(!busy && tip.isBlank() && t.contains("lineHint"))tip=t.getString("lineHint");
         if(tip.isBlank())tip=t.getBoolean("survey")?"Измеряем объём свободного пространства":
-            t.getBoolean("full")?t.getBoolean("refill")?"Проверь стены и долей до "+depth+" бл.":
+            t.getBoolean("full")?t.getBoolean("refill")?"Проверь стены и долей до "+depth+(depth==1?" блока":" блоков"):
                 "Кнопки − и + меняют уровень на один ряд":
-            busy?"Дверь держит воду · слив с любой стороны":
+            busy?"Перекрыть спереди · слив сзади":
             t.getInt("reserve")==0?"Наполни баки из ведра или трубы сверху":switch(t.getInt("function")){
                 case 1->"Импульс начнёт залив. Слив вручную";
                 case 2->"Начнёт при тревоге на этой линии";
@@ -780,69 +1247,13 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
         ink(g,tip,16,104,252,PAPER);
         String sub=t.contains("rim")?t.getString("rim"):t.getBoolean("survey")?"Проверка пола и стен, слой за слоем":
             t.getBoolean("drain")?"Вода возвращается самотёком":
-            t.getBoolean("full")?t.getInt("loss")>0?"Утечка · "+t.getInt("loss")+" вёд. за цикл":"Задний вентиль только осушает":
+            t.getBoolean("full")?t.getInt("loss")>0?"Утечка · "+buckets(t.getInt("loss"))+" за цикл":"Осушение с сухой стороны":
             busy?"Под нагрузкой насосов · "+t.getInt("delivery")+" из "+units:
-            "Нужен ряд воздуха · высота от "+(depth+1)+" бл.";
+            "Нужен ряд воздуха · высота от "+(depth+1)+" блоков";
         ink(g,footnote(sub),16,118,252,t.contains("rim")?HAZARD:GOOD);
         if(!built)ink(g,"Только просмотр",16,152,246,edge);
     }
-    private void irreversible(GuiGraphics g){
-        var t=menu.panel;
-        int n=t.getInt("stage"),seconds=t.getInt("seconds"),run=t.getInt("run");
-        boolean loaded=t.getBoolean("loaded");
-        g.fill(12,33,270,57,0xff2e1a20);
-        for(int i=14;i<266;i+=10){
-            g.fill(i,34,i+5,37,0xffd18e42);g.fill(i+4,53,i+9,56,0xffd18e42);
-        }
-        String title=switch(n){
-            case 4->"КАССЕТА НА МЕСТЕ · БЛОКИРОВКА";
-            case 1->"ВЗВЕДЕНО · ОПАСНО ДЛЯ ЖИЗНИ";
-            case 2->"ЭВАКУАЦИЯ · "+seconds+" с";
-            case 3->"ОБРУШЕНИЕ";
-            default->"ПУЛЬТ ПОДРЫВА";
-        };
-        ink(g,title,21,41,240,HAZARD);
-        g.fill(12,61,270,146,PAPER);
-        for(int i=74;i<145;i+=12)g.fill(13,i,269,i+1,0x34524023);
-        int span=t.getInt("span");
-        byte[] counts=t.getByteArray("map");
-        g.fill(17,65,84,132,BLACK);
-        for(int i=0;i<81;i++){
-            int x=19+i%9*7,y=67+i/9*7;
-            int k=counts.length==81?counts[i]:0;
-            g.fill(x,y,x+6,y+6,k<=0?0xff485050:k<3?0xffb05d41:k<6?0xffdc6340:0xffffab60);
-            if(i==t.getInt("safe"))g.fill(x+1,y+1,x+5,y+5,0xff76efff);
-            if(i==t.getInt("core"))g.fill(x+1,y+1,x+5,y+5,0xff94ff90);
-            if(i==t.getInt("here")){
-                g.fill(x,y+2,x+6,y+4,0xffffffff);
-                g.fill(x+2,y,x+4,y+6,0xffffffff);
-            }
-        }
-        ink(g,"Север ↑",18,135,68,BLACK);
-        ink(g,"Мой дом · "+span+" × "+span+" · высота "+t.getInt("depth"),91,65,177,0xff72221b);
-        String note=t.getString("reason");
-        if(n==2 || n==3){
-            ink(g,n==2?"Выходи из здания!":"Опасность повторных ударов",91,77,176,0xff8e2114);
-            ink(g,"Сейф останется на месте.",91,89,176,BLACK);
-            ink(g,"Ядро потребует ремонта.",91,101,176,BLACK);
-            ink(g,n==2?"Отменить можно до нуля.":"Отбой уже невозможен.",91,113,176,BLACK);
-            ink(g,n==2?"Пустой рукой по пульту.":"За стеной безопаснее.",91,125,176,0xff72221b);
-        }else{
-            ink(g,"Конструкции "+t.getInt("walls")+" · техника "+t.getInt("gear"),91,77,176,BLACK);
-            ink(g,"Личные постройки рухнут.",91,89,176,BLACK);
-            ink(g,"Сейф уцелеет. Ядро сломается.",91,101,176,BLACK);
-            ink(g,(loaded?"Кассета в гнезде":"Гнездо пусто")+" · "+run+" FE/т",91,113,176,0xff72221b);
-            ink(g,"После пуска на выход "+t.getInt("evacuate")+" с",91,125,176,0xff72221b);
-            if(note.isBlank())note=!loaded?t.getBoolean("spare")?"Вставь кассету из рюкзака.":"Нужна подрывная кассета со станции.":
-                !t.getBoolean("live")?"Проверь питание пульта.":!t.getBoolean("ready")?"Пуск заблокирован.":
-                n!=1?"Сними блокировку кнопкой «Взвод».":!t.getBoolean("current")?"Недостаточно тока для пуска.":"Пуск включит сирену и отсчёт.";
-        }
-        ink(g,"+ пульт",91,136,46,BLACK);
-        g.fill(140,137,146,143,0xff2b893a);ink(g,"ядро",149,136,29,BLACK);
-        g.fill(178,137,184,143,0xff208899);ink(g,"сейф",187,136,27,BLACK);
-        g.fill(217,137,223,143,0xffdc6340);ink(g,"обвал",226,136,40,BLACK);
-        ink(g,note,15,184,253,n==1?HAZARD:PAPER);
-    }
+    private void irreversible(GuiGraphics g){SealPanel.draw(g,font,menu.panel);}
     private final class Lever extends Button {
         final int id;
         Lever(int action,int x,int y,int w){
@@ -854,20 +1265,27 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case ACCEPT -> "Начать эвакуацию. Когда время истечёт, постройки рухнут.";
                 case ABORT -> "Вернуть предохранитель или прервать отсчёт. Кассета останется в гнезде.";
                 case PERMIT -> "Выбор гостя или отзыв текущего допуска.";
-                case CHANNEL -> "Посмотреть свои приборы по линиям. Смена номера отзовёт допуск.";
+                case CHANNEL -> "Показать приборы по линиям. Смена номера отзовёт допуск. С монтажным ключом можно взять настройку с собой.";
+                case ON_WRENCH -> !Part.SPANNER.is(minecraft.player.getMainHandItem())?
+                    "Возьми монтажный ключ в основную руку и открой линию ещё раз.":
+                    selectedPosition!=current()?"Сначала примени выбранный номер.":
+                    "Взять текущий номер и подпись зоны. ПКМ по своим приборам рядом. Пустая подпись сохраняет имя приёмника. Shift + ПКМ отменяет.";
                 case PLATE -> "Задать имя. Для вызова по тревоге выбери одинаковую зону у камеры и датчика.";
-                case MODE -> fixedMode()?"":"Сравнить режимы. До подтверждения ничего не изменится.";
-                case DELAY -> menu.type==ESCAPE?"Какую ветку отключить при сбросе.":"Задать время для выбранного режима.";
+                case MODE -> footsteps?"Сними кулачок, чтобы вернуть удары по чаше.":fixedMode()?"":"Сравнить режимы. До подтверждения ничего не изменится.";
+                case DELAY -> menu.type==ESCAPE?"Какую ветку отключить при сбросе.":menu.type==PATROL || menu.type==HORN?"Сколько секунд звучит тревога. Выбери время и нажми «Применить».":"Задать время для выбранного режима.";
                 case ROUTE -> routing?"Вернуться к записям.":"Какие приборы подключены к этому посту и что им мешает.";
-                case TEST -> menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Закрыть панель и показать границы действия только вам.";
+                case TEST -> menu.type==TRIP?"Проверить створку и проводку. Откликнутся только звонки, без запуска тревоги.":menu.type==PATROL?"Пробный звонок без боевой команды. Сам стихнет.":"Закрыть панель и показать границы действия только вам.";
                 case DRIVE -> "Вручную, обход сектора или управление сбоку редстоуном. Поворот стрелкой вернёт ручной режим.";
                 case NEXT -> "Следующая камера. Возврат к ручному управлению.";
-                case QUALITY -> "Экономия снижает частоту кадров и детализацию.";
+                case QUALITY -> "Нажми, чтобы сменить качество картинки. В режиме «Экономно» камера передаёт меньше деталей и реже обновляет кадр.";
                 case PRINT -> "Потратить лист на один снимок. Его сможет рассмотреть любой, кто получит отпечаток.";
-                case ON_CALL -> "Для одной камеры достаточно линии. Для нескольких назови датчик и камеру одинаково. Выбирать вызов последних 10 секунд. Только прямой эфир.";
-                case RESET -> menu.type==PATROL?"Снять тревогу и запомнить текущее число датчиков.":"Сбросить память реле.";
+                case AIM_TRAY -> "Перейти к камере "+autoChannel+" с работающим датчиком. Бумага останется в сумке. На нужной камере нажми «Автокадр», чтобы вложить один лист.";
+                case EXPOSE -> "Вложить лист для одного снимка по тревоге. Датчик и камера должны быть на одной линии. Если камер несколько, дай датчику и нужной камере одинаковое имя. Готовый снимок можно забрать из лотка.";
+                case EJECT -> "Забрать лист из приёмного лотка, пока его не унесли.";
+                case ON_CALL -> "Включи, чтобы пост сам переключался на камеру, откуда за последние 10 секунд пришла тревога. На линии с несколькими камерами дай датчику и нужной камере одинаковое имя. Показывается прямой эфир.";
+                case RESET -> menu.type==PATROL?"Во время тревоги останавливает вызов. В покое запоминает число датчиков.":menu.type==HORN?"Заглушить этот рупор до следующей тревоги. Свет и передатчик продолжат работать.":"Сбросить память реле.";
                 case SWITCH -> menu.type.guard()?"Сначала вставьте заряд и выберите цель.":"Включение и выключение прибора.";
-                case FLOOD -> "Подать воду или вернуть её в баки. Для возврата хватит заднего вентиля. Ток не нужен.";
+                case FLOOD -> "Чтобы вернуть воду в баки, встань у заднего вентиля на сухой стороне. Ток для слива не нужен.";
                 case ROOM -> menu.panel.getBoolean("refill")?"Заделай пролом. Проверить отсек и восстановить выбранный уровень.":
                     "Замер покажет объём, запас и время при полной мощности. Брызги отметят воду, красная метка — препятствие.";
                 case LOWER -> menu.panel.getBoolean("full")?"Слить верхний ряд в баки. Остальная вода останется. Питание не нужно.":"Снизить отметку залива на один блок.";
@@ -878,25 +1296,31 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                 case WRITE -> "Оставить записку на этой доске. Нужен один чистый лист.";
                 case SIGN -> "Выберите, будет ли видно ваше имя после публикации.";
                 case CYCLE -> "Выбрать следующего из присутствующих поблизости.";
-                case ASSIGN -> "Для разовой загрузки снимите взвод и закройте подачу. Место нужно на всю порцию. Выберите, что должен принести мастер.";
+                case ASSIGN -> "Выключи прибор. Для загрузки освободи место и закрой подачу. Для монтажа нужна своя разомкнутая муфта на проводе сзади или снизу.";
                 default -> "";
             };
             if(menu.type==SLUICE && id==SWITCH && menu.panel.getBoolean("pumping"))
-                help="Пауза остановит насосы. Чтобы вернуть воду в баки, выбери «Осушить».";
+                help="Пауза остановит насосы. Чтобы вернуть воду в баки, подойди сзади и выбери «Осушить».";
             if(menu.type==SLUICE && id==MODE)help="Вентиль работает всегда. В автоматическом режиме добавь сигнал по проводу или редстоун.";
-            if(!help.isBlank())setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(help)));
+            help=faceHelp(id,help);
+            if(!help.isBlank()){
+                setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(help)));
+                setTooltipDelay(java.time.Duration.ofMillis(420));
+            }
         }
         @Override protected void renderWidget(GuiGraphics g,int mx,int my,float delta){
             int x=getX(),y=getY(),w=getWidth();
             active=!(id==MODE && fixedMode()) && (id!=ISSUE || !menu.panel.getString("near").isBlank());
             if(id==SAVE_LABEL)active=!nextName.strip().equals(previousName);
             if(id==ERASE_LABEL)active=!nextName.isEmpty();
-            if(id==PRINT)active=menu.panel.getBoolean("paper") && image!=null &&
+            if(id==PRINT || id==EXPOSE || id==AIM_TRAY)active=(id!=PRINT || menu.panel.getBoolean("paper")) && image!=null &&
                 age-frameTick<=Math.max(25,2*menu.panel.getInt("interval"));
             if(id==ASSIGN)active=menu.panel.getBoolean("assignable");
             if(id==ISSUE && menu.panel.getBoolean("unavailable"))active=false;
             boolean card=id>=CARD && id<CARD+4;
             if(card)active=menu.panel.contains("card"+(id-CARD));
+            if(id==RESET && menu.type==HORN)active=menu.panel.getBoolean("alarmLive") &&
+                !menu.panel.getBoolean("hushed") && menu.panel.getInt("function")!=1;
             if(id==DELAY && menu.type==SEQUENCER)active=switch(menu.panel.getInt("function")){
                 case 4,5,9,10 -> true;
                 default -> false;
@@ -918,33 +1342,70 @@ public final class StationScreen extends AbstractContainerScreen<StationMenu> {
                     case BOUNDS -> state!=2 && state!=3;
                     case CARTRIDGE -> (state==0 || state==4) && (menu.panel.getBoolean("loaded") || menu.panel.getBoolean("spare"));
                     case CENSUS -> state==4 && menu.panel.getBoolean("ready");
-                    case ACCEPT -> state==1 && menu.panel.getBoolean("current");
-                    case ABORT -> state==1 || state==2;
+                    case ACCEPT -> state==1 && menu.panel.getBoolean("current") && menu.panel.getBoolean("released");
+                    case ABORT -> state==1 || state==2 && menu.panel.getBoolean("ownConsole");
                     default -> false;
                 };
             }
             if(menu.type==SLUICE && !choosing && menu.panel.getBoolean("flood"))
                 active=id==PERMIT || id==SWITCH || id==PIPE || id==FLOOD && !menu.panel.getBoolean("drain") ||
                     menu.panel.getBoolean("full") && (id==HEIGHT || id==LOWER || id==ROOM && menu.panel.getBoolean("refill"));
-            if(id==PUFF)active=menu.panel.getBoolean("spray") || menu.panel.getBoolean("on") &&
+            if(id==PUFF && menu.type==DIFFUSER)active=menu.panel.getBoolean("spray") || menu.panel.getBoolean("on") &&
                 menu.panel.getInt("function")==0 && menu.panel.getBoolean("live") && menu.panel.getInt("charge")>0;
+            if(menu.type.trap() && id==SUPPLY)active=!menu.panel.getBoolean("on") && menu.panel.getInt("charge")>0;
+            if(menu.type.trap() && id==SWITCH && !menu.panel.getBoolean("on"))
+                active=menu.panel.getBoolean("foundation") && (menu.type!=PAINT_JET || menu.panel.getInt("charge")>0);
+            if(menu.type.turret()){
+                if(id==LEFT || id==RIGHT || id==TILT || id==SUPPLY)active=!menu.panel.getBoolean("on");
+                if(id==PUFF && menu.type!=DUMMY)active=menu.panel.getBoolean("live") &&
+                    (menu.panel.getInt("function")==0 || menu.type==SQUALL && menu.panel.getInt("function")==4);
+            }
             if(id==HEIGHT)active &= menu.panel.getInt("surface")<menu.panel.getInt("depth");
             if(id==LOWER)active &= menu.panel.getInt("surface")>1;
-            if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed();
+            if(id==APPLY)active=selectedPosition>=0 && selectedPosition!=current() && !jammed() && !noSupply();
+            if(id==ON_WRENCH)active=selectedPosition==current() && !jammed() && Part.SPANNER.is(minecraft.player.getMainHandItem());
             boolean hot=active && isHoveredOrFocused();
             boolean selected=id>=PEER && id<PEER+4 && nextName.equalsIgnoreCase(presets[id-PEER]) || card && menu.panel.getInt("pressed")==id-CARD+1 ||
                 position(id) && id-dial==selectedPosition;
-            int col=hot?PAPER:selected?GOOD:active?edge:0xff626566;
-            g.fill(x,y,x+w,y+21,BLACK);g.fill(x+1,y+1,x+w-1,y+18,col);
-            g.fill(x+2,y+2,x+w-2,y+17,active && (id==ACCEPT || id==PUFF)?(hot?0xffb12f22:0xff85241e):hot?0xff795033:0xff2b353a);
-            g.fill(x+3,y+18,x+w-3,y+20,0xff544436);
-            if(selected)g.fill(x+2,y+2,x+w-2,y+17,hot?0xff416e59:0xff1d5649);
-            if(position(id) && id-dial==current()){
-                g.fill(x+5,y+6,x+10,y+12,BLACK);g.fill(x+6,y+7,x+9,y+11,GOOD);
-            }
             String s=caption(id);
             if(!getMessage().getString().equals(s))setMessage(Component.literal(s));
-            ink(g,s,x+Math.max(4,(w-font.width(s))/2),y+6,w-8,active?PAPER:0xff839295);
+            var t=menu.panel;
+            boolean engaged=switch(id){
+                case SWITCH->t.getBoolean("on");case PIPE->t.getBoolean("pipe");
+                case ON_CALL->t.getBoolean("incoming");case SIGN->t.getBoolean("signed");
+                case CENSUS->t.getInt("stage")==1;case CARTRIDGE->t.getBoolean("loaded");
+                case 102->menu.type==BLOWER && t.getBoolean("airRecover");
+                default->false;
+            };
+            boolean danger=id==ACCEPT || id==PUFF || id==FLOOD && !t.getBoolean("flood");
+            int travel=brass.key(g,x,y,w,21,active,hot,selected || engaged,danger);
+            y+=travel;
+            int pad=0,n=font.width(s);
+            if(position(id)){
+                brass.bulb(g,x+10,y+9,id-dial==current()?Dials.GREEN:selected?Dials.AMBER:Dials.OFF);
+                pad=13;
+            }else if(id==SWITCH && w>=66 && n<=1.06*(w-31)){
+                brass.toggle(g,x+2,y,engaged);
+                pad=23;
+            }else if(id==MODE && w>=78 && n<=1.18*(w-29) && !fixedMode()){
+                brass.rotary(g,x+13,y+10,Dials.ratio(t.getInt("function"),SettingDial.size(menu.type,SettingDial.FUNCTION)-1),active);
+                pad=21;
+            }else if(id==SWITCH || id==PIPE || id==ON_CALL || id==SIGN || id==102){
+                if(n<=1.14*(w-20) || s.contains(" ")){
+                    brass.bulb(g,x+9,y+9,engaged?Dials.GREEN:Dials.OFF);
+                    pad=12;
+                }else g.fill(x+6,y+17,x+w-6,y+18,engaged?0xff9adc91:0xff494846);
+            }else if(id==CHANNEL && t.contains("dialLine") && w>=66){
+                s="Линия "+(t.getInt("dialLine")+1);
+                brass.rotary(g,x+13,y+10,Dials.ratio(t.getInt("dialLine"),7),active);
+                pad=20;
+            }
+            int room=w-8-pad;
+            int tint=!active && !selected && !engaged?0xffa4aeae:hot?brass.highlight:PAPER;
+            Dials.rows(g,font,s,x+pad+4,y+1,room,18,tint,true);
+            if(font.width(s)>room && getTooltip()==null){
+                drawingButton=true;extend(s,x,y,w,21);drawingButton=false;
+            }
         }
     }
 }

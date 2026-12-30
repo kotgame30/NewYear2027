@@ -72,7 +72,7 @@ public final class Fort {
                 else if (getBlock() instanceof Steps) lines.add(Component.literal("Повтори форму ступеней в прочной стене.").withStyle(ChatFormatting.GRAY));
                 if(BenchNotes.expanded.getAsBoolean()) {
                     lines.add(Component.literal("Трещины ускоряют пролом.").withStyle(ChatFormatting.GOLD));
-                    lines.add(Component.literal("Shift + ПКМ железом — ремонт.").withStyle(ChatFormatting.AQUA));
+                    lines.add(Component.literal("ПКМ с ремкомплектом по трещине.").withStyle(ChatFormatting.AQUA));
                 }else lines.add(Component.literal("Shift · ремонт").withStyle(ChatFormatting.GOLD));
             }
         }));

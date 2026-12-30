@@ -1,0 +1,17 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "cloth17": "frostbases:block/power/tailor17",
+    "particle": "frostbases:block/power/chip_despicable",
+    "stock17": "frostbases:block/power/atelier_despicable"
+  },
+  "elements": [
+    {"from":[7.74,0.94,7.38],"to":[8.25,1.48,9.06],"faces":{"west":{"texture":"#stock17","uv":[10.025,0.025,11.975,1.975]},"east":{"texture":"#stock17","uv":[10.025,0.025,11.975,1.975]},"down":{"texture":"#stock17","uv":[10.025,0.025,11.975,1.975]},"up":{"texture":"#stock17","uv":[10.025,0.025,11.975,1.975]},"north":{"texture":"#stock17","uv":[10.025,0.025,11.975,1.975]}}},
+    {"from":[7.12,0.84,8.61],"to":[8.88,1.57,10.22],"faces":{"west":{"texture":"#stock17","uv":[14.025,2.025,15.975,3.975]},"east":{"texture":"#stock17","uv":[14.025,2.025,15.975,3.975]},"down":{"texture":"#stock17","uv":[14.025,2.025,15.975,3.975]},"up":{"texture":"#stock17","uv":[14.025,2.025,15.975,3.975]},"south":{"texture":"#stock17","uv":[14.025,2.025,15.975,3.975]}}},
+    {"from":[7.28,1.51,8.76],"to":[8.72,1.61,10.06],"faces":{"west":{"texture":"#cloth17","uv":[4.01,8.01,7.99,11.99]},"east":{"texture":"#cloth17","uv":[4.01,8.01,7.99,11.99]},"up":{"texture":"#cloth17","uv":[4.01,8.01,7.99,11.99]},"south":{"texture":"#cloth17","uv":[4.01,8.01,7.99,11.99]}}},
+    {"from":[7.21,1.36,8.61],"to":[8.79,1.69,8.88],"faces":{"west":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"east":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"up":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"north":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]},"south":{"texture":"#stock17","uv":[8.025,0.025,9.975,1.975]}}},
+    {"from":[7.12,0.84,8.61],"to":[8.88,1.36,8.61],"faces":{"north":{"texture":"#stock17","uv":[14.025,2.585959,15.975,3.975]}}},
+    {"from":[7.12,1.36,8.61],"to":[7.21,1.57,8.61],"faces":{"north":{"texture":"#stock17","uv":[15.875284,2.025,15.975,2.585959]}}},
+    {"from":[8.79,1.36,8.61],"to":[8.88,1.57,8.61],"faces":{"north":{"texture":"#stock17","uv":[14.025,2.025,14.124716,2.585959]}}}
+  ]
+}

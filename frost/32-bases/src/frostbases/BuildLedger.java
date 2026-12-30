@@ -82,6 +82,22 @@ public final class BuildLedger {
                 p.getX()>>4==chunk.getPos().x && p.getZ()>>4==chunk.getPos().z)accept.accept(pos,stamp);
         });
     }
+    // Only the owner's own surviving placements may appear as exclusions.
+    // This includes chalk work and material laid before registration. No
+    // terrain, contents, guests, other homes or inferred stamps.
+    static void spared(LevelChunk chunk,Base b,java.util.function.Consumer<BlockPos> accept){
+        BuildLedger book=chunk.getExistingDataOrNull(FrostBases.BUILD_BOOK);
+        if(book==null)return;
+        book.builders.forEach((key,builder)->{
+            if(!b.owner().equals(builder))return;
+            var at=BlockPos.of(key);
+            if(!b.contains(at) || b.anchor(at) || at.getX()>>4!=chunk.getPos().x || at.getZ()>>4!=chunk.getPos().z)return;
+            var stamp=book.stamps.get(key);
+            if(stamp!=null && stamp.base().equals(b.id()))return;
+            var state=chunk.getBlockState(at);
+            if(state.getBlock() instanceof PowerBlock || masonry(state))accept.accept(at);
+        });
+    }
     /** Invalidate on real replacement, including mechanical moves, without loading
      * neighbors. Changing the angle of a door or relighting a lamp is harmless. */
     public static void changed(LevelChunk chunk,BlockPos pos,BlockState old,BlockState next,boolean moving){
@@ -225,7 +241,7 @@ public final class BuildLedger {
             record(w,home,pos,generation,false);
         }
     }
-    private static void record(ServerLevel w,Base home,BlockPos pos,long generation,boolean part){
+    static void record(ServerLevel w,Base home,BlockPos pos,long generation,boolean part){
         var chunk=loaded(w,pos);
         if(chunk==null)return;
         chunk.getData(FrostBases.BUILD_BOOK).stamps.put(pos.asLong(),
