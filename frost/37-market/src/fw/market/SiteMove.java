@@ -120,7 +120,8 @@ final class SiteMove {
             var local=f.source(pos).subtract(f.origin());
             var prev=level.getBlockState(pos);var expected=state(level,edit,"to");
             boolean opened=gate(h,local)&&(prev.isAir()||prev.is(Blocks.RAIL))&&SiteActors.openLane(level,local.getX());
-            if(!similar(expected,prev)&&!opened&&!(expected.is(Blocks.SNOW)&&prev.isAir()))
+            boolean snow=Grove.active(f)&&expected.isAir()&&prev.is(Blocks.SNOW);
+            if(!similar(expected,prev)&&!snow&&!opened&&!(expected.is(Blocks.SNOW)&&prev.isAir()))
                 throw SiteCheck.bad("Изменилась служебная постройка. Ничего не удалено",pos);
             if(bases.blocked(pos)||!harmless(level,pos))throw SiteCheck.bad("Есть содержимое или право на участок",pos);
             BlockState original=state(level,edit,"from");
@@ -142,6 +143,19 @@ final class SiteMove {
             if(SiteCheck.shore(f,local,book.level,pos,prev))continue;
             if(expected.equals(prev)||expected.isAir()&&prev.isAir())continue;
             var delta=change(pos,prev,expected);edits.add(delta);placed.add(delta.copy());
+        }
+        if(Grove.active(f)){
+            // checkBuilding has just verified the complete footprint, including
+            // every open square. Keep its original state in the same journal.
+            for(BlockPos pos:BlockPos.betweenClosed(c.box().low(),c.box().high())){
+                var local=f.source(pos).subtract(f.origin());
+                if(h.cells.containsKey(local))continue;
+                var was=book.level.getBlockState(pos);
+                // Snow on twigs must come away with them instead of floating above the path.
+                if(was.isAir()||local.getY()==-1&&SiteCheck.clear(was))continue;
+                var cut=change(pos,was,Blocks.AIR.defaultBlockState());
+                edits.add(cut);placed.add(cut.copy());
+            }
         }
         newRow.put("owned",placed);
     }

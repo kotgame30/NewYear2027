@@ -206,6 +206,7 @@ final class SiteCheck {
     void checkBuilding(Candidate c)throws IOException{
         var f=c.frame();var h=book.design(f);var box=c.box();
         boolean pier=f.id().equals("walrus")&&!NorthHouses.DRY.equals(f.design()),bind=f.mode().equals("bind"),legacy=f.mode().equals("legacy");
+        Grove grove=Grove.active(f)?new Grove(book,f):null;
         if(legacy)return; // A rollback checks the exact released cells and the old sockets separately.
         for(int x=box.low().getX();x<=box.high().getX();x++)for(int z=box.low().getZ();z<=box.high().getZ();z++){
             var under=new BlockPos(x,box.low().getY()-1,z);
@@ -241,14 +242,16 @@ final class SiteCheck {
                         throw bad("Занята опора причала",p);
                     if(mooring&&!NorthHouses.VERSION.equals(f.design())||local.getY()<=-4)continue;
                     if(local.getY()==-1&&!water(s)&&!s.is(Blocks.ICE))throw bad("Нет воды под причалом",p);
-                }else if(!clear(s))throw bad("Занята площадка или низкий потолок · "+box.line(),p);
+                }else if(grove!=null)grove.witness(p,s);
+                else if(!clear(s))throw bad("Занята площадка или низкий потолок · "+box.line(),p);
             }
         }
+        if(grove!=null)grove.verify();
         for(var access:h.access){
             BlockPos foot=f.anchor().offset(access.rotate(f.spin()));
             if(!level.getBlockState(foot.below()).isFaceSturdy(level,foot.below(),Direction.UP)||
                 !level.getBlockState(foot.below()).getFluidState().isEmpty())throw bad("Нет сухого входа",foot);
-            for(int k=0;k<4;k++)if(!clear(level.getBlockState(foot.above(k))))throw bad("Нужен просвет для подхода верхом",foot);
+            for(int k=0;k<4;k++)if((grove==null||!box.has(foot.above(k)))&&!clear(level.getBlockState(foot.above(k))))throw bad("Нужен просвет для подхода верхом",foot);
         }
         if(bind){
             for(var socket:h.actors){

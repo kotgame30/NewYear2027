@@ -38,7 +38,7 @@ public final class ShopStreet {
         Vec3 camera=e.getCamera().getPosition();
         boolean dirty=false;
         for(var f:SiteView.frames()){
-            if(!("north1".equals(f.design())||"north-dry".equals(f.design())||"north-hoist".equals(f.design())||"north-loom".equals(f.design())||"north-archive".equals(f.design()))||!SiteView.loaded(world,f.anchor()))continue;
+            if(!("north1".equals(f.design())||"north-grove".equals(f.design())||"north-dry".equals(f.design())||"north-hoist".equals(f.design())||"north-loom".equals(f.design())||"north-archive".equals(f.design()))||!SiteView.loaded(world,f.anchor()))continue;
             Fittings art=switch(f.id()){
                 case "beaver"->mill;
                 case "sable"->attic;

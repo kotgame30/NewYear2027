@@ -29,7 +29,7 @@ public final class SiteBook {
         if(NorthHouses.LOOM.equals(frame.design())&&frame.id().equals("sable"))return northern.get("sable.loom");
         if(NorthHouses.HOIST.equals(frame.design())&&frame.id().equals("beaver"))return northern.get("beaver.hoist");
         if(NorthHouses.DRY.equals(frame.design())&&frame.id().equals("walrus"))return northern.get("walrus.dry");
-        return (NorthHouses.VERSION.equals(frame.design())?northern:designs).get(frame.id());
+        return (NorthHouses.VERSION.equals(frame.design())||Grove.active(frame)?northern:designs).get(frame.id());
     }
     final Map<String,Course> paths=new LinkedHashMap<>();
     final Map<String,SiteFrame> defaults=new LinkedHashMap<>();
@@ -151,7 +151,7 @@ public final class SiteBook {
     static void validate(SiteFrame f)throws IOException{
         String m=f.mode(),v=f.design();
         boolean ok=f.road()?(Set.of("legacy","off","route").contains(m)&&(v.equals(VERSION)||v.equals("loop")||v.matches("file-[a-z0-9_-]{1,24}"))):
-            Set.of("legacy","off","build","bind").contains(m)&&v.equals(VERSION)||
+            Grove.active(f)||Set.of("legacy","off","build","bind").contains(m)&&v.equals(VERSION)||
                 (m.equals("build")||m.equals("bind"))&&(v.equals(NorthHouses.VERSION)&&NorthHouses.ids().contains(f.id())||
                     v.equals(NorthHouses.ARCHIVE)&&f.id().equals("crow")||
                     v.equals(NorthHouses.LOOM)&&f.id().equals("sable")||

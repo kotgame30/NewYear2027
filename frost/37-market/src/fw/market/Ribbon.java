@@ -178,6 +178,7 @@ final class Ribbon {
             w.sendParticles(ParticleTypes.HAPPY_VILLAGER,at.x,at.y,at.z,8,.31,.16,.17,.017);
             w.playSound(null,p.blockPosition(),SoundEvents.FIREWORK_ROCKET_TWINKLE,SoundSource.PLAYERS,.46f,.94f);
             sound(p,SoundEvents.CHICKEN_EGG,.66f);
+            if(Foma.live!=null)Foma.live.voice.opened(Foma.live,p,"prank");
             var receipt=parcel("laugh","Ценный воздух","Шесть литров. Улетел весь.");
             receipt.button(106,185,188,26,"Это я запомню",()->Page.close(p));
             receipt.bind(()->true,null,false).show(p);

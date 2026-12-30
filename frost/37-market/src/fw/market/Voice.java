@@ -124,7 +124,7 @@ final class Voice {
         final Deque<String> recent=new ArrayDeque<>();
         int entity=-1,stories,phoneCount,rideLines,session;
         long shift=Long.MIN_VALUE,firstSeen,lastSeen,speechEnd,nextLine,nextPhone,radioUntil,
-            addressingUntil,arrival,nextIdle,followAt,lastTrouble,groupAt;
+            addressingUntil,arrival,nextIdle,followAt,lastTrouble,groupAt,asideAt;
         UUID addressed,followWho;
         boolean active,greeted,crowd,traded,farewell,quiet,radioPlayed,engine;
         String radioKey="",speaking="",follow="";
@@ -202,7 +202,7 @@ final class Voice {
         if(s.entity!=f.getId()){
             s.entity=f.getId();s.radioUntil=0;s.radioKey="";s.engine=false;
             s.active=false;s.speechEnd=s.nextLine=0;s.speaking="";s.pending=null;
-            s.follow="";s.customers.clear();s.addressed=null;s.arrival=0;s.rideLines=0;
+            s.follow="";s.customers.clear();s.addressed=null;s.arrival=0;s.rideLines=0;s.asideAt=0;
         }
         if(s.shift!=f.shift()){s.shift=f.shift();s.stories=0;s.radioPlayed=false;}
     }
@@ -257,6 +257,7 @@ final class Voice {
             case RETURN,BID->p!=null&&s.customers.contains(line.who);
             case INVITE->p!=null&&canInvite(f,p,s.visit(p).offered);
             case RIDE->p!=null&&aboard(f,p)&&(!line.key.equals("dont_distract")||f.travelling())
+                &&(!line.key.equals("friend")&&!line.key.equals("rough_day")||f.travelling()&&Journey.cruising())
                 &&(!line.key.equals("escort")||!f.travelling())
                 &&(!line.key.equals("belt")||f.ridingAlong(Gelik.cabin(f).seat(p)));
             case PHONE->!f.travelling()&&s.customers.isEmpty()&&!Journey.leaving();
@@ -562,6 +563,7 @@ final class Voice {
             Set.of("deal_talk","agree","also_works","okay","fine").contains(s.speaking)){
             look(f,p,24);return;
         }
+        if(type.equals("parcel")&&fresh("check_only",700)&&say(f,p,Kind.RESULT,"check_only"))return;
         if((type.equals("last")||type.equals("valuable"))&&cooldown("empty_tray",200)){
             look(f,p,38);
             if(type.equals("valuable")&&say(f,p,Kind.RESULT,"fine","solved"))return;
@@ -689,6 +691,39 @@ final class Voice {
             if(visible(f,p,meet))say(f,p,Kind.COMMENT,"kidding");
         }
     }
+    // An unhurried stretch of road can hold one aside. A detour, a stop or a new
+    // warning wins immediately. In particular this can never delay setting off.
+    private void onRoad(Foma f,long t){
+        if(s.asideAt==0||t<s.asideAt||!f.travelling()||t%20!=0)return;
+        if(t>s.asideAt+360){s.asideAt=0;return;}
+        if(!Journey.cruising()||s.pending!=null||s.quiet||speaking()||s.nextLine>t||
+            !s.follow.isEmpty()||!calm(f)||MarketDirection.speaking(f)||channelNow()!=0)return;
+        var car=Gelik.cabin(f);
+        if(car==null)return;
+        int guests=0;
+        ServerPlayer to=null;
+        for(var who:car.getPassengers())if(who instanceof ServerPlayer p&&
+                f.ridingAlong(car.seat(p))&&visible(f,p,7)&&!f.dispute.banned(p)){
+            if(to==null||regular(p)&&!regular(to))to=p;
+            guests++;
+        }
+        if(to==null)return;
+        s.asideAt=0;
+        if(s.lastTrouble>0&&t-s.lastTrouble<800&&fresh("rough_day",3600)){
+            say(f,to,Kind.RIDE,"rough_day");return;
+        }
+        if((guests>1||f.attitude(to)>0&&regular(to))&&fresh("friend",18000)&&
+                !VoiceReserve.held("friend")&&f.attitude(to)>=0)say(f,to,Kind.RIDE,"friend");
+    }
+    void opened(Foma f,ServerPlayer p,String type){
+        if(!visible(f,p,6)||!room(f)||MarketDirection.speaking(f)||f.travelling()||f.dispute.banned(p))return;
+        boolean prank=type.equals("prank");
+        if(!cooldown(prank?"ribbon":"wrapper",prank?520:920))return;
+        look(f,p,22);
+        if(prank)say(f,p,Kind.COMMENT,"laugh","kidding","no_offense");
+        else if(type.equals("drink")&&chance(f,42))say(f,p,Kind.COMMENT,"as_is","clear");
+        else if(type.equals("pack")&&chance(f,38))say(f,p,Kind.COMMENT,"no_letdown","okay");
+    }
     void update(Foma f){
         station(f);long t=now();
         if(s.quiet)return;
@@ -709,6 +744,7 @@ final class Voice {
             }else if(t>=line.at-5&&t>=s.speechEnd&&line.who!=null)look(f,find(f,line.who),24);
         }
         followUp(f);
+        onRoad(f,t);
         if(f.travelling()&&speaking()&&s.speaking.equals("dont_distract")){
             var p=find(f,s.addressed);
             if(p!=null&&aboard(f,p)&&f.speech(0)<10&&f.speed()<.28)f.lookAside(p);
@@ -748,7 +784,7 @@ final class Voice {
         if(++v.distracted>=2&&fresh("dont_distract",600))say(f,p,Kind.RIDE,"dont_distract");
     }
     void depart(Foma f){
-        s.arrival=0;
+        s.arrival=0;s.asideAt=now()+between(f,220,370);
         var car=Gelik.cabin(f);
         if(car==null)return;
         for(var rider:car.getPassengers())if(rider instanceof ServerPlayer p){
@@ -758,7 +794,7 @@ final class Voice {
         }
     }
     void dock(Foma f){
-        station(f);s.arrival=now();s.rideLines=0;s.nextIdle=now()+400;
+        station(f);s.arrival=now();s.rideLines=0;s.asideAt=0;s.nextIdle=now()+400;
     }
     boolean blocked(Foma f,ServerPlayer p){
         return p!=null&&visible(f,p,8)&&say(f,p,Kind.WARNING,"step_away");

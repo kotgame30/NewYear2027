@@ -127,6 +127,7 @@ final class GloveBox {
                 String reason=Ledger.commit(p,(root,b)->Page.busy(p)?CHANGED:change(b,pos,expected));
                 if(reason!=null){room(p,reason);return p.getItemInHand(hand);}
             }
+            if(kind!=Kind.SMOKE&&Foma.live!=null)Foma.live.voice.opened(Foma.live,p,kind==Kind.PACK?"pack":"drink");
             p.awardStat(Stats.ITEM_USED.get(this));
             p.getCooldowns().addCooldown(this,kind==Kind.SMOKE?32:11);
             switch(kind){

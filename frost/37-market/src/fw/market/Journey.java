@@ -39,7 +39,9 @@ final class Journey {
             passing=f.design().equals(SitePlan.VERSION)?book.paths.get(f.id()).bypass():null;
             if(passing!=null)passing=passing.place(f);
         }
-        districts.add(new District(id,name,a,b,ice&&f==null,path,passing));
+        // A placed path has already passed SiteCheck with surveyed ice enabled.
+        // Recheck ice and its supporting water at arrival, including after reload.
+        districts.add(new District(id,name,a,b,ice||f!=null,path,passing));
     }
     private void use(int index){
         district=index;
@@ -114,6 +116,11 @@ final class Journey {
     // Optional direction reuses normal steering, clearances, braking, door
     // delays and the existing call for passengers. No instant position changes.
     private double pullOver(){return distance+Math.max(5.4,velocity*velocity/.017+2.25);}
+    static boolean cruising(){
+        var r=run;
+        return r!=null&&r.phase==Phase.ROAD&&!r.urgent&&!r.hailed&&!r.reverse&&!r.retryAtFork&&
+            r.blocked==0&&r.paused==0&&r.velocity>.12&&r.pullIn<=0&&r.target()-r.distance>65;
+    }
     static boolean canHalt(Foma f){
         var r=run;
         if(r==null||r.phase!=Phase.ROAD||!f.travelling()||r.urgent||r.hailed||r.reverse||r.blocked>0||

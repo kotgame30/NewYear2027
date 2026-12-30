@@ -262,6 +262,7 @@ final class Trunk {
         display();
         String sale=o.swap()?"swap":o.demand()?"order":o.group().equals("pool/STOCK/rare")&&total>=4?
             "valuable":left(o)==0?"last":"stock";
+        if(o.sell()&&o.goods().id().equals("frostmarket:grand_box"))sale="parcel";
         actor.voice.sale(actor,p,sale,lots);
         if(o.swap())Page.stamp(p);
         String receipt=o.sell()?"−"+total+" мон. · +"+(o.goods().amount()*lots)+" шт.":
