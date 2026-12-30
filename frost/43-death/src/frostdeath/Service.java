@@ -401,7 +401,12 @@ final class Service {
         sessions.remove(p.getUUID()); // Single use, even on cancellation or full inventory.
         if(r.verb()==Wire.CANCEL){shipping.menus.leave(p);return;}
         if(s.mode==Wire.INSPECT){close(p,"");return;}
-        if(s.mode==Wire.PROPOSAL){shipping.answer(p,s,r.verb()==Wire.ACCEPT);return;}
+        if(s.mode==Wire.PROPOSAL){
+            if((r.verb()!=Wire.ACCEPT&&r.verb()!=Wire.BACK)||r.row()!=0||r.amount()!=0||!r.basket().isEmpty()){
+                close(p,"Проверь предложение заново.");return;
+            }
+            shipping.answer(p,s,r.verb()==Wire.ACCEPT);return;
+        }
         if(s.mode==Wire.DRILL){
             if(!Campaign.DEMO||s.purchase==null||r.verb()!=Wire.OPEN||r.amount()!=0||!r.basket().isEmpty()||
                 s.expires<=server.getTickCount()||r.row()<0||r.row()>=s.revision){close(p,"Заново открой список.");return;}

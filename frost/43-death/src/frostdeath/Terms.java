@@ -135,7 +135,7 @@ record Terms(int version,int cap,int assets,int supplies,Map<Integer,Assay> rows
             int flags=row.cargo?Wire.INSIDE:bag?Wire.PACK:0;
             if(q.cost()>cap)flags|=Wire.CLOSED_ROW;
             result.add(q.line(result.size(),available).layout(-1,flags,from,
-                q.cost()>cap?"Нужно "+q.cost()+", доступно "+cap:row.cargo?"Отдельно, без рюкзака":bag?"Только рюкзак с улучшениями":"В инвентарь",family));
+                q.cost()>cap?"Не помещается в долю":row.cargo?"Отдельно, без рюкзака":bag?"Только рюкзак с улучшениями":"В инвентарь",family));
         });
         return result;
     }

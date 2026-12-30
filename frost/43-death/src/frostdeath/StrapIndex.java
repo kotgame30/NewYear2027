@@ -31,20 +31,11 @@ final class StrapIndex {
         var loads=new ArrayList<Wire.Load>();
         for(var l:lots.stream().limit(3).toList()){
             var byKind=new LinkedHashMap<Assay,Integer>();
-            // A raid lot already contains the withdrawn stock. PvP lots may also
-            // hold a private pledge, so only expose their signed cargo quantities.
-            if(Dispatch.raid(l)){
-                Dispatch.terms(l).rows().forEach((k,q)->{
-                    var stack=l.stock(k);
-                    if(!stack.isEmpty())byKind.merge(q,stack.getCount(),Math::addExact);
-                });
-            }else if(Satchel.fixed(l)){
-                var goods=Satchel.cargo(l);
-                Dispatch.terms(l).rows().forEach((k,q)->{
-                    int n=goods.getOrDefault(TicketRows.id(l,k),0);
-                    if(n>0)byKind.merge(q,n,Math::addExact);
-                });
-            }
+            var goods=Satchel.manifest(l);
+            Dispatch.terms(l).rows().forEach((k,q)->{
+                int n=goods.getOrDefault(TicketRows.id(l,k),0);
+                if(n>0)byKind.merge(q,n,Math::addExact);
+            });
             var icons=byKind.entrySet().stream().limit(8).map(e->
                 new Wire.Unit(e.getKey().displayIcon(),e.getKey().name(),e.getValue())).toList();
             loads.add(new Wire.Load(ParcelPage.ticks(Dispatch.left(l,road.clock.now())),byKind.size(),icons));

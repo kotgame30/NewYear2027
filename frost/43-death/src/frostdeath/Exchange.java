@@ -187,7 +187,7 @@ final class Exchange implements Desk {
             return Preview.fail(State.STALE,"Заново открой партию возле приёмщика.");
         if(!CashPort.allow(ledger.server,p.getUUID()))return Preview.fail(State.WAITING,"Предыдущая выдача ещё сверяется. Вещи сохранены.");
         if(road.partner instanceof Reception rx){
-            if(Satchel.fixed(l)&&rx.tariff().isBlank())return Preview.fail(State.OFFLINE,"Касса не отвечает. Мешок остаётся у тебя.");
+            if(Satchel.direct(l)&&rx.tariff().isBlank())return Preview.fail(State.OFFLINE,"Касса не отвечает. Мешок остаётся у тебя.");
             if(o.action()==Action.BUY&&!rx.openFor(p.getUUID(),"public"))
                 return Preview.fail(State.OFFLINE,"Сейчас полка закрыта. Покупка не проведена.");
             if((o.action()==Action.REDEEM||o.action()==Action.WORK)&&rx.tariff().isBlank())
@@ -393,7 +393,7 @@ final class Exchange implements Desk {
             var plan=new ReturnPlan(p,parcel,order.restore(),-1,0);
             if(plan.pending==0){
                 packing=plan.packing;parcel=null;received.putAll(held);held.clear();
-            }else if(Satchel.fixed(l)&&plan.given>0){
+            }else if(Satchel.direct(l)&&plan.given>0){
                 // Foreign awards append in sorted source order, with no home-slot remapping.
                 packing=plan.packing;
                 int out=41;
@@ -414,7 +414,7 @@ final class Exchange implements Desk {
         if(ticket.work()>0)TrailEvents.add(next,ticket.operation(),ticket.actor(),"work.finished","",ticket.work(),"accepted");
         if(!order.sold().isEmpty())TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"goods.sold",order.sold(),"accepted");
         if(packing!=null)TrailEvents.units(next,l,ticket.operation(),ticket.actor(),"goods.received",received,"counter");
-        if(Satchel.fixed(l))order.request().put("held30",Dispatch.quantities(held));
+        if(Satchel.direct(l))order.request().put("held30",Dispatch.quantities(held));
         String text=parcel!=null?received.isEmpty()?"Весь мешок ждёт на стойке. Освободи место.":"Часть в инвентаре. Остаток ждёт на стойке.":
             !closing?"Получено. Повторная оплата не нужна.":
             Dispatch.raid(l)?"Выдано ровно то, что изъято из сейфа. Полки не изменились.":

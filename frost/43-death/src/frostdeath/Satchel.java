@@ -16,6 +16,26 @@ final class Satchel {
     static boolean current(Lot l){return l!=null&&l.policy.getInt("loot_revision")==30&&!Dispatch.raid(l);}
     static boolean choosing(Lot l){return current(l)&&Dispatch.phase(l)==Dispatch.READY;}
     static boolean fixed(Lot l){return current(l)&&(Dispatch.hauled(l)||Dispatch.ground(l));}
+    // Neither a signed PvP bag nor an ordinary withdrawal needs another
+    // selection at the counter. Special claims still have their own procedure.
+    static boolean direct(Lot l){
+        if(fixed(l))return true;
+        if(l==null||!Dispatch.raid(l)||!Dispatch.hauled(l)||!l.policy.hasUUID("vault_id"))return false;
+        var rows=Dispatch.terms(l).rows();
+        return !rows.isEmpty()&&rows.values().stream().noneMatch(Assay::special);
+    }
+    /** Public to the courier only. A vault lot contains just the actual withdrawal.
+     * A PvP lot can also contain a private pledge, which must never be shown here. */
+    static Map<Integer,Integer> manifest(Lot l){
+        if(fixed(l))return cargo(l);
+        if(!Dispatch.raid(l))return Map.of();
+        var out=new LinkedHashMap<Integer,Integer>();
+        for(int k:Dispatch.terms(l).rows().keySet()){
+            var stack=l.stock(k);
+            if(!stack.isEmpty())out.put(TicketRows.id(l,k),stack.getCount());
+        }
+        return out;
+    }
     static void start(Lot l,Rules rules,int duration,int factor){
         var p=l.policy;
         p.putInt("loot_revision",30);

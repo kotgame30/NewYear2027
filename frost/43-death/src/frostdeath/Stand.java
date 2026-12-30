@@ -260,7 +260,7 @@ final class Stand {
         var all=cards(p);
         if(note.isEmpty()&&!all.isEmpty()&&all.getFirst().carrier()&&all.stream().filter(Card::carrier).count()==1){
             var single=game.ledger.get(all.getFirst().id());
-            if(Satchel.fixed(single)&&!Dispatch.pending(single)){show(p,single,"");return;}
+            if(Satchel.direct(single)&&!Dispatch.pending(single)){show(p,single,"");return;}
         }
         boolean tips=road.notes.offered(p);
         if(!tips&&all.size()==1&&note.isEmpty()){
@@ -336,7 +336,7 @@ final class Stand {
             game.open(p,l,note);return;
         }
         if(Dispatch.sameCourier(l,p.getUUID())&&!road.here(p)){offer(p,l,note);return;}
-        if(Satchel.fixed(l)){road.parcels.show(p,l,note);return;}
+        if(Satchel.direct(l)){road.parcels.show(p,l,note);return;}
         var view=desk.open(p,l.id);
         if(view.state()!=State.READY){game.close(p,view.note());return;}
         var c=view.card();
@@ -443,7 +443,7 @@ final class Stand {
         String pay=plan.reward()>0?"Выплата "+plan.reward()+" мон.":plan.charge()>0||plan.work()>0?
             plan.work()>0?"Взнос "+plan.charge()+" · "+Wire.duration(CounterTerms.seconds(road.rules,plan.work())):"К оплате "+plan.charge()+" мон.":"Без оплаты";
         String used=view.card().carrier()?Dispatch.raid(l)?"Сейф · списано при изъятии":
-            "Очки · "+view.card().available()+" − "+plan.spent()+" = "+plan.left():"";
+            plan.left()>0?"Часть доли":"Вся доля":"";
         String note=type==Action.WORK&&plan.work()>0?"Взнос "+Wire.coins(plan.charge())+" · работа "+Wire.duration(CounterTerms.seconds(road.rules,plan.work()))+". Забери заказ здесь, когда закончишь.":plan.note();
         if(view.card().carrier()&&!Dispatch.raid(l)&&!l.policy.getBoolean("magazine")&&type!=Action.APPLY){
             String sealed=Surrender.sealed(l)>0?" + "+Wire.coins(Surrender.sealed(l))+" из пломбы":"";

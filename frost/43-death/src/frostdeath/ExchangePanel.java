@@ -61,7 +61,7 @@ final class ExchangePanel {
     private String status(){
         return switch(mode()){
             case Wire.PROMPT,Wire.GROUND,Wire.CARRIER,Wire.MINE->s.page.stow();
-            case Wire.QUICK->s.page.preview()+"   ·   Всего "+s.page.budget();
+            case Wire.QUICK->s.page.preview();
             case Wire.CONTEST->"Точка спора · за воротами";
             default->"";
         };

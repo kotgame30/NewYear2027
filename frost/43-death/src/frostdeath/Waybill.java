@@ -29,7 +29,7 @@ final class Waybill {
         boolean parked=page.lines().stream().anyMatch(a->a.has(Wire.PARKED));
         String[] bins=owner?new String[]{"Вернуть","Унесено","Под залогом"}:
             receipt?(parked?new String[]{"В инвентаре","На стойке"}:new String[]{"В инвентаре"}):
-            new String[]{s.mode()==Wire.UNSEAL?"Получишь сейчас":page.action().equals("Вернуть своё")?"Вернётся тебе":"В гараже"};
+            new String[]{s.mode()==Wire.UNSEAL?"К выдаче":page.action().equals("Вернуть своё")?"Вернётся тебе":"В гараже"};
         int n=bins.length;
         int lineH=23,rows=Math.max(1,(h-31)/lineH);
         int part=(w-4*(n-1))/n;

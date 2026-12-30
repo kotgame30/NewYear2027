@@ -252,7 +252,11 @@ final class TradeBook {
                 "Зелёные строки получишь ты. Золотые выкупит скупщик.";
         if(!automatic.isEmpty())note=lot.policy.getBoolean("magazine")?"За предметную долю получишь семь патронов.":
             "В выдачу уже включены монеты за доставку · "+Surrender.sealed(lot)+".";
-        return new Preview(fits?State.READY:State.NO_SPACE,fits?note:"Освободи место в инвентаре. Ничего не списано.",total,
+        // Sealed raid cargo has already been paid for at the safe. Only its
+        // carrier can leave the uncollected part on a named receipt.
+        boolean hold=!fits&&vault&&!buyer&&o.action()==Action.TAKE&&Satchel.direct(lot);
+        return new Preview(fits||hold?State.READY:State.NO_SPACE,fits?note:hold?
+            "Что не поместится, останется на стойке на твоё имя.":"Освободи место в инвентаре. Ничего не списано.",total,
             Math.max(0,left-total),cash,reward,amount-cash,keys,transferred,owner,fits);
     }
 }

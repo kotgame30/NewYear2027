@@ -87,18 +87,18 @@ final class ParcelPage {
     void show(ServerPlayer p,Lot l,String warning){
         var view=road.desk.open(p,l.id);
         if(view.state()!=State.READY){game.close(p,view.note());return;}
-        var rows=contents(l,Satchel.cargo(l),Wire.INCLUDED,"К выдаче");
+        var rows=contents(l,Satchel.manifest(l),Wire.INCLUDED,"К выдаче");
         var menu=game.issue(p,Wire.UNSEAL,l,List.of());
         var parcel=Remainder.award(road.store,l,p.getUUID(),p.getGameProfile().getName(),heldBySlot(l));
         var plan=new ReturnPlan(p,parcel,false,-1,0);
         String msg=plan.pending==0?"Заберёшь всё сразу.":"Остаток подождёт на стойке. "+plan.available(parcel)+".";
         if(!Satchel.liveCash(road,p.getUUID()))warning="Касса не отвечает. Мешок остаётся у тебя.";
-        Wire.send(p,new Wire.Page(menu.nonce(),Wire.UNSEAL,"Доминик · Выдача",warning.isBlank()?msg:warning,"Забрать",0,rows,
+        Wire.send(p,new Wire.Page(menu.nonce(),Wire.UNSEAL,Dispatch.raid(l)?"Добыча из сейфа":"Доминик · Выдача",warning.isBlank()?msg:warning,"Забрать",0,rows,
            ticks(Dispatch.left(l,road.clock.now()))).message(warning.isBlank()?Wire.Page.INFO:Wire.Page.ATTENTION));
     }
     private Map<Integer,Integer> heldBySlot(Lot l){
         var bySlot=new LinkedHashMap<Integer,Integer>();
-        Satchel.cargo(l).forEach((id,n)->bySlot.put(TicketRows.slot(l,id),n));
+        Satchel.manifest(l).forEach((id,n)->bySlot.put(TicketRows.slot(l,id),n));
         return bySlot;
     }
     private void collect(ServerPlayer p,Lot l){
@@ -207,11 +207,14 @@ final class ParcelPage {
             }
             game.close(p,"");return;
         }
-        if(!Satchel.fixed(l)){game.close(p,"Эта выдача уже закрыта.");return;}
         if(mode==Wire.UNSEAL){
+            if(!Satchel.direct(l)||!r.basket().isEmpty()||r.row()!=0||r.amount()!=0){
+                game.close(p,"Открой выдачу заново.");return;
+            }
             if(r.verb()==Wire.BACK){road.menus.counter(p,"Другие партии");return;}
             if(r.verb()==Wire.ACCEPT&&Dispatch.sameCourier(l,p.getUUID())&&road.here(p)){collect(p,l);return;}
         }
+        if(!Satchel.fixed(l)){game.close(p,"Эта выдача уже закрыта.");return;}
         if(mode==Wire.BAG&&Dispatch.sameCourier(l,p.getUUID())&&(r.verb()==Wire.DROP||r.verb()==Wire.GIVE)||
            mode==Wire.FOUND&&Dispatch.ground(l)&&r.verb()==Wire.SEND){
             road.menus.respond(p,l,r);return;
