@@ -134,15 +134,16 @@ public final class Shops {
             &&shops.getCompound("opening").getCompound(player).getInt(o.id())>=2&&stockLeft(shops,shift,o)>0;
     }
     static int remaining(CompoundTag shops, String player, long shift, Offer o) {
-        // For a supply the limit is a cart size, never a shared or personal allowance.
-        if (o.repeatable()) return o.limit();
+        // Cart size and shift allocation are independent. Never share a starter quota.
+        if (o.repeatable()) return Math.min(o.limit(),o.supply().allowance(shops,player,shift));
         if (o.personal()) return personal(shops,player,shift)==o.kind() ? 1 : 0;
         return limited(shops,player,shift,o)?0:stockLeft(shops,shift,o);
     }
 
     private static void record(CompoundTag root,String player,long shift,Offer o,int lots,int total,MarketEvents.Pricing quote){
         CompoundTag shops = root.getCompound("shops");
-        if (o.personal()) {
+        if(o.repeatable())o.supply().mark(shops,player,shift,lots);
+        else if (o.personal()) {
             CompoundTag visitors = shops.getCompound("visitors");
             visitors.putLong(player,shift);
             shops.put("visitors",visitors);
@@ -248,7 +249,11 @@ public final class Shops {
                                String payment,int lots,int total,int hand) {
         String failure=settle(p,npc,role,o,expected,payment,lots,total,hand);
         String receipt=o.sell()?o.goods().label()+" · −"+total+" мон.":o.payout();
-        if (o.repeatable()) receipt=o.receive().name()+" × "+(lots*o.receive().amount())+"   ·   Обмен доступен снова";
+        if (o.repeatable()) {
+            int balance=o.supply().allowance(Ledger.data().getCompound("shops"),p.getStringUUID(),expected);
+            receipt=o.receive().name()+" × "+(lots*o.receive().amount())+
+                (o.supply().quota()==0?"   ·   Обмен доступен снова":balance==0?"   ·   Ещё через "+time():"   ·   Тебе осталось партий "+balance);
+        }
         int available=failure==null&&o.kind()==Kind.FIRST?Bag.of(p).balance():-1;
         boolean first=available>0&&schedule.get(role).stream().anyMatch(x->x.sell()&&OfferRules.visible(p,x)
             &&OfferRules.total(p,x,1)<=available&&remaining(Ledger.data().getCompound("shops"),p.getStringUUID(),expected,x)>0);
@@ -259,14 +264,15 @@ public final class Shops {
     }
 
     private static String stock(Offer o,int left) {
-        if (o.repeatable()) return "Без лимита";
+        if (o.repeatable()) return o.supply().quota()==0?"Повтор":left>0?"Лично":"До смены";
         if (o.kind()==Kind.FIRST) return "Лично · первый заказ";
         if (o.kind()==Kind.PERSONAL) return "Лично · на смену";
         return left>0 ? "Партий "+left+"/"+o.limit() : "До новой смены";
     }
 
     static String conditions(Offer o,int left) {
-        if (o.repeatable()) return "Приноси ещё в любое время. Обмен не тратит личный заказ и не сокращает запас для соседей.";
+        if(o.repeatable()&&o.supply().quota()>0)return "Личный запас за смену у двух продавцов · "+o.supply().quota()+". Своя доля есть у каждого.";
+        if (o.repeatable()) return "Можешь менять ещё. Это не тратит твой личный заказ.";
         return switch (o.kind()) {
             case FIRST -> "Лично тебе. Один первый заказ на выбор во всём поселении. Он дождётся тебя.";
             case PERSONAL -> "Лично тебе. Один заказ на выбор у любого торговца за смену.";
@@ -440,14 +446,17 @@ public final class Shops {
             owned>=need&&owned-need<fee(false).leather();
         boolean capped=limited(Ledger.data().getCompound("shops"),p.getStringUUID(),shift,o);
         String other=alternative(o);
-        String availability=left==0&&!other.isEmpty()?other:opening(o)>0?
+        int importStock=o.repeatable()?o.supply().allowance(Ledger.data().getCompound("shops"),p.getStringUUID(),shift):0;
+        String availability=o.repeatable()&&o.supply().quota()>0?
+            "Твои партии на обе лавки · "+importStock+" из "+o.supply().quota()+". Пополнение через "+time()+".":
+            left==0&&!other.isEmpty()?other:opening(o)>0?
             "Общий запас · "+left+" из 6. По две в руки ещё "+opening(o)+" мин, затем без ограничения.":conditions(o,left);
         u.wrap(19,125,362,2,leather?"Для пошива останется "+(owned-need)+" из "+fee(false).leather()+
             " кож. Сохрани их и сдай уголь Йети или брёвна Бобру.":availability);
         String source=o.sell() ? (owned<need?"При себе "+owned+" монет. Нужно "+need+".":debit(bag,need))
             : "При себе "+owned+" из "+need+". Только обычные вещи без изменений, включая вторую руку.";
         u.wrap(19,150,362,2,source);
-        String problem=capped?"Уже взял две. Снова можно через "+opening(o)+" мин.":left==0?"Партию уже разобрали.":owned<need?"Не хватает · "+(need-owned):exchange(bag,o,lots,total);
+        String problem=capped?"Уже взял две. Снова можно через "+opening(o)+" мин.":left==0?(o.repeatable()?"Новая поставка через "+time():"Партию уже разобрали."):owned<need?"Не хватает · "+(need-owned):exchange(bag,o,lots,total);
         String after=o.swap()? "Останется сырья · "+(owned-need): "После сделки · "+bag.balance()+" мон.";
         u.text(19,175,361,problem!=null?problem:o.repeatable()?after+"   ·   Без монет":after+"   ·   "+(o.personal()?"Личный заказ": "Останется партий · "+(left-1)),problem!=null?RED:GREEN);
         u.button(16,192,109,22,leather?"Оставить кожу":"Назад",()->{MarketEvents.cue(p,role.face,"decline");back.run();});

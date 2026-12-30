@@ -12,7 +12,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
 /**
- * Opt-in W07 catalogue overlay, owned by the server. Nothing here is copied into shops.json.
+ * W07 catalogue overlay, owned by the server. Nothing here is copied into shops.json.
  * The supply marker is assigned only here. Neither a custom id nor a large batch count in
  * the ordinary catalogue can turn an existing listing into an unmetered barter.
  */
@@ -26,7 +26,11 @@ enum Supply {
     SAND("walrus", "minecraft:sand", 24, "Песок", "minecraft:soul_sand", 2, "Песок душ",
         "Привёз со дна. Один блок оставь под грядку, второй пусти на костёр душ для вентилятора."),
     WART("yeti", "minecraft:sweet_berries", 16, "Сладкие ягоды", "minecraft:nether_wart", 2, "Адский нарост",
-        "Один в воду, второй посади на песок душ от Моржа. Дай ему вырасти, и будет свой урожай.");
+        "Один в воду, второй посади на песок душ от Моржа. Дай ему вырасти, и будет свой урожай."),
+    RODS("yeti", "minecraft:copper_ingot", 8, "Медь", "minecraft:blaze_rod", 2, "Стержень ифрита",
+        "Стержень над тремя булыжниками даст стойку. Из второго сделай огненный порошок для заправки."),
+    ASH("beaver", "minecraft:cobbled_deepslate", 32, "Колотый сланец", "minecraft:netherrack", 8, "Незерак",
+        "Раздроби красный камень в колёсах. Спрессуй муку с сахаром и яйцом. Четверть ведра лавы — и торт для горелки готов.");
 
     private static final org.slf4j.Logger LOG = LogUtils.getLogger();
     final String face, note;
@@ -44,6 +48,29 @@ enum Supply {
         this.note=note;
     }
 
+    // A dearer way round a blockade. Both counters spend the same personal
+    // allowance. Moving either shop or signing in again cannot refresh it.
+    String relay(){
+        return switch(this){
+            case QUARTZ,KELP->"sable";case SAND,RODS->"grinch";case BURNER->"yeti";
+            case WART->"walrus";case ASH->"crow";
+        };
+    }
+    int relayPrice(){return amount+amount/2;}
+    int quota(){return switch(this){case RODS->2;case ASH->3;default->0;};}
+    int allowance(net.minecraft.nbt.CompoundTag shops,String who,long shift){
+        if(quota()==0)return Integer.MAX_VALUE;
+        var log=shops.getCompound("imports");
+        return log.getLong("shift")==shift?Math.max(0,quota()-log.getCompound(who).getInt(name())):quota();
+    }
+    void mark(net.minecraft.nbt.CompoundTag shops,String who,long shift,int n){
+        if(quota()==0)return;
+        var log=shops.getCompound("imports");
+        if(log.getLong("shift")!=shift)log=new net.minecraft.nbt.CompoundTag();
+        log.putLong("shift",shift);
+        var row=Board.child(log,who);
+        row.putInt(name(),row.getInt(name())+n);shops.put("imports",log);
+    }
     String outputName(){return outputName;}
     String prize(){return prize;}
     private static Goods plain(String id,int count,String name) {
@@ -54,6 +81,12 @@ enum Supply {
     private static Properties switches(Path dir) {
         Path path=dir.resolve("w07.properties");
         Properties switches=new Properties();
+        if (Files.notExists(path)) {
+            String defaults="enabled=true\nbrewing=true\nkelp=true\ncontracts=true\n";
+            try {Files.writeString(path,defaults,StandardOpenOption.CREATE_NEW);}
+            catch(FileAlreadyExistsException ignored){}
+            catch(IOException ex){LOG.warn("Cannot create W07 configuration at {}",path,ex);}
+        }
         if (!Files.isRegularFile(path)) return switches;
         try (var in=Files.newBufferedReader(path)) {
             switches.load(in);
@@ -66,15 +99,15 @@ enum Supply {
 
     private static Set<Supply> selected(Properties switches) {
         if (!Boolean.parseBoolean(switches.getProperty("enabled","").strip())) return Set.of();
-        var active=EnumSet.of(QUARTZ,BURNER);
-        if(Boolean.parseBoolean(switches.getProperty("brewing","").strip()))active.addAll(EnumSet.of(SAND,WART));
+        var active=EnumSet.of(QUARTZ,BURNER,ASH);
+        if(Boolean.parseBoolean(switches.getProperty("brewing","").strip()))active.addAll(EnumSet.of(SAND,WART,RODS));
         if(Boolean.parseBoolean(switches.getProperty("kelp","").strip()))active.add(KELP);
         return active;
     }
 
     static Set<Supply> enabled(Path dir) { return selected(switches(dir)); }
 
-    /** Only the opt-in profile and the exact stock list. Custom contract whitelists always win.
+    /** Only extend the exact stock list. Custom contract whitelists always win.
      * BoardOrders still validates plain stacks, registry entries and batch size as usual. */
     static void contracts(Path dir,Properties board) throws IOException {
         var config=switches(dir);
@@ -92,32 +125,37 @@ enum Supply {
         board.setProperty("supply.30","create:brass_sheet|Лист латуни");
         board.setProperty("supply.31","create:electron_tube|Эл. лампа");
         board.setProperty("supply.32","create:blaze_burner|Горелка");
+        board.setProperty("supply.37","minecraft:netherrack|Незерак");
         if(services.contains(WART)) {
             board.setProperty("supply.33","minecraft:nether_wart|Нарост");
             board.setProperty("supply.34","minecraft:soul_sand|Песок душ");
+            board.setProperty("supply.35","minecraft:blaze_rod|Стержень ифрита");
+            board.setProperty("supply.36","minecraft:blaze_powder|Огненный порошок");
         }
     }
 
     static void extend(Map<ShopRole,List<Offer>> vendors,Set<Item> outputs,Set<Supply> enabled) {
         if (enabled.isEmpty()) return;
+        Set<Item> reserved=Set.copyOf(outputs);
         for (var entry:vendors.entrySet()) {
             var role=entry.getKey();
             var rows=entry.getValue();
             if (!role.resident() || rows.isEmpty()) continue;
             for (Supply service:enabled) {
-                if (!role.face.equals(service.face)) continue;
+                boolean relay=role.face.equals(service.relay());
+                if (!relay&&!role.face.equals(service.face)) continue;
                 String key="w07_"+service.name().toLowerCase(Locale.ROOT);
                 String id=role.face+"."+key;
-                Goods goods=plain(service.cost,service.amount,service.inputName);
+                Goods goods=plain(service.cost,relay?service.relayPrice():service.amount,service.inputName);
                 Goods receive=plain(service.prize,service.outputCount,service.outputName);
-                if (goods==null || receive==null || outputs.contains(goods.item()) || outputs.contains(receive.item())
+                if (goods==null || receive==null || reserved.contains(goods.item()) || reserved.contains(receive.item())
                     || rows.stream().anyMatch(o -> o.id().equals(id))) {
                     LOG.warn("Skipped {} (missing goods, existing source or conflicting listing)",id);
                     continue;
                 }
                 // The normal catalogue pass below still rejects buybacks across ALL rotations.
-                if (service==QUARTZ) replacePublicQuartz(rows,outputs);
-                rows.add(new Offer(id,Kind.SWAP,goods,0,receive,service==QUARTZ?2:1,0,key,service.note,0,service));
+                if (service==QUARTZ&&!relay) replacePublicQuartz(rows,outputs);
+                rows.add(new Offer(id,Kind.SWAP,goods,0,receive,service==QUARTZ?2:1,0,key,relay?"Привозной запас. "+service.note:service.note,0,service));
                 outputs.add(receive.item());
                 LOG.info("W07 enabled {}: {} x {} -> {} x {}",id,goods.id(),goods.amount(),receive.id(),receive.amount());
             }

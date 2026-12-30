@@ -50,6 +50,10 @@ final class ClaimTray {
             cell.addProperty("item",missing?"minecraft:barrier":Cash.id(item));
             cell.addProperty("count",item.getCount());
             cell.addProperty("label",missing?"Ожидает возврата мода":item.getHoverName().getString());
+            // Dedicated servers have English language tables. A translated name
+            // belongs to the viewer. Keep hand-written names on sealed rewards.
+            if(!missing&&item.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr
+                &&tr.getArgs().length==0)cell.addProperty("lang",tr.getKey());
             cell.addProperty("foil",item.hasFoil());
             items.add(cell);
         }

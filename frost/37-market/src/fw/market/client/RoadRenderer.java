@@ -26,7 +26,9 @@ import static java.lang.Math.*;
 @EventBusSubscriber(modid="frostmarket",value=Dist.CLIENT)
 public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Surface {
     private static final ResourceLocation WHITE=ResourceLocation.withDefaultNamespace("textures/misc/white.png");
-    private static final RenderType PAINT=RenderType.entityCutoutNoCull(WHITE),GLASS=RenderType.entityTranslucent(WHITE);
+    // A depth write here hid subsequent player skins and the frozen river.
+    private static final RenderType PAINT=RenderType.entityCutoutNoCull(WHITE),
+        GLASS=RenderType.entityTranslucentEmissive(WHITE,false);
     @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event){
         event.registerEntityRenderer(Foma.ACTOR.get(),RoadRenderer::new);
         event.registerEntityRenderer(Foma.CAR.get(),NoopRenderer::new);
@@ -34,6 +36,12 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
         event.registerEntityRenderer(Foma.HANDLE.get(),WinchRenderer::new);
     }
     private final Mesh mesh=new Mesh(this);
+    private static final RoadLight beam=new RoadLight();
+    // Ice is in the translucent block pass. Apply reflections to its upper
+    // surface once the terrain depth is known, before the snow particles.
+    @SubscribeEvent public static void reflect(net.neoforged.neoforge.client.event.RenderLevelStageEvent event){
+        if(event.getStage()==net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)beam.flush();
+    }
     private final JsonObject motion;
     private final List<double[]> translucent=new ArrayList<>();
     private int count,light;
@@ -274,11 +282,19 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
             move,activity,speech,portrait?-1:f.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()));
         mesh.pop();
     }
+    private static int tint(int colour,int level){
+        // This no-depth-write pass doesn't sample the vanilla lightmap.
+        int n=48+level*13;
+        return colour&0xff000000|((colour>>16&255)*n/243)<<16|((colour>>8&255)*n/243)<<8|(colour&255)*n/243;
+    }
     private void finish(MultiBufferSource buffers){
         if(count>0){
             out=buffers.getBuffer(GLASS);
+            var level=Minecraft.getInstance().level;
+            int shade=Math.clamp(max(LightTexture.block(light),LightTexture.sky(light)-(level==null?0:level.getSkyDarken())),0,15);
             for(int i=0;i<count;i++){
-                double[] data=translucent.get(i);emit(data,(int)data[12],data[13]>0);
+                double[] data=translucent.get(i);boolean lit=data[13]>0;
+                emit(data,lit?(int)data[12]:tint((int)data[12],shade),lit);
             }
         }
         matrix=null;out=null;
@@ -323,6 +339,7 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
             actor(f,partial,time,false);
         } finally {mesh.pop();mesh.endView();}
         finish(buffers);
+        beam.prepare(GLASS,pose.last(),f,centre,partial,eye.lengthSqr());
         if(gripBase!=null&&grip[6]>0){
             pose.pushPose();
             pose.translate(gripBase.x,gripBase.y,gripBase.z);

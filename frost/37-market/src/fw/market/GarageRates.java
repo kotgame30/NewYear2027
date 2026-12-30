@@ -60,8 +60,13 @@ final class GarageRates {
             if(offer.swap()&&offer.receive().item()==item)return false;
             if(offer.sell()&&offer.goods().item()==item){
                 // Even at the lowest permitted skill/bargaining price, never a profitable return.
-                long floor=Math.max(1,offer.price()*66/100);
-                if((long)sell*offer.goods().amount()>floor*portion*parts)return false;
+                // Foma negotiates bundles. Test every affordable lot instead of rounding
+                // the one-unit price down and locking safe small consignments.
+                int bound=offer.id().startsWith("foma.")?offer.limit():1;
+                for(int n=1;n<=bound;n++){
+                    long floor=OfferRules.floor(n*offer.price());
+                    if((long)sell*offer.goods().amount()*n>floor*portion*parts)return false;
+                }
             }
         }
         return true;

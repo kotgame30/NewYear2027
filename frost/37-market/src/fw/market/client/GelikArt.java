@@ -92,9 +92,8 @@ final class GelikArt {
         }
     }
     private void ground(boolean ice,boolean dark){
-        // Large translucent quads occlude the later ice pass and look like a hole in the river.
-        if(ice)return;
-        for(int i=0;i<3;i++){
+        // Keep only contact patches and the reflected lights on clear ice.
+        for(int i=0;!ice&&i<3;i++){
             double x=.96-i*.095,z=2.28-i*.16,y=.005+i*.001;
             m.quad(-x,y,-z,-x,y,z,x,y,z,x,y,-z,0x3210131a);
         }
@@ -117,10 +116,10 @@ final class GelikArt {
             // Small, diffuse ground pools, not a pair of solid suspended beams.
             m.glow(true);
             for(int i=0;i<6;i++) {
-                double x=.75*s,z=-3.64,r=1.0-i*.13,y=.012+i*.0016;
+                double x=(.83-.016*i)*s,z=-4.25+.103*i,r=1.2-i*.133,y=.012+i*.0016;
                 for(int j=0;j<16;j+=2){
-                    m.quad(x,y,z,x+r*C[j+2],y,z+1.48*r*S[j+2],
-                        x+r*C[j+1],y,z+1.48*r*S[j+1],x+r*C[j],y,z+1.48*r*S[j],0x18ffdd92);
+                    m.quad(x,y,z,x+r*C[j+2],y,z+1.85*r*S[j+2],
+                        x+r*C[j+1],y,z+1.85*r*S[j+1],x+r*C[j],y,z+1.85*r*S[j],ice?0x2cffedbd:0x1fffdd92);
                 }
             }
             m.glow(false);
@@ -337,7 +336,7 @@ final class GelikArt {
             b(.871*s,1.57,.138,.048,.654,.044,PAINT);
             b(.865*s,1.873,.581,.05,.045,.926,PAINT);
             b(.853*s,1.58,.806,.048,.599,.031,0x151b21);
-            side(s,.862,.153,1.283,1.024,1.283,1.024,1.858,.153,1.858,0x84374c60);
+            side(s,.862,.153,1.283,1.024,1.283,1.024,1.858,.153,1.858,0x64374c60);
             shine(s,.212);
         }else{
             m.push();m.move(.865*s,1.575,-.721);m.rx(16);
@@ -757,8 +756,8 @@ final class GelikArt {
         b(0,.316,-.019,1.582,.052,.059,SHADOW);
         b(0,-.303,-.023,1.531,.067,.067,SHADOW);
         b(0,.344,-.039,1.584,.017,.024,EDGE);
-        m.quad(.79,-.289,-.015,-.79,-.289,-.015,-.79,.306,-.015,.79,.306,-.015,0x5949657a);
-        m.quad(-.36,-.271,-.018,-.565,-.271,-.018,-.759,.263,-.018,-.51,.263,-.018,0x318eacc3);
+        m.quad(.79,-.289,-.015,-.79,-.289,-.015,-.79,.306,-.015,.79,.306,-.015,0x2949657a);
+        m.quad(-.36,-.271,-.018,-.565,-.271,-.018,-.759,.263,-.018,-.51,.263,-.018,0x218eacc3);
         m.quad(.622,-.271,-.018,.572,-.271,-.018,.422,.263,-.018,.483,.263,-.018,0x2483abb5);
         double sweep=m.wipe(time);
         for(int s:SIDES){

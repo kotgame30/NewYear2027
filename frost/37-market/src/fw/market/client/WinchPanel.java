@@ -28,6 +28,12 @@ final class WinchPanel {
     WinchPanel(String caption,String subtitle,JsonObject data){
         this.data=data;this.caption=caption;this.subtitle=subtitle;state=str("mode");
     }
+    static String label(JsonObject cell){
+        var fallback=cell.get("label").getAsString();
+        if(!cell.has("lang"))return fallback;
+        var key=cell.get("lang").getAsString();
+        return net.minecraft.network.chat.Component.translatableWithFallback(key,fallback).getString();
+    }
     private int num(String k){return data.has(k)?data.get(k).getAsInt():0;}
     private String str(String k){return data.has(k)?data.get(k).getAsString():"";}
     private boolean yes(String k){return data.has(k)&&data.get(k).getAsBoolean();}
@@ -112,7 +118,7 @@ final class WinchPanel {
             }
             boolean hot=x>=x0-54&&x<x0+54&&y>=48&&y<(picked()?169:123);
             var row=rows.get(i).getAsJsonObject();
-            String id=row.get("item").getAsString(),name=row.get("label").getAsString();
+            String id=row.get("item").getAsString(),name=label(row);
             int amount=row.get("count").getAsInt();
             if(hot)hover=name+" × "+amount;
             int lift=hot&&picked()?3:0;
@@ -168,7 +174,14 @@ final class WinchPanel {
         if(num("selected")<0&&mark>=0)text(g,"Остальные ходы останутся закрыты.",200,184,275,GOLD);
     }
     void button(GuiGraphics g,Part p,boolean hot,boolean disabled){
-        if(hot&&!p.tip().isBlank())hover=p.tip();
+        if(hot&&picked()&&p.y()<200){
+            int cell=(p.x()-31)/115;
+            var rows=data.getAsJsonArray("items");
+            if(cell>=0&&cell<rows.size()){
+                var row=rows.get(cell).getAsJsonObject();
+                hover=label(row)+" × "+row.get("count").getAsInt();
+            }
+        }else if(hot&&!p.tip().isBlank())hover=p.tip();
         int x=p.x(),y=p.y(),w=p.w(),h=p.h(),cx=x+w/2;
         int ink=disabled?0xffa4a89e:hot?0xffffffff:IVORY;
         if(y>=200){
