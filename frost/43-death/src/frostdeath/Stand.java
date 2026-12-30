@@ -29,7 +29,7 @@ final class Stand {
     private final Map<UUID,Verify> checks=new HashMap<>();
     private final Map<UUID,Map<UUID,Integer>> lists=new HashMap<>();
     Stand(Shipping road){this.road=road;desk=road.desk;game=road.game;}
-    void leave(ServerPlayer p){atDesk.remove(p.getUUID());discardDraft(p);}
+    void leave(ServerPlayer p){atDesk.remove(p.getUUID());discardDraft(p);road.notes.forget(p.getUUID());}
     private void discardDraft(ServerPlayer p){checks.remove(p.getUUID());lists.remove(p.getUUID());desk.leave(p);}
     private static int ticks(long left){return (int)Math.clamp(left,0,Integer.MAX_VALUE);}
     void refresh(){
@@ -263,7 +263,8 @@ final class Stand {
             var single=game.ledger.get(all.getFirst().id());
             if(Satchel.fixed(single)&&!Dispatch.pending(single)){show(p,single,"");return;}
         }
-        if(all.size()==1&&note.isEmpty()){
+        boolean tips=road.notes.offered(p);
+        if(!tips&&all.size()==1&&note.isEmpty()){
             var lot=game.ledger.get(all.getFirst().id());
             if(lot!=null&&!Dispatch.pending(lot)){show(p,lot,"");return;}
         }
@@ -294,6 +295,11 @@ final class Stand {
             }
             rows.add(row(ids.size(),symbol,wait?"Мой заказ · "+physical.number:c.label(),hint,detail,c.kind()==Kind.PUBLIC?Wire.PUBLIC_ROW:c.carrier()?Wire.CARRIER_ROW:0));
             ids.add(c.id());
+        }
+        if(tips&&ids.size()<Wire.MAX){
+            rows.add(row(ids.size(),"minecraft:compass","Дорожные слухи","Спросить о грузе",
+                "Доминик слышал о мешках в пути. Выбери пломбу и посмотри цену. Список бесплатный.",Wire.PUBLIC_ROW));
+            ids.add(Wire.NONE);
         }
         var session=game.issue(p,Wire.DESK,null,ids);
         lists.put(p.getUUID(),versions(p));
@@ -498,6 +504,7 @@ final class Stand {
     }
     boolean handle(ServerPlayer p,Service.Session menu,Wire.Intent r){
         int mode=menu.mode();
+        if(mode==Wire.REPORTS){road.notes.handle(p,menu,r);return true;}
         if(mode==Wire.STUB){counter(p,"");return true;}
         if(mode==Wire.DESK){
             if(r.verb()==Wire.HISTORY){
@@ -506,7 +513,9 @@ final class Stand {
                 return true;
             }
             if(r.verb()!=Wire.OPEN||r.row()<0||r.row()>=menu.choices().size()){game.close(p,"Приёмка закрыта.");return true;}
-            var id=menu.choices().get(r.row());var lot=game.ledger.get(id);
+            var id=menu.choices().get(r.row());
+            if(id.equals(Wire.NONE)){road.notes.open(p,"",null);return true;}
+            var lot=game.ledger.get(id);
             if(lot==null||lists.getOrDefault(p.getUUID(),Map.of()).getOrDefault(id,-1)!=lot.revision)
                 counter(p,"Остаток изменился. Проверь список.");
             else show(p,lot,"");

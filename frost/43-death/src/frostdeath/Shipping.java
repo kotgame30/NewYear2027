@@ -33,6 +33,7 @@ final class Shipping {
     final Rules rules;
     final ParcelPage parcels;
     final StrapIndex straps=new StrapIndex(this);
+    final RoadNotes notes=new RoadNotes(this);
     boolean enabled;
     Partner partner;
     Site site;
@@ -260,9 +261,28 @@ final class Shipping {
         }catch(IOException ignored){}
         return l.place;
     }
+    private boolean suspended;
+    private void pauseLoads(){
+        // Campaign swaps a player inventory for a separate arena snapshot. No bag item is in
+        // either inventory. Invalidate the old clicks and remove the visible load and its drag too.
+        invitations.clear();
+        for(var p:game.server.getPlayerList().getPlayers()){
+            straps.sync(p,List.of(),false);
+            if(seen.remove(p.getUUID())!=null)Wire.send(p,new Wire.Packs(List.of()));
+            burden(p,0);
+            menus.leave(p);
+            if(game.session(p)!=null)game.close(p,"");
+        }
+    }
     void tick(){
         var s=game.server;
-        if(!store.ready()||Campaign.frozen(s)||move.blocked())return;
+        if(!store.ready())return;
+        if(Campaign.frozen(s)){
+            if(!suspended){suspended=true;pauseLoads();}
+            return;
+        }
+        if(suspended){suspended=false;refreshLoads();}
+        if(move.blocked())return;
         if(partner instanceof Reception&&s.getTickCount()%20==0&&!move.intact())return;
         if(enabled)clock.tick(s.getPlayerList().getPlayers().stream().anyMatch(p->Campaign.present(p)&&!(p instanceof Training)));
         if(enabled){
@@ -322,8 +342,11 @@ final class Shipping {
             for(var l:store.all())if(Satchel.choosing(l)&&Dispatch.holder(l,who)&&clock.now()<Dispatch.priority(l))
                 release(l,"claim_left");
         }
-        if(store.ready())for(var l:bags(who))if(!l.policy.contains("left")&&!l.policy.contains("pending_fall"))
-            departure(l,p.level()==game.server.overworld()?p.blockPosition():last.getOrDefault(who,l.place));
+        if(store.ready())for(var l:bags(who))if(!l.policy.contains("left")&&!l.policy.contains("pending_fall")){
+            // A logout on the arena must never leave a parcel at arena coordinates.
+            boolean field=p.level()==game.server.overworld()&&!Campaign.frozen(game.server);
+            departure(l,field?p.blockPosition():last.getOrDefault(who,l.place));
+        }
         last.remove(who);
         burden(p,0);
     }

@@ -93,6 +93,7 @@ public final class FrostDeath {
                     !target.getUUID().equals(e.getOriginal().getUUID()))return;
                 var before=e.getOriginal().getPersistentData();
                 var after=target.getPersistentData();
+                RoadNotes.copy((ServerPlayer)e.getOriginal(),target);
                 for(var key:java.util.List.of("frost_death_quiet","frost_death_seen"))
                     if(before.contains(key))after.putBoolean(key,before.getBoolean(key));
                 // Player clones may lose NeoForgeData. Keep the existing inventory generation,

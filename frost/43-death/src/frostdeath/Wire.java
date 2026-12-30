@@ -15,7 +15,7 @@ final class Wire {
     static final int BOOK=0, OWN=1, PRICE=2, PROMPT=3, CLOSED=4, VAULT=5, INSPECT=6, LESSON=7, DONE=8,
         CARRIER=9, QUICK=10, PEOPLE=11, DESK=12, REDEEM=13, PUBLIC=14, FIXED=15, VERIFY=16, CONTEST=17,
         GROUND=18, MINE=19, DELIVERY=20, DRILL=21, SETTLED=22, JOB=23, STOP_JOB=24, PROPOSAL=25, LOSSES=26, STUB=27,
-        FOLD=28, UNSEAL=29, BAG=30, FOUND=31, DEED=32, OPENED=33;
+        FOLD=28, UNSEAL=29, BAG=30, FOUND=31, DEED=32, OPENED=33, REPORTS=34;
     static final int LIST=0, OPEN=1, TAKE=2, ALL=3, HIDE=4, SEND=5, STAMP=6, DECLINE=7, STOW=8, ACK=9,
         RATIONS=10, DROP=11, GIVE=12, PASS=13, CHECK=14, BACK=15, ACCEPT=16, CANCEL=17, REOPEN=18, PREPARE=19, GARAGE=20, HISTORY=21, QUIET=22, SKIP=23, STRAP=24;
     static final int MAX=640, BASKET=256;
@@ -262,7 +262,7 @@ final class Wire {
         }
     }
     static void register(RegisterPayloadHandlersEvent event) {
-        var r=event.registrar("19");
+        var r=event.registrar("20");
         r.playToClient(Harness.TYPE,StreamCodec.of((buf,v)->v.write(buf),Harness::read),(v,ctx)->InventoryRack.receive(v));
         r.playToClient(Watch.TYPE,StreamCodec.of((buf,v)->v.write(buf),Watch::read),(v,ctx)->InventoryRack.receive(v));
         r.playToClient(Stage.TYPE,StreamCodec.of((buf,v)->v.write(buf),Stage::read),(v,ctx)->DirectionView.receive(v));

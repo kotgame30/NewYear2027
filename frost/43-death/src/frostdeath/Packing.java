@@ -14,6 +14,8 @@ public final class Packing {
     private final List<ItemStack> before=new ArrayList<>();
     private final Map<Outfit.Place,ItemStack> equipment=new LinkedHashMap<>();
     private final int oldHand;
+    private CompoundTag roadReceipts;
+    void roadReceipts(CompoundTag receipts){roadReceipts=receipts.copy();}
     public Packing(ServerPlayer player){
         this.player=player;
         image=new Inventory(player);
@@ -82,6 +84,11 @@ public final class Packing {
         check.load(items);
         for(int i=0;i<before.size();i++)if(!ItemStack.matches(check.getItem(i),image.getItem(i)))
             throw new IllegalStateException("Unstable player inventory slot "+i);
+        if(roadReceipts!=null){
+            // The tag in saveWithoutId may still refer to the live persistent data.
+            var extra=out.getCompound("NeoForgeData").copy();
+            extra.put(RoadNotes.KEY,roadReceipts.copy());out.put("NeoForgeData",extra);
+        }
         out.put("Inventory",items);
         out.putInt("SelectedItemSlot",image.selected);
         out.remove("SelectedItem");
@@ -90,6 +97,7 @@ public final class Packing {
         return out;
     }
     void install(){
+        if(roadReceipts!=null)player.getPersistentData().put(RoadNotes.KEY,roadReceipts.copy());
         var inv=player.getInventory();
         for(int i=0;i<before.size();i++)if(!ItemStack.matches(before.get(i),image.getItem(i)))
             inv.setItem(i,image.getItem(i));

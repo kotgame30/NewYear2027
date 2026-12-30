@@ -78,7 +78,7 @@ final class ParcelPage {
         if(mine)rows.addAll(contents(l,Satchel.pledge(l),Wire.REST,"Залог вернётся"));
         var menu=game.issue(p,mode,l,List.of());
         String hint=mine?"Забери мешок первым. Вещи и залог вернутся бесплатно.":
-            held?"Донеси до стойки в гараже. При гибели мешок выпадет.":
+            held?RoadNotes.stamp(l)+" · Доставь в гараж. При гибели мешок выпадет.":
             "Груз уже собран. Кто довезёт его до гаража, получит всё указанное.";
         Wire.send(p,new Wire.Page(menu.nonce(),mode,held?"За спиной":mine?"Твой мешок":"Мешок на земле",
             note.isBlank()?hint:note,held?"Спрятать":mine?"Вернуть своё":"Забрать мешок",0,rows,ticks(Dispatch.left(l,road.clock.now()))));

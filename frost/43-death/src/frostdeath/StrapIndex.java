@@ -48,6 +48,7 @@ final class StrapIndex {
         Wire.send(p,new Wire.Harness(view.token(),loads));
     }
     void open(ServerPlayer p,Wire.Intent r){
+        if(!Campaign.present(p))return;
         var m=screens.get(p.getUUID());
         if(m==null||!r.page().equals(m.token())||!r.basket().isEmpty()||r.row()<0||r.row()>=m.order().size())return;
         var ref=m.order().get(r.row());var l=road.store.get(ref.lot());

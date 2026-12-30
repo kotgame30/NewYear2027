@@ -39,7 +39,7 @@ final class Service {
         last.clear();
         for(var p:server.getPlayerList().getPlayers()){
             var menu=session(p);
-            if(menu!=null&&(menu.mode()==Wire.DESK||menu.mode()==Wire.STUB||menu.mode()==Wire.PRICE||menu.mode()==Wire.VERIFY||
+            if(menu!=null&&(menu.mode()==Wire.DESK||menu.mode()==Wire.REPORTS||menu.mode()==Wire.STUB||menu.mode()==Wire.PRICE||menu.mode()==Wire.VERIFY||
                 menu.mode()==Wire.JOB||menu.mode()==Wire.STOP_JOB||menu.mode()==Wire.REDEEM||menu.mode()==Wire.PUBLIC||menu.mode()==Wire.FIXED||
                 menu.mode()==Wire.OWN&&ledger.get(menu.lot())!=null&&Dispatch.counter(ledger.get(menu.lot())))){
                 shipping.menus.leave(p);close(p,"Гараж переехал. Открой партию на новой стойке.");

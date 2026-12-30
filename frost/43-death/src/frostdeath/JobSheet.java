@@ -60,7 +60,7 @@ final class JobSheet {
     boolean supports(){
         return switch(s.mode()){
             case Wire.PRICE,Wire.FIXED,Wire.REDEEM,Wire.PUBLIC,Wire.VERIFY,Wire.SETTLED,
-                 Wire.DESK,Wire.JOB,Wire.STOP_JOB,Wire.STUB->true;
+                 Wire.DESK,Wire.REPORTS,Wire.JOB,Wire.STOP_JOB,Wire.STUB->true;
             default->false;
         };
     }
@@ -105,7 +105,8 @@ final class JobSheet {
     private boolean paying(){return s.mode()==Wire.REDEEM||s.mode()==Wire.PUBLIC;}
     private boolean receipted(){return s.mode()==Wire.SETTLED;}
     private boolean work(){return s.mode()==Wire.REDEEM&&s.page.permits(Action.WORK)&&s.subtotal()>0;}
-    private boolean desk(){return s.mode()==Wire.DESK;}
+    private boolean news(){return s.mode()==Wire.REPORTS;}
+    private boolean desk(){return s.mode()==Wire.DESK||news();}
     private boolean job(){return s.mode()==Wire.JOB||s.mode()==Wire.STOP_JOB;}
     private boolean fixed(){return s.mode()==Wire.FIXED;}
     private void check(Action a,Map<Integer,Integer> items,int tender){
@@ -136,7 +137,7 @@ final class JobSheet {
         s.reset();return true;
     }
     private void acceptRow(Wire.Line item){
-        if(item==null||s.sent)return;
+        if(item==null||s.sent||news())return;
         if(desk()){
             if(!item.has(Wire.CLOSED_ROW))s.send(Wire.OPEN,item.key(),0);
         }else if(!fixed()&&basket(s.mode())&&!item.has(Wire.SPECIAL)&&!item.has(Wire.INCLUDED)){
@@ -145,6 +146,7 @@ final class JobSheet {
         }
     }
     boolean key(int key){
+        if(key==GLFW.GLFW_KEY_ESCAPE&&news()){undo();return true;}
         if(key==GLFW.GLFW_KEY_ESCAPE&&restFold){fold();return true;}
         if(key==GLFW.GLFW_KEY_ESCAPE&&deposit){deposit=false;s.enterPage();s.reset();return true;}
         if(deposit){
@@ -787,7 +789,7 @@ final class JobSheet {
         boolean handover=quote&&!restFold&&s.page.permits(Action.WORK);
         boolean sold=lines().stream().anyMatch(a->a.has(Wire.SOLD));
         boolean rest=lines().stream().anyMatch(a->a.has(Wire.REST));
-        String title=desk?"У стойки":job()?"По наряду":sold?"Вещи и продажа":rest?"Состав и остаток":handover?"Вернёшь за работу":"К выдаче";
+        String title=news()?"Грузы на дороге":desk?"У стойки":job()?"По наряду":sold?"Вещи и продажа":rest?"Состав и остаток":handover?"Вернёшь за работу":"К выдаче";
         if(seam>0)title=restFold?"Остаток · "+(lines().size()-seam):sold?"Вещи и продажа":handover?"За работу":"К выдаче · "+seam;
         int h=th;
         var work=s.page.bench();
@@ -825,7 +827,7 @@ final class JobSheet {
         if(desk){
             s.label(v.hint(),x,y,w,GREEN);y+=14;rule(x,y-3,w);
             s.wrap(v.detail(),x,y,w,Math.max(1,(last-y-13)/10),PRINT);
-            if(last-y>40)s.label(v.has(Wire.PUBLIC_ROW)?"Открытая полка":"Лично тебе",x,last-8,w,LEAD);
+            if(last-y>40)s.label(news()?v.result():v.icon().equals("minecraft:compass")?"Для всех":v.has(Wire.PUBLIC_ROW)?"Открытая полка":"Лично тебе",x,last-8,w,LEAD);
         }else if(job()){
             if(!s.page.preview().isBlank()){s.label(s.page.preview(),x,y,w,GREEN);y+=12;}
             jobNote(work,x,y,w,last,stop);
@@ -860,7 +862,15 @@ final class JobSheet {
             if(!restFold)s.help(x,last-13,w,14+extra,s.page.stow()+"\n"+s.page.hint());
         }
         int start=s.x+9,span=s.w-18,half=span/2;
-        if(desk){
+        if(news()){
+            int k=Math.min(span/4,96);
+            buttons("back",start,k-2,"К стойке",false,true,this::undo);
+            buttons("refresh",start+k,k-2,"Обновить",false,true,()->s.send(Wire.REOPEN,0,0));
+            boolean allowed=!v.has(Wire.CLOSED_ROW);
+            String label=allowed?"Спросить за "+v.variable()+" мон.":"Сводка получена";
+            buttons("ask",start+k*2,span-2*k,label,true,allowed,()->s.send(Wire.ACCEPT,v.key(),1));
+            s.help(start+k*2,s.foot,span-2*k,20,allowed?"Уходит только монета из инвентаря. Кошелёк останется закрытым.":"Обнови список, когда будет новая сводка.");
+        }else if(desk){
             int left=Math.min(89,span/4);
             buttons("dismiss",start,left-2,"Закрыть",false,true,this::close);
             half=Math.max(left+99,span*3/5);
@@ -944,9 +954,9 @@ final class JobSheet {
         fill(s.x-1,s.y+3,s.w+3,s.h-3,0x56301a0d);
         box(title);
         if(lines().isEmpty()){
-            if(desk()&&s.page.feedback()==Wire.Page.INFO&&s.w>=304&&s.h>=210)quietDesk();
+            if(desk()&&!news()&&s.page.feedback()==Wire.Page.INFO&&s.w>=304&&s.h>=210)quietDesk();
             else s.wrap(s.page.hint(),s.x+15,s.top+14,s.w-30,4,MUTE);
-            if(s.mode()==Wire.STUB)buttons("back",s.x+9,s.w-18,"К стойке",true,true,this::undo);
+            if(s.mode()==Wire.STUB||news())buttons("back",s.x+9,s.w-18,"К стойке",true,true,this::undo);
             else if(desk()){
                 int size=(s.w-18)/2;
                 buttons("history",s.x+9,size-1,"Что уже забрали",false,true,()->s.send(Wire.HISTORY,0,0));
@@ -966,7 +976,7 @@ final class JobSheet {
             int x=tx,w=s.w-18;
             String value=paying()&&!warn?(s.page.funds()>=0?"Есть "+Wire.coins(s.page.funds())+" · ":"")+
                 (s.mode()==Wire.REDEEM?"До продажи идёт только твоё время в игре.":"Купить может любой. Товар общий.") : s.page.hint();
-            if(desk()&&!warn)value="Выбери, за чем пришёл. Срок указан у каждой партии.";
+            if(desk()&&!news()&&!warn)value="Выбери, за чем пришёл. Срок указан у каждой партии.";
             if(restFold&&!warn)value="Здесь вещи, которые остались после выбора.";
             else if(s.mode()==Wire.VERIFY&&s.page.permits(Action.WORK))
                 value="Забери вещи у стойки, когда закончишь работу.";
