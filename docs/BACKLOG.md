@@ -145,7 +145,7 @@
 | [W11](specs/world.md#w11) | Повторные посещения и раздел наград | P2 | W09, E02 | REVIEW | Роман · 24.12.26 · gameplay/w11-return · [Локальная сборка и проверки](../frost/35-return/CHECKS.md) · нужен групповой прогон и проверка экономики |
 | [W12](specs/world.md#w12) | Постепенное усложнение кампании | P1 | P04, E02 | DESIGN | — |
 | [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | Codex C3 · 30.12.26 · frost/season-30-oleg · изолированная реализация, общий перерыв и W12 отдельно |
-| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · frost/44-season, AGENTS.md, STATUS, CHANGELOG, BACKLOG и упаковка кампании · проверка без раскрытия содержания |
+| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · frost/44-season, AGENTS.md, STATUS, CHANGELOG, BACKLOG, упаковка кампании и совместимость импорта Guest в launcher (K12) · проверка без раскрытия содержания |
 
 ## Необычные находки
 
