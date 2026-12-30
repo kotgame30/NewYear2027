@@ -208,6 +208,10 @@ final class Stand {
                 Math.max(0,l.policy.getInt("limit_coins")-l.policy.getInt("taken_coins")));
             limit="В мешке "+Wire.coins(Surrender.sealed(l))+(keep>0?" · хозяину "+keep:"");
         }
+        if(ground&&!mine){
+            String load=road.nextLoad(p);
+            if(!load.isEmpty())hint=load+". Доставь мешок в гараж. При гибели уронишь его.";
+        }
         if(!cargo&&!mine)hint="Можно забрать только быструю часть. Путь до гаража не нужен.";
         else if(l.policy.getBoolean("magazine"))hint="За доставку "+contents(Surrender.sealed(l),7)+". СКС и патрон в стволе остаются хозяину.";
         else if(!mine&&!held&&!ground)hint=rows.stream().anyMatch(a->a.variable()>0)?

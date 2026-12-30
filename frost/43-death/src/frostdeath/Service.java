@@ -365,6 +365,8 @@ final class Service {
         int limit=shipping.rules.bags();
         int slot=shipping.bags(p.getUUID()).size()+1;
         String next=slot>limit?"Нет креплений":slot==limit?"Последний мешок":"Мешок "+slot+" из "+limit;
+        String load=shipping.loadChange(slot);
+        if(slot<=limit&&!load.isEmpty())next+=" · "+load;
         Wire.send(p,new Wire.Page(s.nonce,Wire.VAULT,"Замок вскрыт",info,"В мешок",left,rows,ticks,next,slot>=limit?"Больше не унести":""));
     }
     /** No training content is packaged in this jar. A separate local adapter may supply a one-use

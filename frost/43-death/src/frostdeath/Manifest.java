@@ -260,7 +260,7 @@ final class Manifest {
                     x+=k*8+5;w-=k*8+5;
                 }
                 s.label(title,x+2,y+7,w-114,GOLD);
-                if(s.mode()==Wire.VAULT)s.help(x,y,w-110,22,"Каждая пломба занимает одно крепление до передачи, снятия или выдачи в гараже.");
+                if(s.mode()==Wire.VAULT)s.help(x,y,w-110,22,title+". Каждая пломба занимает одно крепление до передачи, снятия или выдачи в гараже.");
                 s.button("dismiss",end-105,y,105,22,"Закрыть",false,true,s::onClose);
             }
             case Wire.BOOK -> {

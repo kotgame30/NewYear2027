@@ -116,7 +116,7 @@ final class ExchangePanel {
         tile(g,x+5,y+2,20,20,NIGHT,picked?BRASS:LIP);
         g.renderItem(s.icon(v),x+7,y+4);
         int amount=s.cart.getOrDefault(v.key(),0);
-        String count=header()?"":amount>0?amount+"/"+v.count():"×"+v.count();
+        String count=header()&&!v.has(Wire.INCLUDED)?"":amount>0?amount+"/"+v.count():"×"+v.count();
         int end=x+w-5;
         s.label(s.name(v),x+29,y+3,w-39-s.len(count),SNOW);
         if(!count.isEmpty())s.right(count,end,y+3,amount>0?MINT:GOLD);
@@ -151,7 +151,7 @@ final class ExchangePanel {
         int cy=y+h/2-5;
         int a=x+w/6,b=x+w/2,c=x+w-w/6;
         int current=mode()==Wire.PROMPT||mode()==Wire.MINE||mode()==Wire.GROUND||mode()==Wire.QUICK?a:
-            mode()==Wire.CARRIER||mode()==Wire.PEOPLE?b:c;
+            mode()==Wire.CARRIER||mode()==Wire.PEOPLE||mode()==Wire.PROPOSAL?b:c;
         for(int xx=a+14;xx<c-12;xx+=5)if(Math.abs(xx-b)>12)
             g.fill(xx,cy,xx+3,cy+1,xx<current?MINT:LIP);
         for(int cx:new int[]{a,b,c}){
@@ -164,6 +164,11 @@ final class ExchangePanel {
     }
     private void info(int x,int y,int w,int h,Wire.Line v){
         int last=y+h;
+        if(mode()==Wire.PROPOSAL&&v.has(Wire.INCLUDED)){
+            s.label("В гараже ×"+v.count(),x,y,w,TEAL);
+            s.wrap("При гибели уронишь груз. Срок доставки не изменится.",x,y+14,w,(h-14)/10,INK);
+            return;
+        }
         if(header()||mode()==Wire.CONTEST){
             s.wrap(v.hint(),x,y,w,1,TEAL);
             s.wrap(v.detail(),x,y+14,w,(last-y-15)/10,INK);
@@ -213,8 +218,13 @@ final class ExchangePanel {
         var v=s.row();
         switch(mode()){
             case Wire.PROPOSAL->{
-                option("back",x,mid-2,"Отклонить",false,true,()->s.send(Wire.BACK,0,0));
-                option("yes",x+mid,w-mid,s.page.action(),true,true,()->s.send(Wire.ACCEPT,0,0));
+                boolean live=s.priority>0;
+                option("back",x,mid-2,live?"Отклонить":"Закрыть",false,true,()->{
+                    if(s.priority>0)s.send(Wire.BACK,0,0);else s.onClose();
+                });
+                String accept=live?s.page.action()+" · "+((s.priority+19)/20)+" с":"Время вышло";
+                option("yes",x+mid,w-mid,accept,true,live,()->s.send(Wire.ACCEPT,0,0));
+                s.help(x+mid,s.foot,w-mid,22,live?"Время на ответ. Не отходи от курьера.":"Попроси курьера предложить груз ещё раз.");
             }
             case Wire.DRILL->{
                 option("dismiss",x,mid-2,"Закрыть",false,true,s::onClose);

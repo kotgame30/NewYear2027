@@ -258,7 +258,14 @@ final class ParcelRoll {
         Kit.bag(g,x+6,y+13,w-12,h-13,true);
         int mid=x+w/2;
         for(int i=mid-19;i<mid+19;i+=6)g.fill(i,y+10,i+3,y+11,0xff854e35);
-        s.center("В гараж",mid,y+21,PAPER);
+        String warning=page.stow();
+        String heading="В гараж";
+        if(!warning.isEmpty()&&(sealed()>0||!s.cart.isEmpty())){
+            heading+=" · "+warning;
+            if(s.len(heading)>w-19)heading=warning;
+            s.help(x+5,y+16,w-10,15,"До гаража · "+warning+". Передай или спрячь мешок, чтобы освободить крепление.");
+        }
+        s.center(heading,mid,y+21,heading.equals("В гараж")?PAPER:GOLD);
         // A solid sewn band keeps the ornament from crossing the numbers.
         g.fill(x+14,y+32,x+w-14,y+50,0xff3d201a);
         g.fill(x+15,y+49,x+w-15,y+50,0xff975439);
@@ -413,7 +420,8 @@ final class ParcelRoll {
         boolean haul=sealed()>0||!s.cart.isEmpty(),ok=haul||cash()>0||!pocket.isEmpty();
         String label=leaving?sealed()>0?"В гараж только монеты":"Взять только припасы":haul?"Забрать мешок":"Взять в карман";
         s.button("pack",rx+5,y+h-25,rw-10,24,label,true,ok&&!waive,this::submit);
-        s.help(rx+5,y+h-25,rw-10,24,"Припасы получишь сразу. В гараже заберёшь всё из мешка одним действием.");
+        s.help(rx+5,y+h-25,rw-10,24,(haul&&!page.stow().isEmpty()?page.stow()+". ":"")+
+            "Припасы получишь сразу. В гараже заберёшь всё из мешка одним действием.");
         if(flight!=null){
             float t=(System.nanoTime()-started)/165000000f;
             if(t<=1){

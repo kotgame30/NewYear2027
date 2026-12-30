@@ -350,10 +350,18 @@ final class Shipping {
         last.remove(who);
         burden(p,0);
     }
+    private int penalty(int n){return n<2?0:n==2?rules.secondSlow():rules.thirdSlow();}
+    String loadChange(int n){
+        if(n>rules.bags())return "Нет креплений";
+        int slow=penalty(n);
+        if(n>=3)return slow>0?"−"+slow+"% · без спринта":"Без спринта";
+        return slow>0?"Скорость −"+slow+"%":"";
+    }
+    String nextLoad(ServerPlayer p){return loadChange(bags(p.getUUID()).size()+1);}
     private void burden(ServerPlayer p,int n){
         var speed=p.getAttribute(Attributes.MOVEMENT_SPEED);
         if(speed==null)return;
-        var slow=n<2?0:n==2?rules.secondSlow():rules.thirdSlow();
+        var slow=penalty(n);
         var old=speed.getModifier(WEIGHT);
         double value=-slow/100d;
         if(old!=null&&old.amount()!=value){speed.removeModifier(WEIGHT);old=null;}
@@ -409,7 +417,7 @@ final class Shipping {
         }
         if(Satchel.choosing(l))return "Выбери добычу у огня.";
         if(!Surrender.cargo(l))return "Перевозить нечего. Забери доступную россыпь у огня.";
-        if(bags(who).size()>=rules.bags())return "Всё крепление занято. Положи или передай один из мешков.";
+        if(bags(who).size()>=rules.bags())return "Все крепления заняты. Спрячь или передай один из мешков.";
         var next=store.edit(l);
         var mine=Satchel.fixed(l)?null:isolate(next);
         boolean bonus=Dispatch.carry(next,who,clock.now());
@@ -482,14 +490,19 @@ final class Shipping {
         var v=invite(p);if(v==null)return false;
         var actor=game.server.getPlayerList().getPlayer(v.from());
         var l=store.get(v.lot());int n=v.already()+1;
-        String cost=n==3?"Скорость −"+rules.thirdSlow()+" %. Спринт недоступен.":n==2?
-            "Скорость −"+rules.secondSlow()+" %.":"Темп ходьбы не изменится.";
-        var row=new Wire.Line(0,"minecraft:lead","Мешок "+n+" из "+rules.bags(),cost,
-            "При смерти мешок выпадет. Забрать добычу можно в гараже. Срок останется прежним.",1,0,1,1);
+        String cost=loadChange(n);
+        if(cost.isBlank())cost="Без замедления";
+        String note=actor.getGameProfile().getName()+" предлагает мешок "+n+" из "+rules.bags()+". "+cost+".";
+        if(Exposure.inside(p))note+=" Защита после возрождения спадёт.";
+        // Show only the offered units, without private collateral or an atlas key.
+        var rows=ParcelPage.contents(l,Satchel.manifest(l),Wire.INCLUDED,"Выдача в гараже");
+        if(rows.isEmpty()||rows.size()>Wire.MAX)rows=List.of(new Wire.Line(0,"minecraft:lead","Запечатанный мешок",
+            cost,"При гибели уронишь груз. Срок доставки не изменится.",1,0,1,1));
         var menu=game.issue(p,Wire.PROPOSAL,l,List.of(v.from()));
-        Wire.send(p,new Wire.Page(menu.nonce(),Wire.PROPOSAL,"Принять груз?",
-            actor.getGameProfile().getName()+" предлагает мешок. "+cost,"Принять",0,List.of(row),
-            (int)Dispatch.left(l,clock.now())));
+        int time=ParcelPage.ticks(Dispatch.left(l,clock.now()));
+        int decision=Math.min(time,v.expires()-game.server.getTickCount());
+        Wire.send(p,new Wire.Page(menu.nonce(),Wire.PROPOSAL,"Принять груз?",note,"Принять",0,rows,
+            time,"","",0,Math.max(0,decision)));
         return true;
     }
     void answer(ServerPlayer p,Service.Session session,boolean yes){

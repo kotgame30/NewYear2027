@@ -53,7 +53,7 @@ final class ParcelPage {
         var menu=game.issue(p,Wire.FOLD,l,List.of());
         long clock=road.clock.now();
         Wire.send(p,new Wire.Page(menu.nonce(),Wire.FOLD,"Добыча у огня",warning,"Забрать мешок",terms.cap(),
-            rows,ticks(Dispatch.left(l,clock)),Shipping.format(l.policy.getInt("haul30")),"",0,ticks(Dispatch.priority(l)-clock),
+            rows,ticks(Dispatch.left(l,clock)),Shipping.format(l.policy.getInt("haul30")),road.nextLoad(p),0,ticks(Dispatch.priority(l)-clock),
             now,later).message(warning.isBlank()?Wire.Page.INFO:Wire.Page.ATTENTION));
     }
 
@@ -80,7 +80,11 @@ final class ParcelPage {
         var menu=game.issue(p,mode,l,List.of());
         String hint=mine?"Забери мешок первым. Вещи и залог вернутся бесплатно.":
             held?RoadNotes.stamp(l)+" · Доставь в гараж. При гибели мешок выпадет.":
-            "Груз уже собран. Кто довезёт его до гаража, получит всё указанное.";
+            "В гараже получишь всё указанное. При гибели уронишь мешок.";
+        if(!held&&!mine){
+            String load=road.nextLoad(p);
+            if(!load.isEmpty())hint=load+". "+hint;
+        }
         Wire.send(p,new Wire.Page(menu.nonce(),mode,held?"За спиной":mine?"Твой мешок":"Мешок на земле",
             note.isBlank()?hint:note,held?"Спрятать":mine?"Вернуть своё":"Забрать мешок",0,rows,ticks(Dispatch.left(l,road.clock.now()))));
     }
