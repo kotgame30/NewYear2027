@@ -1,6 +1,8 @@
 package fw.market.guide;
 
 import fw.market.CatalogIcon;
+import fw.market.client.SlipHint;
+import mezz.jei.api.constants.VanillaTypes;
 import fw.market.Cash;
 import fw.market.guide.MarketBook.Card;
 import fw.market.guide.MarketBook.Good;
@@ -69,9 +71,14 @@ public final class MarketJei implements IModPlugin {
         if(manager!=runtime.getRecipeManager()){
             manager=runtime.getRecipeManager();book=new MarketBook();hidden.clear();removed=-1;
         }
+        SlipHint.clear();
+        var recipes=runtime.getRecipesGui();
+        if(recipes instanceof net.minecraft.client.gui.screens.Screen screen)
+            SlipHint.attach(screen,()->recipes.getIngredientUnderMouse(VanillaTypes.ITEM_STACK).orElse(ItemStack.EMPTY));
         GuideCache.bind(this::publish);
     }
     @Override public void onRuntimeUnavailable(){
+        SlipHint.clear();
         GuideCache.unbind();
         if(book!=null)book.apply(Long.MAX_VALUE,List.of());
         manager=null;book=null;hidden.clear();removed=-1;
@@ -120,6 +127,7 @@ public final class MarketJei implements IModPlugin {
             }
         }
         var delta=book.apply(sequence,valid);
+        SlipHint.refresh(valid);
         if(!delta.hide().isEmpty())manager.hideRecipes(TYPE,delta.hide());
         if(!delta.add().isEmpty())manager.addRecipes(TYPE,delta.add());
         if(!delta.show().isEmpty())manager.unhideRecipes(TYPE,delta.show());
@@ -192,10 +200,10 @@ public final class MarketJei implements IModPlugin {
                 case CURRENT->c.left()<1?"В этой смене":"Осталось партий · "+c.left();
                 case SOLD_OUT->"Завоз разобрали";
                 case ROTATING->"Бывает в продаже";
-                case CHECK_LOCAL->"Уточнить на месте";
-                case ALLOWANCE->"Твоих партий · "+c.left();
+                case CHECK_LOCAL->c.route.id().startsWith("foma.")?"Торговля на паузе":"Уточнить на месте";
+                case ALLOWANCE->c.route.coins()?"В одни руки · ещё "+c.left():"Твоих партий · "+c.left();
                 case WAIT->"Снова в новой смене";
-                case LIMIT->"Личный лимит исчерпан";
+                case LIMIT->"Уже взял две · зайди позже";
             };
         }
         @Override public void draw(Card c,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
@@ -229,7 +237,10 @@ public final class MarketJei implements IModPlugin {
                 tip.add(Component.literal("Общий запас кончился. Следующий завоз — в другую смену."));
             if(my>51&&state==MarketBook.State.ROTATING)
                 tip.add(Component.literal("В этом завозе нет. Загляни в другую смену."));
-            if(my>51&&(state==MarketBook.State.ALLOWANCE||state==MarketBook.State.WAIT))
+            if(my>51&&(state==MarketBook.State.LIMIT||state==MarketBook.State.ALLOWANCE&&c.route.coins())){
+                tip.add(Component.literal("В начале смены по две партии в руки."));
+                tip.add(Component.literal("Остаток общий. Позже ограничение снимается."));
+            }else if(my>51&&(state==MarketBook.State.ALLOWANCE||state==MarketBook.State.WAIT))
                 tip.add(Component.literal("На обе лавки один личный запас за смену."));
             if(mx>=37&&mx<117&&my>19&&my<53)
                 tip.add(Component.literal(c.route.coins()?"Базовая цена. Скидка и торг у продавца.":"Одна партия за указанное количество."));

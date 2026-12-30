@@ -88,6 +88,13 @@ final class MarketSources {
             }else{
                 left=Shops.remaining(shops,who,shift,o);
                 state=left>0?State.CURRENT:Shops.stockLeft(shops,shift,o)==0?State.SOLD_OUT:State.LIMIT;
+                int cap=Shops.openingLeft(shops,who,shift,o);
+                if(state==State.CURRENT&&cap>0){left=Math.min(left,cap);state=State.ALLOWANCE;}
+                if(role.face.equals("foma")&&state==State.CURRENT&&(Dispute.closed()||Dispute.suspended(p))){
+                    // The clerk's location, passengers and activity are private.
+                    // A suspended customer cannot buy even at a parked car.
+                    state=State.CHECK_LOCAL;left=-1;
+                }
             }
         }
         var a=new Good(goods.id(),goods.amount());

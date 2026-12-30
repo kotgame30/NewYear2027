@@ -20,6 +20,10 @@ final class MarketClient {
         fw.market.client.Workshop.steam(0);
         fw.market.client.CrossingDisplay.clear();
     }
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void item(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e){
+        fw.market.client.SlipHint.show(e);
+    }
     // Consume only an actual button in the current overworld. Prediction
     // never opens a shop or changes an inventory. The server decides that.
     static boolean surface(Level level,BlockPos pos){

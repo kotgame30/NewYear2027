@@ -97,7 +97,7 @@ final class Semaphore {
         var box=Journey.lamps();int mode=lamp(i);
         boolean service=MarketEvents.service(p,f.id()+".ride")&&!p.isSleeping();
         var driver=Foma.live;
-        if(!service||driver!=null&&(driver.dispute.banned(p)||driver.life.restricted(p)))mode=CLOSED;
+        if(!service||Dispute.suspended(p)||driver!=null&&driver.life.restricted(p))mode=CLOSED;
         if(pull&&mode==LOW&&now()-box.pressed[i]>=160){
             box.pressed[i]=now();box.seen[i]=now();
             var t=read();t.putLong(SIDE[i],now()+LIFE);write(t);

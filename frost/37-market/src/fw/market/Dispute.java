@@ -43,7 +43,10 @@ final class Dispute {
         var r=record(p);
         return r.getLong("remember")>Ledger.now()?-r.getInt("severity"):0;
     }
-    boolean banned(ServerPlayer p){return record(p).getLong("until")>Ledger.now();}
+    static boolean suspended(ServerPlayer p){
+        return Ledger.data().getCompound(NOTES).getCompound(p.getStringUUID()).getLong("until")>Ledger.now();
+    }
+    boolean banned(ServerPlayer p){return suspended(p);}
     boolean allow(ServerPlayer p){
         if(!banned(p))return !down;
         f.routine.scold();return false;

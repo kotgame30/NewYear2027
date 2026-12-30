@@ -135,9 +135,16 @@ public final class Shops {
         int sold=shops.getLong("shift")==shift?shops.getCompound("used").getInt(o.id()):0;
         return Math.max(0,o.limit()-sold);
     }
+    // During the opening window the till still shows the shared stock next
+    // to the two-per-person rule. The recipe book must never promise the
+    // whole common shelf to a single player.
+    static int openingLeft(CompoundTag shops,String player,long shift,Offer o){
+        if(opening(o)==0)return -1;
+        int taken=shops.getLong("shift")==shift?shops.getCompound("opening").getCompound(player).getInt(o.id()):0;
+        return Math.max(0,2-taken);
+    }
     private static boolean limited(CompoundTag shops,String player,long shift,Offer o){
-        return opening(o)>0&&shops.getLong("shift")==shift
-            &&shops.getCompound("opening").getCompound(player).getInt(o.id())>=2&&stockLeft(shops,shift,o)>0;
+        return openingLeft(shops,player,shift,o)==0&&stockLeft(shops,shift,o)>0;
     }
     static int remaining(CompoundTag shops, String player, long shift, Offer o) {
         // Cart size and shift allocation are independent. Never share a starter quota.
