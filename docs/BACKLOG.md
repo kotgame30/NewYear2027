@@ -75,16 +75,18 @@
 
 ## Смерть и имущество
 
+30.12.26 · Олег · FrostDeath · [№64](https://github.com/kotgame30/NewYear2027/pull/64) · `frost/death-29-review`. D01–D06, D08 и физический полевой том M05 в 0.8.1-B на копии 0.9.16 с №63 и №65. [Готовые JAR и установка B](../frost/43-death/INSTALL-B.md) · [Проверки и ограничения](../frost/43-death/CHECKS.md). Владелец получает свободный остаток сразу. У стойки можно получить добычу из сейфа и вернуться за остатком, если не хватило места. Рейд и возврат тома не затрагивают личные карты. Приёмка D07 с K04 и проверка баланса P01/E02 остаются отдельными. Изменяем `frost/43-death`, `docs/BACKLOG.md`, `docs/MOD-REGISTRY.md`, `STATUS.md` и `CHANGELOG.md`.
+
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | DESIGN | — |
-| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | BLOCKED | — |
-| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | DESIGN | — |
-| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | DESIGN | — |
-| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | DESIGN | — |
-| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | DESIGN | — |
-| [D07](specs/death.md#d07) | Проверка всей цепочки на двух клиентах | P1 | D06, K04 | BLOCKED | — |
-| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | BLOCKED | — |
+| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D07](specs/death.md#d07) | Проверка всей цепочки на двух клиентах | P1 | D06, K04 | BLOCKED | [FrostDeath 0.8.1-B](../frost/43-death/CHECKS.md) · K04 и два участника |
+| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
 
 ## Разведка и договоры
 
@@ -95,7 +97,7 @@
 | [M15](specs/maps.md#m15) | Полевой атлас 0.9.0 · автоматическая разведка, архитектура и продажа прохождений | P1 | — | REVIEW | Олег · 23 декабря · frost/30-field-atlas, docs/specs/maps.md, BACKLOG, STATUS, CHANGELOG · frost/field-atlas-080-final · [№48](https://github.com/kotgame30/NewYear2027/pull/48) |
 | [M03](specs/maps.md#m03) | Полное покрытие выбранного мира | P1 | M02, W06 | BLOCKED | — |
 | [M04](specs/maps.md#m04) | Независимые копии и продажа сведений | P1 | M03, E04 | BLOCKED | — |
-| [M05](specs/maps.md#m05) | Право на книгу при смерти и краже | P1 | M03, D03 | DESIGN | — |
+| [M05](specs/maps.md#m05) | Право на книгу при смерти и краже | P1 | M03, D03 | REVIEW | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) · переносимый полевой том. Проверка с людьми вместе с D07 |
 | [M06](specs/maps.md#m06) | Уничтожение отдельного экземпляра | P2 | M04, M05 | DESIGN | — |
 | [M07](specs/maps.md#m07) | Разведывательные следы без всеведения | P1 | P01 | DESIGN | — |
 | [M08](specs/maps.md#m08) | Контрразведка и ложные следы | P2 | M07, P05, B06 | DESIGN | — |

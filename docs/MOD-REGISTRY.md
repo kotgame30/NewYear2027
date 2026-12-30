@@ -87,6 +87,14 @@ Minecraft Java 1.21.1, NeoForge 21.1.268, Java 21. Источник — `mods.lo
 | [CoroUtil 1.21.0-1.3.8](https://modrinth.com/mod/coroutil/version/H2YXCYUY) | Совместный запуск с Weather2 |
 | [Traveler’s Backpack 10.1.41](https://modrinth.com/mod/travelersbackpack/version/JrOhWsXk) | Соболь, вложенные предметы, гибель, перерыв, отсутствие дубликатов |
 
+## D01–D08 и M05 · FrostDeath 0.8.1-B · 30 декабря 2026
+
+| Проба 30 декабря | Отдельный профиль 0.9.16 · Minecraft 1.21.1 · NeoForge 21.1.268 · Java 21 | Результат и границы |
+| --- | --- | --- |
+| [Corpse 1.21.1-1.1.22](https://modrinth.com/mod/corpse/version/SElnDbg1) | Клиент и выделенный сервер, [настройка](../frost/43-death/profile/corpse-server.toml). Отдельная установка. | Смерть в выживании и возврат через один обработчик. История Corpse отключена. Одновременно не устанавливать YIGD и Gravestone. |
+| [FrostDeath 0.8.1-B](https://github.com/kotgame30/NewYear2027/raw/bceabb486191f266e73db092bd649109f8d848db55c35ba7ee968ce5739df5c6/frost/43-death/dist/FrostDeath-0.8.1-B.jar) · [Установка](../frost/43-death/INSTALL-B.md) | Обе стороны, 0.9.16 с заменами №63 и №65 и отдельным Corpse. Для сборки нужны Traveler’s Backpack 10.1.41, UnionLib 12.0.18 и TaCZ 1.2.0-hotfix2. | [Результаты](../frost/43-death/CHECKS.md). Нужны CashDesk API 1 и LuckyGroundwork 0.9.8. Пломбы рейдов проверены с FrostBases 0.10.1. Для M05 используется физический том и архив установленного Frost Private Antique Atlas 0.9.0. Северный атлас исключён. |
+| [FrostMarket №65](https://github.com/kotgame30/NewYear2027/pull/65) | 0.10.0-beta.24 для A и beta.27 для испытаний B, одна касса, кампанийный режим. | Рынок запускается без тестовых параметров. TaCZ использует комплект кампании с `DefaultPackDebug = true`. |
+
 ## Кандидаты, проверенные 14 декабря
 
 Сводка [предыдущей проверки](MOD-REVIEW-2026-12-14.md). Здесь указаны сведения о конкретных файлах и заявленных возможностях. Совместный игровой тест с 0.9.6 для этих кандидатов не подтверждён. Состав не утверждён.

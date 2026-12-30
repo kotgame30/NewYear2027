@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="Project code"
+[[mods]]
+modId="frostdeath"
+version="0.8.1-B"
+displayName="Frost War · Белый след"
+description="Возврат снаряжения, перевозка и оформление доли. Личный огонь, полевая сумка и переносная мастерская."
+[[mixins]]
+config="frostdeath.mixins.json"
+[[dependencies.frostdeath]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostdeath]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostdeath]]
+modId="corpse"
+type="required"
+versionRange="[1.21.1-1.1.22]"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frostdeath]]
+modId="gravestone"
+type="incompatible"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostdeath]]
+modId="yigd"
+type="incompatible"
+versionRange="[0,)"
+ordering="NONE"
+side="BOTH"

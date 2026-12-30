@@ -1,0 +1,1245 @@
+{
+  "shop.sling": {
+    "subtitle": "subtitles.frostdeath.sling",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/sling1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sling2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sling3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.clasp": {
+    "subtitle": "subtitles.frostdeath.clasp",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/clasp1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/clasp2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/clasp3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.boot": {
+    "subtitle": "subtitles.frostdeath.boot",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/boot1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot3",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot4",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot5",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/boot6",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.spanner": {
+    "subtitle": "subtitles.frostdeath.spanner",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/spanner1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/spanner2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/spanner3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.rag": {
+    "subtitle": "subtitles.frostdeath.rag",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/rag1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/rag2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/rag3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.glass": {
+    "subtitle": "subtitles.frostdeath.glass",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/glass1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.door": {
+    "subtitle": "subtitles.frostdeath.door",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/door1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.hood": {
+    "subtitle": "subtitles.frostdeath.hood",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/hood1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.stool": {
+    "subtitle": "subtitles.frostdeath.stool",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/stool1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.stamp": {
+    "subtitle": "subtitles.frostdeath.stamp",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/stamp1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.socket": {
+    "subtitle": "subtitles.frostdeath.socket",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/socket1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.lathe": {
+    "subtitle": "subtitles.frostdeath.lathe",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/lathe1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.press": {
+    "subtitle": "subtitles.frostdeath.press",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/press1",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.starter": {
+    "subtitle": "subtitles.frostdeath.starter",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/starter1",
+        "attenuation_distance": 17
+      }
+    ]
+  },
+  "shop.motor_on": {
+    "replace": true,
+    "subtitle": "subtitles.frostdeath.motor_on",
+    "sounds": [
+      {
+        "name": "frostdeath:motor/motor_on",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_idle": {
+    "replace": true,
+    "subtitle": "subtitles.frostdeath.motor_idle",
+    "sounds": [
+      {
+        "name": "frostdeath:motor/motor_idle",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_blip": {
+    "replace": true,
+    "subtitle": "subtitles.frostdeath.motor_blip",
+    "sounds": [
+      {
+        "name": "frostdeath:motor/motor_blip",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_rev": {
+    "replace": true,
+    "subtitle": "subtitles.frostdeath.motor_rev",
+    "sounds": [
+      {
+        "name": "frostdeath:motor/motor_rev",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.motor_off": {
+    "replace": true,
+    "subtitle": "subtitles.frostdeath.motor_off",
+    "sounds": [
+      {
+        "name": "frostdeath:motor/motor_off",
+        "attenuation_distance": 22
+      }
+    ]
+  },
+  "shop.handle": {
+    "subtitle": "subtitles.frostdeath.handle",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/handle",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.catch": {
+    "subtitle": "subtitles.frostdeath.catch",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/catch",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.ignition": {
+    "subtitle": "subtitles.frostdeath.ignition",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/ignition",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.release": {
+    "subtitle": "subtitles.frostdeath.release",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/release",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "shop.scuff": {
+    "subtitle": "subtitles.frostdeath.boot",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/scuff1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff3",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/scuff4",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.lift": {
+    "subtitle": "subtitles.frostdeath.lift",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/lift1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/lift2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/lift3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.uncap": {
+    "subtitle": "subtitles.frostdeath.uncap",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/uncap1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/uncap2",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.crown": {
+    "subtitle": "subtitles.frostdeath.crown",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/crown1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/crown2",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.sip": {
+    "subtitle": "subtitles.frostdeath.sip",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/sip1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sip2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/sip3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.coaster": {
+    "subtitle": "subtitles.frostdeath.coaster",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/coaster1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/coaster2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/coaster3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "shop.keyring": {
+    "subtitle": "subtitles.frostdeath.keyring",
+    "sounds": [
+      {
+        "name": "frostdeath:contact/keyring1",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/keyring2",
+        "attenuation_distance": 13
+      },
+      {
+        "name": "frostdeath:contact/keyring3",
+        "attenuation_distance": 13
+      }
+    ]
+  },
+  "dom.shift": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/shift",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.valor": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/valor",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.keyring": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/keyring",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.table": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/table",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.father": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/father",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.toast": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/toast",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.brave": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/brave",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.eyes": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/eyes",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.quarter": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/quarter",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.race": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/race",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.lecture": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/lecture",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.heart": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/heart",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.prayer": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/prayer",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.engine": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/engine",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.keys": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/keys",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.family": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/family",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.cop": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/cop",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.winter": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/winter",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.plan": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/plan",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.start": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/start",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.wait": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/wait",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.adapt": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/adapt",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.lesson": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/lesson",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.dig": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/dig",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.fun": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/fun",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.relay": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/relay",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.hold": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/hold",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.shock": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/shock",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.fix": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/fix",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.idle": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/idle",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.watch": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/watch",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.order": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/order",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.tool": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/tool",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.repeat": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/repeat",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.read": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/read",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.where": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/where",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.method": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/method",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.complete": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/complete",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.last": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/last",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.change": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/change",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.settle": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/settle",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.hide": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/hide",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.hello": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/hello",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.continue": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/continue",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.ask": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/ask",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.why": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/why",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.salute": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/salute",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.waiting": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/waiting",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.visit": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/visit",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.nostalgia": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/nostalgia",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.cargo": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/cargo",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.stash": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/stash",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.lock": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/lock",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.doubt": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/doubt",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.deal": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/deal",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.common": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/common",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.risk": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/risk",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.check": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/check",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.can": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/can",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.option": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/option",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.weak": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/weak",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.offer": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/offer",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.wish": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/wish",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.necessary": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/necessary",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.convince": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/convince",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.help": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/help",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.money": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/money",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.enjoy": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/enjoy",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.job": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/job",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.done": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/done",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.return": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/return",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.care": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/care",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.stay": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/stay",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.ok": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/ok",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.fine": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/fine",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.yes": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/yes",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.friend": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/friend",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.worth": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/worth",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.yours": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/yours",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.surely": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/surely",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.ended": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/ended",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.driver": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/driver",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.corona": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/corona",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.shoot": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/shoot",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.ride": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/ride",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.cold": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/cold",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.horse": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/horse",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.style": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/style",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.daddy": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/daddy",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.room": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/room",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.model": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/model",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.look": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/look",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.relatives": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/relatives",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.smile": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/smile",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.dress": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/dress",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  },
+  "dom.guest": {
+    "sounds": [
+      {
+        "name": "frostdeath:dom/guest",
+        "stream": true,
+        "attenuation_distance": 15
+      }
+    ]
+  }
+}

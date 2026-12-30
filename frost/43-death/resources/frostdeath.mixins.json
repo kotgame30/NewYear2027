@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "frostdeath.compat",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["SealBook", "PackNotice", "SpawnWindow", "EnderLid", "EnderPlacement"],
+  "injectors": {"defaultRequire": 1}
+}

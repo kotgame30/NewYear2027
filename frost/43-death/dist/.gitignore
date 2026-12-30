@@ -1,0 +1,5 @@
+# Only the checked campaign build and its checksum belong here.
+*
+!/.gitignore
+!/FrostDeath-0.8.1-B.jar
+!/FrostDeath-0.8.1-B.jar.sha256

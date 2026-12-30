@@ -1,0 +1,148 @@
+{
+  "variants": {
+    "facing=south,tile=0": {
+      "model": "frostdeath:block/fascia_0",
+      "y": 0
+    },
+    "facing=west,tile=0": {
+      "model": "frostdeath:block/fascia_0",
+      "y": 90
+    },
+    "facing=north,tile=0": {
+      "model": "frostdeath:block/fascia_0",
+      "y": 180
+    },
+    "facing=east,tile=0": {
+      "model": "frostdeath:block/fascia_0",
+      "y": 270
+    },
+    "facing=south,tile=1": {
+      "model": "frostdeath:block/fascia_1",
+      "y": 0
+    },
+    "facing=west,tile=1": {
+      "model": "frostdeath:block/fascia_1",
+      "y": 90
+    },
+    "facing=north,tile=1": {
+      "model": "frostdeath:block/fascia_1",
+      "y": 180
+    },
+    "facing=east,tile=1": {
+      "model": "frostdeath:block/fascia_1",
+      "y": 270
+    },
+    "facing=south,tile=2": {
+      "model": "frostdeath:block/fascia_2",
+      "y": 0
+    },
+    "facing=west,tile=2": {
+      "model": "frostdeath:block/fascia_2",
+      "y": 90
+    },
+    "facing=north,tile=2": {
+      "model": "frostdeath:block/fascia_2",
+      "y": 180
+    },
+    "facing=east,tile=2": {
+      "model": "frostdeath:block/fascia_2",
+      "y": 270
+    },
+    "facing=south,tile=3": {
+      "model": "frostdeath:block/fascia_3",
+      "y": 0
+    },
+    "facing=west,tile=3": {
+      "model": "frostdeath:block/fascia_3",
+      "y": 90
+    },
+    "facing=north,tile=3": {
+      "model": "frostdeath:block/fascia_3",
+      "y": 180
+    },
+    "facing=east,tile=3": {
+      "model": "frostdeath:block/fascia_3",
+      "y": 270
+    },
+    "facing=south,tile=4": {
+      "model": "frostdeath:block/fascia_4",
+      "y": 0
+    },
+    "facing=west,tile=4": {
+      "model": "frostdeath:block/fascia_4",
+      "y": 90
+    },
+    "facing=north,tile=4": {
+      "model": "frostdeath:block/fascia_4",
+      "y": 180
+    },
+    "facing=east,tile=4": {
+      "model": "frostdeath:block/fascia_4",
+      "y": 270
+    },
+    "facing=south,tile=5": {
+      "model": "frostdeath:block/fascia_5",
+      "y": 0
+    },
+    "facing=west,tile=5": {
+      "model": "frostdeath:block/fascia_5",
+      "y": 90
+    },
+    "facing=north,tile=5": {
+      "model": "frostdeath:block/fascia_5",
+      "y": 180
+    },
+    "facing=east,tile=5": {
+      "model": "frostdeath:block/fascia_5",
+      "y": 270
+    },
+    "facing=south,tile=6": {
+      "model": "frostdeath:block/fascia_6",
+      "y": 0
+    },
+    "facing=west,tile=6": {
+      "model": "frostdeath:block/fascia_6",
+      "y": 90
+    },
+    "facing=north,tile=6": {
+      "model": "frostdeath:block/fascia_6",
+      "y": 180
+    },
+    "facing=east,tile=6": {
+      "model": "frostdeath:block/fascia_6",
+      "y": 270
+    },
+    "facing=south,tile=7": {
+      "model": "frostdeath:block/fascia_7",
+      "y": 0
+    },
+    "facing=west,tile=7": {
+      "model": "frostdeath:block/fascia_7",
+      "y": 90
+    },
+    "facing=north,tile=7": {
+      "model": "frostdeath:block/fascia_7",
+      "y": 180
+    },
+    "facing=east,tile=7": {
+      "model": "frostdeath:block/fascia_7",
+      "y": 270
+    },
+    "facing=south,tile=8": {
+      "model": "frostdeath:block/fascia_8",
+      "y": 0
+    },
+    "facing=west,tile=8": {
+      "model": "frostdeath:block/fascia_8",
+      "y": 90
+    },
+    "facing=north,tile=8": {
+      "model": "frostdeath:block/fascia_8",
+      "y": 180
+    },
+    "facing=east,tile=8": {
+      "model": "frostdeath:block/fascia_8",
+      "y": 270
+    }
+  }
+}
