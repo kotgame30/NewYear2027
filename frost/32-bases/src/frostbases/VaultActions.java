@@ -34,8 +34,17 @@ final class VaultActions {
             // including slots cleared by a kit change while another menu was on screen.
             if (deposit && !(p.containerMenu instanceof Panel panel && panel.view().style() == Panel.Style.GRID))
                 p.inventoryMenu.sendAllDataToRemote();
+            if(RaidSeal.enabled() && withdraw && b.owner().equals(p.getUUID()) && p.isShiftKeyDown() && p.getMainHandItem().isEmpty()
+                    && p.containerMenu==p.inventoryMenu && !p.isCreative()) {
+                var v=b.vault();
+                RaidSeal.inspect(p,v.slots(),v.quote(s.store.now),v.budget(s.store.now),v.metered(s.store.now));
+                return;
+            }
             inventory(p, n, b, deposit, withdraw);
             return;
+        }
+        if(RaidSeal.route()&&!b.vault().metered(s.store.now)){
+            hint(p,"Идёт прежнее окно рейда. Дождись его окончания.");return;
         }
         if (!RaidPolicy.allows(s, p, n, b, BREACH)) {
             signal(n, EquipmentSeries.Signal.ACCESS_DENIED);
@@ -52,7 +61,7 @@ final class VaultActions {
             "Пропуск на вклад. Содержимое закрыто.";
         if (withdraw && b.owner().equals(p.getUUID())) {
             int coins = slots.stream().filter(VaultStock::standardCoin).mapToInt(ItemStack::getCount).sum();
-            note = "Монеты удачи в сейфе · " + coins + "\n" + note;
+            note = "Монеты · " + coins + (RaidSeal.enabled() ? "   Оценка · присядь с пустой рукой" : "") + "\n" + note;
         }
         var page = new Panel.Page(p, n, () -> !busy(b) && s.live(p, n, b) && b.matches(n) &&
             (!deposit || RaidPolicy.allows(s, p, n, b, DEPOSIT)) && (!withdraw || RaidPolicy.allows(s, p, n, b, WITHDRAW)),
@@ -106,6 +115,7 @@ final class VaultActions {
                 !ItemStack.matches(p.getInventory().getItem(source), expected) || !depositable(expected)) {
             hint(p, "Предмет изменился. Откройте сейф снова."); return;
         }
+        if(!RaidSeal.ownerCanStore(expected,b.owner())){ hint(p,"Образец можно хранить только в сейфе владельца.");return; }
         int amount = single ? 1 : expected.getCount();
         Base.Vault v = b.vault();
         if (capacity(v, expected) < amount) {
@@ -134,6 +144,7 @@ final class VaultActions {
 
     private void take(ServerPlayer p, Node n, Base b, int index, Attempt a, boolean single) {
         boolean raid = a != null;
+        if(raid&&RaidSeal.route())return;
         if (!RaidPolicy.allows(s, p, n, b, raid ? BREACH : WITHDRAW) ||
             raid && (!a.open || !valid(a) || !a.offers.contains(index))) return;
         ItemStack source = b.vault().slots().get(index);
@@ -190,7 +201,8 @@ final class VaultActions {
             "Механический замок", power||Part.LOCK_PROBE.is(held)?(power?"Силовой бур":"Тихий резонатор")+" · "+seconds(held)+" с":"Требуется инструмент",
             power?"Бур слышен датчикам. Урон и отход прервут работу.":Part.LOCK_PROBE.is(held)?"Резонатор не выдаёт шум бура. Не отходи и не меняй инструмент.":"Кирка не подходит. Возьми ручной резонатор или заряженный бур.");
         page.style = Panel.Style.BREACH;
-        page.option(Panel.Mark.BOX, "До " + b.vault().budget(s.store.now) + " шт. на всех", null);
+        page.option(Panel.Mark.BOX, b.vault().metered(s.store.now)?"Доля на всех · отнести в гараж":
+            "До " + b.vault().budget(s.store.now) + " шт. на всех", null);
         page.option(power?Panel.Mark.PICK:Panel.Mark.KEY, power?"Расход бура · "+energy(held)+" FE":"Износ резонатора · " + Rules.WEAR.get() + " ед.", null);
         page.option(Panel.Mark.LOCK, "Начать вскрытие", tool(held) ? () -> begin(p, n, b, held) : null);
         if(!tool(held))page.option(power && energy(held)<=Rules.DRILL_CAP.get()?"Заряди бур или возьми резонатор":
@@ -200,7 +212,15 @@ final class VaultActions {
     private void begin(ServerPlayer p, Node n, Base b, ItemStack held) {
         if (!RaidPolicy.allows(s, p, n, b, BREACH) || attempts.containsKey(n.id()) ||
             !tool(held) || !ItemStack.matches(held, p.getMainHandItem())) return;
+        if(RaidSeal.connected()){
+            if(!RaidSeal.route()||!b.vault().metered(s.store.now)){
+                hint(p,"Вскрытие недоступно до подключения приёмки или конца прежнего рейда.");return;
+            }
+            String problem=RaidSeal.refusal(p);
+            if(!problem.isEmpty()){hint(p,problem);return;}
+        }
         interrupt(p.getUUID(), false);
+        RaidSeal.breach(p);
         if(!held.is(FrostBases.DRILL.get()))p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(),p,EquipmentSlot.MAINHAND);
         var a = new Attempt(p, n, b, s.store.now);
         attempts.put(n.id(), a);
@@ -223,8 +243,9 @@ final class VaultActions {
         int notch;
         final List<Integer> offers = new ArrayList<>();
         Base version;
-        long expires;
+        long expires,finishBy;
         boolean open;
+        RaidSeal tariff;
         Attempt(ServerPlayer p, Node n, Base b, long now) {
             player = p; node = n; version = b; start = p.position();
             pick = p.getMainHandItem().copy();
@@ -245,7 +266,39 @@ final class VaultActions {
         return a.hand == a.player.getInventory().selected &&
             ItemStack.matches(a.pick, a.player.getMainHandItem()) &&
             a.start.distanceToSqr(a.player.position()) <= Rules.MOVEMENT.get() * Rules.MOVEMENT.get() && (!a.open || s.store.now < a.expires) &&
-            RaidPolicy.allows(s, a.player, a.node, a.version, BREACH);
+            (RaidPolicy.allows(s, a.player, a.node, a.version, BREACH)||finishing(a));
+    }
+
+    // Grant no area permit. Only this in-memory attempt keeps its final seconds.
+    // The usual stock identity, tool, movement and expiry checks above still apply.
+    private boolean finishing(Attempt a) {
+        Base b=a.version;
+        UUID actor=a.player.getUUID();
+        return a.finishBy>s.store.now && s.signedOut(b.owner()) &&
+            !b.detached() && !a.node.core() && b.matches(a.node) &&
+            !a.player.isCreative() && !actor.equals(b.owner()) && s.near(a.player,a.node) &&
+            !b.permit(actor,a.node.id(),Base.Access.WITHDRAW,s.store.now) && b.vault().budget(s.store.now)>0;
+    }
+    void logout(UUID who) {
+        for(Attempt a:List.copyOf(attempts.values())){
+            if(who.equals(a.player.getUUID())){cancel(a);continue;}
+            if(!who.equals(a.version.owner()))continue;
+            int seconds=Rules.FINISH.get();
+            if(seconds==0||a.player.isCreative()||!s.near(a.player,a.node)){cancel(a);continue;}
+            // A disconnect event can be posted after the socket has closed. Only begin()
+            // creates an attempt and requires a live owner. A preview is not an attempt.
+            long deadline=s.store.now+seconds*20L;
+            if(a.finishBy==0)a.finishBy=deadline;
+            else a.finishBy=Math.min(a.finishBy,deadline);
+            if(a.finishBy<=s.store.now)cancel(a);
+        }
+    }
+    boolean resume(ServerPlayer p,Node node){
+        if(node==null)return false;
+        Attempt a=attempts.get(node.id());
+        if(a==null||a.player!=p||a.node!=node||!a.open||!valid(a)||!finishing(a))return false;
+        loot(a,a.version);
+        return true;
     }
     private boolean advance(Attempt a){
         long through=Math.min(a.finish,s.store.now);
@@ -286,7 +339,9 @@ final class VaultActions {
         // No "first three stacks" decoy wall. All raiders see the same
         // sampled cells for a stock and time window. Reopening won't reroll.
         int max=Rules.OFFERS.get();
-        for(int i=0;i<v.slots().size();i++)if(depositable(v.slots().get(i)))a.offers.add(i);
+        a.tariff=v.quote(s.store.now);
+        for(int i=0;i<v.slots().size();i++)if(depositable(v.slots().get(i)) && RaidSeal.ownerCanStore(v.slots().get(i),a.version.owner()) &&
+                (a.tariff==null || a.tariff.cost(i,1)>0))a.offers.add(i);
         if(a.offers.size()<=max)return;
         long span=Rules.WINDOW.get()*1200L;
         long period=(v.until()>s.store.now?Math.max(0,v.until()-span):s.store.now)/span;
@@ -318,7 +373,50 @@ final class VaultActions {
             } else loot(a, a.version);
         }
     }
+    private void paid(Attempt a, Base.Vault expected, int i, int qty) {
+        ServerPlayer p=a.player;
+        if(!a.open || !valid(a) || a.version.vault()!=expected || !a.offers.contains(i) || a.tariff==null ||
+            p.containerMenu!=p.inventoryMenu || !p.containerMenu.getCarried().isEmpty()) {
+            RaidSeal.finish(p,"Окно вскрытия закрыто");
+            return;
+        }
+        // valid() re-reads RaidPolicy and the immutable vault, even after an unrelated core update.
+        var b=a.version;
+        var source=expected.slots().get(i);
+        int price=a.tariff.cost(i,qty);
+        if(!depositable(source) || qty<1 || qty>source.getCount() || price<=0 || price>expected.budget(s.store.now)) {
+            priced(a,b,"Проверь количество и общий лимит.");
+            return;
+        }
+        var take=source.copyWithCount(qty);
+        String problem=RaidSeal.refusal(p);
+        if(!problem.isEmpty()){priced(a,b,problem);return;}
+        var left=qty==source.getCount()?ItemStack.EMPTY:source.copyWithCount(source.getCount()-qty);
+        Base next=b.withVault(expected.spend(i,left,a.tariff,price,s.store.now));
+        int before=expected.budget(s.store.now);
+        UUID op=s.store.dispatch(p,next,key->a.tariff.seal(p,b.owner(),expected.id(),key,i,take,before));
+        if(op==null){priced(a,b,"Не удалось опечатать груз. Вещи остались в сейфе.");return;}
+        a.version=next;
+        a.expires=Math.min(a.expires,next.vault().until());
+        committed(p,a.node,next,RAID_TAKEN,op);
+        signal(a.node,EquipmentSeries.Signal.ACCESS_GRANTED);
+        RaidSeal.dispatched(p,op);
+        String receipt="Под печатью · "+qty+" шт. Отнеси мешок в гараж.";
+        int limit=next.vault().budget(s.store.now);
+        if(!valid(a) || a.offers.stream().noneMatch(k -> !next.vault().slots().get(k).isEmpty()
+                && a.tariff.cost(k,1)>0 && a.tariff.cost(k,1)<=limit)) {
+            attempts.remove(a.node.id(),a);
+            RaidSeal.finish(p,receipt+" Замок закрыт.");
+        } else priced(a,a.version,receipt+" Можно продолжить.");
+    }
+    private void priced(Attempt a,Base b,String note) {
+        var stock=b.vault();
+        a.tariff.show(a.player,stock.slots(),a.offers,stock.budget(s.store.now),
+            (int)((finishing(a)?Math.min(a.finishBy,a.expires):a.expires)-s.store.now),note,(i,q)->paid(a,stock,i,q));
+    }
     private void loot(Attempt a, Base b) {
+        if(a.tariff!=null){priced(a,b,"");return;}
+        if(RaidSeal.route()){cancel(a);return;}
         var page = new Panel.Page(a.player, a.node, () -> valid(a) && a.version.vault() == b.vault(),
             "Замок вскрыт", "Осталось на всех  ·  " + b.vault().budget(s.store.now) + " шт.",
             "Выберите предмет. Одно нажатие — 1 шт.");
@@ -374,6 +472,7 @@ final class VaultActions {
     private void cancel(Attempt a) {
         if (attempts.remove(a.node.id(), a)) {
             a.bit.lift();
+            if(a.open && a.tariff!=null)RaidSeal.finish(a.player,"Замок закрылся");
             if(!a.open)ToolPulse.lock(a.player,a.node,a.rate>0,-1);
             if (a.notch>0) LockTravel.send(s,a.node,0);
             hint(a.player, a.open ? "Замок закрылся" : "Вскрытие прервано");

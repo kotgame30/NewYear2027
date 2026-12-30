@@ -71,7 +71,7 @@ final class TurretShot {
             case RAILGUN -> Rules.RAIL_HIT.get();
             default -> Rules.RATCHET_HIT.get();
         };
-        boolean hit=victim.hurt(source,damage);
+        boolean hit=RaidSeal.sentry(victim,home.owner(),source,damage);
         boolean applied=hit && (victim.getHealth()+victim.getAbsorptionAmount()<before || !victim.isAlive());
         if(applied){
             c.landed(victim,hp);

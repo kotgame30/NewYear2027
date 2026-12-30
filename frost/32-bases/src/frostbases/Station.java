@@ -55,6 +55,10 @@ final class Station {
         }
         if(PhysicalPanel.repeating(n,p,72))return true;
         held.consume(1,p);p.getInventory().setChanged();p.inventoryMenu.broadcastChanges();
+        if(!practice(p)){
+            RaidSeal.breach(p);
+            Combat.tamper(p,at);
+        }
         sabotageReady=clock()+900;n.persist();n.sound(LINK);
         SabotageMenu.open(this,p);
         return true;

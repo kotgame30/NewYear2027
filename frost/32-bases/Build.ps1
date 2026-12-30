@@ -72,7 +72,7 @@ $argsFile = Join-Path $out 'javac.args'
 & "$jdk/javac.exe" "@$argsFile"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
 
-$jar = Join-Path $out 'FrostBases-0.10.0.jar'
+$jar = Join-Path $out 'FrostBases-0.10.1.jar'
 & "$jdk/jar.exe" "-J-Djava.io.tmpdir=$out" --create --date=2026-12-26T00:00:00Z --file $jar -C $classes . -C "$PSScriptRoot/resources" .
 if ($LASTEXITCODE -ne 0) { throw 'Packaging failed.' }
 Get-FileHash -LiteralPath $jar

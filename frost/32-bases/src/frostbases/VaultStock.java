@@ -77,6 +77,7 @@ final class VaultStock {
         if(s.has(DataComponents.CONTAINER) || s.has(DataComponents.BUNDLE_CONTENTS) ||
             s.has(DataComponents.BLOCK_ENTITY_DATA) || s.is(Items.BUNDLE) ||
             s.getItem() instanceof BlockItem b && b.getBlock() instanceof ShulkerBoxBlock)return CASE;
+        if(RaidSeal.volume(s))return null;
         var id=BuiltInRegistries.ITEM.getKey(s.getItem());
         if(id.getNamespace().equals("frostbases"))return workshop(s);
         if(id.getNamespace().equals("create"))
@@ -99,6 +100,7 @@ final class VaultStock {
     // A clip still travels with the actual item. A menu thumbnail must not
     // be a free inspection of its presence or transmit its private binding.
     static ItemStack icon(ItemStack s){
+        if(RaidSeal.volume(s))return new ItemStack(s.getItem());
         var copy=s.copy();
         if(Marks.clipOnly(s))copy.remove(DataComponents.CUSTOM_DATA);
         return copy;

@@ -120,11 +120,11 @@ final class ShelterService {
     }
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (current != this || !(event.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        vaults.logout(p.getUUID());
         disconnected.add(p.getUUID());
         DyeTrail.left(p);
         yard.reset(p);
         FieldTools.stop(p);
-        vaults.interrupt(p.getUUID(), true);
         invalidatePorts(store.owned(p.getUUID()));
         console.forget(p);
         Protection.forget(p);
@@ -141,7 +141,7 @@ final class ShelterService {
     }
     @SubscribeEvent public void death(LivingDeathEvent event) {
         if (current == this && event.getEntity() instanceof ServerPlayer p) {
-            yard.reset(p);vaults.interrupt(p.getUUID(), true);
+            yard.reset(p);vaults.interrupt(p.getUUID(), false);
         }
     }
     @SubscribeEvent public void travel(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -173,6 +173,7 @@ final class ShelterService {
         return owner != null && !(owner instanceof FakePlayer) && owner.connection != null &&
             owner.connection.getConnection().isConnected() && campaign.eligible(owner);
     }
+    boolean signedOut(UUID owner){return disconnected.contains(owner);}
     boolean player(ServerPlayer p) {
         return !(p instanceof FakePlayer) && !p.isSpectator() && p.isAlive() && !p.isRemoved() &&
             p.level() == world() && !paused() && !disconnected.contains(p.getUUID()) &&
@@ -257,7 +258,7 @@ final class ShelterService {
             else hint(p, "Устройство не зарегистрировано");
             return;
         }
-        if (!online(b)) { hint(p, "Сейчас недоступно"); return; }
+        if (!online(b)) { if(!vaults.resume(p,n))hint(p, "Сейчас недоступно"); return; }
         if (!b.matches(n)) {
             if (!b.owner().equals(p.getUUID()) || !p.getUUID().equals(n.installer())) {
                 hint(p, "Устройство не закреплено"); return;
@@ -398,6 +399,7 @@ final class ShelterService {
         }
         Base off = b.disabled(true);
         store.put(off);
+        RaidSeal.breach(p);
         reflectFault(off);
         n.indicate(rest(n));
         signal(n, EquipmentSeries.Signal.POWER_LOST);

@@ -22,6 +22,7 @@ final class Rules {
     static final ModConfigSpec.IntValue MOVEMENT = number("workRadius", 1, 1, 5, "Allowed movement from the initial breach position.");
     static final ModConfigSpec.IntValue BORING = number("poweredBreachPercent", 60, 50, 100, "Percent of manual safe work with the audible FE drill, rounded up to seconds.");
     static final ModConfigSpec.IntValue WEAR = number("pickWear", 12, 1, 256, "Manual resonator durability spent when starting, even on cancellation. Legacy setting name.");
+    static final ModConfigSpec.IntValue FINISH = number("finishAfterLogoutSeconds", 60, 0, 90, "Only the player already working this lock can finish. No offline entry or new attempts.");
     static final ModConfigSpec.IntValue CHOICE = number("choiceSeconds", 35, 2, 300, "Time to take permitted loot after opening.");
     static final ModConfigSpec.IntValue OFFERS = number("visibleOffers", 3, 1, 6, "Maximum number of stacks revealed to a successful raider.");
     static final ModConfigSpec.IntValue CAP = number("itemsPerWindow", 2, 1, 8, "Shared item count per vault. Each pick yields ONE item.");

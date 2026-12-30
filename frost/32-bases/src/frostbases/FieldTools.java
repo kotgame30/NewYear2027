@@ -71,6 +71,14 @@ final class FieldTools extends Item {
             var picked=p.pick(Math.min(p.blockInteractionRange(),Rules.REACH.get())+.15,1,false);
             return picked instanceof BlockHitResult bh && bh.getType()==HitResult.Type.BLOCK && bh.getBlockPos().equals(hit);
         }
+        private void expose(ServerPlayer p) {
+            if(charging)return;
+            Base here=ShelterService.forLevel(p.serverLevel()).store.at(root);
+            UUID owner=here!=null?here.owner():node!=null?node.owner():null;
+            if(owner==null || YardPractice.owns(p,owner))return;
+            RaidSeal.breach(p);
+            if(here!=null)Combat.breach(p,here);
+        }
         private void particles(ServerLevel w,boolean spark) {
             w.sendParticles(spark?ParticleTypes.ELECTRIC_SPARK:ParticleTypes.CRIT,
                 hit.getX()+.5,hit.getY()+.55,hit.getZ()+.5,7,.35,.37,.35,.08);
@@ -161,6 +169,7 @@ final class FieldTools extends Item {
         if (!drill) {
             if (Fort.scar(target.initial)>=2) { info(p,"weak"); return InteractionResult.FAIL; }
             if (p.getCooldowns().isOnCooldown(this) || !target.commit(p,false)) return InteractionResult.FAIL;
+            target.expose(p);
             stack.consume(1,p);
             p.getCooldowns().addCooldown(this,Rules.WEDGE.get()*20);
             ToolPulse.wedge(p,ctx.getClickedPos());
@@ -183,6 +192,7 @@ final class FieldTools extends Item {
         var job=new Job(target,p,stack);
         if (!target.same(p)) return InteractionResult.FAIL;
         WORK.put(p,job);
+        target.expose(p);
         p.startUsingItem(ctx.getHand());
         return InteractionResult.CONSUME;
     }

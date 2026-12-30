@@ -100,7 +100,7 @@ final class TurretJet {
             if(!contact.who.equals(e.getUUID()))continue;
             float hp=e.getHealth(),before=hp+e.getAbsorptionAmount();
             boolean shield=e.isDamageSourceBlocked(source);
-            boolean hit=e.hurt(source,Rules.JET_HIT.get());
+            boolean hit=RaidSeal.sentry(e,home.owner(),source,Rules.JET_HIT.get());
             if(hit && (hp>e.getHealth() || before>e.getHealth()+e.getAbsorptionAmount() || !e.isAlive())){
                 c.landed(e,hp);
                 contact.finish(true);

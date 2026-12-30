@@ -96,6 +96,11 @@ public final class Protection {
         }
         if (!(e.getEntity() instanceof ServerPlayer p) || ShelterService.forLevel(w) == null) return;
         BlockPos pos = e.getPos();
+        if (e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND && frozen(w,pos) &&
+                p.containerMenu==p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty() &&
+                ShelterService.forLevel(w).vaults.resume(p,Assembly.resolve(w,pos))) {
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
         if (frozen(w,pos) && e.getItemStack().isEmpty() && DoorControl.exitFrozen(p,pos)) {
             e.setCanceled(true); e.setCancellationResult(InteractionResult.SUCCESS); return;
         }

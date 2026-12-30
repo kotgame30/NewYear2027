@@ -167,6 +167,14 @@ final class BaseStore {
         if (before == null || before.revision() + 1 != after.revision() ||
             !before.core().equals(after.core()) || !before.owner().equals(after.owner()))
             throw new IOException("Invalid FrostBases transfer revision");
+        if (intent.getBoolean("sealed")) {
+            if (after.vault()==null || before.vault()==null || !before.vault().id().equals(after.vault().id()))
+                throw new IOException("Missing vault in sealed transfer");
+            if (RaidSeal.sealed(server,intent.getUUID("op"),after.owner(),after.vault().id(),actor))
+                install(after);
+            persist(null,null);
+            return;
+        }
         CompoundTag player = intent.getBoolean("local") ? server.getWorldData().getLoadedPlayerTag() : read(playerFile(actor));
         if (player == null || !player.getUUID("UUID").equals(actor)) throw new IOException("Missing transfer participant");
         UUID receipt = receipt(player);
@@ -229,6 +237,27 @@ final class BaseStore {
             p.connection.send(new ClientboundContainerSetSlotPacket(
                 ClientboundContainerSetSlotPacket.PLAYER_INVENTORY, 0, slot, replacement.copy()));
             p.inventoryMenu.broadcastChanges();
+            return op;
+        } catch (Exception e) { throw fail(e); }
+        finally { writing = false; }
+    }
+
+    // A restart before the ledger rename keeps the stock, a restart after it installs the after-image.
+    // The intent never contains a second live payment or another inventory reachable by a player.
+    UUID dispatch(ServerPlayer p, Base next, java.util.function.Predicate<UUID> issue) {
+        ensureNext(next);
+        UUID op = UUID.randomUUID();
+        writing = true;
+        try {
+            var intent = new CompoundTag();
+            intent.putUUID("op",op);
+            intent.putUUID("player",p.getUUID());
+            intent.putBoolean("sealed",true);
+            intent.put("after",next.save(server.registryAccess()));
+            persist(null,intent);
+            if (!issue.test(op)) { persist(null,null); return null; }
+            persist(next,null);
+            install(next);
             return op;
         } catch (Exception e) { throw fail(e); }
         finally { writing = false; }
