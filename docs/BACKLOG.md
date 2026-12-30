@@ -75,18 +75,18 @@
 
 ## Смерть и имущество
 
-29.12.26 · FrostDeath · `frost/death-29-review`. D01–D08, техническая проверка отдельного профиля. Права и сроки ведёт сервер. Личное снаряжение возвращается у огня, доля победителя требует доставки, недостающие средства можно отработать. Параметры открыты для обсуждения. Приёмка D07 с K04 и проверка баланса P01/E02 остаются отдельными. Изменяем `frost/43-death`, `docs/BACKLOG.md`, `docs/MOD-REGISTRY.md`, `STATUS.md` и `CHANGELOG.md`.
+30.12.26 · Олег · FrostDeath · [№64](https://github.com/kotgame30/NewYear2027/pull/64) · `frost/death-29-review`. D01–D06 и D08, обновление по итогам игровой проверки. Выбор у могилы, единая выдача, совместимость с №63 и №65 на копии 0.9.16. Права и сроки ведёт сервер. Личное снаряжение возвращается у огня, доля победителя требует доставки, недостающие средства можно отработать. Параметры открыты для обсуждения. Приёмка D07 с K04 и проверка баланса P01/E02 остаются отдельными. Изменяем `frost/43-death`, `docs/BACKLOG.md`, `docs/MOD-REGISTRY.md`, `STATUS.md` и `CHANGELOG.md`.
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
-| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
-| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
-| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
-| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
-| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D01](specs/death.md#d01) | Модель имущества, причина и права при гибели | P1 | — | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D02](specs/death.md#d02) | Могила после PvE и личный возврат | P1 | D01 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D03](specs/death.md#d03) | Редкость и бюджет трофеев PvP | P1 | D02, P01 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D04](specs/death.md#d04) | Перевозка, перехват и судьба свёртка | P1 | D03 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D05](specs/death.md#d05) | Подпольный торговец, отмывание и выкуп | P1 | D04, E02 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
+| [D06](specs/death.md#d06) | Восстановление без денег через отработку | P1 | D05 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
 | [D07](specs/death.md#d07) | Проверка всей цепочки на двух клиентах | P1 | D06, K04 | BLOCKED | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · K04 и два участника |
-| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | REVIEW | [FrostDeath 0.7.0-rc.1-public](../frost/43-death/CHECKS.md) · техническая копия |
+| [D08](specs/death.md#d08) | Внешний вид, звук и удобство восстановления | P2 | D07 | IN PROGRESS | Олег · [№64](https://github.com/kotgame30/NewYear2027/pull/64) |
 
 ## Разведка и договоры
 
