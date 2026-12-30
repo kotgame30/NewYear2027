@@ -32,7 +32,7 @@ python -B tools/build.py --jdk "$env:JAVA_HOME" --client $ClientLibraries --serv
   --tacz "$Mods\tacz-neoforge-1.21.1-1.2.0-hotfix2.jar" --output $Output --example
 if ($LASTEXITCODE) { throw "Сборка не завершена" }
 
-$Expected = (Get-Content -LiteralPath 'dist/FrostDeath-0.7.0-rc.1-public.jar.sha256' -Raw).Split(' ')[0]
+$Expected = (Get-Content -LiteralPath 'dist/FrostDeath-0.8.0-A.jar.sha256' -Raw).Split(' ')[0]
 $Actual = (Get-FileHash -LiteralPath "$Output\FrostDeath.jar" -Algorithm SHA256).Hash
 if ($Actual -ne $Expected) { throw "Файл отличается от контрольной сборки" }
 ```
@@ -42,7 +42,7 @@ if ($Actual -ne $Expected) { throw "Файл отличается от конт�
 ## Что отделено от игрового JAR
 
 - `--example` компилирует [наблюдателя](example/RouteObserver.java) и запускает проверку двух подписок с повторной доставкой. Ожидаются три разных итоговых события. Пример и его исполняемый тест в мод не попадают.
-- [Объявления API 1](compileOnly/fw/market/api/CashDesk.java) описывают только форму вызовов. Они компилируются во временный файл, который удаляется вместе с рабочей папкой компилятора. Отдельной реализации кассы здесь нет. Чтобы свериться с настоящим интерфейсом, можно добавить `--cash-api ПУТЬ_К_API_1.jar`. Такой файл тоже нельзя устанавливать в mods.
+- [Объявления API 1](compileOnly/fw/market/api/CashDesk.java) описывают только форму вызовов. Они компилируются во временный файл, который удаляется вместе с рабочей папкой компилятора. Отдельной реализации кассы здесь нет. Чтобы свериться с настоящим интерфейсом, можно добавить `--cash-api ПУТЬ_К_API_1.jar`. Отдельный JAR только с объявлением API не устанавливают в mods. Полный FrostMarket из №65 устанавливают на обе стороны.
 - Сервер получает реальную кассу только от совместимого мода FrostMarket. Прогрессия не определяет цену. Присутствие адаптера на стороне FrostDeath не подтверждает возможность оплаты.
 - [BakeShop.java](tools/BakeShop.java) заново создаёт авторскую текстуру мастерской. Для сверки выполните `java -Djava.awt.headless=true -Dfile.encoding=UTF-8 tools/BakeShop.java ПУСТАЯ_ПАПКА` и сравните `assets/frostdeath/textures/entity/workshop.png` с файлом в [ресурсах](resources/assets/frostdeath/textures/entity/workshop.png). Для обычной компиляции все изображения уже готовы.
-- [Происхождение звуков](resources/META-INF/FROSTDEATH-FOLEY.txt). Игровые эффекты включают собственный синтез контактов и мотора и обработанные объекты из [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) и [100 CC0 SFX 2](https://opengameart.org/content/100-cc0-sfx-2). Условия [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) относятся к исходным звукам. У сторонних модов свои условия, их бинарники здесь не распространяются.
+- [Происхождение звуков](resources/META-INF/FROSTDEATH-FOLEY.txt). Игровые эффекты включают собственный синтез контактов и мотора и обработанные объекты из [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) и [100 CC0 SFX 2](https://opengameart.org/content/100-cc0-sfx-2). Условия [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) относятся к исходным звукам. Лицензия этих шумов не распространяется на прилагаемые обработанные игровые реплики и пять автомобильных фрагментов из предоставленного комплекта. Исходные фильмы и полные дорожки для сборки не нужны. У сторонних модов свои условия, их бинарники здесь не распространяются.
