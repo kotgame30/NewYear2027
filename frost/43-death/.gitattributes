@@ -1,0 +1,4 @@
+dist/FrostDeath-0.8.1-B.jar binary
+dist/FrostDeath-0.8.1-B.jar.sha256 text eol=lf
+dist/.gitignore text eol=lf
+profile/corpse-server.toml text eol=lf
