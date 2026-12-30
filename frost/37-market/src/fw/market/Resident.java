@@ -11,7 +11,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.*;
 
 /** One counter at the existing NPC. Discovery and quests belong to the atlas. */
-final class Resident {
+public final class Resident {
+    private static final ThreadLocal<ItemStack> ASKING=new ThreadLocal<>();
+    /** Only the explicit collection action at the keeper. The hand is never cleared. */
+    public static boolean letterInProgress(ItemStack stack){return ASKING.get()==stack;}
     private static Method discover,talk;
     private static boolean tried;
     private static final Map<ServerPlayer,Map<String,Long>> seen=new WeakHashMap<>();
@@ -59,8 +62,12 @@ final class Resident {
     static boolean session(ServerPlayer p,Entity npc,ShopRole role){
         if(!atlas()||!Market.near(p,npc)||ShopRole.identify(npc)!=role)return false;
         try{
-            return role.face.equals("grinch")?QuestBridge.merchantConversation.test(p,npc):
-                (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);
+            if(role.face.equals("grinch"))return QuestBridge.merchantConversation.test(p,npc);
+            if(!role.face.equals("crow")||!npc.getUUID().equals(role.uuid))
+                return (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);
+            ASKING.set(p.getMainHandItem());
+            try{return (boolean)talk.invoke(null,p,npc,InteractionHand.MAIN_HAND);}
+            finally{ASKING.remove();}
         }catch(ReflectiveOperationException e){return false;}
     }
     static void tabs(Page u,ServerPlayer p,Entity npc,ShopRole role,int tab){

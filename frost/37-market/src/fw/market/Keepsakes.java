@@ -23,8 +23,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 final class Keepsakes {
     private static final Set<String> GOODS=Set.of("frostmarket:rainy_pack","frostmarket:house_reserve","frostmarket:grand_box","frostmarket:claim_stamp");
     static void register(DeferredRegister<Item> items){
-        items.register("rainy_pack",()->new Souvenir("rainy_pack",16));
-        items.register("house_reserve",()->new Souvenir("house_reserve",8));
+        GloveBox.register(items);
         items.register("grand_box",Box::new);
         items.register("sealed_gift",Ribbon.Sealed::new);
         items.register("claim_stamp",Stamp::new);

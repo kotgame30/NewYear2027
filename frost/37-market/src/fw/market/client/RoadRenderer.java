@@ -354,6 +354,19 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
                 false,pose,buffers,f.level(),light,OverlayTexture.NO_OVERLAY,f.getId());
             pose.popPose();
         }
+        if(eye.lengthSqr()<13*13&&!f.product(6).isEmpty()){
+            pose.pushPose();
+            pose.mulPose(Axis.XP.rotationDegrees((float)f.bodyPitch(partial)));
+            pose.mulPose(Axis.ZP.rotationDegrees((float)f.bank(partial)));
+            var prop=f.product(6);
+            boolean bottle=BuiltInRegistries.ITEM.getKey(prop.getItem()).getPath().equals("house_reserve");
+            pose.translate(.418,bottle?.955:.958,-.712);
+            if(bottle)pose.mulPose(Axis.ZP.rotationDegrees(-88));
+            pose.scale(.164f,.164f,.164f);
+            Minecraft.getInstance().getItemRenderer().renderStatic(prop,ItemDisplayContext.FIXED,
+                light,OverlayTexture.NO_OVERLAY,pose,buffers,f.level(),f.getId()+6);
+            pose.popPose();
+        }
         if(door>.01&&eye.lengthSqr()<40*40)for(int i=0;i<6;i++){
             ItemStack item=f.product(i);
             if(item.isEmpty())continue;

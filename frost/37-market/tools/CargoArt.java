@@ -50,7 +50,9 @@ public final class CargoArt {
     static void save(String id,double size)throws Exception{
         g.dispose();
         ImageIO.write(sheet,"png",TEXTURES.resolve(id+"_body.png").toFile());
-        Files.writeString(MODELS.resolve(id+"_icon.json"),"""
+        String base=switch(id){case "uncorked"->"house_reserve";case "pack_open"->"rainy_pack";
+            case "ember","ash"->"cigarette";default->id;};
+        if(base.equals(id))Files.writeString(MODELS.resolve(id+"_icon.json"),"""
             {
               "parent": "minecraft:item/generated",
               "textures": { "layer0": "frostmarket:item/%s" }
@@ -75,7 +77,7 @@ public final class CargoArt {
             %s
               ]
             }
-            """.formatted(id,id,num(size),num(size),num(size),num(size),num(size),num(size),String.join(",\n",cubes));
+            """.formatted(base,id,num(size),num(size),num(size),num(size),num(size),num(size),String.join(",\n",cubes));
         Files.writeString(MODELS.resolve(id+".json"),model);
     }
     static void seal(int x,int y){
@@ -94,7 +96,7 @@ public final class CargoArt {
         r(14,5,2,3,light);r(17,5,2,2,dark);
         g.translate(-x,-y);
     }
-    static void pack()throws Exception{
+    static void pack(int state)throws Exception{
         canvas();
         // Oxblood lacquer, worn foil along the seam, one raised brass key.
         r(0,0,48,36,OX);
@@ -114,20 +116,62 @@ public final class CargoArt {
         for(int x=29;x<43;x+=2)r(x,15,x%3==0?2:1,5,INK);
         r(49,0,13,35,EDGE);r(50,0,10,33,OX);r(55,0,4,30,BRASS);
         r(55,4,3,19,GLINT);r(55,11,2,4,FOIL);r(50,28,11,6,PAPER);
-        prism(2.6,1.25,5.3,13.4,11.9,10.7,uv(0,0,24,36),uv(24,0,24,36),uv(49,0,13,35),mat(FOIL),mat(EDGE));
-        box(2.5,1.18,5.21,13.5,1.54,10.79,EDGE);
-        box(2.6,11.92,5.3,13.4,12.11,10.7,EDGE);
-        box(2.5,12.11,5.21,13.5,12.4,10.79,GLINT);
-        box(2.45,12.4,5.18,13.55,13.84,10.82,OX);
-        box(2.61,13.84,5.35,13.39,14.18,10.65,BRASS);
-        box(3.13,14.18,5.72,12.87,14.42,10.29,FOIL);
-        box(3.11,12.7,10.815,4.35,13.54,10.835,0xc36142);
-        for(int i=0;i<2;i++){
-            double x=7.1+i*2.7;
-            box(x,14.43,7.27,x+1.66,15.37+i*.4,8.94,PAPER);
-            box(x-.04,15.15+i*.4,7.23,x+1.7,15.7+i*.4,8.98,0xcd853a);
+        // Four staggered gold filters over torn foil. Tabs are held by the strip at the back.
+        prism(2.85,1.3,5.91,13.15,10.31,10.09,uv(0,0,24,36),uv(24,0,24,36),uv(49,0,13,35),mat(EDGE),mat(EDGE));
+        box(2.76,1.22,5.85,13.24,1.56,10.15,BRASS);
+        box(2.81,10.31,5.87,13.19,10.66,10.13,0x552436);
+        box(2.77,10.66,5.82,13.23,10.92,10.18,FOIL);
+        box(2.91,10.92,6.08,13.09,11.02,9.91,0x26202b);
+        box(2.84,10.92,5.88,13.16,11.58,6.16,0xadada5);
+        // Lid stands up behind the sticks. Empty packet keeps a bent corner.
+        box(2.87,11.58,5.88,13.13,13.92,6.17,WINE);
+        box(3.12,11.61,6.17,12.88,13.74,6.23,PAPER);
+        box(3.04,13.91,5.83,12.96,14.14,6.24,BRASS);
+        box(3.98,10.76,5.71,5.31,state==0?14.16:11.37,5.86,0x8eabb7);
+        box(4.09,10.77,5.65,4.34,state==0?14.14:11.38,5.72,0xf9dc92);
+        for(int i=0;i<5;i++){
+            int h=Math.abs(2-i);
+            box(2.89+2.04*i,10.68,9.84,4.91+2.04*i,11.11+.36*h,10.15,h==2?PAPER:0xfff7df);
         }
-        save("rainy_pack",.323);
+        if(state==2){
+            box(3,10.96,6.16,3.54,12.36,9.83,0xa7adb8);
+            box(3.54,11.37,7.23,5.96,11.75,9.83,0xebd4ab);
+            box(12.54,10.96,6.18,13.13,11.85,9.82,0xedcaa4);
+        }else for(int i=0;i<4;i++){
+            double x=3.36+2.38*i,z=7.21+(i%2)*.31;
+            double top=13.8+(i==2?1.8:i==0?.56:i==1?-.61:.25);
+            if(i==2&&state==1)top+=2.67;
+            box(x,10.97,z,x+1.97,top-1.6,z+1.98,0xfff6df);
+            box(x-.02,top-1.6,z-.02,x+1.99,top-1.36,z+2,0xbc743a);
+            box(x,top-1.36,z,x+1.97,top,z+1.98,0xefaa55);
+            box(x+.21,top,z+.21,x+1.76,top+.09,z+1.77,0xffe6ba);
+        }
+        if(state==0){
+            box(4.04,11.15,9.47,4.36,14.65,9.64,0x8eabb7);
+            box(4.03,14.53,5.78,4.4,14.7,9.93,0xffdc83);
+        }
+        save(state==2?"paper_case":state==1?"pack_open":"rainy_pack",.36);
+    }
+    static void smoke(int step)throws Exception{
+        canvas();
+        double tip=step==0?15.3:step==1?14:10.45;
+        // The filter stays fixed in the grip as the paper burns down.
+        box(7.23,1.05,7.23,8.77,4.86,8.77,0xc68341);
+        box(7.25,1.15,8.77,7.96,4.85,8.8,0xe7a258);
+        for(int i=0;i<3;i++)box(7.52+i*.33,1.79+i*.88,8.805,7.68+i*.33,2+i*.88,8.84,PAPER);
+        box(7.31,.91,7.31,8.69,1.05,8.69,0xf9dcc1);
+        box(7.22,4.86,7.22,8.78,5.13,8.78,0x5b2035);
+        box(7.2,5.13,7.2,8.8,5.49,8.8,0xf6c84c);
+        box(7.24,5.49,7.24,8.76,tip-.21,8.76,0xfff5df);
+        box(7.23,5.53,7.36,7.24,tip-.32,7.51,0xd4bfac);
+        if(step==0)box(7.36,tip-.21,7.36,8.64,tip,8.64,0x603e33);
+        else{
+            box(7.22,tip-.21,7.22,8.78,tip+.08,8.78,0x693331);
+            box(7.27,tip+.08,7.27,8.73,tip+.34,8.73,0xff6021);
+            box(7.34,tip+.34,7.34,8.68,tip+.65,8.68,0x786c72);
+            box(7.77,tip+.65,7.39,8.66,tip+.99,8.67,0xaaa19b);
+        }
+        save(step==0?"cigarette":step==1?"ember":"ash",.265);
     }
     static void glass(int x,boolean label){
         g.translate(x,0);
@@ -144,7 +188,7 @@ public final class CargoArt {
         r(2,9,1,14,0xffe6be);
         g.translate(-x,0);
     }
-    static void reserve()throws Exception{
+    static void reserve(boolean open)throws Exception{
         canvas();glass(0,true);glass(24,false);
         r(48,0,16,32,SEA);r(49,2,2,27,0x194547);r(59,1,2,28,JADE);
         for(int i=0;i<16;i++){
@@ -161,12 +205,17 @@ public final class CargoArt {
         box(6.88,11.72,9.337,7.19,14.32,9.36,JADE);
         box(6.52,12.41,6.5,9.48,13.09,9.5,GLINT);
         box(6.41,13.61,6.4,9.59,14.1,9.6,STAMP);
-        box(6.19,14.09,6.15,9.81,15.46,9.85,BRASS);
-        box(6.17,14.32,6.14,9.83,14.67,9.86,GLINT);
-        box(6.34,15.46,6.3,9.66,15.72,9.7,GLINT);
+        if(open){
+            box(6.48,14.09,6.53,9.52,14.65,9.47,JADE);
+            box(6.93,14.65,6.93,9.07,14.69,9.07,0x151821);
+        }else{
+            box(6.19,14.09,6.15,9.81,15.46,9.85,BRASS);
+            box(6.17,14.32,6.14,9.83,14.67,9.86,GLINT);
+            box(6.34,15.46,6.3,9.66,15.72,9.7,GLINT);
+        }
         box(8.35,12.08,9.52,9.29,14.11,9.66,OX);
         box(8.25,12.68,9.63,9.22,14.11,9.77,0xce4038);
-        save("house_reserve",.427);
+        save(open?"uncorked":"house_reserve",.405);
     }
     static void gift()throws Exception{
         canvas();
@@ -209,5 +258,10 @@ public final class CargoArt {
         box(5,12.82,11.8,6.36,14.2,11.84,0xeb7650);
         save("claim_stamp",.352);
     }
-    public static void main(String[] args)throws Exception{pack();reserve();gift();stamp();}
+    public static void main(String[] args)throws Exception{
+        for(int i=0;i<3;i++){pack(i);smoke(i);}
+        reserve(false);reserve(true);
+        if(args.length>0&&args[0].equals("pocket"))return;
+        gift();stamp();
+    }
 }

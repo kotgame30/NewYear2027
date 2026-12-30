@@ -46,8 +46,29 @@ public final class CoinModels {
             (stack,world,holder,seed)->Cash.fullness(Cash.inside(stack))*.25f));
     }
 
-    private static final List<String> KEEPSAKES=List.of("rainy_pack","house_reserve","grand_box","sealed_gift","claim_stamp");
+    private static final List<String> KEEPSAKES=List.of("rainy_pack","house_reserve","paper_case","cigarette","grand_box","sealed_gift","claim_stamp");
+    private static final java.util.Map<String,List<String>> MOTION=java.util.Map.of(
+            "rainy_pack",List.of("pack_open"),
+            "house_reserve",List.of("uncorked"),
+            "cigarette",List.of("ember","ash"));
+    private static int frame(String key,int t){
+        return switch(key){
+            case "rainy_pack"->t>=10?1:0;
+            case "house_reserve"->t>=8?1:0;
+            case "cigarette"->t>=26?2:t>=8?1:0;
+            default->0;
+        };
+    }
+    // A held prop can change mesh without changing its components or replacing the item in hand.
+    private static BakedModel stage(BakedModel body,BakedModel icon){
+        return new BakedModelWrapper<BakedModel>(body){
+            @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){
+                return (context==ItemDisplayContext.GUI?icon:originalModel).applyTransform(context,pose,left);
+            }
+        };
+    }
     @SubscribeEvent public static void register(ModelEvent.RegisterAdditional event) {
+        for(var group:MOTION.values())for(var name:group)event.register(ModelResourceLocation.standalone(id(name)));
         event.register(COIN);
         for(String key:KEEPSAKES)event.register(ModelResourceLocation.standalone(id(key+"_icon")));
     }
@@ -58,10 +79,22 @@ public final class CoinModels {
             var body=models.get(inv);
             var art=models.get(ModelResourceLocation.standalone(id(key+"_icon")));
             if(body==null||art==null)continue;
-            models.put(inv,new BakedModelWrapper<BakedModel>(body){
-                @Override public BakedModel applyTransform(ItemDisplayContext context,PoseStack pose,boolean left){
-                    return (context==ItemDisplayContext.GUI?art:originalModel).applyTransform(context,pose,left);
-                }
+            var names=MOTION.get(key);
+            if(names==null){models.put(inv,stage(body,art));continue;}
+            var frames=new ArrayList<BakedModel>();frames.add(stage(body,art));
+            for(var name:names){
+                var mesh=models.get(ModelResourceLocation.standalone(id(name)));
+                frames.add(mesh==null?frames.getFirst():stage(mesh,art));
+            }
+            models.put(inv,new BakedModelWrapper<BakedModel>(frames.getFirst()){
+                private final ItemOverrides motion=new ItemOverrides(){
+                    @Override public BakedModel resolve(BakedModel ignored,ItemStack item,ClientLevel world,LivingEntity who,int seed){
+                        int phase=who!=null&&who.isUsingItem()&&who.getUseItem()==item?
+                            frame(key,who.getTicksUsingItem()):0;
+                        return frames.get(phase);
+                    }
+                };
+                @Override public ItemOverrides getOverrides(){return motion;}
             });
         }
         var original=models.get(BASE);

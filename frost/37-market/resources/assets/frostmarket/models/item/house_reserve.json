@@ -3,8 +3,8 @@
   "ambientocclusion": false,
   "textures": { "particle": "frostmarket:item/house_reserve", "coat": "frostmarket:item/house_reserve_body" },
   "display": {
-    "firstperson_righthand": { "rotation": [0,-19,-10], "translation": [-0.55,3.8,-1.7], "scale": [0.427,0.427,0.427] },
-    "firstperson_lefthand": { "rotation": [0,-19,-10], "translation": [-0.55,3.8,-1.7], "scale": [0.427,0.427,0.427] },
+    "firstperson_righthand": { "rotation": [0,-19,-10], "translation": [-0.55,3.8,-1.7], "scale": [0.405,0.405,0.405] },
+    "firstperson_lefthand": { "rotation": [0,-19,-10], "translation": [-0.55,3.8,-1.7], "scale": [0.405,0.405,0.405] },
     "thirdperson_righthand": { "rotation": [10,0,0], "translation": [0,3,1], "scale": [0.68,0.68,0.68] },
     "thirdperson_lefthand": { "rotation": [10,0,0], "translation": [0,3,1], "scale": [0.68,0.68,0.68] },
     "head": { "translation":[0,11,0], "scale": [0.65,0.65,0.65] },

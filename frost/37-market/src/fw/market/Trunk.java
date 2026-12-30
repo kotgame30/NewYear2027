@@ -45,6 +45,7 @@ final class Trunk {
         if(o.demand())return 5;
         return switch(o.group()){
             case "pool/STOCK/road" -> 0;
+            case "pool/STOCK/glove" -> 6;
             case "pool/STOCK/rounds" -> 3;
             case "pool/STOCK/rare" -> 2;
             default -> 1;
@@ -61,7 +62,7 @@ final class Trunk {
         return places;
     }
     void display(){
-        var items=new ItemStack[6];Arrays.fill(items,ItemStack.EMPTY);
+        var items=new ItemStack[7];Arrays.fill(items,ItemStack.EMPTY);
         for(var entry:rack().entrySet())if(left(entry.getKey())>0)items[entry.getValue()]=laidOut(entry.getKey()).sample();
         actor.cargo(items);
     }
@@ -117,6 +118,7 @@ final class Trunk {
             case "pool/STOCK/road"->"В дорогу";
             case "pool/STOCK/rounds"->"Патроны";
             case "pool/STOCK/rare"->"Редкий привоз";
+            case "pool/STOCK/glove"->"Из бардачка";
             default->"Груз";
         };
     }
@@ -158,7 +160,7 @@ final class Trunk {
         boolean enough=o.sell()?bag.balance()>=total:owned>=need;
         String blocked=!gone&&enough?Shops.exchange(Bag.of(p),o,lots,total):null;
         Page u=page(p,"Багажник",bag);u.skin("tailgate");
-        int offset=rows.indexOf(o)/6*6;
+        int offset=rows.indexOf(o)/7*7;
         var places=rack();
         var field=u.form();
         field.addProperty("offer",o.id());field.addProperty("lots",lots);
@@ -181,12 +183,13 @@ final class Trunk {
         field.addProperty("agreed",agreed);
         field.addProperty("ready",ticket!=null&&ticket.ready(shift));
         field.addProperty("personal",ticket!=null);
+        field.addProperty("reservable",o.advance()>0&&ticket==null);
         field.addProperty("complete",!error&&note.startsWith("Готово"));
         field.addProperty("error",error);
         field.addProperty("note",note);
         field.addProperty("answer",reply!=null&&!agreed?reply.text():"");
         field.addProperty("empty",rows.stream().noneMatch(r->left(r)>0));
-        for(int i=offset;i<Math.min(offset+6,rows.size());i++){
+        for(int i=offset;i<Math.min(offset+7,rows.size());i++){
             var option=rows.get(i);int count=left(option);
             int quoted=Bargain.quotedLots(p,shift,option,count),amount=Math.max(1,quoted);
             String tip=category(option)+" · "+label(laidOut(option),amount)+"\n"+
@@ -201,8 +204,8 @@ final class Trunk {
         Runnable orders=()->orders(p,"",false);
         u.leaf(ticket==null?"button":"primary","private",book,ticket==null?"Закажи личную партию к следующей смене.":
             "Отдельный груз · "+ticket.offer().goods().label(),0,0,orders);
-        if(rows.size()>6){
-            int index=offset+6<rows.size()?offset+6:0;
+        if(rows.size()>7){
+            int index=offset+7<rows.size()?offset+7:0;
             u.leaf("button","more","Ещё","Другая часть груза",0,0,()->detail(p,rows.get(index),1,""));
         }
         u.leaf("button","terms",Shops.time(),"До смены. Общий запас, условия торга и заказа.",0,0,()->terms(p,()->list(p,"",false)));

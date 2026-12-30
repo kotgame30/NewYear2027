@@ -65,7 +65,7 @@ public final class Foma extends PathfinderMob {
     private static final EntityDataAccessor<Long> SOLD=key(EntityDataSerializers.LONG);
     private static final List<EntityDataAccessor<ItemStack>> GOODS=List.of(key(EntityDataSerializers.ITEM_STACK),
         key(EntityDataSerializers.ITEM_STACK),key(EntityDataSerializers.ITEM_STACK),key(EntityDataSerializers.ITEM_STACK),
-        key(EntityDataSerializers.ITEM_STACK),key(EntityDataSerializers.ITEM_STACK));
+        key(EntityDataSerializers.ITEM_STACK),key(EntityDataSerializers.ITEM_STACK),key(EntityDataSerializers.ITEM_STACK));
     @Override protected void defineSynchedData(SynchedEntityData.Builder b){
         super.defineSynchedData(b);
         b.define(ROLL,0f);

@@ -36,7 +36,7 @@ final class CargoSheet {
     static final int width=196,height=244;
     private final String name,category,kind,answer,warning,note;
     private final int money,cost,was,lots,stock;
-    private final boolean done,agreed,flex,more;
+    private final boolean done,agreed,flex,more,seven;
     private final List<net.minecraft.util.FormattedCharSequence> title;
     private int slots;
     String hover="";
@@ -45,6 +45,7 @@ final class CargoSheet {
         name=s("name");category=s("category");kind=s("kind");answer=s("answer");warning=s("warning");note=s("note");
         money=n("balance");cost=n("cost");was=n("was");lots=n("lots");stock=n("stock");done=b("complete");agreed=b("agreed");
         flex=parts.stream().anyMatch(p->p.key().equals("ask"));more=parts.stream().anyMatch(p->p.key().equals("more"));
+        seven=parts.stream().filter(p->p.kind().equals("sample")).count()>6;
         var caption=Component.literal(name);
         var split=font.split(caption,137);
         title=split.size()>3?font.split(caption,128):split;
@@ -54,7 +55,7 @@ final class CargoSheet {
     private int n(String key){return data.get(key).getAsInt();}
     boolean same(CargoSheet old){return old!=null&&s("offer").equals(old.s("offer"))&&lots==old.lots;}
     // Submitted positions come from the same model/view/projection as the shelf.
-    // They never grant an action. A hit can only select one of this buyer's six samples.
+    // They never grant an action. A hit can only select a genuine shelf slot. The glove compartment is separate.
     private final int[] lx=new int[6],ly=new int[6];
     private int hot=-1,span;
     void layout(){slots=0;hot=-1;}
@@ -76,7 +77,7 @@ final class CargoSheet {
     boolean hit(Part p){return hot>=0&&p.kind().equals("sample")&&p.key().equals("rack"+hot);}
     boolean close(int x,int y){return x>=167&&x<184&&y>=12&&y<28;}
     Part at(Part p){
-        if(p.kind().equals("sample"))return p.at(9+30*slots++,32,28,28);
+        if(p.kind().equals("sample"))return seven?p.at(8+26*slots++,33,24,26):p.at(9+30*slots++,32,28,28);
         return switch(p.key()){
             case "bid"->p.at(58,130,48,17);
             case "ask"->p.at(109,130,70,17);
@@ -171,7 +172,7 @@ final class CargoSheet {
         }else centre(g,n("bidLeft")==0?"Торг окончен":"По бирке",x,y+5,w,BROWN);
     }
     private void notice(GuiGraphics g,int x,int y,int w,int mx,int my){
-        String line=!note.isBlank()?note:!answer.isBlank()?answer:stock==0?(b("personal")?"Твой заказ сохранён":"Можно заказать отдельно"):
+        String line=!note.isBlank()?note:!answer.isBlank()?answer:stock==0?(b("personal")?"Твой заказ сохранён":b("reservable")?"Можно заказать отдельно":"Партия разобрана"):
             kind.equals("swap")?"Без доплаты":agreed?"Цена твоя, запас общий":kind.equals("order")?"Фома покупает у тебя":"Общий запас";
         if(done){
             float a=Math.min(1,(Util.getMillis()-displayed)/165f);
@@ -240,6 +241,10 @@ final class CargoSheet {
         if(hover||selected)g.fill(x+1,y+1,x+w-1,y+h-1,hover?0xff774a29:0xff563626);
         else if(p.key().equals("rack4"))g.fill(x+1,y+1,x+w-1,y+h-1,0xff796755);
         if(hover||selected)brackets(g,x,y,w,h,hover?0xffffe8a7:0xffefb748);
+        if(p.key().equals("rack6")){
+            g.fill(x+1,y+1,x+w-1,y+h-1,hover?0xff793932:0xff492b2c);
+            for(int i=3;i<w-3;i+=4)g.fill(x+i,y+1,x+i+2,y+2,0xffffbd85);
+        }
         if(p.key().equals("rack2"))g.fill(x+5,y+1,x+w-5,y+2,GOLD);
         if(p.key().equals("rack4"))g.fill(x+5,y+1,x+w-5,y+2,0xff86d8be);
         if(p.key().equals("rack5"))g.fill(x+5,y+1,x+w-5,y+2,0xffe98a60);

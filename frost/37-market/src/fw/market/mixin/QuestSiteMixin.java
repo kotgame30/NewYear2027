@@ -11,6 +11,13 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 @Pseudo
 @Mixin(targets="northatlas.QuestSystem",remap=false)
 abstract class QuestSiteMixin {
+    // At vanilla right-click the Atlas defers to the counter if gems are held.
+    // The explicit letter button has already disambiguated payment and conversation.
+    @ModifyArg(method="talk",require=0,index=0,at=@At(value="INVOKE",
+        target="Lgroundwork/QuestBridge;acceptsCrowPayment(Lnet/minecraft/world/item/ItemStack;)Z"))
+    private static net.minecraft.world.item.ItemStack market$letter(net.minecraft.world.item.ItemStack held){
+        return Resident.letterInProgress(held)?net.minecraft.world.item.ItemStack.EMPTY:held;
+    }
     /** Observe the one successful, durable hand-in only. Replayed receipts and
      * rejected hand-ins never call persistReward. No change to XP, stats or items. */
     @Inject(method="finish",require=0,at=@At(value="INVOKE",shift=At.Shift.AFTER,

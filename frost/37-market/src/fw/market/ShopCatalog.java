@@ -125,6 +125,33 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
                     entry.getAsJsonObject().addProperty("note","Плотно поешь перед дорогой, согреешься изнутри.");
                 if(former.equals(vendors.get("yeti")))vendors.add("yeti",stock.get("yeti"));
             }
+            // Compare whole vendors, including row order. Never insert an offer into a custom file.
+            for(String face:List.of("foma","grinch","walrus")){
+                if(!stock.has(face)||!vendors.has(face))continue;
+                var before=stock.getAsJsonArray(face).deepCopy();
+                for(int i=before.size()-1;i>=0;i--){
+                    var row=before.get(i).getAsJsonObject();
+                    switch(face+"."+row.get("id").getAsString()){
+                        case "foma.misprint"->before.remove(i);
+                        case "foma.pack"->{
+                            row.addProperty("name","На чёрный день");row.addProperty("batches",1);
+                            row.addProperty("note","Одна пачка из бардачка. Гринч за неё даже пустоту упакует по высшему разряду.");
+                            row.addProperty("rotate","rare");
+                        }
+                        case "foma.reserve"->{
+                            row.addProperty("name","Особый резерв Фомы");row.addProperty("rotate","rare");
+                            row.addProperty("note","Настойка для особого случая. Морж за нераспечатанную отдаёт раковину из личной коллекции.");
+                        }
+                        case "grinch.pack"->{
+                            row.addProperty("name","На чёрный день");
+                            row.getAsJsonObject("receive").addProperty("name","Слишком дорогая упаковка");
+                            row.addProperty("note","О, знакомый акциз. Давай сюда, заверну тебе сам воздух. С фанфарами.");
+                        }
+                        case "walrus.reserve"->row.addProperty("name","Особый резерв Фомы");
+                    }
+                }
+                if(before.equals(vendors.get(face)))vendors.add(face,stock.get(face));
+            }
             if(!vendors.has("foma") || originalFoma(vendors.get("foma"))){
                 // Never overwrite an existing file. An explicit [] or any custom Foma rows win.
                 vendors.add("foma",JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors").get("foma"));

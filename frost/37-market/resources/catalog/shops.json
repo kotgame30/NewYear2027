@@ -34,7 +34,7 @@
       {"id":"gift","type":"swap","item":"minecraft:sweet_berries","name":"Сладкие ягоды","amount":24,"receive":{"item":"minecraft:flower_banner_pattern","name":"Узор «Цветок»","amount":1},"note":"Сделаю варенье, а ты укрась знамя."},
       {"id":"parcel","type":"stock","item":"windswept:gingerbread_cookie","name":"Имбирное печенье","amount":8,"coins":1,"batches":3,"fromShift":0,"note":"Восемь штук в дорогу. Нынче заверну, а то все крошки в рюкзаке."},
       {"id":"grand","type":"stock","item":"frostmarket:grand_box","name":"Слишком дорогая упаковка","amount":1,"coins":2,"batches":1,"fromShift":1,"note":"Коробка без подарка. Торжественный момент уже внутри. Открой её в руках.","rotate":"rare"},
-      {"id":"pack","type":"swap","item":"frostmarket:rainy_pack","name":"На чёрный день","amount":1,"receive":{"item":"frostmarket:grand_box","name":"Слишком дорогая упаковка","amount":1},"batches":1,"fromShift":0,"note":"О, знакомый акциз. Давай сюда, заверну тебе сам воздух. С фанфарами."}
+      {"id":"pack","type":"swap","item":"frostmarket:rainy_pack","name":"Сигареты «На чёрный день»","amount":1,"receive":{"item":"frostmarket:grand_box","name":"Посылка с подвохом","amount":1},"batches":1,"fromShift":0,"note":"Только целую пачку. Сыграем шутку? Перевяжу воздух, а ты вручишь его как подарок."}
     ],
     "crow": [
       {"id":"blue","type":"first","item":"minecraft:lapis_lazuli","name":"Лазурит","amount":8,"coins":1,"note":"Синие, как мои перья у самого крыла. Сосчитаю сам."},
@@ -103,7 +103,7 @@
       {"id":"compass","type":"stock","item":"minecraft:compass","name":"Компас","amount":1,"coins":2,"rotate":"sea","note":"Магнитная стрелка ведёт к точке появления мира."},
       {"id":"dive","type":"stock","item":"minecraft:turtle_helmet","name":"Черепаший панцирь","amount":1,"coins":6,"rotate":"sea","fromShift":3,"note":"Десять лишних секунд под водой. Не забудь вынырнуть."},
       {"id":"rations","type":"swap","item":"minecraft:dried_kelp","name":"Сушёная ламинария","amount":32,"receive":{"item":"minecraft:cooked_beef","name":"Стейк","amount":8},"batches":2,"note":"Береговая команда любит хрустеть. Держи мой сухой паёк."},
-      {"id":"reserve","type":"swap","item":"frostmarket:house_reserve","name":"Особый резерв Фомы","amount":1,"receive":{"item":"minecraft:nautilus_shell","name":"Раковина наутилуса","amount":1},"batches":1,"fromShift":1,"note":"Узнаю печать! Сберегу к спуску на воду. Забирай, что попалось в сети."},
+      {"id":"reserve","type":"swap","item":"frostmarket:house_reserve","name":"Настойка «Резерв Фомы»","amount":1,"receive":{"item":"minecraft:nautilus_shell","name":"Раковина наутилуса","amount":1},"batches":1,"fromShift":1,"note":"Узнаю печать! Сберегу к спуску на воду. Забирай, что попалось в сети."},
       {"id":"smoke","type":"swap","item":"minecraft:cod","name":"Сырая треска","amount":6,"receive":{"item":"minecraft:cooked_cod","name":"Жареная треска","amount":6},"batches":2,"fromShift":0,"note":"Моя коптильня уже разогрета. Шесть рыб уложатся за раз."}
     ],
     "yeti": [
@@ -147,9 +147,10 @@
       {"id":"fiber","type":"stock","rotate":"cargo","item":"frostbases:substrate","name":"Керамическая подложка","amount":6,"coins":4,"batches":2,"advance":2,"fromShift":4,"note":"Материал для печатных плат. Обойдёшься без пресса, пока строишь мастерскую."},
       {"id":"clutch","type":"stock","rotate":"cargo","item":"create:clutch","name":"Сцепление","amount":3,"coins":3,"batches":2,"fromShift":4,"note":"Подай сигнал, когда понадобится остановить часть линии."},
       {"id":"coil","type":"stock","rotate":"cargo","item":"frostbases:winding","name":"Медная обмотка","amount":8,"coins":4,"batches":2,"advance":2,"fromShift":4,"note":"Восемь обмоток на проводку и запасные детали. Решишь на месте, что собирать."},
-      {"id":"pack","type":"stock","item":"frostmarket:rainy_pack","name":"На чёрный день","amount":1,"coins":2,"batches":1,"fromShift":0,"note":"Одна пачка из бардачка. Гринч за неё даже пустоту упакует по высшему разряду.","rotate":"rare"},
+      {"id":"misprint","type":"stock","rotate":"rare","item":"frostmarket:grand_box","name":"Посылка с подвохом","amount":1,"coins":3,"batches":1,"fromShift":0,"note":"Передай приятелю. Когда он дёрнет за ленту, все услышат. Главное, чтоб он не заметил изнанку банта."},
+      {"id":"pack","type":"stock","item":"frostmarket:rainy_pack","name":"Сигареты «На чёрный день»","amount":1,"coins":2,"batches":2,"fromShift":0,"note":"Внутри четыре сигареты. Гринч за закрытую пачку отдаст посылку с подвохом.","rotate":"glove"},
       {"id":"tools","type":"stock","rotate":"rare","item":"create:brown_toolbox","name":"Ящик для инструментов","amount":1,"coins":5,"batches":1,"note":"Один дорожный ящик на всех. Ставь у стройки, пусть инструменты будут под рукой."},
-      {"id":"reserve","type":"stock","item":"frostmarket:house_reserve","name":"Особый резерв Фомы","amount":1,"coins":3,"batches":1,"fromShift":1,"note":"Настойка для особого случая. Морж за нераспечатанную отдаёт раковину из личной коллекции.","rotate":"rare"},
+      {"id":"reserve","type":"stock","item":"frostmarket:house_reserve","name":"Настойка «Резерв Фомы»","amount":1,"coins":3,"batches":1,"fromShift":1,"note":"Настойка на клюкве. После глотка останется бутылка. Морж за целую даст раковину.","rotate":"glove"},
       {"id":"bell","type":"stock","rotate":"rare","item":"minecraft:bell","name":"Колокол","amount":1,"coins":5,"batches":1,"note":"Позови своих с промысла. На всю стоянку один звонкий экземпляр."},
       {"id":"view","type":"stock","rotate":"rare","item":"create:goggles","name":"Инженерные очки","amount":1,"coins":4,"batches":1,"fromShift":2,"note":"Мастеру виднее. В очках видно и то, что скрыто в механизмах."},
       {"id":"lights","type":"stock","rotate":"rare","item":"travelersbackpack:lantern_upgrade","name":"Фонарь для рюкзака","amount":1,"coins":5,"batches":1,"fromShift":4,"note":"Модуль для походного рюкзака. Сам рюкзак можно сшить у Соболя."},
