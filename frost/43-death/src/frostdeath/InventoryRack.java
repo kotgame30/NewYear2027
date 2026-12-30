@@ -45,7 +45,9 @@ final class InventoryRack {
         var client=Minecraft.getInstance();
         if(state==null||state.bags().isEmpty()||client.player==null||!client.player.isAlive()||
            !screen.getMenu().getCarried().isEmpty()||screen.getGuiTop()<24)return null;
-        int step=Math.clamp((screen.width-14)/3,58,79),h=Math.min(31,screen.getGuiTop()-5);
+        // Keep the frame within the inventory while JEI owns both side strips.
+        int step=Math.min(79,(screen.getXSize()-4)/3),h=Math.min(31,screen.getGuiTop()-5);
+        if(step<55||screen.width<3*step+10)return null;
         int x=Math.clamp(screen.getGuiLeft()+screen.getXSize()/2-3*step/2,5,screen.width-3*step-5);
         return new Rack(x,screen.getGuiTop()-h-4,step,h);
     }
@@ -92,7 +94,7 @@ final class InventoryRack {
             lines.add(Component.literal("§6Доставить за "+Wire.time(clocks[hover])));
             for(var i:b.visible())lines.add(Component.literal(label(i)+"  ×"+i.count()));
             if(b.size()>b.visible().size())lines.add(Component.literal("Ещё позиций · "+(b.size()-b.visible().size())));
-            lines.add(Component.literal("§bНажми на мешок, чтобы открыть"));
+            lines.add(Component.literal("§bЛКМ · посмотреть груз"));
         }
         g.renderComponentTooltip(f,lines,e.getMouseX(),e.getMouseY());
     }

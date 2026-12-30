@@ -30,27 +30,31 @@ final class StrapIndex {
         screens.put(who,view);
         var loads=new ArrayList<Wire.Load>();
         for(var l:lots.stream().limit(3).toList()){
-            var icons=new ArrayList<Wire.Unit>();
-            if(Satchel.fixed(l)){
+            var byKind=new LinkedHashMap<Assay,Integer>();
+            // A raid lot already contains the withdrawn stock. PvP lots may also
+            // hold a private pledge, so only expose their signed cargo quantities.
+            if(Dispatch.raid(l)){
+                Dispatch.terms(l).rows().forEach((k,q)->{
+                    var stack=l.stock(k);
+                    if(!stack.isEmpty())byKind.merge(q,stack.getCount(),Math::addExact);
+                });
+            }else if(Satchel.fixed(l)){
                 var goods=Satchel.cargo(l);
-                var t=Dispatch.terms(l);
-                var byKind=new LinkedHashMap<Assay,Integer>();
-                t.rows().forEach((k,q)->{
+                Dispatch.terms(l).rows().forEach((k,q)->{
                     int n=goods.getOrDefault(TicketRows.id(l,k),0);
                     if(n>0)byKind.merge(q,n,Math::addExact);
                 });
-                byKind.forEach((q,n)->{if(icons.size()<8)icons.add(new Wire.Unit(q.displayIcon(),q.name(),n));});
-                loads.add(new Wire.Load(ParcelPage.ticks(Dispatch.left(l,road.clock.now())),byKind.size(),icons));
-            }else{
-                loads.add(new Wire.Load(ParcelPage.ticks(Dispatch.left(l,road.clock.now())),0,List.of()));
             }
+            var icons=byKind.entrySet().stream().limit(8).map(e->
+                new Wire.Unit(e.getKey().displayIcon(),e.getKey().name(),e.getValue())).toList();
+            loads.add(new Wire.Load(ParcelPage.ticks(Dispatch.left(l,road.clock.now())),byKind.size(),icons));
         }
         Wire.send(p,new Wire.Harness(view.token(),loads));
     }
     void open(ServerPlayer p,Wire.Intent r){
         if(!Campaign.present(p))return;
         var m=screens.get(p.getUUID());
-        if(m==null||!r.page().equals(m.token())||!r.basket().isEmpty()||r.row()<0||r.row()>=m.order().size())return;
+        if(m==null||!r.page().equals(m.token())||!r.basket().isEmpty()||r.amount()!=0||r.row()<0||r.row()>=m.order().size())return;
         var ref=m.order().get(r.row());var l=road.store.get(ref.lot());
         if(l==null||l.revision!=ref.revision()||!Dispatch.sameCourier(l,p.getUUID()))return;
         if(Dispatch.pending(l))road.game.close(p,"Сначала дождись ответа кассы.");
