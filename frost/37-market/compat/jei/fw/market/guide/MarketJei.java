@@ -165,14 +165,35 @@ public final class MarketJei implements IModPlugin {
             pose.translate(Math.round(x-font.width(value)*scale*.5f),y+Math.round(4*(1-scale)),0);
             pose.scale(scale,scale,1);g.drawString(font,value,0,0,color,false);pose.popPose();
         }
+        // The text carries the whole condition. The small pilot windows also
+        // differ in shape, so colour isn't needed to find a working source.
+        private static int status(GuiGraphics g,Card c){
+            boolean ready=switch(c.state()){
+                case CURRENT,REPEAT,ALLOWANCE->true;
+                default->false;
+            };
+            boolean soon=c.state()==MarketBook.State.ROTATING||c.state()==MarketBook.State.CHECK_LOCAL;
+            int tone=ready?0xffabffcb:soon?0xffffd888:0xffff947d;
+            for(int x:new int[]{10,143}){
+                if(ready){
+                    g.fill(x-2,58,x+2,62,tone);
+                    g.fill(x-3,59,x+3,61,tone);
+                    g.fill(x-1,58,x+1,60,0xffffffff);
+                }else if(soon){
+                    for(int i=-2;i<=2;i++)g.fill(x+i,57+Math.abs(i),x+1+i,63-Math.abs(i),tone);
+                    g.fill(x,59,x+1,61,0xff5d3b28);
+                }else g.fill(x-3,59,x+3,61,tone);
+            }
+            return ready?0xffefffe6:soon?0xffffdf9b:0xffffc5ad;
+        }
         private static String condition(Card c){
             return switch(c.state()){
                 case REPEAT->"Повторный обмен";
-                case CURRENT->c.left()<1?"В этой смене":"В этой смене   ·   "+c.left()+" парт.";
-                case SOLD_OUT->"Партия разобрана";
+                case CURRENT->c.left()<1?"В этой смене":"Осталось партий · "+c.left();
+                case SOLD_OUT->"Завоз разобрали";
                 case ROTATING->"Бывает в продаже";
                 case CHECK_LOCAL->"Уточнить на месте";
-                case ALLOWANCE->"Лично тебе   ·   ещё "+c.left();
+                case ALLOWANCE->"Твоих партий · "+c.left();
                 case WAIT->"Снова в новой смене";
                 case LIMIT->"Личный лимит исчерпан";
             };
@@ -180,7 +201,7 @@ public final class MarketJei implements IModPlugin {
         @Override public void draw(Card c,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
             var route=c.route;int i=Math.max(0,FACES.indexOf(route.id().split("\\.",2)[0]));
             g.blit(PAPER,0,0,WIDTH,HEIGHT,0,i*HEIGHT*2,WIDTH*2,HEIGHT*2,WIDTH*2,HEIGHT*2*FACES.size());
-            line(g,route.vendor()+"  ·  "+PLACES.get(i),87,6,112,0xffffedc5);
+            line(g,route.vendor()+"  ·  "+PLACES.get(i),81,7,103,0xffffedc5);
             if(!c.visible()){
                 g.fill(4,21,150,68,0xff332729);
                 line(g,"Предложение снято",77,33,134,0xffffc39b);return;
@@ -188,7 +209,7 @@ public final class MarketJei implements IModPlugin {
             line(g,route.coins()?"Базовая цена":"Обмен",77,24,76,0xff4a3125);
             line(g,"×"+route.cost().qty(),56,40,31,0xff352118);
             line(g,"×"+route.result().qty(),99,40,31,0xff352118);
-            line(g,condition(c),77,58,136,0xfffceccc);
+            line(g,condition(c),77,56,120,status(g,c));
         }
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tip,Card c,IRecipeSlotsView slots,double mx,double my){
             if(!c.visible())return;
@@ -202,8 +223,10 @@ public final class MarketJei implements IModPlugin {
                 if(!c.route.coins()&&!c.route.id().startsWith("foma."))
                     tip.add(Component.literal("С предметом в руке нужный обмен будет выше."));
             }
-            if(my>51&&state==MarketBook.State.CURRENT)
+            if(my>51&&state==MarketBook.State.CURRENT&&c.left()>0)
                 tip.add(Component.literal("Доступных тебе партий сейчас · "+c.left()));
+            if(my>51&&state==MarketBook.State.SOLD_OUT)
+                tip.add(Component.literal("Общий запас кончился. Следующий завоз — в другую смену."));
             if(my>51&&state==MarketBook.State.ROTATING)
                 tip.add(Component.literal("В этом завозе нет. Загляни в другую смену."));
             if(my>51&&(state==MarketBook.State.ALLOWANCE||state==MarketBook.State.WAIT))

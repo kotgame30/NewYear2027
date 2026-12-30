@@ -80,7 +80,7 @@ final class FreightPanel extends ServicePanel {
         inspect(g,x,y,age);
         label(g,model.getHoverName().getString(),96,154,120,BRASS);
         String heading=data.has("notch")&&!paid&&!state.equals("arrive")?
-            "Отсюда · "+DIRECTIONS[((num("notch")+4)/8)&7]:"Рейс мастерской";
+            DIRECTIONS[((num("notch")+4)/8)&7]+"  ·  около "+(num("pace")*100)+" м":"Рейс мастерской";
         label(g,heading,278,37,175,RUST);
         badge(g,"from",189);badge(g,"to",288);
         label(g,txt("sender"),239,62,54,INK);label(g,txt("receiver"),338,62,56,INK);
@@ -100,6 +100,7 @@ final class FreightPanel extends ServicePanel {
             pose.mulPose(Axis.ZP.rotationDegrees(-14));
             blit(g,-w/2,-w/2,w,w,paid?244:172,234,60,60);pose.popPose();
         }
+        if(x>=182&&x<374&&y>26&&y<52&&data.has("notch"))hover="По прямой от места отправки";
         if(x>180&&x<279&&y>82&&y<131)hover=raw.getHoverName().getString()+" × "+num("qty");
         if(x>279&&x<372&&y>82&&y<131)hover=paid?"Уже у тебя":"Получит тот, кто доставит тюк";
         if(x>25&&x<170&&y>48&&y<172)hover=model.getHoverName().getString()+" · "+txt("sender")+" → "+txt("receiver");

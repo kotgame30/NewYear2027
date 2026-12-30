@@ -186,8 +186,9 @@ final class Haul {
         data.addProperty("held",have);data.addProperty("text",message.isBlank()?words:message);
         data.addProperty("error",!message.isBlank());
         var a=SiteBook.here(lane.from);var b=SiteBook.here(lane.to);
-        if(!face.isEmpty()&&a!=null&&b!=null&&SiteBook.visible(lane.from)&&SiteBook.visible(lane.to)){
+        if(a!=null&&b!=null&&SiteBook.visible(lane.from)&&SiteBook.visible(lane.to)){
             var delta=b.anchor().subtract(a.anchor());
+            data.addProperty("pace",Math.max(1,(int)Math.round(Math.hypot(delta.getX(),delta.getZ())/100)));
             data.addProperty("notch",Math.floorMod((int)Math.round(Math.atan2(delta.getX(),-delta.getZ())*32/Math.PI),64));
         }
         return u;
@@ -266,7 +267,7 @@ final class Haul {
         var lane=job.lane;
         var u=docket("","held",lane,undo?
             "Пломба исчезнет. Получишь исходные материалы. Новую отправку эта распаковка не даст.":
-            "Передай адресату. Если решишь распустить ремни, получишь сырьё вместо платы.","",0);
+            "Курс от места отправки. Распустишь ремни — получишь сырьё вместо платы.","",0);
         u.button(26,190,126,24,undo?"Оставить тюк":"Свернуть",()->Page.close(p));
         u.primary(161,190,212,24,undo?"Вернуть материалы":"Распустить ремни",lane.plain()?()->{
             if(!undo){held(p,hand,seen,true);return;}

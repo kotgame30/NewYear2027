@@ -229,21 +229,27 @@ public final class SiteBook {
     }
     void export()throws IOException{
         var notes=new StringBuilder("# Only for the host. Bounds are inclusive in the overworld.\n");
+        var sockets=new SiteSockets();
         StringBuilder list=new StringBuilder("# id dimension x y z clockwise mode design # revision\n");
         for(String id:defaults.keySet()){
             var f=get(id);list.append(f.line()).append(" # ").append(f.revision()).append('\n');
             if(f.mode().equals("off"))continue;
             if(f.road()){
                 var c=road(id);
+                sockets.lane(f,c);
                 // No route disclosure to players. Use small segments for garage exclusions
                 // instead of blocking all bases in the entire interior of a long loop.
                 int i=0;
                 for(var b:SiteCheck.segments(c))
                     notes.append(id.replace('.','_')).append('_').append(i++).append(" ")
                         .append(b.line()).append('\n');
-            }else notes.append(id).append(" ").append(box(f).line()).append('\n');
+            }else{
+                notes.append(id).append(" ").append(box(f).line()).append('\n');
+                sockets.home(f,design(f));
+            }
         }
-        putText("bounds.txt",notes.toString());putText("current.tsv",list.toString());
+        putText("bounds.txt",notes.toString());putText("sockets.tsv",sockets.file());
+        putText("current.tsv",list.toString());
     }
     void putText(String name,String s)throws IOException{
         Files.createDirectories(dir);
