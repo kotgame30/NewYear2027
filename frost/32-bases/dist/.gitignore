@@ -1,5 +1,5 @@
-# Only the standalone project build is distributed here.
+# Only the checked campaign build and its checksum belong here.
 *
-!.gitignore
-!FrostBases-0.10.0.jar
-!FrostBases-0.10.0.jar.sha256
+!/.gitignore
+!/FrostBases-0.10.1.jar
+!/FrostBases-0.10.1.jar.sha256
