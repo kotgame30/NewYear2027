@@ -77,8 +77,16 @@ record Outfit(ItemStack before,ItemStack after) {
         // On owner recovery take both halves from the same generation. Never
         // transplant the player's other NeoForge attachments.
         var from=newer.getCompound(ATTACHMENTS);
-        if(!from.contains(KEY,Tag.TAG_COMPOUND))return;
         var to=world.getCompound(ATTACHMENTS);
-        to.put(KEY,from.getCompound(KEY).copy());world.put(ATTACHMENTS,to);
+        if(from.contains(KEY,Tag.TAG_COMPOUND)){
+            to.put(KEY,from.getCompound(KEY).copy());
+            world.put(ATTACHMENTS,to);
+        }else if(!from.contains(KEY)&&to.contains(KEY,Tag.TAG_COMPOUND)){
+            // NeoForge can omit a default (unequipped) attachment. Keeping
+            // the older one here would also put the pack back on the owner
+            // while ownerOnLoad restores the same pack in the carried slots.
+            to.remove(KEY);
+            if(to.isEmpty())world.remove(ATTACHMENTS);
+        }
     }
 }
