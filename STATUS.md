@@ -6,11 +6,11 @@
 
 ## D01–D08 и M05 · FrostDeath 0.8.1-B · 30 декабря 2026
 
-[№64](https://github.com/kotgame30/NewYear2027/pull/64) проверяется с FrostBases 0.10.1 из [№63](https://github.com/kotgame30/NewYear2027/pull/63) и кассой из [№65](https://github.com/kotgame30/NewYear2027/pull/65) на отдельной 0.9.16. [Сборка и установка](frost/43-death/README.md) · [границы испытаний](frost/43-death/CHECKS.md). На сервере проверены перехват, выдача из сейфа, возврат полевых томов и работа двух должников. На клиенте с JEI проверены крепления и оценка ячеек. Открыты общая проверка игроков D07/K04, новый комплект и подключение навыков. Основной дистрибутив сохранён.
+[№64](https://github.com/kotgame30/NewYear2027/pull/64) проверяется с FrostBases 0.10.1 из [№63](https://github.com/kotgame30/NewYear2027/pull/63) и кассой из [№65](https://github.com/kotgame30/NewYear2027/pull/65) на отдельной 0.9.16. [Готовый JAR](https://github.com/kotgame30/NewYear2027/raw/bceabb486191f266e73db092bd649109f8d848db55c35ba7ee968ce5739df5c6/frost/43-death/dist/FrostDeath-0.8.1-B.jar) · [Установка B и настройки](frost/43-death/INSTALL-B.md) · [границы испытаний](frost/43-death/CHECKS.md). На сервере проверены перехват, выдача из сейфа, возврат полевых томов и работа двух должников. На клиенте с JEI проверены крепления и оценка ячеек. Открыты общая проверка игроков D07/K04, новый комплект и подключение навыков. Основной дистрибутив сохранён.
 
-## D01–D08 · FrostDeath 0.8.0-A · 30 декабря 2026
+## Архив проверки A · D01–D08 · FrostDeath 0.8.0-A · 30 декабря 2026
 
-[Мод для интеграции](frost/43-death/README.md) в [№64](https://github.com/kotgame30/NewYear2027/pull/64) рассчитан на 0.9.16 с FrostBases из №63 и FrostMarket с CashDesk API 1 из №65. На обеих сторонах нужны оригинальный Corpse и одна версия FrostDeath. Серверный флаг `-Dfrost.death.copy=true` включает учёт. Доминик, Чарджер, реплики и звуки входят в JAR.
+Первая проба в [№64](https://github.com/kotgame30/NewYear2027/pull/64) рассчитан на 0.9.16 с FrostBases из №63 и FrostMarket с CashDesk API 1 из №65. На обеих сторонах нужны оригинальный Corpse и одна версия FrostDeath. Серверный флаг `-Dfrost.death.copy=true` включает учёт. Доминик, Чарджер, реплики и звуки входят в JAR.
 
 [Сценарии и границы проверки](frost/43-death/CHECKS.md) · [Интеграция навыков](frost/43-death/EVENTS.md). Сценарий D07 с двумя участниками остаётся открытым до K04. Базовый профиль и лаунчер не заменены.
 
