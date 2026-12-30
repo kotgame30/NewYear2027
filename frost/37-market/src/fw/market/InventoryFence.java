@@ -43,7 +43,7 @@ final class InventoryFence {
             t.put("before",stack(p,before.get(i),slot));t.put("after",stack(p,after.get(i),slot));
             edits.add(t);
         }
-        if(edits.isEmpty())return null;
+        if(edits.isEmpty()&&after.change()==null)return null;
         var id=p.getUUID();var save=p.saveWithoutId(new CompoundTag());
         if(!save.hasUUID("UUID")||!id.equals(save.getUUID("UUID"))||!save.contains("Inventory",Tag.TAG_LIST))
             throw new IOException("Malformed player save");
@@ -56,6 +56,7 @@ final class InventoryFence {
         long prev=gen(save),revision=Math.addExact(Math.max(prev,next.getLong("generation")),1);
         var row=new CompoundTag();
         row.putUUID("UUID",id);row.putLong("previous",prev);row.putLong("generation",revision);row.put("edits",edits);
+        if(after.change()!=null)row.put("outfit",after.change().journal(p,save));
         next.putLong("generation",revision);
         // Persist the actual live input first, including pickups since the most recent autosave.
         Ledger.write(file(p.getServer(),id),save);
@@ -86,7 +87,8 @@ final class InventoryFence {
         if(gen(current)>=revision)return true;
         if(gen(current)!=row.getLong("previous")||foreign(server,who))return false;
         ListTag edits=row.getList("edits",Tag.TAG_COMPOUND);
-        if(edits.isEmpty()||edits.size()>37)return false;
+        if((edits.isEmpty()&&!row.contains("outfit"))||edits.size()>37)return false;
+        if(row.contains("outfit")&&!Outfit.replay(current,row.getCompound("outfit")))return false;
         java.util.HashSet<Integer> seen=new java.util.HashSet<>();
         for(Tag item:edits){
             var edit=(CompoundTag)item;int slot=edit.getInt("slot");
@@ -114,7 +116,8 @@ final class InventoryFence {
         if(gen(fresh)<=gen(player)||!fresh.hasUUID("UUID")||!fresh.getUUID("UUID").equals(id))return;
         if(!fresh.contains("Inventory",Tag.TAG_LIST))return;
         // Use the canonical current inventory only. Position, XP, attributes, owner data
-        // and third-party attachments in the loaded world retain vanilla priority.
+        // and unrelated attachments in the loaded world retain vanilla priority.
+        Outfit.owner(player,fresh);
         player.put("Inventory",fresh.get("Inventory").copy());stamp(player,gen(fresh));
     }
     static void grant(ServerPlayer p,CompoundTag next)throws IOException{

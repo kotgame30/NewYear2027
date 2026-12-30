@@ -76,7 +76,7 @@ final class Resident {
         String label=switch(role.face){
             case "grinch"->"Припасы";
             case "beaver"->"Подъёмник";
-            case "sable"->"Пошив";
+            case "sable"->Legacy.hasPack(p)?"Примерка":"Сшить рюкзак";
             case "walrus"->"У причала";
             case "crow"->"Находки";
             default->"Баня";
@@ -89,8 +89,7 @@ final class Resident {
         if(role.face.equals("grinch")){Legacy.grinch(p,npc);return;}
         Runnable back=()->Shops.browse(p,npc,role,tab,0,"",false);
         if(role.face.equals("sable")){
-            if(groundwork.TailorBridge.hasBackpack(p))Legacy.tailor(p,npc,true);
-            else Legacy.tailor(p,npc,false);
+            Legacy.machine(p,npc);
             return;
         }
         if(role.face.equals("beaver")){Winch.open(p,npc,tab);return;}

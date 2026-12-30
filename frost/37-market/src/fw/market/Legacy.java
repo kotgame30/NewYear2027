@@ -183,20 +183,49 @@ public final class Legacy {
      * the counter. Keep the physical guard from the initiating block. */
     static void machine(ServerPlayer p,Entity npc){
         if(!(npc instanceof SableTailor tailor)||!valid(p,npc,"sable"))return;
-        if(Cash.backpack(p.getMainHandItem()))fitting(p,tailor,0,"");
+        if(hasPack(p))fitting(p,tailor,0,"");
         else workshop(p,tailor,TailorBridge.hasBackpack(p),"");
     }
 
-    private static String qualification(ServerPlayer p,boolean upgrade,ItemStack held){
+    // A fitting borrows the appearance only. Keep the actual backpack on its
+    // owner until the irreversible, revalidated operation. Worn storage is never
+    // searched for money or loose materials.
+    private record Garment(int slot,ItemStack seen){
+        static Garment capture(ServerPlayer p,Bag bag){
+            int slot=p.getInventory().selected;
+            var worn=Outfit.worn(p);
+            if(!worn.isEmpty())return new Garment(-1,worn.copy());
+            return new Garment(slot,bag.get(slot).copy());
+        }
+        boolean worn(){return slot==-1;}
+        boolean actual(){return Cash.backpack(seen);}
+        boolean matches(ServerPlayer p,Bag bag){
+            return worn()?Outfit.nativeWearer(p)&&ItemStack.matches(seen,Outfit.worn(p)):
+                p.getInventory().selected==slot&&ItemStack.matches(seen,bag.get(slot));
+        }
+        void finish(Bag b,ItemStack after){
+            if(worn())b.tailor(seen,after);
+            else b.set(slot,after);
+        }
+        String available(ServerPlayer p){
+            if(!actual()||seen.getCount()!=1)return "Надень обычный рюкзак или возьми его в руку.";
+            if(!Cash.singlePack(p))return "Оставь при себе только один походный рюкзак.";
+            if(worn()&&!Outfit.nativeWearer(p))return "Для этой застёжки возьми рюкзак в руку.";
+            if(MarketEvents.personal(p,BAG))return "Хозяин запретил переделку этой модели.";
+            return null;
+        }
+    }
+    static boolean hasPack(ServerPlayer p){
+        return Cash.backpack(p.getMainHandItem())||!Outfit.worn(p).isEmpty();
+    }
+
+    private static String qualification(ServerPlayer p,boolean upgrade,Garment garment){
         if(!BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(BAG)))return "Мастерская рюкзаков сейчас недоступна.";
         if(!MarketEvents.service(p,upgrade?"sable.expand":"sable.sew"))return "Эта работа пока недоступна.";
-        if(!upgrade)return TailorBridge.hasBackpack(p)?"У тебя уже есть походный рюкзак.":null;
-        if(!TailorBridge.upgradeAllowed.test(p))return "Сначала закончи моё второе задание.";
-        if(!Cash.backpack(held)||held.getCount()!=1)return "Возьми обычный походный рюкзак в основную руку.";
-        if(!Cash.singlePack(p))return "Оставь один рюкзак при себе. Сними второй со спины.";
-        if(Cash.protectedGoods(p,held))return "Внутри личная вещь. Переложи её перед работой.";
-        if(Cash.blocked(held)!=null)return "Сними особые модули и убери защищённые вещи.";
-        return held.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBoolean(EXPANDED)
+        if(!upgrade)return hasPack(p)||TailorBridge.hasBackpack(p)?"У тебя уже есть походный рюкзак.":null;
+        if(!TailorBridge.upgradeAllowed.test(p))return "Сначала пройди вылазку «По швам».";
+        String why=garment.available(p);if(why!=null)return why;
+        return garment.seen.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBoolean(EXPANDED)
             ?"У этого рюкзака уже есть дополнительный ряд.":null;
     }
 
@@ -206,10 +235,9 @@ public final class Legacy {
         var u=new Page("sable",upgrade?"Соболь  ·  Расширение":"Соболь  ·  Пошив",bag.funds());
         u.skin("letter");
         u.icon(19,47,BAG,upgrade?"Содержимое останется внутри.":"Походный рюкзак");
-        u.wrap(43,46,337,2,upgrade?"Пришью ещё один ряд. Получишь девять новых ячеек в рюкзаке из руки.":"Сошью тебе походный рюкзак. Принеси всё для выкройки и оплати работу.");
-        int slot=p.getInventory().selected;
-        ItemStack held=bag.get(slot);
-        String problem=qualification(p,upgrade,held);
+        u.wrap(43,46,337,2,upgrade?"Пришью ещё один ряд. Девять новых ячеек. Карманы и снаряжение останутся на месте.":"Сошью тебе походный рюкзак. Принеси всё для выкройки и оплати работу.");
+        Garment garment=Garment.capture(p,bag);
+        String problem=qualification(p,upgrade,garment);
         boolean enough=bag.balance()>=fee.coins();
         int col=0;
         for(var mat:cost(fee,upgrade)){
@@ -229,10 +257,10 @@ public final class Legacy {
         u.text(19,171,360,status,problem!=null||!error.isEmpty()||!enough?RED:GREEN);
         if(upgrade){
             u.button(16,191,91,23,"Назад",()->Shops.browse(p,npc,ShopRole.identify(npc),1,0,"",false));
-            u.button(111,191,110,23,"Подгонка","Цвет без изменения ячеек",()->fitting(p,npc,0,""));
+            u.button(111,191,110,23,"Примерка","Цвет без изменения ячеек",()->fitting(p,npc,0,""));
         }else u.button(16,191,112,23,"Отказаться",()->Page.close(p));
         u.primary(upgrade?225:135,191,upgrade?159:249,23,upgrade?"Добавить девять ячеек":"Сшить рюкзак",problem!=null||!enough?null:
-            ()->stitch(p,npc,upgrade,fee,slot,held,debit));
+            ()->stitch(p,npc,upgrade,fee,garment,debit));
         u.hint("Материалы бери обычные, без меток. Кошельки годятся для оплаты.");
         u.show(p);
     }
@@ -240,72 +268,72 @@ public final class Legacy {
     private record Cloth(String name,int color) {}
     private static final List<Cloth> THREADS=List.of(new Cloth("Морошка",0xd07930),
         new Cloth("Лёд",0x559ac2),new Cloth("Хвоя",0x396551));
-    private static String fittingProblem(ServerPlayer p,ItemStack item,Cloth target){
+    private static String fittingProblem(ServerPlayer p,Garment garment,Cloth target){
         if(!MarketEvents.service(p,"sable.fitting"))return "Пока нет ткани на подгонку.";
-        if(!Cash.backpack(item)||item.getCount()!=1)return "Возьми обычный рюкзак в основную руку.";
-        if(!Cash.singlePack(p))return "Нужен один рюкзак. Проверь спину и вторую руку.";
-        if(Cash.protectedGoods(p,item)||Cash.blocked(item)!=null)return "Проверь личные вещи и особые модули внутри.";
-        var old=item.get(DataComponents.DYED_COLOR);
-        if(old!=null&&(old.rgb()&0xffffff)==target.color)return "Этот цвет уже на тебе. Выбери другой.";
+        var why=garment.available(p);if(why!=null)return why;
+        var old=garment.seen.get(DataComponents.DYED_COLOR);
+        if(old!=null&&(old.rgb()&0xffffff)==target.color)return "Этот цвет уже на тебе.";
         return null;
     }
     private static void fitting(ServerPlayer p,SableTailor npc,int index,String note){
         if(!valid(p,npc,"sable")){Page.close(p);return;}
-        var bag=Bag.of(p);int slot=p.getInventory().selected;
-        var seen=bag.get(slot);int cost=Shops.catalog.fitting();var target=THREADS.get(index);
-        String problem=fittingProblem(p,seen,target);
+        var bag=Bag.of(p);var garment=Garment.capture(p,bag);
+        var seen=garment.seen;int cost=Shops.catalog.fitting();var target=THREADS.get(index);
+        String problem=fittingProblem(p,garment,target);
         if(problem==null&&bag.balance()<cost)problem="Сейчас не хватает монет.";
         String debit=Shops.debit(bag,cost);
-        var u=new Page("sable","Соболь  ·  Подгонка",bag.funds());u.skin("letter");
-        var pattern=u.form();pattern.addProperty("station","fit");
-        pattern.addProperty("option",index);pattern.addProperty("price",cost);
-        boolean actual=Cash.backpack(seen);
-        var dye=actual?seen.get(DataComponents.DYED_COLOR):null;
+        var u=new Page("sable","Примерочная Соболя",note.isBlank()?problem==null?"":problem:note);u.skin("fitter");
+        var pattern=u.form();pattern.addProperty("mode","dye");
+        pattern.addProperty("option",index);pattern.addProperty("price",cost);pattern.addProperty("cash",bag.balance());
+        var dye=seen.get(DataComponents.DYED_COLOR);
         pattern.addProperty("old",dye==null?-1:dye.rgb()&0xffffff);
-        pattern.addProperty("actual",actual);
-        int slots=actual?seen.getOrDefault(ModDataComponents.STORAGE_SLOTS.get(),0):0;
-        var inside=actual?seen.get(ModDataComponents.BACKPACK_CONTAINER.get()):null;
+        pattern.addProperty("actual",garment.actual());pattern.addProperty("worn",garment.worn());
+        pattern.addProperty("sewn",seen.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getBoolean(EXPANDED));
+        int slots=seen.getOrDefault(ModDataComponents.STORAGE_SLOTS.get(),0);
+        var inside=seen.get(ModDataComponents.BACKPACK_CONTAINER.get());
         int filled=0;
         if(inside!=null)for(var item:inside.getItems())if(!item.isEmpty())filled++;
         pattern.addProperty("slots",slots);pattern.addProperty("filled",filled);
-        u.text(21,46,352,"Подберём цвет ткани. Карманы и содержимое останутся на месте.",INK);
+        var swatches=new com.google.gson.JsonArray();
         for(int i=0;i<THREADS.size();i++){
-            int k=i,x=19+122*i;var cloth=THREADS.get(k);
-            u.fabric(x+39,67,35,BAG,cloth.color,cloth.name);
-            if(i==index)u.primary(x,110,114,20,cloth.name,()->fitting(p,npc,k,""));
-            else u.button(x,110,114,20,cloth.name,()->fitting(p,npc,k,""));
+            int k=i;var cloth=THREADS.get(i);swatches.add(cloth.color);
+            u.button(270,53+i*28,108,25,cloth.name,"Примерить бесплатно",()->fitting(p,npc,k,""));
         }
-        u.wrap(21,140,357,2,"Новый цвет заменит старый. За ткань и работу "+cost+" мон.");
-        u.text(21,169,357,!note.isBlank()?note:problem==null?debit:problem,problem!=null&&note.isBlank()?RED:GREEN);
-        u.button(16,191,106,22,"Назад",()->{MarketEvents.cue(p,"sable","decline");workshop(p,npc,true,"");});
-        u.primary(128,191,256,22,"Окрасить · "+target.name+" · "+cost+" мон.",problem==null?()->{
+        pattern.add("swatches",swatches);
+        u.button(20,201,87,24,"Уйти","Рюкзак останется у тебя",()->{
+            MarketEvents.cue(p,"sable","decline");Page.close(p);
+        });
+        u.button(111,201,87,24,"+9 ячеек","Узнать цену расширения",()->workshop(p,npc,true,""));
+        u.primary(202,201,178,24,"Окрасить · "+target.name+" · "+cost+" мон.",problem==null?()->{
             String reason=Ledger.commit(p,(root,next)->{
-                if(!valid(p,npc,"sable")||p.getInventory().selected!=slot||!ItemStack.matches(seen,next.get(slot))
-                    ||Shops.catalog.fitting()!=cost)return "Рюкзак или цена изменились.";
-                String why=fittingProblem(p,next.get(slot),target);if(why!=null)return why;
+                if(!valid(p,npc,"sable")||!garment.matches(p,next)||Shops.catalog.fitting()!=cost)
+                    return "Рюкзак или цена изменились.";
+                String why=fittingProblem(p,garment,target);if(why!=null)return why;
                 if(!debit.equals(Shops.debit(next,cost))||!next.pay(cost))return CHANGED;
-                next.get(slot).set(DataComponents.DYED_COLOR,new net.minecraft.world.item.component.DyedItemColor(target.color,true));
+                var after=seen.copy();
+                after.set(DataComponents.DYED_COLOR,new net.minecraft.world.item.component.DyedItemColor(target.color,true));
+                garment.finish(next,after);
                 spent(root,cost);
                 MarketEvents.record(root,UUID.randomUUID(),p.getUUID(),"fitting","sable",BAG,1,"sink",cost,0);
                 return null;
             });
             if(reason==null){if(Settlement.active("sable"))npc.stitch(p);MarketEvents.cue(p,"sable","completed");}
             else MarketEvents.cue(p,"sable","denied");
-            fitting(p,npc,index,reason==null?"Готово · "+target.name+". Цвет изменён на твоём рюкзаке.":reason);
+            fitting(p,npc,index,reason==null?"Готово · "+target.name+". Все карманы на месте.":reason);
         }:null);
-        u.hint("Примерка бесплатна. Краситель приношу сам.");u.show(p);
+        u.show(p);
     }
 
     private static void stitch(ServerPlayer p,SableTailor npc,boolean upgrade,ShopCatalog.Tailor fee,
-                               int slot,ItemStack original,String debit){
+                               Garment garment,String debit){
         String reason=Ledger.commit(p,(root,bag)->{
             if(!valid(p,npc,"sable")||!fee.equals(Shops.fee(upgrade)))return "Подойди к портному ещё раз.";
-            if(upgrade&&(p.getInventory().selected!=slot||!ItemStack.matches(original,bag.get(slot))))
-                return "Рюкзак в руке изменился. Проверь заказ.";
-            String problem=qualification(p,upgrade,bag.get(slot));
+            if(upgrade&&!garment.matches(p,bag))
+                return "Рюкзак изменился. Проверь заказ.";
+            String problem=qualification(p,upgrade,garment);
             if(problem!=null)return problem;
-            ItemStack result=upgrade?bag.get(slot).copy():new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(BAG)));
-            BackpackWrapper.initializeSize(result);
+            ItemStack result=upgrade?garment.seen.copy():new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(BAG)));
+            if(!upgrade||!result.has(ModDataComponents.STORAGE_SLOTS.get()))BackpackWrapper.initializeSize(result);
             if(upgrade){
                 var size=ModDataComponents.STORAGE_SLOTS.get();
                 int normal=result.getOrDefault(size,0);
@@ -315,7 +343,7 @@ public final class Legacy {
             }
             if(bag.balance()<fee.coins()||!debit.equals(Shops.debit(bag,fee.coins()))||!bag.pay(fee.coins()))return CHANGED;
             for(var mat:cost(fee,upgrade))if(!bag.take(new ItemStack(mat.item),mat.amount))return "Не хватает материалов.";
-            if(upgrade)bag.set(slot,result);
+            if(upgrade)garment.finish(bag,result);
             else if(!bag.add(result))return FULL;
             spent(root,fee.coins());
             MarketEvents.record(root,UUID.randomUUID(),p.getUUID(),upgrade?"alteration":"tailoring","sable",BAG,1,"sink",fee.coins(),0);

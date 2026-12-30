@@ -14,7 +14,7 @@ import static fw.market.client.MarketScreen.Part;
 
 /** Three windows in the same timber frame. The labels are the contents
  * of this exact serial, including the receipt after collection. */
-final class WinchPanel {
+final class WinchPanel extends ServicePanel {
     private static final ResourceLocation ART=MarketScreen.art("lift");
     private static final int IVORY=0xfff9e8c2,GOLD=0xffffcf76,INK=0xff302014,MINT=0xff8ce6cb;
     private static final String[] LANES={"Зелёная","Голубая","Лиловая"};
@@ -24,7 +24,6 @@ final class WinchPanel {
     private final long began=Util.getMillis();
     private final Map<String,ItemStack> icons=new HashMap<>();
     private double seconds;
-    String hover="";
     WinchPanel(String caption,String subtitle,JsonObject data){
         this.data=data;this.caption=caption;this.subtitle=subtitle;state=str("mode");
     }

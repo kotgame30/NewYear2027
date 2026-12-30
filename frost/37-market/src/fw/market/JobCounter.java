@@ -75,7 +75,7 @@ final class JobCounter {
     private static final String[] PAPERS={"Чужая почта","На две персоны","Первый пар","На просвет","Три блеска",
         "В полоску","Усатая перепись","Обходчик","Выдержит?","По швам"};
     private static final String[] START={"Искать посылки","Накрыть на двоих","Подкинуть дров","Проверить цену","Собрать коллекцию",
-        "Занять лунку","Спорим на три вида?","Пойти в обход","Осмотреть шов","Выбрать вылазку"};
+        "Занять лунку","Спорим на три вида?","Пойти в обход","Проверить строчку","Выбрать вылазку"};
     private static final String[] FINISH={"Сверить находки","Подать рыбу с хлебом","Отчитаться за пар","Забрать трубу","Отдать три блеска",
         "Забрать удочку","Назвать три вида","Передать журнал","Показать слабое место","Предъявить рюкзак"};
     private static int stage(ServerPlayer p,int q){
@@ -94,11 +94,51 @@ final class JobCounter {
         if(last>q&&(stage(p,last)==2||stage(p,q)==3))q=last;
         slip(p,actor,role,n,tab,q,"");
     }
+    private static int route(ServerPlayer p)throws ReflectiveOperationException{
+        var state=((Map<?,?>)LINK.sent.get(null)).get(p);
+        if(state==null)return -1;
+        var method=state.getClass().getDeclaredMethod("haulRoute");
+        method.setAccessible(true);return (int)method.invoke(state);
+    }
+    private static void hands(ServerPlayer p,Entity actor,ShopRole role,int tab,int q,int marks,String message)
+        throws ReflectiveOperationException{
+        boolean seam=q==8;
+        int choice=seam?0:route(p);
+        if(choice<0||choice>3)throw new ReflectiveOperationException();
+        var u=new Page("sable",seam?"Проверка на разрыв":"По швам",message);
+        u.skin("fitter");var form=u.form();form.addProperty("mode",seam?"seam":"route");
+        form.addProperty("choice",choice);form.addProperty("step",marks);
+        var pack=Outfit.worn(p);
+        if(pack.isEmpty()&&Cash.backpack(p.getMainHandItem()))pack=p.getMainHandItem();
+        var dye=pack.get(net.minecraft.core.component.DataComponents.DYED_COLOR);
+        form.addProperty("old",dye==null?-1:dye.rgb()&0xffffff);
+        String[] parts=seam?new String[]{"Дно","Карман","Крепление лямки"}:new String[]{"Спуск в шахту","Рыбный день","Лаки-блоки"};
+        // Auxiliary choices are not quests. The native action has a 1..3 argument.
+        if(choice==0)for(int i=1;i<=3;i++){
+            int n=i;
+            u.button(233,54+(3-i)*42,146,29,parts[i-1],()->{
+                if(ShopRole.identify(actor)!=role||!Resident.session(p,actor,role)){Page.close(p);return;}
+                try{
+                    if(stage(p,q)==1&&(seam||route(p)==0)){
+                        LINK.choose.invoke(null,p,LINK.packet.newInstance(5,actor.getId(),n,seam?6:7));
+                    }
+                    boolean wrong=seam&&stage(p,q)==1;
+                    MarketEvents.cue(p,"sable",wrong?"doubt":"accept");
+                    String label=!wrong?"":n==1?"Дно держит двойная кожа.":"В кармане только иголки.";
+                    slip(p,actor,role,5,tab,q,label);
+                }catch(ReflectiveOperationException unavailable){Page.close(p);}
+            });
+        }
+        u.button(20,201,158,24,"К прилавку",()->Shops.browse(p,actor,role,tab,0,"",false));
+        u.button(194,201,185,24,seam?"Проверить в дороге":"Испытать шов",()->slip(p,actor,role,5,tab,seam?9:8,""));
+        u.show(p);
+    }
     private static void slip(ServerPlayer p,Entity actor,ShopRole role,int n,int tab,int q,String error){
         if(!Market.near(p,actor)||ShopRole.identify(actor)!=role||!SiteBook.visible(role.face))return;
         try{
             int phase=LINK.number(p,q,LINK.state),marks=LINK.number(p,q,LINK.steps);
             if(phase<0||phase>4||marks<0)throw new ReflectiveOperationException();
+            if(n==5&&phase==1){hands(p,actor,role,tab,q,marks,error);return;}
             var u=new Page(role.face,PAPERS[q],error);u.skin("stationery");
             var form=u.form();form.addProperty("q",q);form.addProperty("phase",phase);form.addProperty("step",marks);
             if(phase==0||phase==2)u.primary(171,152,196,26,phase==0?START[q]:FINISH[q],()->{

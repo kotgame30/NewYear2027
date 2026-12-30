@@ -150,7 +150,8 @@ public final class Ledger {
                 var row=InventoryFence.prepare(players[i],before[i],bags[i],next);
                 if(row!=null)rows.put(players[i].getStringUUID(),row);
             }
-            for(int i=0;i<players.length;i++)if(!Market.ready(players[i])||!before[i].matches(players[i]))
+            for(int i=0;i<players.length;i++)if(!Market.ready(players[i])||!before[i].matches(players[i])||
+                bags[i].change()!=null&&!bags[i].change().matches(players[i]))
                 return "Инвентарь изменился.";
             next.putLong("active",time);
             if(!rows.isEmpty())next.put("settling",rows);

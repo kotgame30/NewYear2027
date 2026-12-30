@@ -19,9 +19,9 @@ final class Tailor extends Carving {
         hold=present?pulse(p.age,-1,9,38,47):0;
         needle=stitch?pulse(p.age,-1,6,36,43):0;
         load=hold+needle;
-        measure=p.idle*pulse(p.beat,45,64,96,116);
-        line=p.idle*pulse(p.beat,61,72,93,103);
-        shape=p.idle*pulse(p.beat,52,61,108,119);
+        measure=p.sit*p.idle*pulse(p.beat,45,64,96,116);
+        line=p.sit*p.idle*pulse(p.beat,61,72,93,103);
+        shape=p.sit*p.idle*pulse(p.beat,52,61,108,119);
         reach=p.phase==2?pulse(p.age,0,15,37,51):0;
         u=p.stand;
         // The swivel stool faces the open side of the atelier between jobs.
@@ -147,9 +147,12 @@ final class Tailor extends Carving {
         stud(0,19.3,5.14,.42);
     }
     private void sleeve(int s,double x,double y,double z){
-        double xx=s*(6.71+measure*.36)+x*.126;
-        double yy=13.98+measure*2+needle*1.48+hold*.83+reach;
-        double zz=1.61+z*.307-1.19*u+p.foot*s*u;
+        // Offset the elbow before lowering the hand. A walking wrist swings
+        // opposite its boot, leaving clearance for the belt and coat pockets.
+        double free=freeArm(s);
+        double xx=blend(s*(6.71+measure*.36)+x*.126,s*(6.54+.19*p.pace),free);
+        double yy=blend(13.98+measure*2+needle*1.48+hold*.83+reach,14.31+.52*abs(p.foot),free);
+        double zz=blend(1.61+z*.307, -1.02-2.23*p.foot*s,free);
         finish(LINEN);
         double a=along(4.16*s,19.37,-.3,xx,yy,zz);
         b(0,1.52,0,3.04,4.27,3.47,CREAM);
@@ -186,6 +189,9 @@ final class Tailor extends Carving {
         }
         pivot(-s,.51,.51,21,-40*s,0);plate(0,0,.54,.78,1.04,1.8,.29,HAIR);end();
     }
+    private double freeArm(int side){
+        return u*(1-max(max(shape,load),side==1?reach:p.hello));
+    }
     private void arms(){
         double wrist=wave(p.now,0,46);
         double hy=21.52+.15*p.breath,hz=14.1;
@@ -195,18 +201,25 @@ final class Tailor extends Carving {
         }
         if(hold>.01)pack(hold);
         for(int s=-1;s<=1;s+=2){
-            double x=s*(4.21+.53*u),y=13.39-p.foot*s*1.47+u*1.2,z=6.01+u*(-5.31+p.foot*s*3.86);
+            double clear=step((u-.04)/.49);
+            double drop=step((u-.2)/.8);
+            double sweep=-p.foot*s;
+            double x=s*(4.21+clear*(2.68+.12*wrist+.22*p.pace));
+            double y=blend(13.39+.08*s*wrist,9.58+1.92*sweep*sweep+.13*s*wrist,drop);
+            double z=blend(6.21,.83+.17*s*wrist+sweep*4.09,drop);
             if(s==-1){
-                x-=p.hello*2.35;y+=p.hello*5.03;z+=p.hello*.61;
+                x=blend(x,-7.42,p.hello);y=blend(y,19.35+.48*wrist,p.hello);z=blend(z,6.42,p.hello);
             }else{
-                x+=reach*.67;y+=9*reach;z+=reach*5.19;
+                x=blend(x,5.63,reach);y=blend(y,22.64,reach);z=blend(z,8.48,reach);
             }
             x=blend(x,s*4.76,shape);y=blend(y,hy+(.6+s)*line,shape);
             z=blend(z,hz+line*1.77,shape);
             x=blend(x,s*3.85,hold);y=blend(y,18.05,hold);z=blend(z,7.88,hold);
             x=blend(x,s*2.91,needle);y=blend(y,18.95+(s==1?sin(p.age*1.11)*1.31:0),needle);z=blend(z,7.62,needle);
             sleeve(s,x,y,z);
-            pivot(x,y,z,-9+10*shape-18*reach,-22*s,6*s);
+            double free=freeArm(s);
+            pivot(x,y,z,blend(-9+10*shape-18*reach-(s<0?35*p.hello:0),71-16*sweep,free),
+                blend(-22,-7,free)*s,blend(6,11,free)*s);
             digits(s,31*shape+33*hold);
             end();
             if(s<0&&shape>.08){
@@ -251,7 +264,7 @@ final class Tailor extends Carving {
         }
     }
     private void pack(double f){
-        pivot(0,18.41-(1-f)*1.28,8.02+(1-f)*1.13,1,0,0);
+        pivot(0,18.41-(1-f)*5.19,8.02+(1-f)*1.13,1+27*(1-f),0,0);
         finish(HIDE);
         plate(0,0,0,7.42,7.58,4.46,.51,UMBER);
         plate(0,2.14,.24,7.85,3.57,5.29,.72,0x996039);

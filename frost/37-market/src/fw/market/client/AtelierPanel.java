@@ -20,7 +20,7 @@ final class AtelierPanel {
     private final boolean list,steel,archive,boiler,valve,dock,galley,post,sack;
     private final Font font=Minecraft.getInstance().font;
     private final ResourceLocation texture,mount;
-    private final boolean lathe,fitting;
+    private final boolean lathe;
     private final JsonObject model;
     private final int band,textile,bright;
     String hover="";
@@ -47,13 +47,12 @@ final class AtelierPanel {
         }
         mount=MarketScreen.art("workshop/"+id+"_mount");
         String station=model.has("station")?model.get("station").getAsString():"";
-        lathe=station.equals("drive");fitting=station.equals("fit");
+        lathe=station.equals("drive");
         valve=station.equals("flue");
         galley=dock&&station.equals("galley");
         sack=post&&station.equals("parcel");
         if(valve)parts.removeIf(t->t.x()==35&&t.kind().equals("text"));
         if(lathe)parts.removeIf(t->!t.button());
-        if(fitting)tailoring(parts);
         texture=MarketScreen.art("workshop/"+id+(list?"_rack":"_sheet"));
     }
     private String ellipsis(String s,int w){
@@ -188,7 +187,6 @@ final class AtelierPanel {
         if(galley)provisions(g);
         if(valve)flue(g,x,y);
         if(lathe)drive(g,x,y);
-        if(fitting)fit(g,x,y);
         if(archive&&model.has("station")&&model.get("station").getAsString().equals("lens")){
             g.blit(CASE,20,41,360,112,0f,0f,720,224,720,224);
             boolean alert=model.get("failed").getAsBoolean();
@@ -257,7 +255,7 @@ final class AtelierPanel {
         }
     }
     private static final ResourceLocation CASE=MarketScreen.art("workshop/optics"),GEAR=MarketScreen.art("workshop/drive_gear"),
-        SLATE=MarketScreen.art("workshop/lathe"),CUTTING=MarketScreen.art("workshop/fitting");
+        SLATE=MarketScreen.art("workshop/lathe");
     private void imprint(GuiGraphics g,boolean alert,boolean ok,int ink){
         var a=Workshop.byRole(id);
         var mc=Minecraft.getInstance();
@@ -321,7 +319,6 @@ final class AtelierPanel {
     }
     boolean hit(Part p,int x,int y){
         if(lathe&&p.button()&&p.x()==16&&x>=97&&x<304&&y>=78&&y<156)return true;
-        if(fitting&&p.button()&&p.x()==265&&x>=266&&x<370&&y>=p.y()-2&&y<p.y()+p.h()+2)return true;
         return false;
     }
     void drive(GuiGraphics g,int x,int y){
@@ -349,62 +346,6 @@ final class AtelierPanel {
         String copy=note.isBlank()?"Каждое зацепление меняет направление.":note;
         centre(g,200,167,ellipsis(copy,353),extra!=target&&note.startsWith("Крутится")?0xff963521:INK,false);
     }
-    private final int[] thread=new int[3];
-    private void tailoring(List<Part> parts){
-        int choice=Math.clamp(model.get("option").getAsInt(),0,2);
-        // Keep only a dye colour. The actual backpack and its contents never leave the server.
-        String item="";
-        for(var p:parts)if(p.kind().equals("fabric")){
-            thread[Math.clamp((p.x()-58)/122,0,2)]=p.color();item=p.text();
-        }
-        parts.removeIf(p->p.kind().equals("fabric")||(!p.button()&&p.y()<168));
-        for(int i=0;i<parts.size();i++){
-            Part a=parts.get(i);
-            if(a.button()&&a.y()==110){
-                int n=(a.x()-19)/122;
-                parts.set(i,a.at(265,65+n*25,101,20));
-            }
-        }
-        int original=model.get("old").getAsInt();
-        if(model.get("actual").getAsBoolean())parts.add(new Part(original<0?"icon":"fabric",57,74,45,45,item,"Рюкзак в руке",original,"",0,-1,""));
-        parts.add(new Part("fabric",169,74,45,45,item,"Образец ткани",thread[choice],"",0,-1,""));
-    }
-    private void clothCorner(GuiGraphics g,int x,int y,int color){
-        edge(g,x-1,y,16,19,2,0xff121e2c);
-        edge(g,x,y,15,17,1,0xff000000|color);
-        stitch(g,x+2,y+2,12,CREAM);stitch(g,x+2,y+14,12,CREAM);
-        for(int i=1;i<5;i++)g.fill(x+15-i,y+i-1,x+15,y+i,0xffe6d3ac);
-        g.fill(x+10,y-2,x+11,y+3,0xffb5c3c4);
-        g.fill(x+9,y-2,x+12,y,0xffffba55);
-    }
-    void fit(GuiGraphics g,int x,int y){
-        boolean actual=model.get("actual").getAsBoolean();
-        int slots=model.get("slots").getAsInt(),used=model.get("filled").getAsInt();
-        g.blit(CUTTING,20,41,360,115,0f,0f,720,231,720,231);
-        centre(g,79,61,"Сейчас",CREAM,false);
-        centre(g,191,61,"Примерка",CREAM,false);
-        if(!actual)centre(g,79,94,"Нет рюкзака",CREAM,false);
-        int old=model.get("old").getAsInt();
-        if(actual)clothCorner(g,101,83,old<0?0x68351f:old);
-        clothCorner(g,213,83,thread[Math.clamp(model.get("option").getAsInt(),0,2)]);
-        pointer(g,143,96,true,GILT);
-        String line=actual?"Занято "+used+(slots>0?" из "+slots:"")+"  ·  вещи на месте":"Возьми рюкзак в основную руку";
-        centre(g,135,125,ellipsis(line,210),CREAM,false);
-    }
-    boolean swatch(GuiGraphics g,Part p,boolean hot,boolean disabled){
-        if(!fitting||p.x()!=265)return false;
-        int x=p.x()+5,y=p.y(),i=(y-65)/25;
-        boolean selected=p.kind().equals("primary");
-        int paint=0xff000000|thread[i];
-        if(selected||hot)edge(g,x-4,y,p.w(),p.h(),2,selected?textile:0xffe6be84);
-        edge(g,x+1,y+2,21,17,2,0xff633627);
-        edge(g,x+1,y+1,21,17,2,paint);
-        stitch(g,x+2,y+4,18,0xb0f9e3b2);
-        g.drawString(font,p.text(),x+29,y+6,selected?CREAM:INK,false);
-        if(selected)g.drawString(font,"✓",x+82,y+6,GILT,false);
-        if(hot)hover="Примерить · бесплатно";
-        return true;
-    }
     void note(GuiGraphics g,Part p){
         int x=p.x(),y=p.y(),w=p.w(),h=p.h();
         if(!list){
@@ -423,7 +364,6 @@ final class AtelierPanel {
         }
     }
     void button(GuiGraphics g,Part p,boolean hot,boolean disabled){
-        if(swatch(g,p,hot,disabled))return;
         int x=p.x(),y=p.y(),w=p.w(),h=p.h();
         boolean primary=p.kind().equals("primary")||p.kind().equals("seal");
         boolean entry=x<0;

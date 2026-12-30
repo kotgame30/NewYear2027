@@ -14,7 +14,7 @@ import static fw.market.client.MarketScreen.Part;
 
 /** A box opened on a felt table, and the letters from the same workshop.
  * All artwork is local. Only the server knows what is behind a closed bow. */
-final class PostPanel {
+final class PostPanel extends ServicePanel {
     private static final ResourceLocation ART=MarketScreen.art("post_box");
     private static final int CREAM=0xffffedc5,BRASS=0xffffce72,RED=0xff952d29,INK=0xff371d19,
         MINT=0xffa3efd9,ROSE=0xffffaa84;
@@ -24,7 +24,6 @@ final class PostPanel {
     private final Map<String,ItemStack> icons=new HashMap<>();
     private final long began=Util.getMillis();
     private double t;
-    String hover="";
     PostPanel(String skin,String title,String sub,JsonObject data){
         this.title=title;this.sub=sub;this.data=data;
         state=skin.equals("stationery")?"letter":txt("mode");

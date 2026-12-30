@@ -7,6 +7,12 @@ import net.minecraft.world.item.ItemStack;
 public final class Bag {
     private final ItemStack[] slots=new ItemStack[37];
     private boolean vacatedHand;
+    private Outfit worn;
+    Outfit change(){return worn;}
+    void tailor(ItemStack before,ItemStack after){
+        if(worn!=null)throw new IllegalStateException("Two alterations in one order");
+        worn=new Outfit(before.copy(),after.copy());
+    }
     private final java.util.UUID actor;
     // Transient only. Quotes, previews and aborted transactions discard these with their Bag.
     private int paid,received;
@@ -29,6 +35,7 @@ public final class Bag {
         return true;
     }
     void apply(ServerPlayer p){
+        if(worn!=null)worn.apply(p);
         for(int i=0;i<37;i++){
             if(!ItemStack.matches(p.getInventory().getItem(real(i)),slots[i]))
                 p.getInventory().setItem(real(i),slots[i].copy());
@@ -36,6 +43,7 @@ public final class Bag {
         p.getInventory().setChanged();
     }
     boolean valid(ServerPlayer p){
+        if(worn!=null&&!worn.valid(p))return false;
         for(var s:slots)if(!s.isEmpty()){
             if(s.getCount()>s.getMaxStackSize())return false;
             var raw=s.save(p.registryAccess());

@@ -87,6 +87,23 @@ public final class WorkRenderer implements Mesh.Surface {
         sculpt.sculpt();
         m.pop();r.finish();state.popPose();
     }
+    private final DressForm stand=new DressForm(this);
+    static void mannequin(GuiGraphics g,int x,int y,int height,int colour,double turn,boolean extra,boolean show,int inspect){
+        var r=painter;var pose=g.pose();g.flush();
+        var buffers=Minecraft.getInstance().renderBuffers().bufferSource();
+        pose.pushPose();pose.translate(x,y,87);float unit=height*16f/31;
+        pose.scale(unit,-unit,unit);Lighting.setupForEntityInInventory();
+        try{
+            r.begin(pose,buffers,LightTexture.FULL_BRIGHT,true);
+            var m=r.mesh;m.eye(0,2.1,50);m.push();m.rx(6);
+            var model=r.stand;model.cloth=colour;model.turn=turn;model.extra=extra;model.show=show;model.inspect=inspect;
+            boolean prior=r.pose.portrait;r.pose.portrait=true;
+            model.sculpt();r.pose.portrait=prior;
+            m.pop();r.finish();buffers.endBatch(PAINT);
+        }finally{
+            Lighting.setupFor3DItems();pose.popPose();
+        }
+    }
     static boolean portrait(GuiGraphics g,String id,double x,double y,double size){
         return figure(g,id,x,y,size,15,true);
     }
