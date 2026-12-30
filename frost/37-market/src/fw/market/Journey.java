@@ -66,6 +66,63 @@ final class Journey {
         // Recheck both at arrival, independently of the district speed profile.
         return enabled()&&course.stops.contains(site)&&(run.area().ice||SiteBook.moved("foma."+run.area().key)!=null);
     }
+    private final Semaphore signals=new Semaphore();
+    static Semaphore lamps(){return run.signals;}
+    private static int ferry(){
+        for(int i=0;i<districts.size();i++){
+            var d=districts.get(i);
+            if(d.ferry&&SiteBook.visible("foma."+d.key)&&Semaphore.paired(d.path))return i;
+        }
+        return -1;
+    }
+    static Course crossing(){
+        if(run==null)return null;
+        int n=ferry();return n<0?null:districts.get(n).path;
+    }
+    static boolean onIceLine(){return run!=null&&run.area().ferry;}
+    static int stopLamp(int i){
+        if(!enabled()||Dispute.closed())return Semaphore.CLOSED;
+        if(!onIceLine())return Semaphore.LOW;
+        var f=Foma.live;
+        if(run.stop==i&&f!=null&&run.phase==Phase.PARKED&&!f.dispute.down){
+            if(f.guard.evacuating()||f.guard.unsafe())return Semaphore.CLOSED;
+            if(doorsAvailable())return Semaphore.DOCKED;
+        }
+        if((run.phase==Phase.ROAD||run.phase==Phase.SETTLE)&&(run.reverse?run.stop:1-run.stop)==i
+            &&run.blocked<55)return Semaphore.COMING;
+        return Semaphore.LOW;
+    }
+    private boolean divert(Course.Point here){
+        // No visible cut, no moving another driver's booking, no pulling a car
+        // out of combat or trading. Only change the NEXT unobserved district.
+        if(Foma.live!=null||unseen<40||districts.size()<2||area().ferry||Dispute.closed()
+            ||urgent||reverse||Semaphore.wanted()<0||Semaphore.cooling())return false;
+        int next=ferry();
+        if(next<0||phase!=Phase.PARKED&&phase!=Phase.ROAD)return false;
+        if(phase==Phase.PARKED&&now()-since<360)return false;
+        var lane=districts.get(next);
+        int k=1-Semaphore.wanted();
+        double entry=Math.max(lane.path.start(k),lane.path.end(k)-184);
+        int ticks=(int)Math.clamp(Math.round(here.pos().distanceTo(lane.path.at(entry).pos())*4.4),500,20*170);
+        use(next);start(k);legs=0;unseen=0;
+        Semaphore.departed();
+        stage(Phase.TRANSFER,ticks);
+        return true;
+    }
+    private boolean approachCall(ServerLevel w){
+        if(!area().ferry||Semaphore.wanted()<0||crossing()==null||Dispute.closed())return false;
+        int k=1-Semaphore.wanted();
+        // This is a new arrival from beyond tracking range. The last part of
+        // the approach is the same surveyed ice road as any other journey.
+        for(double d=course.end(k)-184;d>course.start(k)+8;d-=16){
+            var p=course.at(d);
+            if(w.players().stream().anyMatch(a->a.distanceToSqr(p.pos())<128*128))continue;
+            if(Course.loaded(w,p)&&Course.safety(w,p,null,true)!=CLEAR)continue;
+            start(k);distance=d;planned=d>=Course.FORK-1;number++;
+            stage(Phase.ROAD,0);return true;
+        }
+        return false;
+    }
     static boolean accepting(){
         return enabled()&&!run.sealing&&
             (run.phase==Phase.PARKED||run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
@@ -254,6 +311,7 @@ final class Journey {
     static void shutdown(){if(run!=null)run.record();run=null;course=bypass=null;}
     static void tick(ServerLevel w,int delay){
         run.advance(w,delay);
+        if(Ledger.now()%20==0)run.signals.tick(w,crossing());
         if(Foma.live!=null){
             var f=Foma.live;
             f.announce(run.phase==Phase.NOTICE?Math.clamp((run.until-Ledger.now()+19)/20,1,12):0);
@@ -305,9 +363,10 @@ final class Journey {
         if(f!=null&&(!f.intact()||unseen>=40&&!Gelik.occupied(f)&&!f.trunk.busy())){
             Foma.stop();f=null;
         }
+        if(f==null&&unseen>=40&&divert(here))return;
         // Only switch districts after a full circuit and a departure out of sight.
         if(f==null&&unseen>=40&&phase==Phase.ROAD&&!reverse&&legs>=2&&districts.size()>1&&
-            distance-course.start(stop)>9){
+            distance-course.start(stop)>9&&(!area().ferry||Semaphore.wanted()<0)){
             transfer(w,here);return;
         }
         if(f==null&&nearest<=90*90&&now()>=quietUntil&&Course.loaded(w,here)){
@@ -341,6 +400,7 @@ final class Journey {
                         &&!f.voice.apologizing())idleAt=now();
                     if(now()>=until&&now()-until<500&&(f.guard.danger()||f.voice.apologizing()))return;
                 }
+                if(f==null&&area().ferry&&unseen>=40&&Semaphore.wanted()==1-stop)idleAt=now();
                 if(now()>=until||now()>=idleAt&&(f==null||!f.guard.danger()&&!f.voice.apologizing()&&!f.trunk.busy()))notice(f,false);
             }
             case NOTICE->{
@@ -420,6 +480,7 @@ final class Journey {
         stage(Phase.TRANSFER,Math.max(500,Math.round(from.pos().distanceTo(course.at(0).pos())*4.4)));
     }
     private void enterDistrict(ServerLevel w){
+        if(approachCall(w))return;
         for(int k=0;k<2;k++){
             var point=course.at(course.start(k));
             if(w.players().stream().anyMatch(p->p.distanceToSqr(point.pos())<112*112))continue;

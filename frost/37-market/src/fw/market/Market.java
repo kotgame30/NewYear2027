@@ -210,7 +210,7 @@ public final class Market {
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer player&&
-            (DriveBench.click(player,e.getPos())||Banya.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
+            (Semaphore.click(player,e.getPos())||DriveBench.click(player,e.getPos())||Banya.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
             e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
         }
         if(!e.getLevel().getBlockState(e.getPos()).is(BOARD.get()))return;

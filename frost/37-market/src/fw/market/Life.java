@@ -32,6 +32,11 @@ final class Life {
             return false;
         }
     }
+    static boolean atFront(ServerLevel w,Vec3 at){
+        if(!ModList.get().isLoaded("weather2"))return false;
+        try{return LocalWeather.whiteout(w,at,false);}
+        catch(LinkageError|RuntimeException unavailable){return false;}
+    }
     boolean snowstorm(ServerLevel w){
         if(Ledger.now()>=nextWeather){
             nextWeather=Ledger.now()+42;

@@ -18,12 +18,17 @@ final class MarketClient {
     public static void leave(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event){
         fw.market.guide.GuideCache.disconnect();
         fw.market.client.Workshop.steam(0);
+        fw.market.client.CrossingDisplay.clear();
     }
     // Consume only an actual button in the current overworld. Prediction
     // never opens a shop or changes an inventory. The server decides that.
     static boolean surface(Level level,BlockPos pos){
         if(level.dimension()!=Level.OVERWORLD)return false;
         var state=level.getBlockState(pos);
+        for(String name:fw.market.client.CrossingDisplay.ENTRANCES){
+            var near=SiteView.place(name);
+            if(Semaphore.handle(near,pos,state)&&fw.market.client.CrossingDisplay.active(near,level.getGameTime()))return true;
+        }
         if(Lifeline.hit(SiteView.place("walrus"),pos,state))return true;
         if(state.is(Blocks.CAMPFIRE)&&Banya.grate(SiteView.place("yeti"),pos))return true;
         if(state.is(Blocks.STRIPPED_SPRUCE_LOG)){
@@ -40,7 +45,8 @@ final class MarketClient {
         if(data.isEmpty()){if(mc.screen instanceof MarketScreen)mc.setScreen(null);}
         else {
             var view=JsonParser.parseString(data).getAsJsonObject();
-            if(view.has("steam"))fw.market.client.Workshop.steam(view.get("steam").getAsInt());
+            if(view.has("flag"))fw.market.client.CrossingDisplay.relay(view);
+            else if(view.has("steam"))fw.market.client.Workshop.steam(view.get("steam").getAsInt());
             else if(view.has("performance"))fw.market.client.Workshop.receive(view);
             else if(view.has("stamp"))fw.market.client.Inspection.apply(view);
             else if(view.has("places")||view.has("closeDesk"))fw.market.client.SiteView.accept(view);

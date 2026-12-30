@@ -48,6 +48,7 @@ final class SiteSockets {
             var offset=cell.getKey();var state=cell.getValue();
             if(state.isAir())continue;
             var at=f.local(offset.getX(),offset.getY(),offset.getZ());
+            if(Semaphore.handle(f,at,state))block(f,"use","semaphore",offset);
             if(BenchService.surface(f,at,state))block(f,"use","counter",offset);
             if(f.id().equals("yeti")&&Banya.grate(f,at)&&state.is(Blocks.CAMPFIRE))
                 block(f,"use","stove",offset);

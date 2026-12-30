@@ -221,7 +221,9 @@ final class Haul {
                 if(reason!=null){depart(p,npc,role,lane,shift,reason);return;}
                 MarketEvents.cue(p,role.face,"completed");
                 var receipt=docket(role.face,"sealed",lane,
-                    "Тюк в инвентаре. Передай в руки адресату или найми попутчика. Срока нет.","",0);
+                    Semaphore.index(lane.from)>=0&&Semaphore.index(lane.to)>=0&&Journey.crossing()!=null?
+                        "Тюк у тебя. У выхода потяни за красную ручку под машинкой. Может, Фома подбросит.":
+                        "Тюк в инвентаре. Передай в руки адресату или найми попутчика. Срока нет.","",0);
                 back(receipt,p,npc,role);
                 receipt.primary(161,190,212,24,"В путь",()->Page.close(p));receipt.show(p);
             }:null);

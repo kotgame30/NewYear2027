@@ -26,6 +26,7 @@ public final class ShopStreet {
     private static final MultiBufferSource.BufferSource draw=MultiBufferSource.immediate(new ByteBufferBuilder(262144));
     private static final WorkRenderer painter=new WorkRenderer();
     private static final SignNeedle needle=new SignNeedle(painter);
+    private static final CrossingDisplay flags=new CrossingDisplay(painter);
     private static final Mill mill=new Mill(painter);
     private static final Attic attic=new Attic(painter);
     private static final BoilerFurniture boiler=new BoilerFurniture(painter);
@@ -64,6 +65,11 @@ public final class ShopStreet {
             art.place=f;art.level=world;
             art.now=world.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(false);
             art.sculpt();
+            if(CrossingDisplay.active(f,world.getGameTime())){
+                flags.place=f;flags.level=world;flags.now=art.now;
+                flags.sculpt();
+                flags.place=null;flags.level=null;
+            }
             art.place=null;art.level=null;
             painter.finish();stack.popPose();dirty=true;
         }
