@@ -92,9 +92,7 @@ public final class BakeShop {
                 case 'S'->"0f10100e01011e";
                 case 'V'->"111111110a0a04";
                 case '9'->"0e11110f01021c";
-                case 'Ю'->"1215151d151512";
-                case ' '->"00000000000000";
-                default->throw new IllegalArgumentException("Missing workshop glyph " + c);
+                default->"00000000000000";
             };
         }
         void rect(int x,int y,int w,int h,int color){
@@ -143,8 +141,8 @@ public final class BakeShop {
             }
             plate(384,0,72,26,0xe6dbad,0xbfb799);
             rect(387,3,66,2,0xa53b29);type(420,7,"FW1970",2,0x263645);
-            rect(457,0,55,17,0x182528);type(483,2,"С/8",2,0xd54733);
-            rect(456,19,56,11,0x192125);type(484,21,"СЕВЕР",1,0xd0d5d9);
+            rect(457,0,55,17,0x1b2025);type(483,2,"R/T",2,0xd54733);
+            rect(456,19,56,11,0x192125);type(484,21,"CHARGER",1,0xd0d5d9);
             for(int l=0;l<2;l++){
                 for(int y=0;y<32;y++)for(int x=0;x<32;x++){
                     double r=Math.hypot(x-15.5,y-15.5);
@@ -213,7 +211,7 @@ public final class BakeShop {
             type(416,207,"12 V",1,0xffebb2);
             rect(389,216,54,2,0xffd564);
             plate(448,201,64,44,0x814031,0xc08a52);
-            type(480,208,"СЕВЕР",1,0xf2e5b8);
+            type(480,208,"CHARGER",1,0xf2e5b8);
             type(480,223,"70",2,0xffeac3);
             rect(456,218,49,1,0xf1dfb3);
         }
@@ -232,7 +230,7 @@ public final class BakeShop {
         }
         void workshop(){
             int paper=0x203f65,rule=0x587891,nib=0xc6dbcb;
-            // Dimensioned shop copy. Side elevation of the workshop coupe, scale based on its chassis.
+            // Dimensioned shop copy. Side elevation from the supplied 5281 / 2972 drawing.
             plate(0,256,256,96,paper,0x82969b);
             for(int i=6;i<252;i+=8)rect(i,260,1,88,i%32==6?0x305477:0x27496d);
             for(int j=262;j<348;j+=8)rect(4,j,248,1,j%32==6?0x305477:0x27496d);
@@ -252,7 +250,7 @@ public final class BakeShop {
             graph(nib,39,324,42,326,152,326,155,324);
             rect(80,322,35,10,paper);type(97,323,"2972",1,CREAM);
             rect(80,335,35,10,paper);type(97,336,"5281",1,CREAM);
-            type(38,264,"СЕВЕР",1,nib);type(229,264,"1970",1,CREAM);
+            type(38,264,"CHARGER",1,nib);type(229,264,"1970",1,CREAM);
             graph(nib,194,298,194,287,197,285,204,285,207,277,236,277,240,285,249,287,249,298,194,298);
             for(int x:new int[]{199,206,237,244})ring(x,292,3,nib);
             rect(211,289,21,6,rule);rect(217,282,10,5,nib);
@@ -426,9 +424,9 @@ public final class BakeShop {
             stamp(128,44,64,18,"1 РЕЗКА");stamp(192,44,64,18,"2 КРОМКА");
             stamp(128,62,64,18,"3 ПРЕСС");stamp(192,62,64,18,"КЛЮЧИ");
             rect(128,80,48,32,CREAM);rect(128,97,48,11,BLUE);rect(128,96,48,1,GOLD);
-            type(152,88,"СЕВЕР",1,BLUE);type(152,99,"КВАС",1,CREAM);
+            type(152,88,"CORONA",1,BLUE);type(152,99,"EXTRA",1,CREAM);
             rect(147,84,11,3,GOLD);for(int i=0;i<3;i++)rect(147+4*i,82,3,3,0xd7a13b);
-            rect(176,80,72,24,0x6bb2a0);rect(176,83,72,18,BLUE);type(212,88,"СЕВЕР",1,CREAM);
+            rect(176,80,72,24,0xf6c840);rect(176,83,72,18,BLUE);type(212,88,"CORONA",1,CREAM);
             stamp(128,112,64,16,"ГРУЗ");stamp(192,112,64,16,"ХОЛОД");
             // Framed, sun-faded picnic on a ridge. Original silhouettes at thumbnail size.
             rect(0,176,64,48,CREAM);rect(2,178,60,42,0xe2b073);

@@ -1,6 +1,9 @@
 FrostDeath / workshop sound effects. 48 kHz mono.
 Original procedural motor, steps and counter sounds. Processed CC0 mechanical layers.
-All 56 sounds are included as audio assets. No spoken lines, film cuts or music.
+This notice describes the 56 workshop Foley assets only.
+The 96 bundled dialogue cuts (dom/) and five vehicle recordings (motor/) are separate,
+from the project-supplied edited game pack. They are not covered by the CC0 notice below.
+The source films, original long tracks and music are not part of this distribution.
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
 r / rubberduck / https://opengameart.org/content/100-cc0-sfx

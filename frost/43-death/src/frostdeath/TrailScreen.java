@@ -29,7 +29,8 @@ final class TrailScreen extends FolioScreen {
         sheet.remember();
         int key=page!=null&&next.mode()==mode()&&row()!=null?row().key():-1;
         enterPage();reveal=true;
-        page=next;review=false;cart.clear();sent=false;priority=next.priority();panel.reset();fieldRoll.reset(key>=0);
+        boolean keepDraft=roll.retry(next);
+        page=next;review=false;if(!keepDraft)cart.clear();sent=false;priority=next.priority();panel.reset();fieldRoll.reset(key>=0);
         ticks=page.ticks();reset();scroll=0;selected=0;
         equipment.first=0;
         int suggested=-1;
@@ -40,7 +41,7 @@ final class TrailScreen extends FolioScreen {
             if(r.has(Wire.CROWDED)||r.has(Wire.ACTIVE))suggested=i;
             if((mode()==Wire.PRICE||mode()==Wire.VAULT)&&!r.has(Wire.CLOSED_ROW)&&!r.has(Wire.SPECIAL)&&r.cost()<=page.budget())suggested=i;
         }
-        select(Math.max(0,suggested));sheet.update();roll.update();bill.update();
+        select(Math.max(0,suggested));sheet.update();roll.update(keepDraft);bill.update();
     }
     boolean stock(){return mode()==Wire.PRICE||mode()==Wire.VAULT;}
     int priceFor(Wire.Line row,int q){

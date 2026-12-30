@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import hashlib
 from pathlib import Path
 import re
@@ -16,7 +17,7 @@ ADAPTERS = {
     "unionlib": "c17d45e053844b1a5f6fa847f2658c0476a0770d476d3ffd3808ed877f8b6a96",
     "tacz": "b7e1ce718ae38d62fa20d50708038265128350c1f9b363c21ca084613c8d6ce1",
 }
-KNOWN = {"corpse", "frostdeath", "frostbases", "frostmarket", *ADAPTERS}
+KNOWN = {"corpse", "frostdeath", "frostbases", "frostmarket", "luckygroundwork", *ADAPTERS}
 CONFLICTS = {"gravestone", "yigd"}
 LIMIT = 1024 * 1024
 
@@ -27,7 +28,7 @@ def digest(path: Path) -> str:
 
 
 def release() -> str:
-    mark = HOME / "dist/FrostDeath-0.7.0-rc.1-public.jar.sha256"
+    mark = HOME / "dist/FrostDeath-0.8.0-A.jar.sha256"
     parts = mark.read_text("ascii").strip().split()
     if len(parts) != 2 or not re.fullmatch("[a-f0-9]{64}", parts[0]) or parts[1] != mark.stem:
         raise ValueError("Повреждён файл контрольной суммы")
@@ -112,15 +113,73 @@ def verify(client: Path, server: Path, world: str, expected: str) -> tuple[list[
     return issues, notes
 
 
+def check_game(jar: Path, issues: list[str]):
+    with zipfile.ZipFile(jar) as z:
+        names = set(z.namelist())
+        if len(names) != len(z.infolist()) or z.testzip():
+            issues.append("FrostDeath · повтор записей или повреждение архива")
+            return
+        if not {"frostdeath/NoEnderChest.class", "data/minecraft/recipe/ender_chest.json",
+                "assets/frostdeath/textures/entity/workshop.png"}.issubset(names):
+            issues.append("FrostDeath · неполная сборка")
+        asset = "assets/frostdeath/"
+        events = json.loads(z.read(asset + "sounds.json"))
+        lips = json.loads(z.read(asset + "dom/lips.json"))
+        if len(lips) < 96 or not all(re.fullmatch("[0-9a-f]+", v) for v in lips.values()):
+            issues.append("FrostDeath · проверьте дорожки мимики")
+        cues = {"dom." + k: "dom/" + k for k in lips}
+        cues.update({"shop.motor_" + name: "motor/motor_" + name for name in ("on", "off", "idle", "rev", "blip")})
+        for key, path in cues.items():
+            samples = events.get(key, {}).get("sounds", [])
+            if (not samples or samples[0].get("name") != "frostdeath:" + path or
+                    not z.read(asset + "sounds/" + path + ".ogg").startswith(b"OggS")):
+                issues.append("FrostDeath · не найден звук " + key)
+        if any(name.startswith(("fw/market/api/", "fwrehearsal/", "frosttest/")) or name.endswith("/FireRun.class") for name in names):
+            issues.append("FrostDeath · лишние тестовые классы или копия кассы")
+
+
+def check_campaign(client: Path, server: Path, issues: list[str]):
+    """Additional profile gates for the 0.9.16 integration. Does not emulate a live CashDesk."""
+    for side, folder in (("Клиент", client), ("Сервер", server)):
+        files = {}
+        for jar in sorted((folder / "mods").glob("*")):
+            if jar.is_file() and jar.suffix.lower() == ".jar":
+                for mid in manifest(jar):
+                    if mid in files:
+                        issues.append(f"{side} · повтор modId {mid}")
+                    files[mid] = jar
+        expected = {"frostdeath", "frostbases", "frostmarket", "corpse", "luckygroundwork", *ADAPTERS}
+        for mid in sorted(expected.difference(files)):
+            issues.append(f"{side} · для кампании нужен {mid}")
+        if "frostdeath" in files:
+            check_game(files["frostdeath"], issues)
+        if "frostmarket" in files:
+            with zipfile.ZipFile(files["frostmarket"]) as z:
+                if "fw/market/api/CashDesk.class" not in z.namelist():
+                    issues.append(side + " · нет API кассы FrostMarket")
+        if "luckygroundwork" in files:
+            with zipfile.ZipFile(files["luckygroundwork"]) as z:
+                data = tomllib.loads(z.read("META-INF/neoforge.mods.toml").decode("utf-8-sig"))
+                ver = next(entry["version"] for entry in data["mods"] if entry["modId"] == "luckygroundwork")
+                if ver != "0.9.8":
+                    issues.append(side + " · для данной связки нужен LuckyGroundwork 0.9.8")
+        cfg = folder / "config/tacz-pre.toml"
+        if not cfg.is_file() or tomllib.loads(cfg.read_text("utf-8-sig")).get("gunpack", {}).get("DefaultPackDebug") is not True:
+            issues.append(side + " · для сохранения оружия кампании нужен DefaultPackDebug = true в tacz-pre.toml")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Сверка FrostDeath на двух остановленных тестовых копиях")
     parser.add_argument("--client", type=Path, required=True, help="Папка с клиентской mods")
     parser.add_argument("--server", type=Path, required=True, help="Папка с серверной mods и миром")
     parser.add_argument("--world", default="world", help="Имя папки мира из level-name")
+    parser.add_argument("--campaign", action="store_true", help="Связка 0.9.16 с кассой, голосом, героем и TaCZ")
     args = parser.parse_args()
     try:
         problems, notes = verify(args.client, args.server, args.world, release())
-    except (OSError, ValueError) as error:
+        if args.campaign:
+            check_campaign(args.client, args.server, problems)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, zipfile.BadZipFile) as error:
         print("Проверку завершить не удалось.", error)
         return 2
     for message in notes:
@@ -130,6 +189,8 @@ def main():
     if problems:
         return 1
     print("Совпали FrostDeath, Corpse и настройки выбранного мира.")
+    if args.campaign:
+        print("Найдены ресурсы Доминика и Чарджера, классы кассы и профиль кампании 0.9.16.")
     print("Проверьте параметры запуска сервера по README, включая -Dfrost.death.copy=true.")
     return 0
 

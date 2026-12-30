@@ -2,8 +2,7 @@ package frostdeath;
 
 import java.util.*;
 
-/** The mod contains cue IDs and timing only. Audio, captions and the mouth track
- * come exclusively from the independently installed local pack. */
+/** Timing and playback groups for the bundled mono recordings and matching mouth tracks. */
 final class Repertoire {
     record Line(String id,String when,int ms,boolean story,Set<String> excludes,Set<String> parts) {
         int ticks(){return (ms+49)/50;}

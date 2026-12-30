@@ -11,10 +11,11 @@ final class ParcelRoll {
     private Wire.Page page;
     private final Map<Integer,Integer> pocket=new LinkedHashMap<>();
     private final List<Tap> taps=new ArrayList<>();
-    private record Tap(int x,int y,int size,Runnable single){
-        boolean over(double a,double b){return a>=x&&a<x+size&&b>=y&&b<y+size;}
+    private record Tap(int x,int y,int width,int height,Runnable single){
+        boolean over(double a,double b){return a>=x&&a<x+width&&b>=y&&b<y+height;}
     }
-    private int first,per,columns,rightFirst,rightPer=1,highlight=-1;
+    private int first,per,columns,rightFirst,rightPer=1,quickPage,highlight=-1;
+    private boolean quickFocus,overPocket;
     private boolean leaving;
     private String problem="";
     private Wire.Line hover,flight;
@@ -28,10 +29,18 @@ final class ParcelRoll {
     private int later(Wire.Line r){return s.cart.getOrDefault(r.key(),0);}
     private int left(Wire.Line r){return r.count()-now(r)-later(r);}
     private int tickWidth(){return Math.max(54,s.len(Wire.time(s.ticks))+9);}
-    void update(){
-        if(!choose())return;
-        page=s.page;flight=null;first=rightFirst=0;highlight=-1;problem="";leaving=false;
-        taps.clear();pocket.clear();
+    boolean retry(Wire.Page next){
+        return page!=null&&s.page==page&&next.mode()==Wire.FOLD&&next.feedback()==Wire.Page.ATTENTION&&
+            next.budget()==page.budget()&&page.lines().equals(next.lines())&&
+            next.baseSeconds()==cash()&&next.unitSeconds()==sealed();
+    }
+    void update(boolean keep){
+        if(!choose()){page=null;return;}
+        page=s.page;flight=null;highlight=-1;problem="";leaving=false;quickFocus=false;taps.clear();
+        // Keep a reversible draft on a rejected click, never on a new visit or a changed lot.
+        if(keep)return;
+        first=rightFirst=quickPage=0;
+        pocket.clear();
         for(var r:page.lines())if(r.variable()>0)pocket.put(r.key(),r.variable());
     }
     private Wire.Line row(int key){
@@ -77,7 +86,7 @@ final class ParcelRoll {
         return "Вынь несколько вещей из мешка";
     }
     private void changed(Wire.Line r){
-        highlight=r.key();leaving=false;problem="";
+        highlight=r.key();leaving=false;quickFocus=false;problem="";
     }
     private void edit(Wire.Line r,int q,int x,int y){
         changed(r);
@@ -95,7 +104,7 @@ final class ParcelRoll {
         if(r.has(Wire.CLOSED_ROW))return;
         if(left(r)<=0&&later(r)>0){edit(r,one?-1:-later(r),x,y);return;}
         if(r.variable()>0&&now(r)==0&&left(r)>0&&!one){
-            pocket.put(r.key(),Math.min(left(r),r.variable()));changed(r);return;
+            pocket.put(r.key(),Math.min(left(r),r.variable()));changed(r);quickFocus=true;return;
         }
         if(left(r)==0&&now(r)>0){removeQuick(r,one);return;}
         int n=amount(r,one);
@@ -103,7 +112,13 @@ final class ParcelRoll {
     }
     private void removeQuick(Wire.Line r,boolean one){
         changed(r);
+        quickFocus=true;
         if(one&&now(r)>1)pocket.put(r.key(),now(r)-1);else pocket.remove(r.key());
+    }
+    private void addQuick(Wire.Line r){
+        if(now(r)>=r.variable()||left(r)==0)return;
+        changed(r);quickFocus=true;
+        pocket.put(r.key(),now(r)+1);
     }
     private void submit(){
         if(s.sent)return;
@@ -129,7 +144,8 @@ final class ParcelRoll {
     }
     boolean wheel(double x,double y,int d){
         if(hover!=null&&!hover.has(Wire.CLOSED_ROW)&&!hover.has(Wire.COIN)&&!hover.has(Wire.RESTRICTED)){
-            if(d<0&&later(hover)==0&&now(hover)>0)removeQuick(hover,true);
+            if(overPocket){if(d>0)addQuick(hover);else removeQuick(hover,true);}
+            else if(d<0&&later(hover)==0&&now(hover)>0)removeQuick(hover,true);
             else edit(hover,d,(int)x,(int)y);
         }else if(x>=bagX){
             rightFirst=Math.clamp(rightFirst-d*rightPer,0,Math.max(0,(chosen().size()-1)/rightPer*rightPer));
@@ -158,7 +174,7 @@ final class ParcelRoll {
         boolean disabled=r.has(Wire.CLOSED_ROW),hot=s.over(x,y,width,area);
         int amountX=x+2,amountY=y+(area-16)/2;
         boolean picked=later(r)>0||now(r)>0;
-        if(hot)hover=r;
+        if(hot){hover=r;if(picked&&page.hint().isBlank()){highlight=r.key();quickFocus=later(r)==0;}}
         int shade=disabled?0xff242725:hot?0xff3d584e:picked?0xff192b27:0xff172220;
         tile(g,x,y,width,area,shade,hot?GOLD:disabled?0xff41433d:r.key()==highlight?MINT:0xff536258);
         if(n>0&&!disabled&&r.tone()>1)g.fill(x+1,y+1,x+width-1,y+2,rarity(r));
@@ -173,7 +189,7 @@ final class ParcelRoll {
         if(disabled||picked)Kit.mark(g,x+width-10,y+2,now(r)>0,disabled,disabled?MUTE:now(r)>0?MINT:GOLD);
         if(!disabled){
             s.hit("row-"+r.key(),x,y,width,area,()->select(r,amountX,amountY,false));
-            taps.add(new Tap(x,y,area,()->select(r,amountX,amountY,true)));
+            taps.add(new Tap(x,y,width,area,()->select(r,amountX,amountY,true)));
         }
         if(hot)s.explain(s.name(r)+" ×"+r.count()+"\n"+r.detail()+(disabled?"":"\nПКМ — по одной. Shift — сколько войдёт."));
     }
@@ -186,25 +202,31 @@ final class ParcelRoll {
         for(int i=4;i<w-6;i+=5)g.fill(x+i,y+45,x+i+2,y+46,0xff91ab78);
         s.text("В карман",x+8,y+7,MINT);
         money(x+w-40,y+3,cash());
-        int capacity=Math.max(1,(w-12)/23),index=0;
+        boolean pages=pocket.size()>(w-12)/23;
+        int capacity=Math.max(1,(w-(pages?48:12))/23),index=0;
+        int last=Math.max(0,(pocket.size()-1)/capacity);
+        quickPage=Math.min(quickPage,last);
+        if(pages){
+            s.button("quickPrev",x+4,y+22,16,16,"‹",false,quickPage>0,()->quickPage--);
+            s.button("quickNext",x+w-20,y+22,16,16,"›",false,quickPage<last,()->quickPage++);
+        }
+        int skip=quickPage*capacity;
         for(var e:pocket.entrySet()){
+            if(skip-->0)continue;
+            if(index>=capacity)break;
             var r=row(e.getKey());
-            int a=x+6+index*23,b=y+20;
+            int a=x+(pages?24:6)+index*23,b=y+20;
             int n=e.getValue();
-            if(index>=capacity){
-                if(index==capacity)s.right("+",x+w-2,b+5,GOLD);
-                break;
-            }
             boolean hot=s.over(a,b,21,21);
             tile(g,a,b,21,21,WELL,hot?GOLD:0xff6a9083);
             stack(s,r,n,a+2,b+2);
-            if(hot){hover=r;s.explain(s.name(r)+" ×"+n+"\nПолучишь сразу. Нажми, чтобы оставить у огня.");}
+            if(hot){hover=r;overPocket=true;highlight=r.key();quickFocus=true;s.explain(s.name(r)+" ×"+n+"\nПолучишь сразу. Нажми, чтобы оставить у огня.\nКолесо меняет количество в кармане.");}
             s.hit("pocket-"+r.key(),a,b,21,21,()->removeQuick(r,false));
-            taps.add(new Tap(a,b,21,()->removeQuick(r,true)));
+            taps.add(new Tap(a,b,21,21,()->removeQuick(r,true)));
             index++;
         }
         if(index==0)s.label(cash()==0?"Припасов нет":"Получишь сразу",x+8,y+25,w-16,MUTE);
-        else if(index==1&&w>131){
+        else if(index==1&&!pages&&w>131){
             var r=row(pocket.keySet().iterator().next());
             s.label(s.name(r)+" ×"+now(r),x+33,y+26,w-38,SNOW);
         }
@@ -265,9 +287,9 @@ final class ParcelRoll {
             if(flight==r&&System.nanoTime()-started<165000000L){tx=xx+2;ty=yy+2;}
             else stack(s,r,q,xx+2,yy+2);
             if(named)s.label(s.name(r)+(q>1?" ×"+q:""),xx+26,yy+6,body-27,hot?GOLD:SNOW);
-            if(hot){hover=r;s.explain(s.name(r)+" ×"+q+"\nВернуть к огню. ПКМ — убрать одну.");}
+            if(hot){hover=r;highlight=r.key();quickFocus=false;s.explain(s.name(r)+" ×"+q+"\nВернуть к огню. ПКМ — убрать одну.");}
             s.hit("bag-"+r.key(),xx,yy,named?body:21,21,()->edit(r,-q,xx,yy));
-            taps.add(new Tap(xx,yy,21,()->edit(r,-1,xx,yy)));
+            taps.add(new Tap(xx,yy,named?body:21,21,()->edit(r,-1,xx,yy)));
         }
         int by=y+h-30;
         if(list.size()>rightPer){
@@ -296,22 +318,28 @@ final class ParcelRoll {
             (sealed()>0?"Доставь монеты в гараж.":"Сразу получишь припасы.") :
             room(r)>0?r.has(Wire.ONLY_ONE)?"Займёт весь мешок":r.has(Wire.INSIDE)?"Отдельно от рюкзака":"Нажми, чтобы положить":
             obstacle(r);
-        boolean edit=r!=null&&later(r)>0;
+        boolean quick=r!=null&&r.variable()>0&&(overPocket||hover==null&&quickFocus||later(r)==0&&now(r)>0);
+        if(quick&&!alert)clue="Получишь на месте";
+        boolean edit=quick||r!=null&&later(r)>0;
         if(!alert&&r!=null)s.label(s.name(r),x+8,y+6,w-16,INK);
         int cy=alert||r==null?y+7:y+19;
         s.wrap(clue,x+8,cy,w-16,edit&&!alert?1:2,alert?RUST:TEAL);
         if(edit&&!alert){
             var active=r;int bottom=y+h-21;
             int mid=x+w/2;
-            s.button("less",x+6,bottom,24,16,"−",false,true,()->edit(active,-1,x+6,bottom));
-            s.center("В мешке "+later(r),mid,bottom+4,INK);
-            s.button("more",x+w-30,bottom,24,16,"+",false,room(r)>0,()->edit(active,1,x+w-25,bottom));
+            s.button("less",x+6,bottom,24,16,"−",false,!quick||now(r)>0,()->{
+                if(quick)removeQuick(active,true);else edit(active,-1,x+6,bottom);
+            });
+            s.center(quick?"Карман "+now(r):"В мешке "+later(r),mid,bottom+4,INK);
+            s.button("more",x+w-30,bottom,24,16,"+",false,quick?now(r)<r.variable()&&left(r)>0:room(r)>0,()->{
+                if(quick)addQuick(active);else edit(active,1,x+w-25,bottom);
+            });
         }else if(!alert&&h>51){
             s.label("ПКМ · по одной",x+8,y+h-14,w-16,NOTE);
         }
     }
     void render(GuiGraphics g,int mx,int my){
-        s.prepare(g,mx,my);hover=null;taps.clear();
+        s.prepare(g,mx,my);hover=null;overPocket=false;taps.clear();
         int w=s.w=Math.min(466,s.width-10),h=s.h=Math.min(260,s.height-12);
         int x=s.x=(s.width-w)/2,y=s.y=(s.height-h)/2;
         g.fillGradient(0,0,s.width,s.height,0x39101819,0x78141817);
@@ -333,7 +361,7 @@ final class ParcelRoll {
             s.button("left",ix,y+31,18,15,"‹",false,first>0,()->turn(-1));
             s.button("right",ix+iw-18,y+31,18,15,"›",false,first+per<page.lines().size(),()->turn(1));
             s.center("Стопки  "+(first/per+1)+" / "+((page.lines().size()+per-1)/per),ix+iw/2,y+34,MUTE);
-        }else s.label("Выбери добычу",ix,y+34,iw,GOLD);
+        }else s.label(page.lines().isEmpty()?"Россыпь монет":"Выбери добычу",ix,y+34,iw,GOLD);
         for(int n=0;n<per;n++){
             int xx=ix+(named?0:(iw-columns*step)/2+n%columns*step),yy=top+n/columns*step;
             if(first+n>=page.lines().size()){

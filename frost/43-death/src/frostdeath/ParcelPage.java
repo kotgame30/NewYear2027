@@ -13,6 +13,7 @@ final class ParcelPage {
     static boolean accepts(int mode){return mode==Wire.FOLD||mode==Wire.UNSEAL||mode==Wire.BAG||mode==Wire.FOUND||mode==Wire.DEED;}
     static int ticks(long t){return (int)Math.clamp(t,0,Integer.MAX_VALUE);}
     void choose(ServerPlayer p,Lot l,String warning){
+        if(warning.isBlank()&&!Satchel.liveCash(road,p.getUUID()))warning="Касса не отвечает. Вещи остаются у огня.";
         var terms=Dispatch.terms(l);
         var immediate=Satchel.offer(l,terms);
         var rows=new ArrayList<Wire.Line>();
@@ -45,7 +46,7 @@ final class ParcelPage {
         }
         rows.sort(Comparator.comparingInt(r->r.has(Wire.CLOSED_ROW)?3:r.variable()>0?1:0));
         if(privateCount>0)rows.add(new Wire.Line(-1,"minecraft:tripwire_hook","Личное","Только хозяину",
-            "Документы, ключи и другие защищённые вещи в трофеи не входят.",privateCount,0,1,0)
+            "Документы, ключи и другие защищённые вещи в трофеи не входят.",1,0,1,0)
             .layout(-1,Wire.RESTRICTED|Wire.CLOSED_ROW,"Только хозяину","",-1));
         if(rows.size()>Wire.MAX){game.close(p,"Слишком много вещей. Всё осталось у огня.");return;}
         var menu=game.issue(p,Wire.FOLD,l,List.of());
