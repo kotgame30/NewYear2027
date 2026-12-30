@@ -1,0 +1,9 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_21",
+    "package": "fw.wardrobe.mixin",
+    "mixins": ["PlayerClothesMixin", "MenuMixin", "ArmorSlotMixin", "WearMixin", "CreativePacketMixin"],
+    "client": ["InventoryViewMixin", "CreativeViewMixin", "OutfitMixin", "CompareMixin"],
+    "injectors": {"defaultRequire": 1}
+}

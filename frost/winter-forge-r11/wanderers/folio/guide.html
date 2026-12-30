@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Странники Долгой ночи · Frost War R13</title>
+<meta name="color-scheme" content="dark">
+<style>
+*{box-sizing:border-box}
+:root{--accent:#fad291;--edge:#354858;--soft:#bbcfdb;--gold:#ffda93;--vellum:#f9f4e9;--violet:#dcc8ff;--night:#0c1a28}
+body{margin:0;background:#091622;color:var(--vellum);font:16px/1.49 "Segoe UI",sans-serif;background-image:radial-gradient(ellipse at 32% -30%,#234158,transparent 58%),linear-gradient(112deg,#0e2131,#09141e 82%);min-height:100vh}
+body:has(dialog[open]){overflow:hidden}
+button,a{color:inherit;text-decoration:none;cursor:pointer;font:inherit}
+button,summary{border:0;background:none;color:inherit;padding:0;cursor:pointer}
+a:hover,summary:hover{color:var(--gold)}
+button:focus-visible,summary:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+svg{width:1.2em;height:1.2em;vertical-align:-.22em;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+main{width:min(92vw,1450px);margin:0 auto;padding:24px 0 42px}
+.rule{display:flex;align-items:center;gap:14px;color:var(--gold)}
+.line{height:1px;flex:auto;background:linear-gradient(to right,#8b7654a6,#415365)}
+.eyebrow,.motion-label,.hint,.mode,.kicker{font-size:11.5px;line-height:1.4;letter-spacing:.15em;font-weight:700;text-transform:uppercase}
+.rule>svg{width:26px;height:26px;stroke-width:1.3}
+h1,h2,h3,p,figure{padding:0;margin:0}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.14;letter-spacing:-.032em}
+h1{font-size:clamp(38px,4.35vw,72px);text-wrap:balance}
+header{margin:14px 0 25px;display:flex;align-items:center;justify-content:space-between;gap:28px}
+header p{font-size:16px;color:#c5d6e0;line-height:1.5;margin-top:8px;max-width:60em}
+.watch,.rulelink,.navicon,.control,.small,.motionbar button,.modepick button{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid #53687a;transition:background .19s,border-color .19s;border-radius:6px;min-height:36px;font-weight:600;white-space:nowrap;line-height:1.1}
+.watch{font-size:15px;min-height:48px;color:var(--gold);background:#263441;border-color:#967950;padding:12px 18px;gap:11px}
+.watch span{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;padding-left:9px;border-left:1px solid #8a7959}
+.watch svg{width:21px;height:21px;fill:currentColor}
+.watch:hover{background:#374856;border-color:var(--gold)}
+#roster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
+.entry{display:block;position:relative;text-align:left;background:#122536;border:1px solid #344d61;border-radius:9px;overflow:hidden;isolation:isolate;transition:border-color .2s,box-shadow .3s}
+.cover{background:#1b3341;overflow:hidden;display:block;position:relative;aspect-ratio:1472/1216}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .49s}
+.id,.tag{position:absolute;background:#08121fe0;backdrop-filter:blur(4px);color:var(--gold);font:600 13px/1.7 Consolas,monospace;letter-spacing:.07em;padding:1px 8px;top:11px;border:1px solid #a68b5770;border-radius:4px}
+.id{left:11px}
+.tag{right:11px;color:#fff4db;opacity:0;transition:opacity .25s}
+.tag svg{margin-right:5px}
+.entry:hover,.entry:focus-visible{border-color:var(--accent);box-shadow:0 10px 24px #0005}
+.entry:hover img{transform:scale(1.039)}
+.entry:hover .tag,.entry:focus-visible .tag{opacity:1}
+.intro{display:block;padding:13px 15px 15px;border-top:2px solid color-mix(in srgb,var(--accent),#213345 45%)}
+.name{font:400 clamp(18px,1.53vw,25px)/1.22 Georgia,serif;letter-spacing:-.02em;display:block;text-wrap:balance}
+.reward{font-size:14px;color:var(--violet);display:flex;align-items:center;gap:8px;margin-top:6px}
+.reward svg{width:17px;height:17px}
+.info{display:flex;gap:16px;justify-content:space-between;align-items:center;color:#b5c8d6;font-size:14px;margin:20px auto}
+.info .reward{margin:0}
+details{border-block:1px solid var(--edge);padding:16px 0;margin-top:21px}
+summary{font-weight:600;color:var(--gold)}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;font-size:15px;color:var(--soft);margin-top:16px}
+.notes b{display:block;color:var(--vellum);margin-bottom:4px}
+footer{padding-top:17px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:var(--soft);font-size:14px}
+footer a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:#677986}
+dialog{background:var(--night);color:var(--vellum);border:1px solid #456076;border-radius:11px;padding:0;max-width:none;max-height:94dvh;width:min(95vw,1288px);box-shadow:0 20px 82px #000a;overscroll-behavior:contain}
+dialog::backdrop{background:#020a13df;backdrop-filter:blur(5px)}
+.row{display:flex;gap:9px;align-items:center}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--edge);background:#112333}
+.navicon,.small,.control,.motionbar button,.modepick button{font-size:14px;min-width:36px;padding:0 11px;background:#1a3043;color:#d9e8ef;border-color:#3c566b}
+.navicon{padding:0;min-width:36px;min-height:34px}
+.navicon svg{width:19px;height:19px}
+.small:hover,.control:hover,.navicon:hover,.motionbar button:hover,.modepick button:hover{border-color:#f8ce86;background:#213e55}
+.modepick,.motionbar{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.modepick button[aria-pressed=true],.motionbar button[aria-pressed=true]{color:#122334;background:var(--accent);border-color:var(--accent)}
+#counter{font:700 13px Consolas,monospace;min-width:63px;text-align:center;color:var(--gold)}
+.body{display:grid;grid-template-columns:minmax(0,1.43fr) minmax(340px,1fr)}
+.media{background:#122435;display:flex;flex-direction:column;border-right:1px solid var(--edge);justify-content:center;min-width:0}
+#frame{height:min(53vh,563px);min-height:370px;flex:1;position:relative;isolation:isolate;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse closest-side at 50% 43%,#4c687c,#1d374d 82%,#122435 170%)}
+#frame::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 32% 5.3% at 50% 91%,#0612219c,transparent)}
+#frame canvas,#figure,#pair{position:absolute;inset:0;width:100%;height:100%}
+#figure{display:grid;place-items:center}
+#figure img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:1px;align-items:center;background:#081725}
+#pair figure{display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:column}
+#pair img{width:100%;max-height:min(65vh,430px);aspect-ratio:1/1;object-fit:contain}
+figcaption{color:var(--soft);text-align:center;font-size:13px;letter-spacing:.03em}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#load{position:absolute;background:#071726c9;border-radius:5px;max-width:80%;text-align:center;padding:11px 20px;font-size:14px;color:#f8e3b2}
+#bar{padding:14px 16px}
+.motionbar{justify-content:space-between;gap:8px 14px}
+.motionbar button{font-size:13px;padding:0 10px;min-height:33px}
+.motionbar .icon{min-width:33px;padding:0}
+.motionbar .row{gap:4px;flex-wrap:wrap}
+#tips{font-size:13px;color:#bdd2e2;padding-top:10px}
+#caption{display:flex;gap:12px;justify-content:space-between;padding:15px 18px;color:var(--soft);font-size:14px;align-items:center}
+#original{color:var(--gold)}
+article{padding:clamp(19px,2.1vw,34px);display:flex;flex-direction:column;justify-content:center;gap:19px}
+.kicker{color:var(--accent)}
+h2{font-size:clamp(30px,3.2vw,48px);text-wrap:balance;margin:6px 0 12px}
+h3{font-size:22px;margin-bottom:5px;letter-spacing:-.02em}
+article p{font-size:16px;line-height:1.48;color:#c6d9e5}
+.stats{color:#c3d6e3;font-size:14px;display:flex;gap:17px}
+.stats b{font-variant-numeric:tabular-nums;color:#ffefcf;margin-right:3px}
+.stats svg{margin-right:3px;color:#bec6ca}
+.loot{padding:13px 16px;background:linear-gradient(98deg,#292644,#181e38);border-left:2px solid #bc9bea;border-radius:0 5px 5px 0}
+.loot .eyebrow{color:var(--violet);display:flex;gap:8px;align-items:center;font-size:10px}
+.loot svg{width:18px;height:18px}
+.loot b{font-family:Georgia,serif;font-weight:400;font-size:23px;margin:4px 0;letter-spacing:-.03em;display:block}
+.loot p{font-size:14px;color:#d3d4ee}
+.tools{border-top:1px solid var(--edge);padding-top:17px;display:flex;gap:9px;flex-wrap:wrap}
+#scene{border-color:#a78a56;color:var(--gold)}
+#cmd{font:13px/1.4 Consolas,monospace;word-break:break-word;color:var(--soft);user-select:all;display:block;width:100%}
+#film{width:min(94vw,1440px)}
+#film .toolbar{gap:14px}
+#film video{display:block;width:100%;max-height:73dvh;background:#050d16}
+#chapters{display:flex;gap:6px;flex-wrap:wrap;padding:15px}
+#chapters button{flex:1;min-width:auto;font-size:14px;padding:9px 14px;color:var(--soft);border:1px solid var(--edge);border-radius:4px}
+#chapters button:hover,#chapters button[aria-current=true]{color:var(--gold);border-color:#b29458}
+@media(min-width:1350px) and (max-height:940px){main{width:min(94vw,1376px);padding-top:20px} header{margin:10px 0 19px}#roster{gap:17px}.intro{padding:10px 13px 13px}}
+@media(max-width:1210px){main{width:94vw}.intro{padding:11px 10px 12px}.name{font-size:18px}#roster{gap:14px}.reward{font-size:13px;gap:6px}.modepick button{padding:0 9px}.motionbar{justify-content:center}.body{grid-template-columns:minmax(0,1.21fr) minmax(334px,1fr)}article{gap:14px}article p{font-size:15px}}
+@media(max-width:1010px){#roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.intro{padding:13px 14px}.name{font-size:22px}.reward{font-size:15px}header{gap:20px}.toolbar{flex-wrap:wrap;gap:10px}.modepick{order:3;flex-basis:100%}.modepick button{flex:auto}.notes{gap:14px}.body{grid-template-columns:minmax(0,1fr) minmax(298px,.9fr)}.info{align-items:flex-start;flex-direction:column;gap:6px}#frame{min-height:300px}#pair{grid-template-columns:1fr;overflow:auto}#pair img{max-height:33vh;object-fit:contain}#pair figure{gap:4px}}
+@media(max-width:760px){header{flex-direction:column;align-items:flex-start;gap:14px}main{width:92vw;padding-top:18px}.rule{gap:8px}.eyebrow{font-size:10px;letter-spacing:.08em}header p{font-size:15px}#roster{gap:12px}.intro{padding:10px}.intro .name{font-size:18px}.intro .reward{font-size:13px;line-height:1.25}.notes,.body{grid-template-columns:1fr}.toolbar{position:sticky;z-index:3;top:0;padding:10px 12px}.motionbar button,.modepick button{font-size:13px}.media{border:none}.modepick button{padding:0 7px}.watch{min-height:43px}dialog{max-height:97dvh;width:96vw}#frame{height:47dvh;min-height:260px;flex:none}#bar{padding:11px 8px}.motionbar{flex-wrap:wrap}.motionbar .row{justify-content:center}#tips{text-align:center}.hint{font-size:10px;letter-spacing:.08em}#chapters button{padding:8px 10px}#pair{grid-template-columns:1fr 1fr}#pair img{max-height:41vh;object-fit:contain}#caption{font-size:13px}article{gap:17px;padding:17px}.small{font-size:13px}.id{top:7px;left:7px;font-size:12px;padding:0 6px}}
+@media(max-width:510px){.name{min-height:44px}.intro .reward{min-height:31px}.reward svg{width:15px;height:15px}.entry .tag{display:none}.eyebrow{letter-spacing:.05em;font-size:9px}.rule>svg{width:21px;height:21px}.line{min-width:5px}.intro .name{font-size:17px}#roster{gap:10px}.entry{height:100%;display:flex;flex-direction:column}.cover,.intro{width:100%}.intro{display:flex;flex-direction:column;flex:1;justify-content:space-between}.modepick button{padding:0 6px}.modepick{gap:4px}.toolbar{padding-inline:9px}#film .toolbar .hint{max-width:70%}#film .toolbar{position:static}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important}}
+@media(max-width:500px){.media #frame{height:min(45dvh,94vw)}}
+.field-title{margin:22px 0 12px;font-weight:600;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;color:var(--vellum)}
+.field-title span{font-weight:400;color:var(--soft);font-size:14px}
+.field{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px;padding-bottom:7px}
+.field a{font-size:14px;color:var(--soft);line-height:1.35}
+.field a:hover{color:var(--gold)}
+.field img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--edge);margin-bottom:6px}
+.field a:hover img{border-color:var(--gold)}
+@media(max-width:860px){.field{grid-template-columns:repeat(2,minmax(0,1fr))}.field a:nth-child(5),.field a:last-child{grid-column:span 2}}
+</style></head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<symbol id="star" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1L14 10L23 12L14 14L12 23L10 14L1 12L10 10ZM4 4L8 8M20 20L16 16M20 4L16 8M4 20L8 16"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4L20 12L6 20Z"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M7 3H21L17 17H5A2 2 0 0 0 5 21H18M3 19L7 3M17 17V21M13.5 6L16 10L12 14L10 10Z"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2L22 7V17L12 22L2 17V7ZM2 7L12 12L22 7M12 12V22"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2L21 5V11Q21 17 12 22Q3 17 3 11V5Z"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21L3 12V6H6V4H10L12 6L14 4H18V6H21V12Z"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M5 9A8 8 0 1 1 6 18M4 4V10H10"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5V19M16 5V19"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M5 16H3V3H15V4"/></symbol>
+</defs></svg>
+<main>
+ <div class="rule eyebrow"><svg><use href="#star"/></svg><span>Frost War &nbsp; / &nbsp; Бестиарий</span><span class="line"></span><span>R13 &nbsp; / &nbsp; Этап 07</span></div>
+ <header><div><h1>Странники Долгой ночи</h1>
+ <p>Восемь мини-боссов на зимней карте. Выбери портрет, чтобы повернуть модель, изучить приём и узнать награду.</p></div>
+ <button class="watch" id="watch"><svg><use href="#play"/></svg>Все восемь в игре<span>0:48</span></button></header>
+ <section id="roster" aria-label="Мини-боссы и их книги"></section>
+ <div class="info"><span class="reward"><svg><use href="#book"/></svg>За победу выпадает одна эпическая книга</span><span>Снимки из Minecraft · 8 моделей · 32 анимации для просмотра</span></div>
+ <details id="rules"><summary>Как найти странников и получить чертёж</summary>
+ <div class="notes">
+ <p><b>Выйди за пределы лагеря</b>На карте Frost1211 отправляйся в путь в режиме выживания. Место встречи выбирается на поверхности, в 40–82 блоках от одного из игроков. В лагере, убежищах и четырёх данжах странники не появляются.</p>
+ <p><b>Смотри на свежие следы</b>При появлении мини-босса над индикатором холода на несколько секунд появятся имя и сторона света. Это начальное направление. Враг продолжит идти, пока ты его ищешь.</p>
+ <p><b>Забери книгу с земли</b>Возьми книгу в руку и нажми ПКМ, чтобы открыть специализацию в Атласе и чертёж в Северной кузнице. Само оружие ещё нужно выковать. Если глава уже открыта, вторая книга останется у тебя. Её можно обменять.</p>
+ </div>
+ <div class="field-title">Две встречи на льду <span>Снимки от первого лица · нажми, чтобы рассмотреть</span></div>
+ <div class="field"><a href="views/field-trail.png" target="_blank" rel="noopener"><img src="views/field-trail.png" alt="" width="1520" height="855" loading="lazy">Свежий след к западу</a>
+ <a href="views/field-encounter.png" target="_blank" rel="noopener"><img src="views/field-encounter.png" alt="" width="1520" height="855" loading="lazy">Плясун затмения</a>
+ <a href="views/field-drop.png" target="_blank" rel="noopener"><img src="views/field-drop.png" alt="" width="1520" height="855" loading="lazy">Книга на льду</a>
+ <a href="views/field-picked.png" target="_blank" rel="noopener"><img src="views/field-picked.png" alt="" width="1520" height="855" loading="lazy">Мастер двух клинков</a>
+ <a href="views/field-reading.png" target="_blank" rel="noopener"><img src="views/field-reading.png" alt="" width="1520" height="855" loading="lazy">Атлас при чтении</a>
+ <a href="views/field-hint.png" target="_blank" rel="noopener"><img src="views/field-hint.png" alt="" width="1520" height="855" loading="lazy">След к востоку</a>
+ <a href="views/field-wave.png" target="_blank" rel="noopener"><img src="views/field-wave.png" alt="" width="1520" height="855" loading="lazy">Первая волна Звонаря</a>
+ <a href="views/field-paladin.png" target="_blank" rel="noopener"><img src="views/field-paladin.png" alt="" width="1520" height="855" loading="lazy">Книга Звонаря</a>
+ <a href="views/field-reward.png" target="_blank" rel="noopener"><img src="views/field-reward.png" alt="" width="1520" height="855" loading="lazy">Паладин</a>
+ <a href="views/field-unlocked.png" target="_blank" rel="noopener"><img src="views/field-unlocked.png" alt="" width="1520" height="855" loading="lazy">Чертёж «Колокол рассвета»</a></div>
+ </details>
+ <footer><a href="Guide.md">Памятка организатора</a><a href="FrostWar-R13-Wanderers.zip" download>Мод для R13 ↓</a><a href="../Wanderers/index.html">Восемь исходных рисунков</a><a href="../Bindings/Library.html">Библиотека книг</a><a href="FrostWar-Wanderers.mp4">Открыть MP4</a></footer>
+</main>
+<dialog id="card" aria-labelledby="name">
+ <div class="toolbar">
+ <div class="row"><button id="prev" class="navicon" aria-label="Предыдущий"><svg><use href="#left"/></svg></button><span id="counter"></span><button id="next" class="navicon" aria-label="Следующий"><svg><use href="#right"/></svg></button></div>
+ <div class="modepick" role="group" aria-label="Вид мини-босса">
+ <button data-kind="model"><svg><use href="#cube"/></svg>3D</button>
+ <button data-kind="photo">В игре</button><button data-kind="attack">Приём</button><button data-kind="compare">Сравнить</button>
+ </div>
+ <button id="close" class="navicon" aria-label="Закрыть"><svg><use href="#exit"/></svg></button>
+ </div>
+ <div class="body">
+ <section class="media">
+  <div id="frame">
+   <canvas id="model" tabindex="0" aria-label="Вращение модели мышью или стрелками. Колесо меняет масштаб"></canvas>
+   <div id="figure" hidden><img id="image" alt=""></div>
+   <div id="pair" hidden>
+    <figure><img id="concept" alt=""><figcaption>Референс</figcaption></figure>
+    <figure><img id="shot" alt=""><figcaption>Minecraft</figcaption></figure>
+   </div>
+   <div id="load" role="status" hidden></div>
+  </div>
+  <div id="bar">
+   <div class="motionbar">
+    <div id="clips" class="row" role="group" aria-label="Анимация"></div>
+    <div class="row">
+     <button id="playing" class="icon" aria-label="Пауза"><svg><use href="#pause"/></svg></button>
+     <button id="less" class="icon" aria-label="Отдалить">−</button>
+     <button id="more" class="icon" aria-label="Приблизить">+</button>
+     <button id="resetModel" class="icon" aria-label="Исходный ракурс"><svg><use href="#reset"/></svg></button>
+    </div>
+   </div>
+   <div id="tips">Тяни мышью, чтобы повернуть модель. Колесо меняет масштаб.</div>
+  </div>
+  <div id="caption" hidden><span id="what"></span><a id="original" target="_blank" rel="noopener">Открыть снимок ↗</a></div>
+ </section>
+ <article>
+  <div><div class="kicker" id="subtitle"></div><h2 id="name"></h2>
+   <div class="stats"><span><svg><use href="#heart"/></svg> <b id="hp"></b> здоровья</span><span><svg><use href="#shield"/></svg> <b id="armor"></b> брони</span></div>
+  </div>
+  <div><h3>Как атакует</h3><p id="strike"></p></div>
+  <div><h3>Как выжить</h3><p id="dodge"></p></div>
+  <div class="loot"><div class="eyebrow"><svg><use href="#book"/></svg>Эпическая книга</div><b id="gift"></b><p id="weapon"></p></div>
+  <div class="tools">
+   <button id="scene" class="small"><svg><use href="#play"/></svg>Бой в игре</button>
+   <button id="copycmd" class="small" title="Скопировать команду для оператора"><svg><use href="#copy"/></svg><span id="copytitle">Команда вызова</span></button>
+   <code id="cmd"></code>
+  </div>
+ </article>
+ </div>
+</dialog>
+<dialog id="film" aria-labelledby="filmTitle">
+ <div class="toolbar"><div class="rule hint"><svg><use href="#star"/></svg><span id="filmTitle">Странники Долгой ночи</span></div>
+ <div class="row"><a class="small" href="FrostWar-Wanderers.mp4">MP4 ↗</a><button class="navicon" id="stop" aria-label="Закрыть видео"><svg><use href="#exit"/></svg></button></div></div>
+ <video id="video" controls playsinline preload="none" src="FrostWar-Wanderers.mp4" poster="views/capercaillie.png"></video>
+ <div id="chapters" role="group" aria-label="Выбрать сцену"></div>
+</dialog>
+<script>
+'use strict';
+const all=/*RECORDS*/;
+/*RENDERER*/
+const el=id=>document.getElementById(id);
+const svg=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>';
+const card=el('card'),film=el('film'),video=el('video'),canvas=el('model');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const modebuttons=Array.from(document.querySelectorAll('[data-kind]'));
+let current=0,mode='model',gpu,renderId=0,playing=!reduced,clip=0,canRender=true,chapter=-1,noticeVersion=0;
+function text(id,s){el(id).textContent=s}
+function mark(buttons,i){Array.from(buttons).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))}
+function togglePlaying(){
+ el('playing').setAttribute('aria-label',playing?'Пауза':'Продолжить');
+ el('playing').innerHTML=svg(playing?'pause':'play');
+ gpu?.playing(playing);
+}
+function motion(m){
+ clip=m;mark(el('clips').children,m);gpu?.motion(m);
+}
+async function tab(which){
+ const token=++renderId;
+ mode=which;
+ let d=all[current];
+ const viewing=which==='model',compare=which==='compare',special=which==='attack';
+ mark(modebuttons,modebuttons.findIndex(b=>b.dataset.kind===which));
+ gpu?.show(false);
+ canvas.hidden=!viewing;
+ el('bar').hidden=!viewing;
+ el('caption').hidden=viewing;
+ el('figure').hidden=viewing||compare;el('pair').hidden=!compare;
+ el('load').hidden=!viewing;
+ el('original').href='views/'+d.id+(special?'-move':'')+'.png';
+ text('what',compare?'Рисунок и игровая модель':special?'Момент атаки':'Кадр из Minecraft');
+ if(compare){
+   el('concept').src='../Wanderers/'+d.png;el('concept').alt=d.name+' на рисунке';
+   el('shot').src=el('original').href;el('shot').alt=d.name+' в игре';
+ }else if(!viewing){
+   el('image').src=el('original').href;el('image').alt=d.name+(special?' во время атаки':' в Minecraft');
+ }else{
+   text('load','Загрузка модели…');canvas.style.visibility='hidden';
+   text('clips','');
+   try{
+    if(!gpu)gpu=new GPUView(canvas);
+    const model=await loadModel(d.id);
+    if(token!==renderId||!card.open)return;
+    for(const [index,entry]of model.clips.entries()){
+      const b=document.createElement('button');b.textContent=entry[0];b.onclick=()=>motion(index);el('clips').append(b);
+    }
+    canvas.style.visibility='visible';
+    gpu.set(model,d.view,playing);motion(clip);togglePlaying();el('load').hidden=true;
+   }catch(error){
+    if(token!==renderId)return;
+    canRender=false;
+    await tab('photo');
+    el('load').hidden=false;
+    text('load','Для вращения модели нужен WebGL 2. Здесь доступен снимок из игры.');
+    setTimeout(()=>{if(renderId===token+1)el('load').hidden=true},3100);
+    console.warn('3D preview',String(error));
+   }
+ }
+}
+function select(i,reset=false){
+ current=(i+all.length)%all.length;
+ const d=all[current];
+ if(reset){mode=canRender?'model':'photo';clip=0}
+ if(!card.open)card.showModal();
+ card.style.setProperty('--accent',d.tint);card.scrollTop=0;
+ text('name',d.name);text('counter',d.n+' / 08');
+ text('subtitle','Странник '+d.n+'  ·  Глава '+d.no);
+ text('hp',d.hp);text('armor',d.armor);
+ text('gift',d.book);text('weapon','Чертёж «'+d.weapon+'»');
+ text('strike',d.strike);text('dodge',d.dodge);
+ text('cmd','/summon frostwanderers:'+d.id+' ~ ~ ~5');
+ text('copytitle','Команда вызова');noticeVersion++;
+ tab(mode);
+}
+function watch(i=0){
+ if(!film.open)film.showModal();
+ gpu?.show(false);
+ chapter=-1;
+ video.currentTime=all[i].start;
+ video.play().catch(()=>{});
+}
+function finish(){video.pause();if(card.open&&mode==='model')gpu?.show(true)}
+film.addEventListener('close',finish);
+video.addEventListener('timeupdate',()=>{
+ const i=all.findLastIndex(d=>d.start<=video.currentTime);
+ if(i===chapter||i<0)return;
+ chapter=i;
+ text('filmTitle',all[i].n+' · '+all[i].name);
+ Array.from(el('chapters').children).forEach((n,j)=>n.setAttribute('aria-current',i===j));
+});
+for(const [i,d]of all.entries()){
+ const b=document.createElement('button');b.className='entry';b.style.setProperty('--accent',d.tint);
+ b.setAttribute('aria-label',d.name+' — книга «'+d.book+'»');
+ b.innerHTML='<span class="cover"><img decoding="sync" alt="" width="1472" height="1216" src="views/'+d.id+'.png"><span class="id">'+d.n+'</span><span class="tag">'+svg('cube')+'3D</span></span>'+
+ '<span class="intro"><span class="name">'+d.name+'</span><span class="reward">'+svg('book')+d.book+'</span></span>';
+ b.onclick=()=>select(i,true);el('roster').append(b);
+ const c=document.createElement('button');c.textContent=d.n+' · '+d.name.split(/[ ,]/)[0];c.setAttribute('aria-label',d.name);c.onclick=()=>watch(i);el('chapters').append(c);
+}
+el('scene').onclick=()=>watch(current);el('watch').onclick=()=>watch();
+el('stop').onclick=()=>film.close();
+el('close').onclick=()=>card.close();
+card.addEventListener('close',()=>{++renderId;gpu?.show(false)});
+el('prev').onclick=()=>select(current-1);
+el('next').onclick=()=>select(current+1);
+el('playing').onclick=()=>{playing=!playing;togglePlaying()};
+el('less').onclick=()=>gpu?.scale(.86);
+el('more').onclick=()=>gpu?.scale(1.16);
+el('resetModel').onclick=()=>gpu?.reset();
+for(let b of modebuttons)b.onclick=()=>tab(b.dataset.kind);
+el('copycmd').onclick=async()=>{
+ const v=++noticeVersion;
+ try{
+  await navigator.clipboard.writeText(el('cmd').textContent);if(v===noticeVersion)text('copytitle','Скопировано');
+ }catch(e){
+  if(v!==noticeVersion)return;
+  const r=document.createRange(),s=getSelection();r.selectNodeContents(el('cmd'));s.removeAllRanges();s.addRange(r);
+  text('copytitle','Нажми Ctrl+C');
+ }
+ setTimeout(()=>{if(v===noticeVersion)text('copytitle','Команда вызова')},2200);
+};
+document.addEventListener('keydown',e=>{
+ if(!card.open||film.open||e.metaKey||e.ctrlKey||e.altKey||e.target===canvas)return;
+ if(e.key==='ArrowRight')select(current+1);
+ if(e.key==='ArrowLeft')select(current-1);
+});
+for(const box of [card,film])box.addEventListener('click',e=>{
+ if(e.target!==box)return;
+ let rect=box.getBoundingClientRect();
+ if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)box.close();
+});
+let via=all.findIndex(d=>d.id===location.hash.slice(1));if(via>=0)select(via,true);
+</script>
+</body></html>

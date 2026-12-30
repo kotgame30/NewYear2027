@@ -1,0 +1,618 @@
+{
+  "magic": {
+    "frost": [
+      "Мороз",
+      "Контроль пространства",
+      "+10% урона копья и круга",
+      [
+        0,
+        3,
+        4,
+        1
+      ],
+      "#89eaff"
+    ],
+    "rune": [
+      "Руны",
+      "Защита и отталкивание",
+      "+10% урона Импульса",
+      [
+        7,
+        5,
+        8,
+        6
+      ],
+      "#ecbe72"
+    ],
+    "spirit": [
+      "Духи",
+      "Обман и призыв",
+      "+10% времени жизни двойника",
+      [
+        9,
+        10,
+        11,
+        1
+      ],
+      "#a0f4ca"
+    ],
+    "fire": [
+      "Пламя",
+      "Поджог и взрыв",
+      "Горение длится на 1 с дольше",
+      [
+        13,
+        14,
+        17,
+        15
+      ],
+      "#ff9760"
+    ],
+    "dark": [
+      "Тьма",
+      "Проклятие и похищение",
+      "Похищение с печатью лечит ещё на 1 HP",
+      [
+        18,
+        19,
+        22,
+        20
+      ],
+      "#d2a2ff"
+    ],
+    "heal": [
+      "Лечение",
+      "Спасение и поддержка",
+      "+10% к прямому лечению",
+      [
+        23,
+        24,
+        25,
+        6
+      ],
+      "#ffdf89"
+    ]
+  },
+  "all": {
+    "0": {
+      "id": "fw.survival.freeze",
+      "name": "Закалка",
+      "rankData": [
+        {}
+      ]
+    },
+    "3": {
+      "id": "fw.survival.soft_step",
+      "name": "Лёгкая поступь",
+      "rankData": [
+        {}
+      ]
+    },
+    "5": {
+      "id": "fw.survival.repair",
+      "name": "Походный ремонт",
+      "rankData": [
+        {}
+      ]
+    },
+    "8": {
+      "id": "fw.survival.porter",
+      "name": "Носильщик",
+      "rankData": [
+        {}
+      ]
+    },
+    "40": {
+      "id": "magic.focus",
+      "name": "Концентрация",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "41": {
+      "id": "magic.lance",
+      "name": "Ледяное копьё",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 24,
+          "cooldownMs": 10000,
+          "prepMs": 650,
+          "range": 12
+        }
+      ]
+    },
+    "42": {
+      "id": "magic.touch",
+      "name": "Сковывающее касание",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 14,
+          "cooldownMs": 8000,
+          "range": 3
+        }
+      ]
+    },
+    "43": {
+      "id": "magic.wall",
+      "name": "Ледяная стена",
+      "group": "defense",
+      "rankData": [
+        {
+          "mana": 26,
+          "cooldownMs": 15000,
+          "prepMs": 450,
+          "range": 5
+        }
+      ]
+    },
+    "44": {
+      "id": "magic.circle",
+      "name": "Морозный круг",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 32,
+          "cooldownMs": 16000,
+          "prepMs": 950,
+          "range": 7
+        }
+      ]
+    },
+    "45": {
+      "id": "magic.shatter",
+      "name": "Раскол",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 20,
+          "cooldownMs": 12000,
+          "prepMs": 300,
+          "range": 12
+        }
+      ]
+    },
+    "46": {
+      "id": "magic.flow",
+      "name": "Контроль потока",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "47": {
+      "id": "magic.pulse",
+      "name": "Импульс",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 18,
+          "cooldownMs": 8000,
+          "prepMs": 450,
+          "range": 8
+        }
+      ]
+    },
+    "48": {
+      "id": "magic.runeStrike",
+      "name": "Рунный удар",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 12,
+          "cooldownMs": 6000,
+          "range": 3
+        }
+      ]
+    },
+    "49": {
+      "id": "magic.trap",
+      "name": "Рунная ловушка",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 22,
+          "cooldownMs": 14000,
+          "prepMs": 500,
+          "range": 6
+        }
+      ]
+    },
+    "50": {
+      "id": "magic.inscription",
+      "name": "Начертание",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "51": {
+      "id": "magic.barrier",
+      "name": "Рунный заслон",
+      "group": "defense",
+      "rankData": [
+        {
+          "mana": 26,
+          "cooldownMs": 14000
+        }
+      ]
+    },
+    "52": {
+      "id": "magic.affinity",
+      "name": "Сродство",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "53": {
+      "id": "magic.illusion",
+      "name": "Иллюзорный образ",
+      "group": "utility",
+      "rankData": [
+        {
+          "mana": 20,
+          "cooldownMs": 15000,
+          "range": 5
+        }
+      ]
+    },
+    "54": {
+      "id": "magic.recognition",
+      "name": "Распознавание чар",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "55": {
+      "id": "magic.swap",
+      "name": "Обмен тенями",
+      "group": "utility",
+      "rankData": [
+        {
+          "mana": 12,
+          "cooldownMs": 12000,
+          "range": 5
+        }
+      ]
+    },
+    "56": {
+      "id": "magic.wolf",
+      "name": "Призрачный волк",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 26,
+          "cooldownMs": 16000,
+          "prepMs": 400,
+          "range": 9
+        }
+      ]
+    },
+    "57": {
+      "id": "magic.flock",
+      "name": "Воронья стая",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 28,
+          "cooldownMs": 15000,
+          "prepMs": 550,
+          "range": 12
+        }
+      ]
+    },
+    "58": {
+      "id": "magic.ember",
+      "name": "Огненная искра",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 18,
+          "cooldownMs": 7000,
+          "prepMs": 400,
+          "range": 11
+        }
+      ]
+    },
+    "59": {
+      "id": "magic.flare",
+      "name": "Вспышка",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 24,
+          "cooldownMs": 9000,
+          "prepMs": 250,
+          "range": 10
+        }
+      ]
+    },
+    "60": {
+      "id": "magic.brand",
+      "name": "Пылающий клинок",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 13,
+          "cooldownMs": 7000,
+          "range": 3
+        }
+      ]
+    },
+    "61": {
+      "id": "magic.heat",
+      "name": "Жар углей",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "62": {
+      "id": "magic.trail",
+      "name": "Огненный след",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 24,
+          "cooldownMs": 14000
+        }
+      ]
+    },
+    "63": {
+      "id": "magic.meteor",
+      "name": "Метеор",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 40,
+          "cooldownMs": 22000,
+          "prepMs": 1400,
+          "range": 12
+        }
+      ]
+    },
+    "64": {
+      "id": "magic.hex",
+      "name": "Печать тьмы",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 14,
+          "cooldownMs": 8000,
+          "prepMs": 350,
+          "range": 10
+        }
+      ]
+    },
+    "65": {
+      "id": "magic.drain",
+      "name": "Похищение",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 26,
+          "cooldownMs": 12000,
+          "prepMs": 700,
+          "range": 9
+        }
+      ]
+    },
+    "66": {
+      "id": "magic.claw",
+      "name": "Коготь тени",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 12,
+          "cooldownMs": 5000,
+          "range": 3
+        }
+      ]
+    },
+    "67": {
+      "id": "magic.harvest",
+      "name": "Сбор душ",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "68": {
+      "id": "magic.veil",
+      "name": "Покров тьмы",
+      "group": "defense",
+      "rankData": [
+        {
+          "mana": 24,
+          "cooldownMs": 15000
+        }
+      ]
+    },
+    "69": {
+      "id": "magic.chains",
+      "name": "Сумрачные цепи",
+      "group": "assault",
+      "rankData": [
+        {
+          "mana": 30,
+          "cooldownMs": 16000,
+          "prepMs": 500,
+          "range": 9
+        }
+      ]
+    },
+    "70": {
+      "id": "magic.light",
+      "name": "Луч света",
+      "group": "support",
+      "rankData": [
+        {
+          "mana": 24,
+          "cooldownMs": 9000,
+          "prepMs": 650,
+          "range": 10
+        }
+      ]
+    },
+    "71": {
+      "id": "magic.spring",
+      "name": "Живой источник",
+      "group": "support",
+      "rankData": [
+        {
+          "mana": 30,
+          "cooldownMs": 15000,
+          "prepMs": 450,
+          "range": 9
+        }
+      ]
+    },
+    "72": {
+      "id": "magic.artifact",
+      "name": "Распознавание артефактов",
+      "group": "passive",
+      "rankData": [
+        {}
+      ]
+    },
+    "73": {
+      "id": "magic.cleanse",
+      "name": "Очищение",
+      "group": "support",
+      "rankData": [
+        {
+          "mana": 18,
+          "cooldownMs": 12000,
+          "prepMs": 200,
+          "range": 9
+        }
+      ]
+    },
+    "74": {
+      "id": "magic.guardian",
+      "name": "Крылья хранителя",
+      "group": "defense",
+      "rankData": [
+        {
+          "mana": 28,
+          "cooldownMs": 16000,
+          "range": 10
+        }
+      ]
+    },
+    "75": {
+      "id": "magic.dawn",
+      "name": "Второй рассвет",
+      "group": "support",
+      "rankData": [
+        {
+          "mana": 42,
+          "cooldownMs": 26000,
+          "prepMs": 1100
+        }
+      ]
+    },
+    "106": {
+      "id": "defense.skin",
+      "name": "Стальная кожа",
+      "rankData": [
+        {}
+      ]
+    },
+    "107": {
+      "id": "defense.crossfire",
+      "name": "Под обстрелом",
+      "rankData": [
+        {}
+      ]
+    },
+    "152": {
+      "id": "fw.secret.epic.rune_blade",
+      "name": "Рунный клинок",
+      "mastery": {
+        "title": "Посвящение клинка",
+        "mana": 26,
+        "cd": 15
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "153": {
+      "id": "fw.secret.epic.artisan",
+      "name": "Кузнец артефактов",
+      "mastery": {
+        "title": "Именная работа",
+        "mana": 0,
+        "cd": 0
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "154": {
+      "id": "fw.secret.legendary.frost_lord",
+      "name": "Повелитель мороза",
+      "mastery": {
+        "title": "Власть над льдом",
+        "mana": 40,
+        "cd": 35
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "155": {
+      "id": "fw.secret.legendary.spirit_lord",
+      "name": "Повелитель духов",
+      "mastery": {
+        "title": "Зов хранителя",
+        "mana": 30,
+        "cd": 45
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "156": {
+      "id": "fw.secret.legendary.pyromancer",
+      "name": "Пиромант",
+      "mastery": {
+        "title": "Блуждающее солнце",
+        "mana": 32,
+        "cd": 24
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "157": {
+      "id": "fw.secret.legendary.necromancer",
+      "name": "Некромант",
+      "mastery": {
+        "title": "Долг мёртвых",
+        "mana": 30,
+        "cd": 26
+      },
+      "rankData": [
+        {}
+      ]
+    },
+    "158": {
+      "id": "fw.secret.legendary.light_archon",
+      "name": "Архонт света",
+      "mastery": {
+        "title": "Утренняя звезда",
+        "mana": 34,
+        "cd": 28
+      },
+      "rankData": [
+        {}
+      ]
+    }
+  }
+}

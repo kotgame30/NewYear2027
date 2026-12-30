@@ -1,0 +1,108 @@
+{
+  "profile": "FROST WAR · TaCZ R8",
+  "ammo_batches": {"9mm":50,"12g":18,"762x39":35,"556x45":40,"792x57":20},
+  "guns": {
+    "glock_17": {
+      "label":"Glock 17", "ammo":"9mm", "modes":["semi"], "rpm":190, "head":1.25,
+      "falloff":[[10,4],[22,3],[36,2.25],["infinite",1.5]],
+      "kit":["sight_deltapoint_pistol","muzzle_silencer_ptilopsis","laser_compact"],
+      "options":["light_extended_mag_1"]
+    },
+    "b93r": {
+      "label":"Beretta 93R", "ammo":"9mm", "modes":["burst","semi"], "rpm":200, "head":1.18,
+      "burst":[540,0.61], "falloff":[[9,2.65],[18,2.15],[30,1.5],["infinite",0.9]],
+      "spread":[2.8,3.2,1.7,0.32],
+      "kit":["sight_deltapoint_pistol","light_extended_mag_1"],
+      "options":["muzzle_silencer_ptilopsis"]
+    },
+    "uzi": {
+      "label":"Uzi", "ammo":"9mm", "modes":["auto"], "rpm":400, "head":1.15,
+      "falloff":[[8,2.1],[15,1.65],[26,1.15],["infinite",0.65]],
+      "spread":[2.75,3.35,2.1,0.55], "weight":2.05,
+      "kit":["sight_t2","muzzle_silencer_ptilopsis","light_extended_mag_1"],
+      "options":["muzzle_compensator_trident"]
+    },
+    "hk_mp5a5": {
+      "label":"MP5A5", "ammo":"9mm", "modes":["auto","burst","semi"], "rpm":345, "head":1.18,
+      "burst":[510,0.54], "falloff":[[13,2.3],[22,1.85],[35,1.25],["infinite",0.75]],
+      "spread":[3.2,3.85,2.25,0.31],
+      "kit":["sight_552","grip_magpul_afg","muzzle_silencer_knight_qd"],
+      "options":["sight_t2","muzzle_compensator_trident","light_extended_mag_1","laser_compact","grip_rk0"]
+    },
+    "db_long": {
+      "label":"ДБ-4 «Урсус»", "ammo":"12g", "modes":["semi"], "rpm":110, "head":1.08,
+      "pellets":12, "falloff":[[3,13.2],[6,7.2],[11,3.6],[17,1.8],["infinite",0.6]],
+      "spread":[4.35,4.7,4.15,3.85], "knockback":0.12, "kit":[], "options":[]
+    },
+    "m870": {
+      "label":"M870", "ammo":"12g", "modes":["semi"], "rpm":60, "head":1.12,
+      "pellets":9, "falloff":[[4,12],[7,8],[14,4.5],[22,2.25],["infinite",1]],
+      "kit":["muzzle_choke_sg","shotgun_extended_mag_1"], "options":["muzzle_brake_mastiff_sg"]
+    },
+    "m1014": {
+      "label":"M1014", "ammo":"12g", "modes":["semi"], "rpm":105, "head":1.1,
+      "pellets":8, "falloff":[[4,7.6],[7,5.6],[13,3.2],[20,1.6],["infinite",0.8]],
+      "spread":[4.2,4.6,4.0,3.8], "knockback":0.09,
+      "kit":["sight_t2","muzzle_brake_mastiff_sg"], "options":["muzzle_choke_sg","shotgun_extended_mag_1"]
+    },
+    "ak47": {
+      "label":"АКМ", "ammo":"762x39", "modes":["auto","semi"], "rpm":210, "head":1.2,
+      "falloff":[[18,3.65],[32,3.05],[52,2.25],["infinite",1.35]],
+      "spread":[4.65,5.4,2.7,0.35],
+      "kit":["sight_1p87","muzzle_brake_pioneer"], "options":["scope_acog_ta31","muzzle_compensator_trident","extended_mag_1"]
+    },
+    "m4a1": {
+      "label":"M4A1", "ammo":"556x45", "modes":["auto","semi"], "rpm":265, "head":1.2,
+      "falloff":[[16,3.0],[30,2.55],[48,1.85],["infinite",1.2]],
+      "spread":[4.35,5,2.6,0.26],
+      "kit":["sight_552","muzzle_compensator_trident","grip_rk0","stock_moe"],
+      "options":["sight_t2","scope_acog_ta31","muzzle_silencer_knight_qd","grip_magpul_afg","laser_compact","extended_mag_1"]
+    },
+    "sks_tactical": {
+      "label":"СКС", "ammo":"762x39", "modes":["semi"], "rpm":90, "head":1.25,
+      "falloff":[[32,7],[58,5],["infinite",3.5]],
+      "kit":["scope_acog_ta31","muzzle_silencer_knight_qd","grip_magpul_afg"],
+      "options":["sight_1p87","muzzle_compensator_trident","stock_tactical_ar","extended_mag_1"]
+    },
+    "kar98": {
+      "label":"Kar98k", "ammo":"792x57", "modes":["semi"], "rpm":38, "head":1.4,
+      "falloff":[[48,10.5],[80,9],[120,7],["infinite",5]],
+      "spread":[6.25,7.75,4.2,0.09], "aim":0.34, "kit":["scope_98k"], "options":[]
+    },
+    "rpk": {
+      "label":"РПК", "ammo":"762x39", "modes":["auto","semi"], "rpm":260, "head":1.15,
+      "falloff":[[21,2.85],[37,2.45],[54,1.9],["infinite",1.15]],
+      "spread":[5.6,7.1,2.45,0.42], "weight":5.3, "aim":0.32,
+      "kit":["sight_1p87","muzzle_compensator_trident","extended_mag_1"],
+      "options":["scope_acog_ta31","muzzle_brake_pioneer"]
+    }
+  },
+  "refit_camera": {
+    "glock_17":[16.5,3,-4.15],
+    "b93r":[17,6.1,0],
+    "uzi":[27,5,1.35],
+    "hk_mp5a5":[29,8.5,0.5],
+    "db_long":[29,6,0],
+    "m870":[35,6.3,-2.5],
+    "m1014":[34,8,-3],
+    "ak47":[30,7.3,-0.5],
+    "m4a1":[32,8.4,-7],
+    "sks_tactical":[39,5.6,-3],
+    "kar98":[36,5.7,0],
+    "rpk":[36.5,7,-4.25]
+  },
+  "adjust_attachments": {
+    "muzzle_choke_sg": {
+      "inaccuracy":{"multiplier":0.82},"aim_inaccuracy":{"multiplier":0.82},
+      "sneak_inaccuracy":{"multiplier":0.82},"lie_inaccuracy":{"multiplier":0.82}
+    },
+    "muzzle_silencer_ptilopsis": {"effective_range":{"multiplier":0.92},"inaccuracy":{"multiplier":1.0}},
+    "muzzle_silencer_knight_qd": {"aim_inaccuracy":{"multiplier":1.0},"recoil":{"pitch":{"multiplier":0.95}}},
+    "muzzle_brake_pioneer": {"recoil":{"pitch":{"multiplier":0.76}},"aim_inaccuracy":{"multiplier":1.12}},
+    "muzzle_brake_mastiff_sg": {"recoil":{"pitch":{"multiplier":0.78},"yaw":{"multiplier":0.85}}},
+    "muzzle_compensator_trident": {"recoil":{"yaw":{"multiplier":0.77}},"inaccuracy":{"multiplier":0.95}},
+    "laser_compact": {"inaccuracy":{"multiplier":0.82},"aim_inaccuracy":{"multiplier":1.0},"sneak_inaccuracy":{"multiplier":0.92}},
+    "grip_rk0": {"recoil":{"pitch":{"multiplier":0.87}}},
+    "grip_magpul_afg": {"recoil":{"yaw":{"multiplier":0.85}}}
+  }
+}

@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+
+[[mods]]
+modId="frostinventory"
+version="1.0.0"
+displayName="FROST WAR · Инвентарь"
+description="Личные предметы при сортировке, износ снаряжения и подсветка добычи."
+
+[[mixins]]
+config="frostinventory.mixins.json"
+
+[[dependencies.frostinventory]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+side="CLIENT"
+
+[[dependencies.frostinventory]]
+modId="clientsort"
+type="required"
+versionRange="[3.89.2]"
+side="CLIENT"

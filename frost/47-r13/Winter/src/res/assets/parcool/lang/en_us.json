@@ -1,0 +1,11 @@
+{
+  "frostwinter.guide.group": "FROST WAR",
+  "frostwinter.guide.welcome": "First steps",
+  "frostwinter.guide.movement": "Movement and combat",
+  "frostwinter.guide.blizzard": "Blizzards and clothing",
+  "frostwinter.guide.hearth": "Cooking and furniture",
+  "item.parcool.parcool_guide": "Winter field guide",
+  "parcool.gui.text.guide.tooltip.guide": "Blizzards, movement, clothing and cooking",
+  "key.parcool.crawl": "Slide and grab ledge",
+  "key.parcool.hang": "Separate ledge key"
+}

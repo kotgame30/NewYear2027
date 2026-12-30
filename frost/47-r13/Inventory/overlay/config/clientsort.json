@@ -1,0 +1,18 @@
+{
+  "options": {
+    "hotbarScope": "NONE",
+    "extraSlotScope": "NONE",
+    "showButtonTooltips": true,
+    "useServerAcceleration": false,
+    "screenClassBlacklist": [
+      "com.simibubi.create.content.logistics.stockTicker.StockKeeperCategoryScreen",
+      "com.tiviacz.travelersbackpack.client.screens.BackpackScreen",
+      "com.tiviacz.travelersbackpack.client.screens.BackpackSettingsScreen",
+      "com.tiviacz.travelersbackpack.client.screens.ToolsScreen",
+      "fw.market.client.MarketScreen",
+      "com.tacz.guns.client.gui.AmmoStorageScreen",
+      "com.tacz.guns.client.gui.GunRefitScreen",
+      "com.tacz.guns.client.gui.GunSmithTableScreen"
+    ]
+  }
+}

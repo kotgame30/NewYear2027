@@ -1,0 +1,8 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_21",
+    "package": "fw.winter.mixin",
+    "client": ["CombatInputMixin", "LedgeInputMixin"],
+    "injectors": { "defaultRequire": 1 }
+}

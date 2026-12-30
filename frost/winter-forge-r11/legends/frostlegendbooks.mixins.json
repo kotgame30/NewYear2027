@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fw.legends.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["RoundPrize", "LakePrize"],
+  "injectors": {"defaultRequire": 1}
+}

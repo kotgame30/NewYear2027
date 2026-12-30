@@ -1,0 +1,13 @@
+{
+  "frostwinter.guide.group": "FROST WAR",
+  "parcool.gui.top.guide.page": "Зимний справочник",
+  "parcool.gui.top.guide.not_found": "Страница не найдена",
+  "frostwinter.guide.welcome": "Первые шаги",
+  "frostwinter.guide.movement": "Паркур и бой",
+  "frostwinter.guide.blizzard": "Метель и одежда",
+  "frostwinter.guide.hearth": "Кухня и мебель",
+  "item.parcool.parcool_guide": "Зимний справочник",
+  "parcool.gui.text.guide.tooltip.guide": "Метель, паркур, одежда и кухня",
+  "key.parcool.crawl": "Подкат и захват края",
+  "key.parcool.hang": "Отдельная клавиша захвата"
+}

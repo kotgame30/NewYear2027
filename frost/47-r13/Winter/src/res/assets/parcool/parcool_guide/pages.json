@@ -1,0 +1,23 @@
+[
+  {
+    "group": "frostwinter.guide.group",
+    "pages": [
+      {
+        "title": "frostwinter.guide.welcome",
+        "location": "parcool:welcome.md"
+      },
+      {
+        "title": "frostwinter.guide.movement",
+        "location": "parcool:movement.md"
+      },
+      {
+        "title": "frostwinter.guide.blizzard",
+        "location": "parcool:blizzard.md"
+      },
+      {
+        "title": "frostwinter.guide.hearth",
+        "location": "parcool:hearth.md"
+      }
+    ]
+  }
+]

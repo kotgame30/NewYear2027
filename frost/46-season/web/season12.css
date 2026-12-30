@@ -1,0 +1,130 @@
+#seasonPanel{position:absolute;inset:0;z-index:3000;outline:0;background:#111a30;color:#ffedc9;display:grid;grid-template-rows:73px 1fr 64px;font:25px/1.2 "Segoe UI",sans-serif;box-shadow:inset 0 0 0 4px #a37a4b;isolation:isolate}
+#seasonPanel[hidden],#seasonToast[hidden]{display:none}
+#seasonPanel button{margin:0;line-height:1.15;text-align:inherit;transition:background-color .13s,color .13s;border-radius:0;text-shadow:none}
+#seasonPanel button:hover{filter:brightness(1.13)}
+#seasonPanel button:focus-visible{outline:3px solid #ffe19a;outline-offset:-4px}
+#seasonPanel button:focus:not(:focus-visible){outline:0}
+#seasonPanel img{object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+#seasonPanel b,#seasonPanel strong{font-weight:600}
+#seasonPanel .s12Bar{font:29px p;display:flex;align-items:center;gap:25px;padding:0 40px;color:#ffebc5;background:#20253a;border:4px double #c8985d;box-shadow:inset 0 0 0 3px #363246}
+#seasonPanel .s12Bar span{color:#ffcb6e;font-size:39px}
+#seasonPanel .s12Bar b{position:absolute;left:50%;transform:translateX(-50%);color:#ffd27c;font:33px p}
+#seasonPanel .s12Text{margin-left:auto;color:#fff4db;font:25px p;padding:10px 24px}
+#seasonPanel .s12Text:hover{background:#374862}
+#seasonPanel .s12Body{min-height:0;display:grid;grid-template-columns:1144px 1fr}
+#seasonPanel .s12Map{padding:28px 46px 22px;display:flex;flex-direction:column;min-height:0;background:linear-gradient(180deg,#0f192ffa,#0d1930cb 48%,#101834bb),url(assets/bg3.png) 50% 63%/cover}
+#seasonPanel .s12Heading{display:flex;align-items:center;min-height:51px;gap:45px}
+#seasonPanel .s12Heading strong{font:37px p;color:#ffd47d;margin-right:auto}
+#seasonPanel .s12Map:not(.reset) .s12Heading strong{color:#ffebc5;font-size:34px}
+#seasonPanel .s12Heading b{display:flex;align-items:center;gap:12px;font:33px p;color:#ffd47d}
+#seasonPanel .s12Heading b img{width:33px;height:33px}
+#seasonPanel .s13Progress{height:9px;position:relative;margin:15px 6px 24px;background:#0c1628;box-shadow:0 0 0 2px #415d7e,inset 0 2px 3px #020e1c}
+#seasonPanel .s13Progress i{display:block;position:relative;height:100%;background:linear-gradient(#ffdd89 48%,#de9337 50%)}
+#seasonPanel .s13Progress:before,#seasonPanel .s13Progress:after,#seasonPanel .s13Progress i:after{content:'';position:absolute;top:50%;right:0;width:10px;height:10px;transform:translate(50%,-50%) rotate(45deg);background:#8cabc9;box-shadow:0 0 0 2px #415473}
+#seasonPanel .s13Progress:before{left:-10px;background:#ffd281;z-index:1;box-shadow:0 0 0 2px #7f5227}
+#seasonPanel .s13Progress i:after{z-index:2;width:12px;height:12px;background:#fff2ca;box-shadow:0 0 0 3px #ffa937,0 0 0 5px #ffe2a0,0 0 22px 4px #ffae46aa}
+#seasonPanel .s12Map:not(.reset) .s12Sub{border-top:0;padding:0 0 15px}
+#seasonPanel .s12Sub{display:flex;align-items:center;justify-content:space-between;border-top:2px solid #7f654b;padding:15px 0 17px;font:26px p}
+#seasonPanel .s12Sub small{color:#bfd2e3;font:21px "Segoe UI",sans-serif}
+#seasonPanel .s12Grid{display:grid;min-height:0;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);gap:10px 20px;flex:1}
+#seasonPanel :is(.s12Grid,.s12Scrolls,.s12Scopes) button{padding:0 18px;position:relative;display:flex;align-items:center;gap:15px;color:#ffe9bf;border:2px solid #415d7e;background:linear-gradient(115deg,#20314df7,#17243af2);box-shadow:0 3px #06112470,inset 0 0 0 2px #0e1a31}
+#seasonPanel .s12Grid button>div{flex:1}
+#seasonPanel :is(.s12Grid,.s12Scopes) button>div>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:24px}
+#seasonPanel :is(.s12Grid,.s12Scopes) button :is(strong,b){font:23px p;color:#ffd080}
+#seasonPanel :is(.s12Grid,.s12Scrolls,.s12Scopes) button.current,#seasonPanel :is(.s12Grid,.s12Scrolls,.s12Scopes) button:hover{background:linear-gradient(115deg,#1d5154,#153b46);border-color:#f8bf5f;box-shadow:inset 0 0 0 2px #152b36}
+#seasonPanel :is(.s12Grid,.s12Scrolls,.s12Scopes) button.current:after{content:'';position:absolute;right:-7px;top:calc(50% - 6px);width:12px;height:12px;transform:rotate(45deg);background:#ffd477;box-shadow:0 0 11px #ffd47175}
+#seasonPanel .s12Meter{height:5px;width:72%;margin:7px 0 0;background:#0a1427}
+#seasonPanel .s12Meter b{display:block;height:100%;background:#dfa34d}
+#seasonPanel .s12Grid button.complete strong{color:#75ead9}
+#seasonPanel .complete .s12Meter b{background:#64dac9}
+#seasonPanel .s12Totals{position:relative;margin-top:22px;display:grid;grid-template-columns:repeat(2,1fr) 355px;align-items:center;background:linear-gradient(90deg,#0e182bc9,transparent)}
+#seasonPanel .s12Totals div{display:grid;gap:4px;border-left:2px solid #957750;padding-left:28px}
+#seasonPanel .s12Totals div:first-child{border:0;padding:0}
+#seasonPanel .s12Totals span{font-size:22px;color:#c5d5ed}
+#seasonPanel .s12Totals b{font:31px p;color:#ffe5b6}
+#seasonPanel .s12Totals div:first-child b{color:#ffcb63}
+#seasonPanel .s12Main,#seasonPanel .s12PaperButton{display:flex;align-items:center;justify-content:center;gap:15px;padding:10px 18px;color:#fff0d4;background:#164a43;font:25px p;border:2px solid #ffc96c;box-shadow:inset 0 0 0 3px #122836,0 0 0 2px #684527}
+#seasonPanel .s12Proceed button,#seasonPanel .s12PaperButton{min-height:62px;width:100%}
+#seasonPanel .s12PaperButton{background:#22314b}
+#seasonPanel .s12Paper{padding:36px 36px 33px;background:linear-gradient(90deg,#d9b67a,#f8e5bb 6%,#ecd09b 93%,#d1a96b);border:7px double #98622b;color:#382013;display:flex;flex-direction:column;box-shadow:inset 0 0 0 4px #ffe7b0,inset 0 0 0 6px #b7803a;min-height:0}
+#seasonPanel .s12Paper h2{color:#372016;text-align:center;font:30px/1.14 p;margin:0}
+#seasonPanel .s12Rule{height:2px;flex-shrink:0;background:#b48449;margin:23px 0;display:grid;place-items:center}
+#seasonPanel .s12Rule i{display:block;width:13px;height:13px;transform:translateY(-5px) rotate(45deg);border:3px solid #965e2a;background:#ffe8b2;box-shadow:0 0 0 4px #f4dba7}
+#seasonPanel p{font:23px/1.38 "Segoe UI",sans-serif;margin:0 0 15px;color:inherit}
+#seasonPanel .s12Paper p{color:#644024}
+#seasonPanel :is(.s12Tasks,.s12Lost,.s12Scopes){min-height:0;overflow-y:auto;scrollbar-color:#916032 #dfb476;scrollbar-width:thin}
+#seasonPanel .s12Tasks,#seasonPanel .s12Lost{flex:1}
+#seasonPanel .s12Tasks button{width:100%;display:flex;align-items:center;gap:15px;border-bottom:1px solid #bd8f547a;color:#402415;min-height:56px;padding:8px;font-size:22px}
+#seasonPanel .s12Tasks button:hover{background:#fff4cf77;color:#1b1913}
+#seasonPanel .s12Tasks button i{width:15px;height:15px;display:block;flex-shrink:0;border:3px solid #987046;transform:rotate(45deg)}
+#seasonPanel .s12Tasks button.done i{border-color:#135248;background:#138173;box-shadow:inset 0 0 0 2px #f7e3b1}
+#seasonPanel .s12Tasks button.done span{color:#075446}
+#seasonPanel :is(.s12Tasks,.s12Lost) small{display:block;color:#734621;font-size:18px;margin-top:4px;white-space:pre-wrap}
+#seasonPanel :is(.s12Tasks,.s12Lost) b{font:23px p;white-space:nowrap;margin-left:auto;color:#095647}
+#seasonPanel .s12Got{display:flex;justify-content:center;align-items:center;color:#0a544b;font:27px p;white-space:pre;gap:5px}
+#seasonPanel .s12Info{margin:5px 0 15px}
+#seasonPanel .s12Info>div{display:flex;justify-content:space-between;font:23px "Segoe UI",sans-serif;margin-bottom:8px}
+#seasonPanel .s12Base{display:flex;align-items:center;gap:16px;padding:0 28px;background:#1f263d;border:3px double #b3824f;font-size:21px}
+#seasonPanel .s12Base strong{font:23px p;color:#ffcc72}
+#seasonPanel .s12Base span{margin-right:auto;color:#c0d0e7}
+#seasonPanel .s12Base button{background:#263757;border:2px solid #577695;padding:6px 21px;color:#ffe9bc;font:21px p}
+#seasonPanel .s12Base button:hover{background:#315565;border-color:#eab35c}
+#seasonPanel .s12Scrolls{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:20px 0}
+#seasonPanel .s12Scrolls button{padding:22px 18px}
+#seasonPanel :is(.s12Scrolls,.s12Scopes) :is(small,span,strong){display:block;font:22px "Segoe UI",sans-serif}
+#seasonPanel .s12Scrolls strong{font:26px p;color:#ffe3a2;margin-bottom:5px}
+#seasonPanel :is(.s12Scrolls,.s12Scopes) small{font-size:19px;color:#a6c4df}
+#seasonPanel .s12Scopes{display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:78px;align-content:start;flex:1;gap:12px 20px;padding:3px 12px 3px 0;scrollbar-color:#ddb175 #253552}
+#seasonPanel .s12Scopes b{margin-left:auto}
+#seasonPanel .s12Lost>div{display:flex;align-items:center;gap:12px;border-bottom:1px solid #b58950;padding:8px 0;font:21px "Segoe UI",sans-serif}
+#seasonPanel .s12Note{padding:16px 0 6px;margin-top:15px;border-top:2px solid #886d51;color:#d4e5f4;font:22px/1.4 "Segoe UI",sans-serif}
+#seasonPanel .s12Decide{display:flex;gap:12px}
+#seasonPanel .s12Decide .s12PaperButton{width:130px}
+#seasonPanel .s12Proceed{text-align:center;padding:4px;margin-top:12px}
+#seasonToast{position:absolute;bottom:80px;text-align:center;left:574px;transform:translateX(-50%);padding:16px 23px;font:23px p;background:#151e33;color:#ffe9b9;border:2px solid #e6a959;box-shadow:0 4px 16px #0c0e18;pointer-events:none}
+#stage .lim12{font:21px/1.25 p;color:#7a2c15;border-left:5px solid #b9602f;padding-left:12px}
+@media (prefers-reduced-motion:no-preference){#seasonPanel:not([hidden]){animation:arrival12 .18s ease-out both}@keyframes arrival12{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}
+
+
+#seasonPanel .s12Tasks button.s12PaperButton{color:#ffebc5;background:#22314b;font:24px p;width:98%;margin:0 auto 3px;border:2px solid #e8ba6e}
+#seasonPanel .s12Tasks button.s12PaperButton:hover{background:#234e55}
+#seasonPanel .s12Tasks:is([data-count="8"],[data-count="6"]) button{padding:3px 7px;min-height:51px;font-size:21px}
+#seasonPanel .s12Tasks:is([data-count="8"],[data-count="6"]) small{font-size:17px;margin-top:1px}
+#seasonPanel .s12Tasks[data-count="8"] button{min-height:50px}
+
+
+#seasonPanel .s12CostButton{color:#ffcb6e;display:grid;gap:4px;padding:0 12px 0 0}
+#seasonPanel .s12CostButton:hover{background:#273c5e}
+#seasonPanel .s12CostButton span{color:#ffd47c}
+#seasonPanel .s12Paper.costs{padding:27px 43px}
+#seasonPanel .costs small{text-align:center;font:21px p;color:#6b461e;margin:0 0 7px}
+#seasonPanel .costs .s12Rule{margin:18px 0}
+#seasonPanel .s12Price{display:flex;align-items:center;justify-content:space-between;font:23px "Segoe UI",sans-serif;flex:1}
+#seasonPanel .s12Price b{font:23px p;color:#105347}
+
+#seasonPanel .survey{padding:31px 33px 28px}
+#seasonPanel .survey .s12Rule{margin:18px 0}
+#seasonPanel .survey p{font-size:21px;margin-bottom:10px}
+#seasonPanel .survey .s12Tasks{display:grid;grid-template-rows:repeat(8,1fr)}
+#seasonPanel .survey .s12Tasks button{padding:2px 12px;gap:16px;min-height:51px;line-height:1.04;font-size:22px}
+#seasonPanel .survey .s12Tasks button b{font:21px p}
+#seasonPanel .survey .s12Tasks small{margin-top:3px;font-size:18px;line-height:1.05}
+#seasonPanel .survey .s12Tasks .done small{color:#16554e}
+#seasonPanel .survey .s12Tasks .traced{background:#154c44;box-shadow:inset 0 0 0 2px #ba762b,inset 0 0 0 4px #ffe69a;color:#fff4d8}
+#seasonPanel .survey .s12Tasks .traced small{color:#a7f8e9}
+#seasonPanel .survey .s12Tasks .traced i{border-color:#ffbf59;background:#ffedc1}
+#seasonPanel .survey .s12Tasks .traced :is(b,span){color:#ffe7a7}
+#seasonPanel .s13Hint{color:#174a46;font-size:19px;line-height:1.25;margin-top:12px}
+#seasonPanel .s12Map.field{display:grid;grid-template-rows:55px minmax(0,1fr) 85px;gap:10px}
+#seasonPanel .field figure{position:relative;border:2px solid #b2844b;margin:0;align-self:center;line-height:0;box-shadow:0 8px 18px #041226c4}
+#seasonPanel .field figure img{image-rendering:auto;display:block;width:100%;height:auto;object-fit:contain}
+#seasonPanel .s13Course{display:flex;align-items:center;justify-content:space-between}
+#seasonPanel .s13Course strong{font:27px p;color:#ffd481}
+#seasonPanel .s13Course small{display:block;color:#c5d5ed;font-size:21px;margin-top:6px}
+#seasonPanel .s13Course button{min-height:66px;min-width:385px}
+#seasonPanel .s12Info .s13InfoBreak{padding-top:13px;border-top:1px solid #ba8c53;margin-top:12px}
+#seasonPanel .s12Tasks[data-count="1"] p{font-size:21px}
+#seasonPanel .field figure .s13OnMap{position:absolute;background:transparent;box-shadow:none;border:0;padding:0;cursor:pointer}
+#seasonPanel .field figure .s13OnMap.close{top:4.2%;right:4.4%;width:3.6%;height:6%}
+#seasonPanel .field figure .s13OnMap.stop{bottom:6%;right:5.25%;width:10.1%;height:6.25%}
+#seasonPanel .field figure .s13OnMap:hover{background:#ffdf752f;outline:2px solid #ffdc7f}

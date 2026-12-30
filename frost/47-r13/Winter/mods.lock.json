@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Another Furniture",
+    "slug": "another-furniture",
+    "project": "ulloLmqG",
+    "version": "cugGiMKt",
+    "version_number": "4.0.3",
+    "server": "required",
+    "file": "another_furniture-neoforge-4.0.3.jar",
+    "size": 2422436,
+    "hashes": {
+      "sha512": "790a07c354b4e729553150cdc8e7129ca7ab1260d5db5b46ced852edf284789ab69e125071bf78a3214d05c09909bea4a780a5b5b477598af78eca37c4c6c033",
+      "sha1": "36e2b147d86c31262bf8f7c571aeea683d71173d"
+    },
+    "url": "https://cdn.modrinth.com/data/ulloLmqG/versions/cugGiMKt/another_furniture-neoforge-4.0.3.jar",
+    "needs": [],
+    "license": "LicenseRef-Custom",
+    "modids": [
+      "another_furniture"
+    ]
+  },
+  {
+    "name": "Cold Sweat",
+    "slug": "cold-sweat",
+    "project": "uXhSmPjd",
+    "version": "LTu4f6QB",
+    "version_number": "2.4.5",
+    "server": "required",
+    "file": "ColdSweat-2.4.5.jar",
+    "size": 2749625,
+    "hashes": {
+      "sha1": "4e598de6bb2d792ac3855bee445081c9456b613b",
+      "sha512": "d47b2a66bb7f3057629c5d1af40601b4ec95ea281dce9e077584785c72f64b6aada63afb346cae10806822b96e48d6c68edbe02765c060b669439f50ab3d60f9"
+    },
+    "url": "https://cdn.modrinth.com/data/uXhSmPjd/versions/LTu4f6QB/ColdSweat-2.4.5.jar",
+    "needs": [],
+    "license": "GPL-3.0-or-later",
+    "modids": [
+      "cold_sweat"
+    ]
+  },
+  {
+    "name": "Farmer's Delight",
+    "slug": "farmers-delight",
+    "project": "R2OftAxM",
+    "version": "XTVZDOol",
+    "version_number": "1.21.1-1.3.4",
+    "server": "required",
+    "file": "FarmersDelight-1.21.1-1.3.4.jar",
+    "size": 3160490,
+    "hashes": {
+      "sha512": "1f6f8796469f747cff36f477b4f589a3d69613882399f9ee7f86db36c7bca9aa4828731f43db15dc6c7f5a4c1bbe3d4092a232e8cef010b09cec0581848fda90",
+      "sha1": "27675ddfcb8cc37e6ea1ab6c15051c7949d94657"
+    },
+    "url": "https://cdn.modrinth.com/data/R2OftAxM/versions/XTVZDOol/FarmersDelight-1.21.1-1.3.4.jar",
+    "needs": [],
+    "license": "MIT",
+    "modids": [
+      "farmersdelight"
+    ]
+  },
+  {
+    "name": "ParCool!",
+    "slug": "parcool",
+    "project": "Fsvx2bdR",
+    "version": "kMBO0X7s",
+    "version_number": "1.21.1-4.0.2.0",
+    "server": "required",
+    "file": "ParCool-1.21.1-4.0.2.0.jar",
+    "size": 1265497,
+    "hashes": {
+      "sha512": "9616bfac6f6385dbb4de46a2db1d0220911cf066559f10aa89b8391412dae9a15faa505626198981233dafd4dd7a37845003143b94eb618ca15643ea33b4fc9b",
+      "sha1": "34f1f737127c523c2f228557caac1b1c14edf0c1"
+    },
+    "url": "https://cdn.modrinth.com/data/Fsvx2bdR/versions/kMBO0X7s/ParCool-1.21.1-4.0.2.0.jar",
+    "needs": [],
+    "license": "LGPL-3.0-only",
+    "modids": [
+      "parcool"
+    ]
+  }
+]

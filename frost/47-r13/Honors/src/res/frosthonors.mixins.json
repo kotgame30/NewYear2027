@@ -1,0 +1,9 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "compatibilityLevel": "JAVA_21",
+    "package": "fw.honors.mixin",
+    "mixins": ["AtlasProgressMixin","DiscoveryMixin"],
+    "client": ["AtlasBookMixin"],
+    "injectors": {"defaultRequire": 1}
+}

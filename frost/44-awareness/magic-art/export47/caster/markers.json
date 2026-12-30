@@ -1,0 +1,1984 @@
+{
+  "version": 47,
+  "file": "caster47.glb",
+  "timeUnit": "s",
+  "lengthUnit": "m",
+  "fps": 60,
+  "aspect": 1.65,
+  "fov": 60,
+  "up": "+Y",
+  "forward": "-Z",
+  "sources": [
+    "Source_L",
+    "Source_R"
+  ],
+  "clips": [
+    {
+      "id": "focus",
+      "name": "Концентрация",
+      "ref": "4.4.2",
+      "school": "frost",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.65,
+        "release": 0.8132,
+        "hold": 0.99,
+        "impact": 1.0432,
+        "recover": 1.67,
+        "idle": 2.37,
+        "end": 2.9632
+      },
+      "cue": "Защита от срыва подготовки",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.8132,
+          "frost-cast"
+        ],
+        [
+          1.0432,
+          "frost-focus-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0939646,
+          0.0348296,
+          -0.7311389
+        ],
+        [
+          0.0939646,
+          0.0330319,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "lance",
+      "name": "Ледяное копьё",
+      "ref": "4.4.8",
+      "school": "frost",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.65,
+        "release": 0.8132,
+        "hold": 0.99,
+        "impact": 1.2232,
+        "recover": 1.67,
+        "idle": 2.37,
+        "end": 3.1432
+      },
+      "cue": "Трещина на цели",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.8132,
+          "frost-cast"
+        ],
+        [
+          1.2232,
+          "frost-lance-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1302203,
+          0.0552461,
+          -0.8502675
+        ],
+        [
+          0.190711,
+          -0.0235081,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "touch",
+      "name": "Сковывающее касание",
+      "ref": "4.4.6",
+      "school": "frost",
+      "type": "attack",
+      "blade": true,
+      "events": {
+        "charge": 0,
+        "cast": 0.36,
+        "release": 0.5232,
+        "hold": 0.7,
+        "impact": 0.5582,
+        "recover": 1.38,
+        "idle": 2.08,
+        "end": 2.3782
+      },
+      "cue": "Сковывающий удар",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.5232,
+          "frost-cast"
+        ],
+        [
+          0.5582,
+          "frost-touch-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2210756,
+          -0.0266376,
+          -0.7222672
+        ],
+        [
+          0.1986411,
+          0.0024956,
+          -1.116681
+        ]
+      ]
+    },
+    {
+      "id": "wall",
+      "name": "Ледяная стена",
+      "ref": "4.4.14",
+      "school": "frost",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.45,
+        "release": 0.6132,
+        "hold": 0.79,
+        "impact": 0.9032,
+        "recover": 1.47,
+        "idle": 2.17,
+        "end": 4.1232
+      },
+      "cue": "Перехват стрелы",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.6132,
+          "frost-cast"
+        ],
+        [
+          0.9032,
+          "frost-wall-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1845301,
+          0.0546875,
+          -0.8758676
+        ],
+        [
+          0.1845301,
+          0.0529384,
+          -0.8758676
+        ]
+      ]
+    },
+    {
+      "id": "circle",
+      "name": "Морозный круг",
+      "ref": "4.4.9",
+      "school": "frost",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.95,
+        "release": 1.1132,
+        "hold": 1.29,
+        "impact": 1.4332,
+        "recover": 1.97,
+        "idle": 2.67,
+        "end": 3.6032
+      },
+      "cue": "Лёд под ногами",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          1.1132,
+          "frost-cast"
+        ],
+        [
+          1.4332,
+          "frost-circle-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1033783,
+          -0.0937752,
+          -0.8588008
+        ],
+        [
+          0.105262,
+          -0.0943429,
+          -0.8588008
+        ]
+      ]
+    },
+    {
+      "id": "shatter",
+      "name": "Раскол",
+      "ref": "4.4.15",
+      "school": "frost",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.3,
+        "release": 0.4632,
+        "hold": 0.64,
+        "impact": 0.6532,
+        "recover": 1.32,
+        "idle": 2.02,
+        "end": 2.7732
+      },
+      "cue": "Взрыв трещины",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.4632,
+          "frost-cast"
+        ],
+        [
+          0.6532,
+          "frost-shatter-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2011267,
+          0.0293939,
+          -0.7478673
+        ],
+        [
+          0.2011267,
+          0.0288758,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "flow",
+      "name": "Контроль потока",
+      "ref": "4.4.1",
+      "school": "rune",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.7,
+        "release": 0.8632,
+        "hold": 1.04,
+        "impact": 1.1832,
+        "recover": 1.72,
+        "idle": 2.42,
+        "end": 3.0032
+      },
+      "cue": "Снижение расхода маны",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.8632,
+          "rune-cast"
+        ],
+        [
+          1.1832,
+          "rune-flow-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0954884,
+          0.0346021,
+          -0.7311389
+        ],
+        [
+          0.0954884,
+          0.0328802,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "pulse",
+      "name": "Импульс",
+      "ref": "4.4.7",
+      "school": "rune",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.45,
+        "release": 0.6132,
+        "hold": 0.79,
+        "impact": 1.0932,
+        "recover": 1.47,
+        "idle": 2.17,
+        "end": 2.9132
+      },
+      "cue": "Отбрасывание",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6132,
+          "rune-cast"
+        ],
+        [
+          1.0932,
+          "rune-pulse-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1333183,
+          0.0528175,
+          -0.8502675
+        ],
+        [
+          0.1931808,
+          -0.0250579,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "runeStrike",
+      "name": "Рунный удар",
+      "ref": "4.4.5",
+      "school": "rune",
+      "type": "attack",
+      "blade": true,
+      "events": {
+        "charge": 0,
+        "cast": 0.42,
+        "release": 0.5832,
+        "hold": 0.76,
+        "impact": 0.6132,
+        "recover": 1.44,
+        "idle": 2.14,
+        "end": 2.4332
+      },
+      "cue": "Второй импульс клинка",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.5832,
+          "rune-cast"
+        ],
+        [
+          0.6132,
+          "rune-runeStrike-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2212893,
+          -0.0263951,
+          -0.7222672
+        ],
+        [
+          0.0882164,
+          -0.0137504,
+          -1.0087557
+        ]
+      ]
+    },
+    {
+      "id": "trap",
+      "name": "Рунная ловушка",
+      "ref": "4.4.16",
+      "school": "rune",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.5,
+        "release": 0.6632,
+        "hold": 0.84,
+        "impact": 1.9832,
+        "recover": 1.52,
+        "idle": 2.22,
+        "end": 3.8032
+      },
+      "cue": "Срабатывание знака",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6632,
+          "rune-cast"
+        ],
+        [
+          1.9832,
+          "rune-trap-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.111419,
+          -0.09088,
+          -0.8588009
+        ],
+        [
+          0.1133027,
+          -0.0928327,
+          -0.8588009
+        ]
+      ]
+    },
+    {
+      "id": "inscription",
+      "name": "Начертание",
+      "ref": "4.4.12",
+      "school": "rune",
+      "type": "context",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.78,
+        "release": 0.9432,
+        "hold": 1.12,
+        "impact": 1.2132,
+        "recover": 1.8,
+        "idle": 2.5,
+        "end": 3.3832
+      },
+      "cue": "Гравировка клинка",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.9432,
+          "rune-cast"
+        ],
+        [
+          1.2132,
+          "rune-inscription-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0939777,
+          0.0341111,
+          -0.7311389
+        ],
+        [
+          0.0939777,
+          0.0326508,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "barrier",
+      "name": "Рунный заслон",
+      "ref": "4.4.10",
+      "school": "rune",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.47,
+        "release": 0.6332,
+        "hold": 0.81,
+        "impact": 1.3532,
+        "recover": 1.49,
+        "idle": 2.19,
+        "end": 3.3932
+      },
+      "cue": "Поглощение удара",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6332,
+          "rune-cast"
+        ],
+        [
+          1.3532,
+          "rune-barrier-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1858156,
+          0.0547365,
+          -0.8758676
+        ],
+        [
+          0.1858156,
+          0.0528779,
+          -0.8758676
+        ]
+      ]
+    },
+    {
+      "id": "affinity",
+      "name": "Сродство",
+      "ref": "4.4.3",
+      "school": "spirit",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.74,
+        "release": 0.9032,
+        "hold": 1.08,
+        "impact": 1.1232,
+        "recover": 1.76,
+        "idle": 2.46,
+        "end": 3.3432
+      },
+      "cue": "Выбор сродства",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.9032,
+          "spirit-cast"
+        ],
+        [
+          1.1232,
+          "spirit-affinity-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0903667,
+          0.0343746,
+          -0.7311389
+        ],
+        [
+          0.0903667,
+          0.0327629,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "illusion",
+      "name": "Иллюзорный образ",
+      "ref": "4.4.11",
+      "school": "spirit",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.5,
+        "release": 0.6632,
+        "hold": 0.84,
+        "impact": 0.9132,
+        "recover": 1.52,
+        "idle": 2.22,
+        "end": 3.8832
+      },
+      "cue": "Образ отвлекает цель",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.6632,
+          "spirit-cast"
+        ],
+        [
+          0.9132,
+          "spirit-illusion-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1473289,
+          0.0608141,
+          -0.8716009
+        ],
+        [
+          0.2342902,
+          0.0588257,
+          -0.8716009
+        ]
+      ]
+    },
+    {
+      "id": "recognition",
+      "name": "Распознавание чар",
+      "ref": "4.4.13",
+      "school": "spirit",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.42,
+        "release": 0.5832,
+        "hold": 0.76,
+        "impact": 0.9332,
+        "recover": 1.44,
+        "idle": 2.14,
+        "end": 2.7532
+      },
+      "cue": "Обнаружение метки",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.5832,
+          "spirit-cast"
+        ],
+        [
+          0.9332,
+          "spirit-recognition-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0974141,
+          0.0349194,
+          -0.7311389
+        ],
+        [
+          0.0974141,
+          0.0336706,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "swap",
+      "name": "Обмен тенями",
+      "ref": "4.4.18",
+      "school": "spirit",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.45,
+        "release": 0.6132,
+        "hold": 0.79,
+        "impact": 0.8832,
+        "recover": 1.47,
+        "idle": 2.17,
+        "end": 2.9532
+      },
+      "cue": "Смена позиций",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.6132,
+          "spirit-cast"
+        ],
+        [
+          0.8832,
+          "spirit-swap-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1978654,
+          0.0300908,
+          -0.7478673
+        ],
+        [
+          0.1978654,
+          0.0286537,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "wolf",
+      "name": "Призрачный волк",
+      "ref": "4.4.17",
+      "school": "spirit",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.4,
+        "release": 0.5632,
+        "hold": 0.74,
+        "impact": 2.5632,
+        "recover": 1.42,
+        "idle": 2.12,
+        "end": 7.9332
+      },
+      "cue": "Укусы духа",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.5632,
+          "spirit-cast"
+        ],
+        [
+          2.5632,
+          "dark-claw-hit"
+        ],
+        [
+          0.6532,
+          "spirit-wolf-hit"
+        ],
+        [
+          4.5632,
+          "dark-claw-hit"
+        ],
+        [
+          6.5632,
+          "dark-claw-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1501351,
+          0.0605323,
+          -0.8716009
+        ],
+        [
+          0.2370964,
+          0.0591127,
+          -0.8716009
+        ]
+      ],
+      "rates": [
+        1,
+        1,
+        1.08,
+        1,
+        0.91,
+        1.19
+      ]
+    },
+    {
+      "id": "flock",
+      "name": "Воронья стая",
+      "ref": "4.4.19",
+      "school": "spirit",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.55,
+        "release": 0.7132,
+        "hold": 0.89,
+        "impact": 1.4732,
+        "recover": 1.57,
+        "idle": 2.27,
+        "end": 3.5432
+      },
+      "cue": "Налёт стаи",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.7132,
+          "spirit-cast"
+        ],
+        [
+          1.4732,
+          "spirit-flock-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1292383,
+          0.0575875,
+          -0.8502675
+        ],
+        [
+          0.1899281,
+          -0.0215801,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "ember",
+      "name": "Огненная искра",
+      "ref": "4.4.20",
+      "school": "fire",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.4,
+        "release": 0.5632,
+        "hold": 0.74,
+        "impact": 1.0232,
+        "recover": 1.42,
+        "idle": 2.12,
+        "end": 3.4932
+      },
+      "cue": "Поджог",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.5632,
+          "fire-cast"
+        ],
+        [
+          1.0232,
+          "fire-ember-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.13357,
+          0.0552698,
+          -0.8502675
+        ],
+        [
+          0.1933814,
+          -0.0228561,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "flare",
+      "name": "Вспышка",
+      "ref": "4.4.21",
+      "school": "fire",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.25,
+        "release": 0.4132,
+        "hold": 0.59,
+        "impact": 0.6632,
+        "recover": 1.27,
+        "idle": 1.97,
+        "end": 2.4832
+      },
+      "cue": "Вспышка на горящей цели",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.4132,
+          "fire-cast"
+        ],
+        [
+          0.6632,
+          "fire-flare-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1995145,
+          0.0290227,
+          -0.7478673
+        ],
+        [
+          0.1995145,
+          0.0288703,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "brand",
+      "name": "Пылающий клинок",
+      "ref": "4.4.23",
+      "school": "fire",
+      "type": "attack",
+      "blade": true,
+      "events": {
+        "charge": 0,
+        "cast": 0.45,
+        "release": 0.6132,
+        "hold": 0.79,
+        "impact": 0.6482,
+        "recover": 1.47,
+        "idle": 2.17,
+        "end": 3.0682
+      },
+      "cue": "Горящий след клинка",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.6132,
+          "fire-cast"
+        ],
+        [
+          0.6482,
+          "fire-brand-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2142117,
+          -0.0263143,
+          -0.7222672
+        ],
+        [
+          0.1600733,
+          -0.0469701,
+          -1.0332651
+        ]
+      ]
+    },
+    {
+      "id": "heat",
+      "name": "Жар углей",
+      "ref": "4.4.22",
+      "school": "fire",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.61,
+        "release": 0.7732,
+        "hold": 0.95,
+        "impact": 1.1632,
+        "recover": 1.63,
+        "idle": 2.33,
+        "end": 2.9832
+      },
+      "cue": "Возврат маны",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.7732,
+          "fire-cast"
+        ],
+        [
+          1.1632,
+          "fire-heat-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0893613,
+          0.0349617,
+          -0.7311389
+        ],
+        [
+          0.0893613,
+          0.033155,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "trail",
+      "name": "Огненный след",
+      "ref": "4.4.24",
+      "school": "fire",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.44,
+        "release": 0.6032,
+        "hold": 0.78,
+        "impact": 1.2932,
+        "recover": 1.46,
+        "idle": 2.16,
+        "end": 3.7632
+      },
+      "cue": "Огонь на земле",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.6032,
+          "fire-cast"
+        ],
+        [
+          1.2932,
+          "fire-trail-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1108685,
+          -0.0910003,
+          -0.8588009
+        ],
+        [
+          0.1127522,
+          -0.0926501,
+          -0.8588009
+        ]
+      ]
+    },
+    {
+      "id": "meteor",
+      "name": "Метеор",
+      "ref": "4.4.25",
+      "school": "fire",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 1.4,
+        "release": 1.5632,
+        "hold": 1.74,
+        "impact": 2.2432,
+        "recover": 2.42,
+        "idle": 3.12,
+        "end": 4.9132
+      },
+      "cue": "Падение метеора",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          1.5632,
+          "fire-cast"
+        ],
+        [
+          2.2432,
+          "fire-meteor-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1826939,
+          0.0532013,
+          -0.9014677
+        ],
+        [
+          0.1826939,
+          0.0555465,
+          -0.9014677
+        ]
+      ]
+    },
+    {
+      "id": "hex",
+      "name": "Печать тьмы",
+      "ref": "4.4.26",
+      "school": "dark",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.35,
+        "release": 0.5132,
+        "hold": 0.69,
+        "impact": 1.0032,
+        "recover": 1.37,
+        "idle": 2.07,
+        "end": 3.3232
+      },
+      "cue": "Метка тьмы",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.5132,
+          "dark-cast"
+        ],
+        [
+          1.0032,
+          "dark-hex-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1306886,
+          0.0588031,
+          -0.8502675
+        ],
+        [
+          0.1910843,
+          -0.0197489,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "drain",
+      "name": "Похищение",
+      "ref": "4.4.27",
+      "school": "dark",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.7,
+        "release": 0.8632,
+        "hold": 1.04,
+        "impact": 1.4332,
+        "recover": 1.72,
+        "idle": 2.42,
+        "end": 3.5032
+      },
+      "cue": "Похищение здоровья",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.8632,
+          "dark-cast"
+        ],
+        [
+          1.4332,
+          "dark-drain-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.075779,
+          0.0157388,
+          -0.7478673
+        ],
+        [
+          0.075779,
+          0.0139667,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "claw",
+      "name": "Коготь тени",
+      "ref": "4.4.29",
+      "school": "dark",
+      "type": "attack",
+      "blade": true,
+      "events": {
+        "charge": 0,
+        "cast": 0.43,
+        "release": 0.5932,
+        "hold": 0.77,
+        "impact": 0.6332,
+        "recover": 1.45,
+        "idle": 2.15,
+        "end": 2.5532
+      },
+      "cue": "Удар по метке",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.5932,
+          "dark-cast"
+        ],
+        [
+          0.6332,
+          "dark-claw-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2210064,
+          -0.0263651,
+          -0.7222672
+        ],
+        [
+          0.1472602,
+          -0.0707646,
+          -1.044926
+        ]
+      ]
+    },
+    {
+      "id": "harvest",
+      "name": "Сбор душ",
+      "ref": "4.4.28",
+      "school": "dark",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.63,
+        "release": 0.7932,
+        "hold": 0.97,
+        "impact": 1.2932,
+        "recover": 1.65,
+        "idle": 2.35,
+        "end": 3.1132
+      },
+      "cue": "Поглощение печати",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.7932,
+          "dark-cast"
+        ],
+        [
+          1.2932,
+          "dark-harvest-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0962587,
+          0.0349014,
+          -0.7311389
+        ],
+        [
+          0.0962587,
+          0.0330935,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "veil",
+      "name": "Покров тьмы",
+      "ref": "4.4.30",
+      "school": "dark",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.56,
+        "release": 0.7232,
+        "hold": 0.9,
+        "impact": 1.5832,
+        "recover": 1.58,
+        "idle": 2.28,
+        "end": 3.6632
+      },
+      "cue": "Метка на атакующем",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.7232,
+          "dark-cast"
+        ],
+        [
+          1.5832,
+          "dark-veil-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1838033,
+          0.0547608,
+          -0.8758676
+        ],
+        [
+          0.1838033,
+          0.052565,
+          -0.8758676
+        ]
+      ]
+    },
+    {
+      "id": "chains",
+      "name": "Сумрачные цепи",
+      "ref": "4.4.31",
+      "school": "dark",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.5,
+        "release": 0.6632,
+        "hold": 0.84,
+        "impact": 1.1632,
+        "recover": 1.52,
+        "idle": 2.22,
+        "end": 3.9832
+      },
+      "cue": "Сковывание цели",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.6632,
+          "dark-cast"
+        ],
+        [
+          1.1632,
+          "dark-chains-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0794238,
+          0.0162262,
+          -0.7478673
+        ],
+        [
+          0.0794238,
+          0.0145826,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "light",
+      "name": "Луч света",
+      "ref": "4.4.32",
+      "school": "heal",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.65,
+        "release": 0.8132,
+        "hold": 0.99,
+        "impact": 1.1732,
+        "recover": 1.67,
+        "idle": 2.37,
+        "end": 3.1132
+      },
+      "cue": "Исцеление союзника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8132,
+          "heal-cast"
+        ],
+        [
+          1.1732,
+          "heal-light-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1298866,
+          0.0511452,
+          -0.8502675
+        ],
+        [
+          0.190445,
+          -0.0267773,
+          -0.7098802
+        ]
+      ]
+    },
+    {
+      "id": "spring",
+      "name": "Живой источник",
+      "ref": "4.4.33",
+      "school": "heal",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.45,
+        "release": 0.6132,
+        "hold": 0.79,
+        "impact": 0.9632,
+        "recover": 1.47,
+        "idle": 2.17,
+        "end": 4.0332
+      },
+      "cue": "Импульсы источника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.6132,
+          "heal-cast"
+        ],
+        [
+          0.9632,
+          "heal-spring-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1096957,
+          -0.1033926,
+          -0.8588009
+        ],
+        [
+          0.1115794,
+          -0.1051001,
+          -0.8588009
+        ]
+      ]
+    },
+    {
+      "id": "artifact",
+      "name": "Распознавание артефактов",
+      "ref": "4.4.4",
+      "school": "heal",
+      "type": "passive",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.67,
+        "release": 0.8332,
+        "hold": 1.01,
+        "impact": 1.2032,
+        "recover": 1.69,
+        "idle": 2.39,
+        "end": 3.2632
+      },
+      "cue": "Распознавание яда",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8332,
+          "heal-cast"
+        ],
+        [
+          1.2032,
+          "heal-artifact-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0991284,
+          0.0347466,
+          -0.7311389
+        ],
+        [
+          0.0991284,
+          0.0329707,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "cleanse",
+      "name": "Очищение",
+      "ref": "4.4.34",
+      "school": "heal",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.28,
+        "release": 0.4432,
+        "hold": 0.62,
+        "impact": 0.7932,
+        "recover": 1.3,
+        "idle": 2,
+        "end": 2.9932
+      },
+      "cue": "Яд рассеян",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.4432,
+          "heal-cast"
+        ],
+        [
+          0.7932,
+          "heal-cleanse-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.200921,
+          0.0292528,
+          -0.7478673
+        ],
+        [
+          0.200921,
+          0.0288793,
+          -0.7478673
+        ]
+      ]
+    },
+    {
+      "id": "guardian",
+      "name": "Крылья хранителя",
+      "ref": "4.4.35",
+      "school": "heal",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.66,
+        "release": 0.8232,
+        "hold": 1,
+        "impact": 1.2932,
+        "recover": 1.68,
+        "idle": 2.38,
+        "end": 4.0632
+      },
+      "cue": "Защита союзника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8232,
+          "heal-cast"
+        ],
+        [
+          1.2932,
+          "heal-guardian-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.185931,
+          0.0544218,
+          -0.8758676
+        ],
+        [
+          0.185931,
+          0.0521821,
+          -0.8758676
+        ]
+      ]
+    },
+    {
+      "id": "dawn",
+      "name": "Второй рассвет",
+      "ref": "4.4.36",
+      "school": "heal",
+      "type": "active",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 1.1,
+        "release": 1.2632,
+        "hold": 1.44,
+        "impact": 1.7932,
+        "recover": 2.12,
+        "idle": 2.82,
+        "end": 4.4432
+      },
+      "cue": "Групповое лечение",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          1.2632,
+          "heal-cast"
+        ],
+        [
+          1.7932,
+          "heal-dawn-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1791891,
+          0.0559162,
+          -0.9014677
+        ],
+        [
+          0.1791891,
+          0.0566996,
+          -0.9014677
+        ]
+      ]
+    },
+    {
+      "id": "frost_lord",
+      "name": "Повелитель мороза",
+      "ability": "Власть над льдом",
+      "ref": "5.2.15",
+      "school": "frost",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.98,
+        "release": 1.1432,
+        "hold": 1.32,
+        "impact": 1.5832,
+        "recover": 2,
+        "idle": 2.7,
+        "end": 4.4032
+      },
+      "cue": "Морозное поле",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          1.1432,
+          "frost-cast"
+        ],
+        [
+          1.5832,
+          "frost-frost_lord-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1032453,
+          -0.1065333,
+          -0.8588009
+        ],
+        [
+          0.1051289,
+          -0.106841,
+          -0.8588009
+        ]
+      ]
+    },
+    {
+      "id": "spirit_lord",
+      "name": "Повелитель духов",
+      "ability": "Зов хранителя",
+      "ref": "5.2.16",
+      "school": "spirit",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.83,
+        "release": 0.9932,
+        "hold": 1.17,
+        "impact": 1.5532,
+        "recover": 1.85,
+        "idle": 2.55,
+        "end": 4.3732
+      },
+      "cue": "Медведь защищает мага",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.9932,
+          "spirit-cast"
+        ],
+        [
+          1.5532,
+          "spirit-spirit_lord-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.139657,
+          0.0591494,
+          -0.8716009
+        ],
+        [
+          0.2266184,
+          0.0576315,
+          -0.8716009
+        ]
+      ]
+    },
+    {
+      "id": "rune_blade",
+      "name": "Рунный клинок",
+      "ability": "Посвящение клинка",
+      "ref": "5.2.13",
+      "school": "rune",
+      "type": "master",
+      "blade": true,
+      "events": {
+        "charge": 0,
+        "firstImpact": 0.235,
+        "cast": 0.48,
+        "release": 0.6432,
+        "hold": 0.82,
+        "impact": 0.7032,
+        "recover": 1.5,
+        "idle": 2.2,
+        "end": 2.8732
+      },
+      "cue": "Завершение руны",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6432,
+          "rune-cast"
+        ],
+        [
+          0.7032,
+          "rune-rune_blade-hit"
+        ],
+        [
+          0.235,
+          "rune-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.2206976,
+          -0.0262611,
+          -0.7222672
+        ],
+        [
+          0.163231,
+          0.069285,
+          -0.9926511
+        ]
+      ]
+    },
+    {
+      "id": "artisan",
+      "name": "Кузнец артефактов",
+      "ability": "Именная работа",
+      "ref": "5.2.14",
+      "school": "rune",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.93,
+        "release": 1.0932,
+        "hold": 1.27,
+        "impact": 1.4532,
+        "recover": 1.95,
+        "idle": 2.65,
+        "end": 3.7532
+      },
+      "cue": "Клеймо мастера",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          1.0932,
+          "rune-cast"
+        ],
+        [
+          1.4532,
+          "rune-artisan-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.0913827,
+          0.0328886,
+          -0.7311389
+        ],
+        [
+          0.0913827,
+          0.032286,
+          -0.7311389
+        ]
+      ]
+    },
+    {
+      "id": "pyromancer",
+      "name": "Пиромант",
+      "ability": "Блуждающее солнце",
+      "ref": "5.2.17",
+      "school": "fire",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.62,
+        "release": 0.7832,
+        "hold": 0.96,
+        "impact": 3.7832,
+        "recover": 1.64,
+        "idle": 2.34,
+        "end": 5.8032
+      },
+      "cue": "Солнце взрывается",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.7832,
+          "fire-cast"
+        ],
+        [
+          3.7832,
+          "fire-pyromancer-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1735037,
+          0.0605819,
+          -0.9014677
+        ],
+        [
+          0.1735037,
+          0.0582356,
+          -0.9014677
+        ]
+      ]
+    },
+    {
+      "id": "necromancer",
+      "name": "Некромант",
+      "ability": "Долг мёртвых",
+      "ref": "5.2.18",
+      "school": "dark",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.8,
+        "release": 0.9632,
+        "hold": 1.14,
+        "impact": 2.4432,
+        "recover": 1.82,
+        "idle": 2.52,
+        "end": 4.5132
+      },
+      "cue": "Удар стража",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.9632,
+          "dark-cast"
+        ],
+        [
+          2.4432,
+          "dark-necromancer-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1875733,
+          0.0292174,
+          -0.8716009
+        ],
+        [
+          0.1875733,
+          0.087945,
+          -0.8716009
+        ]
+      ]
+    },
+    {
+      "id": "light_archon",
+      "name": "Архонт света",
+      "ability": "Утренняя звезда",
+      "ref": "5.2.19",
+      "school": "heal",
+      "type": "master",
+      "blade": false,
+      "events": {
+        "charge": 0,
+        "cast": 0.7,
+        "release": 0.8632,
+        "hold": 1.04,
+        "impact": 2.1132,
+        "recover": 1.72,
+        "idle": 2.42,
+        "end": 4.3332
+      },
+      "cue": "Перенос и возврат здоровья",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8632,
+          "heal-cast"
+        ],
+        [
+          2.1132,
+          "heal-light_archon-hit"
+        ]
+      ],
+      "sourcesAtRelease": [
+        [
+          -0.1859013,
+          0.0601526,
+          -0.9014677
+        ],
+        [
+          0.1859013,
+          0.057919,
+          -0.9014677
+        ]
+      ]
+    }
+  ]
+}
