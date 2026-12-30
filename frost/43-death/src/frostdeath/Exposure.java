@@ -21,7 +21,7 @@ final class Exposure {
         mark.putLong("until",p.level().getGameTime()+rules.shelterTicks());
         mark.putInt("radius",rules.shelterRadius());
         p.getPersistentData().put(ZONE,mark);
-        p.displayClientMessage(Component.literal("Рядом с местом возрождения безопасно ещё "+rules.shelterTicks()/20+
+        p.displayClientMessage(Component.literal("У точки возрождения защита от боя и мороза ещё "+rules.shelterTicks()/20+
             " с. Атака, взлом или чужая добыча снимают защиту."),true);
     }
     static boolean inside(ServerPlayer p){
@@ -49,6 +49,9 @@ final class Exposure {
         if(!(event.getEntity() instanceof ServerPlayer p)||!Campaign.present(p))return;
         var source=event.getSource();
         var attacker=source.getEntity();
+        if(attacker==null&&Incident.cold(source)&&inside(p)){
+            event.setCanceled(true);return;
+        }
         if(attacker==p)return;
         if(attacker instanceof ServerPlayer other)commit(other);
         else if(Incident.gunner(p,source)==null)return;

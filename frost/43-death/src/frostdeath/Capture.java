@@ -108,6 +108,7 @@ final class Capture {
             // World callbacks and notifications run after durable commit. A failing listener
             // there must not allow Corpse's catch block to leave a second loose drop.
             if(success||game.ledger.recorded(f.id)){
+                game.shipping.clock.clearAssailant(p.getUUID());
                 f.accepted=true;
                 done.add(p);
                 e.removeDrops();
@@ -130,5 +131,5 @@ final class Capture {
         // Outside the campaign leave the pre-Corpse result intact, including TrialKit filtering.
         if(f.id!=null&&e.getDrops().isEmpty()&&game.ledger.ready())e.getDrops().addAll(f.original);
     }
-    void respawn(ServerPlayer p){done.remove(p);current.remove(p);outfits.remove(p);Incident.forget(p);}
+    void respawn(ServerPlayer p){done.remove(p);current.remove(p);outfits.remove(p);}
 }

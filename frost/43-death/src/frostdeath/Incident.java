@@ -9,7 +9,6 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 /** A kill assist, trap, ambiguous last attacker or a delayed fall creates no loot right. */
 record Incident(String reason,UUID victor) {
     private static final Set<String> BULLETS=Set.of("tacz:bullet","tacz:bullet_ignore_armor","tacz:bullet_void","tacz:bullet_void_ignore_armor");
-    private static final Map<ServerPlayer,Map<UUID,Long>> hits=new WeakHashMap<>();
     private record Shot(ServerPlayer victim,UUID owner,DamageSource source){}
     // Only the server's validated final turret collision installs this short-lived frame.
     private static final ThreadLocal<Shot> turret=new ThreadLocal<>();
@@ -25,35 +24,43 @@ record Incident(String reason,UUID victor) {
     }
     static void hurt(LivingDamageEvent.Post e){
         if(e.getNewDamage()>0&&FrostDeath.current!=null)FrostDeath.current.shipping.garage.landed(e);
-        if(e.getNewDamage()<=0||!(e.getEntity() instanceof ServerPlayer p)
-            ||!(e.getSource().getEntity() instanceof ServerPlayer a)||p==a||!Campaign.drops(p))return;
-        hits.computeIfAbsent(p,k->new HashMap<>()).put(a.getUUID(),p.level().getGameTime());
     }
-    static void forget(ServerPlayer p){hits.remove(p);}
-    static Incident resolve(ServerPlayer p,DamageSource source){
-        var ids=hits.remove(p);
-        if(ids==null)ids=new HashMap<>();
-        long now=p.level().getGameTime();
-        ids.values().removeIf(t->now-t>200);
-        var actor=source.getEntity();
+    static boolean cold(DamageSource source){
+        return source.is(DamageTypes.FREEZE)||source.is(net.minecraft.tags.DamageTypeTags.IS_FREEZING);
+    }
+    static String direct(ServerPlayer a,DamageSource source){
         var direct=source.getDirectEntity();
-        String key=source.typeHolder().unwrapKey().map(k->k.location().toString()).orElse("");
+        if(source.getEntity()!=a)return null;
+        if(direct==a&&source.is(DamageTypes.PLAYER_ATTACK))return "Ближний бой";
+        if(direct instanceof Projectile shot&&shot.getOwner()==a){
+            if(BULLETS.contains(key(source))&&shot.getClass().getName().equals("com.tacz.guns.entity.EntityKineticBullet"))
+                return "Выстрел";
+            if(source.is(DamageTypes.ARROW)||source.is(DamageTypes.TRIDENT))return "Попадание снаряда";
+        }
+        return null;
+    }
+    private static String key(DamageSource source){
+        return source.typeHolder().unwrapKey().map(k->k.location().toString()).orElse("");
+    }
+    static Incident resolve(ServerPlayer p,DamageSource source){
+        var actor=source.getEntity();
+        String key=key(source);
         var gunner=gunner(p,source);
         if(gunner!=null)return new Incident("Огонь турели",gunner);
         if(actor instanceof ServerPlayer a&&a!=p) {
-            ids.put(a.getUUID(),now);
-            // Several recent hits do not override the server's actual lethal player or projectile.
             if(!Campaign.present(a))return disputed("Источник не подтверждён",key);
-            if(direct==a&&source.is(DamageTypes.PLAYER_ATTACK))return new Incident("Ближний бой",a.getUUID());
-            if(direct instanceof Projectile shot&&shot.getOwner()==a) {
-                if(BULLETS.contains(key)&&shot.getClass().getName().equals("com.tacz.guns.entity.EntityKineticBullet"))
-                    return new Incident("Выстрел",a.getUUID());
-                if(source.is(DamageTypes.ARROW)||source.is(DamageTypes.TRIDENT))
-                    return new Incident("Попадание снаряда",a.getUUID());
-            }
-            return disputed("Косвенный урон",key);
+            String kind=direct(a,source);
+            return kind!=null?new Incident(kind,a.getUUID()):disputed("Косвенный урон",key);
         }
-        if(!ids.isEmpty())return disputed(source.is(DamageTypes.FALL)?"Падение после удара":"После боя",key);
+        // Only a tagged environmental freeze can finish a confirmed, still active hit.
+        // Vanilla kill messages, natural hazards and outgoing aggression grant no rights.
+        var by=FrostDeath.current.shipping.clock.assailant(p.getUUID());
+        if(actor==null&&cold(source)){
+            var attacker=by==null?null:p.server.getPlayerList().getPlayer(by);
+            if(attacker!=null&&attacker!=p&&Campaign.present(attacker))return new Incident("Холод после ранения",by);
+            return new Incident("Холод",null);
+        }
+        if(by!=null)return disputed(source.is(DamageTypes.FALL)?"Падение после удара":"После боя",key);
         if(key.startsWith("frostbases:")||key.isEmpty()||key.startsWith("tacz:")||actor==p)
             return disputed("Неясный источник",key);
         return new Incident(switch(key){
@@ -61,7 +68,6 @@ record Incident(String reason,UUID victor) {
             case "minecraft:lava","minecraft:in_fire","minecraft:on_fire" -> "Огонь";
             case "minecraft:drown" -> "Под водой";
             case "minecraft:out_of_world","minecraft:outside_border" -> "Край мира";
-            case "minecraft:freeze" -> "Холод";
             default -> actor instanceof net.minecraft.world.entity.Mob?"Нападение моба":"В пути";
         },null);
     }

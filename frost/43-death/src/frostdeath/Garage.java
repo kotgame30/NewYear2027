@@ -86,8 +86,10 @@ final class Garage {
         UUID from=a!=null&&Campaign.eligible(a)?a.getUUID():Incident.gunner(to,e.getSource());
         if(from==null||from.equals(to.getUUID()))return;
         int ticks=game.rates.route.combat();
-        road.clock.mark(to.getUUID(),ticks);
-        if(a!=null)road.clock.mark(from,ticks);
+        var source=e.getSource();
+        boolean direct=to==e.getEntity()&&(Incident.gunner(to,source)!=null||
+            a!=null&&Campaign.present(a)&&Incident.direct(a,source)!=null);
+        road.clock.landed(to.getUUID(),from,ticks,direct,a!=null);
     }
     void leave(ServerPlayer p){approaches.remove(p.getUUID());notice.remove(p.getUUID());}
     void check(ServerPlayer p){

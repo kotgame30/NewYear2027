@@ -58,6 +58,7 @@ final class Service {
         quiet.remove(p.getUUID());last.remove(p.getUUID());
     }
     void respawn(ServerPlayer p){
+        shipping.clock.clearAssailant(p.getUUID());
         capture.respawn(p);forgetMenu(p);
         last.remove(p.getUUID());
         if(!Campaign.eligible(p))return;

@@ -150,6 +150,27 @@ public final class Contraband {
             throw new IllegalStateException("Attach on the server thread after ServerStartingEvent");
         return game.shipping.register(Objects.requireNonNull(partner));
     }
+    /** Snapshot for campaign admission only, server thread, before switching inventories.
+     * A reserved workshop order is resumable. Refuse admission during an actual machine
+     * cycle or a cash decision, never for a saved debt, an open page or an unclaimed grave.
+     * No pause callback here: JourneyClock follows the campaign's Integrated.freezes.
+     */
+    public static final int IN_COMBAT=1, CARRYING=2, SETTLING=4, UNAVAILABLE=8;
+    public static int activity(ServerPlayer actor){
+        var game=FrostDeath.current;
+        if(actor==null||game==null||actor.server!=game.server||!game.server.isSameThread()||
+            !game.ledger.ready()||!game.shipping.enabled||game.server.getPlayerList().getPlayer(actor.getUUID())!=actor)
+            return UNAVAILABLE;
+        var road=game.shipping;
+        UUID who=actor.getUUID();
+        int flags=Math.max(road.clock.fight(who),road.garage.remaining(actor))>0?IN_COMBAT:0;
+        if(road.workshop.running(who))flags|=SETTLING;
+        for(var lot:game.ledger.all()){
+            if(Dispatch.sameCourier(lot,who))flags|=CARRYING;
+            if(Workshop.owns(lot,who)&&!Workshop.held(lot))flags|=SETTLING;
+        }
+        return flags;
+    }
     /** Called on a server-verified lock attempt, before the first progress tick. */
     public static void exposed(ServerPlayer actor){
         if(FrostDeath.current!=null&&actor.server==FrostDeath.current.server&&actor.server.isSameThread())Exposure.commit(actor);

@@ -13,7 +13,10 @@ final class JourneyClock {
     private final Path file;
     private final MinecraftServer server;
     private final Map<UUID,Long> played=new HashMap<>();
-    private final Map<UUID,Long> hot=new HashMap<>();
+    // The same server combat mark drives entry, arena admission and delayed cold deaths.
+    // The player's own later shot can keep the garage closed, never renew a previous assailant.
+    private record Combat(long until,UUID by,long receivedUntil) {}
+    private final Map<UUID,Combat> hot=new HashMap<>();
     private long now,saved;
     private boolean dirty;
     // At most one immutable, time-only snapshot can be in flight. All ownership,
@@ -37,20 +40,45 @@ final class JourneyClock {
                 var id=row.getUUID("id");
                 long ticks=row.getLong("played");
                 if(ticks<0||ticks>now||played.put(id,ticks)!=null)throw new IOException("Invalid participant clock");
-                if(row.getLong("combat")>now)hot.put(id,row.getLong("combat"));
+                long until=row.getLong("combat");
+                if(until>now){
+                    long hit=row.getLong("receivedUntil");
+                    UUID by=row.hasUUID("by")?row.getUUID("by"):null;
+                    if(hit<=now||hit>until||id.equals(by))by=null;
+                    hot.put(id,new Combat(until,by,by==null?0:hit));
+                }
             }
         }
     }
     long now(){return now;}
     long personal(UUID subject){return played.getOrDefault(subject,0L);}
-    long fight(UUID subject){return Math.max(0,hot.getOrDefault(subject,0L)-now);}
-    void mark(UUID subject,int ticks){
-        if(subject==null||ticks<=0)return;
-        long before=hot.getOrDefault(subject,0L);
-        if(before>=now+ticks)return;
-        hot.put(subject,now+ticks);
+    long fight(UUID subject){
+        var slot=hot.get(subject);
+        return slot==null?0:Math.max(0,slot.until-now);
+    }
+    void landed(UUID victim,UUID attacker,int ticks,boolean direct,boolean markAttacker){
+        if(ticks<=0||victim.equals(attacker))return;
+        boolean entering=fight(victim)==0||markAttacker&&fight(attacker)==0;
+        long end=now+ticks;
+        hot.put(victim,new Combat(Math.max(end,now+fight(victim)),direct?attacker:null,direct?end:0));
+        if(markAttacker){
+            var old=hot.get(attacker);
+            if(old==null||old.until<=now)hot.put(attacker,new Combat(end,null,0));
+            else if(old.until<end)hot.put(attacker,new Combat(end,old.by,old.receivedUntil));
+        }
         dirty=true;
-        if(before<=now)save();
+        if(entering)save();
+    }
+    UUID assailant(UUID victim){
+        var slot=hot.get(victim);
+        return slot==null||slot.receivedUntil<=now?null:slot.by;
+    }
+    void clearAssailant(UUID victim){
+        var slot=hot.get(victim);
+        if(slot!=null&&slot.by!=null){
+            hot.put(victim,new Combat(slot.until,null,0));
+            dirty=true;
+        }
     }
     void tick(boolean occupied){
         if(periodic!=null&&periodic.isDone())joinWrite();
@@ -83,13 +111,20 @@ final class JourneyClock {
     private CompoundTag snapshot(){
         var tag=new CompoundTag();
         tag.putInt("format",2);tag.putLong("active",now);
-        hot.values().removeIf(t->t<=now);
+        hot.values().removeIf(t->t.until<=now);
         var ids=new TreeSet<>(played.keySet());ids.addAll(hot.keySet());
         var players=new ListTag();
         for(var id:ids){
             var row=new CompoundTag();
             row.putUUID("id",id);row.putLong("played",personal(id));
-            if(hot.containsKey(id))row.putLong("combat",hot.get(id));
+            var slot=hot.get(id);
+            if(slot!=null){
+                row.putLong("combat",slot.until);
+                if(slot.by!=null&&slot.receivedUntil>now){
+                    row.putUUID("by",slot.by);
+                    row.putLong("receivedUntil",slot.receivedUntil);
+                }
+            }
             players.add(row);
         }
         tag.put("players",players);
