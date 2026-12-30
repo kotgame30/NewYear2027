@@ -319,6 +319,11 @@ final class Course {
                 for(var e:actors){
                     var bounds=e.getBoundingBox();
                     if(!near.intersects(bounds))continue;
+                    // A spider at y + 2.01 stands ON the hard roof. The 10 cm
+                    // clearance halo would otherwise stop both gears forever.
+                    // Do not exempt people or anything below the actual roof.
+                    if(driver!=null&&driver.travelling()&&e instanceof Mob&&bounds.minY>=p.y+2.00999&&
+                        Gelik.aboveRoof(world,p,bounds))continue;
                     if(e instanceof net.minecraft.world.entity.player.Player&&Gelik.blocks(p,bounds))return Risk.PERSON;
                     if(!hull.touches(bounds.inflate(.06)))continue;
                     if(e instanceof LivingEntity||e.isVehicle()||e.getDeltaMovement().horizontalDistanceSqr()>.0004)

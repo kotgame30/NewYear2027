@@ -17,6 +17,36 @@ import net.neoforged.neoforge.client.event.*;
 @EventBusSubscriber(modid="frostmarket",value=Dist.CLIENT)
 public final class CarCabin {
     private static boolean held;
+    // Keep armour, the current skin and the normal renderer's equipment layers.
+    // The vanilla sitting model is wider than the seat with an item in hand.
+    // Fit its pelvis to the cushion instead of scaling about world ground.
+    private static final java.util.Map<com.mojang.blaze3d.vertex.PoseStack.Pose,com.mojang.blaze3d.vertex.PoseStack.Pose>
+        fitted=new java.util.WeakHashMap<>();
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void passenger(RenderPlayerEvent.Pre event){
+        var passenger=event.getEntity();
+        if(!(passenger.getVehicle() instanceof Gelik car))return;
+        int i=car.seat(passenger);var f=car.foma();
+        if(i<0||f==null||passenger.isSpectator())return;
+        float a=event.getPartialTick();
+        var seat=f.rendered(a).add(new net.minecraft.world.phys.Vec3(
+            (i%2==0?-.361:.361),i<2?.297:.322,i<2?-.268:.678)
+            .yRot(f.heading(a)*net.minecraft.util.Mth.DEG_TO_RAD));
+        var delta=seat.subtract(passenger.getPosition(a));
+        if(delta.lengthSqr()>3)return;
+        var stack=event.getPoseStack();
+        var root=stack.last();
+        fitted.put(root,root.copy());
+        stack.translate(delta.x,delta.y,delta.z);
+        stack.scale(.782f,.782f,.782f);
+    }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public static void afterPassenger(RenderPlayerEvent.Post event){
+        if(fitted.isEmpty())return;
+        var root=event.getPoseStack().last();
+        var before=fitted.remove(root);
+        if(before!=null){root.pose().set(before.pose());root.normal().set(before.normal());}
+    }
     private static Gelik prompted;
     private static boolean lastCall;
     // Consumed synchronously by the single world renderer. The portrait does not draw a car.
@@ -249,6 +279,7 @@ public final class CarCabin {
                 case CarInput.LEAVE->f.ridingAlong(seat)&&!f.travelling()?"Отменить поездку и выйти":"Выйти из машины";
                 case CarInput.RIDE->"Пристегнуться и ехать до остановки";
                 default->{
+                    if(f.waitingOnRoad())yield "Путь занят. Можно выйти на обочину";
                     if(f.travelling())yield f.roadside()?"Остановка на обочине":f.backing()?"Сдаём назад":"В пути";
                     if(seat==0)yield "Водительское место Фомы";
                     if(f.ridingAlong(seat)){

@@ -81,8 +81,9 @@ final class Winch {
         // The miner leaves his stool to light the charge. The siding stays
         // clear of all three paths, including the retreat from the centre.
         if(((groundwork.BeaverMiner)e).phase()!=0)flags|=RED;
-        handle=rig(w,f,handle,false,flags,age);
         cart=rig(w,f,cart,true,flags,age);
+        if(cart==null||cart.blocked())flags|=RED;
+        handle=rig(w,f,handle,false,flags,age);
         Sounding.tick(w,f);
     }
     private static void sound(ServerLevel w,BlockPos pos,SoundEvent effect,float gain,float tone){

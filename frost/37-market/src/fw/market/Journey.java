@@ -78,6 +78,8 @@ final class Journey {
     private Course road;
     private boolean reverse,planned,retryAtFork,retried;
     private double distance,velocity;
+    // Keep the position of the original obstruction, not just the gearbox.
+    private double turnaround=-1;
     private long since,until,quietUntil;
     private int lastSignals;
     private long now(){return Ledger.now();}
@@ -183,7 +185,13 @@ final class Journey {
             boolean driving=run.phase==Phase.ROAD||run.phase==Phase.SETTLE;
             if(driving&&run.stop==0&&bypass!=null&&r.getBoolean("bypass"))run.road=bypass;
             run.distance=Math.clamp(r.getDouble("metres"),run.road.start(run.stop),run.road.end(run.stop));
-            run.reverse=r.getBoolean("reverse");run.velocity=Math.clamp(r.getDouble("speed"),0,.33);
+            run.reverse=r.getBoolean("reverse");
+            if(run.reverse){
+                double limit=r.contains("turnaround")?r.getDouble("turnaround"):run.distance;
+                if(Double.isFinite(limit)&&Double.isFinite(run.distance))
+                    run.turnaround=Math.clamp(limit,run.distance,run.road.end(run.stop));
+            }
+            run.velocity=Math.clamp(r.getDouble("speed"),0,.33);
             run.planned=r.getBoolean("planned")||run.road==bypass;
             run.retried=r.getBoolean("retried");
             run.retryAtFork=r.getBoolean("retryAtFork")&&run.phase==Phase.ROAD&&run.reverse&&
@@ -199,7 +207,7 @@ final class Journey {
         road=course;planned=retryAtFork=retried=false;
         pullIn=-1;paused=haltUntil=0;caller=null;hailed=urgent=false;
         idleAt=now()+Math.min(stopTicks,20*(65+Math.floorMod(number*13+district*19+at*29,40)));
-        stop=at;distance=course.start(stop);velocity=0;blocked=0;lastSignals=0;
+        turnaround=-1;stop=at;distance=course.start(stop);velocity=0;blocked=0;lastSignals=0;
         starting=reverse=rollingIn=braked=false;since=now();until=now()+stopTicks;phase=Phase.PARKED;
     }
     private void record(){
@@ -213,6 +221,7 @@ final class Journey {
         r.putDouble("metres",distance);r.putDouble("speed",velocity);r.putInt("blocked",blocked);
         r.putBoolean("bypass",road==bypass);r.putBoolean("planned",planned);
         r.putBoolean("retryAtFork",retryAtFork);r.putBoolean("retried",retried);
+        r.putDouble("turnaround",turnaround);
         r.putBoolean("reverse",reverse);r.putInt("lights",lastSignals);root.put(KEY,r);
     }
     private void stage(Phase next,long ticks){
@@ -231,6 +240,7 @@ final class Journey {
                 run.urgent&&(run.phase==Phase.NOTICE||run.phase==Phase.BOARDING)));
             f.rideState(7,run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
             f.rideState(9,run.phase==Phase.PARKED&&f.trunk.busy());
+            f.rideState(10,run.phase==Phase.ROAD&&run.velocity<.001&&run.blocked>=35);
             if(f.destination().isEmpty()||run.phase!=Phase.ROAD||Ledger.now()%5==0){
                 boolean back=run.reverse&&!run.retryAtFork;
                 double goal=back?run.road.start(run.stop):run.road.end(run.stop);
@@ -427,6 +437,7 @@ final class Journey {
     }
     private void shift(Foma f,boolean back){
         pullIn=-1;reverse=back;blocked=0;velocity=0;
+        turnaround=back?distance:-1;
         lastSignals=2|8|(back?4:0);
         if(f!=null)f.ride(road.at(distance),-distance,0,steering(),lastSignals);
         stage(Phase.ROAD,14);
@@ -469,29 +480,50 @@ final class Journey {
     // Apply a low lateral impulse into clear space; never skip the next sweep,
     // move a player or damage a mob. Stop normally if there is nowhere to go.
     private void unpin(ServerLevel w,Foma f){
-        if(!urgent||reverse||distance-road.start(stop)>9||blocked>74||blocked%9!=1)return;
-        var hull=new Course.Hull(road.at(ahead(.32)),.23);
+        if(blocked!=1&&now()%10!=0)return;
+        // A hostile next to a closed door can remain in the swept envelope
+        // in BOTH directions, especially when it keeps tracking a passenger.
+        // Leave named/tamed mobs, players and actual roadblocks alone.
+        var hull=new Course.Hull(road.at(ahead(.46)),.30);
         for(var mob:w.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,hull.bounds.inflate(.28))){
-            if(!(mob instanceof net.minecraft.world.entity.monster.Zombie||
-                mob instanceof net.minecraft.world.entity.monster.AbstractSkeleton)||
-                mob.isNoAi()||!mob.isAlive()||mob.isPassenger()||mob.isVehicle()||mob.isLeashed()||
-                mob.hasCustomName()||mob.getMaxHealth()>80||!mob.onGround()||
-                !hull.touches(mob.getBoundingBox().inflate(.09)))continue;
+            if(!Guard.roadsideMob(mob)||!hull.touches(mob.getBoundingBox().inflate(.10)))continue;
+            f.guard.loseSight(mob);
+            if(!mob.onGround()||blocked<8||mob.getDeltaMovement().horizontalDistanceSqr()>.05)continue;
             var target=mob.getTarget();
             if(target!=null&&target!=f&&target.getVehicle()!=Gelik.cabin(f))continue;
             var at=f.relative(mob.position());
             double side=Math.copySign(1,at.x);
             var dir=f.local(side,0,0).subtract(f.local(0,0,0));
-            var moved=mob.getBoundingBox().move(dir.scale(.87)).deflate(.02);
-            if(!w.noCollision(mob,moved)||w.containsAnyLiquid(moved)||
-                !w.getBlockCollisions(mob,moved.move(0,-.25,0)).iterator().hasNext()||
-                !w.getEntities(mob,mob.getBoundingBox().expandTowards(dir),e->
-                    e instanceof net.minecraft.world.entity.player.Player&&!e.isSpectator()&&
-                    e.getVehicle()!=Gelik.cabin(f)).isEmpty())continue;
+            // Test the whole step. On ice use a smaller impulse and a longer
+            // envelope so the mob cannot slide into a buyer, lava or open water.
+            var sideStep=dir.scale(area().ice?2.16:1.55);
+            var corridor=mob.getBoundingBox().expandTowards(sideStep).deflate(.025,.01,.025);
+            if(!w.getEntities(mob,corridor.inflate(.18),e->e instanceof net.minecraft.world.entity.LivingEntity
+                &&e!=f&&!e.isSpectator()&&e.getVehicle()!=Gelik.cabin(f)).isEmpty())continue;
+            boolean safe=true;
+            for(int i=1;i<=5;i++){
+                var moved=mob.getBoundingBox().move(sideStep.scale(i*.2)).deflate(.025,.01,.025);
+                if(!w.noCollision(mob,moved)||w.containsAnyLiquid(moved)){safe=false;break;}
+                var ground=net.minecraft.core.BlockPos.containing(moved.getCenter().x,moved.minY-.09,moved.getCenter().z);
+                var base=w.getBlockState(ground);
+                if(!base.isFaceSturdy(w,ground,net.minecraft.core.Direction.UP)||!base.getFluidState().isEmpty()||
+                    base.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)){safe=false;break;}
+            }
+            if(!safe)continue;
             if(target==f)mob.setTarget(null);
             mob.getNavigation().stop();
-            mob.push(dir.x*.38,.08,dir.z*.38);
+            double amount=area().ice?.24:.37;
+            mob.push(dir.x*amount,.062,dir.z*amount);
         }
+    }
+    // Never demand that every chunk all the way to a distant dock be loaded
+    // before recovering from a temporary obstruction. Recheck the obstruction
+    // and one stopping distance beyond. Every subsequent cm is still swept.
+    private boolean forwardClear(ServerLevel w,Foma f){
+        double dock=road.end(stop);
+        double checkTo=Math.min(dock,Math.max(distance+10,Math.min(distance+18,turnaround+7)));
+        return road.sweep(w,f,distance,checkTo)==CLEAR&&
+            (checkTo<dock||Parking.check(w,course.stops.get(1-stop))==null);
     }
     private void travel(ServerLevel w,Foma f,double nearest){
         if(now()<until)return;
@@ -509,6 +541,11 @@ final class Journey {
             paused=haltUntil=0;pullIn=-1;lastSignals=2;caller=null;
             stage(Phase.ROAD,18);return;
         }
+        // A crossing animal or a slow buyer need not cause 200 m in reverse.
+        if(reverse&&!retryAtFork&&!retried&&turnaround>=distance+1.6&&turnaround<distance+7&&
+            now()%12==0&&forwardClear(w,f)){
+            retried=true;shift(f,false);return;
+        }
         if(!planned&&!reverse&&stop==0&&bypass!=null&&distance>=Course.FORK-1&&distance<=Course.FORK){
             var choice=chooseRoad(w,f);
             if(choice!=null)road=choice;
@@ -516,6 +553,13 @@ final class Journey {
             if(road==bypass)Ledger.background();
         }
         if(f!=null&&!hailed&&!reverse&&!urgent&&!Dispute.closed()&&now()%4==0&&distance-course.start(stop)>7)hail(w,f);
+        // A spider can climb onto the roof rather than approach a bumper.
+        // Leave it atop the moving vehicle until it steps off or slides behind.
+        if(f!=null&&now()%8==0){
+            var box=new Course.Hull(road.at(distance),.24).bounds.inflate(.15,.55,.15);
+            for(var mob:w.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,box))
+                f.guard.loseSight(mob);
+        }
         double remaining=Math.abs(target()-distance);
         double limit=reverse?.112:road.cornerSpeed(distance);
         if(road==bypass&&distance<Course.MERGE+road.second-course.second)limit=Math.min(limit,.19);
@@ -567,10 +611,9 @@ final class Journey {
                     distance<Course.MERGE+road.second-course.second;
                 shift(f,true);return;
             }
-            // Somebody may have closed the return path as well. If the entire way
-            // forward opens up, go on instead of idling forever against the new barrier.
-            if(reverse&&blocked>=120&&now()%80==0&&
-                road.sweep(w,f,distance,road.end(stop))==CLEAR&&Parking.check(w,course.stops.get(1-stop))==null){
+            // A second obstruction behind us. A short forward recovery is
+            // preferable to a permanent lock between two moving parties.
+            if(reverse&&blocked>=60&&now()%40==0&&forwardClear(w,f)){
                 retried=true;retryAtFork=false;shift(f,false);return;
             }
         }else blocked=0;

@@ -130,6 +130,33 @@ public final class Guard {
         var at=event.getExplosion().center();
         if(at.distanceToSqr(f.position())<=24*24)f.guard.hear(at,null,"blast");
     }
+    // Close pursuit ends when a common hostile reaches the sealed body.
+    // Its last position is still useful to the mob. Do not recall it from
+    // other targets, including a player who has just left the vehicle.
+    private final Map<Mob,Long> screened=new WeakHashMap<>();
+    static boolean roadsideMob(Mob m){
+        return (m instanceof Zombie||m instanceof AbstractSkeleton||m instanceof Spider)&&
+            !m.isNoAi()&&m.isAlive()&&!m.isPassenger()&&!m.isVehicle()&&!m.isLeashed()&&
+            !m.hasCustomName()&&m.getMaxHealth()<=80;
+    }
+    private boolean behindGlass(LivingEntity target){
+        if(!f.travelling()||target==null)return false;
+        if(target==f)return true;
+        return target instanceof ServerPlayer p&&p.getVehicle() instanceof Gelik car&&car.foma()==f&&car.enclosed(p);
+    }
+    void loseSight(Mob mob){
+        if(!roadsideMob(mob)||!behindGlass(mob.getTarget()))return;
+        screened.put(mob,now()+72);
+        mob.setTarget(null);
+        mob.getNavigation().stop();
+    }
+    @SubscribeEvent public static void glass(LivingChangeTargetEvent event){
+        var f=Foma.live;
+        if(f==null||!(event.getEntity() instanceof Mob mob)||mob.level()!=f.level()||
+            !f.guard.behindGlass(event.getNewAboutToBeSetTarget()))return;
+        var until=f.guard.screened.get(mob);
+        if(until!=null&&until>f.guard.now())event.setNewAboutToBeSetTarget(null);
+    }
     // A closed passenger door blocks a zombie's melee reach during departure.
     // The parked vehicle is not a permanent shelter. Explosions still hurt.
     @SubscribeEvent public static void cabin(LivingIncomingDamageEvent event){

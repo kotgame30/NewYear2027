@@ -26,7 +26,7 @@ public final class Gelik extends Entity {
     private static final AABB[] BODY={
         new AABB(-.913,.33,-.894,.913,2.01,1.065),
         new AABB(-.935,.30,-2.324,.935,1.29,-.894),
-        new AABB(-.923,.36,1.065,.923,2.014,2.248)
+        new AABB(-.923,.36,1.065,.923,2.01,2.248)
     };
     private static final AABB TAIL=new AABB(.04,.727,-.104,1.66,1.925,.034);
     private static final AABB SPARE=new AABB(.38,.773,.032,1.18,1.58,.432);
@@ -251,6 +251,10 @@ public final class Gelik extends Entity {
     // body. Vanilla cannot resolve an overlap if we move such a corner into a
     // player between two movement packets. Stop before contact, including when
     // reversing. Round the pose exactly as in Foma.ride's synchronized fields.
+    static boolean aboveRoof(Level w,Course.Point pose,AABB box){
+        double snow=w.getBlockState(BlockPos.containing(pose.pos())).is(Blocks.SNOW)?.122:0;
+        return box.minY+.00001>=(float)pose.y()+snow+BODY[CABIN].maxY;
+    }
     static boolean blocks(Course.Point pose,AABB player){
         Vec3 centre=new Vec3((float)pose.x(),(float)pose.y(),(float)pose.z());
         AABB margin=player.inflate(.05).expandTowards(0,-.122,0);

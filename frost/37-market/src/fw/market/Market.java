@@ -31,7 +31,6 @@ public final class Market {
     static final DeferredHolder<Item,Wallet> WALLET=ITEMS.register("wallet",Wallet::new);
     static { ITEMS.register("board",()->new BlockItem(BOARD.get(),new Item.Properties())); }
     private static BlockPos plaza;
-    private static final Set<UUID> arrivals=new HashSet<>();
     private static boolean cashOnly;
     static boolean cashOnly(){return cashOnly;}
     private static boolean party(){return Boolean.getBoolean("frost.lodge");}
@@ -74,7 +73,7 @@ public final class Market {
         if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly)SiteSync.sync(p);
     }
     static BlockPos noticeAnchor(){return plaza;}
-    static void plaza(SiteFrame f){plaza=f.mode().equals("off")?null:f.anchor();arrivals.clear();}
+    static void plaza(SiteFrame f){plaza=f.mode().equals("off")?null:f.anchor();}
     @SubscribeEvent public void start(ServerStartedEvent event){
         if(party())return;
         var server=event.getServer();
@@ -123,7 +122,7 @@ public final class Market {
     }
     @SubscribeEvent public void stop(ServerStoppingEvent event){
         MarketCash.close();cashOnly=false;CoinSounds.clear();
-        MarketDirection.clear();Settlement.reset();Journey.shutdown();Foma.stop();Page.clear();Trade.clear();Ledger.stop();SiteActors.stop();SiteBook.stop();arrivals.clear();plaza=null;
+        MarketDirection.clear();Settlement.reset();Journey.shutdown();Foma.stop();Page.clear();Trade.clear();Ledger.stop();SiteActors.stop();SiteBook.stop();plaza=null;
     }
     @SubscribeEvent public void clonePlayer(PlayerEvent.Clone event){
         if(party()||!(event.getEntity() instanceof ServerPlayer player))return;
@@ -138,7 +137,7 @@ public final class Market {
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){
         if(event.getEntity() instanceof ServerPlayer p){
             if(Foma.live!=null)Gelik.eject(Foma.live,p);
-            SiteSync.logout(p);Page.close(p);Trade.leave(p);arrivals.remove(p.getUUID());
+            SiteSync.logout(p);Page.close(p);Trade.leave(p);
         }
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -166,9 +165,6 @@ public final class Market {
         for(var p:server.getPlayerList().getPlayers())if(ready(p)){
             if(!Page.busy(p))Ledger.collect(p,false);
             DriveBench.signal(p);
-            if(plaza!=null&&p.level()==server.overworld()&&plaza.closerToCenterThan(p.position(),7)
-                &&!Page.busy(p)&&arrivals.add(p.getUUID()))
-                Page.message(p,"Доска и торговцы · ПКМ     Обмен с игроком · Shift + ПКМ");
         }
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)

@@ -196,6 +196,7 @@ public final class Foma extends PathfinderMob {
     public boolean emergency(){return (entityData.get(TRIP)&64)!=0;}
     public boolean departing(){return (entityData.get(TRIP)&128)!=0;}
     public boolean waitingForTrade(){return (entityData.get(TRIP)&512)!=0;}
+    public boolean waitingOnRoad(){return travelling()&&(entityData.get(TRIP)&1024)!=0;}
     public boolean whiteout(){return (entityData.get(TRIP)&256)!=0;}
     void destination(String name,int metres){
         entityData.set(DESTINATION,name);entityData.set(REMAINING,metres);
