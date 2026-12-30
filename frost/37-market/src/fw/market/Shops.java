@@ -80,7 +80,7 @@ public final class Shops {
             + catalog.shiftTicks()/1200 + " минут игры. На паузе время стоит. Нажми, чтобы обновить.";
     }
 
-    private static boolean present(ServerPlayer p, Entity npc, ShopRole role) {
+    static boolean present(ServerPlayer p, Entity npc, ShopRole role) {
         return SiteBook.visible(role.face)&&npc.isAlive() && !npc.isRemoved() && p.level() == npc.level() && p.level().dimension() == Level.OVERWORLD
             && (npc instanceof Foma f?f.available(p):Market.near(p,npc)) && ShopRole.identify(npc) == role;
     }
@@ -91,6 +91,7 @@ public final class Shops {
         if (role != null && catalog != null && present(p,npc,role)){
             Page.locate(p,role.face);
             Resident.enter(p,npc,role);
+            if(Haul.receive(p,npc,role))return;
             if(role.face.equals("crow")&&npc.getUUID().equals(SitePlan.COUNTER)){RavenPress.open(p,npc,0,"");return;}
             if(role.face.equals("walrus")&&Lifeline.waiting(p)){Lifeline.offer(p,npc,0);return;}
             if(role.face.equals("beaver")&&Winch.waiting(p)){Winch.open(p,npc,0);return;}
@@ -375,23 +376,24 @@ public final class Shops {
             } else if (enough && left>0) u.primary(297,y+5,82,22,label,o.line(),detail);
             else u.button(297,y+5,82,22,left>0?"Условия":label,o.line(),left>0||help?detail:null);
         }
+        boolean freight=Haul.tab(u,p,npc,role,tab,shift);
         if(last>0) {
             u.button(16,190,67,22,"Назад",page>0?()->browse(p,npc,role,tab,page-1,"",false):null);
             u.text(94,197,47,(page+1)+" / "+(last+1));
             u.button(139,190,67,22,"Дальше",page<last?()->browse(p,npc,role,tab,page+1,"",false):null);
-            if(!guide&&!Settlement.active(role.face))u.text(214,197,165,"Смена через "+time());
+            if(!guide&&!freight&&!Settlement.active(role.face))u.text(214,197,165,"Смена через "+time());
         } else if(Settlement.active(role.face)){
             String bottom=tab==0?(mine==Kind.FIRST?"Первый заказ твой · один на все лавки":mine==null?"Личный заказ сдан":"Личная заявка только для тебя"):
                 tab==1?"Запас общий для всех":"Обмен без доплаты";
-            u.wrap(20,191,guide?183:360,2,bottom);
+            u.wrap(20,191,guide||freight?183:360,2,bottom);
         } else {
-            u.wrap(20,191,guide?183:360,2,!note.isEmpty()&&!error ? role.thanks : tab==0
+            u.wrap(20,191,guide||freight?183:360,2,!note.isEmpty()&&!error ? role.thanks : tab==0
                 ? (mine==null ? "Личный заказ сдан. Можно ещё закрыть общие партии." : mine==Kind.FIRST ? "Первая монета одна на весь посёлок. Дальше у тебя будет свой заказ каждую смену." :
                   "Личный заказ никто не перехватит. Остальные партии общие.")
                 : tab==1 ? "Цена указана за всю партию. Перед оплатой увидишь, откуда спишутся монеты."
                 : "Отдай указанную партию и забери товар. Монеты не нужны.");
         }
-        if(guide)u.button(214,190,166,22,"Рецепты обмена","Что принести в лавку и что можно сделать из полученного",
+        if(guide&&!freight)u.button(214,190,166,22,"Рецепты обмена","Что принести в лавку и что можно сделать из полученного",
             ()->SupplyGuide.show(p,role.face,()->browse(p,npc,role,tab,page,"",false),()->browse(p,npc,role,2,0,"",false)));
         u.hint((error?note:"Смена через "+time()+" · "+(tab==0?(mine==null?"Личный заказ сдан.":"Одна личная поставка за смену."):tab==1?"Запас общий для всех.":"Без доплаты.")));
         u.show(p);

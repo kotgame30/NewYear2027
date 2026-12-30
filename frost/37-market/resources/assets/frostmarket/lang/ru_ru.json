@@ -226,5 +226,12 @@
   "subtitles.frostmarket.foma.argue": "Фома · Вот и куплю! — Вот и покупайте! — И куплю!",
   "subtitles.frostmarket.foma.apology_scene": "Фома · Разговор об обидах.",
   "subtitles.frostmarket.dial": "Щёлкает настройка радио",
-  "subtitles.frostmarket.seek": "Магнитола ловит помехи"
+  "subtitles.frostmarket.seek": "Магнитола ловит помехи",
+  "item.frostmarket.bale_grinch": "Кипа почтовой бумаги",
+  "item.frostmarket.bale_sable": "Бухта каната",
+  "item.frostmarket.bale_beaver": "Полосы для пряжек",
+  "item.frostmarket.bale_crow": "Чернильный запас",
+  "item.frostmarket.bale_yeti": "Сухое топливо",
+  "item.frostmarket.bale_walrus": "Рыбный паёк",
+  "tooltip.frostmarket.bale": "Вези получателю или распусти ремни · ПКМ"
 }

@@ -258,7 +258,128 @@ public final class CargoArt {
         box(5,12.82,11.8,6.36,14.2,11.84,0xeb7650);
         save("claim_stamp",.352);
     }
+    static void bundles()throws Exception{
+        int[] cloth={0x326850,0x854559,0x85502e,0x463863,0x296364,0x39517c};
+        int[] cuff={0xcc3137,0xf18575,0xe68c32,0xc08ceb,0xe6572f,0x76adbc};
+        String[] names={"grinch","sable","beaver","crow","yeti","walrus"};
+        for(int i=0;i<6;i++)bale("bale_"+names[i],cloth[i],cuff[i],i);
+    }
+    static void emblem(int x,int y,int type){
+        switch(type){
+            case 0->{
+                r(x-1,y,16,12,EDGE);r(x,y,14,10,PAPER);
+                for(int k=0;k<6;k++){r(x+k,y+k,2,1,BRASS);r(x+12-k,y+k,2,1,BRASS);}
+                r(x+5,y+4,4,4,WINE);r(x+6,y+4,2,1,STAMP);
+            }
+            case 1->{
+                r(x,y,14,11,EDGE);r(x+2,y-1,10,14,GLINT);
+                r(x+3,y+1,7,10,BRASS);r(x+4,y,2,9,PAPER);r(x+7,y,2,10,FOIL);
+                r(x,y-1,14,2,0xf9856b);r(x,y+10,14,2,STAMP);
+                r(x+11,y+4,4,2,PAPER);r(x+13,y+6,3,2,PAPER);
+            }
+            case 2->{
+                r(x,y-1,14,14,0x3e3231);r(x+1,y,12,11,0x7d919e);
+                r(x+1,y,12,2,0xdbe8d9);r(x+2,y+2,2,7,TIN);r(x+4,y+2,5,7,0x4b6170);
+                r(x+9,y+3,2,6,0xcde3e1);r(x+7,y+6,5,2,PAPER);
+            }
+            case 3->{
+                r(x+1,y+7,9,6,INK);r(x+3,y+4,6,3,DEEP);r(x+2,y+4,8,2,GLINT);
+                r(x+2,y+8,2,3,0xba9cd8);
+                for(int j=0;j<9;j++){r(x+6+j,y+8-j,3,1,PAPER);if(j>2)r(x+6+j,y+6-j,3,2,FOIL);}
+            }
+            case 4->{
+                r(x+2,y+5,9,8,OX);r(x+3,y+4,8,8,STAMP);r(x+5,y+1,5,9,0xf3542d);
+                r(x+5,y-2,2,6,0xff7831);r(x+10,y+3,3,8,0xeb452a);
+                r(x+4,y+8,7,5,GLINT);r(x+6,y+5,3,8,GLINT);r(x+7,y+9,3,3,FOIL);
+            }
+            case 5->{
+                r(x+3,y+3,9,7,0x193844);r(x+1,y+5,13,4,0x70b6ba);
+                r(x+3,y+3,8,4,0x8dd9db);r(x+4,y+7,7,3,FOIL);r(x+4,y+4,2,2,INK);
+                r(x+13,y+3,2,7,0xf38f69);r(x+7,y+1,4,2,STAMP);
+            }
+        }
+    }
+    static void bale(String name,int cloth,int cuff,int type)throws Exception{
+        canvas();
+        int seam=0x291e1a,strap=0xa66636;
+        for(int j=0;j<32;j++){
+            r(0,j,48,1,j<3?cuff:j==31?seam:cloth);
+            for(int i=0;i<48;i+=9)if(j>4&&j%4==0)r(i+(j/4)%2*4,j,3,1,cloth+0x101010);
+        }
+        for(int i=1;i<48;i+=4)r(i,4,2,1,PAPER);
+        r(13,6,22,22,seam);r(14,7,20,19,BRASS);r(15,8,18,17,cloth-0x101010);
+        emblem(17,11,type);
+        var face=uv(0,0,48,32);
+        prism(1.81,3.8,3.59,14.19,11.31,12.41,face,face,mat(cloth),mat(seam),mat(seam));
+        box(1.65,3.44,3.45,14.35,4.35,12.55,seam);
+        box(1.72,10.8,3.52,14.28,11.66,12.48,cuff);
+        for(double x:new double[]{2,12.75}){
+            box(x,4.1,3.25,x+1.25,10.78,12.75,strap);
+            for(double z:new double[]{3.13,12.48}){
+                box(x-.24,6.1,z,x+1.5,8.52,z+.39,seam);
+                box(x-.13,6.35,z-.13,x+1.39,8.4,z+.54,BRASS);
+                box(x+.25,6.93,z-.17,x+1.04,7.83,z+.57,GLINT);
+            }
+            box(x-.12,11.67,4.1,x+1.38,11.92,11.9,BRASS);
+        }
+        // The silhouette identifies the contents even when the label faces away.
+        switch(type){
+            case 0->{
+                for(int j=0;j<4;j++){
+                    double y=11.4+j*.48;
+                    box(2.9+j%2*.5,y,4.7,12.22+j%2*.48,y+.46,11.6,j%2==0?PAPER:FOIL);
+                }
+                box(6.6,13.3,4.7,7.8,13.46,11.6,OX);
+            }
+            case 1->{
+                for(double x:new double[]{3.2,8.7}){
+                    box(x,11.31,5.9,x+4.4,13.4,10.1,PAPER);
+                    for(int k=0;k<4;k++)box(x+.5*k,12.34,6.05,x+.5*k+.26,13.54,10,GLINT);
+                    box(x-.2,13.42,5.7,x+4.6,13.96,10.3,OX);
+                }
+            }
+            case 2->{
+                for(int j=0;j<4;j++)box(3.2,11.37,4.7+1.8*j,12.8,12.5+j%3*.45,6.4+1.8*j,j%2==0?TIN:0x566373);
+                box(7.5,11.35,4.27,8.4,13.47,11.7,INK);
+            }
+            case 3->{
+                for(double x:new double[]{4.,8.,12.}){
+                    box(x-1.6,11.4,6,x+1.6,12.5,10,DEEP);box(x-.89,12.5,7,x+.89,13.98,9,0x665482);
+                    box(x-1,13.98,6.89,x+1,14.5,9.12,GLINT);
+                }
+            }
+            case 4->{
+                for(int j=0;j<6;j++){
+                    int x=3+j%3*3,z=5+j/3*3;
+                    box(x,11.4,z,x+2.9,12.7+(j*7%5)*.37,z+2.9,j%2==0?0x373444:0x232232);
+                }
+                box(2.5,12.2,4.2,13.5,12.76,4.95,BRASS);
+            }
+            case 5->{
+                for(int j=0;j<3;j++){
+                    double x=3.8+3.1*j;
+                    box(x,11.4,5,x+1.93,12.5,10.6,0x639ca5);
+                    box(x,12.45,8.9,x+2.3,13.3,11.6,TIN);
+                    box(x,13.3,10.1,x+1,14.22,11.6,cuff);
+                    box(x+1.42,13.3,10.1,x+2.36,14.06,11.6,0xd76648);
+                }
+            }
+        }
+        // A loop under the bottom leaves the latch and protruding stock readable.
+        box(5.2,3.17,3.47,6.15,3.46,12.52,BRASS);
+        box(9.85,3.17,3.47,10.8,3.46,12.52,BRASS);
+        save(name,.515);
+        sheet=new BufferedImage(32,32,BufferedImage.TYPE_INT_ARGB);g=sheet.createGraphics();
+        r(4,4,24,24,INK);r(2,7,28,18,INK);r(3,8,26,16,cloth);
+        r(4,5,24,3,cuff);r(5,25,22,2,BRASS);r(6,23,20,2,seam);
+        for(int x:new int[]{5,24}){
+            r(x,5,3,21,strap);r(x,6,2,15,GLINT);r(x-1,12,5,5,EDGE);r(x,13,3,3,GLINT);
+        }
+        r(9,8,14,15,cloth-0x101010);emblem(9,10,type);r(6,4,19,1,FOIL);
+        g.dispose();ImageIO.write(sheet,"png",TEXTURES.resolve(name+".png").toFile());
+    }
     public static void main(String[] args)throws Exception{
+        bundles();if(args.length>0&&args[0].equals("bales"))return;
         for(int i=0;i<3;i++){pack(i);smoke(i);}
         reserve(false);reserve(true);
         if(args.length>0&&args[0].equals("pocket"))return;

@@ -226,5 +226,12 @@
   "subtitles.frostmarket.foma.argue": "Фома · Вот и куплю! — Вот и покупайте! — И куплю!",
   "subtitles.frostmarket.foma.apology_scene": "Фома · Разговор об обидах.",
   "subtitles.frostmarket.dial": "Radio dial clicks",
-  "subtitles.frostmarket.seek": "Radio crackles"
+  "subtitles.frostmarket.seek": "Radio crackles",
+  "item.frostmarket.bale_grinch": "Postal paper bale",
+  "item.frostmarket.bale_sable": "Rope coil",
+  "item.frostmarket.bale_beaver": "Buckle stock",
+  "item.frostmarket.bale_crow": "Ink supply",
+  "item.frostmarket.bale_yeti": "Dry fuel",
+  "item.frostmarket.bale_walrus": "Fish rations",
+  "tooltip.frostmarket.bale": "Deliver to the recipient or use to undo the straps"
 }

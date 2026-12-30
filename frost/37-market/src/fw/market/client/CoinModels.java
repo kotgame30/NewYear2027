@@ -46,7 +46,8 @@ public final class CoinModels {
             (stack,world,holder,seed)->Cash.fullness(Cash.inside(stack))*.25f));
     }
 
-    private static final List<String> KEEPSAKES=List.of("rainy_pack","house_reserve","paper_case","cigarette","grand_box","sealed_gift","claim_stamp");
+    private static final List<String> KEEPSAKES=List.of("bale_grinch","bale_sable","bale_beaver","bale_crow","bale_yeti","bale_walrus",
+        "rainy_pack","house_reserve","paper_case","cigarette","grand_box","sealed_gift","claim_stamp");
     private static final java.util.Map<String,List<String>> MOTION=java.util.Map.of(
             "rainy_pack",List.of("pack_open"),
             "house_reserve",List.of("uncorked"),

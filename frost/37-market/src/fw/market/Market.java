@@ -36,7 +36,7 @@ public final class Market {
     private static boolean party(){return Boolean.getBoolean("frost.lodge");}
     public Market(IEventBus modBus){
         Keepsakes.register(ITEMS);
-        RavenPress.register(ITEMS);
+        RavenPress.register(ITEMS);Haul.register(ITEMS);
         Foma.register(modBus);
         CoinSounds.register(modBus);
         BLOCKS.register(modBus);ITEMS.register(modBus);modBus.addListener(Wire::register);
@@ -83,7 +83,7 @@ public final class Market {
                 &&Set.of("127.0.0.1","::1","localhost").contains(server.getLocalIp());
             Ledger.start(server);
             Path dir=server.getServerDirectory().resolve("config/frostmarket");
-            Files.createDirectories(dir);Settlement.configure(dir,cashOnly);Board.config(dir);Shops.config(dir);Parking.config(dir);Voice.config(dir);
+            Files.createDirectories(dir);Settlement.configure(dir,cashOnly);Board.config(dir);Shops.config(dir);Haul.config(dir);Parking.config(dir);Voice.config(dir);
             BoardOrders.reconcile(server);
             MarketCash.open(server,dir);
             MarketDirection.configure(!cashOnly&&Boolean.getBoolean("frost.market.direction"));
