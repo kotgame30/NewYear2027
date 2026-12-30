@@ -91,6 +91,17 @@ final class BaseStore {
         return box.intersects(a.getX(),a.getY(),a.getZ(),z.getX()+1,z.getY()+1,z.getZ()+1) && !service.online(b);
     }
 
+    // A report may give a direction in open country, never a hint about the interior of a shelter.
+    // Include a horizontal apron and all floors. No owners, block states or coordinates leave this query.
+    boolean privateApproach(BlockPos pos) {
+        for(var b:bases.values()){
+            BlockPos lo=b.min(),hi=b.max();
+            if(pos.getX()>=lo.getX()-24&&pos.getX()<=hi.getX()+24&&
+               pos.getZ()>=lo.getZ()-24&&pos.getZ()<=hi.getZ()+24)return true;
+        }
+        return false;
+    }
+
     Base at(BlockPos pos) {
         List<UUID> ids = chunks.get(ChunkPos.asLong(pos));
         if (ids != null) for (int i=0;i<ids.size();i++) {
