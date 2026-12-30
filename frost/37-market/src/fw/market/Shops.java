@@ -64,7 +64,10 @@ public final class Shops {
 
     static List<Offer> offers(Foma npc) {
         active();
-        return schedule.getOrDefault(ShopRole.identify(npc),List.of());
+        return scheduled(ShopRole.identify(npc));
+    }
+    static List<Offer> scheduled(ShopRole role){
+        return schedule.getOrDefault(role,List.of());
     }
 
     static String time() {
@@ -125,7 +128,7 @@ public final class Shops {
         long remaining=catalog.earlyTicks()-Ledger.now()%catalog.shiftTicks();
         return remaining>0?(int)((remaining+1199)/1200):0;
     }
-    private static int stockLeft(CompoundTag shops,long shift,Offer o){
+    static int stockLeft(CompoundTag shops,long shift,Offer o){
         int sold=shops.getLong("shift")==shift?shops.getCompound("used").getInt(o.id()):0;
         return Math.max(0,o.limit()-sold);
     }
@@ -160,7 +163,7 @@ public final class Shops {
         }
         String key = o.sell() ? "spent" : o.swap() ? "barters" : "issued";
         shops.putLong(key,shops.getLong(key) + (o.swap() ? lots : total));
-        root.put("shops",shops);
+        root.put("shops",shops);MarketSources.dirty();
         boolean supply=o.id().equals("beaver.piston")&&o.kind()==Kind.ORDER&&o.limit()==1;
         UUID op=supply?UUID.nameUUIDFromBytes(("frostmarket/"+o.id()+"/"+shift).getBytes(java.nio.charset.StandardCharsets.UTF_8)):UUID.randomUUID();
         String kind=supply?"public_delivery":o.sell()?"purchase":o.swap()?"barter":o.kind()==Kind.FIRST?"first_delivery":"delivery";

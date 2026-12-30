@@ -74,6 +74,7 @@ final class WinchPanel {
         hover="";seconds=(Util.getMillis()-began)*.001;
         plate(g,0,0,400,246,0,0,400,246);
         text(g,"×",379,17,14,close?0xffffffff:IVORY);
+        if(state.equals("freight")){freight(g,x,y);return;}
         String title=switch(state){
             case "loaded"->picked()?"Выбери одну корзину":"Вагонетка прибыла";
             case "approach"->"Твой груз поднимается";
@@ -85,7 +86,7 @@ final class WinchPanel {
         String desc=switch(state){
             case "survey" -> "Одна связка на всю шахту";
             case "rounds" -> num("phase")==3?"Обход сдан   ·   +1 очко навыков":"За полный обход   ·   1 очко навыков";
-            case "receipt" -> "№ "+num("serial")+"   ·   новая партия через "+subtitle;
+            case "receipt" -> "№ "+num("serial")+(yes("regular")?"   ·   смена свободна":"   ·   новая партия через "+subtitle);
             case "cache","delivered","loaded","approach"->"Партия № "+num("serial");
             case "queue"->"Другая бригада у лебёдки";
             default -> "Смена "+num("shift")+"   ·   осталось "+subtitle;
@@ -146,11 +147,50 @@ final class WinchPanel {
             case "delivered"->"В этой штольне больше нечего брать.";
             default->"";
         };
-        if(yes("taken")){
+        if(yes("taken")&&!yes("regular")){
             wheel(g,109,155,28,Math.min(seconds,1)*90);
             text(g,state.equals("delivered")?"Тайник опустел":"Партия разгружена",209,150,192,MINT);
         }
         if(!line.isBlank()||!error.isBlank())text(g,error.isBlank()?line:error,200,181,300,error.isBlank()?IVORY:0xffffa477);
+    }
+    private void freight(GuiGraphics g,int x,int y){
+        int loads=num("loads");boolean depot=yes("depot"),done=loads==7;
+        var rows=data.getAsJsonArray("items");
+        text(g,done?"Подъёмник заправлен":caption,200,15,262,IVORY);
+        text(g,done?"По одному рейсу каждому":(depot?"Приём у шахты":"Сдать у Бобра")+"   ·   "+Integer.bitCount(loads)+" из 3",200,28,270,done?MINT:GOLD);
+        wheel(g,46,24,24,done?seconds*46:Integer.bitCount(loads)*45);
+        wheel(g,354,24,24,done?-seconds*46:-Integer.bitCount(loads)*45);
+        for(int i=0;i<3;i++){
+            int cx=85+115*i;
+            boolean supplied=(loads&(1<<i))!=0,hot=Math.abs(x-cx)<52&&y>51&&y<128;
+            var cell=rows.get(i).getAsJsonObject();
+            String item=cell.get("item").getAsString();
+            int have=cell.get("have").getAsInt(),n=cell.get("count").getAsInt(),price=cell.get("pay").getAsInt();
+            if(hot)hover=label(cell)+" × "+n+"    +"+price+" мон.";
+            int pop=hot&&!supplied?3:0;
+            g.fill(cx-15,95,cx+15,99,0x99081b26);
+            sample(g,item,cx-3,76-pop,30,false);
+            g.drawString(font,"×"+n,cx+12,82-pop,GOLD,true);
+            text(g,cell.get("short").getAsString(),cx,108,102,INK);
+            if(supplied){
+                boolean own=cell.get("ours").getAsBoolean();
+                text(g,own?"Твои   +"+price+" мон.":"Доставлено",cx,123,105,MINT);
+                if(!done){
+                    wheel(g,cx,152,28,45+Math.min(seconds,.6)*70);
+                    g.fill(cx-9,151,cx-4,154,MINT);
+                    for(int j=0;j<10;j++)g.fill(cx-5+j,154-j,cx-2+j,157-j,MINT);
+                }
+            }else{
+                text(g,"В сумке "+have+" / "+n,cx,123,104,have>=n?MINT:GOLD);
+                if(!depot&&have>=n)text(g,"К Бобру   +"+price,cx,149,105,GOLD);
+            }
+        }
+        if(done&&(yes("used")||!depot)){
+            text(g,yes("used")?"Твой рейс уже запущен":"У Бобра   ·   весь груз без угля",200,149,290,MINT);
+        }
+        String error=str("err");
+        String status=done?"Обычная смена остаётся у тебя.":"Соберём всё — каждому по рейсу за счёт шахты.";
+        text(g,error.isEmpty()?status:error,200,181,345,error.isEmpty()?IVORY:0xffffae80);
     }
     private void survey(GuiGraphics g){
         int mark=num("marked");
@@ -185,7 +225,10 @@ final class WinchPanel {
         int x=p.x(),y=p.y(),w=p.w(),h=p.h(),cx=x+w/2;
         int ink=disabled?0xffa4a89e:hot?0xffffffff:IVORY;
         if(y>=200){
-            strip(g,x,y,w,h,2,hot);text(g,p.text(),cx,y+7,w-14,ink);
+            strip(g,x,y,w,h,p.kind().equals("primary")?1:2,hot);text(g,p.text(),cx,y+7,w-14,ink);
+        }else if(state.equals("freight")){
+            strip(g,x,y,w,h,p.kind().equals("primary")?1:0,hot);
+            text(g,p.text(),cx,y+(h-9)/2,w-14,ink);
         }else if(state.equals("select")){
             boolean hand=x<100,empty=str("coal").isBlank();
             strip(g,x,y,w,h,hand?0:1,hot);

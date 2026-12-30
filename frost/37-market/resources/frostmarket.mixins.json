@@ -26,7 +26,8 @@
  "client": [
   "CoinPickupMixin",
   "SablePropsMixin",
-  "AtlasPinsMixin"
+  "AtlasPinsMixin",
+  "QueryIconMixin"
  ],
  "injectors": {
   "defaultRequire": 1

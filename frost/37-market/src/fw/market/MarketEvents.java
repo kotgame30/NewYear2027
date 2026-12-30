@@ -73,9 +73,20 @@ public final class MarketEvents {
     private static long cursor;
     private MarketEvents(){}
     static void start(MinecraftServer server){owner=server;cursor=Ledger.data().getLong("eventIndex");}
-    static void stop(){conditions=NEUTRAL;taps.clear();direction.clear();owner=null;delivering=false;}
+    static void stop(){Freight.stop();conditions=NEUTRAL;taps.clear();direction.clear();owner=null;delivering=false;}
     private static void guard(MinecraftServer server){
         if(owner==null||owner!=server||!server.isSameThread())throw new IllegalStateException("Inactive market");
+    }
+    /**
+     * API 1, additive. A clock owned by the season calls again on load and
+     * when the window changes. Never pass a player, coordinates or secrets.
+     * Same event, stage and positive batch is idempotent. Higher numbers
+     * supersede older ones in that stream. Repeat only a deferred call.
+     * Results are open, ready, closed, stale or deferred.
+     */
+    public static String urgent(MinecraftServer server,String event,String stage,long batch,boolean open){
+        if(server==null||owner!=server||!server.isSameThread()||delivering||!Ledger.live(server))return "deferred";
+        return Freight.signal(event,stage,batch,open);
     }
     /** Register a unique named observer; the consumer persists its own progress by Fact.id. */
     public static void listen(MinecraftServer server,String module,Consumer<Fact> listener){

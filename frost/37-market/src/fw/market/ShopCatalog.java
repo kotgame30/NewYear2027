@@ -95,6 +95,7 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
             throw new IllegalStateException("FrostMarket package lacks /catalog/shops.json",e);
         }
         try {
+            MarketSources.configure(defaults);
             if (Files.notExists(path)) Files.writeString(path, defaults, StandardOpenOption.CREATE_NEW);
             JsonObject cfg=JsonParser.parseString(Files.readString(path)).getAsJsonObject();
             var vendors=cfg.getAsJsonObject("vendors");
@@ -132,7 +133,7 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
     }
 
     private static ShopCatalog parse(String raw, Set<Supply> supplies) {
-        OfferRules.reset();
+        OfferRules.reset();MarketSources.reset();
         var notes=new ArrayList<StockNotes.Entry>();
         JsonObject cfg = JsonParser.parseString(raw).getAsJsonObject();
         int minutes = between(cfg, "shiftMinutes", 10, 1440, 90);
@@ -181,6 +182,7 @@ record ShopCatalog(long shiftTicks, long earlyTicks, Map<ShopRole,List<Offer>> l
                         advance = Math.min(price-1,between(row, "advance", 0, 4096, 0));
                     Offer offer = new Offer(role.face + "." + key, kind, goods, price, other, limit, start, group, line, advance, null);
                     OfferRules.read(offer.id(),row);
+                    MarketSources.approve(role,offer,row);
                     rows.add(offer);
                     if (offer.sell()) outputs.add(goods.item);
                     if (other != null) outputs.add(other.item);

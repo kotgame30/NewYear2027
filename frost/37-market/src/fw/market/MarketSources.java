@@ -1,0 +1,149 @@
+package fw.market;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import fw.market.ShopCatalog.Offer;
+import fw.market.guide.MarketBook;
+import fw.market.guide.MarketBook.*;
+import java.util.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+
+/** A read-only projection of the loaded catalogue. No item payloads, entity
+ * positions, appointments, access keys or personal prices cross the wire. */
+final class MarketSources {
+    private static final String[] CHECK={"ender_chest"};
+    private static final Set<String> approved=new HashSet<>();
+    private static final IdentityHashMap<ServerGamePacketListenerImpl,Cursor> sent=new IdentityHashMap<>();
+    private static boolean warned;
+    private static int check;
+    private MarketSources(){}
+    private record Cursor(long serial,int removed,List<Row> rows){}
+
+    private record Signature(String id,String kind,String item,String receive){
+        static String icon(JsonObject item){
+            return item.get("item").getAsString()+(item.has("variant")?"#"+item.get("variant").getAsString():"");
+        }
+        static Signature read(String vendor,JsonObject row){
+            String kind=row.get("type").getAsString();
+            return new Signature(vendor+"."+row.get("id").getAsString(),kind,icon(row),
+                kind.equals("swap")?icon(row.getAsJsonObject("receive")):"");
+        }
+    }
+    private static final Set<Signature> builtin=new HashSet<>();
+    static void configure(String defaults){
+        builtin.clear();
+        try{
+            var vendors=JsonParser.parseString(defaults).getAsJsonObject().getAsJsonObject("vendors");
+            for(var key:vendors.keySet())for(var value:vendors.getAsJsonArray(key)){
+                var json=value.getAsJsonObject();
+                if(!Set.of("swap","stock").contains(json.get("type").getAsString())
+                    ||json.has("testOnly")||json.has("phase")||json.has("flag")||json.has("access")||json.has("clock")
+                    ||json.has("guide")&&!json.get("guide").getAsBoolean())continue;
+                builtin.add(Signature.read(key,json));
+            }
+        }catch(RuntimeException invalid){warn();}
+    }
+    static void reset(){approved.clear();check=0;}
+    static void approve(ShopRole role,Offer o,JsonObject json){
+        if(!OfferRules.publicStock(o)||(!o.swap()&&!o.sell())||json.has("testOnly"))return;
+        // A custom operator can opt in to a new public lot. Reusing an old
+        // key with a different result never makes that result public by accident.
+        try{
+            if(json.has("guide")?json.get("guide").getAsBoolean():builtin.contains(Signature.read(role.face,json)))
+                approved.add(o.id());
+        }catch(RuntimeException malformed){warn();}
+    }
+    static void stop(){sent.clear();approved.clear();builtin.clear();check=0;warned=false;}
+    static void logout(ServerPlayer p){sent.remove(p.connection);}
+    static void dirty(){check=0;}
+    private static void warn(){
+        if(!warned){
+            warned=true;
+            System.err.println("[FrostMarket] A recipe hint could not be exposed. Check public guide settings.");
+        }
+    }
+
+    private static void append(Map<String,Row> out,ServerPlayer p,ShopRole role,Offer o,boolean current,long shift){
+        if(out.size()>=256||out.containsKey(o.id())||!o.swap()&&!o.sell()||o.from()>shift)return;
+        if(!o.repeatable()&&!approved.contains(o.id())||!OfferRules.publicStock(o)||!OfferRules.visible(p,o))return;
+        // Only a vetted rotation already unlocked by the server can say
+        // "sometimes stocked". A disabled trade is never a rotation.
+        if(!current&&(!o.group().startsWith("pool/")||!o.sell()&&Legacy.sells(o.goods().item())))return;
+        var goods=o.goods();var output=o.swap()?o.receive():goods;
+        if(goods==null||output==null||MarketEvents.personal(p,output.id()))return;
+        if(goods.item()==Items.AIR||output.item()==Items.AIR||forbidden(goods.item())||forbidden(output.item()))return;
+        State state=State.ROTATING;int left=-1;
+        if(current){
+            var shops=Ledger.data().getCompound("shops");
+            String who=p.getStringUUID();
+            if(o.repeatable()){
+                if(o.supply().quota()>0){
+                    left=o.supply().allowance(shops,who,shift);
+                    state=left>0?State.ALLOWANCE:State.WAIT;
+                }else state=State.REPEAT;
+            }else{
+                left=Shops.remaining(shops,who,shift,o);
+                state=left>0?State.CURRENT:Shops.stockLeft(shops,shift,o)==0?State.SOLD_OUT:State.LIMIT;
+            }
+        }
+        var a=new Good(goods.id(),goods.amount());
+        var b=o.swap()?new Good(output.id(),output.amount()):null;
+        var projected=MarketBook.project(true,o.id(),role.name,o.kind().name(),a,b,o.price(),state);
+        if(projected.isPresent())out.put(o.id(),new Row(projected.get().route(),state,left));
+    }
+    private static boolean forbidden(net.minecraft.world.item.Item item){
+        return item==Items.ENDER_CHEST||item==Items.ELYTRA||item==Items.SHULKER_SHELL
+            ||item==Items.CHORUS_FRUIT||item==Items.CHORUS_FLOWER||item==Items.CHORUS_PLANT
+            ||item instanceof net.minecraft.world.item.BlockItem block&&block.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock;
+    }
+    static List<Row> current(ServerPlayer viewer){
+        if(!Market.active(viewer)||Shops.catalog==null)return List.of();
+        var result=new LinkedHashMap<String,Row>();
+        var shift=Shops.active();
+        var desks=Shops.settlement();
+        // Attachment is separate from the six desks. Use the same public
+        // schedule as Shops.offers, even while the car's chunk is unloaded.
+        for(int pass=0;pass<3;pass++)for(var entry:Shops.catalog.lists().entrySet()){
+            ShopRole role=entry.getKey();
+            boolean car=role.face.equals("foma");
+            if(car&&Parking.sites.isEmpty()&&!Journey.enabled()||!car&&!role.resident()||!SiteBook.visible(role.face))continue;
+            var now=car?Shops.scheduled(role):desks.getOrDefault(role,List.of());
+            for(var o:entry.getValue()){
+                if((o.repeatable()?0:car?1:2)!=pass)continue;
+                try{append(result,viewer,role,o,now.contains(o),shift);}
+                catch(RuntimeException|LinkageError bad){warn();}
+            }
+        }
+        return List.copyOf(result.values());
+    }
+
+    // Only reconcile an exact server-side removal. No dimension inference,
+    // station-wide hiding, or interception of the player's normal crafting.
+    private static int removed(MinecraftServer server){
+        int bits=0;
+        for(int i=0;i<CHECK.length;i++)
+            if(server.getRecipeManager().byKey(ResourceLocation.withDefaultNamespace(CHECK[i])).isEmpty())bits|=1<<i;
+        return bits;
+    }
+    static void tick(MinecraftServer server){
+        if(--check>0)return;
+        check=40;
+        if(server.getPlayerCount()==0)return;
+        int removed=removed(server);
+        for(var p:server.getPlayerList().getPlayers()){
+            if(p.connection==null||p.hasDisconnected())continue;
+            try{
+                var old=sent.get(p.connection);
+                var rows=current(p);
+                if(old!=null&&removed==old.removed&&rows.equals(old.rows))continue;
+                long revision=old==null?1:Math.incrementExact(old.serial);
+                GuidePacket.send(p,revision,removed,rows);
+                sent.put(p.connection,new Cursor(revision,removed,rows));
+            }catch(RuntimeException|LinkageError bad){warn();}
+        }
+    }
+}

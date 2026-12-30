@@ -38,7 +38,7 @@ final class Winch {
         return e instanceof groundwork.BeaverMiner b&&b.isAlive()&&SiteBook.visible(ROLE)&&
             ShopRole.identify(e)!=null?b:null;
     }
-    private static boolean ready(ServerPlayer p,Entity e){
+    static boolean ready(ServerPlayer p,Entity e){
         return Market.ready(p)&&e!=null&&e==miner(p.serverLevel())&&Market.near(p,e);
     }
     private static WinchRig rig(ServerLevel w,SiteFrame f,WinchRig part,boolean wagon,int flags,long age){
@@ -164,27 +164,47 @@ final class Winch {
         return ItemStack.EMPTY;
     }
     private static void launch(ServerPlayer p,Entity e,long shift,int tab,ItemStack burn){
-        boolean full=!burn.isEmpty();
+        launch(p,e,shift,tab,burn,null);
+    }
+    static void special(ServerPlayer p,Entity e,int tab,UUID order){
+        launch(p,e,Shops.active(),tab,ItemStack.EMPTY,order);
+    }
+    private static void launch(ServerPlayer p,Entity e,long shift,int tab,ItemStack burn,UUID order){
+        boolean extra=order!=null;
+        boolean full=extra||!burn.isEmpty();
         String error=Ledger.commit(p,(root,bag)->{
             if(!ready(p,e)||((groundwork.BeaverMiner)e).phase()!=0||!MarketEvents.service(p,"beaver.winch"))return "На рельсах работают.";
             if(Shops.active()!=shift)return "Уже другая смена. Сверь новую партию.";
             if(railBusy(root))return "На пути другая вагонетка.";
             var old=row(root,p);
             if(ClaimTray.open(old))return "Твой груз уже на складе.";
-            if(old.hasUUID("job")&&old.getLong("shift")>=shift)return "Ты уже разгрузил эту смену.";
-            if(full&&!bag.take(burn,1))return "В топке пусто. Нужен кусок угля.";
+            if(extra){
+                String denied=Freight.takeRide(root,p,order);
+                if(denied!=null)return denied;
+            }else{
+                if(old.hasUUID("job")&&old.getLong("shift")>=shift)return "Ты уже разгрузил эту смену.";
+                if(full&&!bag.take(burn,1))return "В топке пусто. Нужен кусок угля.";
+            }
             var load=ClaimTray.seal(root,p,goods(shift),!full);
             int length=full?76:93;
-            load.putLong("shift",shift);load.putLong("ready",now()+length);
+            // A sponsored run neither spends nor resets this player's regular shift.
+            load.putLong("shift",extra?(old.hasUUID("job")?old.getLong("shift"):-1L):shift);
+            if(extra)load.putUUID("freight",order);
+            load.putLong("ready",now()+length);
             var all=root.getCompound(STOCK);all.put(p.getStringUUID(),load);root.put(STOCK,all);
             var rail=new CompoundTag();
             rail.putUUID("job",load.getUUID("job"));rail.putBoolean("full",full);
             rail.putLong("started",now());rail.putInt("duration",length);
             rail.putLong("clear",now()+length+107+STROKE);root.put(RAIL,rail);
-            MarketEvents.record(root,load.getUUID("job"),p.getUUID(),"winch_started",ROLE,full?Cash.id(burn):"",full?1:0,full?"motor":"hand",0,0);
+            MarketEvents.record(root,load.getUUID("job"),p.getUUID(),"winch_started",ROLE,
+                burn.isEmpty()?"":Cash.id(burn),burn.isEmpty()?0:1,extra?"freight":full?"motor":"hand",0,0);
             return null;
         });
-        if(error!=null){deny(p,handle);present(p,e,tab,error);return;}
+        if(error!=null){
+            deny(p,handle);
+            if(extra)Freight.show(p,e,tab,error);else present(p,e,tab,error);
+            return;
+        }
         Page.close(p);
         MarketEvents.cue(p,ROLE,"run");
     }
@@ -202,23 +222,25 @@ final class Winch {
         });
         MarketEvents.cue(p,ROLE,error==null?"completed":"denied");
         if(error==null)sound(p.serverLevel(),p.blockPosition(),SoundEvents.BUNDLE_INSERT,.65f,.89f);
-        present(p,e,tab,error);
+        present(p,e,tab,error,error==null);
     }
     static void open(ServerPlayer p,Entity e,int tab){present(p,e,tab,null);}
-    private static void present(ServerPlayer p,Entity e,int tab,String feedback){
+    private static void present(ServerPlayer p,Entity e,int tab,String feedback){present(p,e,tab,feedback,false);}
+    private static void present(ServerPlayer p,Entity e,int tab,String feedback,boolean receipt){
         if(!ready(p,e)){Page.close(p);return;}
         var role=ShopRole.identify(e);
         long shift=Shops.active();
         var root=Ledger.data();var load=row(root,p);
         boolean own=ClaimTray.belongs(load,p),pending=own&&ClaimTray.open(load);
-        boolean taken=own&&!pending&&load.getLong("shift")>=shift;
+        boolean taken=own&&!pending&&(receipt||load.getLong("shift")>=shift);
+        boolean regular=taken&&load.getLong("shift")<shift;
         long remaining=pending?load.getLong("ready")-now():root.getCompound(RAIL).getLong("clear")-now();
         boolean busy=!pending&&!taken&&(remaining>0||((groundwork.BeaverMiner)e).phase()!=0);
         var burn=fuel(Bag.of(p));
         String state=pending?remaining>0?"approach":"loaded":taken?"receipt":busy?"queue":"select";
         var u=new Page(ROLE,"Шахтный подъёмник",Shops.time());u.skin("winch");
         var form=u.form();
-        form.addProperty("mode",state);form.addProperty("duration",Math.max(0,remaining));
+        form.addProperty("regular",regular);form.addProperty("mode",state);form.addProperty("duration",Math.max(0,remaining));
         form.addProperty("shift",shift+1);form.addProperty("err",feedback==null?"":feedback);
         form.addProperty("coal",burn.isEmpty()?"":Cash.id(burn));
         if(pending||taken)ClaimTray.view(form,p,load);
@@ -243,9 +265,12 @@ final class Winch {
         }else if(!taken){
             u.button(75,143,250,27,"Проверить путь",()->open(p,e,tab));
         }
-        u.button(20,201,87,24,"В лавку",()->Shops.browse(p,e,role,tab,0,"",false));
-        u.button(111,201,119,24,"Мастерская","Ремонт инструмента и проверка привода",()->Resident.repairs(p,e,role,tab));
-        u.button(234,201,146,24,"Три штольни",()->Seam.map(p,e,tab));
+        if(regular)u.button(85,139,230,31,"Начать обычную смену",()->open(p,e,tab));
+        boolean urgent=Freight.active();
+        u.button(20,201,urgent?71:87,24,"В лавку",()->Shops.browse(p,e,role,tab,0,"",false));
+        u.button(urgent?94:111,201,urgent?73:119,24,urgent?"Ремонт":"Мастерская","Ремонт инструмента и проверка привода",()->Resident.repairs(p,e,role,tab));
+        u.button(urgent?170:234,201,urgent?97:146,24,"Три штольни",()->Seam.map(p,e,tab));
+        if(urgent)u.primary(270,201,110,24,Freight.label(p),"Груз для подъёмника",()->Freight.show(p,e,tab,null));
         u.hint("Новая партия придёт в начале смены.");u.show(p);
     }
 }

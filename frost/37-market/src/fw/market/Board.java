@@ -286,8 +286,14 @@ public final class Board {
             if(mode==i)u.primary(x,14,50,21,name,"Обновить список",click);
             else u.button(x,14,50,21,name,click);
         }
-        u.button(180,14,118,21,"Спрос поселения","Где сегодня заработать",()->Shops.summary(p));
-        u.button(302,14,62,21,"Правила",()->help(p));
+        if(Freight.active()){
+            u.button(174,14,55,21,"Спрос","Где сегодня заработать",()->Shops.summary(p));
+            u.primary(232,14,100,21,Freight.label(p),"Подъёмник Бобра",()->Freight.show(p,null,0,null));
+            u.button(335,14,29,21,"?","Правила",()->help(p));
+        }else{
+            u.button(180,14,118,21,"Спрос поселения","Где сегодня заработать",()->Shops.summary(p));
+            u.button(302,14,62,21,"Правила",()->help(p));
+        }
         if(list.isEmpty()){
             u.note(69,59,262,91,"plain");
             u.bigIcon(87,82,28,mode==0?"minecraft:writable_book":"minecraft:paper","Бумага не нужна");
@@ -404,6 +410,7 @@ public final class Board {
         edit(p,d,null);
     }
     private static boolean outdated(ServerPlayer p,CompoundTag d){
+        if(d.hasUUID("freight"))return !Freight.validDraft(d);
         return Demand.changed(p,d.getLong("forShift"),d.getString("fromDemand"),d.getInt("missing"));
     }
     private static void preview(ServerPlayer p,CompoundTag d){
@@ -426,7 +433,8 @@ public final class Board {
         u.wrap(18,150,362,3,stale?"Спрос или твои вещи изменились. Проверь недостачу заново.":
             "Записка не закрепляет заказ жителя. Общую партию могут сдать раньше. В новой смене спрос меняется.");
         u.button(16,189,136,23,"Править",()->edit(p,d,null));
-        if(stale)u.primary(158,189,226,23,"Проверить спрос",()->Demand.open(p));
+        if(stale&&d.hasUUID("freight"))u.primary(158,189,226,23,"Сверить груз",()->Freight.show(p,null,0,null));
+        else if(stale)u.primary(158,189,226,23,"Проверить спрос",()->Demand.open(p));
         else u.primary(158,189,226,23,"Опубликовать",()->publish(p,d));
         u.hint("Заголовок, условия и подпись увидят все. Ответы личные.");
         u.show(p);
@@ -535,7 +543,7 @@ public final class Board {
             if(outdated(p,d)){preview(p,draft);return;}
             String existing=existingRequest(p,d.getString("item"));
             if(existing!=null){view(p,existing,"У тебя уже есть такая записка.");return;}
-            d.remove("fromDemand");d.remove("forShift");d.remove("missing");
+            d.remove("freight");d.remove("loadIndex");d.remove("fromDemand");d.remove("forShift");d.remove("missing");
         }
         if(d.getInt("kind")!=0&&d.getInt("kind")!=2)d.remove("request");
         if(d.getBoolean("order")){

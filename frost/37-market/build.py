@@ -16,6 +16,7 @@ def read_entry(path):
 src=Path(__file__).resolve().parent
 cli=argparse.ArgumentParser()
 for name in ('jdk','server','client','mods','out'): cli.add_argument(name,type=Path)
+cli.add_argument('--jei',type=Path,help='NeoForge 1.21.1 JEI library, used at compile time only')
 cli.add_argument('--check',action='store_true')
 a=cli.parse_args()
 neo=Path('net/neoforged/neoforge/21.1.268')
@@ -29,11 +30,37 @@ for mod in ('travelersbackpack','geckolib'):
         cp.extend(sorted((a.server.parent/'mods').glob(mod+'*.jar'),key=order))
 assert all(f.is_file() for f in cp)
 a.out.mkdir(parents=True,exist_ok=True)
+
+def guide_jar(directory):
+    # Compile-only dependency. A dedicated server and a player without JEI
+    # run the exact same FrostMarket.jar. Never copy a dependency into mods.
+    if a.jei is not None:
+        return a.jei
+    local=[p for p in cp if p.name.lower().startswith('jei-1.21.1-neoforge-')]
+    if len(local)==1:
+        return local[0]
+    name='jei-1.21.1-neoforge-19.51.0.418.jar'
+    sha='8bc3936d869e4040a5649c58b7e8be1c78c82a245c0dc07bdd68ab49121a222c'
+    url='https://cdn.modrinth.com/data/u6dRKJwZ/versions/ufHUqt9b/'+name
+    from hashlib import sha256
+    from urllib.request import Request, urlopen
+    print('Using JEI API from the verified 19.51.0.418 release. For offline builds use --jei <jar>.')
+    with urlopen(Request(url,headers={'User-Agent':'kotgame30/NewYear2027-FrostMarket/0.10.0'}),timeout=45) as r:
+        data=r.read(8*1024*1024)
+    if sha256(data).hexdigest()!=sha:
+        raise ValueError('JEI dependency digest mismatch')
+    tmpjar=directory/name
+    tmpjar.write_bytes(data)
+    return tmpjar
+
 with tempfile.TemporaryDirectory(dir=a.out) as temp:
     tmp=Path(temp)
     classes=tmp/'classes'
     arg=tmp/'args.txt'
-    files=sorted((src/'src').rglob('*.java'),key=order)
+    jei=guide_jar(tmp)
+    if not jei.is_file(): raise FileNotFoundError(jei)
+    if jei not in cp: cp.insert(0,jei)
+    files=sorted([*(src/'src').rglob('*.java'),*(src/'compat'/'jei').rglob('*.java')],key=order)
     # The source list may exceed Windows command-line limits in a deep checkout.
     classpath=os.pathsep.join(x.resolve().as_posix() for x in cp)
     arg.write_text('-cp "'+classpath+'"\n'+''.join('"'+x.as_posix()+'"\n' for x in files),encoding='utf8')

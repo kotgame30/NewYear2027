@@ -6,7 +6,18 @@ import fw.market.client.SiteView;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
+@net.neoforged.fml.common.EventBusSubscriber(value=net.neoforged.api.distmarker.Dist.CLIENT,modid="frostmarket")
 final class MarketClient {
+    static void guide(net.minecraft.network.Connection source,GuidePacket packet){
+        var client=Minecraft.getInstance();
+        var live=client.getConnection();
+        if(live==null||live.getConnection()!=source||!source.isConnected())return;
+        fw.market.guide.GuideCache.accept(packet.revision(),packet.rows(),packet.removed());
+    }
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void leave(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event){
+        fw.market.guide.GuideCache.disconnect();
+    }
     // Consume only an actual button in the current overworld. Prediction
     // never opens a shop or changes an inventory. The server decides that.
     static boolean surface(Level level,BlockPos pos){

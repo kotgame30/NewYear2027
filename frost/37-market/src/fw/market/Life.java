@@ -11,28 +11,41 @@ final class Life {
     private final Foma f;
     private static final String NOTES="fomaCarNotes";
     private long nextWeather,manual,remarkUntil,nextOffer;
-    private boolean storm,night;
+    private boolean storm,night,weatherWarning;
     private final Map<UUID,Integer> leaning=new HashMap<>();
     private final Map<UUID,Long> cooldown=new HashMap<>();
     Life(Foma f){this.f=f;}
     void manualLights(){manual=Ledger.now()+1200;}
     private static final class LocalWeather {
-        static boolean whiteout(ServerLevel w,Vec3 at){
+        static boolean whiteout(ServerLevel w,Vec3 at,boolean alreadyInside){
             var manager=weather2.ServerTickHandler.getWeatherManagerFor(w);
             if(manager==null)return false;
-            var storm=manager.getClosestParticleStormByIntensity(at,
-                weather2.weathersystem.storm.WeatherObjectParticleStorm.StormType.SNOWSTORM);
-            return storm!=null&&storm.getIntensity()>.18&&storm.pos.subtract(at).horizontalDistance()<=storm.getSize()+6;
+            // 2.8.7's "by intensity" method returns the nearest 3D centre.
+            // A fading cell there may conceal a second, wider snow front.
+            for(var object:manager.getStormObjects()){
+                if(!(object instanceof weather2.weathersystem.storm.WeatherObjectParticleStorm cell)
+                    ||cell.isDead||cell.getType()!=weather2.weathersystem.storm.WeatherObjectParticleStorm.StormType.SNOWSTORM)continue;
+                double intensity=cell.getIntensity();
+                if(intensity>(alreadyInside?.14:.18)&&cell.pos.subtract(at).horizontalDistance()<=cell.getSize()+(alreadyInside?9:6))
+                    return true;
+            }
+            return false;
         }
     }
     boolean snowstorm(ServerLevel w){
         if(Ledger.now()>=nextWeather){
             nextWeather=Ledger.now()+42;
             night=w.isNight();
-            storm=w.isThundering();
-            if(!storm&&ModList.get().isLoaded("weather2")){
-                try{storm=LocalWeather.whiteout(w,f.local(0,0,0));}
-                catch(LinkageError|RuntimeException unsupported){storm=w.isRaining();}
+            boolean was=storm;
+            storm=false;
+            if(ModList.get().isLoaded("weather2")){
+                try{storm=LocalWeather.whiteout(w,f.local(0,0,0),was);}
+                catch(LinkageError|RuntimeException unsupported){
+                    if(!weatherWarning){
+                        weatherWarning=true;
+                        com.mojang.logging.LogUtils.getLogger().warn("FrostMarket: local Weather2 reading unavailable. Skipping invitations.",unsupported);
+                    }
+                }
             }
             f.rideState(8,storm);
         }

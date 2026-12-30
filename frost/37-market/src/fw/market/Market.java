@@ -70,7 +70,7 @@ public final class Market {
         }
     }
     @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent e){
-        if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly)SiteSync.sync(p);
+        if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly){SiteSync.sync(p);MarketSources.dirty();}
     }
     static BlockPos noticeAnchor(){return plaza;}
     static void plaza(SiteFrame f){plaza=f.mode().equals("off")?null:f.anchor();}
@@ -121,7 +121,7 @@ public final class Market {
         System.err.println("[FrostMarket] No empty place at the pavilion. Skipped board.");
     }
     @SubscribeEvent public void stop(ServerStoppingEvent event){
-        MarketCash.close();cashOnly=false;CoinSounds.clear();
+        MarketSources.stop();MarketCash.close();cashOnly=false;CoinSounds.clear();
         MarketDirection.clear();Settlement.reset();Journey.shutdown();Foma.stop();Page.clear();Trade.clear();Ledger.stop();SiteActors.stop();SiteBook.stop();plaza=null;
     }
     @SubscribeEvent public void clonePlayer(PlayerEvent.Clone event){
@@ -137,7 +137,7 @@ public final class Market {
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){
         if(event.getEntity() instanceof ServerPlayer p){
             if(Foma.live!=null)Gelik.eject(Foma.live,p);
-            SiteSync.logout(p);Page.close(p);Trade.leave(p);
+            MarketSources.logout(p);SiteSync.logout(p);Page.close(p);Trade.leave(p);
         }
     }
     @SubscribeEvent(priority=EventPriority.LOWEST)
@@ -147,6 +147,7 @@ public final class Market {
         Ledger.checkSnapshots(event.getServer());
         var server=event.getServer();
         if(!Ledger.live(server))return;
+        if(!cashOnly)MarketSources.tick(server);
         Page.tick();Trade.tick();
         SiteActors.tick(server.overworld());
         if(Integrated.freezes(server.overworld())||!server.tickRateManager().runsNormally()

@@ -8,6 +8,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Wire {
+    static final String VERSION="8";
     record View(String json) implements CustomPacketPayload {
         static final Type<View> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath("frostmarket","view"));
         View(FriendlyByteBuf b){this(b.readUtf(90000));}
@@ -35,8 +36,9 @@ public final class Wire {
     static void register(RegisterPayloadHandlersEvent event){
         Voice.register(event);
         CarInput.register(event);
-        // v7 also sends optional, local workshop performances.
-        var r=event.registrar("7");
+        // v8 adds server-projected recipe hints. No action or screen is attached.
+        GuidePacket.register(event);
+        var r=event.registrar(VERSION);
         r.playToClient(View.TYPE,CustomPacketPayload.codec(View::write,View::new),(m,c)->MarketClient.open(m.json));
         r.playToServer(Action.TYPE,CustomPacketPayload.codec(Action::write,Action::new),(m,c)->{
             if(c.player() instanceof ServerPlayer p)Page.click(p,m.page,m.slot,m.values);
