@@ -457,9 +457,10 @@ final class Shipping {
     }
     String drop(ServerPlayer p,Lot l){
         if(!valid(p,l)||Dispatch.pending(l)||!Dispatch.sameCourier(l,p.getUUID()))return "Этот мешок уже не у тебя.";
-        if(garage.near(p)||site.safe().contains(p.position()))return "Оставь груз за границей приёмки.";
-        var q=game.sites.dropped(p.serverLevel(),p.blockPosition());
-        if(q==null||site.safe().contains(q.getCenter())||!Sites.accessible(p,q))return "Нужна ровная площадка в пределах руки.";
+        if(garage.near(p)||site.safe().contains(p.position()))return "Мешок у тебя. Выйди за пределы гаража.";
+        var q=game.sites.cache(p,site.safe());
+        if(q==null)return Campaign.held(p.level(),p.blockPosition())?
+            "Мешок у тебя. Выйди из защищённой зоны.":"Мешок у тебя. Встань на ровное открытое место.";
         var next=store.edit(l);next.place=q;
         Dispatch.ground(next,null,null,clock.now(),"hidden");
         clock.save();store.commit(null,null,next);

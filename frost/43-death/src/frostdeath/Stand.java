@@ -601,7 +601,12 @@ final class Stand {
         }
         if(r.verb()==Wire.GIVE){people(p,l);return;}
         if(r.verb()==Wire.DROP){
-            var result=road.drop(p,l);game.close(p,result.isEmpty()?"Тайник на земле. Найти его может любой.":result);return;
+            if(r.row()!=0||r.amount()!=0){game.close(p,"Открой груз заново.");return;}
+            var result=road.drop(p,l);
+            if(result.isEmpty())game.close(p,"Тайник на земле. Найти его может любой.");
+            else if(road.valid(p,l)&&!Dispatch.pending(l)&&Dispatch.sameCourier(l,p.getUUID()))offer(p,l,result);
+            else game.close(p,result);
+            return;
         }
         if(r.verb()!=Wire.SEND||r.row()!=0||r.amount()!=1){game.close(p,"Осмотр завершён.");return;}
         String result=road.pickup(p,l);

@@ -42,14 +42,22 @@ final class Sites {
             &&!ledger.reserved(p)&&!batch.contains(p)&&approach(w,p)&&!Campaign.held(w,p);
     }
     private BlockPos nearest(ServerLevel w,BlockPos around,int radius,int height){
+        return nearest(w,around,radius,height,q->true);
+    }
+    // A voluntary drop must be reachable. A wall or the garage may rule out just the first candidate.
+    BlockPos cache(ServerPlayer p,net.minecraft.world.phys.AABB garage){
+        return nearest(p.serverLevel(),p.blockPosition(),5,4,
+            q->!garage.contains(q.getCenter())&&near(p,q)&&sight(p,q));
+    }
+    private BlockPos nearest(ServerLevel w,BlockPos around,int radius,int height,java.util.function.Predicate<BlockPos> accept){
         // Bounded local scan. No chunk loads during a scan, even at the world border.
         for(int ring=0;ring<=radius;ring++){
             for(int dy=0;dy<=Math.min(height,ring);dy++){
                 for(int dx=-ring;dx<=ring;dx++)for(int dz=-ring;dz<=ring;dz++){
                     if(Math.max(dy,Math.max(Math.abs(dx),Math.abs(dz)))!=ring)continue;
                     var p=around.offset(dx,dy,dz);
-                    if(good(w,p))return p;
-                    if(dy>0&&good(w,p=around.offset(dx,-dy,dz)))return p;
+                    if(good(w,p)&&accept.test(p))return p;
+                    if(dy>0&&good(w,p=around.offset(dx,-dy,dz))&&accept.test(p))return p;
                 }
             }
         }

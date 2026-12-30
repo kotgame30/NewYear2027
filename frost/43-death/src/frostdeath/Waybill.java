@@ -99,7 +99,7 @@ final class Waybill {
         int blurb=y+h-62;
         sheet(a,b,body,blurb-b-21);
         if(dropping){
-            s.wrap("Мешок останется на земле. Любой, кто его найдёт, сможет забрать всё внутри.",a,blurb,body,2,BAD);
+            s.wrap("Мешок останется на земле без метки. Его может забрать любой. Срок не изменится.",a,blurb,body,2,BAD);
             int half=(body-5)/2;
             s.button("back",a,foot,half,22,"Оставить при себе",false,true,()->dropping=false);
             s.button("drop",a+half+5,foot,body-half-5,22,"Снять и спрятать",true,true,()->s.send(Wire.DROP,0,0));

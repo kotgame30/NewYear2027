@@ -86,7 +86,8 @@ final class ParcelPage {
             if(!load.isEmpty())hint=load+". "+hint;
         }
         Wire.send(p,new Wire.Page(menu.nonce(),mode,held?"За спиной":mine?"Твой мешок":"Мешок на земле",
-            note.isBlank()?hint:note,held?"Спрятать":mine?"Вернуть своё":"Забрать мешок",0,rows,ticks(Dispatch.left(l,road.clock.now()))));
+            note.isBlank()?hint:note,held?"Спрятать":mine?"Вернуть своё":"Забрать мешок",0,rows,ticks(Dispatch.left(l,road.clock.now())))
+            .message(note.isBlank()?Wire.Page.INFO:Wire.Page.ATTENTION));
     }
     void show(ServerPlayer p,Lot l,String warning){
         var view=road.desk.open(p,l.id);

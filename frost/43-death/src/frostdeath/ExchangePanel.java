@@ -282,7 +282,7 @@ final class ExchangePanel {
         var v=s.row();
         int half=w/2;
         String title=hand?"Передача · "+s.name(v):hide?"Оставить тайник?":"Закрыть заявку на оружие?";
-        String detail=hand?v.detail():hide?"Мешок останется на земле у твоих ног. Его может забрать любой. Ни ты, ни хозяин не увидите метку. Срок останется прежним.":
+        String detail=hand?v.detail():hide?"Мешок останется на земле рядом. Его может забрать любой. Метки не будет. Срок останется прежним.":
             "Заберёшь припасы ×"+s.n+". После этого подать заявку на особое оружие уже нельзя.";
         ticket(s.g,x,y,w,h);
         s.g.renderItem(new ItemStack(hand?Items.LEAD:hide?Items.BARREL:Items.IRON_SWORD),x+10,y+6);
@@ -309,7 +309,8 @@ final class ExchangePanel {
         if(modal()){confirm(x,start,w,s.foot-start-7);return;}
         int lines=2;
         if(s.foot-start>187&&!carrying())lines=3;
-        int y=Math.max(atFire()?start+21:0,s.wrap(s.page.hint(),x+1,start+1,w-(atFire()?78:2),lines,MUTE)+4);
+        int y=Math.max(atFire()?start+21:0,s.wrap(s.page.hint(),x+1,start+1,w-(atFire()?78:2),lines,
+            mode()==Wire.CARRIER&&s.page.feedback()==Wire.Page.ATTENTION?BAD:MUTE)+4);
         if(s.row()==null){
             tile(s.g,x,y,w,s.foot-y-7,WELL,IRON);
             int center=x+w/2;
