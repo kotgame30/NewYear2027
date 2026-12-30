@@ -174,7 +174,7 @@ final class Tailor extends Carving {
         b(0,len-.9,0,2.6,.38,2.68,LACE);
         end();
     }
-    private void digits(int s,double turn){
+    private void digits(int s,double turn,double free){
         finish(FUR);
         plate(0,0,0,2.37,2.17,2.68,.44,HAZEL);
         finish(HIDE);
@@ -187,7 +187,7 @@ final class Tailor extends Carving {
             if(close)b(0,0,.95,.32,.39,.42,j==0&&s==1?LIGHT:0xb26b42);
             end();end();
         }
-        pivot(-s,.51,.51,21,-40*s,0);plate(0,0,.54,.78,1.04,1.8,.29,HAIR);end();
+        pivot(-s,.51,.51,21,(-40+15*free)*s,0);plate(0,0,.54,.78,1.04,1.8,.29,HAIR);end();
     }
     private double freeArm(int side){
         return u*(1-max(max(shape,load),side==1?reach:p.hello));
@@ -204,23 +204,27 @@ final class Tailor extends Carving {
             double clear=step((u-.04)/.49);
             double drop=step((u-.2)/.8);
             double sweep=-p.foot*s;
-            double x=s*(4.21+clear*(2.68+.12*wrist+.22*p.pace));
+            double x=s*(4.21+clear*(2.89+.12*wrist+.22*p.pace));
             double y=blend(13.39+.08*s*wrist,9.58+1.92*sweep*sweep+.13*s*wrist,drop);
             double z=blend(6.21,.83+.17*s*wrist+sweep*4.09,drop);
             if(s==-1){
                 x=blend(x,-7.42,p.hello);y=blend(y,19.35+.48*wrist,p.hello);z=blend(z,6.42,p.hello);
             }else{
-                x=blend(x,5.63,reach);y=blend(y,22.64,reach);z=blend(z,8.48,reach);
+                x=blend(x,5.63,reach)+u*1.03*sin(PI*reach);y=blend(y,22.64,reach);z=blend(z,8.48,reach);
             }
             x=blend(x,s*4.76,shape);y=blend(y,hy+(.6+s)*line,shape);
             z=blend(z,hz+line*1.77,shape);
             x=blend(x,s*3.85,hold);y=blend(y,18.05,hold);z=blend(z,7.88,hold);
             x=blend(x,s*2.91,needle);y=blend(y,18.95+(s==1?sin(p.age*1.11)*1.31:0),needle);z=blend(z,7.62,needle);
+            // Lift the wrist around the hem before drawing the work inwards.
+            // At either end the fingers still meet the original prop anchors.
+            double arc=u*sin(PI*max(shape,load));
+            x+=s*1.55*arc;z+=2.47*arc;
             sleeve(s,x,y,z);
             double free=freeArm(s);
             pivot(x,y,z,blend(-9+10*shape-18*reach-(s<0?35*p.hello:0),71-16*sweep,free),
                 blend(-22,-7,free)*s,blend(6,11,free)*s);
-            digits(s,31*shape+33*hold);
+            digits(s,31*shape+33*hold,free);
             end();
             if(s<0&&shape>.08){
                 finish(LINEN);
