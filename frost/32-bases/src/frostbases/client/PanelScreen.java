@@ -120,6 +120,8 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
                     (hover.pack || hover.shortcut ? "Вложить" : "Забрать") + " · ЛКМ всё / ПКМ 1").withStyle(ChatFormatting.GOLD));
                 else lines.add(Component.literal(l.text()).withStyle(ChatFormatting.GRAY));
                 g.renderTooltip(font, lines, item.getTooltipImage(), item, mx, my);
+            } else if (held && v.style()==GRID && hover.line.mark()==EYE) {
+                g.renderTooltip(font,font.split(Component.literal("Посмотреть, сколько вещей могут унести за один рейд. Содержимое сейфа не изменится."),190),mx,my);
             } else if (held && hover.clipped) g.renderTooltip(font, font.split(hover.getMessage(),228), mx, my);
         }
     }
@@ -250,8 +252,9 @@ public final class PanelScreen extends AbstractContainerScreen<Panel> {
         block(g,v.summary(),x+109,y+40,163,19,PAPER,false);
         if (v.cells() != 0) {
             int occupied = (int)v.lines().stream().limit(v.cells()).filter(l -> !l.icon().isEmpty()).count();
-            g.drawCenteredString(font, occupied + " / " + v.cells(), x+55, y+145, PAPER);
-            brass.bar(g,x+22,y+160,68,10,occupied,v.cells(),accent);
+            boolean appraisal=v.pack()>v.cells()+1;
+            g.drawCenteredString(font, occupied + " / " + v.cells(), x+55, y+(appraisal?140:145), PAPER);
+            if(!appraisal)brass.bar(g,x+22,y+160,68,10,occupied,v.cells(),accent);
         } else {
             brass.wheel(g,x+55,y+94);
             for(int q:new int[]{74,106}){

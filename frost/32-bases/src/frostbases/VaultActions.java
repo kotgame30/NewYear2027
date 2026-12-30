@@ -34,12 +34,6 @@ final class VaultActions {
             // including slots cleared by a kit change while another menu was on screen.
             if (deposit && !(p.containerMenu instanceof Panel panel && panel.view().style() == Panel.Style.GRID))
                 p.inventoryMenu.sendAllDataToRemote();
-            if(RaidSeal.enabled() && withdraw && b.owner().equals(p.getUUID()) && p.isShiftKeyDown() && p.getMainHandItem().isEmpty()
-                    && p.containerMenu==p.inventoryMenu && !p.isCreative()) {
-                var v=b.vault();
-                RaidSeal.inspect(p,v.slots(),v.quote(s.store.now),v.budget(s.store.now),v.metered(s.store.now));
-                return;
-            }
             inventory(p, n, b, deposit, withdraw);
             return;
         }
@@ -59,9 +53,10 @@ final class VaultActions {
             deposit && withdraw ? "ЛКМ — вся стопка      ПКМ — одна вещь" :
             withdraw ? "Доступ на выдачу. ЛКМ — стопка, ПКМ — одна вещь." :
             "Пропуск на вклад. Содержимое закрыто.";
+        boolean appraise = deposit && withdraw && b.owner().equals(p.getUUID()) && !p.isCreative() && RaidSeal.enabled();
         if (withdraw && b.owner().equals(p.getUUID())) {
             int coins = slots.stream().filter(VaultStock::standardCoin).mapToInt(ItemStack::getCount).sum();
-            note = "Монеты · " + coins + (RaidSeal.enabled() ? "   Оценка · присядь с пустой рукой" : "") + "\n" + note;
+            note = "Монеты · " + coins + (appraise ? "   Оценка · что могут унести" : "") + "\n" + note;
         }
         var page = new Panel.Page(p, n, () -> !busy(b) && s.live(p, n, b) && b.matches(n) &&
             (!deposit || RaidPolicy.allows(s, p, n, b, DEPOSIT)) && (!withdraw || RaidPolicy.allows(s, p, n, b, WITHDRAW)),
@@ -83,6 +78,14 @@ final class VaultActions {
             addDeposit(page, p, n, b, p.getInventory().selected, true, withdraw);
             if (!withdraw && RaidPolicy.allows(s, p, n, b, BREACH) && tool(p.getMainHandItem()))
                 page.option(Panel.Mark.PICK, "Вскрыть силой", () -> offer(p, n, b));
+            if (appraise) page.option(Panel.Mark.EYE, "Оценка", () -> {
+                // Panel revalidates the live assembly, exact revision, rights and cursor.
+                // Close the inventory before sending the separate read-only report.
+                if (!RaidPolicy.allows(s,p,n,b,WITHDRAW) || !RaidSeal.enabled() || p.isCreative()) return;
+                var v=b.vault();
+                p.closeContainer();
+                RaidSeal.inspect(p,v.slots(),v.quote(s.store.now),v.budget(s.store.now),v.metered(s.store.now));
+            });
             page.pack = page.lines.size();
             for (int i = 0; i < 36; i++) addDeposit(page, p, n, b, (i + 9) % 36, false, withdraw);
         }
@@ -342,11 +345,19 @@ final class VaultActions {
         a.tariff=v.quote(s.store.now);
         for(int i=0;i<v.slots().size();i++)if(depositable(v.slots().get(i)) && RaidSeal.ownerCanStore(v.slots().get(i),a.version.owner()) &&
                 (a.tariff==null || a.tariff.cost(i,1)>0))a.offers.add(i);
-        if(a.offers.size()<=max)return;
-        long span=Rules.WINDOW.get()*1200L;
-        long period=(v.until()>s.store.now?Math.max(0,v.until()-span):s.store.now)/span;
-        Collections.shuffle(a.offers,new Random(v.id().getMostSignificantBits()^v.id().getLeastSignificantBits()^period));
-        a.offers.subList(max,a.offers.size()).clear();
+        if(a.offers.size()>max){
+            long span=Rules.WINDOW.get()*1200L;
+            long period=(v.until()>s.store.now?Math.max(0,v.until()-span):s.store.now)/span;
+            Collections.shuffle(a.offers,new Random(v.id().getMostSignificantBits()^v.id().getLeastSignificantBits()^period));
+            a.offers.subList(max,a.offers.size()).clear();
+        }
+        // Persist just the sampled rows with the first sealed withdrawal. A depleted
+        // or replaced slot cannot bring another stack into view on the next breach.
+        // Leave the cap and already running windows intact. An aborted preview writes nothing.
+        if(a.tariff!=null && s.store.now>=v.until()){
+            for(int i=0;i<v.slots().size();i++)if(!a.offers.contains(i))a.tariff=a.tariff.exclude(i);
+        }
+        Collections.sort(a.offers);
     }
     void tick() {
         for (Attempt a : List.copyOf(attempts.values())) {
@@ -367,9 +378,10 @@ final class VaultActions {
             offerStock(a,v);
             signal(a.node, EquipmentSeries.Signal.BREACHED);
             post(a.player, a.node, a.version, BREACHED);
-            if (a.offers.isEmpty()) {
+            int available=v.budget(s.store.now);
+            if (a.offers.isEmpty() || a.tariff!=null && a.offers.stream().noneMatch(i->a.tariff.cost(i,1)<=available)) {
                 attempts.remove(a.node.id());
-                hint(a.player, "Доступной добычи нет");
+                hint(a.player, a.offers.isEmpty()?"Доступной добычи нет":"На эти вещи оставшейся доли не хватит.");
             } else loot(a, a.version);
         }
     }
@@ -403,7 +415,8 @@ final class VaultActions {
         RaidSeal.dispatched(p,op);
         String receipt="Под печатью · "+qty+" шт. Отнеси мешок в гараж.";
         int limit=next.vault().budget(s.store.now);
-        if(!valid(a) || a.offers.stream().noneMatch(k -> !next.vault().slots().get(k).isEmpty()
+        if(!valid(a) || !RaidSeal.refusal(p).isEmpty() ||
+                a.offers.stream().noneMatch(k -> !next.vault().slots().get(k).isEmpty()
                 && a.tariff.cost(k,1)>0 && a.tariff.cost(k,1)<=limit)) {
             attempts.remove(a.node.id(),a);
             RaidSeal.finish(p,receipt+" Замок закрыт.");
