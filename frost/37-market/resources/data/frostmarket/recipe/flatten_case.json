@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{"item": "frostmarket:paper_case"}],
+  "result": {"id": "minecraft:paper", "count": 1}
+}

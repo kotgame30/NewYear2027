@@ -13,6 +13,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value=Integrated.class, remap=false)
 abstract class GrinchMixin {
+    @Inject(method="isCoin",at=@At("HEAD"),cancellable=true)
+    private static void market$canonical(net.minecraft.world.item.ItemStack stack,CallbackInfoReturnable<Boolean> ci){
+        ci.setReturnValue(fw.market.Cash.standard(stack));
+    }
+
     @Inject(method="start", at=@At("HEAD"))
     private void market$worldOpened(CallbackInfo ci) { Legacy.beginStock(); }
 

@@ -66,40 +66,12 @@ def snow(x,y,r,a,b):
             line([(bx,by),(bx+round(r*.33*cos(t+side*1.1)),by+round(r*.33*sin(t+side*1.1)))],a)
     rect(x-1,y-1,x+1,y+1,b)
     px(x,y,"ffffff")
-def wallet():
-    sheet(32)
-    # Brass clasp and a short strap peeking out from behind the folded hide.
-    cuts(19,3,11,14,3,"261b28");cuts(20,4,9,12,2,"c97430")
-    cuts(21,5,7,10,1,"57302d");cuts(22,6,5,8,1,(0,0,0,0))
-    rect(22,4,26,4,"ffe399")
-    cuts(2,7,25,20,3,"251d2a");cuts(3,8,23,17,2,"af5e31")
-    cuts(4,9,21,15,2,"44232b")
-    coin(9,8);coin(17,7);coin(22,10)
-    cuts(1,11,28,19,3,"241d2a");cuts(2,12,26,17,2,"693027")
-    cuts(3,13,24,14,1,"98442b")
-    for x in range(4,26):
-        for y in range(13,27):
-            px(x,y,shade("94382c",rng.randrange(-5,6)+7*sin(x*0.52)-max(y-19,0)*5))
-    line([(2,15),(2,25),(5,28),(24,28)],"482635")
-    line([(4,26),(24,26),(26,24),(26,15)],"c46b35")
-    line([(4,25),(23,25),(25,23)],"61272a")
-    for x in range(5,24,3):stitch(x,24)
-    poly([(2,13),(27,13),(27,18),(22,21),(9,21),(2,18)],"482533")
-    poly([(2,12),(27,12),(27,17),(22,20),(9,20),(2,17)],"c36b37")
-    poly([(2,12),(27,12),(27,15),(22,18),(8,18),(2,16)],"eb9650")
-    poly([(3,13),(26,13),(26,15),(21,18),(8,18),(3,16)],"ab4e2d")
-    line([(3,12),(24,12)],"ffcb78")
-    for x in (4,7,20,23):stitch(x,15 if x in (4,23) else 16)
-    cuts(11,11,9,12,2,"522836");cuts(12,12,7,10,1,"bd753a")
-    line([(13,12),(17,12)],"ffe18a")
-    oval(10,13,20,23,"2c2029");oval(11,14,19,22,"be7926");oval(11,14,19,21,"ffdd73")
-    oval(12,15,18,21,"154350");oval(13,16,17,19,"207182")
-    star(15,18,2,"63cdbd","d7ffec")
-    rect(27,18,29,25,"392129");rect(28,20,30,26,"125460")
-    line([(29,20),(30,24)],"449b9d")
-    rect(28,18,29,19,"fbc85f")
-    px(30,26,"4ddacf");px(6,14,"df8041")
-    return save("item/wallet")
+def seed_leather():
+    # Keep the original PRNG sequence for the board and paper grain.
+    # Minting and wallet artwork now belong to tools/dies.mjs.
+    for _ in range(22*14):
+        rng.randrange(-5,6)
+
 
 def letter():
     sheet(32)
@@ -117,27 +89,7 @@ def wax(x,y):
     oval(x-4,y-4,x+4,y+4,"71222b");oval(x-3,y-3,x+3,y+3,"bc3430")
     rect(x-2,y-3,x+1,y-3,"f36643")
     star(x,y,2,"eda457","ffe7ab")
-def trade():
-    sheet(32)
-    for i in (0,1):
-        for offset,c in ((1,"2a1923"),(0,"ffd879" if i==0 else "7ce7cc")):
-            points=[(4,10),(7,7),(20,7),(20,3),(28,10),(20,17),(20,13),(7,13)]
-            if i: points=[(31-x,31-y) for x,y in points]
-            poly([(x,y+offset) for x,y in points],c)
-    coin(15,15);star(29,3,2,"ffe29f","ffffff");star(2,28,2,"aaffdd","ffffff")
-    return save("gui/trade")
-
 def payments():
-    sheet(16)
-    coin(7,8)
-    star(13,2,2,"ca8027","fff2aa")
-    save("gui/coin")
-    sheet(16)
-    coin(5,6)
-    poly([(4,9),(10,9),(10,5),(15,10),(10,15),(10,12),(4,12)],"133d42")
-    poly([(5,10),(11,10),(11,8),(13,10),(11,12),(11,11),(5,11)],"5dd491")
-    rect(5,10,10,10,"b3f8bd");px(13,10,"f4ffe4")
-    save("gui/advance")
     sheet(16)
     # A burgundy bag held shut by a brass clasp.
     poly([(5,5),(3,1),(6,2),(8,0),(10,2),(13,1),(10,5),
@@ -298,7 +250,7 @@ def board():
     snow(15,6,3,"ffda6f","fff6b8")
     return save("item/board"),atlas
 
-def lodge():
+def lodge(theme=None):
     sheet(400,246)
     cuts(0,0,400,246,7,"131622")
     cuts(1,1,398,244,6,"532d21")
@@ -374,12 +326,12 @@ def lodge():
                 oval(xx-2,yy-2,xx+2,yy+2,"7a432a")
                 rect(xx-1,yy-1,xx+1,yy+1,"cc8e44")
                 rect(xx-1,yy-1,xx,yy,"ffe293")
+    if theme is not None:
+        return theme()
     return save("gui/lodge")
-wallet();board();letter();trade();lodge();payments()
-for name in ("board","wallet"):
-    data("models/item/"+name,{"parent":"minecraft:item/generated","textures":{"layer0":"frostmarket:item/"+name}})
-for loc,labels in {
-    "ru_ru":["Доска объявлений","Кошелёк удачи","ПКМ · спрос, поручения и личная почта","ПКМ · положить или снять монеты"],
-    "en_us":["Noticeboard","Lucky purse","Use to browse requests, orders and private replies","Use to deposit or withdraw coins"]
-}.items():
-    data("lang/"+loc,dict(zip(("block.frostmarket.board","item.frostmarket.wallet","tooltip.frostmarket.board","tooltip.frostmarket.wallet"),labels)))
+if __name__=="__main__":
+    seed_leather()
+    board()
+    letter()
+    lodge()
+    payments()

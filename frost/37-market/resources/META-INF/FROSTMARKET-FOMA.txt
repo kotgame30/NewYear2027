@@ -1,0 +1,6 @@
+Frost War. Foma in-game audio.
+The character bank contains 148 selected dialogue and effect cues supplied for this project.
+Matching mouth and expression timing is stored in assets/frostmarket/foma/motion.json.
+The radio tuner uses a relay and two short filtered noise bursts.
+No songs, soundtrack, raw recordings or source video are included.
+The full game uses these cues directly. No external pack or local file path is required.

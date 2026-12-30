@@ -3,6 +3,33 @@
  "minVersion": "0.8",
  "package": "fw.market.mixin",
  "compatibilityLevel": "JAVA_21",
- "mixins": ["IngredientMixin","GridMixin","GrinchMixin","GrinchOfferMixin","TailorMixin","CrowMixin"],
- "injectors": {"defaultRequire": 1}
+ "mixins": [
+  "IngredientMixin",
+  "GridMixin",
+  "GrinchMixin",
+  "GrinchOfferMixin",
+  "TailorMixin",
+  "CrowMixin",
+  "EquipmentPrivacy",
+  "PartialCoinMixin",
+  "DockSiteMixin",
+  "CrowSiteMixin",
+  "SableSiteMixin",
+  "RoomGuardMixin",
+  "SableMotionMixin",
+  "QuestSiteMixin",
+  "MineSiteMixin",
+  "PierSiteMixin",
+  "BathSiteMixin",
+  "BathSeatMixin"
+ ],
+ "client": [
+  "CoinPickupMixin",
+  "SablePropsMixin",
+  "AtlasPinsMixin",
+  "QueryIconMixin"
+ ],
+ "injectors": {
+  "defaultRequire": 1
+ }
 }

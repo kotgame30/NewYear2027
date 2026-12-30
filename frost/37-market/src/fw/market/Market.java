@@ -17,6 +17,7 @@ import net.neoforged.bus.api.*;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.*;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.server.*;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.*;
@@ -30,31 +31,69 @@ public final class Market {
     static final DeferredHolder<Item,Wallet> WALLET=ITEMS.register("wallet",Wallet::new);
     static { ITEMS.register("board",()->new BlockItem(BOARD.get(),new Item.Properties())); }
     private static BlockPos plaza;
-    private static final Set<UUID> arrivals=new HashSet<>();
+    private static boolean cashOnly;
+    static boolean cashOnly(){return cashOnly;}
     private static boolean party(){return Boolean.getBoolean("frost.lodge");}
     public Market(IEventBus modBus){
+        Keepsakes.register(ITEMS);
+        RavenPress.register(ITEMS);Haul.register(ITEMS);
+        Foma.register(modBus);
+        CoinSounds.register(modBus);
         BLOCKS.register(modBus);ITEMS.register(modBus);modBus.addListener(Wire::register);
         NeoForge.EVENT_BUS.register(this);
+        NeoForge.EVENT_BUS.register(new SiteGuard());
+        NeoForge.EVENT_BUS.addListener(MarketAdmin::register);
     }
     static boolean active(ServerPlayer p){
         return Ledger.live(p.getServer())&&p.isAlive()&&!p.isRemoved()&&!p.hasDisconnected()
-            &&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&Integrated.questAvailable(p);
+            &&p.gameMode.getGameModeForPlayer()==GameType.SURVIVAL&&((cashOnly&&!Integrated.freezes(p.level()))||Integrated.questAvailable(p)||SiteBook.permitted(p));
     }
+    public static Item walletItem(){return WALLET.get();}
     public static boolean ready(ServerPlayer p){
-        return active(p)&&p.containerMenu==p.inventoryMenu&&p.inventoryMenu.getCarried().isEmpty();
+        return active(p)&&!Ledger.blocked(p.getUUID())&&p.containerMenu==p.inventoryMenu&&p.inventoryMenu.getCarried().isEmpty();
+    }
+    static boolean within(ServerPlayer p,Entity e){
+        return p!=e&&e.isAlive()&&!e.isRemoved()&&p.level()==e.level()&&p.distanceToSqr(e)<=36;
     }
     public static boolean near(ServerPlayer p,Entity e){
-        return p!=e&&e.isAlive()&&!e.isRemoved()&&p.level()==e.level()&&p.distanceToSqr(e)<=36&&p.hasLineOfSight(e);
+        return within(p,e)&&(p.hasLineOfSight(e)||Page.atCounter(p,e));
     }
+    @SubscribeEvent(priority=EventPriority.HIGHEST)
+    public void startSites(ServerStartedEvent e){
+        var server=e.getServer();
+        if(party()||Boolean.getBoolean("frost.market.cashOnly")&&server.isDedicatedServer()
+            &&Set.of("127.0.0.1","::1","localhost").contains(server.getLocalIp()))return;
+        try{SiteBook.start(e.getServer().overworld());}
+        catch(java.io.IOException error){throw new IllegalStateException("FrostMarket sites",error);}
+    }
+    @SubscribeEvent public void join(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e){SiteActors.join(e);}
+    @SubscribeEvent public void tracker(PlayerEvent.StartTracking e){
+        if(e.getEntity() instanceof ServerPlayer p){
+            SiteSync.track(p,e.getTarget());
+            MarketDirection.tracked(p,e.getTarget());
+        }
+    }
+    @SubscribeEvent public void login(PlayerEvent.PlayerLoggedInEvent e){
+        if(e.getEntity() instanceof ServerPlayer p&&!party()&&!cashOnly){SiteSync.sync(p);MarketSources.dirty();Lifeline.reconcile(p);}
+    }
+    static BlockPos noticeAnchor(){return plaza;}
+    static void plaza(SiteFrame f){plaza=f.mode().equals("off")?null:f.anchor();}
     @SubscribeEvent public void start(ServerStartedEvent event){
         if(party())return;
         var server=event.getServer();
         try{
+            cashOnly=Boolean.getBoolean("frost.market.cashOnly")&&server.isDedicatedServer()
+                &&Set.of("127.0.0.1","::1","localhost").contains(server.getLocalIp());
             Ledger.start(server);
             Path dir=server.getServerDirectory().resolve("config/frostmarket");
-            Files.createDirectories(dir);Board.config(dir);Shops.config(dir);
-            if(Boolean.getBoolean("frost.market.place")&&Boolean.getBoolean("frost.fjord"))
+            Files.createDirectories(dir);Settlement.configure(dir,cashOnly);Board.config(dir);Shops.config(dir);Haul.config(dir);Parking.config(dir);Voice.config(dir);
+            BoardOrders.reconcile(server);
+            MarketCash.open(server,dir);
+            MarketDirection.configure(!cashOnly&&Boolean.getBoolean("frost.market.direction"));
+            if(SiteBook.moved("board")!=null)plaza(SiteBook.moved("board"));
+            else if(!cashOnly&&Boolean.getBoolean("frost.market.place")&&Boolean.getBoolean("frost.fjord"))
                 place(server.overworld());
+            if(SiteBook.current!=null)SiteBook.current.prepared();
             System.out.println("[FrostMarket] Ready at "+plaza+" · active ticks "+Ledger.now());
         }catch(Exception e){throw new IllegalStateException("FrostMarket: cannot safely load settlements",e);}
     }
@@ -86,26 +125,52 @@ public final class Market {
         System.err.println("[FrostMarket] No empty place at the pavilion. Skipped board.");
     }
     @SubscribeEvent public void stop(ServerStoppingEvent event){
-        Page.clear();Trade.clear();Ledger.stop();arrivals.clear();plaza=null;
+        Banya.stop();MarketSources.stop();MarketCash.close();cashOnly=false;CoinSounds.clear();
+        MarketDirection.clear();Settlement.reset();Journey.shutdown();Foma.stop();Page.clear();Trade.clear();Ledger.stop();SiteActors.stop();SiteBook.stop();plaza=null;
+    }
+    @SubscribeEvent public void clonePlayer(PlayerEvent.Clone event){
+        if(party()||!(event.getEntity() instanceof ServerPlayer player))return;
+        if(!(event.getOriginal() instanceof ServerPlayer old))return;
+        if(!player.getUUID().equals(old.getUUID()))return;
+        long saved=old.getPersistentData().getLong(InventoryFence.KEY);
+        if(saved>player.getPersistentData().getLong(InventoryFence.KEY))
+            player.getPersistentData().putLong(InventoryFence.KEY,saved);
+        Trade.leave(old);
+        Page.close(old);
     }
     @SubscribeEvent public void logout(PlayerEvent.PlayerLoggedOutEvent event){
         if(event.getEntity() instanceof ServerPlayer p){
-            Page.close(p);Trade.leave(p);arrivals.remove(p.getUUID());
+            if(Foma.live!=null)Gelik.eject(Foma.live,p);
+            MarketSources.logout(p);SiteSync.logout(p);Page.close(p);Trade.leave(p);
         }
     }
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public void toss(ItemTossEvent e){CoinSounds.tossed(e.getEntity());}
     @SubscribeEvent public void tick(ServerTickEvent.Post event){
+        CoinSounds.tick();
+        Ledger.checkSnapshots(event.getServer());
         var server=event.getServer();
         if(!Ledger.live(server))return;
+        if(!cashOnly)MarketSources.tick(server);
         Page.tick();Trade.tick();
+        SiteActors.tick(server.overworld());
         if(Integrated.freezes(server.overworld())||!server.tickRateManager().runsNormally()
             ||server.getPlayerList().getPlayers().stream().noneMatch(Market::active))return;
-        Ledger.tick();if(Ledger.now()%20!=0)return;
+        Ledger.tick();
+        if(cashOnly){
+            if(Ledger.now()%20==0)for(var player:server.getPlayerList().getPlayers())if(ready(player))Ledger.collect(player,false);
+            return;
+        }
+        Banya.tick(server.overworld());
+        Winch.tick(server.overworld());
+        MarketDirection.tick();
+        Parking.tick(server.overworld());
+        if(Foma.live!=null)Foma.live.voice.update(Foma.live);
+        if(Ledger.now()%20!=0)return;
         Shops.tick(server);Board.tick(server);
         for(var p:server.getPlayerList().getPlayers())if(ready(p)){
             if(!Page.busy(p))Ledger.collect(p,false);
-            if(plaza!=null&&p.level()==server.overworld()&&plaza.closerToCenterThan(p.position(),7)
-                &&!Page.busy(p)&&arrivals.add(p.getUUID()))
-                Page.message(p,"Доска у навеса · ПКМ     Торговец или игрок · Shift + ПКМ");
+            DriveBench.signal(p);
         }
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
@@ -114,16 +179,44 @@ public final class Market {
     public void generic(PlayerInteractEvent.EntityInteract e){interact(e,e.getTarget());}
     private void interact(PlayerInteractEvent e,Entity npc){
         Player actor=e.getEntity();
-        if(party()||!actor.isShiftKeyDown()||(!(npc instanceof Player)&&!Shops.handles(npc,true)))return;
+        boolean road=npc instanceof Foma||npc instanceof Gelik;
+        if(cashOnly||party())return;
+        if(!road){
+            if(npc instanceof Player){
+                if(!actor.isShiftKeyDown())return;
+            }else{
+                if(!Shops.handles(npc,true))return;
+            }
+        }
+        if(npc instanceof Player&&Trade.gunInHand(actor)){
+            if(actor instanceof ServerPlayer p&&e.getHand()==InteractionHand.MAIN_HAND)Trade.freeHand(p);
+            return;
+        }
         if(e instanceof PlayerInteractEvent.EntityInteract a){a.setCancellationResult(InteractionResult.SUCCESS);a.setCanceled(true);}
         if(e instanceof PlayerInteractEvent.EntityInteractSpecific b){b.setCancellationResult(InteractionResult.SUCCESS);b.setCanceled(true);}
-        if(e.getHand()!=InteractionHand.MAIN_HAND||!(actor instanceof ServerPlayer p)||!near(p,npc)||!ready(p))return;
-        if(npc instanceof ServerPlayer other)Trade.invite(p,other);
+        if(e.getHand()!=InteractionHand.MAIN_HAND||!(actor instanceof ServerPlayer p)||!ready(p))return;
+        // A long chassis has several separate pivots. A ray to the hinge is not
+        // a test for reach or visibility of the panel under the cursor.
+        if(npc instanceof Gelik g){
+            if(Foma.live!=null)Gelik.interact(Foma.live,p,g,null);
+            return;
+        }
+        if(!near(p,npc))return;
+        if(road)Foma.interact(p,npc,e instanceof PlayerInteractEvent.EntityInteractSpecific s?s.getLocalPos():null);
+        else if(npc instanceof ServerPlayer other)Trade.invite(p,other);
         else if(!Page.busy(p))Page.open(p,()->near(p,npc)&&Shops.handles(npc,true),false,()->Shops.open(p,npc));
     }
     @SubscribeEvent(priority=EventPriority.HIGHEST)
     public void block(PlayerInteractEvent.RightClickBlock e){
-        if(party()||!e.getLevel().getBlockState(e.getPos()).is(BOARD.get()))return;
+        if(cashOnly||party())return;
+        if(e.getLevel().isClientSide&&e.getHand()==InteractionHand.MAIN_HAND&&MarketClient.surface(e.getLevel(),e.getPos())){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
+        if(e.getHand()==InteractionHand.MAIN_HAND&&e.getEntity() instanceof ServerPlayer player&&
+            (Semaphore.click(player,e.getPos())||DriveBench.click(player,e.getPos())||Banya.click(player,e.getPos())||Lifeline.click(player,e.getPos())||BenchService.click(player,e.getPos()))){
+            e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);return;
+        }
+        if(!e.getLevel().getBlockState(e.getPos()).is(BOARD.get()))return;
         e.setCancellationResult(InteractionResult.SUCCESS);e.setCanceled(true);
         if(e.getEntity() instanceof ServerPlayer p)openBoard(p,base(p,e.getPos()));
     }
@@ -137,7 +230,7 @@ public final class Market {
         return NoticeBlock.isUpper(p.level().getBlockState(pos))?pos.below():pos;
     }
     private static boolean at(ServerPlayer p,BlockPos pos){
-        if(plaza!=null&&!pos.equals(plaza)||p.level().dimension()!=Level.OVERWORLD||!pos.closerToCenterThan(p.position(),6)
+        if(!SiteBook.visible("board")||plaza!=null&&!pos.equals(plaza)||p.level().dimension()!=Level.OVERWORLD||!pos.closerToCenterThan(p.position(),6)
             ||!p.level().getBlockState(pos).is(BOARD.get()))return false;
         var hit=p.level().clip(new ClipContext(p.getEyePosition(),Vec3.atCenterOf(pos),
             ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,p));
