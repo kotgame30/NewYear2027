@@ -14,16 +14,20 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class Pages {
     private Pages() {}
     public record Button(String caption, Consumer<ServerPlayer> click) {
+        @Override public String toString(){return "FrostSeason button";}
         public Button {
             Objects.requireNonNull(click);
             if (caption.isBlank() || caption.length() > 96) throw new IllegalArgumentException("FW30 P01");
         }
     }
-    private record Active(ServerPlayer viewer, long token, long expires, List<Button> actions) {}
+    private record Active(ServerPlayer viewer, long token, long expires, List<Button> actions) {
+        @Override public String toString(){return "FrostSeason view";}
+    }
     private static final Map<UUID, Active> open = new HashMap<>();
 
     record Sheet(long token, String heading, String body, List<String> labels) implements CustomPacketPayload {
         static final Type<Sheet> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("frostseason","sheet"));
+        @Override public String toString(){return "FrostSeason sheet";}
         public Type<Sheet> type() { return TYPE; }
         Sheet(FriendlyByteBuf b) { this(b.readLong(), b.readUtf(96), b.readUtf(2600), labels(b)); }
         private static List<String> labels(FriendlyByteBuf b) {
@@ -41,6 +45,7 @@ public final class Pages {
     }
     record Click(long token, int slot) implements CustomPacketPayload {
         static final Type<Click> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("frostseason","press"));
+        @Override public String toString(){return "FrostSeason input";}
         public Type<Click> type() { return TYPE; }
         Click(FriendlyByteBuf b) { this(b.readLong(), b.readByte()); }
         void write(FriendlyByteBuf b) { b.writeLong(token); b.writeByte(slot); }

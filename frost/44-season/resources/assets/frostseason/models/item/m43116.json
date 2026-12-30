@@ -1,0 +1,148 @@
+{
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            6.5
+          ]
+        },
+        "north": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            6.5
+          ]
+        },
+        "south": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            6.5
+          ]
+        },
+        "up": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#t5",
+          "uv": [
+            0,
+            0,
+            2,
+            6.5
+          ]
+        }
+      },
+      "from": [
+        7.5,
+        5,
+        3.5
+      ],
+      "to": [
+        8.5,
+        11.5,
+        4.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "north": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#t2",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        }
+      },
+      "from": [
+        7,
+        5,
+        3
+      ],
+      "to": [
+        9,
+        7,
+        5
+      ]
+    }
+  ],
+  "textures": {
+    "t1": "frostseason:item/tc96106d9944619d4",
+    "t2": "frostseason:item/ta8e895619729afb3",
+    "t3": "frostseason:item/tbc8fd4d3e4916a39",
+    "t4": "frostseason:item/t25e1a2630a16ae30",
+    "t5": "frostseason:item/t78c95384c5cf8be6",
+    "t6": "frostseason:item/te87274842c5269e7"
+  }
+}

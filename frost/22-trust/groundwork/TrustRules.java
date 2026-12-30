@@ -5,13 +5,23 @@ import java.util.*;
 /** Server rules, also exercised without a running client by TrustCheck. */
 final class TrustRules {
     static final int MUTUAL=1, TAKES=2, DECEIVED=3, NEITHER=4;
+    static final int CLOCK=60*20, READ=7*20, HOLD=4*20, RECOVER=60*20;
+    static final int FIRST=34*20, LAST=55*20;
+    // The timer is shared. Only the server knows the latch. A lost connection never chooses.
+    static int latch(Random rng){return FIRST+rng.nextInt(LAST-FIRST+1);}
+    static boolean canBegin(int elapsed,int latch){return elapsed>=0 && elapsed<latch && elapsed<=CLOCK-HOLD;}
+    static boolean canFinish(int elapsed,int latch){return elapsed>=HOLD && elapsed<=latch && elapsed<CLOCK;}
+    static int tier(int elapsed){return elapsed>=43*20?2:elapsed>=24*20?1:0;}
+    static int choice(int completed,int latch){return canFinish(completed,latch)?2:1;}
+    static int reveal(Plan p){return Math.clamp(p.gap(),15,40)*20;}
     static final String DEFAULTS="""
         # Параметры фиксируются в момент старта. Время в игровых секундах.
-        exit.seconds=12
+        # Общее окно выдачи после результата. Значения старых миров ограничены 15–40 с.
+        exit.seconds=20
         protection.seconds=300
         # В каждой строке три разных варианта. Во второй строке те же предметы, больше штук.
-        trust=bread:6,torch:12,iron_ingot:2
-        betray=bread:10,torch:24,iron_ingot:3
+        trust=bread:4,torch:10,copper_ingot:4
+        betray=bread:5,torch:14,copper_ingot:5
         """;
     record Supply(String id,int count) {}
     record Plan(int gap,int shield,List<Supply> trust,List<Supply> betray) {}
@@ -50,22 +60,24 @@ final class TrustRules {
         if(self<1||self>2||partner<1||partner>2)return 0;
         return self==1?(partner==1?MUTUAL:DECEIVED):(partner==1?TAKES:NEITHER);
     }
-    static boolean bonus(int result) {return result==MUTUAL||result==TAKES;}
-    static int priority(int result) {return result==TAKES?0:result==MUTUAL?1:2;}
-    static int[] order(int[] results,Random random) {
-        var slots=new ArrayList<Integer>();
-        for(int i=0;i<results.length;i++){
-            if(results[i]<1||results[i]>4)throw new IllegalArgumentException("Unresolved pair");
-            slots.add(i);
-        }
-        Collections.shuffle(slots,random);
-        slots.sort(Comparator.comparingInt(i->priority(results[i])));
-        return slots.stream().mapToInt(Integer::intValue).toArray();
-    }
-    static boolean confirm(int choice,int packet) {
-        return (choice==1||choice==2)&&packet==choice+10;
+    static boolean bonus(int result) {return result==MUTUAL||result==TAKES||result==DECEIVED;}
+    static Supply supply(Plan plan,int result,int tier,int index){
+        if(!bonus(result)||tier<0||tier>2||index<0||index>=3)throw new IllegalArgumentException();
+        Supply original=plan.trust.get(index);
+        String id=original.id();
+        // Keep legacy two-line configs readable. No metal for a first weapon.
+        if(id.equals("iron_ingot"))id="copper_ingot";
+        int cap=switch(id){case "torch"->16;case "coal","oak_log"->6;default->5;};
+        int peak=Math.max(3,Math.min(cap,plan.betray.get(index).count));
+        int steady=Math.clamp(original.count,2,peak-1);
+        int amount=switch(result){
+            case MUTUAL -> steady;
+            case DECEIVED -> 1;
+            default -> tier==2?peak:tier==1?steady:Math.max(2,steady/2);
+        };
+        return new Supply(id,amount);
     }
     static boolean accept(int result,int packet) {
-        return bonus(result)?packet>=21&&packet<=23:(result==DECEIVED||result==NEITHER)&&packet==20;
+        return bonus(result)?packet>=21&&packet<=23:result==NEITHER&&packet==20;
     }
 }

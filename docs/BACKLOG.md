@@ -38,22 +38,22 @@
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
 | [K01](specs/campaign.md#k01) | Два режима и граница прогресса | P0 | — | REVIEW | Codex · [0.9.8](../frost/28-lodge/CHECKS.md) · frost/rc-098-lodge |
-| [K02](specs/campaign.md#k02) | Состояния сессии, состав и короткий разрыв связи | P0 | K01 | DESIGN | — |
-| [K03](specs/campaign.md#k03) | Перерыв, защита от побега и точный возврат | P0 | K02 | BLOCKED | — |
-| [K04](specs/campaign.md#k04) | Проверка остановки процессов и таймеров | P0 | K03 | BLOCKED | — |
+| [K02](specs/campaign.md#k02) | Состояния сессии, состав и короткий разрыв связи | P0 | K01 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Стол, состав, повторный вход. Прочие режимы отдельно. |
+| [K03](specs/campaign.md#k03) | Перерыв, защита от побега и точный возврат | P0 | K02 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Штатный журнал и перенос. Нужна проверка на итоговых модах. |
+| [K04](specs/campaign.md#k04) | Проверка остановки процессов и таймеров | P0 | K03 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Пауза и восстановление испытаны. Ещё нужны итоговые сторонние таймеры. |
 | [K05](specs/campaign.md#k05) | Единый забег и правила наград двух режимов | P0 | K01 | BLOCKED | — |
 | [K06](specs/campaign.md#k06) | Удобная зимняя резиденция | P2 | K05 | BLOCKED | — |
-| [K07](specs/campaign.md#k07) | Тайные роли для малой компании | P2 | K05 | DESIGN | — |
-| [K08](specs/campaign.md#k08) | Переговоры в ограниченном убежище | P2 | K05 | DESIGN | — |
-| [K09](specs/campaign.md#k09) | Согласие на финал и отмена решения | P2 | K02 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
-| [K10](specs/campaign.md#k10) | Сценарий финала для разных стратегий | P2 | K09, P05 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
-| [K11](specs/campaign.md#k11) | Итоги и номинации без утечек | P2 | K09, M10 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
+| [K07](specs/campaign.md#k07) | Тайные роли для малой компании | P2 | K05 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Мафия, заявления, повтор. Пробу в Discord провести группой. |
+| [K08](specs/campaign.md#k08) | Переговоры в ограниченном убежище | P2 | K05 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Бункер, три точки и доступный режим. Нужна партия вшестером. |
+| [K09](specs/campaign.md#k09) | Согласие на финал и отмена решения | P2 | K02 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Для версии 30.12 календарь задаёт организатор. Нужны дата и часовой пояс. |
+| [K10](specs/campaign.md#k10) | Сценарий финала для разных стратегий | P2 | K09, P05 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Проверка вариантов на копии пройдена. Нужна общая приёмка. |
+| [K11](specs/campaign.md#k11) | Итоги и номинации без утечек | P2 | K09, M10 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Серверная проверка проведена отдельно. Повторить с полным составом. |
 | [K12](specs/campaign.md#k12) | Техническая встреча с гостями до 30 декабря | P0 | — | REVIEW | Codex · [лаунчер 1.0.0](../launcher/README.md) · frost/launcher-win-x64 · встреча впереди |
 | [K13](specs/campaign.md#k13) | Нагрузка и слабые ПК на текущей сборке | P0 | — | READY | — |
 | [K14](specs/campaign.md#k14) | Генеральная репетиция кампании | P0 | K03, K04, K05, K12, K13, K17, M10, W07 | BLOCKED | — |
 | [K15](specs/campaign.md#k15) | Проверка комплекта, резервной копии и отката | P0 | K14, K16 | BLOCKED | — |
 | [K16](specs/campaign.md#k16) | Позднее оформление путеводителя в лобби | P0 | K02, K05, M10 | BLOCKED | — |
-| [K17](specs/campaign.md#k17) | Вступление №35 · автопрогон 0.9.7 пройден, нужна группа | P0 | — | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · игровая проверка и доработка без повторного запуска в начатом мире |
+| [K17](specs/campaign.md#k17) | Вступление №35 · автопрогон 0.9.7 пройден, нужна группа | P0 | — | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · На копии все исходы, разрыв и возврат. Нужна группа. |
 | [K18](specs/campaign.md#k18) | Репетиция отдельного вечера 31 декабря | P0 | K05, K12 | BLOCKED | — |
 
 ## Прогрессия
@@ -132,26 +132,26 @@
 | [W16-L](../frost/37-lynx/README.md) | Рысь · Дальний огонь | P1 | W16 и W11 | REVIEW | Роман · 27.12.26 · dungeon/01-lynx-overhaul · [проверка Синего дозора](../frost/37-lynx/QA.md) |
 | [W16](../frost/34-three-trials/README.md) | Три испытания. Бои и механизмы в трёх подземельях | P1 | 0.9.13 | DONE | Роман · 24.12.26 · gameplay/three-trials. Нужен игровой прогон группой |
 | [W15](../frost/31-lynx-fjord/README.md) | Синий дозор в кампании Театра, два входа в Северном атласе | P1 | 0.9.10 | DONE | Роман · feature/lynx-fjord |
-| [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · анализ и совместимый слой LuckyGroundwork в frost/44-season |
+| [W01](specs/world.md#w01) | Аудит Lucky Blocks и выгоды за час | P1 | — | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Аудит таблицы, контроль добычи и выдачи. Темп поиска сверить с группой. |
 | [W02](specs/world.md#w02) | Таблицы добычи с модами | P1 | W01, W03, P08, E02 | BLOCKED | — |
-| [W03](specs/world.md#w03) | Разновидности блоков, риск и спасение | P1 | W01 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
+| [W03](specs/world.md#w03) | Разновидности блоков, риск и спасение | P1 | W01 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Проверены отмены, рестарт, риск и экипировка. Сверить окончательную сборку. |
 | [W04](specs/world.md#w04) | Неоднородные районы и маршруты | P1 | W01, W06 | BLOCKED | — |
 | [W05](specs/world.md#w05) | Скрытые точки и поиск ориентиров | P1 | W04, M02 | BLOCKED | — |
 | [W06](specs/world.md#w06) | Размер карты и темп перемещения | P1 | W01 | DESIGN | — |
-| [W07](specs/world.md#w07) | Замена ресурсов и закрытие двух измерений | P0 | P01 | BLOCKED | — |
+| [W07](specs/world.md#w07) | Замена ресурсов и закрытие двух измерений | P0 | P01 | BLOCKED | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · На .16 оба запрета и безопасный выход проверены. Ресурсы и JEI у C2. Ждём итоговую основу. |
 | [W08](specs/world.md#w08) | Защищённые места и вход после боя | P1 | W06 | DESIGN | — |
 | [W09](specs/world.md#w09) | Архитектура многоэтапных подземелий | P2 | P01, M02 | DESIGN | — |
 | [W10](specs/world.md#w10) | Первый проходимый маршрут подземелья | P2 | W09, W11, P08 | BLOCKED | — |
 | [W11](specs/world.md#w11) | Повторные посещения и раздел наград | P2 | W09, E02 | REVIEW | Роман · 24.12.26 · gameplay/w11-return · [Локальная сборка и проверки](../frost/35-return/CHECKS.md) · нужен групповой прогон и проверка экономики |
 | [W12](specs/world.md#w12) | Постепенное усложнение кампании | P1 | P04, E02 | DESIGN | — |
-| [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | Codex C3 · 30.12.26 · frost/season-30-oleg · изолированная реализация, общий перерыв и W12 отдельно |
-| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · frost/44-season, AGENTS.md, STATUS, CHANGELOG, BACKLOG, упаковка кампании и совместимость импорта Guest в launcher (K12) · проверка без раскрытия содержания |
+| [W13](specs/world.md#w13) | События с несколькими решениями | P2 | W12, K04 | BLOCKED | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Встречи на .16, одна ротация. Согласовать W12, карту и совместную проверку. |
+| [W14](specs/world.md#w14) | Тайна мира без раскрытия содержания | P3 | W09 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Серверная поставка, frost/44-season, AGENTS, импорт Guest (K12). Закрытая проверка проведена. Нужна окончательная основа. |
 
 ## Необычные находки
 
 | ID | Задача | Приоритет | После | Статус | Кто |
 |---|---|---|---|---|---|
-| [L01](specs/lucky.md#l01) | Необычные исходы Lucky Blocks без спойлеров | P2 | W01, W03 | IN PROGRESS | Codex C3 · 30.12.26 · frost/season-30-oleg · RUN 05 · решение по поручению 30.12, см. W14 |
+| [L01](specs/lucky.md#l01) | Необычные исходы Lucky Blocks без спойлеров | P2 | W01, W03 | REVIEW | Codex C3 · 30.12.26 · frost/season-30-oleg · 0.13.0 · [#66](https://github.com/kotgame30/NewYear2027/pull/66) · [Проверка](../frost/44-season/CHECK.md) · Испытано на .16. Следующая проверка с новыми модами. |
 
 ## Экономика и баланс
 

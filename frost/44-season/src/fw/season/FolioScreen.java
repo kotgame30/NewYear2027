@@ -63,7 +63,8 @@ final class FolioScreen extends Screen {
         return a>=x+w-34 && a<x+w-5 && b>=y+4 && b<y+32;
     }
     @Override public void render(GuiGraphics g, int mx, int my, float delta) {
-        renderBackground(g,mx,my,delta);
+        // Screen.render applies the configured blur. Draw the paper after that single pass.
+        super.render(g,mx,my,delta);
         int right = x+w, end = y+h;
         g.fill(x+4,y+4,right+5,end+5,0x66091218);
         g.fill(x-2,y-2,right+2,end+2,0xff463f33);
@@ -95,8 +96,11 @@ final class FolioScreen extends Screen {
         g.fill(x+15,end-21,right-15,end-20,RULE);
         String footer=limit>0 ? "Колесо или ↑ ↓    "+(scroll+1)+" / "+(limit+1) : "Личная запись";
         g.drawString(font,footer,x+19,end-15,0xff695b44,false);
+        g.drawString(font,"Стол",right-80,end-15,tableHit(mx,my)?STAMP:0xff285951,false);
         g.drawString(font,"Esc",right-39,end-15,STAMP,false);
-        super.render(g,mx,my,delta);
+    }
+    private boolean tableHit(double a,double b) {
+        return a>=x+w-87 && a<x+w-49 && b>=y+h-20 && b<y+h-1;
     }
     private void press(int slot) {
         if (sent) return;
@@ -107,6 +111,7 @@ final class FolioScreen extends Screen {
     @Override public void onClose() { press(-1); }
     @Override public boolean mouseClicked(double a,double b,int button) {
         if (button != 0) return false;
+        if (tableHit(a,b)) { onClose(); TableWire.open(); return true; }
         if (closeHit(a,b)) { onClose(); return true; }
         for (int i=0;i<sheet.labels().size();i++) if (hit(i,a,b)) { press(i); return true; }
         return false;

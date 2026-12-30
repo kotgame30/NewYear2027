@@ -30,6 +30,8 @@ public final class Season {
         /** Idempotent. Also called after a restart to deliver any remaining receipts. */
         void accept(MinecraftServer server, Receipt receipt);
         void open(ServerPlayer viewer);
+        default boolean reserved(){return false;}
+        default boolean conflicts(int seconds){return reserved();}
     }
     private static final class Book {
         int version=1;
@@ -57,7 +59,10 @@ public final class Season {
     private MinecraftServer server;
     private boolean market, bound, pending;
     public Season(IEventBus mod) {
+        Pieces.register(mod);
+        Bounds.install();
         mod.addListener(Pages::register);
+        Games.install(mod);
         var bus=NeoForge.EVENT_BUS;
         bus.addListener(EventPriority.LOW, this::start);
         bus.addListener(EventPriority.LOW, this::tick);
@@ -70,6 +75,24 @@ public final class Season {
         return instance!=null && instance.server==server && !instance.store.failed() &&
             !Boolean.getBoolean("frost.lodge") && Integrated.privateAwards() &&
             !Integrated.freezes(server.overworld()) && server.tickRateManager().runsNormally();
+    }
+    public static boolean weatherAt(net.minecraft.server.level.ServerLevel level,net.minecraft.world.phys.Vec3 at){
+        return RouteGuard.snow(level,at);
+    }
+    public static net.minecraft.world.phys.Vec3 windAt(net.minecraft.server.level.ServerLevel level,net.minecraft.core.BlockPos at){
+        return RouteGuard.airflow(level,at);
+    }
+    public static boolean free(MinecraftServer server){
+        return running(server)&&!groundwork.CampaignLine.occupied(server);
+    }
+    public static boolean openWindow(MinecraftServer server) {
+        if(!free(server))return false;
+        for(var p:server.getPlayerList().getPlayers())if(active(p)&&RouteGuard.closedRoute(server.overworld(),p.position()))return false;
+        return true;
+    }
+    static boolean conflicts(int seconds){return provider!=null && provider.conflicts(seconds);}
+    static boolean reserved() {
+        return provider!=null && provider.reserved();
     }
     public static boolean active(ServerPlayer p) {
         return p!=null && !(p instanceof FakePlayer) && p.getServer()!=null && running(p.getServer()) &&
@@ -99,6 +122,7 @@ public final class Season {
             store=new RecordStore<>(server.getWorldPath(LevelResource.ROOT),"receipts",Book.class,Book::new,Book::verify);
         } catch (IOException | RuntimeException e1) { warn("R05"); return; }
         instance=this;
+        if(Integrated.privateAwards())try{RouteGuard.attach(server);}catch(LinkageError|RuntimeException bad){warn("R12");}
         market=ModList.get().isLoaded("frostmarket");
         bound=false;
         pending=market;

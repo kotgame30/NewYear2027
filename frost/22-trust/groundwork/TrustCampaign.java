@@ -13,6 +13,7 @@ import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.sounds.*;
 import net.minecraft.world.*;
 import net.minecraft.world.item.ItemStack;
@@ -30,8 +31,9 @@ final class TrustCampaign {
     private final Arena arena;
     final TrustGathering gather;
     private final Random dice=new java.security.SecureRandom();
-    private final Map<UUID,Integer> opening=new HashMap<>();
-    private final Map<UUID,net.minecraft.world.phys.Vec3> held=new HashMap<>();
+    private final Map<UUID,ServerBossEvent> clocks=new HashMap<>();
+    private final int[] winding=new int[6];
+    private int restoreLeft,closing;
     private TrustRules.Plan plan;
     private int left;
     private boolean disconnected;
@@ -88,6 +90,7 @@ final class TrustCampaign {
                 .then(Commands.literal("gather").executes(c->gather.begin()))
                 .then(Commands.literal("cancel").executes(c->gather.cancel()))
                 .then(Commands.literal("start").executes(c->start()))
+                .then(Commands.literal("skip").executes(c->skip()))
                 .then(Commands.literal("status").executes(c->{
                     if(!mod.ready())return 0;
                     String phase=gather.active()?"gather":state().getString("phase");
@@ -137,6 +140,10 @@ final class TrustCampaign {
         s.putInt("size",n);
         s.putString("rules",config);
         s.putString("phase","vote");
+        s.putInt("left",TrustRules.CLOCK+TrustRules.READ);
+        s.putInt("close",TrustRules.latch(dice));
+        s.putInt("restore",TrustRules.RECOVER);
+        s.putInt("clock",2);
         for(int i=0;i<n;i++){
             var member=SurvivalStore.child(s,"seat"+i);
             member.putUUID("uuid",group.get(i).getUUID());
@@ -162,8 +169,8 @@ final class TrustCampaign {
     void load() throws IOException{
         plan=null;
         shieldUntil=0;
-        opening.clear();
-        held.clear();
+        clearClocks();
+        Arrays.fill(winding,0);
         disconnected=false;
         gather.load();
         if(!mod.store.view().contains(KEY))return;
@@ -172,12 +179,30 @@ final class TrustCampaign {
             shieldUntil=s.getLong("shieldUntil");
             return;
         }
-        if(!Set.of("vote","result","queue").contains(s.getString("phase"))||count()!=testSize())
+        if(!Set.of("vote","result","queue","return").contains(s.getString("phase"))||count()!=testSize())
             throw new IOException("Unexpected trust journal or incompatible trial size");
         var ids=new HashSet<UUID>();
         for(int i=0;i<count();i++)if(!ids.add(uuid(i)))throw new IOException("Duplicate trust seat");
         plan=TrustRules.parse(s.getString("rules"));
+        // A pre-upgrade vote has no physical timer. Retain the draw and restart just the minute.
+        if(s.getInt("clock")!=2){
+            var next=mod.store.edit();
+            var legacy=next.getCompound(KEY);
+            if(legacy.getString("phase").equals("vote")){
+                for(int i=0;i<count();i++)seat(legacy,i).remove("seal");
+                legacy.putInt("left",TrustRules.CLOCK+TrustRules.READ);
+            }else if(legacy.getString("phase").equals("result"))legacy.putInt("left",TrustRules.reveal(plan));
+            legacy.putInt("close",TrustRules.latch(dice));
+            legacy.putInt("restore",TrustRules.RECOVER);
+            legacy.putInt("clock",2);
+            mod.store.commit(next);
+            s=state();
+        }
         left=s.getInt("left");
+        closing=s.getInt("close");
+        restoreLeft=s.getInt("restore");
+        if(closing<TrustRules.FIRST||closing>TrustRules.LAST||restoreLeft<0||restoreLeft>TrustRules.RECOVER||
+            left<0||left>2400)throw new IOException("Invalid group clock");
         disconnected=true;
         TrustRooms.build(arena.level(),count());
     }
@@ -188,7 +213,8 @@ final class TrustCampaign {
         p.closeContainer();
         arena.prepareGuest(p);
         TrustRooms.enter(p,arena.level(),i);
-        opening.put(p.getUUID(),p.tickCount+(state().getString("phase").equals("vote")?120:16));
+        if(state().getString("phase").equals("vote"))timer(p,i);
+        else if(state().getString("phase").equals("result"))open(p);
         bell(p,.65f);
     }
     boolean join(ServerPlayer p)throws IOException{
@@ -210,19 +236,29 @@ final class TrustCampaign {
     private void open(ServerPlayer p){
         if(!inRoom(p)||p.containerMenu instanceof TrustMenu)return;
         int i=index(p);
-        opening.remove(p.getUUID());
         p.openMenu(new SimpleMenuProvider((id,inv,user)->new TrustMenu(id,this,p),
             Component.literal(seat(state(),i^1).getString("name"))));
     }
     private void lectern(PlayerInteractEvent.RightClickBlock e){
         if(gather.interact(e))return;
         if(!playing()||!(e.getEntity() instanceof ServerPlayer p)||!arena.pending(p))return;
-        if(e.getHand()==InteractionHand.MAIN_HAND&&inRoom(p)&&e.getPos().equals(TrustRooms.desk(index(p))))open(p);
+        if(e.getHand()==InteractionHand.MAIN_HAND&&inRoom(p)){
+            int i=index(p);
+            if(e.getPos().equals(TrustRooms.desk(i)))open(p);
+            else if(TrustRooms.doorHit(e.getPos(),i)&&voting()&&!disconnected&&winding[i]==0&&
+                    TrustRules.canBegin(TrustRules.CLOCK-left,closing)&&seat(state(),i).getInt("seal")==0){
+                if(TrustRooms.close(p,i) && p.containerMenu==p.inventoryMenu){
+                    winding[i]=1;
+                    bell(p,.78f);
+                    progress(p,1);
+                }else p.displayClientMessage(Component.literal("Встань на медь, зажми приседание и нажми ПКМ по двери"),true);
+            }
+        }
         e.setCancellationResult(InteractionResult.SUCCESS);
         e.setCanceled(true);
     }
     private void hush(ServerPlayer p){
-        p.displayClientMessage(Component.literal("В залах тишина. Общение вернётся после последнего выхода."),true);
+        p.displayClientMessage(Component.literal("В залах тишина. Общение вернётся за воротами."),true);
     }
     private void chat(ServerChatEvent e){
         if(playing()){e.setCanceled(true);hush(e.getPlayer());}
@@ -235,138 +271,210 @@ final class TrustCampaign {
     }
 
     record View(int phase,int seal,int result,int left,boolean paused,int reward){}
+    private boolean voting(){return state().getString("phase").equals("vote");}
     View view(ServerPlayer p){
         if(!playing())return null;
         int i=index(p);
         if(i<0)return null;
-        var s=state();
-        var self=seat(s,i);
+        var self=seat(state(),i);
         int seal=self.getInt("seal");
         int result=self.getInt("result");
-        int phase=seal==0?0:result==0?1:!self.getBoolean("claimed")?2:3;
-        if(s.getString("phase").equals("queue")&&s.getIntArray("order")[s.getInt("next")]==i)phase=4;
-        return new View(phase,seal,result,phase==4?(left+19)/20:0,disconnected,self.getInt("reward"));
+        int phase=voting()?(seal==2?1:0):result==0||self.getBoolean("claimed")?3:2;
+        return new View(phase,seal,result,Math.max(0,(left+19)/20),disconnected,self.getInt("reward"));
     }
-    ItemStack option(int result,int i){
-        if(!TrustRules.bonus(result))return ItemStack.EMPTY;
-        var supply=(result==TrustRules.MUTUAL?plan.trust():plan.betray()).get(i);
-        var item=BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(supply.id()));
-        return new ItemStack(item,supply.count());
+    private void clearClocks(){
+        for(var bar:clocks.values())bar.removeAllPlayers();
+        clocks.clear();
     }
-    void seal(ServerPlayer p,int choice){
-        if(!inRoom(p)||!online()||disconnected||!state().getString("phase").equals("vote"))return;
-        int idx=index(p);
-        if(seat(state(),idx).getInt("seal")!=0||choice<1||choice>2)return;
-        var next=mod.store.edit();
-        var s=next.getCompound(KEY);
-        seat(s,idx).putInt("seal",choice);
-        int[] outcomes=new int[count()];
-        boolean all=true;
-        for(int i=0;i<count();i++){
-            outcomes[i]=TrustRules.outcome(seat(s,i).getInt("seal"),seat(s,i^1).getInt("seal"));
-            if(outcomes[i]==0)all=false;
-        }
-        // No per-partner completion event. Reveal the result only at the common barrier.
-        if(all){
-            for(int i=0;i<count();i++)seat(s,i).putInt("result",outcomes[i]);
-            s.putIntArray("order",TrustRules.order(outcomes,dice));
-            s.putString("phase","result");
-        }
-        try{
-            mod.store.commit(next);
-            bell(p,.85f);
-            if(all){
-                for(int i=0;i<count();i++){
-                    var guest=player(i);
-                    bell(guest,1.3f);
-                    if(!(guest.containerMenu instanceof TrustMenu))open(guest);
+    private void timer(ServerPlayer p,int i){
+        var b=clocks.computeIfAbsent(p.getUUID(),id->new ServerBossEvent(Component.empty(),
+            BossEvent.BossBarColor.YELLOW,BossEvent.BossBarOverlay.NOTCHED_12));
+        b.addPlayer(p);
+        var s=state();
+        String other=seat(s,i^1).getString("name");
+        boolean gone=seat(s,i).getInt("seal")==2;
+        boolean shut=TrustRules.CLOCK-left>=closing;
+        int sec=(Math.min(TrustRules.CLOCK,left)+19)/20;
+        String t=disconnected?"Пауза  ·  возвращение участников":
+            left>TrustRules.CLOCK?"Ваша пара  ·  "+other+"  /  начало через "+((left-TrustRules.CLOCK+19)/20):
+            (gone?"Ты ушёл":shut?"Засов закрыт":"Твой напарник  ·  "+other)+"    "+sec+" с";
+        b.setName(Component.literal(t));
+        b.setProgress(Math.clamp(left/(float)TrustRules.CLOCK,0f,1f));
+        b.setColor(gone?BossEvent.BossBarColor.BLUE:shut?BossEvent.BossBarColor.WHITE:BossEvent.BossBarColor.YELLOW);
+    }
+    private void progress(ServerPlayer p,int n){
+        int m=Math.clamp(n/8,0,10);
+        p.displayClientMessage(Component.literal("Не отпускай приседание     "+"▰".repeat(m)+"▱".repeat(10-m)+"    "+
+            ((TrustRules.HOLD-n+19)/20)+" с"),true);
+    }
+    private void hand(ServerPlayer p,int i)throws IOException{
+        int elapsed=TrustRules.CLOCK-left;
+        if(winding[i]!=0){
+            if(p.containerMenu!=p.inventoryMenu||!TrustRooms.close(p,i)||disconnected||elapsed>closing){
+                winding[i]=0;
+                p.displayClientMessage(Component.literal(elapsed>closing?"Засов уже закрыт":"Ты отпустил ручку"),true);
+            }else if(++winding[i]>TrustRules.HOLD){
+                winding[i]=0;
+                if(TrustRules.canFinish(elapsed,closing)&&seat(state(),i).getInt("seal")==0){
+                    var next=mod.store.edit();
+                    var s=next.getCompound(KEY);
+                    seat(s,i).putInt("seal",2);
+                    seat(s,i).putInt("tier",TrustRules.tier(elapsed));
+                    saveTimer(s);
+                    mod.store.commit(next);
+                    p.displayClientMessage(Component.literal("Ты ушёл. До общего сигнала оставайся здесь."),true);
+                    timer(p,i);
+                    bell(p,.82f);
                 }
-            }
-        }catch(IOException e){mod.fail(e);}
+            }else if(winding[i]%4==0)progress(p,winding[i]);
+            return;
+        }
+        if(disconnected||left%20!=0||p.containerMenu instanceof TrustMenu)return;
+        if(elapsed>=0 && left>0){
+            float pitch=(left/20%2==0?1.27f:.98f);
+            p.playNotifySound(SoundEvents.LEVER_CLICK,SoundSource.PLAYERS,left<=200?.32f:.18f,pitch);
+        }
+        boolean gone=seat(state(),i).getInt("seal")==2;
+        int j=Math.floorMod(elapsed/20,12);
+        String t=gone?"Твоё решение принято. Дождись сигнала.":
+            elapsed>=closing?"Осталось дождаться сигнала.":
+            elapsed<0?"Можно просто ждать. Правила на кафедре.":
+            j<4?"Если оба останетесь, припасы получит каждый.":
+            j<8?"Чтобы уйти, присядь у медной двери и нажми ПКМ. Держи 4 с.":
+               "Позже добыча ценнее. Дверь может закрыться раньше.";
+        p.displayClientMessage(Component.literal(t),true);
     }
-
-    void claim(ServerPlayer p,int pick){
-        if(!inRoom(p)||!online()||disconnected||!state().getString("phase").equals("result"))return;
+    private void reveal()throws IOException{
         var next=mod.store.edit();
         var s=next.getCompound(KEY);
-        var self=seat(s,index(p));
-        int result=self.getInt("result");
-        if(self.getBoolean("claimed")||!TrustRules.accept(result,pick+20))return;
+        for(int i=0;i<count();i++)if(seat(s,i).getInt("seal")==0)seat(s,i).putInt("seal",1);
+        for(int i=0;i<count();i++)seat(s,i).putInt("result",
+            TrustRules.outcome(seat(s,i).getInt("seal"),seat(s,i^1).getInt("seal")));
+        s.putString("phase","result");
+        left=TrustRules.reveal(plan);
+        saveTimer(s);
+        mod.store.commit(next);
+        clearClocks();
+        for(int i=0;i<count();i++){
+            var guest=player(i);
+            if(guest==null||guest.hasDisconnected())continue;
+            guest.closeContainer();open(guest);
+            bell(guest,1.3f);
+        }
+        System.out.println("FROST TRUST REVEAL");
+    }
+    ItemStack option(ServerPlayer viewer,int result,int i){
+        if(!TrustRules.bonus(result)||viewer==null||index(viewer)<0)return ItemStack.EMPTY;
+        var self=seat(state(),index(viewer));
+        if(self.getInt("result")!=result)return ItemStack.EMPTY;
+        return supply(self,i);
+    }
+    private ItemStack supply(CompoundTag self,int i){
+        var item=TrustRules.supply(plan,self.getInt("result"),self.getInt("tier"),i);
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(item.id())),item.count());
+    }
+    private void put(CompoundTag next,int i,int pick)throws IOException{
+        var self=seat(next.getCompound(KEY),i);
+        if(self.getBoolean("claimed"))return;
+        if(!TrustRules.accept(self.getInt("result"),pick+20))throw new IOException("Invalid trust option");
+        if(pick>0){
+            var record=next.getCompound("event").getCompound("players").getCompound(self.getUUID("uuid").toString());
+            int slot=free(record);
+            if(slot>=36||!record.contains("snapshot",Tag.TAG_COMPOUND))
+                throw new IOException("No reserved guest space");
+            var snapshot=record.getCompound("snapshot");
+            var items=snapshot.getList("Inventory",Tag.TAG_COMPOUND);
+            var item=(CompoundTag)supply(self,pick-1).save(mod.server.registryAccess());
+            item.putByte("Slot",(byte)slot);
+            items.add(item);
+            snapshot.put("Inventory",items);
+        }
+        self.putBoolean("claimed",true);
+        self.putInt("reward",pick);
+    }
+    void claim(ServerPlayer p,int pick){
+        if(!inRoom(p)||!state().getString("phase").equals("result"))return;
+        int i=index(p);
+        var self=seat(state(),i);
+        if(self.getBoolean("claimed")||!TrustRules.accept(self.getInt("result"),pick+20))return;
         try{
-            if(pick>0){
-                // Save the reward in the existing survival snapshot and mark the selection in ONE commit.
-                // Arena.restore subsequently persists this inventory with the usual lucky_restored receipt.
-                var record=next.getCompound("event").getCompound("players").getCompound(p.getStringUUID());
-                int slot=free(record);
-                if(slot>=36||!record.contains("snapshot",Tag.TAG_COMPOUND))
-                    throw new IOException("Missing reserved space in survival snapshot");
-                var items=record.getCompound("snapshot").getList("Inventory",Tag.TAG_COMPOUND);
-                var item=(CompoundTag)option(result,pick-1).save(p.registryAccess());
-                item.putByte("Slot",(byte)slot);
-                items.add(item);
-                record.getCompound("snapshot").put("Inventory",items);
-            }
-            self.putBoolean("claimed",true);
-            self.putInt("reward",pick);
-            boolean all=true;
-            for(int i=0;i<count();i++)if(!seat(s,i).getBoolean("claimed"))all=false;
-            if(all){
-                left=plan.gap()*20;
-                s.putString("phase","queue");
-                s.putInt("left",left);
-            }
+            var next=mod.store.edit();
+            put(next,i,pick);
+            saveTimer(next.getCompound(KEY));
             mod.store.commit(next);
             bell(p,1.7f);
-        }catch(IOException|RuntimeException e){mod.fail(e);}
+        }catch(IOException|RuntimeException ex){mod.fail(ex);}
     }
-
     boolean protectedNow(){
         return playing()||shieldUntil>0&&mod.server.overworld().getGameTime()<shieldUntil;
     }
     void leave(ServerPlayer p){
         gather.leave(p);
-        opening.remove(p.getUUID());
-        held.remove(p.getUUID());
-        if(playing()&&index(p)>=0)disconnected=true;
+        var bar=clocks.remove(p.getUUID());if(bar!=null)bar.removeAllPlayers();
+        if(playing() && index(p)>=0){
+            if(voting())disconnected=true;
+            Arrays.fill(winding,0);
+        }
+    }
+    private void saveTimer(CompoundTag s){
+        s.putInt("left",left);
+        s.putInt("restore",restoreLeft);
     }
     void checkpoint()throws IOException{
-        if(!playing()||!state().getString("phase").equals("queue"))return;
+        if(!playing())return;
         var next=mod.store.edit();
-        next.getCompound(KEY).putInt("left",left);
+        saveTimer(next.getCompound(KEY));
         mod.store.commit(next);
     }
-    private void release(int idx)throws IOException{
-        var p=player(idx);
+    private int skip(){
+        if(!mod.ready()||!playing())return 0;
+        try{
+            release();
+            System.out.println("FROST TRUST GROUP RETURNED");
+            return 1;
+        }catch(Exception ex){mod.fail(ex);return 0;}
+    }
+    private void release()throws IOException{
+        // Persist every unpaid selection and its receipt together before touching any live inventory.
+        clearClocks();
+        var next=mod.store.edit();
+        var s=next.getCompound(KEY);
+        if(s.getString("phase").equals("result")){
+            for(int i=0;i<count();i++){
+                var a=seat(s,i);
+                if(!a.getBoolean("claimed"))put(next,i,TrustRules.bonus(a.getInt("result"))?1:0);
+            }
+        }
+        s.putString("phase","return");
+        mod.store.commit(next);
         if(arena.inLodge())arena.leaveLodge();
-        if(arena.pending(p)){
-            p.closeContainer();
-            arena.restore(p);
+        // One server tick. Detached guests keep their ordinary pending-return receipt.
+        for(int i=0;i<count();i++){
+            var guest=player(i);
+            if(guest==null||guest.hasDisconnected()||guest.isRemoved()||!guest.isAlive())continue;
+            guest.closeContainer();
+            if(arena.pending(guest))arena.restore(guest);
+        }
+        next=mod.store.edit();
+        s=next.getCompound(KEY);
+        s.putString("phase","done");
+        shieldUntil=mod.server.overworld().getGameTime()+20L*plan.shield();
+        s.putLong("shieldUntil",shieldUntil);
+        mod.store.commit(next);
+        plan=null;
+        disconnected=false;
+        Arrays.fill(winding,0);
+        arena.reschedule();
+        for(int i=0;i<count();i++){
+            var p=player(i);
+            if(p==null||p.hasDisconnected()||arena.pending(p))continue;
             bell(p,1.9f);
             p.connection.send(new ClientboundSetTitlesAnimationPacket(6,28,12));
             p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Выберите своё направление")));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Север открыт")
                 .withStyle(net.minecraft.ChatFormatting.AQUA)));
         }
-        var next=mod.store.edit();
-        var s=next.getCompound(KEY);
-        int cursor=s.getInt("next")+1;
-        s.putInt("next",cursor);
-        left=plan.gap()*20;
-        s.putInt("left",left);
-        if(cursor==count()){
-            s.putString("phase","done");
-            shieldUntil=mod.server.overworld().getGameTime()+20L*plan.shield();
-            s.putLong("shieldUntil",shieldUntil);
-        }
-        mod.store.commit(next);
-        System.out.println("FROST TRUST RELEASE "+cursor+"/"+count()+" tick="+mod.server.getTickCount());
-        if(cursor==count()){
-            plan=null;
-            held.clear();
-            opening.clear();
-            arena.reschedule();
-            System.out.println("FROST TRUST COMPLETE");
-        }
+        System.out.println("FROST TRUST COMPLETE");
     }
     void tick(){
         if(!playing()){
@@ -383,39 +491,36 @@ final class TrustCampaign {
             return;
         }
         try{
-            disconnected=!online();
-            if(!disconnected)held.clear();
+            String phase=state().getString("phase");
+            if(phase.equals("queue")||phase.equals("return")){release();return;}
+            boolean vote=phase.equals("vote");
+            boolean before=disconnected;
+            disconnected=vote&&!online();
+            if(disconnected){
+                Arrays.fill(winding,0);
+                if(mod.server.getPlayerCount()>0 && --restoreLeft<=0){
+                    System.out.println("FROST TRUST GROUP TIMEOUT");
+                    release();return;
+                }
+                if(before!=disconnected||restoreLeft%100==0)checkpoint();
+            }
             for(int i=0;i<count();i++){
                 var p=player(i);
-                if(p==null||p.hasDisconnected()||p.isRemoved())continue;
-                if(!p.isAlive()){held.remove(p.getUUID());continue;}
-                if(!arena.pending(p)){
-                    // A disconnect during the exits should not give the runners more time to explore.
-                    if(disconnected){
-                        var at=held.computeIfAbsent(p.getUUID(),id->p.position());
-                        if(at.distanceToSqr(p.position())>.04)p.teleportTo(at.x,at.y,at.z);
-                    }
-                    if(p.tickCount%20==0)p.displayClientMessage(Component.literal(disconnected?
-                        "Выход приостановлен. Ждём возвращения участников.":"Защита от PvP  •  до выхода всех участников и ещё "+plan.shield()+" с"),true);
-                    continue;
-                }
+                if(p==null||p.hasDisconnected()||p.isRemoved()||!p.isAlive()||!arena.pending(p))continue;
                 if(!inRoom(p)){enter(p,i);continue;}
                 p.getFoodData().setFoodLevel(20);
-                Integer when=opening.get(p.getUUID());
-                if(when!=null&&p.tickCount>=when)open(p);
-                if(!(p.containerMenu instanceof TrustMenu)&&p.tickCount%20==0){
-                    String hint=when==null?"ПКМ по кафедре  •  открыть печать":
-                        "Испытание доверием  •  ваш напарник — "+seat(state(),i^1).getString("name");
-                    if(disconnected)hint="Пауза  •  ждём возвращения участников";
-                    else if(view(p).phase()==4)hint="Выход через "+((left+19)/20)+" с";
-                    p.displayClientMessage(Component.literal(hint),true);
+                if(vote){
+                    if(before!=disconnected||mod.server.getTickCount()%5==0)timer(p,i);
+                    hand(p,i);
+                }else if(left%20==0 && !(p.containerMenu instanceof TrustMenu)){
+                    p.displayClientMessage(Component.literal("Общий старт через "+((left+19)/20)+" с  ·  ПКМ по кафедре"),true);
                 }
             }
-            if(disconnected||!state().getString("phase").equals("queue"))return;
-            int idx=state().getIntArray("order")[state().getInt("next")];
-            if(left<=60&&left%20==0)bell(player(idx),1.6f-left/100f);
-            if(--left<=0)release(idx);
-            else if(left%20==0)checkpoint();
+            if(disconnected)return;
+            if(--left<=0){
+                if(vote)reveal();
+                else release();
+            }else if(left%100==0)checkpoint();
         }catch(Exception e){mod.fail(e);}
     }
 }

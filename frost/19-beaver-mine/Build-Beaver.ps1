@@ -8,6 +8,7 @@ param(
     [switch]$CheckRules,
     [switch]$WithBlueWatch,
     [switch]$WithLodge,
+    [switch]$WithSeason,
     [ValidateSet('0.8.9','0.8.10','0.9.0','0.9.1','0.9.3-trust.1')][string]$Edition='0.8.9'
 )
 $ErrorActionPreference='Stop'
@@ -79,6 +80,11 @@ if ($WithLodge) {
     if (!$WithBlueWatch) { throw 'Lodge requires the Blue Watch overlay' }
     & "$PSScriptRoot/../28-lodge/Apply.ps1" -Tree $work
     [IO.File]::WriteAllText($toml,[IO.File]::ReadAllText($toml).Replace('version="0.9.7"','version="0.9.8"'))
+}
+if ($WithSeason) {
+    if (!$WithLodge) { throw 'Campaign rotation requires the Lodge overlay' }
+    & python -B "$PSScriptRoot/../44-season/apply.py" $work
+    if ($LASTEXITCODE) { throw 'Campaign overlay failed' }
 }
 & "$work/build.ps1" -JdkDirectory $JdkDirectory -LibrariesDirectory $LibrariesDirectory -OutputDirectory $OutputDirectory -ClientDirectory $ClientDirectory -GeckoLibJar $GeckoLibJar -CheckRules:$CheckRules
 if ($CheckRules) {

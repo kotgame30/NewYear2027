@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fw.season.inject",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PortalGuard",
+    "PlayerGuard"
+  ],
+  "client": [
+    "ReducedInfo",
+    "ClientPositions",
+    "BoatLimit",
+    "AtlasPrivacy",
+    "AtlasTips",
+    "DebugKeys"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

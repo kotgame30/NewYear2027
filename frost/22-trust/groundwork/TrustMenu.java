@@ -21,8 +21,6 @@ public final class TrustMenu extends AbstractContainerMenu {
     final ServerPlayer player;
     private final SimpleContainer options=new SimpleContainer(3);
     private final ContainerData view=new SimpleContainerData(6);
-    private int preview;
-    private long previewAt;
 
     TrustMenu(int id,TrustCampaign game,ServerPlayer player){
         super(TYPE.get(),id);
@@ -62,9 +60,9 @@ public final class TrustMenu extends AbstractContainerMenu {
     private void refresh(){
         var v=game.view(player);
         if(v==null)return;
-        if(v.result()!=outcome())for(int i=0;i<3;i++)options.setItem(i,game.option(v.result(),i));
+        if(v.result()!=outcome())for(int i=0;i<3;i++)options.setItem(i,game.option(player,v.result(),i));
         view.set(0,v.phase());
-        view.set(1,v.seal()==0?preview:v.seal());
+        view.set(1,v.seal());
         view.set(2,v.result());
         view.set(3,v.left());
         view.set(4,v.paused()?1:0);
@@ -84,12 +82,7 @@ public final class TrustMenu extends AbstractContainerMenu {
         int previous=phase();
         refresh();
         if(paused()||previous!=phase())return false;
-        if(phase()==0&&(id==1||id==2)){
-            preview=id;
-            previewAt=player.tickCount;
-        }else if(phase()==0&&player.tickCount-previewAt>=6&&TrustRules.confirm(preview,id)){
-            game.seal(player,preview);
-        }else if(phase()==2&&TrustRules.accept(outcome(),id)){
+        if(phase()==2&&TrustRules.accept(outcome(),id)){
             game.claim(player,id-20);
         }else return false;
         refresh();

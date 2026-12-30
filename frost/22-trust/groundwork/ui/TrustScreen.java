@@ -18,18 +18,15 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
     private static final int MID=156, INK=0xff07131e, GOLD=0xffffd991, BRASS=0xffa27747,
         SNOW=0xffeefaff, MUTED=0xffa9c5d5, GREEN=0xff7ff2d9, RED=0xffffa899, LINE=0xff335061;
-    private static final String[] CHOICES={"","Довериться","Предать"};
-    private static final String[] RESULTS={"","Вы доверились друг другу","Вы предали напарника",
-        "Напарник предал вас","Вы оба выбрали предательство"};
-    private static final String[] EFFECTS={"","Каждому достанется награда и ранний выход.",
-        "Ценная награда и преимущество на выходе — ваши.",
-        "Вы выйдете позже, без дополнительной награды.",
-        "Вы оба выйдете позже, без дополнительных наград."};
-    private final Panel[] panels=new Panel[7];
-    private static final long SEAL_DELAY_MS=330;
-    private int lastDraft;
-    private long readyAt,reviewAt;
-
+    private static final String[] RESULTS={"","Вы дождались друг друга","Ты ушёл один",
+        "Напарник ушёл","Вы оба ушли"};
+    private static final String[] EFFECTS={"","Каждому достанутся припасы.",
+        "Размер твоей доли определили часы.",
+        "Малая доля за то, что ты остался.",
+        "Дополнительных припасов у вас нет."};
+    private final Panel[] panels=new Panel[4];
+    private int lastPhase=-1;
+    private long reviewAt;
     @SubscribeEvent
     public static void register(RegisterMenuScreensEvent event) {
         event.register(TrustMenu.TYPE.get(),TrustScreen::new);
@@ -43,49 +40,31 @@ public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
 
     @Override protected void init() {
         super.init();
-        panels[0]=addRenderableWidget(new Panel(1,11,45,142,121));
-        panels[1]=addRenderableWidget(new Panel(2,159,45,142,121));
-        panels[2]=addRenderableWidget(new Panel(10,38,172,236,22));
-        panels[3]=addRenderableWidget(new Panel(20,38,172,236,22));
-        for(int i=0;i<3;i++) panels[4+i]=addRenderableWidget(new Panel(21+i,11+98*i,98,94,94));
+        panels[0]=addRenderableWidget(new Panel(20,38,172,236,22));
+        for(int i=0;i<3;i++)panels[1+i]=addRenderableWidget(new Panel(21+i,11+98*i,98,94,94));
         sync();
     }
-
-    private boolean hasPrize() { return menu.outcome()==1 || menu.outcome()==2; }
-
-    private void sync() {
-        int phase=menu.phase(),draft=menu.choice();
-        if(draft!=lastDraft) {
-            lastDraft=draft;
-            readyAt=Util.getMillis()+SEAL_DELAY_MS;
+    private boolean hasPrize() {return menu.outcome()>0&&menu.outcome()<4;}
+    private void sync(){
+        int phase=menu.phase();
+        if(phase!=lastPhase){
+            reviewAt=Util.getMillis()+500;
+            lastPhase=phase;
         }
-        panels[0].show(phase==0,1,CHOICES[1]);
-        panels[1].show(phase==0,2,CHOICES[2]);
-        panels[2].show(phase==0,10+draft,draft==0?"Выберите, как поступить":
-            draft==1?"Подтвердить доверие":"Подтвердить предательство");
-        if(Util.getMillis()<readyAt)panels[2].active=false;
         boolean result=phase==2 && menu.outcome()!=0 && menu.reward()==0;
-        panels[3].show(result && !hasPrize(),20,"Встать в очередь");
-        for(int i=0;i<3;i++) {
+        panels[0].show(result && !hasPrize(),20,"К общему старту");
+        for(int i=0;i<3;i++){
             var stack=menu.option(i);
-            panels[4+i].show(result && hasPrize(),21+i,stack.isEmpty()?"":menu.label(i)+" ×"+stack.getCount());
+            panels[1+i].show(result && hasPrize(),21+i,stack.isEmpty()?"":menu.label(i)+" ×"+stack.getCount());
         }
     }
-
-    private void act(Panel panel) {
-        // A delayed update must never turn a preview click into a commitment.
+    private void act(Panel panel){
         int shown=panel.action;
         sync();
         if(!panel.visible || !panel.active || panel.action!=shown || minecraft.gameMode==null)return;
-        if(shown==1 || shown==2) {
-            if(shown==lastDraft)return;
-            readyAt=Util.getMillis()+SEAL_DELAY_MS;
-        }
-        // A double-click on the last seal could otherwise hit a newly opened prize card underneath.
-        if(shown==11 || shown==12)reviewAt=Util.getMillis()+500;
+        reviewAt=Util.getMillis()+450;
         minecraft.gameMode.handleInventoryButtonClick(menu.containerId,shown);
     }
-
     private final class Panel extends Button {
         private int action;
         Panel(int id,int x,int y,int w,int h) {
@@ -94,8 +73,8 @@ public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
         }
         void show(boolean show,int id,String label) {
             visible=show;
-            active=show && !menu.paused() && id!=10 && !label.isEmpty()
-                && (id<20 || Util.getMillis()>=reviewAt);
+            active=show && !menu.paused() && !label.isEmpty()
+                && Util.getMillis()>=reviewAt;
             action=id;
             if(visible && !getMessage().getString().equals(label))setMessage(Component.literal(label));
         }
@@ -103,29 +82,20 @@ public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
             boolean hot=active && isHoveredOrFocused();
             g.pose().pushPose();
             g.pose().translate(getX(),getY(),0);
-            if(action==1 || action==2) decision(g,action,hot);
-            else if(action>=21) prize(g,action-21,hot);
-            else {
-                int accent=action==12?RED:action==11?GREEN:GOLD;
-                int top=action==12?0xff813747:action==11?0xff19685d:0xff775331;
-                g.fill(0,0,getWidth(),22,active?accent:LINE);
-                g.fillGradient(1,1,getWidth()-1,21,hot?SNOW:active?top:0xff223a46,hot?accent:INK);
+            if(action>=21)prize(g,action-21,hot);
+            else{
+                g.fill(0,0,getWidth(),22,active?GOLD:LINE);
+                g.fillGradient(1,1,getWidth()-1,21,hot?SNOW:active?0xff775331:0xff223a46,hot?GOLD:INK);
                 text(g,getMessage().getString(),getWidth()/2,7,222,hot?INK:active?SNOW:MUTED);
-                if(action==11 || action==12) {
-                    long delay=Math.max(0,readyAt-Util.getMillis());
-                    int w=(int)((getWidth()-2)*(SEAL_DELAY_MS-delay)/SEAL_DELAY_MS);
-                    if(delay>0 && w>0)g.fill(1,19,1+w,21,accent);
-                }
             }
             g.pose().popPose();
         }
     }
-
     @Override public void render(GuiGraphics g,int mx,int my,float dt) {
         sync();
         super.render(g,mx,my,dt);
         for(int i=0;i<3;i++) {
-            Panel p=panels[4+i];
+            Panel p=panels[1+i];
             if(p.visible && p.isMouseOver(mx,my) && !menu.option(i).isEmpty())
                 g.renderTooltip(font,menu.option(i),mx,my);
         }
@@ -141,51 +111,33 @@ public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
         g.fillGradient(1,1,311,223,GOLD,BRASS);
         g.fillGradient(3,3,309,221,0xff153649,INK);
         int phase=menu.phase();
-        boolean waiting=phase==1 || phase>=3;
-        sky(g,waiting?152:42);
+        sky(g,phase==1||phase==3?152:42);
         for(int x:new int[]{7,304})for(int y:new int[]{7,216})star(g,x,y,GOLD);
-        heading(g,"ИСПЫТАНИЕ ДОВЕРИЕМ",10,GOLD);
-        text(g,"Ваш напарник — "+title.getString(),MID,29,270,SNOW);
-        if(phase==2 && menu.outcome()!=0) result(g);
-        else if(waiting) waiting(g,phase);
-        String note=switch(phase) {
-            case 0 -> "После подтверждения решение нельзя изменить.";
-            case 2 -> hasPrize()?"Награду вы получите при выходе.":"Стартовые условия выживания сохранены.";
-            default -> "Открыть снова — ПКМ по кафедре.";
-        };
+        heading(g,"ДВА ОБЕЩАНИЯ",10,GOLD);
+        text(g,"Твой напарник — "+title.getString(),MID,29,270,SNOW);
+        if(phase==2 && menu.outcome()!=0)result(g);
+        else if(phase==0)rules(g);
+        else waiting(g,phase);
+        String note=phase<2?"Закрыть лист — Esc. Время идёт.":phase==2 && hasPrize()?
+            "До старта "+menu.seconds()+" с. Без выбора достанется первый набор.":
+            "Общий старт через "+menu.seconds()+" с";
         if(menu.paused())note="Пауза. Ждём возвращения участников.";
-        text(g,note,MID,204,278,menu.paused()?GOLD:MUTED);
+        text(g,note,MID,204,284,menu.paused()?GOLD:MUTED);
         g.pose().popPose();
     }
-
-    private void decision(GuiGraphics g,int id,boolean hot) {
-        boolean trust=id==1,selected=menu.choice()==id;
-        int accent=trust?GREEN:RED;
-        int edge=trust?0xff34776e:0xff86505b;
-        int tint=trust?0xff143d43:0xff482735;
-        int glow=trust?0xff236659:0xff843748;
-        g.fill(0,0,142,121,selected?GOLD:hot?accent:edge);
-        g.fillGradient(1,1,141,120,selected||hot?glow:tint,0xff0a1a28);
-        if(selected) {
-            g.fill(2,2,140,3,BRASS);
-            g.fill(2,118,140,119,BRASS);
-        }
-        // The small diamond marks the reversible draft, the lower seal commits it.
-        diamond(g,13,12,5,selected?GOLD:edge);
-        diamond(g,13,12,4,INK);
-        if(selected)diamond(g,13,12,2,GOLD);
-        emblem(g,71,3,trust,2);
-        text(g,CHOICES[id],71,35,130,accent);
-        g.fill(9,46,133,47,edge);
-        text(g,"Вам доверились",71,51,132,GREEN);
-        text(g,trust?"Обоим по награде":"Ценный приз только вам",71,61,132,SNOW);
-        text(g,trust?"Оба выйдете раньше":"Высший приоритет выхода",71,71,132,SNOW);
-        g.fill(9,82,133,83,edge);
-        text(g,"Вас предали",71,86,132,RED);
-        text(g,trust?"Вы без награды":"Оба без награды",71,96,132,SNOW);
-        text(g,trust?"Вы выйдете позже":"Оба выйдете позже",71,106,132,SNOW);
+    private void rules(GuiGraphics g){
+        emblem(g,62,48,true,2);
+        emblem(g,250,48,false,2);
+        heading(g,menu.seconds()+" с",59,SNOW);
+        g.fill(30,83,282,84,LINE);
+        text(g,"Если оба останетесь, припасы получит каждый.",MID,93,282,GREEN);
+        text(g,"Ушёл один — оставшемуся достанется малая доля.",MID,107,282,SNOW);
+        text(g,"Ушли оба — уйдёте с пустыми руками.",MID,121,282,RED);
+        g.fill(30,137,282,138,LINE);
+        text(g,"Чтобы уйти, присядь на меди и нажми ПКМ по двери.",MID,147,284,SNOW);
+        text(g,"Смотри на неё и держи приседание четыре секунды.",MID,161,284,SNOW);
+        text(g,"Позже доля ценнее. Дверь может закрыться раньше.",MID,179,284,GOLD);
     }
-
     private void result(GuiGraphics g) {
         int outcome=menu.outcome();
         text(g,RESULTS[outcome],MID,53,282,outcome==1?GREEN:RED);
@@ -219,30 +171,15 @@ public final class TrustScreen extends AbstractContainerScreen<TrustMenu> {
         text(g,"Выбрать",47,79,80,hot?INK:GREEN);
     }
 
-    private void waiting(GuiGraphics g,int phase) {
-        int choice=menu.choice();
-        if(phase==4) {
-            g.fillGradient(132,57,180,136,BRASS,GOLD);
-            g.fillGradient(135,60,177,136,0xff294f5c,INK);
-            g.fill(129,55,183,58,GOLD);
-            g.fill(126,52,186,55,SNOW);
-            star(g,MID,68,GREEN);
-            heading(g,Integer.toString(menu.seconds()),86,SNOW);
-            g.fillGradient(136,113,176,136,0x0045d4cb,0xff8cffe5);
-            text(g,"Скоро ваш выход",MID,163,280,GOLD);
-            text(g,"За воротами вы сами выберете путь.",MID,179,280,SNOW);
-        } else {
-            emblem(g,MID,54,phase==3 || choice!=2,5);
-            int pulse=(int)(Util.getMillis()/420%5);
-            for(int i=0;i<5;i++)diamond(g,MID+(i-2)*13,143,2,i==pulse?GOLD:LINE);
-            text(g,phase==1?"Решение запечатано":"Вы в очереди на выход",MID,163,278,GOLD);
-            String detail=phase==1?(choice==1?"Вы доверились. ":choice==2?"Вы предали. ":"")+"Ждём завершения выбора.":
-                menu.reward()>0?"Награда отложена для вас.":"Дождитесь сигнала у ворот.";
-            text(g,detail,MID,179,282,SNOW);
-        }
+    private void waiting(GuiGraphics g,int phase){
+        emblem(g,MID,52,phase==3,5);
+        int pulse=(int)(Util.getMillis()/420%5);
+        for(int i=0;i<5;i++)diamond(g,MID+(i-2)*13,141,2,i==pulse?GOLD:LINE);
+        text(g,phase==1?"Ты ушёл. Решение принято.":"Всё готово",MID,159,278,GOLD);
+        String detail=phase==1?"Общий сигнал через "+menu.seconds()+" с":
+            menu.reward()>0?"Припасы отложены для тебя.":"Все выйдут одновременно.";
+        text(g,detail,MID,177,278,SNOW);
     }
-
-    // A cold ridge and a moving band of light carry through all stages of the ceremony.
     private void sky(GuiGraphics g,int base) {
         double clock=Util.getMillis()/1650.0;
         boolean wide=base>42;
