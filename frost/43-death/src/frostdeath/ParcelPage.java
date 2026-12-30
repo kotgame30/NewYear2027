@@ -161,8 +161,12 @@ final class ParcelPage {
         }
         if(rows.size()>Wire.MAX)return false;
         var menu=game.issue(p,Wire.DEED,nearby?free:l,List.of());
-        String hint=nearby?"Остаток твой. Вещи в пути можно вернуть до сдачи.":
-            free!=null?"Вернись к огню за свободными вещами.":"У огня ничего не осталось.";
+        String hint=nearby?
+            Satchel.fixed(root)?"Забери своё здесь. Остальное можно перехватить до сдачи.":
+            Dispatch.sale(root)?"Забери свободные вещи. За залогом обратись к Доминику.":
+            "Курьер уже сдал мешок. Всё в первой колонке можно забрать здесь.":
+            free!=null?"Вернись к огню за свободными вещами.":
+            Satchel.fixed(root)?"Груз ещё можно перехватить. Верни его до сдачи.":"У огня ничего не осталось.";
         Wire.send(p,new Wire.Page(menu.nonce(),Wire.DEED,"Мои вещи",status.isBlank()?hint:status,nearby?"Вернуть всё":"Готово",0,
             rows,Satchel.fixed(root)?ticks(Dispatch.left(root,road.clock.now())):0,"","",nearby?1:0,0));
         return true;

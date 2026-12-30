@@ -180,11 +180,16 @@ final class ParcelRoll {
         if(n>0&&!disabled&&r.tone()>1)g.fill(x+1,y+1,x+width-1,y+2,rarity(r));
         stack(s,r,n>0?n:r.count(),amountX,amountY);
         if(n<=0||disabled){
-            g.pose().pushPose();g.pose().translate(0,0,219);g.fill(x+1,y+1,x+width-1,y+area-1,0x910e1818);g.pose().popPose();
+            g.pose().pushPose();g.pose().translate(0,0,219);g.fill(x+1,y+1,x+(named?22:width-1),y+area-1,disabled?0x770e1818:0x510e1818);g.pose().popPose();
         }
         if(named){
             String name=s.name(r);
-            s.label(name,x+24,y+(area-8)/2,width-36,disabled?MUTE:n<=0?MINT:SNOW);
+            String location=disabled&&r.has(Wire.RESTRICTED)?"Только хозяину":
+                n>0?"":now(r)>0&&later(r)>0?"Взято":now(r)>0?"В кармане":"В мешке";
+            int extra=s.len(location);
+            boolean status=!location.isEmpty()&&extra+s.len(name)+51<=width;
+            s.label(name,x+24,y+(area-8)/2,width-36-(status?extra+6:0),disabled?MUTE:SNOW);
+            if(status)s.right(location,x+width-15,y+(area-8)/2,disabled?MUTE:now(r)>0?MINT:GOLD);
         }
         if(disabled||picked)Kit.mark(g,x+width-10,y+2,now(r)>0,disabled,disabled?MUTE:now(r)>0?MINT:GOLD);
         if(!disabled){
@@ -253,7 +258,9 @@ final class ParcelRoll {
         int mid=x+w/2;
         for(int i=mid-19;i<mid+19;i+=6)g.fill(i,y+10,i+3,y+11,0xff854e35);
         s.center("В гараж",mid,y+21,PAPER);
-        g.fill(x+15,y+41,x+w-15,y+42,0xffad5636);
+        // A solid sewn band keeps the ornament from crossing the numbers.
+        g.fill(x+14,y+32,x+w-14,y+50,0xff3d201a);
+        g.fill(x+15,y+49,x+w-15,y+50,0xff975439);
     }
     private void garage(){
         int x=bagX,y=bagY,w=bagWidth,h=bagHeight;
@@ -262,7 +269,8 @@ final class ParcelRoll {
         int a=x+17,b=y+55,body=w-34;
         money(a,y+33,sealed());
         String time=page.preview();
-        if(s.len(time)<body-43)s.right(time,a+body,y+37,MUTE);
+        String timer=s.len("На путь  "+time)<body-47?"На путь  "+time:time;
+        if(s.len(timer)<body-42)s.right(timer,a+body,y+37,PAPER);
         s.help(a+body-54,y+33,54,15,"На доставку после упаковки · "+time);
         var list=chosen();
         int slot=23,cols=Math.max(2,body/slot);
@@ -326,6 +334,12 @@ final class ParcelRoll {
         s.wrap(clue,x+8,cy,w-16,edit&&!alert?1:2,alert?RUST:TEAL);
         if(edit&&!alert){
             var active=r;int bottom=y+h-21;
+            if(r.count()==1&&(!quick||now(r)>0)){
+                s.button("remove",x+6,bottom,w-12,16,quick?"Из кармана":"Убрать из мешка",false,true,()->{
+                    if(quick)removeQuick(active,false);else edit(active,-1,x+6,bottom);
+                });
+                return;
+            }
             int mid=x+w/2;
             s.button("less",x+6,bottom,24,16,"−",false,!quick||now(r)>0,()->{
                 if(quick)removeQuick(active,true);else edit(active,-1,x+6,bottom);
@@ -340,7 +354,8 @@ final class ParcelRoll {
     }
     void render(GuiGraphics g,int mx,int my){
         s.prepare(g,mx,my);hover=null;overPocket=false;taps.clear();
-        int w=s.w=Math.min(466,s.width-10),h=s.h=Math.min(260,s.height-12);
+        int w=s.w=Math.min(page.lines().size()<=3?421:466,s.width-10);
+        int h=s.h=Math.min(page.lines().size()<=3?232:260,s.height-12);
         int x=s.x=(s.width-w)/2,y=s.y=(s.height-h)/2;
         g.fillGradient(0,0,s.width,s.height,0x39101819,0x78141817);
         int lw=(w-7)*52/100,rw=w-lw-7,rx=x+lw+7;
@@ -380,7 +395,7 @@ final class ParcelRoll {
         garage();
         strip(ix,foot-stripH-3,iw,stripH);
         boolean haul=sealed()>0||!s.cart.isEmpty(),ok=haul||cash()>0||!pocket.isEmpty();
-        String label=leaving?"Взять без вещей":haul?"Забрать мешок":"Взять в карман";
+        String label=leaving?sealed()>0?"В гараж только монеты":"Взять только припасы":haul?"Забрать мешок":"Взять в карман";
         s.button("pack",rx+5,y+h-25,rw-10,24,label,true,ok,this::submit);
         s.help(rx+5,y+h-25,rw-10,24,"Припасы получишь сразу. В гараже заберёшь всё из мешка одним действием.");
         if(flight!=null){

@@ -20,7 +20,7 @@ final class ShopFloor {
     private long release,until,lastScene,firstVisitor=-1,lastVisitor=-1,breakAfter,porchAfter;
     private boolean resting;
     private int index;
-    private long roadTest;
+    private long roadTest,approachAfter;
     private Scene afterExit;
     private boolean failed;
     private final Random rng=new Random();
@@ -37,7 +37,7 @@ final class ShopFloor {
         for(var piece:parts)if(piece!=null&&!piece.isRemoved())piece.discard();
         Arrays.fill(parts,null);focus=null;serving=false;index=0;until=release=lastScene=0;
         roadTest=now()+1040+rng.nextInt(1520);afterExit=null;
-        firstVisitor=lastVisitor=-1;resting=false;breakAfter=Long.MAX_VALUE;
+        firstVisitor=lastVisitor=-1;resting=false;approachAfter=0;breakAfter=Long.MAX_VALUE;
         porchAfter=now()+1040+rng.nextInt(2400);
         path=Path.initial(now());
     }
@@ -148,6 +148,30 @@ final class ShopFloor {
             resting=false;
         }
     }
+    // The safe zone starts too close for a mechanic to put down a tool and walk
+    // around the car before the visitor reaches the desk. A visible approach can
+    // start the walk, but never a transaction, dialogue, protection or a visit.
+    private void meetAtDoor(long t){
+        if(t<approachAfter||focus!=null||serving||layout.bind()||road.direction.busy()||
+           afterExit!=null||!path.task().byEngine()&&path.task()!=Scene.SEAT)return;
+        var level=road.game.server.overworld();
+        var counter=layout.at(0.,2.55,-.45);
+        for(var p:level.players()){
+            if(!p.isAlive()||p.isRemoved()||p.isSpectator()||p.isInvisible()||p.isCrouching()||
+               p.distanceToSqr(counter)>22*22)continue;
+            var at=parts[0].relative(p.position());
+            if(Math.abs(at.x)>4.4||Math.abs(at.y)>2.6||at.z<8.5||at.z>20.5)continue;
+            var eye=p.getEyePosition();
+            if(p.getLookAngle().dot(counter.subtract(eye).normalize())<.78)continue;
+            var ray=new net.minecraft.world.level.ClipContext(eye,counter,
+                net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE,p);
+            if(level.clip(ray).getType()!=net.minecraft.world.phys.HitResult.Type.MISS)continue;
+            approachAfter=t+240;
+            move(Scene.WAIT);
+            break;
+        }
+    }
     private void update(){
         var w=road.game.server.overworld();
         long t=now();
@@ -187,6 +211,7 @@ final class ShopFloor {
                 if(observer!=null)attention(observer,90);
             }else parts[0].watch(target.getId());
             visitors(t);
+            meetAtDoor(t);
         }
         if(parts[0]==null)return;
         if(BenchBreak.elapsed(path,t)>=BenchBreak.DOWN)resting=true;
