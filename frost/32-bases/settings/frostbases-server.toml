@@ -1,4 +1,4 @@
-# FrostBases 0.10.0 / Workshop 20 / prototype defaults
+# FrostBases 0.10.1 / B21 / prototype defaults
 # config/frostbases-server.toml
 hutRadius = 16
 bunkerRadius = 24
@@ -14,6 +14,8 @@ breachSeconds = 25
 workRadius = 1
 poweredBreachPercent = 60
 pickWear = 12
+# Finish a breach already in progress when the owner leaves. 0 cancels it. Maximum 90.
+finishAfterLogoutSeconds = 60
 choiceSeconds = 35
 visibleOffers = 3
 itemsPerWindow = 2

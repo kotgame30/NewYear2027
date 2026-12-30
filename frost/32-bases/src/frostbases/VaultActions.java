@@ -197,7 +197,36 @@ final class VaultActions {
         return Part.LOCK_PROBE.is(stack) && stack.isDamageableItem() &&
             stack.getMaxDamage() - stack.getDamageValue() > Rules.WEAR.get();
     }
+    private boolean readyToBreach(ServerPlayer p, Base b) {
+        if (!RaidSeal.connected()) return true;
+        var vault = b.vault();
+        long now = s.store.now;
+        if (!RaidSeal.route() || !vault.metered(now)) {
+            hint(p, "Вскрытие недоступно до подключения приёмки или конца прежнего рейда.");
+            return false;
+        }
+        String problem = RaidSeal.refusal(p);
+        if (!problem.isEmpty()) {
+            hint(p, problem);
+            return false;
+        }
+        // Only a committed sample is public to raiders. Never reveal what is
+        // inside a fresh vault or let a preview choose the cells for a new raid.
+        if (now >= vault.until()) return true;
+        var quote = vault.quote(now);
+        int left = vault.budget(now);
+        for (int i = 0; i < vault.slots().size(); i++) {
+            var stack = vault.slots().get(i);
+            if (!depositable(stack) || !RaidSeal.ownerCanStore(stack, b.owner())) continue;
+            int price = quote.cost(i, 1);
+            if (price > 0 && price <= left) return true;
+        }
+        long minutes = 1 + (vault.until() - now - 1) / 1200;
+        hint(p, "В этом рейде больше нечего забрать. Новый выбор через " + minutes + " мин.");
+        return false;
+    }
     private void offer(ServerPlayer p, Node n, Base b) {
+        if (!readyToBreach(p, b)) return;
         var held = p.getMainHandItem().copy();
         boolean power=held.is(FrostBases.DRILL.get());
         var page = new Panel.Page(p, n, () -> RaidPolicy.allows(s, p, n, b, BREACH),
@@ -215,13 +244,7 @@ final class VaultActions {
     private void begin(ServerPlayer p, Node n, Base b, ItemStack held) {
         if (!RaidPolicy.allows(s, p, n, b, BREACH) || attempts.containsKey(n.id()) ||
             !tool(held) || !ItemStack.matches(held, p.getMainHandItem())) return;
-        if(RaidSeal.connected()){
-            if(!RaidSeal.route()||!b.vault().metered(s.store.now)){
-                hint(p,"Вскрытие недоступно до подключения приёмки или конца прежнего рейда.");return;
-            }
-            String problem=RaidSeal.refusal(p);
-            if(!problem.isEmpty()){hint(p,problem);return;}
-        }
+        if (!readyToBreach(p, b)) return;
         interrupt(p.getUUID(), false);
         RaidSeal.breach(p);
         if(!held.is(FrostBases.DRILL.get()))p.getMainHandItem().hurtAndBreak(Rules.WEAR.get(),p,EquipmentSlot.MAINHAND);
