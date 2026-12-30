@@ -2,7 +2,6 @@ package fw.market;
 
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** Private supplement to the operator's current.tsv. Taken from the exact
@@ -48,14 +47,8 @@ final class SiteSockets {
             var offset=cell.getKey();var state=cell.getValue();
             if(state.isAir())continue;
             var at=f.local(offset.getX(),offset.getY(),offset.getZ());
-            if(Semaphore.handle(f,at,state))block(f,"use","semaphore",offset);
-            if(BenchService.surface(f,at,state))block(f,"use","counter",offset);
-            if(f.id().equals("yeti")&&Banya.grate(f,at)&&state.is(Blocks.CAMPFIRE))
-                block(f,"use","stove",offset);
-            if(f.id().equals("walrus")&&Lifeline.hit(f,at,state))
-                block(f,"use",state.is(Blocks.CHEST)?"dive":"line",offset);
-            if(f.id().equals("beaver")&&state.is(Blocks.STRIPPED_SPRUCE_LOG)&&at.equals(f.local(5,0,5)))
-                block(f,"use","drive",offset);
+            var point=ServicePoint.at(f,at,state);
+            if(point!=ServicePoint.NONE)block(f,"use",point.key,offset);
         }
     }
     String file(){return rows.toString();}

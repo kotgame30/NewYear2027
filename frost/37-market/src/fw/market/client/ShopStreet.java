@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.math.Axis;
 import fw.market.SiteFrame;
@@ -38,6 +40,10 @@ public final class ShopStreet {
         var mc=Minecraft.getInstance();var world=mc.level;
         if(world==null||world.dimension()!=Level.OVERWORLD)return;
         Vec3 camera=e.getCamera().getPosition();
+        var sight=mc.screen==null&&mc.player!=null&&!mc.player.isSpectator()&&
+            mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit&&
+            hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK?hit.getBlockPos():null;
+        var block=sight==null?null:world.getBlockState(sight);
         boolean dirty=needle.render(e,world,camera,draw);
         for(var f:SiteView.frames()){
             if(!("north1".equals(f.design())||"north-grove".equals(f.design())||"north-dry".equals(f.design())||"north-hoist".equals(f.design())||"north-loom".equals(f.design())||"north-archive".equals(f.design()))||!SiteView.loaded(world,f.anchor()))continue;
@@ -64,9 +70,12 @@ public final class ShopStreet {
             painter.mesh.eye(local.x,local.y,local.z);
             art.place=f;art.level=world;
             art.now=world.getGameTime()+e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            var point=sight==null?ServicePoint.NONE:ServicePoint.at(f,sight,block);
+            art.touch(point);
             art.sculpt();
             if(CrossingDisplay.active(f,world.getGameTime())){
                 flags.place=f;flags.level=world;flags.now=art.now;
+                flags.touch(point);
                 flags.sculpt();
                 flags.place=null;flags.level=null;
             }
@@ -80,6 +89,32 @@ public final class ShopStreet {
         static final int CREAM=0xfde5b1,INKBLUE=0x203346,CHERRY=0x87333a,JADE=0x28514e,
             SNOW=0xe6edf2,PINE=0x673c28,EBONY=0x33231e,BRONZE=0x8e552c,GOLD=0xf2bc59;
         SiteFrame place;Level level;double now;
+        // A damped take-up, in game ticks. Moving between the two cells of
+        // a single worktop does not restart the action. No timers in wall time.
+        private final double[] pull=new double[ServicePoint.values().length];
+        private double sampled=-1;
+        private long revision=Long.MIN_VALUE;
+        final double aim(ServicePoint point){return Workshop.step(pull[point.ordinal()]);}
+        final void touch(ServicePoint point){
+            double dt=now-sampled;
+            if(revision!=place.revision()||dt<0||dt>3){
+                java.util.Arrays.fill(pull,0);
+                revision=place.revision();dt=0;
+            }
+            sampled=now;
+            for(int i=1;i<pull.length;i++)
+                pull[i]=i==point.ordinal()?min(1,pull[i]+dt/5.5):max(0,pull[i]-dt/7);
+        }
+        // The glint belongs to a metal contact. It never renders through blocks.
+        void catchLight(double x,double y,double z,double size,double lift){
+            if(lift<.04||!close)return;
+            finish(METAL);m.glow(true);
+            double r=size*(.87+.13*sin(now*.18))*lift;
+            pin(x,y,z,r,.13,0xffedb5);
+            b(x,y,z+.055,r*.53,r*3.13,.14,0xffefce);
+            b(x,y,z+.057,r*2.83,r*.46,.15,0xffefce);
+            m.glow(false);
+        }
         // Carving.sculpt has already converted the eye from blocks to pixels.
         boolean within(int blocks){return m.near(blocks*16.0);}
         Fittings(WorkRenderer renderer){super(renderer);}
@@ -348,8 +383,10 @@ public final class ShopStreet {
             at(5.5,.52,6.04,0);
             plate(0,0,0,13,10,.88,1.2,IRON);
             plate(0,0,.45,11,8,.35,.8,JADE);
-            cog(-2.35,.76,1,3,13,BRASS,CREAM,8);
-            cog(2.37,-.76,1,2.44,-17,EDGE,CREAM,7);
+            double engage=aim(ServicePoint.DRIVE);
+            cog(-2.35,.76,1,3,13+25*engage,BRASS,CREAM,8);
+            cog(2.37,-.76,1,2.44,-17-28.57*engage,EDGE,CREAM,7);
+            catchLight(-2.35,.76,2.1,1.08,engage);
             pivot(2.74,2.81,1.42,0,0,0);m.scale(.52,.52,.52);arrow(0,0,0,0,LIGHT);end();
             pivot(-2.74,-2.79,1.42,0,0,0);m.scale(.52,.52,.52);arrow(0,0,0,180,LIGHT);end();
             for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2)stud(5*i,j*3.79,.71,.37);
@@ -607,7 +644,8 @@ public final class ShopStreet {
                 b(x,11.21,0,1.91,1.32,8,BRONZE);
             }
             b(0,3.7,0,23,1,1,BRONZE);
-            pivot(0,3.7,1,17,0,0);
+            double reach=aim(ServicePoint.COUNTER);
+            pivot(0,3.7,1,17-10*reach,0,0);
             b(0,0,0,11,1,7,IRON);
             for(int i=-2;i<=2;i++)b(i*2,.64,0,1,.41,6,BLACK);end();
             finish(WOOD);plate(0,15,0,29,2.72,14,.67,PINE);
@@ -619,20 +657,22 @@ public final class ShopStreet {
             plate(6,21,0,5.28,7.96,5.6,1,BLACK);plate(.5,24.38,0,15.39,4.13,4.5,1.2,BLACK);
             plate(-5.4,23.53,0,3.24,6.5,3.66,1.1,BLACK);
             b(0,24,2.34,12,.56,.33,GOLD);
-            b(-5.39,18.87,.52,.49,4,.42,EDGE);
+            double rise=1.1*(1-cos(reach*1.6));
+            b(-5.39,18.87+rise,.52,.49,4,.42,EDGE);
             b(-5.81,17.49,.45,1.72,.38,1.98,EDGE);
             bar(-5.3,25.52,1.76,3.5,27.28,1.9,.13,.14,CREAM);
             b(7,19,2.79,4.14,.52,.63,BRONZE);lamp(6,22,2.94,.76);
             for(int d=-1;d<=1;d+=2)bar(9.81,23.94,d*3.9,9.81,7.45,d*4.6,.38,.38,BRONZE);
-            pivot(9.81,7.45,0,0,90,0);
+            pivot(9.81,7.45,0,0,90,38*reach);
             washer(0,0,0,4.84,1,1.25,STEEL,12);
             for(int j=0;j<3;j++){b(0,0,0,.62,8.4,.65,BLACK);m.rz(60);}
             pin(0,0,1.07,1,.65,GOLD);end();
-            pivot(9.7,23.94,0,0,90,0);
+            pivot(9.7,23.94,0,0,90,41.43*reach);
             pin(0,0,-.8,1.15,3.81,BRONZE);
             washer(0,0,0,4.44,.99,1.33,IRON,12);
             for(int j=0;j<3;j++){b(0,0,0,.65,7.45,.62,BLACK);m.rz(60);}
             pin(0,0,1.07,1,.65,GOLD);end();
+            catchLight(-5.39,17.92+rise,.91,.93,reach);
             spool(3.84,26.36,0,1.25,2.84,CHERRY);
             spool(-11.15,16.36,-1,2.05,5,CREAM);
         }

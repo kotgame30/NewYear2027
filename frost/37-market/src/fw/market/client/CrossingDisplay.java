@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import com.google.gson.JsonObject;
 import fw.market.SiteFrame;
 import java.util.List;
@@ -70,13 +72,15 @@ public final class CrossingDisplay extends ShopStreet.Fittings {
         }
         // The small enamel hood has the same box nose, pillars and round lamps as the car.
         paintCar(mode,blink);
-        double lever=-4-2.37*h-2.21*impulse;
+        double touch=mode==0?aim(ServicePoint.SIGNAL):0;
+        double lever=-4-2.37*h-2.21*impulse+.85*touch;
         b(0,-5.7,10.58,2,4.27,1.88,BLACK);
         b(0,lever-.63,11.38,.94,4.6,.79,BRASS);
         pin(0,lever,11.91,1.25,2.52,BRONZE);
         finish(HIDE);
         plate(0,lever,13.4,8.48,2.43,2.23,.54,PULL);
         if(mid)b(0,lever+.62,14.56,6,.47,.21,0xffb568);
+        catchLight(-2.7,lever+.46,14.74,1.1,touch);
         finish(METAL);
         // The lantern at the bath stays clear. The flag is drawn alongside it.
         double mast=pier?-6.34:6.14,sign=pier?-1:1;

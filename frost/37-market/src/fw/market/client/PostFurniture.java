@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import static fw.market.client.Workshop.pulse;
 import static java.lang.Math.*;
 
@@ -146,7 +148,8 @@ final class PostFurniture extends ShopStreet.Fittings {
     private void hatch(){
         // Wire wicket, weighed sacks, a bell whose little clapper follows
         // the same terminal frame as the sealed parcel at the till.
-        double handover=pulse(age,28,40,52,75);
+        double parcel=aim(ServicePoint.WRAP),mail=aim(ServicePoint.LETTER);
+        double handover=pulse(age,28,40,52,75)+.32*parcel;
         double arm=pulse(age,31,37,42,62);
         at(3,1,.43,180);
         finish(WOOD);plate(0,-6,0,33,13,16.3,1,OAK);
@@ -197,7 +200,7 @@ final class PostFurniture extends ShopStreet.Fittings {
                 m.rz(18);
             }
             end();
-            pivot(0,3.6,5.32,0,0,55-119*handover);
+            pivot(0,3.6,5.32,0,0,55-114*handover);
             b(0,.92,0,.28,2.81,.22,RUBY);end();
             pin(0,3.6,5.51,.64,.31,EBONY);
         }
@@ -208,22 +211,23 @@ final class PostFurniture extends ShopStreet.Fittings {
         box(0,9.31-handover,0,11.24,5.81,7,JADE,GOLD,true);
         // Same green paper, amber cross and red wax as the parcel in hand.
         if(mid){
-            var focused=net.minecraft.client.Minecraft.getInstance().hitResult;
-            boolean looking=focused instanceof net.minecraft.world.phys.BlockHitResult hit&&
-                (hit.getBlockPos().equals(place.local(2,1,0))||hit.getBlockPos().equals(place.local(2,0,0)));
             finish(TWILL);
-            double sway=.14*gust+(looking?.42:0);
+            double sway=.14*gust+3.1*parcel;
             b(-2.51,15.77-handover,.44,1.72,1.29,1.59,EDGE2);
             pivot(-2.51,15.33-handover,3.8,0,0,4*sway);
             bar(0,0,0,-1.47,-2.62,.45,.69,.27,GOLD);
             bar(0,0,0,.98,-2.63,.45,.74,.27,EDGE2);end();
             pin(3.13,11.81-handover,4.13,.91,.39,RUBY);
-            if(looking)pin(3.12,11.82-handover,4.38,.55,.3,EDGE2);
+            catchLight(3.12,11.82-handover,4.42,.97,parcel);
         }
         end();
         reel(-10,1.74,2.21,2.69,PLUM);
         reel(-5.09,1.74,4.08,1.72,JADE);
-        b(-7,1.97,-3.75,11,.35,5.72,CREAM);b(-7,2.38,-3.75,8,.37,4.71,HEMP);
+        b(-7,1.97,-3.75,11,.35,5.72,CREAM);
+        pivot(-7,2.41,-5.95,-18*mail,0,0);
+        b(0,0,2.27,8,.37,4.71,HEMP);
+        for(int d:new int[]{-1,1})bar(3.93*d,.24,4.58,0,.24,1.47,.16,.17,0x985b31);
+        pivot(0,.27,1.8,-90,0,0);pin(0,0,.12,.87,.27,RUBY);catchLight(0,.24,.31,.64,mail);end();end();
         end();
         at(3,3.37,-.15,180);
         band(0,0,0,34,JADE);end();

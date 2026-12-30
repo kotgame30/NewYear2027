@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import static java.lang.Math.*;
 import static fw.market.client.Workshop.pulse;
 
@@ -79,7 +81,9 @@ final class BoilerFurniture extends ShopStreet.Fittings {
         pipe(-8,12,-7,-8,26,-7,1.71);pipe(-8,26,-7,-8,26,-33,1.71);
         pipe(6,12,-7,6,20,-7,1.46);pipe(6,20,-7,6,20,-33,1.46);
         meter(-5.55,7.26,1.13,7.2,needle+.02*sin(now*.74));
-        valve(7.03,8.52,3.26,4.84,handle*65);
+        double touch=aim(ServicePoint.COUNTER);
+        valve(7.03,8.52,3.26,4.84,handle*65+22*touch);
+        catchLight(7.03,8.52,4.77,1.26,touch);
         for(int i=0;i<6;i++){
             boolean open=handle>i+.45;
             m.glow(open);
@@ -276,6 +280,11 @@ final class BoilerFurniture extends ShopStreet.Fittings {
                 stud(j,3.62,9.23,.46);
             }
             b(0,4.69,8.84,16.9,.75,1,BRONZE);
+            double pull=aim(ServicePoint.STOVE);
+            pivot(0,4.69,9.52,32*pull,0,0);
+            b(0,-.96,1.21,4,.84,.83,BRASS);
+            for(int s:new int[]{-1,1})bar(1.71*s,0,0,1.71*s,-.93,1.09,.61,.62,COAL);
+            catchLight(.84,-.96,1.7,.74,pull);end();
             m.ry(90);
         }
         end();

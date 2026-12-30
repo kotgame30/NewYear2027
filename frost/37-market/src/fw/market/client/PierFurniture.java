@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import static java.lang.Math.*;
 import static fw.market.client.Workshop.pulse;
 
@@ -34,11 +36,13 @@ final class PierFurniture extends ShopStreet.Fittings {
             b(i*5,8,-8.51,1.31,9.4,.74,CURD);
             pin(i*5,8,-9,1.1,1.04,GOLD);
         }
-        pivot(0,8,-9.27,0,0,12+pull*247);
+        double windup=aim(ServicePoint.LINE);
+        pivot(0,8,-9.27,0,0,12+pull*247-34*windup);
         pin(0,0,0,3.55,2.18,OAK);
         washer(0,0,-1.23,4.9,1.23,1.75,BRASS,10);
         b(0,0,-1.55,1.2,8.4,1.11,BRONZE);
         pin(0,4,-2.61,1.28,2.94,FLOAT);
+        catchLight(0,4,-4.18,.92,windup);
         end();
         bar(0,9,-9.64,9,13,-12,1,1,BLEACHED);
         bar(9,13,-12,13,5,-15,1,1,BLEACHED);
@@ -286,9 +290,11 @@ final class PierFurniture extends ShopStreet.Fittings {
         pivot(9.4,1.42,-.8,-90,0,0);pin(0,0,1,5.6,1.82,DEEP);
         pin(0,0,2.28,5.09,.84,BRONZE);
         b(0,0,8.42,1.28,1.26,12.57,BRONZE);end();
-        pivot(9.4,11,-.8,-90,13*bell,0);
+        double reach=aim(ServicePoint.COUNTER);
+        pivot(9.4,11,-.8,-90+9*reach,13*bell,0);
         pin(0,0,-1.6,5.43,1.16,GOLD);pin(0,0,.44,4.43,3.61,BRASS);
         pin(0,0,2.15,3.37,1.28,LIGHT);pin(0,0,3.35,1.22,1.4,BRONZE);
+        catchLight(0,-1.2,4.16,.94,reach);
         end();
         b(6.76,3.2,5.67,9.37,3.49,3.55,CURD);b(5.41,3.26,5.67,1.58,3.74,3.64,BRICK);
         end();

@@ -1,5 +1,7 @@
 package fw.market.client;
 
+import fw.market.ServicePoint;
+
 import static java.lang.Math.*;
 
 /** The dial is an actual village clock, offset to Minecraft's six AM dawn.
@@ -266,7 +268,8 @@ final class ArchiveFurniture extends ShopStreet.Fittings {
         bar(-24.3,13,-1,-15,17,0,1.5,1.4,BRONZE);
         pin(-24.3,13,-1,1.7,2.3,BRASS);pin(-15,17,0,1.7,2.3,GOLD);
         bar(-15,17,0,-11,11,0,1.35,1.17,BRASS);
-        pivot(-5.4,10.36,.63,18+sin(now*.022),19,0);
+        double inspect=aim(ServicePoint.COUNTER);
+        pivot(-5.4,10.36,.63,18+sin(now*.022)-14*inspect,19-10*inspect,0);
         washer(0,0,0,6.69,1.13,1.56,BRONZE,14);
         washer(0,0,.7,6,.45,.52,GOLD,14);
         pivot(0,0,0,0,0,-29);b(0,-10,0,1.83,8,1.76,EBONY);
@@ -274,7 +277,8 @@ final class ArchiveFurniture extends ShopStreet.Fittings {
         paint.sheet(true);m.cyl(0,0,0,5.68,.22,14,0x3757bdc7);
         paint.sheet(false);
         bar(-4,-.54,.48,-.8,4.56,.48,.43,.28,0xb7e6ea);
-        bar(-2.51,.21,.6,-1.15,2.24,.6,.21,.22,PEARL);end();
+        bar(-2.51,.21,.6,-1.15,2.24,.6,.21,.22,PEARL);
+        catchLight(-2.51,.21,.78,1.17,inspect);end();
         // Ink block, stamp and a stack of coloured record folders.
         finish(WOOD);
         for(int n=0;n<4;n++){

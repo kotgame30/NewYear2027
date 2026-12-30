@@ -29,20 +29,14 @@ final class MarketClient {
     static boolean surface(Level level,BlockPos pos){
         if(level.dimension()!=Level.OVERWORLD)return false;
         var state=level.getBlockState(pos);
-        for(String name:fw.market.client.CrossingDisplay.ENTRANCES){
-            var near=SiteView.place(name);
-            if(Semaphore.handle(near,pos,state)&&fw.market.client.CrossingDisplay.active(near,level.getGameTime()))return true;
+        for(String id:SiteSync.ORDER){
+            var frame=SiteView.place(id);
+            var point=ServicePoint.at(frame,pos,state);
+            if(point!=ServicePoint.NONE)
+                return point!=ServicePoint.SIGNAL||fw.market.client.CrossingDisplay.active(frame,level.getGameTime());
         }
-        if(Lifeline.hit(SiteView.place("walrus"),pos,state))return true;
-        if(state.is(Blocks.CAMPFIRE)&&Banya.grate(SiteView.place("yeti"),pos))return true;
-        if(state.is(Blocks.STRIPPED_SPRUCE_LOG)){
-            var mine=SiteView.place("beaver");
-            return mine!=null?pos.equals(mine.local(5,0,5)):
-                SiteView.legacyDrive()&&pos.equals(SitePlan.HOME_MINE.offset(5,0,5));
-        }
-        if(!state.is(Blocks.BARRIER)&&!state.is(Blocks.DARK_OAK_PLANKS)&&!state.is(Blocks.POLISHED_DEEPSLATE))return false;
-        for(String id:SiteSync.ORDER)if(BenchService.surface(SiteView.place(id),pos,state))return true;
-        return false;
+        return state.is(Blocks.STRIPPED_SPRUCE_LOG)&&SiteView.place("beaver")==null&&
+            SiteView.legacyDrive()&&pos.equals(SitePlan.HOME_MINE.offset(5,0,5));
     }
     static void open(String data){
         Minecraft mc=Minecraft.getInstance();
