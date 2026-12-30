@@ -21,7 +21,7 @@ enum Fitting {
     }
     static String label(Lot l){
         var v=chosen(l);
-        return switch(Workshop.step(l)){
+        return switch(Math.floorMod(Workshop.step(l),3)){
             case 0->v.cut+" · камнерез";
             case 1->"Снять заусенцы · точило";
             default->v.press+" · пресс";

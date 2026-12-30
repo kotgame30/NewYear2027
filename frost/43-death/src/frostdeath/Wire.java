@@ -83,16 +83,18 @@ final class Wire {
         }
     }
     /** Work already accepted on the server. No currency value is computed from this snapshot. */
-    record MachiningSlip(int piece,int completed,int seconds,int total,int nextSeconds){
-        int next(){return Math.min(2,completed);}
+    record MachiningSlip(int piece,int completed,int seconds,int total,int nextSeconds,int station,int credit){
+        int next(){return station<0?Math.floorMod(completed,3):station;}
+        JobPlan task(){return new JobPlan(next(),piece,credit<=nextSeconds);}
         static MachiningSlip read(RegistryFriendlyByteBuf in){
-            var v=new MachiningSlip(in.readUnsignedByte(),in.readVarInt(),in.readVarInt(),in.readVarInt(),in.readVarInt());
+            var v=new MachiningSlip(in.readUnsignedByte(),in.readVarInt(),in.readVarInt(),in.readVarInt(),in.readVarInt(),in.readByte(),in.readVarInt());
             if(v.piece>2||v.completed<0||v.seconds<0||v.seconds>=v.total||v.nextSeconds<1||
-                v.nextSeconds>10||v.nextSeconds>v.total-v.seconds)throw new IllegalArgumentException("Invalid production slip");
+                v.nextSeconds>10||v.nextSeconds>v.total-v.seconds||v.station< -1||v.station>JobPlan.LAST||
+                v.credit<1||v.credit>v.total-v.seconds)throw new IllegalArgumentException("Invalid production slip");
             return v;
         }
         void write(RegistryFriendlyByteBuf out){
-            out.writeByte(piece);out.writeVarInt(completed);out.writeVarInt(seconds);out.writeVarInt(total);out.writeVarInt(nextSeconds);
+            out.writeByte(piece);out.writeVarInt(completed);out.writeVarInt(seconds);out.writeVarInt(total);out.writeVarInt(nextSeconds);out.writeByte(station);out.writeVarInt(credit);
         }
     }
     record Page(UUID id,int mode,String title,String hint,String action,int budget,List<Line> lines,int ticks,String preview,String stow,
@@ -262,7 +264,7 @@ final class Wire {
         }
     }
     static void register(RegisterPayloadHandlersEvent event) {
-        var r=event.registrar("20");
+        var r=event.registrar("21");
         r.playToClient(Harness.TYPE,StreamCodec.of((buf,v)->v.write(buf),Harness::read),(v,ctx)->InventoryRack.receive(v));
         r.playToClient(Watch.TYPE,StreamCodec.of((buf,v)->v.write(buf),Watch::read),(v,ctx)->InventoryRack.receive(v));
         r.playToClient(Stage.TYPE,StreamCodec.of((buf,v)->v.write(buf),Stage::read),(v,ctx)->DirectionView.receive(v));

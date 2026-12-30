@@ -29,7 +29,8 @@ final class Chatter {
     private static final class Visit {
         boolean inside,old,cargo,paid,started,story,inspected,skip;
         int engineWatch,shortCount,errors,tries,looks,orders;
-        long arrival,idle,last,firstMenu,stall,ride;
+        long arrival,idle,last,firstMenu,stall,ride,atBench;
+        int handsOn;
         UUID working;
         final Set<String> spent=new HashSet<>();
         final List<Offer> queue=new ArrayList<>();
@@ -224,29 +225,31 @@ final class Chatter {
     }
     private void order(ServerPlayer p,Visit v,long t,Lot order){
         var id=p.getUUID();
-        if(!order.id.equals(v.working)){v.working=order.id;v.idle=t;}
-        int done=road.workshop.workTicks(id,order),total=(Workshop.elapsed(order)+Workshop.remaining(order))*20;
+        if(!order.id.equals(v.working)){v.working=order.id;v.idle=t;v.atBench=t;v.handsOn=0;}
         if(!road.workshop.running(id)){
             if(t-v.idle>=460)cue(v,"idle",2,false,"IDLE");
             return;
         }
-        v.idle=t;
-        if(v.story||total<780||total-done<180||done<245||t<book.nextStory||t<book.room.cooldown)return;
-        // A 70 second shift can fit the 49 s cut. For a 40 s order we prefer
-        // a short memory, but can finish a story after the receipt if the player stays.
+        // Count only time actually spent working, not bonus seconds on a receipt.
+        v.handsOn+=(int)Math.clamp(t-v.atBench,0,5);
+        v.atBench=t;v.idle=t;
+        if(v.story||v.handsOn<180||t<book.nextStory||t<book.room.cooldown)return;
+        int left=Workshop.modern(order)?JobPlan.of(order).estimatedTicks(order):Workshop.remaining(order)*20;
+        if(left<120)return;
         var tags=new ArrayList<String>();
-        if(combat.getOrDefault(id,0L)>t)tags.add("LONG_VALOR");
-        if(crowd>1)tags.add("LONG_KEYS");
+        if(left>=650&&combat.getOrDefault(id,0L)>t)tags.add("LONG_VALOR");
+        if(left>=666&&crowd>1)tags.add("LONG_KEYS");
         if(p.level().isRaining()&&p.level().isThundering())tags.add("STORM");
         if(p.level().isNight()&&crowd>1)tags.add("NIGHT_STORY");
-        if(total-done>=920)tags.add("LONG_SHIFT");
+        if(left>=970)tags.add("LONG_SHIFT");
         if(crowd>1)tags.add("CROWD_STORY");
-        if(total-done>=480)tags.add("QUIET_STORY");
-        if(v.inspected)tags.add("CAR_STORY");
+        if(left>=560)tags.add("QUIET_STORY");
+        if(v.inspected&&left>=238)tags.add("CAR_STORY");
         if(crowd==1)tags.add("SOLO_STORY");
         if(source.motion().task().byEngine())tags.add("MOTOR_LONG");
-        if(p.level().isNight()&&crowd>=3)tags.add("DUSK");
-        if(crowd>=3)tags.add("NOISY_STORY");
+        if(left>=376&&p.level().isNight()&&crowd>=3)tags.add("DUSK");
+        if(left>=302&&crowd>=3)tags.add("NOISY_STORY");
+        if(left>=238&&tags.size()>1&&dice.nextInt(3)==0)Collections.shuffle(tags,dice);
         if(!tags.isEmpty())add(v,"shift",10,0,10,true,tags.toArray(String[]::new));
     }
     private void notice(ServerPlayer p,Visit v,long t,boolean group){
@@ -323,7 +326,10 @@ final class Chatter {
                 var id=p.getUUID();
                 if(!ok(p)){visits.remove(id);continue;}
                 boolean hot=road.garage.remaining(p)>0;
-                if(hot)combat.put(id,t+4*1200L);
+                if(hot){
+                    combat.put(id,t+4*1200L);
+                    if(road.site.safe().inflate(2).contains(p.position()))hush(35);
+                }
                 boolean near=road.site.safe().contains(p.position())&&!hot;
                 if(near)crowd++;
                 var v=visits.get(id);
@@ -360,7 +366,8 @@ final class Chatter {
                 Collection<UUID> ears=o.shared?hearing:List.of(id);
                 var l=book.choose(ears,t,dice,o.tags);
                 if(l==null)continue;
-                if(ears.stream().anyMatch(k->l.story()?visits.get(k).story:visits.get(k).shortCount>=3))continue;
+                int limit=o.priority>=8?5:o.priority>=5?4:3;
+                if(ears.stream().anyMatch(k->l.story()?visits.get(k).story:visits.get(k).shortCount>=limit))continue;
                 if(l.story()&&!l.dinner()&&(!o.reason.equals("shift")||!road.workshop.running(id)))continue;
                 if(l.dinner()&&hearing.size()!=crowd)continue;
                 var a=new Play(UUID.randomUUID(),id,ears,l,t);

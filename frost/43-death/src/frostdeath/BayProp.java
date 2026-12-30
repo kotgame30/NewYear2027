@@ -5,6 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.*;
 import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.*;
@@ -70,7 +74,15 @@ final class BayProp extends Entity {
         if(current==null||!current.shipping.floor.owns(this))discard();
     }
     @Override public boolean canBeCollidedWith(){return true;}
-    @Override public boolean isPickable(){return false;}
+    // Only the two axle sections are useful targets. There is no vehicle inventory.
+    @Override public boolean isPickable(){return part()!=0&&furnished()&&!isRemoved()&&(!level().isClientSide||Machining.workingOnCar(this));}
+    @Override public InteractionResult interactAt(Player p,Vec3 local,InteractionHand hand){
+        if(!isPickable()||hand!=InteractionHand.MAIN_HAND)return InteractionResult.PASS;
+        if(level().isClientSide)return Machining.workingOnCar(this)?InteractionResult.SUCCESS:InteractionResult.PASS;
+        var death=FrostDeath.current;
+        return death!=null&&p instanceof ServerPlayer visitor&&death.shipping.workshop.onCar(visitor,this,position().add(local))
+            ?InteractionResult.CONSUME:InteractionResult.PASS;
+    }
     @Override public boolean isAttackable(){return false;}
     @Override public boolean isPushable(){return false;}
     @Override public boolean canBeHitByProjectile(){return false;}

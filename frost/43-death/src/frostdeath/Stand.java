@@ -326,7 +326,7 @@ final class Stand {
         boolean cancellable=!job.getBoolean("done")&&!job.getBoolean("conflict")&&!job.getBoolean("cancel");
         String title=cancel?"Отменить заказ?":Workshop.held(l)?"Наряд на работу":"Мой чек";
         String info=cancel?"Сделанные этапы пропадут. Касса вернёт взнос. Оплаченные вещи останутся за тобой.":road.workshop.label(l);
-        Wire.send(p,new Wire.Page(page.nonce(),mode,title,info,cancel?"Да, отменить":Workshop.held(l)?"К станку":"Проверить",
+        Wire.send(p,new Wire.Page(page.nonce(),mode,title,info,cancel?"Да, отменить":Workshop.held(l)?"Продолжить":"Проверить",
             0,rows,ticks(left),"Взнос · "+Wire.coins(ticket.debit()),"",cancellable?1:0,0).work(Workshop.progress(l)));
     }
     void show(ServerPlayer p,Lot l,String note){

@@ -120,12 +120,10 @@ public final class FrostDeath {
         var state=e.getLevel().getBlockState(e.getPos());
         boolean stand=state.is(COUNTER.get());
         if(current!=null&&e.getLevel()==current.server.overworld()&&e.getEntity() instanceof ServerPlayer worker&&
-            (current.shipping.workshop.isTool(e.getPos())||Fitting.tray(current.shipping,e.getPos()))){
+            current.shipping.workshop.isTool(e.getPos())){
             e.setCanceled(true);e.setCancellationResult(InteractionResult.SUCCESS);
-            if(e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND){
-                if(Fitting.tray(current.shipping,e.getPos()))current.shipping.workshop.select(worker,e.getPos(),e.getHitVec().getLocation());
-                else current.shipping.workshop.use(worker,e.getPos());
-            }
+            if(e.getHand()==net.minecraft.world.InteractionHand.MAIN_HAND)
+                current.shipping.workshop.use(worker,e.getPos(),e.getHitVec().getLocation());
             return;
         }
         if(current!=null&&e.getLevel()==current.server.overworld()&&e.getEntity() instanceof ServerPlayer guest&&

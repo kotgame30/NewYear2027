@@ -101,7 +101,7 @@ final class JobSheet {
         s.reveal=true;
     }
     private List<Wire.Line> lines(){return s.page.lines();}
-    private int maxBid(int cost){return s.page.funds()<0?cost-1:Math.min(s.page.funds(),cost-1);}
+    private int maxBid(int cost){return s.page.funds()<0?cost-1:Math.min(s.page.funds(),cost);}
     private boolean paying(){return s.mode()==Wire.REDEEM||s.mode()==Wire.PUBLIC;}
     private boolean receipted(){return s.mode()==Wire.SETTLED;}
     private boolean work(){return s.mode()==Wire.REDEEM&&s.page.permits(Action.WORK)&&s.subtotal()>0;}
@@ -624,7 +624,7 @@ final class JobSheet {
                     if(max<=0)check(Action.WORK,s.cart,0);
                     else{cap=max;deposit=true;pledge=0;s.enterPage();}
                 });
-                s.help(x+a,s.foot,b-2,20,work()?"Можно без монет. Взнос сокращает время у станков. Сначала увидишь расчёт.":"Добавь в лоток то, что хочешь вернуть.");
+                s.help(x+a,s.foot,b-2,20,work()?"Можно без монет. Взнос сокращает работу. Сначала увидишь расчёт.":"Добавь в лоток то, что хочешь вернуть.");
             }else buttons("back",x+a,b-2,"К стойке",false,true,this::undo);
             var accept=privateSale?Action.REDEEM:Action.BUY;
             int edge=x+a+b;
@@ -664,6 +664,30 @@ final class JobSheet {
     }
     // The paint, bevels and handles correspond to the three bays in ShopDecor.
     private void benchIcon(int type,int left,int top){
+        if(type>=JobPlan.IN&&type<JobPlan.TRAY){
+            fill(left,top+3,16,12,0xff603c28);fill(left+1,top+4,14,9,0xffbd834e);
+            for(int i=0;i<3;i++)fill(left+1+i*6,top+2,2,13,0xffe6af6b);
+            fill(left+2,top+5,12,1,0xff8f5a37);
+            fill(left+4,top+6,8,7,0xff16504f);
+            int k=type-JobPlan.BIN;
+            if(k==2)for(int i=0;i<2;i++)fill(left+6+i*3,top+7,1,5,CREAM);
+            else if(k==1)for(int i=0;i<3;i++)fill(left+7-i,top+8+i,1+i*2,1,CREAM);
+            else{fill(left+6,top+7,4,5,CREAM);fill(left+5,top+8,6,3,CREAM);}
+            return;
+        }
+        if(type==JobPlan.TRAY){
+            fill(left,top+6,16,8,FRAME);
+            for(int i=0;i<3;i++){
+                fill(left+1+i*5,top+4,4,7,i==1?0xffacc4c4:0xffe69935);
+                fill(left+2+i*5,top+6,2,3,FRAME);
+            }
+            return;
+        }
+        if(type>=JobPlan.WHEEL){
+            fill(left+3,top+1,10,14,0xff0c1517);fill(left+1,top+3,14,10,0xff0c1517);
+            fill(left+4,top+4,8,8,0xffbcc2b9);fill(left+6,top+6,4,4,0xff26353c);
+            fill(left+7,top+7,2,2,GOLD);return;
+        }
         fill(left,top+14,16,2,0xff0d1719);
         if(type!=2){
             int color=type==0?0xff38867f:0xffae5932;
@@ -689,7 +713,8 @@ final class JobSheet {
     }
     private void contribution(){
         int x=px+8,y=py+9,w=pw-16,b=py+ph-10;
-        String minutes=s.page.durationFor(s.subtotal()-pledge);
+        int debt=Math.max(0,s.subtotal()-pledge);
+        String minutes=s.page.durationFor(debt);
         s.label("Наряд на работу",x,y,w,RED);
         rule(x,y+12,w);
         s.label("Выкуп · "+Wire.coins(s.subtotal()),x,y+18,w,PRINT);
@@ -702,25 +727,28 @@ final class JobSheet {
         s.button("most",x+w-k,cy,k,18,"»",false,pledge<cap,()->change(cap));
         s.center(""+pledge,x+w/2,cy+5,PRINT);
         s.help(x,cy,w,18,"Колесо или стрелки меняют взнос. Крайние кнопки ставят ноль или максимум.");
-        if(b-cy>=56)s.wrap("Без взноса тоже можно. Подготовка нужна один раз.",x,cy+23,w,(b-cy-38)/10,LEAD);
+        if(b-cy>=56)s.wrap(debt==0?"Заберёшь всё сразу.":"Остаток · "+Wire.coins(debt),x,cy+23,w,(b-cy-38)/10,LEAD);
+        s.help(x,b-15,w,18,debt==0?"Можешь оплатить заказ целиком и сразу получить вещи.":
+            "Время по чеку за неоплаченные монеты. Попадания по метке и правильная сортировка сокращают работу.");
         rule(x,b-13,w);
-        s.label(pledge+" мон. + "+minutes,x,b-8,w,GREEN);
+        s.label(debt==0?"Всё оплачиваю · 0 с":"По чеку · "+minutes,x,b-8,w,GREEN);
         int cx=tx+5,cy2=ty+7,cw=tw-10;
-        s.label("Станки слева от стойки",cx,cy2,cw,GOLD);
+        s.label("Работа в гараже",cx,cy2,cw,GOLD);
         int room=th-20,strip=Math.min(38,(room-4)/3);
         for(int i=0;i<3;i++){
             int t=cy2+14+i*strip;
             groove(cx-1,t,cw+2,strip-2,RUBBER);
-            benchIcon(i,cx+3,t+(strip-18)/2);
-            String action=switch(i){case 0->"1. Резка";case 1->"2. Кромка";default->"3. Пресс";};
-            String hint=switch(i){case 0->"Взять заготовку";case 1->"Вывести кромку";default->"Обжать партию";};
+            benchIcon(i==0?3:i==1?0:2,cx+3,t+(strip-18)/2);
+            String action=switch(i){case 0->"Разгрузка";case 1->"Обработка";default->"Посадка";};
+            String hint=switch(i){case 0->"Сверяй знаки";case 1->"Выбирай станок";default->"Попади в риску";};
             s.label(action,cx+24,t+(strip-21)/2,cw-27,SNOW);
             s.label(hint,cx+24,t+(strip-21)/2+10,cw-27,MUTE);
         }
-        if(room-3*strip>27)s.wrap("Законченные этапы сохранятся. Если отменишь заказ, взнос вернётся.",cx,cy2+16+3*strip,cw,2,MINT);
+        if(room-3*strip>27)s.wrap("Точная работа идёт быстрее. Этапы сохраняются.",cx,cy2+16+3*strip,cw,2,MINT);
         int start=s.x+9,span=s.w-18;
         buttons("edit",start,span/2-2,"К вещам",false,true,()->{deposit=false;s.enterPage();});
-        buttons("confirm",start+span/2,span-span/2,"Проверить наряд",true,true,()->check(Action.WORK,s.cart,pledge));
+        buttons("confirm",start+span/2,span-span/2,debt==0?"Проверить выкуп":"Проверить наряд",true,true,
+            ()->{if(debt==0)check(Action.REDEEM,s.cart,0);else check(Action.WORK,s.cart,pledge);});
     }
     // Left half of an accepted order: one slot remains visible even on short screens.
     // The stamps and seconds are a snapshot of committed work, released by the server.
@@ -730,11 +758,15 @@ final class JobSheet {
         int line=top+3;
         boolean large=space>=67;
         int pad=large?15:0;
-        int cell=width/3;
+        var task=state.task();
+        boolean current=state.station()>=0;
+        int[] path=task.car()?new int[]{8}:task.dock()?new int[]{3,4+task.part()}:
+            current?new int[]{7,task.part()==1?1:0,2}:new int[]{0,1,2};
+        int cell=width/path.length;
         if(large){
             String progress=state.seconds()+" / "+state.total()+" с";
-            int lo=x+s.len("У станков")+8,hi=x+width-s.len(progress)-5;
-            s.label("У станков",x,line,Math.max(1,width-s.len(progress)-5),GOLD);
+            int lo=x+s.len("По чеку")+8,hi=x+width-s.len(progress)-5;
+            s.label("По чеку",x,line,Math.max(1,width-s.len(progress)-5),GOLD);
             s.right(progress,x+width-1,line,SNOW);
             if(hi>lo+10){
                 fill(lo,line+3,hi-lo,4,FRAME);
@@ -742,26 +774,39 @@ final class JobSheet {
             }
         }
         int y=line+pad,h=space-pad-4;
-        for(int i=0;i<3;i++){
-            int left=x+i*cell,w=(i==2?width-2*cell:cell)-1;
-            boolean doing=i==state.next(),done=i<state.next();
+        for(int i=0;i<path.length;i++){
+            int left=x+i*cell,w=(i==path.length-1?width-i*cell:cell)-1;
+            int unit=path[i];
+            boolean doing=task.car()||unit==state.next();
+            boolean done=!doing&&(task.dock()?state.next()!=3:current?
+                state.next()==2||i==0&&state.next()!=7:i<state.next());
             int bar=i==0?0xff38867f:i==1?0xffdf8d3c:0xffc55033;
             groove(left,y,w,h,doing?cancel?0xff552f26:0xff2b4748:RUBBER);
             fill(left+2,y+2,w-4,2,bar);
             int mid=left+w/2;
-            if(h>=41)benchIcon(i,mid-8,y+4);
-            String label=switch(i){case 0->"1 Резка";case 1->"2 Кромка";default->"3 Пресс";};
+            if(h>=41)benchIcon(unit,mid-8,y+4);
+            String label=new JobPlan(unit,task.part(),false).place();
             String mark=done?"Готово":doing?cancel?"Сброс":"Сейчас":"Далее";
             int textY=h>=41?y+22:y+Math.max(5,(h-18)/2);
             s.label(label,mid-Math.min(w-6,s.len(label))/2,textY,w-6,SNOW);
             s.label(mark,mid-Math.min(w-6,s.len(mark))/2,textY+10,w-6,doing?GOLD:done?MINT:MUTE);
-            var part=Fitting.of(state.piece());
-            s.help(left,y,w,h,switch(i){case 0->part.cut+" на камнерезе";case 1->"Снять заусенцы на точиле";default->part.press+" на прессе";});
+            s.help(left,y,w,h,new JobPlan(task.car()?task.station():unit,task.part(),false).prompt());
         }
     }
     private void jobNote(Wire.MachiningSlip state,int x,int y,int width,int last,boolean cancel){
         if(state==null||cancel){
             s.wrap(s.page.hint(),x,y,width,Math.max(1,(last-y-1)/10),cancel?RED:PRINT);
+            return;
+        }
+        if(state.station()>=0){
+            var task=state.task();
+            rule(x,y,width);y+=5;
+            s.label(task.place()+" · "+state.nextSeconds()+" с",x,y,width,GREEN);y+=12;
+            int n=s.len(task.task())<=width?1:2;
+            if(last-y>=n*10+12){s.wrap(task.task(),x,y,width,n,PRINT);y+=n*10+2;}
+            if(last-y>=28)s.wrap(task.prompt(),x,y,width,Math.min(4,(last-y-16)/10),LEAD);
+            s.help(x,y-12,width,Math.max(14,last-y),task.task()+". "+task.prompt());
+            if(last-y>=10)s.label("Зачёт · "+state.credit()+" с",x,last-8,width,RED);
             return;
         }
         var piece=Fitting.of(state.piece());
@@ -773,7 +818,7 @@ final class JobSheet {
         s.wrap(what,x,y,width,n,PRINT);y+=n*10+2;
         s.label("Цикл · "+state.nextSeconds()+" с",x,y,width,LEAD);y+=11;
         if(last-y>=32){
-            String help=state.next()==2?"Нажми на красный пресс ещё раз после каждого цикла.":"Нажми ПКМ на станке и побудь рядом до конца цикла.";
+            String help=state.next()==2?"Опусти рычаг красного пресса.":"Нажми ПКМ на станке и побудь рядом до конца цикла.";
             int count=Math.min(3,(last-y-12)/10);
             if(s.len(help)<(width-20)*count)s.wrap(help,x,y,width,count,LEAD);
         }
@@ -808,7 +853,7 @@ final class JobSheet {
         if(handover&&through()==1&&th>=112){
             int left=tx+8,edge=ty+51,size=tw-16;
             boolean compact=th<132;
-            s.label("Слева от стойки",left,edge,size,GOLD);
+            s.label("Твой наряд",left,edge,size,GOLD);
             for(int i=0;i<3;i++){
                 int k=edge+12+i*(compact?15:19);
                 int color=i==0?0xff50b5b4:i==1?0xffd7a747:0xffe77655;
@@ -816,10 +861,10 @@ final class JobSheet {
                 fill(left,k+2,3,10,color);
                 if(!compact){
                     g.pose().pushPose();g.pose().translate(left+5,k,0);g.pose().scale(.89f,.89f,1);
-                    benchIcon(i,0,0);
+                    benchIcon(i==0?3:i==1?0:2,0,0);
                     g.pose().popPose();
                 }
-                s.label(i==0?"1. Вырезать деталь":i==1?"2. Снять заусенцы":"3. Обжать на прессе",right,k+3,size-right+left,SNOW);
+                s.label(i==0?"Ящики по знакам":i==1?"Детали у станков":"Ускорение за точность",right,k+3,size-right+left,SNOW);
             }
         }
         paperTitle(v,y,ph>148);y+=ph>148?32:24;
@@ -839,7 +884,7 @@ final class JobSheet {
             int usable=last-y;
             s.label(v.hint()+" ×"+v.count(),x,y,w,v.has(Wire.REST)?LEAD:v.has(Wire.SOLD)?ORANGE:GREEN);y+=12;
             String detail=v.has(Wire.PARKED)?"Заказ хранится до получения. Доплаты нет.":
-                handover?"Нажми ПКМ на станке №1. После резки переходи к №2.":
+                handover?"Стрелка покажет место работы. Сверяй знаки и метки. Точность сокращает время.":
                 s.page.permits(Action.APPLY)?s.page.hint():v.detail();
             String tally=s.page.preview();
             int rows=tally.isBlank()?0:s.len(tally)<=w?1:2;

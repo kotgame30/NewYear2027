@@ -17,9 +17,13 @@ final class Machining {
     private static Object world;
     private static long last;
     static void receive(Wire.Cycle state){
-        order=state.tool()<0||state.tool()>2?null:state;
+        order=state.tool()<0||state.tool()>JobPlan.LAST?null:state;
         world=Minecraft.getInstance().level;
         last=state.at();
+    }
+    static boolean workingOnCar(BayProp part){
+        if(order==null||order.tool()<JobPlan.WHEEL||part.level()!=world)return false;
+        return part.level().getEntity(order.root()) instanceof BayProp root&&root.distanceToSqr(part)<12.25;
     }
     static void tick(Minecraft mc){
         if(order!=null&&(mc.level==null||world!=mc.level||mc.player==null||!mc.player.isAlive()||
@@ -63,6 +67,18 @@ final class Machining {
         }
     }
     private static final Metal[] STOCK={cast(b->piece(b,0)),cast(b->piece(b,1)),cast(b->piece(b,2))};
+    // The sample sits above the whole tray. Its bearings, bronze lip or teeth
+    // are the same cast as the three pieces the visitor can actually pick up.
+    private static final Metal GAUGE=cast(b->{
+        b.mat(PAINT);
+        b.bevel(0x263337,0,0,0,.443,.39,.066,.023);
+        for(int s:new int[]{-1,1}){
+            b.box(BRASS,.21*s,0,.034,.023,.34,.018);
+            b.box(BRASS,0,.18*s,.036,.4,.023,.018);
+        }
+        b.mat(STEEL);b.box(TIN,0,-.287,-.012,.045,.221,.042);
+        b.mat(LAMP);b.box(YELLOW,0,.19,.044,.127,.019,.027);
+    });
     private static final Metal PLANT=cast(b->{
         // A red shop press, handle below the tooling, hydraulic ram and travel stops.
         b.save().at(-4,0,0).mat(PAINT);
@@ -162,6 +178,17 @@ final class Machining {
         b.save().at(0,-.116,0).z(45);
         b.box(0xffc777,0,0,.01,.101,.101,.03);b.back();
     });
+    private static final Metal REGISTER=cast(b->{
+        b.mat(PAINT);b.box(0x30292b,0,0,0,.837,.135,.071);
+        for(int i=-1;i<=1;i++){
+            b.mat(STEEL);b.box(0x677374,i*.278,0,.039,.266,.109,.016);
+            for(int j=-3;j<=3;j++)b.box(0x293030,i*.278+j*.032,.024,.052,.008,j==0?.052:.022,.008);
+        }
+    });
+    private static final Metal NOTCH=cast(b->{
+        b.mat(LAMP);b.box(0xffcf58,0,-.013,.064,.175,.038,.019);
+        b.box(0xffcf58,0,.026,.067,.029,.084,.016);
+    });
     private static final Metal CHIP=cast(b->{b.mat(LAMP);b.box(0xffb547,0,0,0,.014,.032,.012);});
     static void draw(Paint p,BayProp base,double t,double dist){
         p.lamp(-5,1.12,-.1,10);
@@ -171,33 +198,48 @@ final class Machining {
         double elapsed=step==null?0:Math.max(0,t-step.at()+step.duration()-step.left());
         boolean running=step!=null&&step.duration()>0&&elapsed<step.duration();
         double progress=running?elapsed/step.duration():0;
+        Unloading.draw(p,step,t,progress,running);
         double phase=elapsed%64;
         double stroke=running&&tool==2?hold(5,31,37,59,phase):0;
         if(base.level().getBlockState(net.minecraft.core.BlockPos.containing(base.local(new Vec3(-4,.39,0)))).is(FrostDeath.PRESS.get())){
             p.push().at(-4,0,0).add(FRAME).pop();
+            p.push().at(-4,.502,.396).add(REGISTER).pop();
+            if(tool==JobPlan.PRESS){
+                p.push().at(-4+(jig-1)*.278,.502,.396).add(NOTCH).pop();
+                if(!running)p.push().at(-4+(jig-1)*.278,.737,.494).scale(.31,.48,.42).add(POINTER).pop();
+            }
             p.push().at(-4.083,.255,.411).z(24-63*stroke).add(CRANK).pop();
         }
         double depth=stroke*(jig==1?.121:.103);
         p.push().at(-4,.874-depth,-.064).add(PISTON).pop();
         p.push().at(-3.788,1.157,.265).z(57-118*stroke).add(NEEDLE).pop();
         if(dist>18)return;
+        if(tool==JobPlan.TRAY){
+            double x=-3+(jig-1)*.321;
+            if(running)p.push().at(x,1.148+.43*progress,.208+progress*.27).y(elapsed*3).add(STOCK[jig]).pop();
+            else{
+                p.push().at(-3,1.553,-.345).add(GAUGE);
+                p.push().at(0,0,.05).x(90).y(16*sin(t*.071)).scale(1.07,1.07,1.07).add(STOCK[jig]).pop();
+                p.pop();
+            }
+        }
         for(int i=0;i<3;i++){
             boolean active=i==tool;
             double x=i-6;
             if(active){
                 p.push().at(x,1.798+.032*sin(t*.126),-.207).add(POINTER).pop();
-                if(i==2)p.push().at(-3+(jig-1)*.321,1.236,.362).scale(.34,.45,1).add(POINTER).pop();
+
             }
             if(dist<15){
                 for(int s=0;s<9;s++){
                     int light=active?(running?(s<progress*9?2:0):(s==Math.floorMod((int)(t/4),9)?1:0)):
-                        step!=null&&i<tool?2:0;
+                        step!=null&&tool<=2&&i<tool?2:0;
                     p.push().at(x+(s-4)*.074,1.245,-.272).add(SIGNAL[light]).pop();
                 }
             }
         }
         // One moving physical blank. The three pattern samples never enter inventory.
-        if(tool<0)return;
+        if(tool<0||tool>2)return;
         double spin=running?elapsed:0;
         if(tool==2){
             double theta=jig==2?floor(elapsed/64)*36+jig*4:14;

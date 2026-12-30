@@ -126,7 +126,7 @@ final class Joinery {
         b.box(0x442f20,0,0,0,.953,.302,.056);
         b.mat(LAMP);b.plate(0,444,62,18,0,0,.034,.914,.269);b.back();
         // Another piece of the inside wall is reserved for the extinguisher.
-        b.save().at(-7.477,1.168,3.182).y(90);
+        b.save().at(-7.477,1.168,4.994).y(90);
         b.mat(STEEL);b.box(GUARD,0,-.182,.042,.343,.722,.096);
         b.mat(PAINT);b.rings(0xb53821,10,.91,-.613,.086,.086,.187,-.574,.124,.124,.187,
             -.026,.124,.124,.187,.055,.065,.065,.187,.081,.04,.04,.187);
