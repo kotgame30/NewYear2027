@@ -12,8 +12,13 @@ import static fw.market.Course.Risk.*;
  * Only the presentation is unloaded. No tickets or chunk-generation calls along the route. */
 final class Journey {
     enum Phase { PARKED, NOTICE, BOARDING, ROAD, SETTLE, TRANSFER }
-    record District(String key,String name,String first,String second,boolean ice,Course path,Course alternate){
-        String title(int i){return i==0?first:second;}
+    record District(String key,String name,String first,String second,boolean ice,Course path,Course alternate,boolean ferry){
+        String title(int i){
+            if(!ferry)return i==0?first:second;
+            // Another move of a workshop need not interrupt the drive in progress.
+            return i==0?landmark(path,0,"yeti","Баня Йети",first)
+                       :landmark(path,1,"walrus","Пристань Моржа",second);
+        }
     }
     private static final List<District> districts=new ArrayList<>();
     private int district,legs;
@@ -39,9 +44,16 @@ final class Journey {
             passing=f.design().equals(SitePlan.VERSION)?book.paths.get(f.id()).bypass():null;
             if(passing!=null)passing=passing.place(f);
         }
-        // A placed path has already passed SiteCheck with surveyed ice enabled.
-        // Recheck ice and its supporting water at arrival, including after reload.
-        districts.add(new District(id,name,a,b,ice||f!=null,path,passing));
+        boolean ferry=f!=null&&f.design().equals("file-inlet");
+        if(ferry){
+            name="Ледовая переправа";ice=true;
+            a="Западный мыс";b="Ледяная коса";
+        }
+        districts.add(new District(id,name,a,b,ice,path,passing,ferry));
+    }
+    private static String landmark(Course path,int i,String role,String label,String fallback){
+        var site=SiteBook.moved(role);
+        return site!=null&&site.anchor().closerThan(path.stops.get(i).pos(),74)?label:fallback;
     }
     private void use(int index){
         district=index;
@@ -49,7 +61,11 @@ final class Journey {
         course=area.path;bypass=area.alternate;
         Parking.sites.clear();Parking.sites.addAll(course.stops);
     }
-    static boolean iceStop(Parking.Site site){return enabled()&&run.area().ice&&course.stops.contains(site);}
+    static boolean iceStop(Parking.Site site){
+        // On moved routes SiteCheck surveyed the ice and the water below.
+        // Recheck both at arrival, independently of the district speed profile.
+        return enabled()&&course.stops.contains(site)&&(run.area().ice||SiteBook.moved("foma."+run.area().key)!=null);
+    }
     static boolean accepting(){
         return enabled()&&!run.sealing&&
             (run.phase==Phase.PARKED||run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
@@ -395,8 +411,9 @@ final class Journey {
         // The distant snowfield is beyond the usual spawn circuit. Don't spend
         // most of a short session crossing an empty map for a deserted market.
         if(districts.get(next).key.equals("meadow")){
-            var meadow=districts.get(next).path.at(0).pos();
-            if(w.players().stream().noneMatch(p->!p.isSpectator()&&p.distanceToSqr(meadow)<768*768))
+            var meadow=districts.get(next).path;
+            if(w.players().stream().noneMatch(p->!p.isSpectator()&&
+                (p.distanceToSqr(meadow.at(0).pos())<768*768||p.distanceToSqr(meadow.at(meadow.second).pos())<768*768)))
                 next=(next+1)%districts.size();
         }
         use(next);start(0);legs=0;unseen=0;
@@ -409,7 +426,19 @@ final class Journey {
             if(Course.loaded(w,point)&&Course.safety(w,point,null,true)!=CLEAR)continue;
             start(k);number++;stage(Phase.ROAD,0);return;
         }
-        // Both approaches are watched. Don't pop into existence in front of a camper.
+        // Two queues at distant stops used to keep the car away forever. Join the
+        // surveyed leg out of sight and actually drive up to one of the queues.
+        for(int i=0;i<2;i++){
+            int k=(i+number)&1;
+            double end=course.end(k);
+            for(double d=end-132;d>course.start(k)+12;d-=16){
+                var p=course.at(d);
+                if(w.players().stream().anyMatch(a->a.distanceToSqr(p.pos())<112*112))continue;
+                if(Course.loaded(w,p)&&Course.safety(w,p,null,true)!=CLEAR)continue;
+                start(k);distance=d;planned=d>=Course.FORK-1;number++;
+                stage(Phase.ROAD,0);return;
+            }
+        }
         transfer(w,course.at(0));
     }
     private double target(){return retryAtFork?Course.FORK-1:reverse?road.start(stop):pullIn>0?pullIn:road.end(stop);}

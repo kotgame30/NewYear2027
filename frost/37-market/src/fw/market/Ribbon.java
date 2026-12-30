@@ -42,6 +42,7 @@ final class Ribbon {
         if(!row.hasUUID("serial"))return 0;
         return row.contains("paid")&&row.getLong("paid")==shift?-1:PRICE;
     }
+    static boolean hasParcel(ServerPlayer p){return live(read(p));}
     static String tab(ServerPlayer p){
         var row=read(p);
         return live(row)?"Мой свёрток":row.hasUUID("serial")?"Свёртки":"Подарок";

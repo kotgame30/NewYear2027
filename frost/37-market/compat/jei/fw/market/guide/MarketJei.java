@@ -134,7 +134,7 @@ public final class MarketJei implements IModPlugin {
         private static final int WIDTH=154, HEIGHT=72;
         private static final ResourceLocation PAPER=ResourceLocation.fromNamespaceAndPath("frostmarket","textures/gui/supply_slips.png");
         private static final List<String> FACES=List.of("crow","beaver","walrus","yeti","sable","grinch","foma");
-        private static final List<String> PLACES=List.of("Башня","Шахта","Пристань","Баня","Ателье","Лавка","Багажник");
+        private static final List<String> PLACES=List.of("Башня","Шахта","Пристань","Баня","Ателье","Почта","Багажник");
         private final IDrawable icon;
         private Category(IGuiHelper helper){
             icon=helper.createDrawableItemStack(Cash.coin(1));
@@ -168,13 +168,13 @@ public final class MarketJei implements IModPlugin {
         private static String condition(Card c){
             return switch(c.state()){
                 case REPEAT->"Повторный обмен";
-                case CURRENT->c.left()<1?"В этой смене":"В продаже   ·   "+c.left()+" парт.";
+                case CURRENT->c.left()<1?"В этой смене":"В этой смене   ·   "+c.left()+" парт.";
                 case SOLD_OUT->"Партия разобрана";
                 case ROTATING->"Бывает в продаже";
                 case CHECK_LOCAL->"Уточнить на месте";
                 case ALLOWANCE->"Лично тебе   ·   ещё "+c.left();
                 case WAIT->"Снова в новой смене";
-                case LIMIT->"Пока действует лимит";
+                case LIMIT->"Личный лимит исчерпан";
             };
         }
         @Override public void draw(Card c,IRecipeSlotsView slots,GuiGraphics g,double mx,double my){
@@ -193,6 +193,17 @@ public final class MarketJei implements IModPlugin {
         @Override public void getTooltip(mezz.jei.api.gui.builder.ITooltipBuilder tip,Card c,IRecipeSlotsView slots,double mx,double my){
             if(!c.visible())return;
             var state=c.state();
+            if(my<20){
+                String how=c.route.id().startsWith("foma.")?"На стоянке, у багажника":
+                    c.route.coins()?"В лавке → Купить":"В лавке → Обменять";
+                tip.add(Component.literal(how).withStyle(net.minecraft.ChatFormatting.GOLD));
+                if(!c.route.coins()&&!c.route.id().startsWith("foma."))
+                    tip.add(Component.literal("С предметом в руке нужный обмен будет выше."));
+            }
+            if(my>51&&state==MarketBook.State.CURRENT)
+                tip.add(Component.literal("Доступных тебе партий сейчас · "+c.left()));
+            if(my>51&&state==MarketBook.State.ROTATING)
+                tip.add(Component.literal("В этом завозе нет. Загляни в другую смену."));
             if(my>51&&(state==MarketBook.State.ALLOWANCE||state==MarketBook.State.WAIT))
                 tip.add(Component.literal("На обе лавки один личный запас за смену."));
             if(mx>=37&&mx<117&&my>19&&my<53)

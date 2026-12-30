@@ -43,6 +43,15 @@ final class Banya {
         return !root.getCompound(FIRST).getBoolean(p.getStringUUID())&&fuelMarks(p)==3;
     }
     private static CompoundTag batch(){return Ledger.data().getCompound(TAG);}
+    static String greeting(ServerPlayer p){
+        if(!loaded(p.serverLevel(),SiteBook.here(ROLE)))return "";
+        var row=batch();
+        return switch(state(row)){
+            case HOT -> "warm";
+            case EMBER -> mine(p,row)?"":"ember";
+            default -> "";
+        };
+    }
     private static int state(CompoundTag row){
         return row.getLong("end")<=Ledger.now()||!row.hasUUID("stoker")?COLD:row.hasUUID("cook")?HOT:EMBER;
     }

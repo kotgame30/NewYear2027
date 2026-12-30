@@ -117,6 +117,36 @@ public final class Settlement {
         var v=voices.get(role);
         return v==null||e.level().getGameTime()>=v.next;
     }
+    // Only the person standing at the counter gets the sense of the mumble.
+    // Neighbours hear the ordinary greeting, even when there is money waiting.
+    private static String greeting(ServerPlayer p,String id,String action){
+        if(!action.equals("first_meeting")&&!action.equals("return_visit"))return action;
+        if(!action.equals("first_meeting")){
+            switch(id){
+                case "crow" -> {if(RavenPress.hasProceeds(p))return "sales";}
+                case "walrus" -> {if(Lifeline.waiting(p))return "on_line";}
+                case "beaver" -> {if(Winch.waiting(p))return "haul";}
+                case "grinch" -> {if(Ribbon.hasParcel(p))return "wrapped";}
+                case "yeti" -> {
+                    String steam=Banya.greeting(p);
+                    if(!steam.isEmpty())return steam;
+                }
+            }
+        }
+        var held=p.getMainHandItem();
+        if(id.equals("crow")&&held.is(net.minecraft.world.item.Items.AMETHYST_SHARD))return "stone";
+        if(id.equals("sable")&&Legacy.hasPack(p))return "fitted";
+        if(id.equals("yeti")&&p.getTicksFrozen()>0)return "chill";
+        if(id.equals("walrus")&&p.isInWaterOrRain())return "wet";
+        if(id.equals("beaver")&&held.is(net.minecraft.world.item.Items.CHARCOAL))return "coal";
+        if(action.equals("first_meeting"))return action;
+        if(p.serverLevel().isNight())return "night";
+        return switch((int)Math.floorMod(Shops.active()+Math.floorDiv(Ledger.now(),2400),3L)){
+            case 1->"back_a";
+            case 2->"back_b";
+            default->action;
+        };
+    }
     static void listen(ServerPlayer who,String source,String action){
         if(!active(source)||SiteBook.locked(source))return;
         var level=who.serverLevel();
@@ -169,7 +199,7 @@ public final class Settlement {
             view.addProperty("play",perform);
             if(source.equals("grinch")&&action.equals("packed"))view.addProperty("tool","parcel");
             if(customer){
-                view.addProperty("meaning",action);
+                view.addProperty("meaning",greeting(who,source,action));
                 if(source.equals("beaver")&&action.equals("run"))view.addProperty("tool","drive");
                 if(source.equals("sable")&&action.equals("completed")&&e instanceof groundwork.SableTailor tailor)
                     view.addProperty("tool",tailor.presenting()?"trim":"needle");

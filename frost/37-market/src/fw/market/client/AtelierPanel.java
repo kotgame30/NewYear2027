@@ -76,7 +76,12 @@ final class AtelierPanel {
         String msg=a==null?"":a.caption();
         return switch(id){
             case "beaver" -> switch(msg){
-                case "first_meeting"->"Руки, говоришь? А у меня четыре.";
+                case "first_meeting"->"У меня четыре руки. Рычаг всё равно один.";
+                case "haul"->"Твой груз на тросе. Заберёшь?";
+                case "coal"->"Вижу уголь. Готовим лебёдку?";
+                case "back_a"->"Тише тянешь — целее зубы.";
+                case "back_b"->"Эх, смазать бы мне локти…";
+                case "night"->"В ночную? Тогда без грохота.";
                 case "return_visit"->"Опять ты. Подержишь ключ?";
                 case "service","measure"->"Сначала сверим метку.";
                 case "accept"->"Запускай. Я за рычагом.";
@@ -87,7 +92,11 @@ final class AtelierPanel {
                 default->"";
             };
             case "grinch" -> switch(msg){
-                case "first_meeting"->"У тебя товар или просто руки в карманах?";
+                case "first_meeting"->"Первый свёрток мой. Рвать тебе.";
+                case "wrapped"->"Твой бант на месте. Я проверил.";
+                case "back_a"->"Бумагу не мни. Она дороже.";
+                case "back_b"->"Сегодня ленту вязал сам.";
+                case "night"->"За полночь банты туже.";
                 case "return_visit"->"Бирку ещё не выкинул. Твою.";
                 case "service"->"Без тары. Бирку взвешу отдельно.";
                 case "packed"->"Лично в руки. Руки твои?";
@@ -98,7 +107,12 @@ final class AtelierPanel {
                 default->"";
             };
             case "walrus" -> switch(msg){
-                case "first_meeting"->"Суши вёсла. Ты на месте.";
+                case "first_meeting"->"Красный буй видишь? Под ним лунка.";
+                case "on_line"->"Тюк на конце. Тащи, я держу.";
+                case "wet"->"На пол не капай. Там уже море.";
+                case "back_a"->"Пахнет клёвом. Или мной.";
+                case "back_b"->"Вдох наверху бесплатный.";
+                case "night"->"Ночью поплавок не теряй.";
                 case "return_visit"->"А я уж селёдку подвинул.";
                 case "service"->"В дорогу? С дымком бери.";
                 case "denied","decline"->"Постой. Ещё разок пересчитаем.";
@@ -108,7 +122,13 @@ final class AtelierPanel {
                 default->"";
             };
             case "yeti" -> switch(msg){
-                case "first_meeting"->"С мороза? У печи место есть.";
+                case "first_meeting"->"В печь дрова. На камни ягоды.";
+                case "warm"->"Пар пошёл. Уши пригни!";
+                case "chill"->"Иней на носу. Садись к печи.";
+                case "back_a"->"Градусник сегодня врёт в мою пользу.";
+                case "back_b"->"Веник один. Характер тяжёлый.";
+                case "night"->"К ночи банька в самый раз.";
+                case "ember"->"Уже растопили. Поддашь?";
                 case "return_visit"->"Узнал. На венике твой иней.";
                 case "service","measure"->"Термометр у меня ручной.";
                 case "accept"->"Хватит на всю парную.";
@@ -120,7 +140,12 @@ final class AtelierPanel {
                 default->"";
             };
             case "crow" -> switch(msg){
-                case "first_meeting"->"А это у тебя что блестит?";
+                case "first_meeting"->"Печать моя. Правду не заверяю.";
+                case "sales"->"Лист забрали. Деньги у меня.";
+                case "stone"->"Аметист? Дай клюну. Один раз.";
+                case "back_a"->"Есть слух. Это уже два.";
+                case "back_b"->"Чернила свежие. Слухи тоже.";
+                case "night"->"Ночью все перья чёрные.";
                 case "return_visit"->"Узнал. По отпечатку клюва.";
                 case "service","measure"->"Секунду. Достану дело.";
                 case "accept"->"Так и запишем.";
@@ -132,7 +157,11 @@ final class AtelierPanel {
                 default->"";
             };
             case "sable" -> switch(msg){
-                case "first_meeting"->"Постой ровно. Я на глаз.";
+                case "first_meeting"->"Постой ровно. Манекен подсмотрит.";
+                case "fitted"->"Цвет примерим? Карманы не трону.";
+                case "back_a"->"В прошлый раз ты был прямее.";
+                case "back_b"->"Игла на месте. А, вот где.";
+                case "night"->"Поздно. Будем шить на ощупь.";
                 case "return_visit"->"А мерка-то у меня осталась.";
                 case "service","measure"->"Слева тянет. Дай посмотрю.";
                 case "accept"->"Нитку подобрал.";
@@ -154,13 +183,13 @@ final class AtelierPanel {
             if(!present)phrase=post?"Экспедиция":dock?"Причал":boiler?"Котельная":archive?"Архив":steel?"Шахта":"Ателье";
             else return;
         }
-        int x=-166,y=180,w=151;
+        int x=-166,w=151;
         var lines=font.split(Component.literal(phrase),w-14);
-        int h=12+10*Math.min(2,lines.size());
+        int h=12+10*lines.size(),y=212-h;
         edge(g,x+1,y+2,w,h,4,0xa8101415);
         edge(g,x,y,w,h,4,textile);
         g.fill(x+5,y+1,x+w-5,y+2,0xffd69a58);
-        for(int i=0;i<Math.min(lines.size(),2);i++)
+        for(int i=0;i<lines.size();i++)
             g.drawString(font,lines.get(i),-91-font.width(lines.get(i))/2,y+7+10*i,CREAM,false);
     }
     void render(GuiGraphics g,int x,int y,String hint,boolean closing){

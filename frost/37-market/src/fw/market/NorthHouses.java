@@ -798,7 +798,7 @@ final class NorthHouses {
         h.lamp(6,3,5);
     }
     static final String DRY="north-dry";
-    static boolean street(String design){return VERSION.equals(design)||DRY.equals(design)||HOIST.equals(design)||LOOM.equals(design)||ARCHIVE.equals(design);}
+    static boolean street(String design){return Grove.DESIGN.equals(design)||VERSION.equals(design)||DRY.equals(design)||HOIST.equals(design)||LOOM.equals(design)||ARCHIVE.equals(design);}
     static SitePlan dryStore(SitePlan base){
         if(!"walrus".equals(base.id))throw new IllegalArgumentException(base.id);
         new NorthHouses(base).dock(true);

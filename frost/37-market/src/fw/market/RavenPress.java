@@ -88,6 +88,7 @@ final class RavenPress {
         var t=root.getCompound(TAG).getCompound("leaves").getCompound(id.toString());
         return !t.hasUUID("seller")&&fresh(t,Shops.active())?t:null;
     }
+    static boolean hasProceeds(ServerPlayer p){return owed(Ledger.data(),p)>0;}
     private static int owed(CompoundTag root,ServerPlayer p){
         return root.getCompound(TAG).getCompound("dues").getInt(p.getStringUUID());
     }
