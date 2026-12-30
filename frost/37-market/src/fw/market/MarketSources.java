@@ -8,6 +8,9 @@ import fw.market.guide.MarketBook.*;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -107,6 +110,31 @@ final class MarketSources {
             ||item==Items.CHORUS_FRUIT||item==Items.CHORUS_FLOWER||item==Items.CHORUS_PLANT
             ||item instanceof net.minecraft.world.item.BlockItem block&&block.getBlock() instanceof net.minecraft.world.level.block.ShulkerBoxBlock;
     }
+    // The post office keeps its permanent stock in Groundwork, outside
+    // shops.json. Only these three plain recipe ingredients were verified.
+    // In particular a custom tea has no vanilla potion type; JEI would
+    // conflate it with other potions. Never send names or custom components.
+    private static void pantry(Map<String,Row> out,ServerPlayer p,ShopRole role,List<Offer> catalogue){
+        var stock=Legacy.pantryStock();
+        for(var lot:stock){
+            var stack=lot.item();
+            if(out.size()>=256||stack.isEmpty()||stack.getCount()>stack.getMaxStackSize())continue;
+            String name=stack.is(Items.ENDER_PEARL)?"Жемчуг для экспедиции":
+                stack.is(Items.GOLDEN_APPLE)?"Золотое яблоко":
+                stack.is(Items.DIAMOND_PICKAXE)?"Кирка старателя":null;
+            if(name==null)continue;
+            var expected=new ItemStack(stack.getItem());
+            expected.set(DataComponents.CUSTOM_NAME,Component.literal(name));
+            if(!ItemStack.isSameItemSameComponents(expected,stack))continue;
+            String item=Cash.id(stack);
+            if(MarketEvents.personal(p,item)||stock.stream().filter(a->a.item().is(stack.getItem())).count()!=1)continue;
+            String id="grinch.pantry_"+item.substring(item.indexOf(':')+1);
+            if(catalogue.stream().anyMatch(o->id.equals(o.id())))continue;
+            MarketBook.project(true,id,role.name,"STOCK",new Good(item,stack.getCount()),null,lot.price(),State.REPEAT)
+                .ifPresent(row->out.putIfAbsent(id,row));
+        }
+    }
+
     static List<Row> current(ServerPlayer viewer){
         if(!Market.active(viewer)||Shops.catalog==null)return List.of();
         var result=new LinkedHashMap<String,Row>();
@@ -118,6 +146,8 @@ final class MarketSources {
             ShopRole role=entry.getKey();
             boolean car=role.face.equals("foma");
             if(car&&Parking.sites.isEmpty()&&!Journey.enabled()||!car&&!role.resident()||!SiteBook.visible(role.face))continue;
+            if(pass==1&&role.face.equals("grinch"))
+                pantry(result,viewer,role,entry.getValue());
             var now=car?Shops.scheduled(role):desks.getOrDefault(role,List.of());
             for(var o:entry.getValue()){
                 if((o.repeatable()?0:car?1:2)!=pass)continue;

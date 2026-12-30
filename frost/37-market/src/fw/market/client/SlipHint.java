@@ -67,7 +67,7 @@ public final class SlipHint {
         int a=offer.cost().qty(),b=offer.result().qty();
         if(offer.coins()){
             out.append(Component.literal(a+" мон. за "+b+" шт.").withColor(0xa6e3cb));
-            return out.append(Component.literal(" · до торга").withColor(0xb9c9d2));
+            return out.append(Component.literal(offer.fixedPrice(state)?" · Припасы":" · без скидок").withColor(0xb9c9d2));
         }
         String material=link.other.getHoverName().getString();
         String terms=link.getting?a+" × "+material+" → "+b+" шт.":a+" шт. → "+b+" × "+material;

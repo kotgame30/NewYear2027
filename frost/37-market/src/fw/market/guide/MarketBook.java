@@ -23,6 +23,8 @@ public final class MarketBook {
             Objects.requireNonNull(cost);
             Objects.requireNonNull(result);
         }
+        /** Permanent counter stock has no opening quota or bargaining. */
+        public boolean fixedPrice(State state){return coins&&state==State.REPEAT;}
     }
     public record Row(Route route,State state,int left) {
         public Row(Route route,State state){this(route,state,-1);}

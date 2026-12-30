@@ -196,7 +196,7 @@ public final class MarketJei implements IModPlugin {
         }
         private static String condition(Card c){
             return switch(c.state()){
-                case REPEAT->"Повторный обмен";
+                case REPEAT->c.route.coins()?"Всегда в продаже":"Повторный обмен";
                 case CURRENT->c.left()<1?"В этой смене":"Осталось партий · "+c.left();
                 case SOLD_OUT->"Завоз разобрали";
                 case ROTATING->"Бывает в продаже";
@@ -214,7 +214,7 @@ public final class MarketJei implements IModPlugin {
                 g.fill(4,21,150,68,0xff332729);
                 line(g,"Предложение снято",77,33,134,0xffffc39b);return;
             }
-            line(g,route.coins()?"Базовая цена":"Обмен",77,24,76,0xff4a3125);
+            line(g,route.fixedPrice(c.state())?"Припасы":route.coins()?"Базовая цена":"Обмен",77,24,76,0xff4a3125);
             line(g,"×"+route.cost().qty(),56,40,31,0xff352118);
             line(g,"×"+route.result().qty(),99,40,31,0xff352118);
             line(g,condition(c),77,56,120,status(g,c));
@@ -223,7 +223,8 @@ public final class MarketJei implements IModPlugin {
             if(!c.visible())return;
             var state=c.state();
             if(my<20){
-                String how=c.route.id().startsWith("foma.")?"На стоянке, у багажника":
+                String how=c.route.fixedPrice(state)?"У Гринча → Припасы":
+                    c.route.id().startsWith("foma.")?"На стоянке, у багажника":
                     c.route.coins()?"В лавке → Купить":"В лавке → Обменять";
                 tip.add(Component.literal(how).withStyle(net.minecraft.ChatFormatting.GOLD));
                 if(!c.route.id().startsWith("foma."))
@@ -243,7 +244,8 @@ public final class MarketJei implements IModPlugin {
             }else if(my>51&&(state==MarketBook.State.ALLOWANCE||state==MarketBook.State.WAIT))
                 tip.add(Component.literal("На обе лавки один личный запас за смену."));
             if(mx>=37&&mx<117&&my>19&&my<53)
-                tip.add(Component.literal(c.route.coins()?"Базовая цена. Скидка и торг у продавца.":"Одна партия за указанное количество."));
+                tip.add(Component.literal(c.route.fixedPrice(state)?"Цена за партию. Без торга.":
+                    c.route.coins()?"Цена за партию до скидок. Итог у продавца.":"Одна партия за указанное количество."));
         }
     }
 }
