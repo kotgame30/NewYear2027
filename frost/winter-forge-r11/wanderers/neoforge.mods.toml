@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="frostwanderers"
+version="1.0.0"
+displayName="Frost War · Странники Долгой ночи"
+description="Восемь странников и эпические книги Севера."
+[[dependencies.frostwanderers]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.268,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostwanderers]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.frostwanderers]]
+modId="frosteye"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frostwanderers]]
+modId="frostbases"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.frostwanderers]]
+modId="luckygroundwork"
+type="required"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

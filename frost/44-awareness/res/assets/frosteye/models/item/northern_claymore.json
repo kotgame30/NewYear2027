@@ -1,0 +1,4 @@
+{"parent":"minecraft:item/handheld","textures":{"layer0":"frosteye:item/northern_claymore"},"display":{
+ "thirdperson_righthand":{"rotation":[0,-90,55],"translation":[0,6.7,2.4],"scale":[1.52,1.52,1.52]},
+ "thirdperson_lefthand":{"rotation":[0,90,-55],"translation":[0,6.7,2.4],"scale":[1.52,1.52,1.52]},
+ "firstperson_righthand":{"rotation":[0,-90,25],"translation":[0.7,3.8,0.5],"scale":[0.94,0.94,0.94]}}}

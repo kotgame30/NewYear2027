@@ -1,0 +1,8 @@
+{
+  "frostinventory.wear": "Прочность %s",
+  "enchantment.minecraft.breach.desc": "Удары булавой частично игнорируют броню цели.",
+  "enchantment.minecraft.density.desc": "Чем больше высота падения, тем больше урон от удара булавой.",
+  "enchantment.minecraft.wind_burst.desc": "Удачный сокрушительный удар булавой подбрасывает вас в воздух.",
+  "options.sortKeyAZ": "От А до Я",
+  "options.sortKeyZA": "От Я до А"
+}

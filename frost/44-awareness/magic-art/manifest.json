@@ -1,0 +1,955 @@
+{
+  "frost-charge.ogg": {
+    "school": "frost",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 35,
+    "lufs200ms": -21.67,
+    "truePeakDb3x": -4.62,
+    "sha256": "1edbd5b2612e203a7a451e7636839b812884cc52b3649f9f06e235a18f9dfe91",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 2.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-shimmer-swell.wav",
+      "P3/Chisper Magic Sound Effects/WAV/ice-spell-freeze.wav"
+    ]
+  },
+  "frost-cast.ogg": {
+    "school": "frost",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 660,
+    "onsetMs": 3,
+    "lufs200ms": -20.15,
+    "truePeakDb3x": -3.49,
+    "sha256": "bde8a4b59c61533f2576455e1ba1d051baedbf303e8bc8cee17829e6e6f6e098",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 4.wav",
+      "P4/sword-swing.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav"
+    ]
+  },
+  "frost-hit.ogg": {
+    "school": "frost",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1260,
+    "onsetMs": 3,
+    "lufs200ms": -18.03,
+    "truePeakDb3x": -2.5,
+    "sha256": "c1728eb51088f6f3885295e85838df7de5fcb7b0b2b90c285ad0855ccb72b134",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 3.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 2.wav",
+      "P1/Impacts/Healing Spell Impact 7.wav"
+    ]
+  },
+  "frost-focus-hit.ogg": {
+    "school": "frost",
+    "spell": "focus",
+    "stage": "hit",
+    "durationMs": 1040,
+    "onsetMs": 2,
+    "lufs200ms": -20.09,
+    "truePeakDb3x": -9.27,
+    "sha256": "4a77ba35f365f872d3af2177b736e955da3bcaba62e803aa0b6080cfa1893382",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/ice-spell-freeze.wav",
+      "P1/Impacts/Healing Spell Impact 14.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-shimmer-swell.wav"
+    ]
+  },
+  "frost-lance-hit.ogg": {
+    "school": "frost",
+    "spell": "lance",
+    "stage": "hit",
+    "durationMs": 1280,
+    "onsetMs": 2,
+    "lufs200ms": -17.95,
+    "truePeakDb3x": -2.59,
+    "sha256": "c956f8f7e51dd69d3ff804c732f70275fb71792cbc1241b00d76082dc5c4cdf5",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 2.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 5.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav"
+    ]
+  },
+  "frost-touch-hit.ogg": {
+    "school": "frost",
+    "spell": "touch",
+    "stage": "hit",
+    "durationMs": 950,
+    "onsetMs": 2,
+    "lufs200ms": -17.96,
+    "truePeakDb3x": -3.33,
+    "sha256": "da3f631240fdf6cd8251d17826b533726a03d3c6546bda1774a51eedede4db01",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 5.wav",
+      "P1/Impacts/Healing Spell Impact 10.wav",
+      "P4/dagger-stab.wav"
+    ]
+  },
+  "frost-wall-hit.ogg": {
+    "school": "frost",
+    "spell": "wall",
+    "stage": "hit",
+    "durationMs": 1550,
+    "onsetMs": 3,
+    "lufs200ms": -17.96,
+    "truePeakDb3x": -2.78,
+    "sha256": "1f06746b59002edae686d6fdf0906f7f4df4364816319b7ec751d899898f4b34",
+    "sources": [
+      "P2/Earth Spell Impacts/Earth Spell Impact 3.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 4.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 2.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 5.wav"
+    ]
+  },
+  "frost-circle-hit.ogg": {
+    "school": "frost",
+    "spell": "circle",
+    "stage": "hit",
+    "durationMs": 1690,
+    "onsetMs": 5,
+    "lufs200ms": -17.93,
+    "truePeakDb3x": -2.96,
+    "sha256": "fa7fd72fd58ad8a7ab89bf0878c5900b7e495c025ec1bed1df63774f71e8c97d",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 1.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 3.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-shimmer-swell.wav"
+    ]
+  },
+  "frost-shatter-hit.ogg": {
+    "school": "frost",
+    "spell": "shatter",
+    "stage": "hit",
+    "durationMs": 1640,
+    "onsetMs": 3,
+    "lufs200ms": -18.01,
+    "truePeakDb3x": -2.89,
+    "sha256": "2c8d15048cf75ea594e1a18a05eef0820cc1afd44c4322c393a685b235ba9d4d",
+    "sources": [
+      "P0/Ice Spell Impacts/Ice Spell Impact 1.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 3.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 4.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 2.wav"
+    ]
+  },
+  "frost-frost_lord-hit.ogg": {
+    "school": "frost",
+    "spell": "frost_lord",
+    "stage": "hit",
+    "durationMs": 1700,
+    "onsetMs": 3,
+    "lufs200ms": -17.95,
+    "truePeakDb3x": -3.57,
+    "sha256": "d5fd242b7eef003f4c2f70ce72a7a888e9ab542c87ec417e77f1dc52ff6bd8be",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 1.wav",
+      "P0/Ice Spell Impacts/Ice Spell Impact 4.wav",
+      "P3/Chisper Magic Sound Effects/WAV/ice-spell-freeze.wav"
+    ]
+  },
+  "rune-charge.ogg": {
+    "school": "rune",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 21,
+    "lufs200ms": -21.64,
+    "truePeakDb3x": -5.67,
+    "sha256": "6ae43e65f41736115caf1a49d0d1972a2d503cf06a4d3a5aabfba06f02e14c55",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-shield.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 2.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-hum.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 1.wav"
+    ]
+  },
+  "rune-cast.ogg": {
+    "school": "rune",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 620,
+    "onsetMs": 5,
+    "lufs200ms": -20.11,
+    "truePeakDb3x": -4.72,
+    "sha256": "21513dad0df2384c48448f4f566cebfee89aae6a7b59c5661289207674005cd2",
+    "sources": [
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 4.wav",
+      "P4/sword-swing.wav",
+      "P4/armor-hit.wav"
+    ]
+  },
+  "rune-hit.ogg": {
+    "school": "rune",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1205,
+    "onsetMs": 3,
+    "lufs200ms": -17.9,
+    "truePeakDb3x": -3.33,
+    "sha256": "2632dfc026110996f012f3e10ff35ea5812d662b9b3528700e4f530845aae55f",
+    "sources": [
+      "P2/Earth Spell Impacts/Earth Spell Impact 3.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 3.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-shield.wav"
+    ]
+  },
+  "rune-flow-hit.ogg": {
+    "school": "rune",
+    "spell": "flow",
+    "stage": "hit",
+    "durationMs": 1160,
+    "onsetMs": 2,
+    "lufs200ms": -20.15,
+    "truePeakDb3x": -6.15,
+    "sha256": "18ba93f403bc7b1e894dbef1f794842a8d4aa9240a31ec9c30bf3f9dd3e76b57",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-hum.wav",
+      "P1/Impacts/Healing Spell Impact 7.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-spell-cast.wav"
+    ]
+  },
+  "rune-inscription-hit.ogg": {
+    "school": "rune",
+    "spell": "inscription",
+    "stage": "hit",
+    "durationMs": 1040,
+    "onsetMs": 3,
+    "lufs200ms": -20.18,
+    "truePeakDb3x": -4.98,
+    "sha256": "6e05f154abee404cb376c817661ef52f9d2e8aba8add098813d4409ce76aeb4b",
+    "sources": [
+      "P4/sword-draw.wav",
+      "P1/Impacts/Healing Spell Impact 15.wav",
+      "P4/armor-hit.wav"
+    ]
+  },
+  "rune-pulse-hit.ogg": {
+    "school": "rune",
+    "spell": "pulse",
+    "stage": "hit",
+    "durationMs": 1310,
+    "onsetMs": 3,
+    "lufs200ms": -17.89,
+    "truePeakDb3x": -3.18,
+    "sha256": "1cb9560642a9c90ba406b655bdec5bea884e8bbba2f45772779d59067f84e48f",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 3.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 5.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-close.wav"
+    ]
+  },
+  "rune-runeStrike-hit.ogg": {
+    "school": "rune",
+    "spell": "runeStrike",
+    "stage": "hit",
+    "durationMs": 1175,
+    "onsetMs": 7,
+    "lufs200ms": -18.02,
+    "truePeakDb3x": -2.39,
+    "sha256": "ce3e3c9725d9c49ad2cc834668074b7e18bac170bd33ddfff744153512d910b8",
+    "sources": [
+      "P4/hammer-smash.wav",
+      "P4/parry.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 1.wav"
+    ]
+  },
+  "rune-trap-hit.ogg": {
+    "school": "rune",
+    "spell": "trap",
+    "stage": "hit",
+    "durationMs": 1110,
+    "onsetMs": 3,
+    "lufs200ms": -17.98,
+    "truePeakDb3x": -2.86,
+    "sha256": "4b9f9e38928809971d61e56627791f1ef5f55683ed5ba03e081b59acfe9131b4",
+    "sources": [
+      "P2/Earth Spell Impacts/Earth Spell Impact 2.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 5.wav",
+      "P4/parry.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-hum.wav"
+    ]
+  },
+  "rune-barrier-hit.ogg": {
+    "school": "rune",
+    "spell": "barrier",
+    "stage": "hit",
+    "durationMs": 1470,
+    "onsetMs": 3,
+    "lufs200ms": -17.93,
+    "truePeakDb3x": -2.46,
+    "sha256": "4bdf26df9c086ea9383431402cfd1c18bb4a19f330fe257d078fe71ab1eb95ac",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-shield.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 1.wav",
+      "P4/armor-hit.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 4.wav"
+    ]
+  },
+  "rune-rune_blade-hit.ogg": {
+    "school": "rune",
+    "spell": "rune_blade",
+    "stage": "hit",
+    "durationMs": 1340,
+    "onsetMs": 2,
+    "lufs200ms": -18.01,
+    "truePeakDb3x": -3.52,
+    "sha256": "ed003d5dd22939f773e5d341920674d01debfe95e3eed28c39c02bc103018f7e",
+    "sources": [
+      "P4/sword-clash.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 2.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 4.wav",
+      "P4/sword-draw.wav"
+    ]
+  },
+  "rune-artisan-hit.ogg": {
+    "school": "rune",
+    "spell": "artisan",
+    "stage": "hit",
+    "durationMs": 1590,
+    "onsetMs": 10,
+    "lufs200ms": -18.07,
+    "truePeakDb3x": -3.77,
+    "sha256": "98ccfd3ea72a177af2c794eb9674490fc19fbb7bfba6716e2023d1e2f4254cee",
+    "sources": [
+      "P4/hammer-smash.wav",
+      "P4/sword-clash.wav",
+      "P4/parry.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav"
+    ]
+  },
+  "spirit-charge.ogg": {
+    "school": "spirit",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 54,
+    "lufs200ms": -21.64,
+    "truePeakDb3x": -6.97,
+    "sha256": "af8a2dd30d02743f5f8688b6d35b012870789a52d7634715ea22707b705f5ef2",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 2.wav",
+      "P3/Chisper Magic Sound Effects/WAV/summoning-spell.wav",
+      "P4/ghost.wav"
+    ]
+  },
+  "spirit-cast.ogg": {
+    "school": "spirit",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 750,
+    "onsetMs": 3,
+    "lufs200ms": -20.17,
+    "truePeakDb3x": -4.05,
+    "sha256": "2eb7d8567fec71c18ad73137b8c4aede339e87530128cff704135bae43a618f3",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav",
+      "P4/bat-wings.wav",
+      "P3/Chisper Magic Sound Effects/WAV/teleport-out.wav",
+      "P1/Impacts/Healing Spell Impact 11.wav"
+    ]
+  },
+  "spirit-hit.ogg": {
+    "school": "spirit",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1290,
+    "onsetMs": 3,
+    "lufs200ms": -17.9,
+    "truePeakDb3x": -3.17,
+    "sha256": "86092136148a86de7eba01c7b20075f7873c2d9e881c7bbc5b3c514bd0a6131f",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav",
+      "P3/Chisper Magic Sound Effects/WAV/summoning-spell.wav",
+      "P1/Impacts/Healing Spell Impact 9.wav"
+    ]
+  },
+  "spirit-affinity-hit.ogg": {
+    "school": "spirit",
+    "spell": "affinity",
+    "stage": "hit",
+    "durationMs": 1380,
+    "onsetMs": 2,
+    "lufs200ms": -20.07,
+    "truePeakDb3x": -3.22,
+    "sha256": "5424b5e0e47a20bb6eff27745aa717d030452ea7d1a400571452e203d9679124",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/summoning-spell.wav",
+      "P1/Impacts/Healing Spell Impact 1.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 4.wav"
+    ]
+  },
+  "spirit-recognition-hit.ogg": {
+    "school": "spirit",
+    "spell": "recognition",
+    "stage": "hit",
+    "durationMs": 1130,
+    "onsetMs": 3,
+    "lufs200ms": -20.11,
+    "truePeakDb3x": -7.48,
+    "sha256": "33fe44e3c3b7270ad56696ea6e050a62d90c9f414a3b7a162b7066a0f7557054",
+    "sources": [
+      "P1/Impacts/Healing Spell impact 8.wav",
+      "P3/Chisper Magic Sound Effects/WAV/fairy-dust-sparkles.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav"
+    ]
+  },
+  "spirit-illusion-hit.ogg": {
+    "school": "spirit",
+    "spell": "illusion",
+    "stage": "hit",
+    "durationMs": 1490,
+    "onsetMs": 3,
+    "lufs200ms": -17.88,
+    "truePeakDb3x": -3.54,
+    "sha256": "05a3bd8cb2e5d16c834e33fbe32bfab6101de9715067b6da13cc88c7dd53f958",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-vanish-disappear.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav",
+      "P3/Chisper Magic Sound Effects/WAV/summoning-spell.wav",
+      "P4/ghost.wav"
+    ]
+  },
+  "spirit-swap-hit.ogg": {
+    "school": "spirit",
+    "spell": "swap",
+    "stage": "hit",
+    "durationMs": 1120,
+    "onsetMs": 3,
+    "lufs200ms": -17.87,
+    "truePeakDb3x": -2.94,
+    "sha256": "219b9ea9f84403881192f9ce76ef96595fe889a967301aa6805f189ab3c26fdb",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/teleport-out.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav",
+      "P3/Chisper Magic Sound Effects/WAV/teleport-in-arrival.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 2.wav",
+      "P1/Impacts/Healing Spell Impact 9.wav"
+    ]
+  },
+  "spirit-wolf-hit.ogg": {
+    "school": "spirit",
+    "spell": "wolf",
+    "stage": "hit",
+    "durationMs": 1750,
+    "onsetMs": 3,
+    "lufs200ms": -17.81,
+    "truePeakDb3x": -5.77,
+    "sha256": "70d356a078e855c23ea52aa6918fe4624b31045582ac359dd6d7b9d8230e2fb2",
+    "sources": [
+      "wolf.ogg",
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 5.wav",
+      "P4/monster-growl.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav"
+    ]
+  },
+  "spirit-flock-hit.ogg": {
+    "school": "spirit",
+    "spell": "flock",
+    "stage": "hit",
+    "durationMs": 1820,
+    "onsetMs": 6,
+    "lufs200ms": -17.98,
+    "truePeakDb3x": -3.35,
+    "sha256": "114d1cd1e9c87272940f1b6509cb8ff46b065a53c497e438ef18a498a3323850",
+    "sources": [
+      "P4/bird.wav",
+      "P4/bat-wings.wav",
+      "P4/bird.wav",
+      "P4/bat-wings.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav"
+    ]
+  },
+  "spirit-spirit_lord-hit.ogg": {
+    "school": "spirit",
+    "spell": "spirit_lord",
+    "stage": "hit",
+    "durationMs": 1770,
+    "onsetMs": 4,
+    "lufs200ms": -17.92,
+    "truePeakDb3x": -2.73,
+    "sha256": "e17244562bc9f0db1c7ee9f3ba2784a38c8f70b797fbfe685e866e32a7857129",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 4.wav",
+      "P4/bat-wings.wav",
+      "P4/bird.wav",
+      "P3/Chisper Magic Sound Effects/WAV/summoning-spell.wav"
+    ]
+  },
+  "fire-charge.ogg": {
+    "school": "fire",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 33,
+    "lufs200ms": -21.61,
+    "truePeakDb3x": -4.95,
+    "sha256": "55b160d97c6aaec02e1157347525cc1f0d0ced1976d3eef441e2a1275beb2ded",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 2.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 5.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav"
+    ]
+  },
+  "fire-cast.ogg": {
+    "school": "fire",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 682,
+    "onsetMs": 3,
+    "lufs200ms": -20.04,
+    "truePeakDb3x": -5.41,
+    "sha256": "7e3a050e5356991fba75680312081fc6200210eeac9e94121d7fc49e744af05c",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 4.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 3.wav",
+      "P4/sword-swing.wav"
+    ]
+  },
+  "fire-hit.ogg": {
+    "school": "fire",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1280,
+    "onsetMs": 2,
+    "lufs200ms": -17.9,
+    "truePeakDb3x": -2.55,
+    "sha256": "09e4794fa8acf2708a2b812180b875c878d1bbd3869e8f0c36debb62e0242959",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 4.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 3.wav"
+    ]
+  },
+  "fire-heat-hit.ogg": {
+    "school": "fire",
+    "spell": "heat",
+    "stage": "hit",
+    "durationMs": 1230,
+    "onsetMs": 2,
+    "lufs200ms": -20.1,
+    "truePeakDb3x": -3.79,
+    "sha256": "5e1773cdb47b5a88732cc24b2dbdd84fdf957201d15b7be56bb805cf0fdea66f",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 4.wav",
+      "P1/Impacts/Healing Spell Impact 13.wav"
+    ]
+  },
+  "fire-ember-hit.ogg": {
+    "school": "fire",
+    "spell": "ember",
+    "stage": "hit",
+    "durationMs": 1070,
+    "onsetMs": 2,
+    "lufs200ms": -17.9,
+    "truePeakDb3x": -2.93,
+    "sha256": "f30d551ab933e77d0ed342349e9caca54b0c6ef258e75f00dec860857be7a720",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 5.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 1.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav"
+    ]
+  },
+  "fire-flare-hit.ogg": {
+    "school": "fire",
+    "spell": "flare",
+    "stage": "hit",
+    "durationMs": 1470,
+    "onsetMs": 3,
+    "lufs200ms": -17.88,
+    "truePeakDb3x": -2.7,
+    "sha256": "6d7659658de1552b8a783230d71aa9bbb3d3f3ca3e5a80ab5696d48517fba0e4",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 3.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 1.wav"
+    ]
+  },
+  "fire-brand-hit.ogg": {
+    "school": "fire",
+    "spell": "brand",
+    "stage": "hit",
+    "durationMs": 1173,
+    "onsetMs": 2,
+    "lufs200ms": -17.99,
+    "truePeakDb3x": -2.73,
+    "sha256": "cef66124a764ea1fdfc0ca0ce965348031e0a3e563b9d1adfa5fc5ef63ec967d",
+    "sources": [
+      "P4/sword-draw.wav",
+      "P4/sword-clash.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 3.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav"
+    ]
+  },
+  "fire-trail-hit.ogg": {
+    "school": "fire",
+    "spell": "trail",
+    "stage": "hit",
+    "durationMs": 1624,
+    "onsetMs": 2,
+    "lufs200ms": -17.87,
+    "truePeakDb3x": -2.87,
+    "sha256": "2cdaf5ca74c462bdc6f923519e85a11d591d2fc68aacd4948900afa84c64676b",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 5.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 3.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 4.wav"
+    ]
+  },
+  "fire-meteor-hit.ogg": {
+    "school": "fire",
+    "spell": "meteor",
+    "stage": "hit",
+    "durationMs": 1830,
+    "onsetMs": 18,
+    "lufs200ms": -17.95,
+    "truePeakDb3x": -2.55,
+    "sha256": "18e26c0172dc6117689f98206a1e8a700b43e3a6d1afb07837e7498711d46951",
+    "sources": [
+      "P2/Earth Spell Impacts/Earth Spell Impact 3.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 2.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 3.wav"
+    ]
+  },
+  "fire-pyromancer-hit.ogg": {
+    "school": "fire",
+    "spell": "pyromancer",
+    "stage": "hit",
+    "durationMs": 1830,
+    "onsetMs": 4,
+    "lufs200ms": -17.82,
+    "truePeakDb3x": -3.67,
+    "sha256": "ab07680884cd2443107278abc97c0bbda1bd2c35a47dbafb96da2afd7970e660",
+    "sources": [
+      "P0/Fire Spell Impacts/Fire Spell Impact 3.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 5.wav",
+      "P0/Fire Spell Impacts/Fire Spell Impact 1.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 2.wav"
+    ]
+  },
+  "dark-charge.ogg": {
+    "school": "dark",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 18,
+    "lufs200ms": -21.62,
+    "truePeakDb3x": -6.83,
+    "sha256": "f3d99e997b9bbea767d856e6f661bc29411d40ed04db3ebf9c69e3e129951cbe",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-hum.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 3.wav"
+    ]
+  },
+  "dark-cast.ogg": {
+    "school": "dark",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 655,
+    "onsetMs": 2,
+    "lufs200ms": -20.15,
+    "truePeakDb3x": -7.17,
+    "sha256": "61a12efc8e479e79f06ae3fa85dd3787737cdda601186f3bfa392b8bed88b905",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-close.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 1.wav"
+    ]
+  },
+  "dark-hit.ogg": {
+    "school": "dark",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1440,
+    "onsetMs": 3,
+    "lufs200ms": -17.93,
+    "truePeakDb3x": -2.86,
+    "sha256": "95527c55a95e9b735784e8382387887c3ffe0ba8604a2fdfd131d3a4ea342fa5",
+    "sources": [
+      "P2/Plant Spell Impacts/Plant Spell Impact 4.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 3.wav"
+    ]
+  },
+  "dark-hex-hit.ogg": {
+    "school": "dark",
+    "spell": "hex",
+    "stage": "hit",
+    "durationMs": 1260,
+    "onsetMs": 3,
+    "lufs200ms": -17.69,
+    "truePeakDb3x": -3.05,
+    "sha256": "2030c87c20792bdd824aaed5804631be950874c0747fd572f0961da754956a10",
+    "sources": [
+      "P2/Plant Spell Impacts/Plant Spell Impact 3.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav",
+      "P1/Impacts/Healing Spell Impact 15.wav"
+    ]
+  },
+  "dark-drain-hit.ogg": {
+    "school": "dark",
+    "spell": "drain",
+    "stage": "hit",
+    "durationMs": 1605,
+    "onsetMs": 3,
+    "lufs200ms": -18.01,
+    "truePeakDb3x": -3.71,
+    "sha256": "163c9773dc558b53d7e435cd932c2f40e1debbec159c7beb076290b07779ace8",
+    "sources": [
+      "P0/Water Spell Impacts/Water Spell Impact 4.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-vortex-swirl.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-portal-close.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav"
+    ]
+  },
+  "dark-claw-hit.ogg": {
+    "school": "dark",
+    "spell": "claw",
+    "stage": "hit",
+    "durationMs": 1010,
+    "onsetMs": 3,
+    "lufs200ms": -17.96,
+    "truePeakDb3x": -3.12,
+    "sha256": "aa72b8559e9d4fede1677ccc25555d5838e7958a21c2e05f927eb4463c6c3934",
+    "sources": [
+      "P4/sword-swing.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 1.wav",
+      "P4/monster-growl.wav",
+      "P4/dagger-stab.wav"
+    ]
+  },
+  "dark-harvest-hit.ogg": {
+    "school": "dark",
+    "spell": "harvest",
+    "stage": "hit",
+    "durationMs": 1290,
+    "onsetMs": 2,
+    "lufs200ms": -20.22,
+    "truePeakDb3x": -5.62,
+    "sha256": "f0ae88c316493d7030f457864468ae2aa04fa306515b2b548ce0469120d04551",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/magic-vortex-swirl.wav",
+      "P0/Water Spell Impacts/Water Spell Impact 3.wav",
+      "P1/Impacts/Healing Spell Impact 14.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav"
+    ]
+  },
+  "dark-veil-hit.ogg": {
+    "school": "dark",
+    "spell": "veil",
+    "stage": "hit",
+    "durationMs": 1410,
+    "onsetMs": 3,
+    "lufs200ms": -17.89,
+    "truePeakDb3x": -3.35,
+    "sha256": "fb8c50e9d27614876d78a629c3ca7fc7a90158bd52978de6b3953853de58e95b",
+    "sources": [
+      "P2/Wind Spell Impacts/Wind Spell Impact 3.wav",
+      "P4/ghost.wav",
+      "P2/Plant Spell Impacts/Plant Spell Impact 2.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav"
+    ]
+  },
+  "dark-chains-hit.ogg": {
+    "school": "dark",
+    "spell": "chains",
+    "stage": "hit",
+    "durationMs": 1480,
+    "onsetMs": 3,
+    "lufs200ms": -17.95,
+    "truePeakDb3x": -5.71,
+    "sha256": "2a77c7bf42024cb92ddaac772bf9fb19ae9987ee401eb11c2ff863bce54cd6a5",
+    "sources": [
+      "P2/Earth Spell Impacts/Earth Spell Impact 4.wav",
+      "P4/armor-hit.wav",
+      "P4/parry.wav",
+      "P4/sword-draw.wav",
+      "P0/Lightning Spell Impacts/Lightning Spell Impact 2.wav",
+      "P4/armor-hit.wav"
+    ]
+  },
+  "dark-necromancer-hit.ogg": {
+    "school": "dark",
+    "spell": "necromancer",
+    "stage": "hit",
+    "durationMs": 1740,
+    "onsetMs": 2,
+    "lufs200ms": -17.94,
+    "truePeakDb3x": -3.61,
+    "sha256": "7a46db27dcd36f0cbfc3f725149f0be50c78812b821f530ccef67688ffc796b2",
+    "sources": [
+      "P2/Plant Spell Impacts/Plant Spell Impact 4.wav",
+      "P2/Earth Spell Impacts/Earth Spell Impact 1.wav",
+      "P4/monster-growl.wav",
+      "P3/Chisper Magic Sound Effects/WAV/dark-magic-curse.wav",
+      "P4/sword-clash.wav"
+    ]
+  },
+  "heal-charge.ogg": {
+    "school": "heal",
+    "spell": null,
+    "stage": "charge",
+    "durationMs": 700,
+    "onsetMs": 82,
+    "lufs200ms": -21.65,
+    "truePeakDb3x": -5.86,
+    "sha256": "fb42a67293da6ade2c6581ec781d29db3cc930567e3d5f4932a4655a8ac4a153",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 7.wav",
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav",
+      "P1/Impacts/Healing Spell Impact 11.wav"
+    ]
+  },
+  "heal-cast.ogg": {
+    "school": "heal",
+    "spell": null,
+    "stage": "cast",
+    "durationMs": 640,
+    "onsetMs": 3,
+    "lufs200ms": -20.19,
+    "truePeakDb3x": -6.29,
+    "sha256": "bcfadb15edd3cf5bc66332d822fa7b9854f5223d5771c025ed8e20daf79622d9",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 4.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav",
+      "P1/Impacts/Healing Spell Impact 2.wav"
+    ]
+  },
+  "heal-hit.ogg": {
+    "school": "heal",
+    "spell": null,
+    "stage": "hit",
+    "durationMs": 1360,
+    "onsetMs": 2,
+    "lufs200ms": -17.96,
+    "truePeakDb3x": -2.37,
+    "sha256": "ca49824705e0227a99ece26b25d01e8ae128c17c479bef7b7d6025ff672ac3b3",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 2.wav",
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav",
+      "P1/Impacts/Healing Spell impact 8.wav"
+    ]
+  },
+  "heal-light-hit.ogg": {
+    "school": "heal",
+    "spell": "light",
+    "stage": "hit",
+    "durationMs": 1350,
+    "onsetMs": 2,
+    "lufs200ms": -17.92,
+    "truePeakDb3x": -2.72,
+    "sha256": "2adfb1bd76a5d0f5da6da9c717fbb2206f183331cdbaca1c6b49c1b24ab84c8d",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 1.wav",
+      "P1/Impacts/Healing Spell Impact 12.wav",
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav"
+    ]
+  },
+  "heal-spring-hit.ogg": {
+    "school": "heal",
+    "spell": "spring",
+    "stage": "hit",
+    "durationMs": 1630,
+    "onsetMs": 3,
+    "lufs200ms": -17.96,
+    "truePeakDb3x": -2.94,
+    "sha256": "f1e25b6a1e16a658533a1594c778957da9f2e5a75de58fe8dc94df41252fb740",
+    "sources": [
+      "P0/Water Spell Impacts/Water Spell Impact 1.wav",
+      "P1/Impacts/Healing Spell Impact 11.wav",
+      "P3/Chisper Magic Sound Effects/WAV/fairy-dust-sparkles.wav",
+      "P0/Water Spell Impacts/Water Spell Impact 3.wav"
+    ]
+  },
+  "heal-artifact-hit.ogg": {
+    "school": "heal",
+    "spell": "artifact",
+    "stage": "hit",
+    "durationMs": 1100,
+    "onsetMs": 4,
+    "lufs200ms": -20.24,
+    "truePeakDb3x": -2.89,
+    "sha256": "6800002c05ae384903f144ec5b0d34ae9749ee61d7b47e25aa67a4c382474b2e",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 9.wav",
+      "P1/Impacts/Healing Spell Impact 5.wav",
+      "P1/Impacts/Healing Spell Impact 10.wav",
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav"
+    ]
+  },
+  "heal-cleanse-hit.ogg": {
+    "school": "heal",
+    "spell": "cleanse",
+    "stage": "hit",
+    "durationMs": 1375,
+    "onsetMs": 2,
+    "lufs200ms": -17.94,
+    "truePeakDb3x": -2.4,
+    "sha256": "bcd216079f08430d9c2ec0d05d887c7eca5a69ad02902f4b029fa517716de3f6",
+    "sources": [
+      "P0/Water Spell Impacts/Water Spell Impact 5.wav",
+      "P1/Impacts/Healing Spell Impact 2.wav",
+      "P1/Impacts/Healing Spell Impact 7.wav"
+    ]
+  },
+  "heal-guardian-hit.ogg": {
+    "school": "heal",
+    "spell": "guardian",
+    "stage": "hit",
+    "durationMs": 1527,
+    "onsetMs": 2,
+    "lufs200ms": -17.95,
+    "truePeakDb3x": -3.6,
+    "sha256": "35a30f57e7bf790f2c3f87252426855cec1738306d7921643c7d4fc4ad7492d8",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 3.wav",
+      "P1/Impacts/Healing Spell impact 8.wav",
+      "P3/Chisper Magic Sound Effects/WAV/magic-shield.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 5.wav"
+    ]
+  },
+  "heal-dawn-hit.ogg": {
+    "school": "heal",
+    "spell": "dawn",
+    "stage": "hit",
+    "durationMs": 1770,
+    "onsetMs": 3,
+    "lufs200ms": -17.92,
+    "truePeakDb3x": -3.46,
+    "sha256": "274f3c30b9b8612cdfa5b57eae21aa8eef140904f24997577ba0cac53696e53b",
+    "sources": [
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav",
+      "P1/Impacts/Healing Spell Impact 6.wav",
+      "P1/Impacts/Healing Spell Impact 1.wav",
+      "P2/Wind Spell Impacts/Wind Spell Impact 1.wav"
+    ]
+  },
+  "heal-light_archon-hit.ogg": {
+    "school": "heal",
+    "spell": "light_archon",
+    "stage": "hit",
+    "durationMs": 1830,
+    "onsetMs": 3,
+    "lufs200ms": -17.88,
+    "truePeakDb3x": -2.93,
+    "sha256": "027e6b05467741c91affccb30910129a1d3ad6077c8d0beed82fe37e92d4cac0",
+    "sources": [
+      "P1/Impacts/Healing Spell Impact 11.wav",
+      "P3/Chisper Magic Sound Effects/WAV/holy-light-spell.wav",
+      "P1/Impacts/Healing Spell Impact 15.wav",
+      "P3/Chisper Magic Sound Effects/WAV/healing-spell.wav"
+    ]
+  }
+}

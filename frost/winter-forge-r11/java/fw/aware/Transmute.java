@@ -1,0 +1,50 @@
+package fw.aware;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import static fw.aware.Alchemy.*;
+
+public class Transmute {
+ static int spent(ServerPlayer p){int sum=0;for(int i=1;i<=15;i++)sum+=cost(i)*r(p,i);return sum;}
+ static boolean learnRank(ServerPlayer p){
+  int lv=r(p,16);
+  if(!state(p).getBoolean("tome")||lv>=2||spent(p)<5||r(p,2)<1||r(p,10)<1||lv==1&&r(p,3)<1)return false;
+  if(!northatlas.AtlasPoints.chargeAlchemy(p,3))return false;
+  state(p).putInt("r16",lv+1);p.playNotifySound(SoundEvents.PLAYER_LEVELUP,SoundSource.PLAYERS,.35f,1.35f);return true;
+ }
+ static int loadFor(ItemStack s){
+  var d=data(s);int other=d.getInt("second")-1;
+  int base=recipes[id(s)].load()+(other>=0&&other<8?recipes[other].load():0);
+  return (int)Math.ceil(base*(1-.25*Math.clamp(d.getInt("refined"),0,2)));
+ }
+ static boolean standAction(ServerPlayer p,net.minecraft.core.BlockPos pos){
+  var s=p.getMainHandItem();var off=p.getOffhandItem();int lv=r(p,16);
+  if(lv<=0)return false;
+  if(plain(s,Items.AMETHYST_SHARD)){
+   boolean amber=off.is(Supplies.DUST.get());
+   int fuel=amber?0:find(p,x->plain(x,Items.BLAZE_POWDER));
+   if(fuel<0){Cloak.msg(p,"Для реактива нужен огненный порошок");return true;}
+   var out=label(new ItemStack(Items.GLOWSTONE_DUST),"Лунный реактив","Во вторую руку, питьевое зелье в основную","Shift + ПКМ по стойке · нагрузка −"+25*lv+"%");
+   CustomData.update(DataComponents.CUSTOM_DATA,out,t->{t.putInt("fwReagent",lv);if(amber)t.putBoolean("fwAmber",true);});
+   out.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE,true);
+   if(amber)off.shrink(1);else p.getInventory().getItem(fuel).shrink(1);s.shrink(1);p.getInventory().placeItemBackInInventory(out);
+  }else if(id(s)>=0&&off.is(Items.GLOWSTONE_DUST)&&data(off).getInt("fwReagent")>0){
+   if(id(s)>=8||data(s).getInt("refined")>0){Cloak.msg(p,"Нужно необработанное питьевое зелье");return true;}
+   int strength=Math.min(lv,data(off).getInt("fwReagent"));
+   var out=s.copyWithCount(1);CustomData.update(DataComponents.CUSTOM_DATA,out,t->t.putInt("refined",strength));
+   var lore=out.getOrDefault(DataComponents.LORE,net.minecraft.world.item.component.ItemLore.EMPTY);
+   var lines=new java.util.ArrayList<>(lore.lines());
+   lines.removeIf(c->c.getString().startsWith("Нагрузка"));
+   lines.add(net.minecraft.network.chat.Component.literal("Лунная очистка · нагрузка "+loadFor(out)).withStyle(net.minecraft.ChatFormatting.AQUA));
+   out.set(DataComponents.LORE,new net.minecraft.world.item.component.ItemLore(lines));
+   if(!data(off).getBoolean("fwAmber"))Workshop.sediment(p,pos);
+   off.shrink(1);s.shrink(1);if(s.isEmpty())p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,out);else p.getInventory().placeItemBackInInventory(out);
+  }else return false;
+  p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME,SoundSource.PLAYERS,.7f,1.2f);
+  p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,p.getX(),p.getY()+1,p.getZ(),9,.25,.15,.25,.03);
+  return true;
+ }
+}

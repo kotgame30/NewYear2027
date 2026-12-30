@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тропами ремесленников · Frost1211</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.44 'Segoe UI',sans-serif;color:#f6eee1;background:#0b141a;--line:#36484e;--gold:#e8c28c;--soft:#aabec3}
+body{margin:0;background:radial-gradient(ellipse at 29% 0%,#1d3338,transparent 71%)}
+main{width:min(94%,1370px);margin:auto;padding:30px 0}
+h1,h2{font-family:Georgia,serif;font-weight:400;margin:0;line-height:1.13}
+h1{font-size:clamp(28px,3vw,46px);letter-spacing:-.03em}h2{font-size:clamp(24px,2.1vw,34px);margin:.14em 0}
+header,.row,.foot,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{margin-bottom:20px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.k{font-weight:650;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:7px}
+small,.foot{color:var(--soft);font-size:13px}
+button{color:inherit;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#14232a;padding:8px 13px;font:inherit;font-size:14px}
+button:hover{background:#324b52}button:focus-visible{outline:2px solid white;outline-offset:3px}
+button.on{color:#111b20;border-color:#f5cd91;background:#f5cd91}
+.view{display:grid;grid-template-columns: minmax(0,1.58fr) minmax(0,1fr);gap:clamp(18px,2.4vw,36px)}
+.shot{display:grid;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#1a2e33;aspect-ratio:1500/920}
+img{display:block;width:100%;height:auto}.shot img{cursor:zoom-in}
+.shot .num{position:absolute;top:15px;left:15px;border-radius:20px;background:#071219cf;color:white;padding:5px 13px;font:14px Consolas,monospace}
+nav{margin:12px 0 20px;gap:6px;justify-content:flex-start}
+nav button:last-child{margin-left:auto}
+#map{position:relative;border:1px solid #536566;aspect-ratio:1;border-radius:14px;background:#192934;isolation:isolate}
+canvas{display:block;width:100%;position:absolute;inset:0;z-index:-1;border-radius:14px}
+.pin,.base{position:absolute;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;line-height:1}
+.pin{font:bold 14px Consolas,monospace;height:clamp(23px,2.35vw,34px);aspect-ratio:1;box-shadow:0 2px 6px #000b;padding:0;color:#101920;background:var(--c);border:2px solid #13232a}
+.pin:hover{background:#fff}
+.pin.on{outline:2px solid #fff;outline-offset:3px;background:white;z-index:2}
+.base{color:#fedaa0;font-size:17px;text-shadow:1px 1px 3px #000}
+.legend{gap:6px 12px;justify-content:start;padding:14px 0 8px;color:#c5d5d9;font-size:13px}
+.legend span:before{content:'◆';color:var(--c);margin-right:5px}
+#caption{margin:8px 0 16px;color:#c4d2d3}
+code{font:15px Consolas,monospace;color:#e5cdab;user-select:all}
+#cards{margin-top:24px;display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+#cards button{padding:0;text-align:left;background:#132129;border-radius:10px;overflow:hidden;position:relative}
+#cards button span{display:block;padding:8px 9px;color:white;font-size:13px}
+#cards button:hover,#cards button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.foot{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+dialog{background:#091016;padding:0;border:1px solid var(--line);max-width:96vw;max-height:95vh;overflow:hidden;border-radius:14px}
+dialog::backdrop{background:#061015ef}
+dialog img{max-height:88vh;object-fit:contain;cursor:zoom-out}
+dialog .row{padding:10px 16px}
+@media(max-width:980px){#cards{grid-template-columns:repeat(4,1fr)}.view{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+@media(max-width:760px){.view{grid-template-columns:1fr}#cards{grid-template-columns:repeat(3,1fr)}header{gap:6px}main{padding-top:16px}nav button{padding:6px 9px}.pin{height:27px}}
+@media(max-width:475px){#cards{grid-template-columns:repeat(2,1fr)}.pin{height:23px}nav button{padding:6px;font-size:13px}}
+#spoils{margin:14px 0 0;background:#112329;border:1px solid var(--line);border-radius:11px;padding:12px 15px}
+summary{cursor:pointer;color:var(--gold);font-size:15px}
+#drop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#drop span{display:block;color:var(--soft);font-size:13px;font-weight:400;margin-bottom:3px}
+#drop b{font-size:15px;color:#90e6ab;font-weight:600}
+#drop b.leaf{color:#98d2ff}
+select{max-width:100%;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#1a3039;color:#f5eee4}
+#seek{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+#matches{display:flex;gap:5px;flex-wrap:wrap}
+#matches button{padding:4px 8px}
+.pin.dim{opacity:.42}
+@media(max-width:620px){#drop{grid-template-columns:1fr}}
+</style></head>
+<body>
+<main>
+<header>
+<div><div class="k">FROST WAR &nbsp; / &nbsp; СЕВЕРНАЯ КУЗНИЦА</div><h1>Заброшенные мастерские</h1></div>
+<div class="row"><small>Frost1211 &nbsp; · &nbsp; 5 500 × 5 500</small><button id="back" aria-label="Предыдущая мастерская">←</button><button id="next" aria-label="Следующая мастерская">→</button></div>
+</header>
+<div class="view">
+<section>
+<div class="shot"><img id="photo"><span class="num" id="counter"></span></div>
+<nav id="angles"></nav>
+<div class="k" id="type"></div><h2 id="title"></h2>
+<p id="caption"></p>
+<div class="row"><code id="cmd"></code><button id="copy">Скопировать команду</button></div>
+<details id="spoils" hidden><summary>Добыча в сундуках · спойлеры</summary>
+<div id="drop"></div>
+<div id="seek"><label for="find">Найти на карте</label><select id="find"><option value="">Все специализации</option></select><div id="matches"></div></div>
+</details>
+</section>
+<section>
+<div id="map"><canvas width="690" height="690" id="hill"></canvas></div>
+<div class="legend" id="key"></div>
+<small>✦ Старт &nbsp; · &nbsp; ◇ Данж &nbsp; · &nbsp; Север сверху</small>
+<p><small>Нажми на номер, чтобы увидеть место и команду телепортации ко входу. Рельеф схематичный. Пустоты между исследованными участками заполнены по соседним высотам.</small></p>
+</section>
+</div>
+<div id="cards"></div>
+<div class="foot"><span>Кадры из игры · Щелчок по снимку открывает полный размер</span><span>Карта для организатора · Координаты содержат спойлеры</span></div>
+</main>
+<dialog id="full"><img id="big"><div class="row"><span id="label"></span><small>Esc &nbsp; / &nbsp; закрыть</small></div></dialog>
+<script>
+const sites=/*SITES*/, heights=atob('/*HEIGHTS*/');
+const $=id=>document.getElementById(id);
+const types={forge:['Кузница','#ffac75','11 × 9'],herbs:['Дом алхимика','#dcabf1','9 × 9'],hunt:['Хижина охотника','#99d992','9 × 7'],rifle:['Оружейная мастерская','#8ed8eb','11 × 9']};
+const desc=['У горна сохранились наковальня и котёл. Ветер срывает медные листы с навеса.','Через дыру в крыше снег падает прямо на сушёные травы. Под стеклянным фонарём ещё висят корни.','На вершине уцелел пристрелочный щит. Из-под железной ставни видно старый заточной станок.','Над дверью белеют оленьи рога. На чердаке лежит шкура, у стены сложены дрова.','Снег пробился в избу через разбитое окно. Рядом с ковром в полу спрятан люк в погреб.','Северный ветер сдёрнул обшивку. На столе ещё стоят лампа и точило.','Лестница под люком ведёт в холодный погреб. Синий свет падает на ящик рядом со льдом.','Навес обрушился на верстак, но за кирпичной стенкой ещё теплится горн.','Ветви пробрались в дом через витраж. Под крышей сохранились засушенные растения.','В дымоходе пробита кладка. У земли из-под снега выглядывают остатки навеса.','У хижины уцелела мишень. Половина рогов над дверью обломана.','На месте старого подъёмника висит одинокий фонарь. На станке застыла пила.'];
+const views={0:'Днём',1:'В сумерках',2:'Внутри',4:'Погреб'};
+let i=0,v=0;
+function terrain(){
+ const ctx=$('hill').getContext('2d');
+ function h(x,z){return heights.charCodeAt(345*Math.min(344,Math.max(0,z))+Math.min(344,Math.max(0,x)))}
+ for(let z=0;z<345;z++)for(let x=0;x<345;x++){
+  const y=h(x,z),g=Math.max(-20,Math.min(18,(h(x+1,z)-h(x-1,z)+h(x,z+1)-h(x,z-1))*.9));
+  const l=y<62?14+Math.max(0,y-40)*.31:Math.min(58,26+g+(y-62)*.29);
+  ctx.fillStyle='hsl('+(y<62?'205 43% ':y>97?'187 13% ':'170 21% ')+l+'%)';ctx.fillRect(x*2,z*2,2,2);
+ }
+ ctx.strokeStyle='#c1e2e12b';ctx.lineWidth=1;
+ for(let j=1;j<11;j++){let xy=Math.round(j*690/11)+.5;ctx.beginPath();ctx.moveTo(xy,0);ctx.lineTo(xy,690);ctx.moveTo(0,xy);ctx.lineTo(690,xy);ctx.stroke()}
+}
+function place(el,x,z){
+ el.style.left=100*(x+1069.5)/5500+'%';el.style.top=100*(z+4325.5)/5500+'%';$('map').append(el);
+}
+function shot(){
+ const name='shots/hut-'+(sites[i].id*10+v)+'.png';
+ $('photo').src=$('big').src=name;
+ $('photo').alt=$('big').alt=$('label').textContent=sites[i].name+' · '+views[v];
+ for(const b of $('angles').children)b.classList.toggle('on',b.dataset.view===String(v));
+}
+function drops(){
+ if(!sites[i].loot)return;
+ const s=sites[i];
+ $('drop').replaceChildren();
+ for(const a of s.loot){
+  const box=document.createElement('b'),coords=document.createElement('span');
+  if(a.part)box.className='leaf';
+  const floor=a.pos[1]<s.center[1]?'Погреб':'Мастерская';
+  coords.textContent=floor+' · '+a.pos.join(' ');
+  box.append(coords,document.createTextNode(a.title));$('drop').append(box);
+ }
+}
+function filter(){
+ const number=Number($('find').value);
+ $('matches').replaceChildren();
+ document.querySelectorAll('.pin').forEach((pin,j)=>{
+  const found=sites[j].loot.find(a=>a.chapter===number);
+  pin.classList.toggle('dim',$('spoils').open&&number>0&&!found);
+  if(!found)return;
+  const btn=document.createElement('button');btn.textContent='№ '+(j+1)+(found.part?' · '+['','I','II','III'][found.part]:'');
+  btn.title=sites[j].name;btn.onclick=()=>select(j);$('matches').append(btn);
+ });
+}
+if(sites.every(s=>s.loot)){
+ $('spoils').hidden=false;
+ const chapters=new Map();
+ for(const s of sites)for(const a of s.loot)chapters.set(a.chapter,(a.part?'Части · ':'Книга · ')+a.title.split(' · ').pop());
+ for(const [id,title]of [...chapters].sort((a,b)=>a[0]-b[0]))$('find').append(new Option(title,id));
+ $('find').onchange=filter;$('spoils').ontoggle=filter;
+}
+function select(idx){
+ i=(idx+12)%12;
+ const s=sites[i],[name,clr,size]=types[s.kind];
+ $('title').textContent=s.name;$('counter').textContent=String(i+1).padStart(2,'0')+' / 12';
+ $('type').textContent=name+'  ·  '+size+'  ·  2 сундука';$('type').style.color=clr;
+ drops();$('caption').textContent=desc[i];$('cmd').textContent='/tp @s '+s.arrival.join(' ');
+ $('copy').textContent='Скопировать команду';
+ document.querySelectorAll('[data-id]').forEach(el=>{el.classList.toggle('on',+el.dataset.id===i);el.setAttribute('aria-pressed',String(+el.dataset.id===i))});
+ $('angles').replaceChildren();
+ if(v===4&&![5,7].includes(s.id))v=2;
+ for(const [key,text]of Object.entries(views)){
+  if(key==4&&![5,7].includes(s.id))continue;
+  const b=document.createElement('button');b.dataset.view=key;b.textContent=text;b.onclick=()=>{v=+key;shot()};$('angles').append(b)
+ }
+ const show=document.createElement('button');show.textContent='Развернуть';show.onclick=()=>$('full').showModal();$('angles').append(show);
+ shot();
+}
+terrain();
+for(const [x,z,title] of [[1680,-1571,'Старт'],[-429,-3308,'Театр под снегом'],[3856,-64,'Синий дозор'],[2168,-2783,'Оранжерея последнего света'],[166,862,'Белый лес']]){
+ const el=document.createElement('span');el.textContent=title==='Старт'?'✦':'◇';el.title=title;el.className='base';place(el,x,z);
+}
+for(const [type,clr] of Object.values(types)){
+ const el=document.createElement('span');el.style.setProperty('--c',clr);el.textContent=type;$('key').append(el)
+}
+sites.forEach((s,j)=>{
+ const pin=document.createElement('button'),card=document.createElement('button');
+ for(const el of [pin,card]){el.title=s.name;el.dataset.id=j;el.onclick=()=>select(j)}
+ pin.className='pin';pin.textContent=s.id;pin.style.setProperty('--c',types[s.kind][1]);place(pin,s.center[0],s.center[2]);
+ const pic=new Image(),label=document.createElement('span');
+ pic.src='shots/hut-'+s.id+'0.png';pic.alt='';label.textContent=s.id+' · '+s.name;
+ card.append(pic,label);$('cards').append(card)
+});
+$('photo').onclick=()=>$('full').showModal();$('full').onclick=()=>$('full').close();
+$('next').onclick=()=>select(i+1);$('back').onclick=()=>select(i-1);
+document.onkeydown=e=>{if(e.key==='ArrowRight')select(i+1);if(e.key==='ArrowLeft')select(i-1)};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('cmd').textContent);$('copy').textContent='Скопировано'}
+ catch{const a=new Range();a.selectNodeContents($('cmd'));getSelection().removeAllRanges();getSelection().addRange(a);$('copy').textContent='Нажми Ctrl+C'}
+};
+select(0);
+</script></body></html>

@@ -1,5 +1,9 @@
 # FROST WAR · NewYear2027
 
+## [0.9.17 · R13 Main](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.17) · Pre-release
+
+Объединены сезонный атлас, навыки и специализации, Северная кузница, книги и странники, зимнее выживание, гардероб и личные достижения. Включена кампания с четырьмя подземельями. [Установка и ограничения](frost/47-r13/README.md).
+
 ## [0.9.16 · Боевой арсенал](https://github.com/kotgame30/NewYear2027/releases/tag/v0.9.16) · Pre-release
 
 К четырём данжам и торговой площади добавлены Better Combat, playerAnimator, Cloth Config и TaCZ. При запуске автоматически готовятся Glock 17, СКС и M870. [Установка и проверки](frost/42-fjord/COMBAT.md).

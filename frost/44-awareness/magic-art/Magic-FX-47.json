@@ -1,0 +1,1598 @@
+{
+  "version": 47,
+  "schools": {
+    "frost": [
+      "Мороз",
+      "Контроль пространства",
+      "+10% урона копья и круга",
+      [
+        0,
+        3,
+        4,
+        1
+      ],
+      "#89eaff"
+    ],
+    "rune": [
+      "Руны",
+      "Защита и отталкивание",
+      "+10% урона Импульса",
+      [
+        7,
+        5,
+        8,
+        6
+      ],
+      "#ecbe72"
+    ],
+    "spirit": [
+      "Духи",
+      "Обман и призыв",
+      "+10% времени жизни двойника",
+      [
+        9,
+        10,
+        11,
+        1
+      ],
+      "#a0f4ca"
+    ],
+    "fire": [
+      "Пламя",
+      "Поджог и взрыв",
+      "Горение длится на 1 с дольше",
+      [
+        13,
+        14,
+        17,
+        15
+      ],
+      "#ff9760"
+    ],
+    "dark": [
+      "Тьма",
+      "Проклятие и похищение",
+      "Похищение с печатью лечит ещё на 1 HP",
+      [
+        18,
+        19,
+        22,
+        20
+      ],
+      "#d2a2ff"
+    ],
+    "heal": [
+      "Лечение",
+      "Спасение и поддержка",
+      "+10% к прямому лечению",
+      [
+        23,
+        24,
+        25,
+        6
+      ],
+      "#ffdf89"
+    ]
+  },
+  "palettes": {
+    "frost": [
+      "#56caff",
+      "#b1fcff",
+      "#337aff",
+      "#ffffff"
+    ],
+    "rune": [
+      "#fdac36",
+      "#fff6a0",
+      "#de6312",
+      "#fff7db"
+    ],
+    "spirit": [
+      "#51efc2",
+      "#c0fffd",
+      "#2099c8",
+      "#f2fff9"
+    ],
+    "fire": [
+      "#ff6221",
+      "#ffbc32",
+      "#c4210c",
+      "#fff4ba"
+    ],
+    "dark": [
+      "#c465ff",
+      "#fa9dff",
+      "#6611af",
+      "#fff1ff"
+    ],
+    "heal": [
+      "#ffdb68",
+      "#fffad5",
+      "#70e7ad",
+      "#ffffff"
+    ]
+  },
+  "list": [
+    {
+      "id": "focus",
+      "ref": "4.4.2",
+      "name": "Концентрация",
+      "school": "frost",
+      "type": "passive",
+      "icon": "assets/4.4.2.png",
+      "description": "Слабые удары до 2 HP не сбивают подготовку заклинания. Сильный удар по-прежнему прерывает её.",
+      "guards": 1,
+      "model": "focus",
+      "charge": 0.65,
+      "release": 0.8132,
+      "impact": 1.0432,
+      "linger": 1.1,
+      "duration": 2.9632,
+      "cue": "Защита от срыва подготовки",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.8132,
+          "frost-cast"
+        ],
+        [
+          1.0432,
+          "frost-focus-hit"
+        ]
+      ]
+    },
+    {
+      "id": "lance",
+      "ref": "4.4.8",
+      "name": "Ледяное копьё",
+      "school": "frost",
+      "type": "active",
+      "icon": "assets/4.4.8.png",
+      "description": "Пробейте цель ледяным копьём. Попадание оставляет трещину на 5 секунд для «Раскола».",
+      "damage": 6,
+      "mana": 24,
+      "cooldownMs": 10000,
+      "prepMs": 650,
+      "range": 12,
+      "model": "lance",
+      "charge": 0.65,
+      "release": 0.8132,
+      "impact": 1.2232,
+      "linger": 1.1,
+      "duration": 3.1432,
+      "cue": "Трещина на цели",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.8132,
+          "frost-cast"
+        ],
+        [
+          1.2232,
+          "frost-lance-hit"
+        ]
+      ]
+    },
+    {
+      "id": "touch",
+      "ref": "4.4.6",
+      "name": "Сковывающее касание",
+      "school": "frost",
+      "type": "attack",
+      "icon": "assets/4.4.6.png",
+      "description": "Удар клинком замедляет врага и оставляет трещину на 5 секунд.",
+      "slow": 10,
+      "duration": 2.3782,
+      "mana": 14,
+      "cooldownMs": 8000,
+      "range": 3,
+      "model": "touch",
+      "charge": 0.36,
+      "release": 0.5232,
+      "impact": 0.5582,
+      "linger": 1,
+      "cue": "Сковывающий удар",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.5232,
+          "frost-cast"
+        ],
+        [
+          0.5582,
+          "frost-touch-hit"
+        ]
+      ]
+    },
+    {
+      "id": "wall",
+      "ref": "4.4.14",
+      "name": "Ледяная стена",
+      "school": "frost",
+      "type": "active",
+      "icon": "assets/magic44/wall.png",
+      "description": "Поднимите перед собой стену шириной 3 блока. Она задержит снаряды с обеих сторон.",
+      "duration": 4.1232,
+      "mana": 26,
+      "cooldownMs": 15000,
+      "prepMs": 450,
+      "range": 5,
+      "model": "wall",
+      "charge": 0.45,
+      "release": 0.6132,
+      "impact": 0.9032,
+      "linger": 2.4,
+      "cue": "Перехват стрелы",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.6132,
+          "frost-cast"
+        ],
+        [
+          0.9032,
+          "frost-wall-hit"
+        ]
+      ]
+    },
+    {
+      "id": "circle",
+      "ref": "4.4.9",
+      "name": "Морозный круг",
+      "school": "frost",
+      "type": "active",
+      "icon": "assets/4.4.9.png",
+      "description": "Через короткую задержку лёд ударит по четырём врагам в круге. Оставляет трещину на 5 секунд.",
+      "damage": 5,
+      "radius": 3,
+      "mana": 32,
+      "cooldownMs": 16000,
+      "prepMs": 950,
+      "range": 7,
+      "model": "circle",
+      "charge": 0.95,
+      "release": 1.1132,
+      "impact": 1.4332,
+      "linger": 1.35,
+      "duration": 3.6032,
+      "cue": "Лёд под ногами",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          1.1132,
+          "frost-cast"
+        ],
+        [
+          1.4332,
+          "frost-circle-hit"
+        ]
+      ]
+    },
+    {
+      "id": "shatter",
+      "ref": "4.4.15",
+      "name": "Раскол",
+      "school": "frost",
+      "type": "active",
+      "icon": "assets/magic44/shatter.png",
+      "description": "Разбейте трещину на цели. Осколки заденут до двух врагов рядом, нанося половину урона.",
+      "damage": 8,
+      "radius": 3,
+      "mana": 20,
+      "cooldownMs": 12000,
+      "prepMs": 300,
+      "range": 12,
+      "model": "shatter",
+      "charge": 0.3,
+      "release": 0.4632,
+      "impact": 0.6532,
+      "linger": 1.3,
+      "duration": 2.7732,
+      "cue": "Взрыв трещины",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          0.4632,
+          "frost-cast"
+        ],
+        [
+          0.6532,
+          "frost-shatter-hit"
+        ]
+      ]
+    },
+    {
+      "id": "flow",
+      "ref": "4.4.1",
+      "name": "Контроль потока",
+      "school": "rune",
+      "type": "passive",
+      "icon": "assets/4.4.1.png",
+      "description": "Заклинания всех школ расходуют меньше маны. Стоимость округляется вверх.",
+      "discount": 10,
+      "model": "flow",
+      "charge": 0.7,
+      "release": 0.8632,
+      "impact": 1.1832,
+      "linger": 1,
+      "duration": 3.0032,
+      "cue": "Снижение расхода маны",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.8632,
+          "rune-cast"
+        ],
+        [
+          1.1832,
+          "rune-flow-hit"
+        ]
+      ]
+    },
+    {
+      "id": "pulse",
+      "ref": "4.4.7",
+      "name": "Импульс",
+      "school": "rune",
+      "type": "active",
+      "icon": "assets/4.4.7.png",
+      "description": "Ударьте рунической волной и отбросьте врага. На пути волны можно взорвать свою ловушку.",
+      "damage": 4,
+      "push": 0.6,
+      "mana": 18,
+      "cooldownMs": 8000,
+      "prepMs": 450,
+      "range": 8,
+      "model": "pulse",
+      "charge": 0.45,
+      "release": 0.6132,
+      "impact": 1.0932,
+      "linger": 1,
+      "duration": 2.9132,
+      "cue": "Отбрасывание",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6132,
+          "rune-cast"
+        ],
+        [
+          1.0932,
+          "rune-pulse-hit"
+        ]
+      ]
+    },
+    {
+      "id": "runeStrike",
+      "ref": "4.4.5",
+      "name": "Рунный удар",
+      "school": "rune",
+      "type": "attack",
+      "icon": "assets/4.4.5.png",
+      "description": "Клинок высвобождает дополнительную энергию при попадании. Бонус считается от обычного удара.",
+      "bonus": 10,
+      "mana": 12,
+      "cooldownMs": 6000,
+      "range": 3,
+      "model": "runeStrike",
+      "charge": 0.42,
+      "release": 0.5832,
+      "impact": 0.6132,
+      "linger": 1,
+      "duration": 2.4332,
+      "cue": "Второй импульс клинка",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.5832,
+          "rune-cast"
+        ],
+        [
+          0.6132,
+          "rune-runeStrike-hit"
+        ]
+      ]
+    },
+    {
+      "id": "trap",
+      "ref": "4.4.16",
+      "name": "Рунная ловушка",
+      "school": "rune",
+      "type": "active",
+      "icon": "assets/magic44/trap.png",
+      "description": "Нанесите знак на пол на 8 секунд. Он сработает под врагом или от «Импульса».",
+      "damage": 5,
+      "radius": 2,
+      "mana": 22,
+      "cooldownMs": 14000,
+      "prepMs": 500,
+      "range": 6,
+      "model": "trap",
+      "charge": 0.5,
+      "release": 0.6632,
+      "impact": 1.9832,
+      "linger": 1,
+      "duration": 3.8032,
+      "cue": "Срабатывание знака",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6632,
+          "rune-cast"
+        ],
+        [
+          1.9832,
+          "rune-trap-hit"
+        ]
+      ]
+    },
+    {
+      "id": "inscription",
+      "ref": "4.4.12",
+      "name": "Начертание",
+      "school": "rune",
+      "type": "context",
+      "icon": "assets/4.4.12.png",
+      "description": "Нанесите руну на клинок за верстаком. Руна снижает расход маны на любой удар четвёртой ячейки.",
+      "saving": 2,
+      "model": "inscription",
+      "charge": 0.78,
+      "release": 0.9432,
+      "impact": 1.2132,
+      "linger": 1.35,
+      "duration": 3.3832,
+      "cue": "Гравировка клинка",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.9432,
+          "rune-cast"
+        ],
+        [
+          1.2132,
+          "rune-inscription-hit"
+        ]
+      ]
+    },
+    {
+      "id": "barrier",
+      "ref": "4.4.10",
+      "name": "Рунный заслон",
+      "school": "rune",
+      "type": "active",
+      "icon": "assets/4.4.10.png",
+      "description": "На 3 секунды поглощайте 30% входящего урона, пока запас щита не иссякнет.",
+      "shield": 3,
+      "mana": 26,
+      "cooldownMs": 14000,
+      "model": "barrier",
+      "charge": 0.47,
+      "release": 0.6332,
+      "impact": 1.3532,
+      "linger": 1.22,
+      "duration": 3.3932,
+      "cue": "Поглощение удара",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6332,
+          "rune-cast"
+        ],
+        [
+          1.3532,
+          "rune-barrier-hit"
+        ]
+      ]
+    },
+    {
+      "id": "affinity",
+      "ref": "4.4.3",
+      "name": "Сродство",
+      "school": "spirit",
+      "type": "passive",
+      "icon": "assets/4.4.3.png",
+      "description": "Выберите одну из шести школ и получите её особый бонус. Можно менять после 30 секунд вне боя.",
+      "count": 1,
+      "model": "affinity",
+      "charge": 0.74,
+      "release": 0.9032,
+      "impact": 1.1232,
+      "linger": 1.4,
+      "duration": 3.3432,
+      "cue": "Выбор сродства",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.9032,
+          "spirit-cast"
+        ],
+        [
+          1.1232,
+          "spirit-affinity-hit"
+        ]
+      ]
+    },
+    {
+      "id": "illusion",
+      "ref": "4.4.11",
+      "name": "Иллюзорный образ",
+      "school": "spirit",
+      "type": "active",
+      "icon": "assets/4.4.11.png",
+      "description": "Создайте двойника, чтобы отвлечь обычного моба. Пока образ виден, с ним можно поменяться местами.",
+      "duration": 3.8832,
+      "mana": 20,
+      "cooldownMs": 15000,
+      "range": 5,
+      "model": "illusion",
+      "charge": 0.5,
+      "release": 0.6632,
+      "impact": 0.9132,
+      "linger": 2.15,
+      "cue": "Образ отвлекает цель",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.6632,
+          "spirit-cast"
+        ],
+        [
+          0.9132,
+          "spirit-illusion-hit"
+        ]
+      ]
+    },
+    {
+      "id": "recognition",
+      "ref": "4.4.13",
+      "name": "Распознавание чар",
+      "school": "spirit",
+      "type": "passive",
+      "icon": "assets/4.4.13.png",
+      "description": "Вы видите школу и время действия чар на противнике. Ваши вороны бьют сильнее, пока на цели есть метка.",
+      "bonus": 2,
+      "model": "recognition",
+      "charge": 0.42,
+      "release": 0.5832,
+      "impact": 0.9332,
+      "linger": 1,
+      "duration": 2.7532,
+      "cue": "Обнаружение метки",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.5832,
+          "spirit-cast"
+        ],
+        [
+          0.9332,
+          "spirit-recognition-hit"
+        ]
+      ]
+    },
+    {
+      "id": "swap",
+      "ref": "4.4.18",
+      "name": "Обмен тенями",
+      "school": "spirit",
+      "type": "active",
+      "icon": "assets/magic44/swap.png",
+      "description": "Поменяйтесь местами с двойником. Он исчезнет, а следующий удар по вам станет слабее на 3 секунды.",
+      "reduction": 25,
+      "mana": 12,
+      "cooldownMs": 12000,
+      "range": 5,
+      "model": "swap",
+      "charge": 0.45,
+      "release": 0.6132,
+      "impact": 0.8832,
+      "linger": 1.25,
+      "duration": 2.9532,
+      "cue": "Смена позиций",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.6132,
+          "spirit-cast"
+        ],
+        [
+          0.8832,
+          "spirit-swap-hit"
+        ]
+      ]
+    },
+    {
+      "id": "wolf",
+      "ref": "4.4.17",
+      "name": "Призрачный волк",
+      "school": "spirit",
+      "type": "active",
+      "icon": "assets/magic44/wolf.png",
+      "description": "Призовите волка на 6 секунд. Он кусает выбранного врага раз в 2 секунды, пока может до него добраться.",
+      "bite": 1.5,
+      "mana": 26,
+      "cooldownMs": 16000,
+      "prepMs": 400,
+      "range": 9,
+      "model": "wolf",
+      "charge": 0.4,
+      "release": 0.5632,
+      "impact": 2.5632,
+      "linger": 4.55,
+      "duration": 7.9332,
+      "cue": "Укусы духа",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.5632,
+          "spirit-cast"
+        ],
+        [
+          2.5632,
+          "dark-claw-hit"
+        ],
+        [
+          0.6532,
+          "spirit-wolf-hit"
+        ],
+        [
+          4.5632,
+          "dark-claw-hit"
+        ],
+        [
+          6.5632,
+          "dark-claw-hit"
+        ]
+      ],
+      "rates": [
+        1,
+        1,
+        1.08,
+        1,
+        0.91,
+        1.19
+      ]
+    },
+    {
+      "id": "flock",
+      "ref": "4.4.19",
+      "name": "Воронья стая",
+      "school": "spirit",
+      "type": "active",
+      "icon": "assets/magic44/flock.png",
+      "description": "Вороны атакуют цель. Если рядом ваш волк, стая приказывает ему сразу укусить ещё раз.",
+      "damage": 6,
+      "mana": 28,
+      "cooldownMs": 15000,
+      "prepMs": 550,
+      "range": 12,
+      "model": "flock",
+      "charge": 0.55,
+      "release": 0.7132,
+      "impact": 1.4732,
+      "linger": 1.25,
+      "duration": 3.5432,
+      "cue": "Налёт стаи",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.7132,
+          "spirit-cast"
+        ],
+        [
+          1.4732,
+          "spirit-flock-hit"
+        ]
+      ]
+    },
+    {
+      "id": "ember",
+      "ref": "4.4.20",
+      "name": "Огненная искра",
+      "school": "fire",
+      "type": "active",
+      "icon": "assets/magic44/ember.png",
+      "description": "Подожгите врага на 4 секунды. Огонь наносит 1 HP каждую секунду. Повторный поджог обновляет время.",
+      "damage": 4,
+      "mana": 18,
+      "cooldownMs": 7000,
+      "prepMs": 400,
+      "range": 11,
+      "model": "ember",
+      "charge": 0.4,
+      "release": 0.5632,
+      "impact": 1.0232,
+      "linger": 1.65,
+      "duration": 3.4932,
+      "cue": "Поджог",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.5632,
+          "fire-cast"
+        ],
+        [
+          1.0232,
+          "fire-ember-hit"
+        ]
+      ]
+    },
+    {
+      "id": "flare",
+      "ref": "4.4.21",
+      "name": "Вспышка",
+      "school": "fire",
+      "type": "active",
+      "icon": "assets/magic44/flare.png",
+      "description": "Погасите пламя на цели, чтобы нанести ещё 4 HP урона. Без поджога действует только основной удар.",
+      "damage": 5,
+      "mana": 24,
+      "cooldownMs": 9000,
+      "prepMs": 250,
+      "range": 10,
+      "model": "flare",
+      "charge": 0.25,
+      "release": 0.4132,
+      "impact": 0.6632,
+      "linger": 1,
+      "duration": 2.4832,
+      "cue": "Вспышка на горящей цели",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.4132,
+          "fire-cast"
+        ],
+        [
+          0.6632,
+          "fire-flare-hit"
+        ]
+      ]
+    },
+    {
+      "id": "brand",
+      "ref": "4.4.23",
+      "name": "Пылающий клинок",
+      "school": "fire",
+      "type": "attack",
+      "icon": "assets/magic44/brand.png",
+      "description": "Удар мечом поджигает врага. Пламя наносит 1 HP в секунду и подходит для «Вспышки».",
+      "duration": 3.0682,
+      "mana": 13,
+      "cooldownMs": 7000,
+      "range": 3,
+      "model": "brand",
+      "charge": 0.45,
+      "release": 0.6132,
+      "impact": 0.6482,
+      "linger": 1.6,
+      "cue": "Горящий след клинка",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.6132,
+          "fire-cast"
+        ],
+        [
+          0.6482,
+          "fire-brand-hit"
+        ]
+      ]
+    },
+    {
+      "id": "heat",
+      "ref": "4.4.22",
+      "name": "Жар углей",
+      "school": "fire",
+      "type": "passive",
+      "icon": "assets/magic44/heat.png",
+      "description": "Когда «Вспышка» гасит ваш огонь, вы возвращаете часть маны. За одну цель бонус срабатывает один раз.",
+      "refund": 4,
+      "model": "heat",
+      "charge": 0.61,
+      "release": 0.7732,
+      "impact": 1.1632,
+      "linger": 1,
+      "duration": 2.9832,
+      "cue": "Возврат маны",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.7732,
+          "fire-cast"
+        ],
+        [
+          1.1632,
+          "fire-heat-hit"
+        ]
+      ]
+    },
+    {
+      "id": "trail",
+      "ref": "4.4.24",
+      "name": "Огненный след",
+      "school": "fire",
+      "type": "active",
+      "icon": "assets/magic44/trail.png",
+      "description": "Оставьте за собой дорожку огня. Наступившие враги получают урон раз в секунду. Блоки не горят.",
+      "tick": 1,
+      "duration": 3.7632,
+      "mana": 24,
+      "cooldownMs": 14000,
+      "model": "trail",
+      "charge": 0.44,
+      "release": 0.6032,
+      "impact": 1.2932,
+      "linger": 1.65,
+      "cue": "Огонь на земле",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.6032,
+          "fire-cast"
+        ],
+        [
+          1.2932,
+          "fire-trail-hit"
+        ]
+      ]
+    },
+    {
+      "id": "meteor",
+      "ref": "4.4.25",
+      "name": "Метеор",
+      "school": "fire",
+      "type": "active",
+      "icon": "assets/magic44/meteor.png",
+      "description": "Отметьте место падения. После долгой подготовки обрушьте огонь на три цели и подожгите их на 3 секунды.",
+      "damage": 8,
+      "radius": 3,
+      "mana": 40,
+      "cooldownMs": 22000,
+      "prepMs": 1400,
+      "range": 12,
+      "model": "meteor",
+      "charge": 1.4,
+      "release": 1.5632,
+      "impact": 2.2432,
+      "linger": 1.85,
+      "duration": 4.9132,
+      "cue": "Падение метеора",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          1.5632,
+          "fire-cast"
+        ],
+        [
+          2.2432,
+          "fire-meteor-hit"
+        ]
+      ]
+    },
+    {
+      "id": "hex",
+      "ref": "4.4.26",
+      "name": "Печать тьмы",
+      "school": "dark",
+      "type": "active",
+      "icon": "assets/magic44/hex.png",
+      "description": "Пометьте врага на 6 секунд. «Похищение» или «Цепи» могут поглотить печать для усиления.",
+      "damage": 3,
+      "mana": 14,
+      "cooldownMs": 8000,
+      "prepMs": 350,
+      "range": 10,
+      "model": "hex",
+      "charge": 0.35,
+      "release": 0.5132,
+      "impact": 1.0032,
+      "linger": 1.5,
+      "duration": 3.3232,
+      "cue": "Метка тьмы",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.5132,
+          "dark-cast"
+        ],
+        [
+          1.0032,
+          "dark-hex-hit"
+        ]
+      ]
+    },
+    {
+      "id": "drain",
+      "ref": "4.4.27",
+      "name": "Похищение",
+      "school": "dark",
+      "type": "active",
+      "icon": "assets/magic44/drain.png",
+      "description": "Верните до 2 HP за счёт урона врагу. Печать даёт ещё 2 HP урона и лечения, затем исчезает.",
+      "damage": 4,
+      "mana": 26,
+      "cooldownMs": 12000,
+      "prepMs": 700,
+      "range": 9,
+      "model": "drain",
+      "charge": 0.7,
+      "release": 0.8632,
+      "impact": 1.4332,
+      "linger": 1.25,
+      "duration": 3.5032,
+      "cue": "Похищение здоровья",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.8632,
+          "dark-cast"
+        ],
+        [
+          1.4332,
+          "dark-drain-hit"
+        ]
+      ]
+    },
+    {
+      "id": "claw",
+      "ref": "4.4.29",
+      "name": "Коготь тени",
+      "school": "dark",
+      "type": "attack",
+      "icon": "assets/magic44/claw.png",
+      "description": "Удар по отмеченному врагу сильнее обычного. Печать остаётся на цели.",
+      "bonus": 15,
+      "mana": 12,
+      "cooldownMs": 5000,
+      "range": 3,
+      "model": "claw",
+      "charge": 0.43,
+      "release": 0.5932,
+      "impact": 0.6332,
+      "linger": 1.1,
+      "duration": 2.5532,
+      "cue": "Удар по метке",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.5932,
+          "dark-cast"
+        ],
+        [
+          0.6332,
+          "dark-claw-hit"
+        ]
+      ]
+    },
+    {
+      "id": "harvest",
+      "ref": "4.4.28",
+      "name": "Сбор душ",
+      "school": "dark",
+      "type": "passive",
+      "icon": "assets/magic44/harvest.png",
+      "description": "Когда вы поглощаете печать, часть маны возвращается. Убийство не требуется.",
+      "refund": 3,
+      "model": "harvest",
+      "charge": 0.63,
+      "release": 0.7932,
+      "impact": 1.2932,
+      "linger": 1,
+      "duration": 3.1132,
+      "cue": "Поглощение печати",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.7932,
+          "dark-cast"
+        ],
+        [
+          1.2932,
+          "dark-harvest-hit"
+        ]
+      ]
+    },
+    {
+      "id": "veil",
+      "ref": "4.4.30",
+      "name": "Покров тьмы",
+      "school": "dark",
+      "type": "active",
+      "icon": "assets/magic44/veil.png",
+      "description": "Ослабьте следующий удар по себе в течение 4 секунд. Если удар попал, атакующий получает печать на 6 секунд.",
+      "reduction": 35,
+      "mana": 24,
+      "cooldownMs": 15000,
+      "model": "veil",
+      "charge": 0.56,
+      "release": 0.7232,
+      "impact": 1.5832,
+      "linger": 1.26,
+      "duration": 3.6632,
+      "cue": "Метка на атакующем",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.7232,
+          "dark-cast"
+        ],
+        [
+          1.5832,
+          "dark-veil-hit"
+        ]
+      ]
+    },
+    {
+      "id": "chains",
+      "ref": "4.4.31",
+      "name": "Сумрачные цепи",
+      "school": "dark",
+      "type": "active",
+      "icon": "assets/magic44/chains.png",
+      "description": "Замедлите врага на 2 секунды. Поглотите печать, чтобы на 4 секунды ослабить его атаки на 20%.",
+      "damage": 5,
+      "slow": 35,
+      "mana": 30,
+      "cooldownMs": 16000,
+      "prepMs": 500,
+      "range": 9,
+      "model": "chains",
+      "charge": 0.5,
+      "release": 0.6632,
+      "impact": 1.1632,
+      "linger": 2,
+      "duration": 3.9832,
+      "cue": "Сковывание цели",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.6632,
+          "dark-cast"
+        ],
+        [
+          1.1632,
+          "dark-chains-hit"
+        ]
+      ]
+    },
+    {
+      "id": "light",
+      "ref": "4.4.32",
+      "name": "Луч света",
+      "school": "heal",
+      "type": "active",
+      "icon": "assets/magic44/light.png",
+      "description": "Вылечите себя или одного союзника в пределах видимости. Лишнее лечение не накапливается.",
+      "hp": 5,
+      "mana": 24,
+      "cooldownMs": 9000,
+      "prepMs": 650,
+      "range": 10,
+      "model": "light",
+      "charge": 0.65,
+      "release": 0.8132,
+      "impact": 1.1732,
+      "linger": 1.12,
+      "duration": 3.1132,
+      "cue": "Исцеление союзника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8132,
+          "heal-cast"
+        ],
+        [
+          1.1732,
+          "heal-light-hit"
+        ]
+      ]
+    },
+    {
+      "id": "spring",
+      "ref": "4.4.33",
+      "name": "Живой источник",
+      "school": "heal",
+      "type": "active",
+      "icon": "assets/magic44/spring.png",
+      "description": "Восстанавливайте выбранной цели по 1 HP каждую секунду. Повторное применение обновляет эффект.",
+      "duration": 4.0332,
+      "mana": 30,
+      "cooldownMs": 15000,
+      "prepMs": 450,
+      "range": 9,
+      "model": "spring",
+      "charge": 0.45,
+      "release": 0.6132,
+      "impact": 0.9632,
+      "linger": 2.25,
+      "cue": "Импульсы источника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.6132,
+          "heal-cast"
+        ],
+        [
+          0.9632,
+          "heal-spring-hit"
+        ]
+      ]
+    },
+    {
+      "id": "artifact",
+      "ref": "4.4.4",
+      "name": "Распознавание артефактов",
+      "school": "heal",
+      "type": "passive",
+      "icon": "assets/4.4.4.png",
+      "description": "При осмотре видны руны предмета. Вы распознаёте яд и усиливаете «Луч света» по отравленной цели.",
+      "extra": 2,
+      "model": "artifact",
+      "charge": 0.67,
+      "release": 0.8332,
+      "impact": 1.2032,
+      "linger": 1.24,
+      "duration": 3.2632,
+      "cue": "Распознавание яда",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8332,
+          "heal-cast"
+        ],
+        [
+          1.2032,
+          "heal-artifact-hit"
+        ]
+      ]
+    },
+    {
+      "id": "cleanse",
+      "ref": "4.4.34",
+      "name": "Очищение",
+      "school": "heal",
+      "type": "active",
+      "icon": "assets/magic44/cleanse.png",
+      "description": "Снимите яд с себя или союзника и восстановите здоровье. Второй уровень также снимает обычное замедление.",
+      "hp": 2,
+      "mana": 18,
+      "cooldownMs": 12000,
+      "prepMs": 200,
+      "range": 9,
+      "model": "cleanse",
+      "charge": 0.28,
+      "release": 0.4432,
+      "impact": 0.7932,
+      "linger": 1.38,
+      "duration": 2.9932,
+      "cue": "Яд рассеян",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.4432,
+          "heal-cast"
+        ],
+        [
+          0.7932,
+          "heal-cleanse-hit"
+        ]
+      ]
+    },
+    {
+      "id": "guardian",
+      "ref": "4.4.35",
+      "name": "Крылья хранителя",
+      "school": "heal",
+      "type": "active",
+      "icon": "assets/magic44/guardian.png",
+      "description": "Защитите себя или союзника от части урона на 5 секунд. Защита исчезает, когда запас исчерпан.",
+      "shield": 4,
+      "block": 50,
+      "mana": 28,
+      "cooldownMs": 16000,
+      "range": 10,
+      "model": "guardian",
+      "charge": 0.66,
+      "release": 0.8232,
+      "impact": 1.2932,
+      "linger": 1.95,
+      "duration": 4.0632,
+      "cue": "Защита союзника",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8232,
+          "heal-cast"
+        ],
+        [
+          1.2932,
+          "heal-guardian-hit"
+        ]
+      ]
+    },
+    {
+      "id": "dawn",
+      "ref": "4.4.36",
+      "name": "Второй рассвет",
+      "school": "heal",
+      "type": "active",
+      "icon": "assets/magic44/dawn.png",
+      "description": "Исцелите себя и союзников рядом, до трёх живых целей. При здоровье ниже половины каждая получает ещё 3 HP.",
+      "hp": 5,
+      "radius": 6,
+      "mana": 42,
+      "cooldownMs": 26000,
+      "prepMs": 1100,
+      "model": "dawn",
+      "charge": 1.1,
+      "release": 1.2632,
+      "impact": 1.7932,
+      "linger": 1.83,
+      "duration": 4.4432,
+      "cue": "Групповое лечение",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          1.2632,
+          "heal-cast"
+        ],
+        [
+          1.7932,
+          "heal-dawn-hit"
+        ]
+      ]
+    },
+    {
+      "id": "frost_lord",
+      "ref": "5.2.15",
+      "name": "Повелитель мороза",
+      "ability": "Власть над льдом",
+      "school": "frost",
+      "spec": "frost",
+      "type": "master",
+      "description": "Превратите три клетки снега в ловушку для преследователей или перебросьте ледяной настил через воду.",
+      "icon": "assets/5.2.15.png",
+      "mana": 40,
+      "cooldownMs": 35000,
+      "model": "circle",
+      "charge": 0.98,
+      "release": 1.1432,
+      "impact": 1.5832,
+      "linger": 2,
+      "duration": 4.4032,
+      "cue": "Морозное поле",
+      "audio": [
+        [
+          0,
+          "frost-charge"
+        ],
+        [
+          1.1432,
+          "frost-cast"
+        ],
+        [
+          1.5832,
+          "frost-frost_lord-hit"
+        ]
+      ]
+    },
+    {
+      "id": "spirit_lord",
+      "ref": "5.2.16",
+      "name": "Повелитель духов",
+      "ability": "Зов хранителя",
+      "school": "spirit",
+      "spec": "spirit",
+      "type": "master",
+      "description": "Призовите ворона для разведки или медведя для защиты. Повторное нажатие отдаёт команду спутнику.",
+      "icon": "assets/5.2.16.png",
+      "mana": 30,
+      "cooldownMs": 45000,
+      "model": "bear",
+      "charge": 0.83,
+      "release": 0.9932,
+      "impact": 1.5532,
+      "linger": 2,
+      "duration": 4.3732,
+      "cue": "Медведь защищает мага",
+      "audio": [
+        [
+          0,
+          "spirit-charge"
+        ],
+        [
+          0.9932,
+          "spirit-cast"
+        ],
+        [
+          1.5532,
+          "spirit-spirit_lord-hit"
+        ]
+      ]
+    },
+    {
+      "id": "rune_blade",
+      "ref": "5.2.13",
+      "name": "Рунный клинок",
+      "ability": "Посвящение клинка",
+      "school": "rune",
+      "spec": "blade",
+      "type": "master",
+      "description": "Попадите обычным ударом и за 3 с проведите рунный удар по той же цели. Эффект зависит от гравировки.",
+      "icon": "assets/5.2.13.png",
+      "mana": 26,
+      "cooldownMs": 15000,
+      "model": "blade",
+      "charge": 0.48,
+      "release": 0.6432,
+      "impact": 0.7032,
+      "linger": 1.35,
+      "duration": 2.8732,
+      "cue": "Завершение руны",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          0.6432,
+          "rune-cast"
+        ],
+        [
+          0.7032,
+          "rune-rune_blade-hit"
+        ],
+        [
+          0.235,
+          "rune-hit"
+        ]
+      ],
+      "firstImpact": 0.235
+    },
+    {
+      "id": "artisan",
+      "ref": "5.2.14",
+      "name": "Кузнец артефактов",
+      "ability": "Именная работа",
+      "school": "rune",
+      "spec": "forge",
+      "type": "master",
+      "description": "Вплетите в снаряжение одно свойство. Готовый предмет можно передать игроку, даже если у него нет книги.",
+      "icon": "assets/5.2.14.png",
+      "mana": 0,
+      "cooldownMs": 0,
+      "model": "forge",
+      "charge": 0.93,
+      "release": 1.0932,
+      "impact": 1.4532,
+      "linger": 1.48,
+      "duration": 3.7532,
+      "cue": "Клеймо мастера",
+      "audio": [
+        [
+          0,
+          "rune-charge"
+        ],
+        [
+          1.0932,
+          "rune-cast"
+        ],
+        [
+          1.4532,
+          "rune-artisan-hit"
+        ]
+      ]
+    },
+    {
+      "id": "pyromancer",
+      "ref": "5.2.17",
+      "name": "Пиромант",
+      "ability": "Блуждающее солнце",
+      "school": "fire",
+      "spec": "fire",
+      "type": "master",
+      "description": "Снимите горение с врага и соберите его в солнце. Взорвите сразу или дождитесь, пока вокруг соберутся враги.",
+      "icon": "assets/5.2.17.svg",
+      "mana": 32,
+      "cooldownMs": 24000,
+      "model": "sun",
+      "charge": 0.62,
+      "release": 0.7832,
+      "impact": 3.7832,
+      "linger": 1.2,
+      "duration": 5.8032,
+      "cue": "Солнце взрывается",
+      "audio": [
+        [
+          0,
+          "fire-charge"
+        ],
+        [
+          0.7832,
+          "fire-cast"
+        ],
+        [
+          3.7832,
+          "fire-pyromancer-hit"
+        ]
+      ]
+    },
+    {
+      "id": "necromancer",
+      "ref": "5.2.18",
+      "name": "Некромант",
+      "ability": "Долг мёртвых",
+      "school": "dark",
+      "spec": "dark",
+      "type": "master",
+      "description": "Сорвите печать тьмы с врага и поднимите костяного стража. Он прикроет вас или ударит отмеченную цель.",
+      "icon": "assets/5.2.18.svg",
+      "mana": 30,
+      "cooldownMs": 26000,
+      "model": "guard",
+      "charge": 0.8,
+      "release": 0.9632,
+      "impact": 2.4432,
+      "linger": 1.25,
+      "duration": 4.5132,
+      "cue": "Удар стража",
+      "audio": [
+        [
+          0,
+          "dark-charge"
+        ],
+        [
+          0.9632,
+          "dark-cast"
+        ],
+        [
+          2.4432,
+          "dark-necromancer-hit"
+        ]
+      ]
+    },
+    {
+      "id": "light_archon",
+      "ref": "5.2.19",
+      "name": "Архонт света",
+      "ability": "Утренняя звезда",
+      "school": "heal",
+      "spec": "heal",
+      "type": "master",
+      "description": "Свяжите себя с союзником на 6 с. Часть урона перейдёт к вам. Завершите связь вручную, чтобы вернуть союзнику здоровье.",
+      "icon": "assets/5.2.19.svg",
+      "mana": 34,
+      "cooldownMs": 28000,
+      "model": "star",
+      "charge": 0.7,
+      "release": 0.8632,
+      "impact": 2.1132,
+      "linger": 1.4,
+      "duration": 4.3332,
+      "cue": "Перенос и возврат здоровья",
+      "audio": [
+        [
+          0,
+          "heal-charge"
+        ],
+        [
+          0.8632,
+          "heal-cast"
+        ],
+        [
+          2.1132,
+          "heal-light_archon-hit"
+        ]
+      ]
+    }
+  ]
+}

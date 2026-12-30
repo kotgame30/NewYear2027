@@ -1,0 +1,359 @@
+[
+  {
+    "name": "Client Sort",
+    "slug": "clientsort",
+    "project": "K0AkAin6",
+    "version": "2c4hM8Ut",
+    "version_number": "3.89.2+1.21.1",
+    "server": "optional",
+    "file": "clientsort-neoforge-3.89.2+1.21.1.jar",
+    "size": 353091,
+    "hashes": {
+      "sha512": "64fbd0f381e01c698569c1e292c6aa0699c3c685eca824124f674d03aaebc55bda5c879864061809dfdbc89fd2203c166f719edcb811a6b3cf71a9480647b589",
+      "sha1": "05c7d37ad5f8aa5dcbe81623842b6f87f5ce1ae8"
+    },
+    "url": "https://cdn.modrinth.com/data/K0AkAin6/versions/2c4hM8Ut/clientsort-neoforge-3.89.2%2B1.21.1.jar",
+    "needs": [
+      [
+        "9s6osm5g",
+        null
+      ]
+    ],
+    "license": "Apache-2.0",
+    "modids": [
+      "clientsort"
+    ]
+  },
+  {
+    "name": "Controlling",
+    "slug": "controlling",
+    "project": "xv94TkTM",
+    "version": "oxEkNE0l",
+    "version_number": "19.0.7",
+    "server": "unsupported",
+    "file": "Controlling-neoforge-1.21.1-19.0.7.jar",
+    "size": 77540,
+    "hashes": {
+      "sha512": "b7d2cec22a40642db9669fedd054a0277fb1f5c7750a89b5fbb3fabeae33e2a21ef1d89d1e87892c0b46fdaa4bdd4e74087bf375bf1d3f22f1492efa5406f916",
+      "sha1": "64b06920d5af018ae39f95fb32543e25f620e093"
+    },
+    "url": "https://cdn.modrinth.com/data/xv94TkTM/versions/oxEkNE0l/Controlling-neoforge-1.21.1-19.0.7.jar",
+    "needs": [
+      [
+        "fuuu3xnx",
+        null
+      ]
+    ],
+    "license": "MIT",
+    "modids": [
+      "controlling"
+    ]
+  },
+  {
+    "name": "Crafting Tweaks",
+    "slug": "crafting-tweaks",
+    "project": "DMu0oBKf",
+    "version": "IhkQpEve",
+    "version_number": "21.1.11+neoforge-1.21.1",
+    "server": "optional",
+    "file": "craftingtweaks-neoforge-1.21.1-21.1.11.jar",
+    "size": 256086,
+    "hashes": {
+      "sha512": "e1869211c2e037bdaadbe9b9f592d4ccfb7ab94d7ba6803629d6525945edc05db973db6bd7568f2af4550ae4616ae6cbb832e1684412ba439d37f523b564d9a7",
+      "sha1": "b6252039445978a742f439fc398f2a198b86bd4e"
+    },
+    "url": "https://cdn.modrinth.com/data/DMu0oBKf/versions/IhkQpEve/craftingtweaks-neoforge-1.21.1-21.1.11.jar",
+    "needs": [
+      [
+        "MBAkmtvl",
+        null
+      ]
+    ],
+    "license": "LicenseRef-All-Rights-Reserved",
+    "modids": [
+      "craftingtweaks"
+    ]
+  },
+  {
+    "name": "Enchantment Descriptions",
+    "slug": "enchantment-descriptions",
+    "project": "UVtY3ZAC",
+    "version": "IktklYWh",
+    "version_number": "21.1.11",
+    "server": "optional",
+    "file": "enchdesc-neoforge-1.21.1-21.1.11.jar",
+    "size": 82648,
+    "hashes": {
+      "sha1": "4d453df785ac21e0e7389cba949f4fa460c3e267",
+      "sha512": "b12eb7f5fe460b865d54c23aee04bb72ea47fd9681d29cf46d96ad672cbe8e5bb5cbce5b87baafc69146aee468c567cf6eeedc42fec08169fb4395c39ef92252"
+    },
+    "url": "https://cdn.modrinth.com/data/UVtY3ZAC/versions/IktklYWh/enchdesc-neoforge-1.21.1-21.1.11.jar",
+    "needs": [
+      [
+        "uy4Cnpcm",
+        null
+      ],
+      [
+        "aaRl8GiW",
+        null
+      ]
+    ],
+    "license": "LGPL-2.1-only",
+    "modids": [
+      "enchdesc"
+    ]
+  },
+  {
+    "name": "Equipment Compare",
+    "slug": "equipment-compare",
+    "project": "CYSUVOdj",
+    "version": "efoMHHTh",
+    "version_number": "1.3.13",
+    "server": "unsupported",
+    "file": "EquipmentCompare-1.21.1-neoforge-1.3.13.jar",
+    "size": 35691,
+    "hashes": {
+      "sha1": "fff2c71ff62d7c74bf9e73754536706cdf4893d1",
+      "sha512": "2e96d8b54f3f2c99525c91cae298561cc122dde8840bcb2d64ec0cfd997b6f49efcd13050f82f500f5cf414c5caaae29118ac45532ac34b1b62e62ad49cbcb31"
+    },
+    "url": "https://cdn.modrinth.com/data/CYSUVOdj/versions/efoMHHTh/EquipmentCompare-1.21.1-neoforge-1.3.13.jar",
+    "needs": [
+      [
+        "5faXoLqX",
+        null
+      ]
+    ],
+    "license": "CC-BY-NC-ND-4.0",
+    "modids": [
+      "equipmentcompare"
+    ]
+  },
+  {
+    "name": "Just Enough Items (JEI)",
+    "slug": "jei",
+    "project": "u6dRKJwZ",
+    "version": "Eynzc0hl",
+    "version_number": "19.76.1.484",
+    "server": "optional",
+    "file": "jei-1.21.1-neoforge-19.76.1.484.jar",
+    "size": 7104181,
+    "hashes": {
+      "sha1": "fddcd847175d82282d6f406c9efa3ff1a95b71de",
+      "sha512": "ba1534370217b888f4cec4381139029745ff99339fe8b0a787c10d9aa1544d178fa621766a26b01a4ea6503a249e1a3ae20275de5787aa107dff4ac007d9a9e8"
+    },
+    "url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/Eynzc0hl/jei-1.21.1-neoforge-19.76.1.484.jar",
+    "needs": [
+      [
+        "7tEfOcA7",
+        null
+      ]
+    ],
+    "license": "MIT",
+    "modids": [
+      "jei"
+    ]
+  },
+  {
+    "name": "Mouse Tweaks",
+    "slug": "mouse-tweaks",
+    "project": "aC3cM3Vq",
+    "version": "9I21YYxf",
+    "version_number": "1.21-2.26.1-neoforge",
+    "server": "unsupported",
+    "file": "MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+    "size": 73938,
+    "hashes": {
+      "sha512": "f95c0cc881211ee0442434976775e07aae40b4a2ba4e3a85455bc57ca9d3c991e239cd98374a8abd442dc9c378dcd9001e2caa1bf69991d424b5652dd7f3483b",
+      "sha1": "6dae57f4f50f7808d2ed9a18f6cd1c0d4640c6bc"
+    },
+    "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/9I21YYxf/MouseTweaks-neoforge-mc1.21-2.26.1.jar",
+    "needs": [],
+    "license": "BSD-3-Clause",
+    "modids": [
+      "mousetweaks"
+    ]
+  },
+  {
+    "name": "Pick Up Notifier",
+    "slug": "pick-up-notifier",
+    "project": "ZX66K16c",
+    "version": "5NZounJc",
+    "version_number": "v21.1.1-1.21.1-NeoForge",
+    "server": "optional",
+    "file": "PickUpNotifier-v21.1.1-1.21.1-NeoForge.jar",
+    "size": 97094,
+    "hashes": {
+      "sha1": "90d3fe207c95a3a5d849ebf8d70ffa885694e30f",
+      "sha512": "9754f44f3bf084f45b47c88c3830dc37ffc68b4b5d6cf03ca5015177611068e8c1725670d20c0ed4674fb619227b18ccbff39cfc687a46f5258caf91c96db6db"
+    },
+    "url": "https://cdn.modrinth.com/data/ZX66K16c/versions/5NZounJc/PickUpNotifier-v21.1.1-1.21.1-NeoForge.jar",
+    "needs": [
+      [
+        "QAGBst4M",
+        null
+      ]
+    ],
+    "license": "MPL-2.0",
+    "modids": [
+      "pickupnotifier"
+    ]
+  },
+  {
+    "name": "Shulker Box Tooltip",
+    "slug": "shulkerboxtooltip",
+    "project": "2M01OLQq",
+    "version": "IuqNIoAi",
+    "version_number": "5.1.9+1.21.1-neoforge",
+    "server": "optional",
+    "file": "shulkerboxtooltip-neoforge-5.1.9+1.21.1.jar",
+    "size": 381204,
+    "hashes": {
+      "sha512": "805e4566c63d240d9ec01fa0b785e1b6d5be323db9476a041b96cb026e19496f00d5a14d3a94ce999884e44bc5cd7e725ece6f13f7d5952acc274ffb1fc183ab",
+      "sha1": "bddbccd689529f7f7ab04479e62c5e09b0be6be5"
+    },
+    "url": "https://cdn.modrinth.com/data/2M01OLQq/versions/IuqNIoAi/shulkerboxtooltip-neoforge-5.1.9%2B1.21.1.jar",
+    "needs": [],
+    "license": "MIT",
+    "modids": [
+      "shulkerboxtooltip"
+    ]
+  },
+  {
+    "name": "Iceberg",
+    "slug": "iceberg",
+    "project": "5faXoLqX",
+    "version": "fp4uVyPx",
+    "version_number": "1.3.3",
+    "server": "required",
+    "file": "Iceberg-1.21.1-neoforge-1.3.3.jar",
+    "size": 212936,
+    "hashes": {
+      "sha1": "684ec83e3b13191d0b759d62135ade3e4deea99b",
+      "sha512": "3cbdec94307ad66c496be5293a6b0ad1edc7a0eaa5e65a5cbdb584d2bb202bf88b603dae765110ead0e90a1d42fedaf08828787c03d5e703f780e08aaf2fc9bb"
+    },
+    "url": "https://cdn.modrinth.com/data/5faXoLqX/versions/fp4uVyPx/Iceberg-1.21.1-neoforge-1.3.3.jar",
+    "needs": [],
+    "license": "CC-BY-NC-ND-4.0",
+    "modids": [
+      "iceberg"
+    ]
+  },
+  {
+    "name": "MezzConfig",
+    "slug": "mezzconfig",
+    "project": "7tEfOcA7",
+    "version": "SRjy4ICI",
+    "version_number": "0.7.6",
+    "server": "optional",
+    "file": "mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+    "size": 347841,
+    "hashes": {
+      "sha1": "1253984011719f6b2f34836b68c0fd0bfbba96dd",
+      "sha512": "66c19ab4325f1e1291ec9e1c8b3c8b66c6f8deac45084eba4d2b8a4b9d1e22e4365da68963e489cf66a6fc9a8c8858b2eb09ef0ab8c18bd9ccd5d507dbd10396"
+    },
+    "url": "https://cdn.modrinth.com/data/7tEfOcA7/versions/SRjy4ICI/mezz_config-1.21.1-neoforge-0.7.6-standalone.jar",
+    "needs": [],
+    "license": "MIT",
+    "modids": []
+  },
+  {
+    "name": "Balm",
+    "slug": "balm",
+    "project": "MBAkmtvl",
+    "version": "b9HO7oBA",
+    "version_number": "21.0.68+neoforge-1.21.1",
+    "server": "optional",
+    "file": "balm-neoforge-1.21.1-21.0.68.jar",
+    "size": 786009,
+    "hashes": {
+      "sha512": "a581c766b6a286e8534f7a5a18d12850e24f7665daa4a74c39bfb44c44cc93ba2b1e6f8ee3ef621040fde4436f17ab15a43741668eeee8f1b4774e0a99a0c760",
+      "sha1": "be8a1146d9d551edb115096c3045711360775fb0"
+    },
+    "url": "https://cdn.modrinth.com/data/MBAkmtvl/versions/b9HO7oBA/balm-neoforge-1.21.1-21.0.68.jar",
+    "needs": [],
+    "license": "LicenseRef-All-Rights-Reserved",
+    "modids": [
+      "balm"
+    ]
+  },
+  {
+    "name": "Puzzles Lib",
+    "slug": "puzzles-lib",
+    "project": "QAGBst4M",
+    "version": "kmN5PWk9",
+    "version_number": "21.1.66",
+    "server": "optional",
+    "file": "puzzleslib-v21.1.66-mc1.21.1+neoforge.jar",
+    "size": 1451120,
+    "hashes": {
+      "sha1": "fd584167f1277aef5411a98a22390c65cabe6e07",
+      "sha512": "d265016586d39d7e0ac63b064fcad6fd64df79ce885ae81aa1d7a51ba32b4c6849c4b3021b563667eb392599512fe193adfa52b40d99a101ab411dd0b5c5d484"
+    },
+    "url": "https://cdn.modrinth.com/data/QAGBst4M/versions/kmN5PWk9/puzzleslib-v21.1.66-mc1.21.1%2Bneoforge.jar",
+    "needs": [],
+    "license": "MPL-2.0",
+    "modids": [
+      "puzzleslib"
+    ]
+  },
+  {
+    "name": "Prickle",
+    "slug": "prickle",
+    "project": "aaRl8GiW",
+    "version": "EE1FHDyD",
+    "version_number": "21.1.11",
+    "server": "required",
+    "file": "prickle-neoforge-1.21.1-21.1.11.jar",
+    "size": 84812,
+    "hashes": {
+      "sha1": "5174059ecf97340a0de5ef211b938de26c4eaa36",
+      "sha512": "154d42795ccf1f3e07714775cdb82fd5db17574319286ced13d86b0456b64e4cf5bb89ffbcbfcefce67b73ed0b83e4e2944e493d79d9a385ff9de23006ee7bf5"
+    },
+    "url": "https://cdn.modrinth.com/data/aaRl8GiW/versions/EE1FHDyD/prickle-neoforge-1.21.1-21.1.11.jar",
+    "needs": [],
+    "license": "LGPL-2.1-only",
+    "modids": [
+      "prickle"
+    ]
+  },
+  {
+    "name": "Searchables",
+    "slug": "searchables",
+    "project": "fuuu3xnx",
+    "version": "iEE85X0w",
+    "version_number": "1.0.2",
+    "server": "unsupported",
+    "file": "Searchables-neoforge-1.21.1-1.0.2.jar",
+    "size": 77326,
+    "hashes": {
+      "sha1": "5b8a0b43a474c066371b2e16f9bfb88622552a74",
+      "sha512": "d0824bac1900142ac9a53e68f7ec3b4c0d33d9366bbd3f1d0d93eed860e5eb6b5e6f5a215a69bfffa70bcb48573ff49b5a12bbaa96096ceac6636000d506027a"
+    },
+    "url": "https://cdn.modrinth.com/data/fuuu3xnx/versions/iEE85X0w/Searchables-neoforge-1.21.1-1.0.2.jar",
+    "needs": [],
+    "license": "MIT",
+    "modids": [
+      "searchables"
+    ]
+  },
+  {
+    "name": "Bookshelf",
+    "slug": "bookshelf-lib",
+    "project": "uy4Cnpcm",
+    "version": "1sdJl7J1",
+    "version_number": "21.1.81",
+    "server": "required",
+    "file": "bookshelf-neoforge-1.21.1-21.1.81.jar",
+    "size": 328813,
+    "hashes": {
+      "sha512": "78d4577a8e8fbb241216968475dd73f5b9e5efeb7da802b18a4e6c290e49af6cb4a5676e9855d0d8ff3613f967812e4bd363bbb9196c17c954d19454f84b2214",
+      "sha1": "efc4cda6da4dd879f24d057ed0a6413764c9ba40"
+    },
+    "url": "https://cdn.modrinth.com/data/uy4Cnpcm/versions/1sdJl7J1/bookshelf-neoforge-1.21.1-21.1.81.jar",
+    "needs": [],
+    "license": "LGPL-2.1-only",
+    "modids": [
+      "bookshelf"
+    ]
+  }
+]

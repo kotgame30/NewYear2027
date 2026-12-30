@@ -1,0 +1,18 @@
+Dark Whoosh by The-Sacha-Rush https://freesound.org/people/The-Sacha-Rush/sounds/657795/
+Bass Cinematic impact hit by ItsJowy https://freesound.org/people/ItsJowy/sounds/786705/
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Edited for FrostEye (trim, pitch, mix, EQ, fade).
+Northern Atlas · UI sound effects
+Kenney, CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+https://kenney.nl/assets/rpg-audio
+https://kenney.nl/assets/interface-sounds
+https://kenney.nl/assets/impact-sounds
+Downloaded from https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio
+Edited, layered and resampled to stereo PCM 48 kHz.
+branch: bookFlip2 + impactBell_heavy_002
+click: click_002 + impactGlass_heavy_003
+learn: impactBell_heavy_000 + beltHandle1 + glass_001 + impactGlass_light_001
+slot: metalClick + impactBell_heavy_002
+undo: bookFlip3 + impactBell_heavy_001
+
+Discovery (Kenney CC0): RPG Audio cloth2, handleSmallLeather, bookOpen, bookFlip1, bookFlip2, bookPlace2; Impact Sounds impactGlass_light_002, impactBell_heavy_002; Interface Sounds glass_002. Edited, layered, stereo PCM 48 kHz.

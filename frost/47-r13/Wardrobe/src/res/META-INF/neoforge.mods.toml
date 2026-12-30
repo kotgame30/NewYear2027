@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All rights reserved"
+
+[[mods]]
+modId="frostwardrobe"
+version="1.0.0"
+displayName="FROST WAR · Одежда"
+description="Четыре отдельные ячейки для тёплой одежды."
+
+[[mixins]]
+config="frostwardrobe.mixins.json"
+
+[[dependencies.frostwardrobe]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.frostwardrobe]]
+modId="cold_sweat"
+type="required"
+versionRange="[2.4.5]"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.frostwardrobe]]
+modId="frostwinter"
+type="required"
+versionRange="[1.0.0]"
+ordering="AFTER"
+side="BOTH"

@@ -6,7 +6,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
@@ -42,7 +41,7 @@ public final class SkillEffects {
         };
         var bus=NeoForge.EVENT_BUS;
         bus.addListener(SkillEffects::playerTick);
-        bus.addListener(EventPriority.LOW,SkillEffects::incoming);
+        bus.addListener(EventPriority.LOW,SkillEffects::landing);
         bus.addListener(SkillEffects::damage);
         bus.addListener(SkillEffects::bow);
         bus.addListener(SkillEffects::wood);
@@ -53,9 +52,9 @@ public final class SkillEffects {
     public static int bonus(ServerPlayer p,int id){return Skill.value(id,SkillData.level(p,id));}
     public static int level(ServerPlayer p,int id){return SkillData.level(p,id);}
     public static int localLevel(Player p,int id){return p instanceof ServerPlayer sp?level(sp,id):p.level().isClientSide&&p.isLocalPlayer()?SkillPackets.levels[id]:0;}
-    private static void incoming(LivingIncomingDamageEvent e){
-        if(e.getEntity() instanceof ServerPlayer p && e.getSource().is(DamageTypeTags.IS_FALL)){
-            int v=bonus(p,Skill.FALL);if(v>0)e.setAmount(e.getAmount()*(100-v)/100f);
+    private static void landing(LivingDamageEvent.Pre e){
+        if(e.getEntity() instanceof ServerPlayer p && e.getSource().is(DamageTypes.FALL)){
+            int v=bonus(p,Skill.FALL);if(v>0)e.setNewDamage(e.getNewDamage()*(100-v)/100f);
         }
     }
     private static void damage(LivingDamageEvent.Post e){
@@ -96,7 +95,10 @@ public final class SkillEffects {
     }
     public static float sprintExhaustion(Player player,float vanilla){
         if(player instanceof ServerPlayer p&&p.isSprinting()&&!p.isInWater()&&!p.isPassenger()){
-            int v=bonus(p,Skill.WINTER);if(v>0&&state(p).warm>p.serverLevel().getGameTime())return vanilla*(100-v)/100f;
+            if(p.getPersistentData().getLong("fwPursuit")>p.serverLevel().getGameTime())vanilla*=.6f;
+            int v=SurvivalSkills.level(p,SurvivalSkills.RATION)*10;
+            if(state(p).warm>p.serverLevel().getGameTime())v=Math.max(v,bonus(p,Skill.WINTER));
+            if(v>0)return vanilla*(100-v)/100f;
         }
         return vanilla;
     }
