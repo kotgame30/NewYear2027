@@ -1,0 +1,492 @@
+{
+  "snowman.idle": {
+    "sounds": [
+      "frostbestiary:voice/snowman/idle"
+    ]
+  },
+  "snowman.alert": {
+    "sounds": [
+      "frostbestiary:voice/snowman/alert"
+    ]
+  },
+  "snowman.attack": {
+    "sounds": [
+      "frostbestiary:voice/snowman/attack"
+    ]
+  },
+  "snowman.hurt": {
+    "sounds": [
+      "frostbestiary:voice/snowman/hurt"
+    ]
+  },
+  "snowman.death": {
+    "sounds": [
+      "frostbestiary:voice/snowman/death"
+    ]
+  },
+  "snowman.move": {
+    "sounds": [
+      "frostbestiary:voice/snowman/move"
+    ]
+  },
+  "snowman.special": {
+    "sounds": [
+      "frostbestiary:voice/snowman/special"
+    ]
+  },
+  "soldier.idle": {
+    "sounds": [
+      "frostbestiary:voice/soldier/idle"
+    ]
+  },
+  "soldier.alert": {
+    "sounds": [
+      "frostbestiary:voice/soldier/alert"
+    ]
+  },
+  "soldier.attack": {
+    "sounds": [
+      "frostbestiary:voice/soldier/attack"
+    ]
+  },
+  "soldier.hurt": {
+    "sounds": [
+      "frostbestiary:voice/soldier/hurt"
+    ]
+  },
+  "soldier.death": {
+    "sounds": [
+      "frostbestiary:voice/soldier/death"
+    ]
+  },
+  "soldier.move": {
+    "sounds": [
+      "frostbestiary:voice/soldier/move"
+    ]
+  },
+  "soldier.special": {
+    "sounds": [
+      "frostbestiary:voice/soldier/special"
+    ]
+  },
+  "keeper.idle": {
+    "sounds": [
+      "frostbestiary:voice/keeper/idle"
+    ]
+  },
+  "keeper.alert": {
+    "sounds": [
+      "frostbestiary:voice/keeper/alert"
+    ]
+  },
+  "keeper.attack": {
+    "sounds": [
+      "frostbestiary:voice/keeper/attack"
+    ]
+  },
+  "keeper.hurt": {
+    "sounds": [
+      "frostbestiary:voice/keeper/hurt"
+    ]
+  },
+  "keeper.death": {
+    "sounds": [
+      "frostbestiary:voice/keeper/death"
+    ]
+  },
+  "keeper.move": {
+    "sounds": [
+      "frostbestiary:voice/keeper/move"
+    ]
+  },
+  "keeper.special": {
+    "sounds": [
+      "frostbestiary:voice/keeper/special"
+    ]
+  },
+  "mimic.idle": {
+    "sounds": [
+      "frostbestiary:voice/mimic/idle"
+    ]
+  },
+  "mimic.alert": {
+    "sounds": [
+      "frostbestiary:voice/mimic/alert"
+    ]
+  },
+  "mimic.attack": {
+    "sounds": [
+      "frostbestiary:voice/mimic/attack"
+    ]
+  },
+  "mimic.hurt": {
+    "sounds": [
+      "frostbestiary:voice/mimic/hurt"
+    ]
+  },
+  "mimic.death": {
+    "sounds": [
+      "frostbestiary:voice/mimic/death"
+    ]
+  },
+  "mimic.move": {
+    "sounds": [
+      "frostbestiary:voice/mimic/move"
+    ]
+  },
+  "mimic.special": {
+    "sounds": [
+      "frostbestiary:voice/mimic/special"
+    ]
+  },
+  "rimewolf.idle": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/idle"
+    ]
+  },
+  "rimewolf.alert": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/alert"
+    ]
+  },
+  "rimewolf.attack": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/attack"
+    ]
+  },
+  "rimewolf.hurt": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/hurt"
+    ]
+  },
+  "rimewolf.death": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/death"
+    ]
+  },
+  "rimewolf.move": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/move"
+    ]
+  },
+  "rimewolf.special": {
+    "sounds": [
+      "frostbestiary:voice/rimewolf/special"
+    ]
+  },
+  "blizzard.idle": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/idle"
+    ]
+  },
+  "blizzard.alert": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/alert"
+    ]
+  },
+  "blizzard.attack": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/attack"
+    ]
+  },
+  "blizzard.hurt": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/hurt"
+    ]
+  },
+  "blizzard.death": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/death"
+    ]
+  },
+  "blizzard.move": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/move"
+    ]
+  },
+  "blizzard.special": {
+    "sounds": [
+      "frostbestiary:voice/blizzard/special"
+    ]
+  },
+  "bear.idle": {
+    "sounds": [
+      "frostbestiary:voice/bear/idle"
+    ]
+  },
+  "bear.alert": {
+    "sounds": [
+      "frostbestiary:voice/bear/alert"
+    ]
+  },
+  "bear.attack": {
+    "sounds": [
+      "frostbestiary:voice/bear/attack"
+    ]
+  },
+  "bear.hurt": {
+    "sounds": [
+      "frostbestiary:voice/bear/hurt"
+    ]
+  },
+  "bear.death": {
+    "sounds": [
+      "frostbestiary:voice/bear/death"
+    ]
+  },
+  "bear.move": {
+    "sounds": [
+      "frostbestiary:voice/bear/move"
+    ]
+  },
+  "bear.special": {
+    "sounds": [
+      "frostbestiary:voice/bear/special"
+    ]
+  },
+  "raven.idle": {
+    "sounds": [
+      "frostbestiary:voice/raven/idle"
+    ]
+  },
+  "raven.alert": {
+    "sounds": [
+      "frostbestiary:voice/raven/alert"
+    ]
+  },
+  "raven.attack": {
+    "sounds": [
+      "frostbestiary:voice/raven/attack"
+    ]
+  },
+  "raven.hurt": {
+    "sounds": [
+      "frostbestiary:voice/raven/hurt"
+    ]
+  },
+  "raven.death": {
+    "sounds": [
+      "frostbestiary:voice/raven/death"
+    ]
+  },
+  "raven.move": {
+    "sounds": [
+      "frostbestiary:voice/raven/move"
+    ]
+  },
+  "raven.special": {
+    "sounds": [
+      "frostbestiary:voice/raven/special"
+    ]
+  },
+  "candle.idle": {
+    "sounds": [
+      "frostbestiary:voice/candle/idle"
+    ]
+  },
+  "candle.alert": {
+    "sounds": [
+      "frostbestiary:voice/candle/alert"
+    ]
+  },
+  "candle.attack": {
+    "sounds": [
+      "frostbestiary:voice/candle/attack"
+    ]
+  },
+  "candle.hurt": {
+    "sounds": [
+      "frostbestiary:voice/candle/hurt"
+    ]
+  },
+  "candle.death": {
+    "sounds": [
+      "frostbestiary:voice/candle/death"
+    ]
+  },
+  "candle.move": {
+    "sounds": [
+      "frostbestiary:voice/candle/move"
+    ]
+  },
+  "candle.special": {
+    "sounds": [
+      "frostbestiary:voice/candle/special"
+    ]
+  },
+  "witch.idle": {
+    "sounds": [
+      "frostbestiary:voice/witch/idle"
+    ]
+  },
+  "witch.alert": {
+    "sounds": [
+      "frostbestiary:voice/witch/alert"
+    ]
+  },
+  "witch.attack": {
+    "sounds": [
+      "frostbestiary:voice/witch/attack"
+    ]
+  },
+  "witch.hurt": {
+    "sounds": [
+      "frostbestiary:voice/witch/hurt"
+    ]
+  },
+  "witch.death": {
+    "sounds": [
+      "frostbestiary:voice/witch/death"
+    ]
+  },
+  "witch.move": {
+    "sounds": [
+      "frostbestiary:voice/witch/move"
+    ]
+  },
+  "witch.special": {
+    "sounds": [
+      "frostbestiary:voice/witch/special"
+    ]
+  },
+  "drift.idle": {
+    "sounds": [
+      "frostbestiary:voice/drift/idle"
+    ]
+  },
+  "drift.alert": {
+    "sounds": [
+      "frostbestiary:voice/drift/alert"
+    ]
+  },
+  "drift.attack": {
+    "sounds": [
+      "frostbestiary:voice/drift/attack"
+    ]
+  },
+  "drift.hurt": {
+    "sounds": [
+      "frostbestiary:voice/drift/hurt"
+    ]
+  },
+  "drift.death": {
+    "sounds": [
+      "frostbestiary:voice/drift/death"
+    ]
+  },
+  "drift.move": {
+    "sounds": [
+      "frostbestiary:voice/drift/move"
+    ]
+  },
+  "drift.special": {
+    "sounds": [
+      "frostbestiary:voice/drift/special"
+    ]
+  },
+  "whaler.idle": {
+    "sounds": [
+      "frostbestiary:voice/whaler/idle"
+    ]
+  },
+  "whaler.alert": {
+    "sounds": [
+      "frostbestiary:voice/whaler/alert"
+    ]
+  },
+  "whaler.attack": {
+    "sounds": [
+      "frostbestiary:voice/whaler/attack"
+    ]
+  },
+  "whaler.hurt": {
+    "sounds": [
+      "frostbestiary:voice/whaler/hurt"
+    ]
+  },
+  "whaler.death": {
+    "sounds": [
+      "frostbestiary:voice/whaler/death"
+    ]
+  },
+  "whaler.move": {
+    "sounds": [
+      "frostbestiary:voice/whaler/move"
+    ]
+  },
+  "whaler.special": {
+    "sounds": [
+      "frostbestiary:voice/whaler/special"
+    ]
+  },
+  "aurora.idle": {
+    "sounds": [
+      "frostbestiary:voice/aurora/idle"
+    ]
+  },
+  "aurora.alert": {
+    "sounds": [
+      "frostbestiary:voice/aurora/alert"
+    ]
+  },
+  "aurora.attack": {
+    "sounds": [
+      "frostbestiary:voice/aurora/attack"
+    ]
+  },
+  "aurora.hurt": {
+    "sounds": [
+      "frostbestiary:voice/aurora/hurt"
+    ]
+  },
+  "aurora.death": {
+    "sounds": [
+      "frostbestiary:voice/aurora/death"
+    ]
+  },
+  "aurora.move": {
+    "sounds": [
+      "frostbestiary:voice/aurora/move"
+    ]
+  },
+  "aurora.special": {
+    "sounds": [
+      "frostbestiary:voice/aurora/special"
+    ]
+  },
+  "crystal.idle": {
+    "sounds": [
+      "frostbestiary:voice/crystal/idle"
+    ]
+  },
+  "crystal.alert": {
+    "sounds": [
+      "frostbestiary:voice/crystal/alert"
+    ]
+  },
+  "crystal.attack": {
+    "sounds": [
+      "frostbestiary:voice/crystal/attack"
+    ]
+  },
+  "crystal.hurt": {
+    "sounds": [
+      "frostbestiary:voice/crystal/hurt"
+    ]
+  },
+  "crystal.death": {
+    "sounds": [
+      "frostbestiary:voice/crystal/death"
+    ]
+  },
+  "crystal.move": {
+    "sounds": [
+      "frostbestiary:voice/crystal/move"
+    ]
+  },
+  "crystal.special": {
+    "sounds": [
+      "frostbestiary:voice/crystal/special"
+    ]
+  }
+}

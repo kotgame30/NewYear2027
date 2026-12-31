@@ -1,0 +1,4 @@
+resources/** -text
+resources/**/*.ogg binary
+*.java text eol=lf
+*.py text eol=lf
