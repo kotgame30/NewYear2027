@@ -1,0 +1,8 @@
+Lynx SFX for R13.2. Edits: noise reduction, trimming, pitch, layering and echo.
+01,03,08,10,11: Bobcat (Lynx rufus), Texas, iNaturalist CC0 via https://sfxjar.com/animals/lynx/ and https://www.inaturalist.org/observations/362072968
+02,09: Man walking on the snow, Clément Bucco-Lechat, CC BY-SA 3.0
+https://commons.wikimedia.org/wiki/File:Man_walking_on_the_snow.ogg
+These two adaptations and demo audio are CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+CC0 sources: rubberduck, 100 CC0 SFX https://opengameart.org/content/100-cc0-sfx
+AntumDeluge / dave.des, Large Wings Flap https://opengameart.org/content/large-wings-flap
+https://creativecommons.org/publicdomain/zero/1.0/

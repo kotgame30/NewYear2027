@@ -1,0 +1,9 @@
+Klepka, Keeper of the Forge | FrostWanderers, R13.2
+Sound sources from Freesound, CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+michorvath - Anvil Hit 1 https://freesound.org/people/michorvath/sounds/270589/
+SamsterBirdies - Hammering on Anvil https://freesound.org/people/SamsterBirdies/sounds/363169/
+LarsErikErtzgaardRingen - Blacksmith.wav https://freesound.org/people/LarsErikErtzgaardRingen/sounds/609757/
+Mafon2 - Chain rustle https://freesound.org/people/Mafon2/sounds/347820/
+hnhnh - fire-whoosh.wav https://freesound.org/people/hnhnh/sounds/244926/
+Edited, resampled, layered with synthesized impact transients. Mono Vorbis 32 kHz.
+06 fire, 07 reflection, 08 healing.

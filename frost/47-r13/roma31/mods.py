@@ -1,4 +1,4 @@
-"""Build the seven R13.2 mod changes on a verified 0.9.17 input only."""
+"""Build the eight R13.2 mod changes on a verified 0.9.17 input only."""
 from pathlib import Path
 import os
 import shutil
@@ -62,6 +62,18 @@ def place_sites(base, journal, result, work, cp):
         package(result / src.name, {name: patch.read_bytes()}, src)
 
 
+
+def build_wanderers(base, result, work, cp):
+    source = WINTER / "wanderers"
+    sys.path.insert(0, str(source))
+    from audio_bank import add_sounds
+    name = "FrostWanderers-1.0.0.jar"
+    files = sorted((source / "src").rglob("*.java"))
+    changes = compile_java(files, work / "wanderers", cp)
+    add_sounds(changes)
+    package(result / name, changes, base / name)
+
+
 def build_mods(base, cp_file, work):
     libs = cp_file.read_text(encoding="utf-8-sig").strip()
     cp = sorted(base.glob("*.jar")) + [Path(k) for k in libs.split(os.pathsep)]
@@ -82,4 +94,5 @@ def build_mods(base, cp_file, work):
     full_cp.write_text(os.pathsep.join(map(str, cp)), encoding="utf-8")
     subprocess.run([*python, WINTER / "bestiary/forge.py",
                     "--classpath-file", full_cp, "--out", result], check=True)
+    build_wanderers(base, result, work, cp)
     return result

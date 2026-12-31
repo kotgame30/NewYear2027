@@ -30,8 +30,10 @@ public final class WanderView {
         }
         @Override public void render(Walker e,float yaw,float part,PoseStack ps,MultiBufferSource out,int light){
             super.render(e,yaw,part,ps,out,light);
-            Signs.cast(e,part,ps,out);
+            Signs.cast(e,part,ps,out,model.rig);
         }
+        // Custom death poses replace the default sideways tumble.
+        @Override protected float getFlipDegrees(Walker e){return 0;}
         @Override public ResourceLocation getTextureLocation(Walker e){return model.rig.texture;}
     }
     static final class Puppet extends EntityModel<Walker> {
