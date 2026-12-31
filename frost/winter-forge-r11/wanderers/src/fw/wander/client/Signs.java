@@ -61,114 +61,48 @@ final class Signs {
             prev=pos;u=dir;
         }
     }
-    void bell(Walker m,double f){
-        double t=f-TOLL.impact;
-        for(int ring=0;ring<3;ring++){
-            double age=t-20*ring;
-            if(age< -11||age>=14)continue;
-            double opacity=bump(age,-11,-7,11,14);
-            Vec3 gap=Trails.passage(m,ring);
-            double half=acos(Trails.GAP_COS);
-            int color=ring==0?0xff932d:ring==1?0xffc241:0xffac20;
-            double radius=Trails.wave(max(0,age));
-            if(age>=0){
-                belt(m,Vec3.ZERO,gap.yRot((float)half),2*(PI-half),radius,64,color,opacity,.38,.085);
+    // Sample exactly the same grip path as the animation, in model units.
+    // The thin leading edge and the fading inner ribbon travel with the tip.
+    void hunterCut(Vec3 dir,double f){
+        double alpha=bump(f,8,10.6,12.4,16.3);
+        if(alpha<.005)return;
+        double spark=pulse(f,CUT.impact+.35,.71);
+        if(spark>.025){
+            Vec3 center=dir.scale(1.48).add(0,1.04,0);
+            kite(center,UP.scale(.25*spark),across(dir).scale(.038),0xffedff,spark);
+            kite(center,UP.scale(.034),across(dir).scale(.21*spark),0xe4c3ff,spark);
+        }
+        Vec3 side=across(dir),prev=null,inner=null;
+        for(int i=0;i<=16;i++){
+            double u=i/16.,time=f-2.65*u;
+            var grip=GrouseMotion.stroke(time);
+            V tip=grip.tip(),back=grip.center().sub(tip).times(.42*(1-u*u));
+            Vec3 edge=dir.scale(tip.z()/24).add(side.scale(tip.x()/24)).add(0,tip.y()/24,0);
+            Vec3 base=edge.add(dir.scale(back.z()/24)).add(side.scale(back.x()/24)).add(0,back.y()/24,0);
+            if(i!=0){
+                sheet(prev,edge,base,inner,0xb675fb,.62*alpha*(1-u),0);
+                strip(prev,edge,UP.scale(.015*(1-u*.7)),0xf7deff,alpha*(1-u));
             }
-            // The two lit tips retreat with the expanding wave. A teal double
-            // chevron inside the open sector is visible before every toll.
-            for(int j:new int[]{-1,1}){
-                Vec3 end=gap.yRot((float)(j*half));
-                Vec3 a=floorAt(m,end.scale(max(1.34,radius)));
-                kite(a.add(0,.23,0),UP.scale(.23),across(end).scale(.095),0xffd681,opacity);
-                Vec3 point=floorAt(m,gap.scale(max(2.1,radius+1.06))).add(0,.035,0);
-                for(int k=0;k<2;k++){
-                    Vec3 tip=point.add(gap.scale(-.46*k));
-                    Vec3 base=tip.subtract(gap.scale(.34)).add(across(gap).scale(.39*j));
-                    strip(tip,base,across(base.subtract(tip)).normalize().scale(.071),0x169f96,opacity);
-                }
-            }
+            prev=edge;inner=base;
         }
     }
-    void stageCut(Walker m,double f,boolean sun){
-        double t=f-CROSS.impact-(sun?14:0);
-        if(t< -12||t>=7)return;
-        Vec3 center=m.focus().subtract(origin);
-        Vec3 dir=Trails.slash(m,sun),normal=across(dir);
-        int color=sun?0xffa51b:0x893acc;
-        double alpha=bump(t,-12,-8,2,7);
-        double flash=pulse(t,.73,1.8);
-        Vec3 prev=null;
-        for(int i=-12;i<=12;i++){
-            Vec3 point=floorAt(m,center.add(dir.scale(3.43*i/12.)));
-            if(prev!=null&&abs(prev.y-point.y)<1.24){
-                strip(prev,point,normal.scale(.061+flash*.09),color,alpha);
-                for(int s=-1;s<=1;s+=2){
-                    Vec3 edge=normal.scale(.87*s);
-                    sheet(prev,point,point.add(edge),prev.add(edge),color,.21*alpha,0);
-                }
-                double peak=flash*(2.25-abs(i)*.089);
-                if(peak>.04)sheet(prev,point,point.add(0,peak,0),prev.add(0,peak,0),color,alpha,0);
-            }
-            if(i%6==0)kite(point.add(0,.02,0),dir.scale(.27),normal.scale(.21),color,alpha);
-            prev=point;
-        }
-    }
-    void hammer(Walker m,double f,Vec3 dir){
-        double t=f-FORGE.impact;
-        if(t>=12)return;
-        double hit=step(0,5,t),a=bump(t,-19,-13,4,12);
-        Vec3 at=dir.scale(1.4);
-        int color=Trails.gem(m);
-        belt(m,at,dir,2*PI,3.98,60,color,a*.88,.12+.53*pulse(t,2,2),.054);
-        if(t>0)belt(m,at,dir,2*PI,hit*3.93,36,color,a,.65,.16);
-        for(int j=0;j<12;j++){
-            Vec3 d=polar(2*PI*j/12.);
-            Vec3 pos=floorAt(m,at.add(d.scale(3.71)));
-            double width=j%3==0?.26:.15;
-            kite(pos,d.scale(width),across(d).scale(width*.57),color,a);
-        }
-    }
-    void route(Walker m,double f){
-        double alpha=bump(f,6,13,24,27);
-        if(alpha<.01)return;
-        Vec3 delta=m.focus().subtract(origin);
-        int count=min(34,(int)ceil(delta.length()/.57));
-        Vec3 d=Trails.forward(m),side=across(d);
-        for(int i=2;i<count;i++){
-            Vec3 a=floorAt(m,delta.scale((i+(f*.14%1))/count));
-            double width=i%3==0?.095:.055;
-            kite(a,d.scale(.22),side.scale(width),0x277fd9,alpha);
-        }
-    }
-    // A broad arc with a fine luminous leading edge, tangent to the riposte.
-    void swing(Vec3 dir,double t,double r,int color,double tilt,boolean reversed){
-        if(t< -4||t>5)return;
-        double opacity=bump(t,-4,-1,1,5);
-        double head=step(-4,3,t)*3.2-1.6;
-        Vec3 prev=null,inner=null;
-        for(int j=0;j<=24;j++){
-            double u=(double)j/24;
-            double a=head-u*1.72;
-            Vec3 front=dir.yRot((float)(reversed?-a:a));
-            Vec3 p=front.scale(r).add(0,1.11+tilt*sin(a),0);
-            Vec3 q=p.subtract(front.scale(.32*(1-u*u))).add(0,.084*(1-u),0);
-            if(prev!=null){
-                sheet(prev,p,q,inner,color,opacity*(1-u),0);
-                strip(prev,p,UP.scale(.019),color,opacity*(1-u));
-            }
-            prev=p;inner=q;
-        }
-    }
-    void ward(Vec3 dir,double f){
-        double alpha=bump(f,3,7,26,30);
+    void ward(Vec3 dir,double f,double since){
+        double alpha=bump(f,3,7,26.6,28.2);
         if(alpha<=.01)return;
         Vec3 pivot=dir.scale(.94).add(0,1.35,0);
         Vec3 side=across(dir);
         for(int i=0;i<8;i++){
             double a=f*.053+i*PI*.25;
+            if(since>=0&&since<7){
+                double spread=step(0,7,since);
+                Vec3 ray=side.scale(sin(a)).add(UP.scale(cos(a)));
+                Vec3 axis=side.scale(cos(a)).subtract(UP.scale(sin(a)));
+                kite(pivot.add(ray.scale(.25+.89*spread)),ray.scale(.19),axis.scale(.034),
+                    0xfff0cc,alpha*(1-spread));
+            }
             Vec3 ray=side.scale(sin(a)).add(UP.scale(cos(a)));
             Vec3 axis=side.scale(cos(a)).subtract(UP.scale(sin(a)));
-            double r=.75+.125*alpha;
+            double r=.71+.165*alpha+.045*ring(f,7,1.08,.33);
             kite(pivot.add(ray.scale(r)),ray.scale(.13),axis.scale(.057),0xe8c5ff,alpha);
             Vec3 last=null;
             for(int j=0;j<=6;j++){
@@ -179,11 +113,35 @@ final class Signs {
             }
         }
     }
-    static void cast(Walker m,float part,PoseStack ps,MultiBufferSource buf){
-        if(!m.isAlive()||m.isInvisible())return;
-        if(m.echo){
-            Signs s=new Signs(ps,buf,m.getPosition(part));
-            s.belt(m,Vec3.ZERO,polar(0),2*PI,.81,16,0x6cf3dc,.82,.22,.035);
+    static void cast(Walker m,float part,PoseStack ps,MultiBufferSource buf,Rig rig){
+        if(m.isInvisible())return;
+        if(m.kind==Kind.OWL){
+            if(m.motion()!=IDLE||!m.isAlive())
+                new OwlSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).cast(part);
+            return;
+        }
+        if(m.kind==Kind.STAG){
+            new StagSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).cast(part);
+            return;
+        }
+        if(m.kind==Kind.SMITH){
+            if(m.motion()!=IDLE||!m.isAlive())
+                new SmithSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).cast(part);
+            return;
+        }
+        if(m.kind==Kind.LYNX){
+            if(m.motion()!=IDLE||!m.isAlive())
+                new LynxSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).cast(part);
+            return;
+        }
+        if(m.kind==Kind.WIDOW){
+            if(m.echo||m.motion()!=IDLE||!m.isAlive())
+                new WidowSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).cast();
+            return;
+        }
+        if(!m.isAlive()){
+            if(m.kind==Kind.DANCER&&m.deathTime>0)
+                new DancerSigns(m,new Signs(ps,buf,m.getPosition(part)),rig,part).farewell(m.deathTime-1+part);
             return;
         }
         Move a=m.motion();
@@ -192,16 +150,11 @@ final class Signs {
         double f=m.phase()+part;
         Vec3 dir=Trails.forward(m);
         switch(a){
-            case WARD->s.ward(dir,f);
-            case TOLL->s.bell(m,f);
-            case CROSS->{
-                s.stageCut(m,f,false);s.stageCut(m,f,true);
-                s.swing(dir,f-a.impact,2.14,0xbe6fff,-.62,false);
-                s.swing(dir,f-a.impact-14,2.14,0xffcb45,.62,true);
-            }
-            case FORGE->s.hammer(m,f,dir);
-            case SCRIPT->s.route(m,f);
-            case CUT,STAB,RIPOSTE->s.swing(dir,f-a.impact,a==STAB?1.26:1.88,m.kind.color,.46,a==STAB);
+            case WARD->s.ward(dir,f,96-m.aura()+part);
+            case TOLL->new BellSigns(m,s,dir,f).toll(rig);
+            case CRUSH->{if(m.kind==Kind.BELL)new BellSigns(m,s,dir,f).crush(rig);}
+            case CROSS,RIPOSTE->new DancerSigns(m,s,rig,part).cast();
+            case CUT->s.hunterCut(dir,f);
             default->{}
         }
     }
@@ -211,6 +164,7 @@ final class Signs {
         if(len<=0||d.lengthSqr()<.001)return;
         Signs s=new Signs(ps,buf,c.getPosition(part));
         int type=c.form();
+        if(type==Comet.STAR)StagSigns.feather(s,d,c.tickCount+part);
         int rgb=type==Comet.STAR?0x5dffe0:type==Comet.ICE?0xa9ddff:0x6dacff;
         double width=type==Comet.BLADE?.14:type==Comet.ICE?.035:.057;
         Vec3 edge=across(d).normalize().scale(width);

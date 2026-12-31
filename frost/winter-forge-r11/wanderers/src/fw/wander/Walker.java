@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.*;
 import org.joml.Vector3f;
@@ -61,6 +62,7 @@ public final class Walker extends Monster {
     void aura(int n){entityData.set(AURA,level().getGameTime()+n);}
     void aim(Vec3 v){entityData.set(FOCUS,v.toVector3f());}
     void begin(Move move){
+        if(kind==Kind.LYNX||kind==Kind.OWL)charge(0);
         entityData.set(START,level().getGameTime());entityData.set(MOTION,move.ordinal());
         getNavigation().stop();path=0;
     }
@@ -233,6 +235,44 @@ public final class Walker extends Monster {
         }
         roam=9;
     }
+    private int nextCall;
+    @Override public void setTarget(LivingEntity target){
+        var old=getTarget();
+        super.setTarget(target);
+        if(kind!=Kind.BELL&&!echo && !level().isClientSide && old!=getTarget()
+                && getTarget() instanceof ServerPlayer && tickCount>=nextCall){
+            if(kind==Kind.DANCER)sound(DancerSounds.MASK,.68f,1);
+            else if(kind==Kind.WIDOW)sound(WidowSounds.WAKE,.81f,1);
+            else if(kind==Kind.OWL)sound(OwlSounds.ALERT,1.38f,1);
+            else if(kind==Kind.STAG)sound(StagSounds.ALERT,.82f,1);
+            else if(kind==Kind.SMITH)sound(SmithSounds.ALERT,.82f,1);
+            else if(kind==Kind.LYNX)sound(LynxSounds.ALERT,1.05f,1);
+            else sound(GrouseSounds.ALERT,1.08f,1);
+            nextCall=tickCount+160;
+        }
+    }
+    @Override protected void playStepSound(BlockPos pos,BlockState block){
+        if(kind==Kind.WIDOW)return;
+        if(kind==Kind.OWL){
+            if(!level().isClientSide&&motion()==Move.IDLE)sound(OwlSounds.STEP,.43f,1);
+            return;
+        }
+        if(kind==Kind.STAG){
+            if(!level().isClientSide&&motion()==Move.IDLE)sound(StagSounds.STEP,.43f,1);
+            return;
+        }
+        if(kind==Kind.SMITH){
+            if(!level().isClientSide&&motion()==Move.IDLE)sound(SmithSounds.STEP,.45f,1);
+            return;
+        }
+        if(kind==Kind.LYNX){
+            if(!level().isClientSide&&motion()==Move.IDLE)sound(LynxSounds.PAW,.36f,1);
+            return;
+        }
+        if(kind!=Kind.BELL&&kind!=Kind.DANCER){super.playStepSound(pos,block);return;}
+        if(!level().isClientSide && !(block.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock))
+            sound(kind==Kind.BELL?BellSounds.STEP:DancerSounds.STEP,.42f,1);
+    }
     void sound(SoundEvent event,float volume,float pitch){playSound(event,volume,pitch);}
     @Override public boolean hurt(DamageSource source,float amount){
         if(level().isClientSide)return false;
@@ -259,13 +299,24 @@ public final class Walker extends Monster {
     }
     @Override protected SoundEvent getHurtSound(DamageSource source){
         return switch(kind){
-            case BELL->SoundEvents.CHAIN_HIT;
-            case WIDOW,LYNX->SoundEvents.AMETHYST_BLOCK_HIT;
-            case DANCER->SoundEvents.BAMBOO_WOOD_HIT;
-            case SMITH->SoundEvents.ANVIL_HIT;
-            case STAG->SoundEvents.GOAT_HURT;
-            default->SoundEvents.PARROT_HURT;
+            case CAPERCAILLIE->GrouseSounds.HURT;
+            case BELL->BellSounds.HURT;
+            case WIDOW->WidowSounds.HURT;
+            case LYNX->LynxSounds.HURT;
+            case DANCER->DancerSounds.HURT;
+            case SMITH->SmithSounds.HURT;
+            case STAG->StagSounds.HURT;
+            case OWL->OwlSounds.HURT;
         };
     }
-    @Override protected SoundEvent getDeathSound(){return SoundEvents.AMETHYST_CLUSTER_BREAK;}
+    @Override protected SoundEvent getDeathSound(){
+        if(kind==Kind.OWL)return OwlSounds.FALL;
+        if(kind==Kind.STAG)return StagSounds.FALL;
+        if(kind==Kind.SMITH)return SmithSounds.FALL;
+        if(kind==Kind.LYNX)return LynxSounds.FALL;
+        if(kind==Kind.BELL)return BellSounds.FALL;
+        if(kind==Kind.DANCER)return DancerSounds.FALL;
+        if(kind==Kind.WIDOW)return WidowSounds.FALL;
+        return kind==Kind.CAPERCAILLIE?GrouseSounds.FALL:SoundEvents.AMETHYST_CLUSTER_BREAK;
+    }
 }

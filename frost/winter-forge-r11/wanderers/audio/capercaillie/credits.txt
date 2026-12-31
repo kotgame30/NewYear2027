@@ -1,0 +1,10 @@
+Глухарь · звуковые эффекты для R13.2
+01 — обнаружение, 02 — раскрытие хвоста и звон, 03 — парирование, 04 — сабля, 05 — ранение, 06 — гибель.
+Обработка: нарезка, изменение высоты, фильтрация, смешивание, реверберация. Моно OGG Vorbis 32 кГц.
+01, 05, 06: Lawrence Shove, The British Library Board. Western Capercaillie (Tetrao urogallus) (W1CDR0001418 BD47), самка с птенцами.
+https://commons.wikimedia.org/wiki/File:Western_Capercaillie_(Tetrao_urogallus)_(W1CDR0001418_BD47).ogg
+Эти три адаптации и сборное аудиодемо под CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+02, 03, 04: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+Дополнительные источники CC0 для всего набора:
+AntumDeluge, Large Wings Flap (dave.des, fast simple chop 5) https://opengameart.org/content/large-wings-flap
+rubberduck, 100 CC0 SFX (bell_01, bell_03, metal_02, metal_04, metal_05, metal_11, hit_02) https://opengameart.org/content/100-cc0-sfx

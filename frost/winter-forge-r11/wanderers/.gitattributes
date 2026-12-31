@@ -1,0 +1,2 @@
+audio/**/*.ogg binary
+audio/**/credits.txt -text whitespace=cr-at-eol

@@ -27,7 +27,9 @@ def data():
             p['id']=k;p['item']='frosteye:'+key
     return config
 def assets(render=True):
+    from audio_bank import add_sounds
     out={}
+    add_sounds(out)
     out['META-INF/neoforge.mods.toml']=(here/'neoforge.mods.toml').read_bytes()
     out['pack.mcmeta']=dump({'pack':{'description':'Frost War · Странники Долгой ночи','pack_format':34}})
     lang={'entity.frostwanderers.afterimage':'Осколок зеркала','entity.frostwanderers.comet':'Осколок севера'}
@@ -66,7 +68,7 @@ def build(mode='release'):
                 assert z.read(key)==blob
                 if key.endswith('.json'):json.loads(blob)
         stamp={'file':target.name,'sha256':sha(target),'entries':len(add),'eye':sha(lab/'server/mods'/eye),
-               'inputs':{p.relative_to(here).as_posix():sha(p)for p in files+[here/'pack.py',here/'neoforge.mods.toml']+sorted((here/'art').glob('*.py'))}}
+               'inputs':{p.relative_to(here).as_posix():sha(p)for p in files+[here/'pack.py',here/'neoforge.mods.toml',here/'audio_bank.py']+sorted((here/'art').glob('*.py'))+sorted(p for p in (here/'audio').rglob('*') if p.is_file())}}
         record(home/(target.name+'.json'),stamp)
         print(target,len(add),target.stat().st_size,stamp['sha256'])
 if __name__=='__main__':build(*sys.argv[1:])

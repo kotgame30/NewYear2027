@@ -50,7 +50,8 @@ final class Tactics {
         switch(a){
             case CUT,CRUSH,STAB,RIPOSTE,BUTT->quick(w,p,a,f);
             case WARD->{
-                if(f==7)m.sound(SoundEvents.ENCHANTMENT_TABLE_USE,.8f,1.56f);
+                // Brass transient after the feathers open, at the beginning of protection.
+                if(f==3)m.sound(GrouseSounds.FAN,.90f,1);
                 if(f==27)m.sound(SoundEvents.CHAIN_HIT,.64f,.9f);
             }
             case TOLL->toll(w,f);
@@ -61,8 +62,8 @@ final class Tactics {
             case FORGE->forge(w,f);
             case INLAY->{
                 if(f==a.impact){
-                    m.charge((m.charge()+1)%3);m.sound(SoundEvents.GRINDSTONE_USE,.56f,1.55f);
-                    Trails.burst(w,m.position().add(0,1.2,0),Trails.gem(m),17,.52);
+                    m.charge((m.charge()+1)%3);m.sound(SmithSounds.SET,.73f,1);
+                    Trails.burst(w,m.position().add(0,1.2,0),Trails.gem(m),5,.27);
                 }
             }
             case DRAW,FAN,SCOPE->shoot(w,p,a,f);
@@ -118,17 +119,21 @@ final class Tactics {
         cycle++;waveHits.clear();
         track(p,a);face();
         switch(a){
-            case WARD->{ward=128;m.sound(SoundEvents.BEACON_POWER_SELECT,.66f,1.72f);}
-            case TOLL->{ward=173;m.sound(SoundEvents.BELL_RESONATE,1f,.68f);}
-            case CROSS->{ward=95;m.sound(SoundEvents.TRIPWIRE_CLICK_ON,1.1f,.56f);}
-            case FADE->{ward=130;m.sound(SoundEvents.AMETHYST_BLOCK_RESONATE,1f,1.15f);}
-            case SCRIPT->{ward=122;m.sound(SoundEvents.CAT_HISS,1,.65f);}
-            case LEAP->m.sound(SoundEvents.CAT_HISS,.8f,.87f);
-            case FORGE->{ward=100;m.sound(SoundEvents.ANVIL_HIT,.68f,.65f);}
-            case DRAW,FAN->m.sound(SoundEvents.CROSSBOW_LOADING_END.value(),.8f,a==FAN?.85f:1.55f);
-            case SCOPE->m.sound(SoundEvents.TRIPWIRE_CLICK_ON,1.3f,.6f);
-            case BUTT->ward=75;
-            case INLAY->m.sound(SoundEvents.CHAIN_HIT,.8f,1.55f);
+            case WARD->ward=128;
+            case TOLL->{ward=173;m.sound(BellSounds.LIFT,.67f,1);}
+            case CRUSH->{
+                if(m.kind==Kind.SMITH)m.sound(SmithSounds.LIFT,.78f,1);
+            }
+            case CROSS->{ward=95;m.sound(DancerSounds.READY,.81f,1);}
+            case FADE->{ward=130;m.sound(WidowSounds.CAST,.88f,1);}
+            case SCRIPT->{ward=122;m.sound(LynxSounds.FOCUS,.88f,1);}
+            case RIPOSTE,STAB->{}
+            case LEAP->m.sound(LynxSounds.FOCUS,.75f,1);
+            case FORGE->{ward=100;m.sound(SmithSounds.STOKE,.9f,1);}
+            case DRAW,FAN->m.sound(a==FAN?StagSounds.GATHER:StagSounds.DRAW,.85f,1);
+            case SCOPE->m.sound(OwlSounds.RAISE,.82f,1);
+            case BUTT->{ward=75;m.sound(m.kind==Kind.STAG?StagSounds.BRACE:OwlSounds.BRACE,.86f,1);}
+            case INLAY->m.sound(SmithSounds.REMOVE,.68f,1);
             default->m.sound(SoundEvents.CHAIN_HIT,.65f,1.05f);
         }
     }
@@ -151,10 +156,19 @@ final class Tactics {
             &&flat(p.position().subtract(m.position())).dot(dir)>-.08;
     }
     void quick(ServerLevel w,ServerPlayer p,Move a,int f){
+        // The sabre clip has 106 ms of air before its cutting transient.
+        if(a==CRUSH&&m.kind==Kind.SMITH&&f==a.impact-4)m.sound(SmithSounds.SWING,.85f,1);
+        if(a==CRUSH&&m.kind==Kind.BELL&&f==3)m.sound(BellSounds.LIFT,.74f,1);
+        if(a==RIPOSTE&&f==a.impact-4)m.sound(DancerSounds.RIPOSTE,1,1);
+        if(a==STAB&&f==a.impact-2)m.sound(WidowSounds.STAB,1,1);
+        if(a==CUT&&f==a.impact-2)m.sound(GrouseSounds.SABRE,1,1);
         if(f==a.impact-4&&m.onGround()&&(a==CUT||a==STAB||a==RIPOSTE))jump(.39,.09);
         if(f!=a.impact)return;
         var dir=forward(m);
-        m.sound(a==CRUSH?SoundEvents.MACE_SMASH_GROUND:SoundEvents.PLAYER_ATTACK_SWEEP,.94f,a==CRUSH?.7f:1.35f);
+        if(a==CRUSH&&m.kind==Kind.BELL)m.sound(BellSounds.CRUSH,1.22f,1);
+        else if(a==CRUSH)m.sound(SmithSounds.CRUSH,1.04f,1);
+        else if(a==BUTT)m.sound(m.kind==Kind.STAG?StagSounds.BUTT:OwlSounds.BUTT,1.08f,1);
+        else if(a!=CUT&&a!=STAB&&a!=RIPOSTE)m.sound(SoundEvents.PLAYER_ATTACK_SWEEP,.94f,1.35f);
         Trails.burst(w,m.position().add(dir.scale(1.48)).add(0,a==CRUSH?.15:1.04,0),m.kind.color,13,.44);
         double reach=a==CRUSH?3.9:a==BUTT?3.3:3.26;
         if(inArc(p,reach,dir)&&hit(p,a==BUTT?4:m.kind.attack,a==BUTT?1.38:a==CRUSH?.84:.25)){
@@ -169,7 +183,7 @@ final class Tactics {
         if(a==WARD&&f>=7&&f<=26&&(s.is(DamageTypeTags.IS_PROJECTILE)||magic(s))
              &&forward(m).dot(flat(p.position().subtract(m.position())))>.15){
             if(m.aura()<85){
-                m.aura(96);m.sound(SoundEvents.SHIELD_BLOCK,1,1.7f);
+                m.aura(96);m.sound(GrouseSounds.PARRY,.95f,1);
                 Trails.burst((ServerLevel)m.level(),m.getEyePosition(),m.kind.color,22,.55);
                 if(m.distanceToSqr(p)<24*24&&m.hasLineOfSight(p))Silence.strike(p,25);
             }
@@ -197,7 +211,7 @@ final class Tactics {
         if(since<0||since>=60)return;
         int n=since/20,t=since%20;
         if(t==0){
-            waveHits.clear();m.sound(SoundEvents.BELL_BLOCK,1.8f,.68f+n*.19f);
+            waveHits.clear();m.sound(BellSounds.peal(n),1.35f+.16f*n,1);
             if(n==2)m.aura(42);
         }
         if(t>=14)return;
@@ -211,14 +225,18 @@ final class Tactics {
         }
     }
     void cross(ServerLevel w,int f){
+        // Lead the hit by the air transient in each recording.
+        if(f==CROSS.impact-3)m.sound(DancerSounds.MOON,1.08f,1);
+        if(f==CROSS.impact+3)m.sound(DancerSounds.SPIN,.74f,1);
+        if(f==CROSS.impact+14-2)m.sound(DancerSounds.SUN,1.08f,1);
+        if(f==36)m.sound(DancerSounds.BOW,.62f,1);
         if(f!=CROSS.impact&&f!=CROSS.impact+14)return;
         boolean second=f!=CROSS.impact;
         Vec3 line=Trails.slash(m,second);
-        m.sound(SoundEvents.PLAYER_ATTACK_SWEEP,1.1f,second?1.65f:.82f);
         for(var p:w.players()){
             var offset=p.position().subtract(m.focus());
-            if(Math.abs(offset.y)>2.2||offset.horizontalDistance()>3.5)continue;
-            if(Math.abs(offset.x*line.z-offset.z*line.x)<.92){
+            if(Math.abs(offset.y)>2.2||offset.horizontalDistance()>Trails.CROSS_RADIUS)continue;
+            if(Math.abs(offset.x*line.z-offset.z*line.x)<Trails.CROSS_HALF){
                 boolean dual=second&&waveHits.contains(p.getUUID());
                 if(hit(p,dual?8:5,.12))waveHits.add(p.getUUID());
             }
@@ -251,8 +269,8 @@ final class Tactics {
             m.aim(p.position());
         }
         if(f==29&&m.aura()==0&&m.onGround())jump(.54,.075);
+        if(f==30&&m.aura()==0)m.sound(WidowSounds.LUNGE,1.12f,1);
         if(f==33&&m.aura()==0){
-            m.sound(SoundEvents.PLAYER_ATTACK_SWEEP,.86f,1.82f);
             if(inArc(p,3.8,forward(m)))hit(p,8,.31);
         }
     }
@@ -268,14 +286,15 @@ final class Tactics {
     }
     void warp(ServerLevel w,Vec3 point){
         Trails.shatter(m);m.teleportTo(point.x,point.y,point.z);m.setDeltaMovement(Vec3.ZERO);
-        m.sound(SoundEvents.CHORUS_FRUIT_TELEPORT,.72f,1.48f);Trails.shatter(m);
+        m.sound(mirror==null?WidowSounds.RETURN:WidowSounds.SPLIT,1,1);Trails.shatter(m);
     }
     void script(ServerLevel w,ServerPlayer p,int f){
-        if(f==5||f==12||f==19)m.sound(SoundEvents.AMETHYST_BLOCK_CHIME,1.4f,.55f+f*.044f);
+        if(f==5||f==12||f==19)m.sound(LynxSounds.rune((f-5)/7),.76f,1);
+        touchdown(f,SCRIPT.impact+9);
         if(f==SCRIPT.impact){
             Vec3 at=m.position().add(0,1.99,0);
             Comet.fire(m,at,m.focus().add(0,.92,0),Comet.BLADE,1.27f,0);
-            m.sound(SoundEvents.TRIDENT_THROW.value(),1,.58f);
+            m.sound(LynxSounds.BLADE,1,1);
         }
         if(f==SCRIPT.impact+9){
             m.aim(p.position());
@@ -283,19 +302,32 @@ final class Tactics {
         }
         if(f==SCRIPT.impact+16&&m.distanceToSqr(p)<=10)hit(p,5,.54);
     }
+    // Lynx only. The synced charge field is zero when grounded, one in
+    // flight, then the contact tick until the next move resets it.
+    void touchdown(int f,int start){
+        if(f>start+1&&m.charge()==1&&m.onGround()){
+            m.charge(f);
+            m.sound(LynxSounds.LAND,.91f,1);
+        }
+    }
     void jump(double amount,double lift){
+        if(m.kind==Kind.LYNX){
+            m.charge(1);m.sound(LynxSounds.POUNCE,1,1);
+        }
         m.setDeltaMovement(forward(m).scale(amount).add(0,lift,0));m.hasImpulse=true;
     }
     void leap(ServerPlayer p,int f){
+        touchdown(f,LEAP.impact);
         if(f==LEAP.impact&&m.onGround())jump(Math.clamp(m.distanceTo(p)*.132,.19,.82),.32);
         if(f>=LEAP.impact&&f<LEAP.impact+10&&inArc(p,2.9,forward(m))&&waveHits.add(p.getUUID()))hit(p,m.kind.attack,.64);
     }
     void forge(ServerLevel w,int f){
+        if(f==FORGE.impact-4)m.sound(SmithSounds.SWING,.95f,1);
         if(f!=FORGE.impact)return;
         int gem=m.charge();
         var center=m.position().add(forward(m).scale(1.4));
-        m.sound(SoundEvents.MACE_SMASH_GROUND_HEAVY,1.4f,.81f);
-        Trails.burst(w,center.add(0,.3,0),Trails.gem(m),32,.95);
+        m.sound(SmithSounds.impact(gem),1.25f,1);
+        Trails.burst(w,center.add(0,.3,0),Trails.gem(m),11,.53);
         if(gem==2)m.heal(5);
         for(var p:w.players()){
             if(p.position().distanceToSqr(center)>16||!hit(p,gem==2?5:m.kind.attack,.57))continue;
@@ -304,8 +336,13 @@ final class Tactics {
     }
     void shoot(ServerLevel w,ServerPlayer p,Move a,int f){
         boolean shot=a==SCOPE;
-        if(shot&&f==a.lock())m.sound(SoundEvents.TRIPWIRE_CLICK_ON,1.6f,1.85f);
-        if(shot&&f==a.impact+11)m.sound(SoundEvents.CROSSBOW_LOADING_END.value(),.75f,.8f);
+        if(!shot&&f==a.lock())m.sound(a==FAN?StagSounds.FAN:StagSounds.LOCK,.75f,1);
+        if(shot&&f==a.lock())m.sound(OwlSounds.LOCK,1.6f,1);
+        // Only cycle the action if the chamber cleared the obstruction test.
+        if(shot&&m.charge()==1){
+            if(f==a.impact+8)m.sound(OwlSounds.OPEN,.8f,1);
+            if(f==a.impact+14)m.sound(OwlSounds.CLOSE,.81f,1);
+        }
         if(f!=a.impact)return;
         var origin=m.position().add(0,m.kind.eyes-(shot?.32:.47),0);
         Vec3 muzzle=origin.add(forward(m).scale(.82));
@@ -315,12 +352,9 @@ final class Tactics {
             m.charge(0);
         }else if(shot)Comet.fire(m,muzzle,m.focus(),Comet.ICE,3.65f,0);
         else{Comet.fire(m,muzzle,m.focus(),Comet.STAR,1.38f,0);m.charge(m.charge()+1);}
-        m.sound(shot?SoundEvents.FIREWORK_ROCKET_BLAST:SoundEvents.ARROW_SHOOT,1.45f,shot?.64f:a==FAN?.72f:1.1f);
-        if(shot){
-            m.sound(SoundEvents.BLAZE_SHOOT,.72f,1.7f);
-            w.sendParticles(ParticleTypes.POOF,muzzle.x,muzzle.y,muzzle.z,6,.1,.07,.1,.035);
-        }
-        Trails.burst(w,muzzle,shot?0xFFCB73:m.kind.color,10,.18);
+        if(shot){m.charge(1);m.sound(OwlSounds.SHOT,1.45f,1);}
+        else m.sound(a==FAN?StagSounds.VOLLEY:StagSounds.LOOSE,a==FAN?1.26f:1.02f,1);
+        if(!shot)Trails.burst(w,muzzle,m.kind.color,10,.18);
     }
     void frost(ServerLevel w){
         if(marked==null)return;
@@ -342,14 +376,18 @@ final class Tactics {
         if(!m.valid(p)||!p.hurt(m.damageSources().mobProjectile(projectile,m),power))return;
         if(type==Comet.ICE){
             marked=split?null:p.getUUID();markEnds=t+200;
+            // Keep ice below the sight line even on the shattering hit.
+            var shards=p.position().add(0,.92,0);
             if(split){
-                Trails.burst((ServerLevel)m.level(),p.getEyePosition(),0xc6f4ff,24,.5);
-                p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.GLASS_BREAK,m.getSoundSource(),.8f,1.5f);
+                Trails.burst(p.serverLevel(),shards,0xc6f4ff,15,.51);
+                p.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE,shards.x,shards.y,shards.z,12,.29,.19,.29,.14);
+                p.serverLevel().playSound(null,p.blockPosition(),OwlSounds.SHATTER,m.getSoundSource(),.92f,1);
                 Wanderers.notice(p,net.minecraft.network.chat.Component.literal("Филин  ·  Лёд расколот").withColor(0xDBF5FF),false);
             }else{
+                p.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE,shards.x,shards.y,shards.z,6,.24,.14,.24,.036);
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,26,0));
                 Wanderers.notice(p,net.minecraft.network.chat.Component.literal("Осколок льда  ·  Второй выстрел опаснее  ·  10 с").withColor(0xABDFFF),false);
-                p.serverLevel().playSound(null,p.blockPosition(),SoundEvents.AMETHYST_BLOCK_CHIME,m.getSoundSource(),.8f,1.68f);
+                p.serverLevel().playSound(null,p.blockPosition(),OwlSounds.MARK,m.getSoundSource(),.9f,1);
             }
         }
     }

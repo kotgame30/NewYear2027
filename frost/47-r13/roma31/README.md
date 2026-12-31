@@ -6,6 +6,7 @@
 
 | Часть | Исходники | Куда включить |
 | --- | --- | --- |
+| 8 мини-боссов, обновлённые анимации, эффекты и 82 звуковых события | [wanderers](../../winter-forge-r11/wanderers) | FrostWanderers на клиенте и сервере |
 | Журнал F6 с вкладками НПС, Квесты и Навыки | [journal31](../journal31/README.md) | FrostNorthernAtlas, FrostEye и FrostHonors на обеих сторонах |
 | 13 зимних замен с ванильными ID, Блуждающая свеча, 14 моделей и 98 звуков | [bestiary](../../winter-forge-r11/bestiary/README.md) | FrostBestiary на обеих сторонах |
 | Шесть домов с НПС, защита, проверка загрузки чанков, новые точки | [hamlets](../../winter-forge-r11/hamlets/README.md) | Карта, LuckyGroundwork, Sites и SkillEffects |
@@ -24,7 +25,7 @@ python -m pip install numpy==2.3.5 nbtlib==2.0.4 Pillow==13.0.0
 python -B frost/47-r13/roma31/assemble.py --stock ../stock --cp-file ../cp.txt --out ../dist-r13.2
 ```
 
-В каталоге результата будут Guest.mrpack, Server-Setup.zip, manifest.json и SHA256SUMS.txt. Сборщик проверяет [семь JAR](mods-sha256.json), [18 файлов карты](../../winter-forge-r11/hamlets/map-sha256.json) и целостность архивов. При другой упаковке ZIP хеши внешних архивов могут отличаться. Проверяйте содержимое и контрольные суммы конкретной сборки. Ветке не нужны сохранения сервера, учётная запись или доступ к лаунчеру.
+В каталоге результата будут Guest.mrpack, Server-Setup.zip, manifest.json и SHA256SUMS.txt. Сборщик проверяет [восемь JAR](mods-sha256.json), [18 файлов карты](../../winter-forge-r11/hamlets/map-sha256.json) и целостность архивов. При другой упаковке ZIP хеши внешних архивов могут отличаться. Проверяйте содержимое и контрольные суммы конкретной сборки. Ветке не нужны сохранения сервера, учётная запись или доступ к лаунчеру.
 
 ## Как совместить с работой Олега
 
