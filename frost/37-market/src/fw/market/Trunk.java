@@ -155,8 +155,10 @@ final class Trunk {
         int owned=bag.count(o.goods().sample()),need=o.goods().amount()*lots;
         int base=OfferRules.total(p,o,lots);
         var reply=Bargain.quote(Ledger.data(),p,shift,o,lots);
-        boolean agreed=reply!=null&&reply.price()>0, gone=remaining==0;
-        int total=agreed?reply.price():base, attempts=Bargain.left(p,shift);
+        // Both outcomes bind checkout to the quoted price. The form distinguishes the original bid.
+        boolean hasQuote=reply!=null&&reply.price()>0, gone=remaining==0;
+        boolean counter=hasQuote&&"bid_counter".equals(reply.event());
+        int total=hasQuote?reply.price():base, attempts=Bargain.left(p,shift);
         boolean enough=o.sell()?bag.balance()>=total:owned>=need;
         String blocked=!gone&&enough?Shops.exchange(Bag.of(p),o,lots,total):null;
         Page u=page(p,"Багажник",bag);u.skin("tailgate");
@@ -176,18 +178,19 @@ final class Trunk {
         field.addProperty("wanted",need);
         field.addProperty("cost",total);
         field.addProperty("bidLeft",attempts);
-        field.addProperty("was",o.price()*lots);
+        field.addProperty("was",hasQuote?base:o.price()*lots);
         field.addProperty("kind",o.sell()?"stock":o.swap()?"swap":"order");
         field.addProperty("asks",o.swap()?label(o.goods(),lots):"");
         field.addProperty("askedItem",o.swap()?o.goods().id():"");
-        field.addProperty("agreed",agreed);
+        field.addProperty("agreed",hasQuote&&!counter);
+        field.addProperty("counterBid",counter?reply.bid():0);
         field.addProperty("ready",ticket!=null&&ticket.ready(shift));
         field.addProperty("personal",ticket!=null);
         field.addProperty("reservable",o.advance()>0&&ticket==null);
         field.addProperty("complete",!error&&note.startsWith("Готово"));
         field.addProperty("error",error);
         field.addProperty("note",note);
-        field.addProperty("answer",reply!=null&&!agreed?reply.text():"");
+        field.addProperty("answer",reply==null?"":reply.text());
         field.addProperty("empty",rows.stream().noneMatch(r->left(r)>0));
         for(int i=offset;i<Math.min(offset+7,rows.size());i++){
             var option=rows.get(i);int count=left(option);
@@ -214,7 +217,7 @@ final class Trunk {
             u.leaf("button","plus","+","Ещё партия",0,0,lots<remaining?()->detail(p,o,lots+1,""):null);
             u.leaf("button","all","Все","Весь оставшийся запас",0,0,lots<remaining?()->detail(p,o,remaining,""):null);
         }
-        boolean flexible=!o.swap()&&!gone&&!agreed&&attempts>0&&Bargain.margin(actor,p,o,remaining,lots)>0;
+        boolean flexible=!o.swap()&&!gone&&!hasQuote&&attempts>0&&Bargain.margin(actor,p,o,remaining,lots)>0;
         if(flexible){
             u.input(0,0,48,16,"bid","","Сумма",7);
             u.leaf("button","ask","Предложить","Своя цена за всю покупку. Монеты останутся у тебя.",0,0,()->{
@@ -245,7 +248,7 @@ final class Trunk {
             o.swap()?"Отдать "+label(o.goods(),lots):o.sell()?source:"Монеты в инвентарь",0,0,
             enough&&blocked==null?()->settle(p,o,shift,lots,total,source):null);
         u.hint(error?note:!note.isEmpty()?note:gone?"Запас общий. Пополнение через "+Shops.time()+".":
-            agreed?"Цена только для тебя. До покупки товар остаётся на общей полке.":o.line());
+            hasQuote?"Цена только для тебя. До покупки товар остаётся на общей полке.":o.line());
         u.show(p);
     }
 

@@ -80,7 +80,7 @@ final class Life {
             if(leaning.merge(p.getUUID(),4,Integer::sum)==16)record(p,"push");
         }
     }
-    boolean restricted(ServerPlayer p){
+    static boolean restricted(ServerPlayer p){
         var r=Ledger.data().getCompound(NOTES).getCompound(p.getStringUUID());
         return r.getLong("quiet")>Ledger.now();
     }

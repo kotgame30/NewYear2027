@@ -14,7 +14,8 @@ final class RidePass {
     private long asked;
     private long answerBy;
     RidePass(Foma f){this.f=f;}
-    void seated(){answerBy=Ledger.now()+(Journey.linked()?220:140);}
+    static final int THINK=220;
+    void seated(){answerBy=Ledger.now()+(Journey.linked()?THINK:140);}
     long answerBy(){return answerBy;}
     boolean deciding(Gelik car){return Ledger.now()<answerBy&&unready(car);}
     void request(ServerPlayer p,Gelik car,int slot){request(p,car,slot,-1,-1);}
@@ -23,7 +24,7 @@ final class RidePass {
         // The same physical click can arrive twice. Accepting a leg is not a toggle.
         if(seats.containsKey(p.getUUID()))return;
         if(!Journey.accepting()||!f.rideOffered()||!Market.ready(p)||f.dispute.banned(p)||
-            f.dispute.down||f.life.restricted(p)||p.isSleeping())return;
+            f.dispute.down||Life.restricted(p)||Journey.linked()&&!Dispatch.permitted(p)||p.isSleeping())return;
         if(Journey.linked()){
             if(end<0){from=Journey.origin();end=Journey.nextBay();}
             if(!Journey.choose(f,from,end))return;
@@ -51,6 +52,13 @@ final class RidePass {
     boolean unready(Gelik car){
         return car.getPassengers().stream().anyMatch(r->!accepted(r,car));
     }
+    // Only after a full stop, an actual call and time to get out. Never
+    // dislodge a through traveller or someone still choosing a destination.
+    void makeRoom(Gelik car){
+        if(deciding(car))return;
+        for(var rider:List.copyOf(car.getPassengers()))
+            if(car.seat(rider)>0&&!accepted(rider,car)){rider.stopRiding();return;}
+    }
     void unloadOthers(){
         var car=Gelik.cabin(f);
         if(car!=null)for(var rider:List.copyOf(car.getPassengers()))
@@ -70,7 +78,7 @@ final class RidePass {
         }
         // Time to step out, share the boarding platform and board the next leg.
         asked=Ledger.now()+95;
-        answerBy=Ledger.now()+180;
+        answerBy=Ledger.now()+THINK;
     }
     void clear(){
         for(var b:seats.values())release(b);

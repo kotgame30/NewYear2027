@@ -103,7 +103,7 @@ public final class CarCabin {
         // At cruising speed even one old pose puts the eye inside the headrest.
         if(f!=null&&f.travelling()&&!mc.isPaused())car.positionRider(mc.player);
         if(f==null){prompted=aboard=null;lastCall=false;return;}
-        boolean calling=f.emergency()||f.departing();
+        boolean calling=f.emergency()||f.departing()||f.changingSeats();
         if(f.inTransit()){prompted=aboard=car;lastCall=false;return;}
         int seat=car.seat(mc.player);
         if(aboard==car&&!f.travelling()&&!f.ridingAlong(seat)&&seat>0&&f.fromStop()>=0&&mc.getOverlay()==null&&
@@ -177,7 +177,8 @@ public final class CarCabin {
         }
         @Override public boolean isPauseScreen(){return false;}
         @Override protected void init(){
-            x=width/2-150;y=height-156;
+            // Leave the survival gauges visible under the destination roller.
+            x=width/2-150;y=Math.max(2,height-184);
             seat=car.seat(minecraft.player);
         }
         @Override public void tick(){
@@ -202,7 +203,9 @@ public final class CarCabin {
         }
         private int target(Foma f){
             if(f.rideTo(seat)>=0)return f.rideTo(seat);
-            if(from!=f.fromStop()||!f.canChoose(selected)){
+            // Another rider may lock the opposite direction. Keep this
+            // selection visible and require an explicit change on the drum.
+            if(from!=f.fromStop()||selected<0){
                 from=f.fromStop();selected=f.nextStop();
             }
             return selected;
@@ -334,12 +337,18 @@ public final class CarCabin {
         }
         private String line(Foma f,int hot,VoicePlayer.Reception signal){
             if(f==null)return "";
+            if(seat>0&&f.changingSeats()&&!f.ridingAlong(seat))
+                return "Освободи место или пристегнись · "+f.leavesIn()+" с";
+            if(arrived&&!f.ridingAlong(seat))
+                return (f.returnedToStop()?"Вернулись":"Здесь")+" · "+Foma.stopName(f.fromStop())+" · 6 Выйти";
+            if(choosing(f)&&!f.canChoose(target(f)))return "Рейс изменился. Выбери остановку заново";
+            if(seat>0&&!f.ridingAlong(seat)&&f.leavesIn()>0)
+                return (f.emergency()?"Опасно. ":"")+"Пристегнись, если едешь · "+f.leavesIn()+" с";
             if(hot==PREV||hot==NEXT){
                 if(candidate(f,1)==target(f))return f.ridingAlong(seat)?"Билет принят":"В эту сторону одна остановка";
                 return f.fixedDirection()?"Можно выбрать выход по пути":"Листай остановки колёсиком или стрелками";
             }
             if(hot==CarInput.RIDE&&!allowed(hot))hot=0;
-            if(arrived&&hot==0&&!f.ridingAlong(seat))return Foma.stopName(f.fromStop())+"   ·   6  Выйти";
             if(hot==CarInput.RIDE&&choosing(f))return "Пристегнуться до «"+Foma.stopName(target(f))+"»";
             if(hot!=0&&!allowed(hot)){
                 if(f.inTransit())return hot==CarInput.DOOR?"Двери заблокированы на ходу":
@@ -394,21 +403,30 @@ public final class CarCabin {
         }
         private void rocker(GuiGraphics g,int left,int step,boolean hover){
             int mid=x+left,cy=y+121,c=hover?0xffffda8a:0xff9ec6c7;
-            g.fill(mid-10,cy-7,mid+11,cy+8,0xff141517);
-            g.fill(mid-9,cy-7,mid+10,cy+6,hover?0xff58402b:0xff353b3d);
-            g.fill(mid-8,cy-7,mid+9,cy-6,hover?0xffffcf76:0xff737775);
+            if(hover){
+                g.fill(mid-7,cy-7,mid+7,cy+6,0x904c3827);
+                g.fill(mid-8,cy-7,mid+9,cy-6,0xffffcf76);
+            }
             for(int i=-4;i<=4;i++){
                 int px=mid+step*(2-Math.abs(i));
                 g.fill(px-1,cy+i-1,px+1,cy+i,c);
             }
         }
+        private static final net.minecraft.resources.ResourceLocation STOPS=MarketScreen.art("stops");
         private void stops(GuiGraphics g,Foma f,int hot){
             if(f==null||seat<=0||f.fromStop()<0)return;
             int to=target(f);
             boolean trip=f.ridingAlong(seat);
             boolean choose=choosing(f),many=choose&&candidate(f,1)!=to;
             if(to<0||!trip&&!choose&&!arrived)return;
-            plate(g,0,108,0,79,300,28);
+            g.blit(STOPS,x,y+108,300,28,0f,0f,600,56,600,56);
+            // Five lamps under the roller mirror the public sign in the shelter.
+            for(int i=0;i<Foma.stopCount();i++){
+                int lamp=x+126+i*12;
+                int tint=i==to?trip?0xff8cdfad:f.canChoose(to)?0xffffb359:0xffee7651:
+                    i==f.fromStop()?0xffccd7d3:0xff6d5845;
+                g.fill(lamp-2,y+127,lamp+2,y+129,tint);
+            }
             if(many){
                 rocker(g,27,-1,hot==PREV);
                 rocker(g,272,1,hot==NEXT);
@@ -423,7 +441,9 @@ public final class CarCabin {
             String message=trip?"Ваш выход  ·  "+name:
                 many?"Куда  ·  "+name:(f.answeringCall()?"По вызову  ·  ":"До остановки  ·  ")+name;
             if(f.backing())message="Дорога занята  ·  назад к "+Foma.stopName(f.fromStop());
-            title(g,message,149,117,214,trip?0xffabeacf:0xfffed598);
+            boolean invalid=choose&&!f.canChoose(to);
+            if(invalid)message="Не по пути · "+name;
+            title(g,message,149,116,209,invalid?0xffff9173:trip?0xffabeacf:0xfffed598);
         }
         private void belt(GuiGraphics g,Foma f,int hot,float partial){
             if(f==null||seat<=0)return;
@@ -433,8 +453,12 @@ public final class CarCabin {
             int accent=going?0xffa4ebcf:hot==CarInput.RIDE?0xffffffff:0xffffce89;
             // Preserve distance and speed for arbitrary relocated stops.
             if(!going&&choosing(f)){
+                if(!f.canChoose(target(f))){
+                    title(g,"Листай остановки стрелками",140,88,199,0xffffad82);
+                    return;
+                }
                 title(g,"7",28,88,22,accent);
-                title(g,"Пристегнуться и ехать",140,88,199,accent);
+                title(g,arrived?"Ехать дальше":"Пристегнуться и ехать",140,88,199,accent);
                 g.fill(x+265,y+90,x+279,y+94,0xfffc8662);
                 return;
             }
@@ -488,7 +512,7 @@ public final class CarCabin {
                 if(on)g.fill(x+left+32,y+41,x+left+37,y+42,0xffffac58);
                 title(g,label(key),left+21,48,38,ink);
             }
-            title(g,line(f,hot,signal),150,68,228,0xffbcced4);
+            title(g,line(f,hot,signal),150,68,228,f!=null&&f.changingSeats()&&!f.ridingAlong(seat)?0xffffb576:0xffbcced4);
             belt(g,f,hot,partial);
             stops(g,f,hot);
         }

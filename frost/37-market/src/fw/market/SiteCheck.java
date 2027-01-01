@@ -69,6 +69,8 @@ final class SiteCheck {
     void add(SiteFrame frame,String csv)throws IOException{
         var old=book.get(frame.id());
         if(frame.same(old)&&(!frame.road()||SiteBook.custom(book.document.getCompound("sites").getCompound(frame.id())).equals(csv)))return;
+        if(book.roma31&&frame.road()&&!frame.mode().equals("off")&&RoadLine.index(frame)<0)
+            throw new IOException("Для этой карты нужна съёмка соответствующего участка линии. Старые зимники отключены.");
         Candidate c=candidate(frame,csv);
         if(!frame.mode().equals("off")){
             for(var area:areas(c)){
@@ -136,9 +138,9 @@ final class SiteCheck {
         for(var c:proposed.values()){
             String id=c.id();
             var old=book.get(id);
-            if(id.equals(Journey.currentSite())){
+            if(id.equals(Journey.currentSite())||book.roma31&&c.frame().road()){
                 var f=Foma.live;
-                if(Journey.leaving()||f!=null&&(Gelik.occupied(f)||f.guard.danger()||f.dispute.down))
+                if(Journey.leaving()||f!=null&&(Gelik.occupied(f)||f.trunk.busy()||f.guard.danger()||f.dispute.down))
                     throw new IOException("Сначала дождись безопасной стоянки без пассажиров");
             }
             if(!old.road()&&!old.mode().equals("off")){

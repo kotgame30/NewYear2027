@@ -86,7 +86,7 @@ final class Journey {
         return phase!=Phase.PARKED||urgent||f!=null&&(f.ridePass.booked()||f.guard.evacuating());
     }
     private boolean fixed(Foma f){
-        return committed(f)||calls.priority(now())&&calls.first(now())!=origin();
+        return committed(f)||calls.priority(origin(),now())&&calls.first(origin(),now())!=origin();
     }
     private void face(Foma f,int node,int direction){
         if(node==0)direction=1;
@@ -109,29 +109,45 @@ final class Journey {
             run.face(f,from,dir);
             run.record();Ledger.background();
         }
-        f.itinerary(from,nextBay(),true,run.calls.first(run.now())>=0);
+        f.itinerary(from,nextBay(),true,run.calls.first(origin(),run.now())>=0);
         return true;
     }
     private boolean readyHere(Foma f){
         return f!=null&&phase==Phase.PARKED&&!f.dispute.down&&!Dispute.closed()&&
             !f.guard.unsafe()&&!f.guard.evacuating()&&doorsAvailable();
     }
-    private boolean spare(Foma f){
-        if(f==null)return false;
-        // An alighting passenger does not reserve a place on the next leg.
-        return !f.ridingAlong(1)||!f.ridingAlong(2)||!f.ridingAlong(3);
+    private long exchange;
+    private static int places(Foma f){
+        var car=Gelik.cabin(f);
+        int n=0;
+        if(car!=null)for(int slot=1;slot<=3;slot++)if(car.freeSeat(slot))n++;
+        return n;
     }
     private void dispatch(ServerLevel w,Foma f){
         int at=origin();
-        if(calls.pending(at,now())&&readyHere(f)&&spare(f)){
+        boolean wait=calls.pending(at,now())&&readyHere(f);
+        if(wait&&places(f)==0){
+            var car=Gelik.cabin(f);
+            if(car!=null&&f.ridePass.unready(car)&&!car.enteringPassenger()){
+                if(exchange==0)exchange=now()+120;
+                exchange=Math.max(exchange,f.ridePass.answerBy());
+                if(now()>=exchange)f.ridePass.makeRoom(car);
+            }else exchange=0;
+        }else exchange=0;
+        if(wait&&places(f)>0){
+            exchange=0;
             calls.arrived(at,now());
-            idleAt=Math.max(idleAt,now()+20*31);
-            until=Math.max(until,now()+20*31);
+            long hold=now()+calls.hold(now());
+            idleAt=Math.max(idleAt,hold);
+            until=Math.max(until,hold);
             Dispatch.docked(w,at);
             record();Ledger.background();
         }
-        int first=calls.first(now());
-        if(first>=0&&first!=at&&!committed(f))face(f,at,Integer.signum(first-at));
+        int first=calls.first(origin(),now());
+        if(!committed(f)){
+            int desired=first>=0&&first!=at?Integer.signum(first-at):nextBay()-at;
+            face(f,at,calls.free(at,desired,now()));
+        }
     }
     private void settle(Foma f,int at,boolean failed){
         int step=stop==0?1:-1;
@@ -142,14 +158,16 @@ final class Journey {
             if(!linked||failed)f.ridePass.clear();else f.ridePass.arrived(node);
         }
         if(linked){
-            int first=calls.first(now());
+            calls.travel(district,failed,now());
+            int first=calls.first(node,now());
             if(failed)step=-step;
             if(first>=0&&first!=node&&!failed&&(f==null||!f.ridePass.booked()))
                 step=Integer.signum(first-node);
+            if(f==null||!f.ridePass.booked())step=calls.free(node,step,now());
             face(null,node,step);
         }
         if(f!=null){
-            f.guard.reset();f.dock(course.stops.get(stop));f.voice.dock(f);Gelik.offerExit(f);
+            f.guard.reset();f.rideState(12,failed);f.dock(course.stops.get(stop));f.voice.dock(f);Gelik.offerExit(f);
         }
         record();Ledger.background();
     }
@@ -158,17 +176,16 @@ final class Journey {
     static Call request(ServerLevel w,int node,boolean push){
         if(!linked()||node<0||node>RoadLine.LAST)return null;
         Foma f=Foma.live;
-        int seats=0;
-        var car=Gelik.cabin(f);
-        if(car!=null)for(int slot=1;slot<=3;slot++)if(car.freeSeat(slot))seats++;
+        int seats=places(f);
         boolean docked=origin()==node&&run.readyHere(f);
-        boolean boarding=!docked&&origin()==node&&f!=null&&doorsAvailable()&&
+        boolean boarding=!docked&&origin()==node&&f!=null&&newEntry()&&!f.guard.unsafe()&&
             (run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
         boolean danger=Dispute.closed()||f!=null&&(f.dispute.down||f.guard.evacuating()||f.guard.unsafe());
         boolean sale=f!=null&&f.trunk.busy();
         boolean riders=f!=null&&f.ridePass.booked();
-        boolean delay=run.blocked>=35||run.reverse||!docked&&run.phase==Phase.PARKED&&origin()==node&&f==null;
-        if(push&&(!(docked||boarding)||!run.spare(f))&&run.calls.ring(node,run.now())){
+        boolean delay=run.blocked>=35||run.reverse||run.calls.delayed(origin(),node,run.now())||
+            !docked&&run.phase==Phase.PARKED&&origin()==node&&f==null;
+        if(push&&(!(docked||boarding)||seats==0)&&run.calls.ring(node,run.now())){
             if(run.phase==Phase.PARKED)run.dispatch(w,f);
             Dispatch.answered(w,node);
             run.record();Ledger.background();
@@ -189,7 +206,8 @@ final class Journey {
         if(phase==Phase.ROAD||phase==Phase.SETTLE){
             if(phase==Phase.ROAD){
                 time+=Math.max(0,haltUntil-now());
-                time+=duration(road,distance,reverse?road.start(stop):road.end(stop));
+                int drive=duration(road,distance,reverse?road.start(stop):road.end(stop));
+                time+=f!=null&&f.whiteout()?(long)Math.ceil(drive/.68):drive;
             }
             if(reverse)passenger=at;
             else at+=step;
@@ -199,9 +217,9 @@ final class Journey {
             else if(phase==Phase.NOTICE)time+=Math.max(0,until-now())+70;
             else{
                 time+=Math.max(0,Math.max(calls.hold(now()),since+180-now()));
-                if(f!=null&&f.trunk.busy())time+=300;
+                // When trading, the display explicitly estimates from checkout.
                 time+=passenger!=at?174:215;
-                int first=plan.first(now());
+                int first=plan.first(at,now());
                 if(first>=0&&first!=at&&!committed(f))step=Integer.signum(first-at);
             }
         }
@@ -214,7 +232,7 @@ final class Journey {
                 boolean visit=plan.pending(at,now());
                 plan.arrived(at,now());
                 if(at==passenger)dir=0;
-                int first=plan.first(now());
+                int first=plan.first(at,now());
                 if(dir!=0)step=dir;
                 else if(first>=0)step=Integer.signum(first-at);
                 time+=(visit?620:dir==0?180:135)+(dir==0?215:174);
@@ -302,7 +320,22 @@ final class Journey {
             (run.phase==Phase.PARKED||run.phase==Phase.NOTICE||run.phase==Phase.BOARDING||run.pickingUp());
     }
     static boolean doorsAvailable(){
-        return !enabled()||accepting()&&(run.lastCall==0||run.now()+8<run.lastCall);
+        return !enabled()||accepting()&&(run.lastCall==0||run.now()<run.lastCall);
+    }
+    /** Separate the last new door stroke from the time to finish choosing.
+     * Six ticks to swing open, then a full decision window after sitting. */
+    static boolean newEntry(){
+        if(!enabled())return true;
+        if(!doorsAvailable())return false;
+        long last=run.lastCall;
+        if(run.paused>0)last=run.paused+720-RidePass.THINK;
+        return last==0||run.now()+10<last;
+    }
+    private int countdown(Foma f){
+        long end=pickingUp()?haltUntil:phase==Phase.NOTICE?until:exchange;
+        if(phase==Phase.BOARDING&&!sealing&&Gelik.cabin(f)!=null&&f.ridePass.deciding(Gelik.cabin(f)))
+            end=f.ridePass.answerBy();
+        return Math.clamp((end-now()+19)/20,0,36);
     }
     static boolean warning(){return enabled()&&run.phase==Phase.NOTICE;}
     // The usual countdown lets a buyer finish until the actual last call.
@@ -341,10 +374,13 @@ final class Journey {
         if(ids.stream().noneMatch(k->k.startsWith("foma.")))return;
         var old=run;
         String active=currentSite();int last=old==null?0:old.stop;
-        boolean repark=ids.contains(active)||old==null;
+        // A joined line is rebuilt only while empty and stationary. A station
+        // edited on a different section can also change the current section's
+        // index or make a previously non-contiguous route whole.
+        boolean repark=ids.contains(active)||old==null||SiteBook.current!=null&&SiteBook.current.roma31;
         if(repark)Foma.stop();
         if(old!=null)old.record();
-        configure(true,Parking.duration());
+        configure(Parking.routesEnabled(),Parking.duration());
         if(run==null)return;
         if(repark){
             if(ids.contains(active)&&currentSite().equals(active))run.start(last);
@@ -419,7 +455,14 @@ final class Journey {
         register("east","Восточный зимник","Сосновая излучина","Восточный плёс",true);
         register("meadow","Снежная равнина","Западный сугроб","Восточная гряда",false);
         if(districts.isEmpty()){Parking.sites.clear();return;}
-        run=new Journey(seconds);run.linked=RoadLine.connected(districts);
+        boolean complete=RoadLine.connected(districts);
+        if(!complete&&SiteBook.current!=null&&SiteBook.current.roma31){
+            // The import limit is 128 chunks per batch. Do not dispatch the
+            // old fallback or the ice crossing between two operator batches.
+            System.err.println("[Foma] Public line not connected. Finish checking all four surveys.");
+            districts.clear();Parking.sites.clear();return;
+        }
+        run=new Journey(seconds);run.linked=complete;
         var r=Ledger.data().getCompound(KEY);
         // Old saves may still be halfway through the forest journey.
         int home=0;
@@ -441,10 +484,10 @@ final class Journey {
             if(driving&&run.stop==0&&bypass!=null&&r.getBoolean("bypass"))run.road=bypass;
             run.distance=Math.clamp(r.getDouble("metres"),run.road.start(run.stop),run.road.end(run.stop));
             run.reverse=r.getBoolean("reverse");
-            if(run.reverse){
+            if(run.reverse||run.linked&&r.getBoolean("retried")){
                 double limit=r.contains("turnaround")?r.getDouble("turnaround"):run.distance;
                 if(Double.isFinite(limit)&&Double.isFinite(run.distance))
-                    run.turnaround=Math.clamp(limit,run.distance,run.road.end(run.stop));
+                    run.turnaround=Math.clamp(limit,run.reverse?run.distance:run.road.start(run.stop),run.road.end(run.stop));
             }
             run.velocity=Math.clamp(r.getDouble("speed"),0,run.linked?.62:.33);
             run.planned=r.getBoolean("planned")||run.road==bypass;
@@ -462,7 +505,7 @@ final class Journey {
         run.record();
     }
     private void start(int at){
-        lastCall=0;sealing=false;
+        exchange=lastCall=0;sealing=false;
         road=course;planned=retryAtFork=retried=false;
         pullIn=-1;paused=haltUntil=0;caller=null;hailed=urgent=false;
         idleAt=linked?now()+Math.min(stopTicks,20*(38+Math.floorMod(number*13+district*19+at*29,23))):
@@ -497,9 +540,9 @@ final class Journey {
         if(Foma.live!=null){
             var f=Foma.live;
             boolean pickup=run.pickingUp();
-            f.announce(pickup?Math.clamp((run.haltUntil-Ledger.now()+19)/20,1,36):
-                run.phase==Phase.NOTICE?Math.clamp((run.until-Ledger.now()+19)/20,1,12):0);
-            if(run.linked)f.itinerary(origin(),nextBay(),run.fixed(f),run.calls.first(run.now())>=0);
+            f.rideState(11,run.exchange>0);
+            f.announce(run.countdown(f));
+            if(run.linked)f.itinerary(origin(),nextBay(),run.fixed(f),run.calls.first(origin(),run.now())>=0);
             else f.itinerary(-1,-1,false,false);
             f.rideState(4,accepting()&&!f.dispute.down);
             f.rideState(5,pickup);
@@ -524,11 +567,11 @@ final class Journey {
     }
     private void notice(Foma f,boolean urgent){
         this.urgent=urgent;
-        lastCall=0;sealing=false;
+        exchange=lastCall=0;sealing=false;
         // A waiting passenger can call an idle vehicle. Never cut into a sale.
         boolean requested=f!=null&&f.ridePass.booked()&&!f.trunk.busy();
         stage(Phase.NOTICE,urgent?120:requested?104:
-            linked&&calls.first(now())>=0&&(f==null||!f.trunk.busy())?136:240);
+            linked&&calls.first(origin(),now())>=0&&(f==null||!f.trunk.busy())?136:240);
         if(f!=null&&urgent){
             f.trunk.close();f.voice.stereo(f,0);
             Gelik.vacateDriver(f);
@@ -589,12 +632,18 @@ final class Journey {
                 }
                 if(linked){
                     dispatch(w,f);
-                    int waiting=calls.first(now());
+                    int waiting=calls.first(origin(),now());
                     if(waiting!=-1&&waiting!=origin())
                         idleAt=Math.min(idleAt,since+180);
                     // A bought ticket cannot steal the platform before the
                     // caller has had a chance to walk round to a free door.
-                    idleAt=Math.max(idleAt,now()+calls.hold(now()));
+                    idleAt=Math.max(Math.max(idleAt,exchange),now()+calls.hold(now()));
+                    if(!committed(f)){
+                        long after=calls.retry(origin(),nextBay());
+                        if(after>now()){
+                            idleAt=Math.max(idleAt,after);until=Math.max(until,after);
+                        }
+                    }
                 }
                 if(f==null&&area().ferry&&unseen>=40&&Semaphore.wanted()==1-stop)idleAt=now();
                 if(now()>=until||now()>=idleAt&&(f==null||!f.guard.danger()&&!f.voice.apologizing()&&!f.trunk.busy()))notice(f,false);
@@ -633,7 +682,8 @@ final class Journey {
                     // time for an explicit answer, bounded even if people swap seats.
                     var car=Gelik.cabin(f);
                     if(lastCall==0)lastCall=now()+150;
-                    if(!sealing&&now()<lastCall&&(car.enteringPassenger()||f.ridePass.deciding(car)))return;
+                    if(!sealing&&(now()<lastCall&&car.enteringPassenger()||
+                        now()<lastCall+RidePass.THINK&&f.ridePass.deciding(car)))return;
                     sealing=true;
                     f.ridePass.unloadOthers();
                     Gelik.closeDoors(f);
@@ -645,6 +695,7 @@ final class Journey {
                 lastSignals=2;number++;
                 stage(Phase.ROAD,0);
                 if(f!=null){
+                    f.rideState(12,false);
                     f.ride(course.at(distance),-distance,0,0,2);
                     starting=true;
                 }
@@ -705,12 +756,48 @@ final class Journey {
         for(var e:w.getEntitiesOfClass(Animal.class,hull.bounds.inflate(.3))){
             if(e.isNoAi()||e.isPassenger()||e.isVehicle()||e.isLeashed()||e.hasCustomName()
                 ||e.isInLove()||e instanceof TamableAnimal tame&&tame.isTame()
+                ||e instanceof net.minecraft.world.entity.OwnableEntity own&&own.getOwnerUUID()!=null
+                ||e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse&&horse.isTamed()
                 ||e.getTarget()!=null||!e.getType().builtInRegistryHolder().key().location().getNamespace().equals("minecraft")
                 ||!hull.touches(e.getBoundingBox().inflate(.2)))continue;
+            if(linked){
+                // Only request local paths in an already loaded neighbourhood.
+                var base=e.blockPosition();
+                if(!w.hasChunksAt(base.offset(-40,0,-40),base.offset(40,0,40)))continue;
+                if(stepAside(w,f,e))continue;
+            }
             var space=LandRandomPos.getPosAway(e,6,2,f.position());
             if(space!=null&&space.distanceToSqr(nose.pos())>10)e.getNavigation().moveTo(space.x,space.y,space.z,1.14);
         }
         f.routine.scold();
+    }
+    // A sheep startled straight ahead along the tracks can hold a busier
+    // road for minutes. Ask its own navigator for a short sideways walk first.
+    // The chosen cell must be dry and genuinely standable. No impulse or damage.
+    private boolean stepAside(ServerLevel w,Foma f,Animal animal){
+        var at=f.relative(animal.position());
+        double side=Math.copySign(1,at.x);
+        for(int i=0;i<4;i++){
+            double flank=i==3?-side:side;
+            var point=f.local(flank*(i==0?2.75:3.35),0,at.z+(i==1?1.35:i==2?-1.35:0));
+            var cell=net.minecraft.core.BlockPos.containing(point.x,animal.getY(),point.z);
+            if(!w.hasChunkAt(cell))continue;
+            for(int j=0;j<3;j++){
+                var foot=j==0?cell:j==1?cell.above():cell.below();
+                var ground=foot.below();
+                var state=w.getBlockState(ground);
+                if(!state.isFaceSturdy(w,ground,net.minecraft.core.Direction.UP)||
+                    !state.getFluidState().isEmpty()||state.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK))continue;
+                var floor=net.minecraft.world.phys.Vec3.atBottomCenterOf(foot);
+                var body=animal.getBoundingBox().move(floor.subtract(animal.position()));
+                if(w.containsAnyLiquid(body)||!w.noCollision(animal,body))continue;
+                var nav=animal.getNavigation();
+                var path=nav.createPath(foot,0);
+                if(path!=null&&path.canReach()&&nav.moveTo(path,1.14))return true;
+                break;
+            }
+        }
+        return false;
     }
     // Both lanes share their first seven metres. Make the choice there, while the
     // car still has time to signal, brake and take the bend without snapping sideways.
@@ -724,7 +811,10 @@ final class Journey {
     }
     private void shift(Foma f,boolean back){
         pullIn=-1;reverse=back;blocked=0;velocity=0;
-        turnaround=back?distance:-1;
+        // Keep the blocked position on a retry. Once we really pass it, an
+        // unrelated incident farther along the same road gets its own chance.
+        if(back)turnaround=distance;
+        else if(!linked)turnaround=-1;
         lastSignals=2|8|(back?4:0);
         if(f!=null)f.ride(road.at(distance),-distance,0,steering(),lastSignals);
         stage(Phase.ROAD,14);
@@ -734,6 +824,7 @@ final class Journey {
     private void hail(ServerLevel w,Foma f){
         for(var p:w.players()){
             if(!Market.ready(p)||!p.isShiftKeyDown()||p.isPassenger()||f.dispute.banned(p)||
+                linked&&!Dispatch.permitted(p)||
                 !p.getMainHandItem().isEmpty()||p.distanceToSqr(f)>(linked?26*26:20*20)||!p.hasLineOfSight(f))continue;
             var gaze=f.getEyePosition().subtract(p.getEyePosition()).normalize();
             if(gaze.dot(p.getLookAngle())<.85)continue;
@@ -808,7 +899,7 @@ final class Journey {
     // and one stopping distance beyond. Every subsequent cm is still swept.
     private boolean forwardClear(ServerLevel w,Foma f){
         double dock=road.end(stop);
-        double checkTo=Math.min(dock,Math.max(distance+10,Math.min(distance+18,turnaround+7)));
+        double checkTo=Math.min(dock,Math.max(distance+10,Math.min(distance+(linked?37:18),turnaround+7)));
         return road.sweep(w,f,distance,checkTo)==CLEAR&&
             (checkTo<dock||Parking.check(w,course.stops.get(1-stop))==null);
     }
@@ -844,8 +935,13 @@ final class Journey {
             stage(Phase.ROAD,18);return;
         }
         // A crossing animal or a slow buyer need not cause 200 m in reverse.
-        if(reverse&&!retryAtFork&&!retried&&turnaround>=distance+1.6&&turnaround<distance+(linked?15:7)&&
-            now()%12==0&&forwardClear(w,f)){
+        if(linked&&!reverse&&retried&&turnaround>=0&&distance>turnaround+5){
+            retried=false;turnaround=-1;
+        }
+        // Check the original obstruction, not just the free road we've already
+        // traversed backwards. Probe less often as the sweep gets longer.
+        if(reverse&&!retryAtFork&&!retried&&turnaround>=distance+1.6&&turnaround<distance+(linked?31:7)&&
+            now()%(turnaround-distance<13?12:30)==0&&forwardClear(w,f)){
             retried=true;shift(f,false);return;
         }
         if(!planned&&!reverse&&stop==0&&bypass!=null&&distance>=Course.FORK-1&&distance<=Course.FORK){
@@ -908,7 +1004,9 @@ final class Journey {
             if(f!=null&&obstacle!=UNLOADED&&(blocked==12||blocked==110))horn(w,f);
             // A late obstruction can appear after the fork. Back up along the actual
             // wheel tracks before considering a different lane, and only try it once.
-            if(blocked>=180&&!reverse){
+            // A late chunk is not an obstruction. In particular, never
+            // reverse half a kilometre while the passenger's view is loading.
+            if(blocked>=180&&!reverse&&obstacle!=UNLOADED){
                 retryAtFork=!retried&&obstacle==OBJECT&&stop==0&&bypass!=null&&distance>Course.FORK&&
                     distance<Course.MERGE+road.second-course.second;
                 shift(f,true);return;

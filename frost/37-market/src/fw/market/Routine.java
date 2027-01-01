@@ -350,7 +350,13 @@ final class Routine {
         }
         boolean active=visitor!=null||f.trunk.busy()||now()<request;
         if(active)lastGuest=now();
-        if(Journey.leaving()&&f.action()==SIT){seat(1);return;}
+        // At an intermediate stop keep the wheel while people change seats.
+        // A passer-by at the wing is not a request to unload the wares. An actual
+        // customer (the attendant or the boot), danger or a dispute still wins.
+        if(f.action()==SIT&&(Journey.leaving()||
+            Journey.linked()&&f.ridePass.booked()&&!f.trunk.busy()&&now()>=request&&!f.dispute.reacting())){
+            seat(1);return;
+        }
         boolean warm=shelter();
         if(warm&&f.action()==SIT){
             seat(1);change=now()+72;

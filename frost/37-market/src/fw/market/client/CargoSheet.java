@@ -35,7 +35,7 @@ final class CargoSheet {
     private final long displayed=Util.getMillis();
     static final int width=196,height=244;
     private final String name,category,kind,answer,warning,note;
-    private final int money,cost,was,lots,stock;
+    private final int money,cost,was,lots,stock,counterBid;
     private final boolean done,agreed,flex,more,seven;
     private final List<net.minecraft.util.FormattedCharSequence> title;
     private int slots;
@@ -44,6 +44,7 @@ final class CargoSheet {
         this.data=data;
         name=s("name");category=s("category");kind=s("kind");answer=s("answer");warning=s("warning");note=s("note");
         money=n("balance");cost=n("cost");was=n("was");lots=n("lots");stock=n("stock");done=b("complete");agreed=b("agreed");
+        counterBid=data.has("counterBid")?n("counterBid"):0;
         flex=parts.stream().anyMatch(p->p.key().equals("ask"));more=parts.stream().anyMatch(p->p.key().equals("more"));
         seven=parts.stream().filter(p->p.kind().equals("sample")).count()>6;
         var caption=Component.literal(name);
@@ -53,7 +54,8 @@ final class CargoSheet {
     private String s(String key){return MarketScreen.local(data.get(key).getAsString());}
     private boolean b(String key){return data.get(key).getAsBoolean();}
     private int n(String key){return data.get(key).getAsInt();}
-    boolean same(CargoSheet old){return old!=null&&s("offer").equals(old.s("offer"))&&lots==old.lots;}
+    // A receipt must not inherit Enter on checkout or restore a spent bid.
+    boolean same(CargoSheet old){return !done&&old!=null&&!old.done&&s("offer").equals(old.s("offer"))&&lots==old.lots;}
     // Submitted positions come from the same model/view/projection as the shelf.
     // They never grant an action. A hit can only select a genuine shelf slot. The glove compartment is separate.
     private final int[] lx=new int[6],ly=new int[6];
@@ -164,22 +166,57 @@ final class CargoSheet {
             item(g,s("askedItem"),x,y,17);
             int a=20;
             text(g,"За "+s("asks"),x+a,y+5,w-a,INK,mx,my);
+        }else if(counterBid>0){
+            centre(g,"Ты "+counterBid+"  ·  Фома "+cost+" мон.",x,y+5,w,BROWN);
+            if(mx>=x&&mx<x+w&&my>=y&&my<y+17)
+                hover=answer+"\nДо торга "+was+" мон. за "+lots+" п.";
         }else if(agreed||cost!=was){
             String old=was+" мон.";
             int l=Math.min(font.width(old),w/2);
             draw(g,old,x,y+5,RED);g.fill(x,y+9,x+l,y+10,RED);
-            centre(g,agreed?"Согласовано":"Скидка",x+l+4,y+5,w-l-4,GREEN);
+            centre(g,agreed?"Цена принята":"Скидка",x+l+4,y+5,w-l-4,GREEN);
+            if(agreed&&mx>=x&&mx<x+w&&my>=y&&my<y+17)hover=answer;
         }else centre(g,n("bidLeft")==0?"Торг окончен":"По бирке",x,y+5,w,BROWN);
     }
     private void notice(GuiGraphics g,int x,int y,int w,int mx,int my){
-        String line=!note.isBlank()?note:!answer.isBlank()?answer:stock==0?(b("personal")?"Твой заказ сохранён":b("reservable")?"Можно заказать отдельно":"Партия разобрана"):
-            kind.equals("swap")?"Без доплаты":agreed?"Цена твоя, запас общий":kind.equals("order")?"Фома покупает у тебя":"Общий запас";
+        boolean refused=!answer.isBlank()&&!agreed&&counterBid==0;
+        String line=!note.isBlank()?note:stock==0?(b("personal")?"Твой заказ сохранён":b("reservable")?"Можно заказать отдельно":"Партия разобрана"):
+            counterBid>0?"Встречная цена · запас общий":agreed?"Твоя цена · запас общий":
+            refused?answer:kind.equals("swap")?"Без доплаты":kind.equals("order")?"Фома покупает у тебя":"Общий запас";
         if(done){
-            float a=Math.min(1,(Util.getMillis()-displayed)/165f);
-            int rise=(int)((1-a)*5);
-            g.fill(x-2,y-2-rise,x+w+2,y+10-rise,0xff235447);
-            text(g,line,x,y-rise,w,LIGHT,mx,my);
-        }else text(g,line,x,y,w,b("error")||!answer.isBlank()?RED:BROWN,mx,my);
+            // Keep both the stamp and its motion clear of checkout above and orders below.
+            int drop=(int)(2*Math.max(0,1-(Util.getMillis()-displayed)/165f));
+            y+=drop;
+            g.fill(x-2,y-2,x+w+2,y+10,0xff235447);
+            if(font.width(line)>w)line=line.replace("Готово  ·  ","");
+        }
+        boolean rejected=refused&&note.isBlank()&&stock>0;
+        if(rejected&&font.width(line)>w)line="Отказ · осталось попыток "+n("bidLeft");
+        boolean negative=b("error")||rejected;
+        centre(g,line,x,y,w,done?LIGHT:negative?RED:BROWN);
+        if(mx>=x&&mx<x+w&&my>=y-2&&my<y+10){
+            if(!note.isBlank())hover=note;
+            else if(stock>0&&!answer.isBlank())hover=answer;
+            else if(font.width(line)>w)hover=line;
+        }
+    }
+    private void heading(GuiGraphics g,Foma f,int mx,int my){
+        int sec=f==null?0:f.leavesIn();
+        if(sec<=0){draw(g,"ФОМА",43,17,GOLD);return;}
+        // The last 51 px before the shift tab, even on a two-page manifest.
+        int rim=sec<=4?0xffffa06b:GOLD;
+        g.fill(42,12,91,28,rim);
+        g.fill(41,13,92,27,rim);
+        g.fill(42,13,91,27,sec<=4?0xff812d1e:0xff412c21);
+        g.fill(45,15,52,16,rim);g.fill(45,24,52,25,rim);
+        for(int i=0;i<3;i++){
+            g.fill(46+i,16+i,51-i,17+i,rim);
+            g.fill(46+i,23-i,51-i,24-i,rim);
+        }
+        g.fill(48,19+sec%2,49,20+sec%2,LIGHT);
+        centre(g,sec+" с",54,16,34,LIGHT);
+        if(mx>=41&&mx<92&&my>=12&&my<28)
+            hover="До закрытия торговли · "+sec+" с"+(f.roadside()?"\nНа обочине Фома может подождать.":"");
     }
     void render(GuiGraphics g,int mx,int my,Foma f){
         hover="";
@@ -188,10 +225,9 @@ final class CargoSheet {
         boolean hot=close(mx,my);
         g.fill(x,y,x+17,y+16,hot?0xff963521:0xff452727);
         centre(g,"×",x,y+4,17,LIGHT);
-        boolean leaving=f!=null&&f.leavesIn()>0;
         String cargo=b("empty")?"Груз разобран":category;
         {
-            draw(g,"ФОМА",43,17,GOLD);
+            heading(g,f,mx,my);
             text(g,cargo,16,67,97,category.startsWith("Редк")?RED:BROWN,mx,my);
             String units="Запас "+stock+" / "+n("capacity");
             draw(g,units,178-font.width(units),67,stock>0?GREEN:RED);
@@ -200,8 +236,7 @@ final class CargoSheet {
             else centre(g,b("empty")?"В багажнике пусто":"Эту партию разобрали",16,111,163,RED);
             bargain(g,17,130,160,mx,my);
             changes(g,16,156,163,mx,my);
-            if(leaving)centre(g,"Выезд через "+f.leavesIn()+" с",16,195,163,RED);
-            else notice(g,16,195,163,mx,my);
+            notice(g,16,195,163,mx,my);
         }
     }
     private void brackets(GuiGraphics g,int x,int y,int w,int h,int gold){

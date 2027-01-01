@@ -306,6 +306,7 @@ public final class MarketScreen extends Screen {
             pursePending=true;focusPart(-1);
             hint="Кошелёк · жду подтверждения суммы…";noticeAt=now;
         }
+        if(insert instanceof DispatchPanel phone&&phone.dismiss()){onClose();return;}
         Wire.click(page,p.action,values);
     }
     @Override public boolean mouseClicked(double x,double y,int button) {

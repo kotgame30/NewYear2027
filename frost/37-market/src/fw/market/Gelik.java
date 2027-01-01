@@ -516,6 +516,7 @@ public final class Gelik extends Entity {
         int slot=zone>=CLOSE?zone-CLOSE:zone;
         if(!owner.canBoard(p,slot)||taken(slot)||entering[slot]!=null&&entering[slot]!=p){locked(slot);return;}
         if(zone>=CLOSE){swing(zone-CLOSE,false,0);return;}
+        if(zone>0&&!Journey.newEntry()){locked(slot);return;}
         if(!doorOpen(zone)){
             swing(zone,true,155);
             // Use boards a passenger in one continuous stroke. Sneak-use just
@@ -534,7 +535,7 @@ public final class Gelik extends Entity {
 
     private boolean taken(int slot){return entityData.get(SEATS.get(slot))>=0;}
     public boolean occupiedSeat(int slot){return taken(slot)||slot==0&&flag(RESERVED);}
-    boolean freeSeat(int slot){return slot>0&&slot<4&&!taken(slot);}
+    boolean freeSeat(int slot){return slot>0&&slot<4&&!taken(slot)&&entering[slot]==null;}
     boolean clearExit(ServerPlayer p){
         int i=seat(p);
         return i>0&&owner!=null&&!owner.travelling()&&landing(p,2.05*side(i),seatZ(i))!=null;
@@ -701,7 +702,7 @@ public final class Gelik extends Entity {
         }
         if(owner.inTransit()){
             if(!owner.ridingAlong(slot)||action!=CarInput.CEILING&&!(slot==1&&action==CarInput.RADIO))return;
-        }else if(!owner.canBoard(p,slot)||owner.emergency()&&action!=CarInput.CEILING&&action!=CarInput.DOOR)return;
+        }else if(!owner.controls(p,slot)||owner.emergency()&&action!=CarInput.CEILING&&action!=CarInput.DOOR)return;
         switch(action){
             case CarInput.DOOR->swing(slot,!doorOpen(slot),140);
             case CarInput.RADIO->{

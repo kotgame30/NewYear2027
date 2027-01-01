@@ -69,6 +69,14 @@ public final class RoadRenderer extends EntityRenderer<Foma> implements Mesh.Sur
     }
     @Override public ResourceLocation getTextureLocation(Foma f){return WHITE;}
     @Override public boolean shouldRender(Foma f,Frustum frustum,double x,double y,double z){
+        // Culling must use the same axle as the mesh and the passenger's eye.
+        // On a slow connection the newest server position can be around a bend.
+        if(f.travelling()){
+            var centre=f.rendered(1);
+            double distance=centre.distanceToSqr(x,y,z);
+            return distance<25||f.shouldRenderAtSqrDistance(distance)&&
+                frustum.isVisible(AABB.ofSize(centre.add(0,1,0),12,8,12));
+        }
         return f.shouldRenderAtSqrDistance(f.distanceToSqr(x,y,z))&&frustum.isVisible(f.getBoundingBox().inflate(7,3,7));
     }
     @Override public void face(double[] xyz,int argb,boolean emissive){

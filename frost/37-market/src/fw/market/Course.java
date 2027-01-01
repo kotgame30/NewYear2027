@@ -295,6 +295,9 @@ final class Course {
                 Math.abs(u*sin+v*cos)<halfLength+as*w+ac*d;
         }
     }
+    static boolean blocksPerson(Point p,AABB body){
+        return Gelik.blocks(p,body)||new Hull(p).touches(body);
+    }
     static boolean loaded(ServerLevel w,Point p){
         var b=BlockPos.containing(p.pos());
         return w.hasChunksAt(b.offset(-4,0,-4),b.offset(4,0,4));
@@ -397,7 +400,14 @@ final class Course {
                     // Do not exempt people or anything below the actual roof.
                     if(driver!=null&&driver.travelling()&&e instanceof Mob&&bounds.minY>=p.y+2.00999&&
                         Gelik.aboveRoof(world,p,bounds))continue;
-                    if(e instanceof net.minecraft.world.entity.player.Player&&Gelik.blocks(p,bounds))return Risk.PERSON;
+                    // Use the physical rotating section boxes with their 5 cm
+                    // margin and the normal hull (already wider than the body).
+                    // Piling terrain and wildlife clearance on top of both made
+                    // the front corner clip the queue at a perfectly safe bell.
+                    if(e instanceof net.minecraft.world.entity.player.Player){
+                        if(blocksPerson(p,bounds))return Risk.PERSON;
+                        continue;
+                    }
                     if(!hull.touches(bounds.inflate(.06)))continue;
                     if(e instanceof LivingEntity||e.isVehicle()||e.getDeltaMovement().horizontalDistanceSqr()>.0004)
                         return Risk.PERSON;

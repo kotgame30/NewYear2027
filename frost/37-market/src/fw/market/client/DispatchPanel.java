@@ -12,6 +12,8 @@ final class DispatchPanel extends EnamelBox {
     private static final ResourceLocation ROAD=MarketScreen.art("winter_line");
     private static final String[] SHORT={"Ворота","Разъезд","Гараж","Мыс","Шахта"};
     private final int stop;
+    private boolean dismiss=true,expired;
+    boolean dismiss(){return dismiss;}
     private boolean allowed,waiting,here,closing,trade,riders,delay,danger,snow;
     private int seconds,seats,next;
     DispatchPanel(JsonObject form){
@@ -21,9 +23,12 @@ final class DispatchPanel extends EnamelBox {
     void update(JsonObject form){
         if(form.get("stop").getAsInt()!=stop)return;
         allowed=form.get("allowed").getAsBoolean();
-        waiting=form.get("waiting").getAsBoolean();
+        boolean queued=form.get("waiting").getAsBoolean();
+        if(waiting&&!queued)expired=true;
+        waiting=queued;
         here=form.get("here").getAsBoolean();
         closing=form.get("closing").getAsBoolean();
+        if(here||closing||waiting)expired=false;
         trade=form.get("trade").getAsBoolean();
         riders=form.get("riders").getAsBoolean();
         delay=form.get("delay").getAsBoolean();
@@ -38,6 +43,7 @@ final class DispatchPanel extends EnamelBox {
         if(!allowed)return "Посадка недоступна";
         if(atStop())return closing?"Заканчивается посадка":"Фома у навеса";
         if(waiting)return "Вызов принят";
+        if(expired)return "Время вызова истекло";
         if(here||closing)return "Все места заняты";
         if(danger)return "Перерыв в рейсе";
         return "Гелик по требованию";
@@ -47,7 +53,7 @@ final class DispatchPanel extends EnamelBox {
         if(atStop())return "Свободно мест  ·  "+seats+" из 3";
         if(danger)return "Опасность на маршруте. Ждём отбоя";
         if(delay)return "Помеха на дороге. Возможна задержка";
-        if(here||closing)return waiting?"Ожидай обратного рейса":"Можно вызвать на обратный рейс";
+        if(here||closing)return waiting?"Ждём свободное кресло":"Запроси место на следующую посадку";
         if(trade)return "Фома заканчивает сделку с покупателем";
         if(riders)return "Фома везёт попутчиков";
         return "Торговля у багажника  ·  3 места в салоне";
@@ -56,7 +62,7 @@ final class DispatchPanel extends EnamelBox {
         if(delay||danger)return "Время уточняется";
         int s=Math.max(15,((seconds+14)/15)*15);
         String eta=s<60?s+" с":(s/60)+" мин"+(s%60==0?"":" "+(s%60)+" с");
-        return (waiting?"Прибытие":"Подача")+"  ≈  "+eta;
+        return (trade?"После сделки":waiting?"Прибытие":"Подача")+"  ≈  "+eta;
     }
     private void glass(GuiGraphics g,int x,int y,int colour){
         g.blit(ROAD,25,36,350,76,0f,0f,700,152,700,152);
@@ -93,20 +99,27 @@ final class DispatchPanel extends EnamelBox {
         label(g,headline(),199,127,201,shade);
         label(g,status(),199,144,236,0xffe6f4f1);
         String primary=!allowed?"":atStop()?"Дальше  ·  "+Foma.stopName(next):
-            waiting?"Жди здесь, у этого навеса":"Фома приедет к этому навесу";
+            waiting?"Жди здесь, у этого навеса":expired?"Можно вызвать машину ещё раз":"Фома приедет к этому навесу";
         label(g,primary,199,157,236,PAPER);
         String footer=atStop()?"Выбери остановку в салоне":here||closing?"":estimate();
         if(allowed)label(g,footer,199,171,190,atStop()?JADE:BRASS);
         label(g,"×",377,18,14,close?0xffff6948:PAPER);
         if(x>25&&x<81&&y>118&&y<165)hover=waiting?"Вызов действует до 14 минут игры. Окно можно закрыть.":"Индикатор вызова";
         if(x>321&&x<373&&y>118&&y<165)hover=snow?"В метель ехать дольше":"У навеса метели нет";
+        if(x>93&&x<306&&y>=140&&y<156&&!danger&&!atStop()&&allowed){
+            hover=delay?"Оставь проезд свободным. Жди под навесом.":
+                "В пути можно голосовать с обочины. Присядь с пустой рукой лицом к машине.";
+        }
     }
     @Override void button(GuiGraphics g,Part p,boolean hot,boolean disabled){
         int k=disabled?3:hot?2:1;
         int x=p.x(),y=p.y(),w=p.w(),h=p.h(),v=229+k*28;
         blit(g,x,y,16,h,5,v,16,26);blit(g,x+16,y,w-32,h,21,v,133,26);blit(g,x+w-16,y,16,h,154,v,16,26);
+        // Send the action the player actually saw. A pulse between drawing
+        // and clicking must not convert a dismissal into another request.
+        dismiss=!allowed||atStop()||waiting;
         String action=!allowed?"Отойти":atStop()?"К машине":waiting?"Закрыть и ждать":
-            here||closing?"Вызвать снова":p.text();
+            here||closing?"Запросить место":p.text();
         label(g,action,x+w/2,y+(h-8)/2,w-28,hot?0xffffdf8b:PAPER);
         if(hot&&waiting&&!atStop())hover="Вызов останется в очереди. Жди здесь.";
     }

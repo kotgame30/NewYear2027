@@ -67,9 +67,9 @@ final class Dispatch {
         }
         return false;
     }
-    private static boolean permitted(ServerPlayer p){
+    static boolean permitted(ServerPlayer p){
         return MarketEvents.service(p,"foma.route.ride")&&!Dispute.suspended(p)&&
-            (Foma.live==null||!Foma.live.life.restricted(p));
+            !Life.restricted(p);
     }
     private static JsonObject status(ServerPlayer p,int n,boolean push){
         boolean permitted=permitted(p);

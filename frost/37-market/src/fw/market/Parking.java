@@ -28,7 +28,8 @@ final class Parking {
     static int duration(){return stopSeconds;}
     private static long retry;
     private static final List<Method> dungeons=new ArrayList<>();
-    private static boolean compatible;
+    private static boolean compatible,routeEnabled;
+    static boolean routesEnabled(){return routeEnabled;}
     static boolean rest(long n){return restEvery>0&&n%restEvery==restEvery-1;}
     static long rareTurn(long shift){return restEvery>0?shift-shift/restEvery:shift;}
 
@@ -72,7 +73,8 @@ final class Parking {
         stopSeconds=number(cfg,"stopSeconds",180,90,3600);
         boolean bound=SiteBook.current!=null&&SitePlan.ROUTES.stream().anyMatch(k->SiteBook.moved("foma."+k)!=null);
         // An explicitly disabled route must remain disabled even for a moved binding.
-        Journey.configure(Boolean.parseBoolean(cfg.getProperty("route","true"))&&
+        routeEnabled=Boolean.parseBoolean(cfg.getProperty("route","true"));
+        Journey.configure(routeEnabled&&
             (bound||!(SiteBook.current!=null&&SiteBook.current.roma31)&&OLD_SITES.equals(cfg.getProperty("sites","").strip())),stopSeconds);
         if(!Journey.enabled()&&SiteBook.current!=null&&!SiteBook.current.original)sites.clear();
     }
@@ -97,6 +99,10 @@ final class Parking {
     }
     static String check(ServerLevel w,Site site,boolean survey){
         if(!compatible)return "dungeon API unavailable";
+        // The surveyed road bays require three clear blocks over the whole
+        // protected apron. Branches or builds higher up cannot obstruct a car.
+        boolean lineBay=false;
+        if(Journey.linked())for(int i=0;i<=RoadLine.LAST;i++)if(site.equals(Journey.bay(i))){lineBay=true;break;}
         try{
             Object store=bases(w);
             Method at=store==null?null:store.getClass().getDeclaredMethod("at",BlockPos.class);
@@ -115,7 +121,7 @@ final class Parking {
                 var feet=w.getBlockState(p);
                 if(!(feet.isAir()||feet.is(Blocks.SHORT_GRASS)||feet.is(Blocks.FERN)
                     ||feet.is(Blocks.SNOW)&&feet.getValue(SnowLayerBlock.LAYERS)==1)
-                    ||!w.isEmptyBlock(p.above())||!w.isEmptyBlock(p.above(2))||!w.canSeeSky(p.above(2)))return "clearance";
+                    ||!w.isEmptyBlock(p.above())||!w.isEmptyBlock(p.above(2))||!lineBay&&!w.canSeeSky(p.above(2)))return "clearance";
             }
             return null;
         }catch(ReflectiveOperationException|LinkageError|RuntimeException bad){

@@ -116,7 +116,8 @@ final class Semaphore {
                 SiteFrame f=SiteBook.moved(dock);
                 if(f==null||!handle(f,pos,w.getBlockState(pos)))continue;
                 if(allowed(p,f,pos))p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                    "Поездок сейчас нет. Торговая стоянка Фомы: доска площади → Куда идти → Фома."),true);
+                    Journey.linked()?"Ледовая переправа закрыта. Вызов Гелика — у колокола на остановке.":
+                        "Переправа закрыта. Справки о Фоме — на доске у площади."),true);
                 return true;
             }
             // The new final-map poles belong only to the bound route. No active
@@ -156,7 +157,7 @@ final class Semaphore {
         var box=Journey.lamps();int mode=lamp(i);
         boolean service=MarketEvents.service(p,f.id()+".ride")&&!p.isSleeping();
         var driver=Foma.live;
-        if(!service||Dispute.suspended(p)||driver!=null&&driver.life.restricted(p))mode=CLOSED;
+        if(!service||Dispute.suspended(p)||Life.restricted(p))mode=CLOSED;
         if(pull&&mode==LOW&&now()-box.pressed[i]>=160){
             box.pressed[i]=now();box.seen[i]=now();
             var t=read();t.putLong(SIDE[i],now()+LIFE);write(t);

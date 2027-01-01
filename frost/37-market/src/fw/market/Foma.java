@@ -97,6 +97,7 @@ public final class Foma extends PathfinderMob {
     private double aim,lastAim,handset,prevHandset,draw,prevDraw;
     private int curbTicks;
     private Vec3 previousCentre,drawCentre;
+    private final RideMotion motion=new RideMotion();
     private float oldHeading,drawHeading,oldSteer,steer,oldSpeed,driveSpeed;
     private double oldRise,rise,oldPitch,bodyPitch,oldBank,bank;
     private final double[] ground=new double[4],oldGround=new double[4],travel=new double[4],oldTravel=new double[4];
@@ -208,6 +209,8 @@ public final class Foma extends PathfinderMob {
     public boolean departing(){return (entityData.get(TRIP)&128)!=0;}
     public boolean waitingForTrade(){return (entityData.get(TRIP)&512)!=0;}
     public boolean waitingOnRoad(){return travelling()&&(entityData.get(TRIP)&1024)!=0;}
+    public boolean returnedToStop(){return (entityData.get(TRIP)&4096)!=0;}
+    public boolean changingSeats(){return (entityData.get(TRIP)&2048)!=0;}
     public boolean whiteout(){return (entityData.get(TRIP)&256)!=0;}
     // Only public stop indices reach the cabin. No world positions, player IDs
     // or contents of the dispatch queue are sent to riders.
@@ -329,7 +332,17 @@ public final class Foma extends PathfinderMob {
     }
     public int attitude(ServerPlayer p){return Math.max(-3,dispute.attitude(p)+life.patience(p));}
     public boolean canBoard(ServerPlayer p){
-        return !inTransit()&&!parking.busy()&&Journey.doorsAvailable()&&!dispute.down&&(!Dispute.closed()||Journey.leaving())&&dispute.allow(p)&&!life.restricted(p);
+        return Journey.doorsAvailable()&&cabinAccess(p);
+    }
+    private boolean cabinAccess(ServerPlayer p){
+        return !inTransit()&&!parking.busy()&&!dispute.down&&(!Dispute.closed()||Journey.leaving())&&
+            dispute.allow(p)&&!Life.restricted(p);
+    }
+    boolean controls(ServerPlayer p,int slot){
+        if(slot==0)return canBoard(p,slot);
+        // Existing occupants keep their controls while picking a destination,
+        // even after the last new door request. Sealing still ends that window.
+        return (!Journey.enabled()||Journey.accepting())&&cabinAccess(p);
     }
     boolean canBoard(ServerPlayer p,int slot){
         return (slot!=0||!travelling()&&!guard.unsafe()&&!Journey.leaving())&&canBoard(p);
@@ -406,39 +419,40 @@ public final class Foma extends PathfinderMob {
         routine.tick(here,delay);
         if(getHealth()<getMaxHealth()&&Ledger.now()%40==0&&Ledger.now()>dispute.lastHit+140)heal(1);
     }
+    private void sampleRide(){
+        if(!travelling()){motion.clear();return;}
+        var p=entityData.get(CENTRE);
+        var drive=entityData.get(MOTION);
+        motion.sample(new RideMotion.Pose(p.x,p.y,p.z,angle(),drive.y,drive.z,entityData.get(GRADE)));
+    }
     @Override public void onSyncedDataUpdated(List<SynchedEntityData.DataValue<?>> values){
         super.onSyncedDataUpdated(values);
+        if(level().isClientSide)sampleRide();
         Gelik.syncBody(this);
     }
 
-    // Keep the seat, driver and body on one client clock. A sparse packet must not
-    // make the tyres stop for one frame and then turn twice as fast on the next.
-    // Authoritative positions, ray tests and collisions always use local()/angle().
+    // Render the driver, suspension, seat camera and all four wheels on the
+    // same clock. Authoritative ray tests and collisions use local()/angle().
     private void ridePose(){
-        Vec3 centre=local(0,0,0);
-        float heading=angle(),lock=travelling()?entityData.get(MOTION).z:0;
+        sampleRide();
+        Gelik car=Gelik.cabin(this);
+        boolean seated=false;
+        if(car!=null&&travelling())for(var e:car.getPassengers())
+            if(e instanceof net.minecraft.world.entity.player.Player p&&p.isLocalPlayer()){seated=true;break;}
+        var pose=motion.step(seated);
+        Vec3 centre=pose==null?local(0,0,0):new Vec3(pose.x(),pose.y(),pose.z());
+        float heading=pose==null?angle():pose.heading(),lock=pose==null?0:pose.wheel();
+        float speed=pose==null?0:pose.speed();
         boolean reset=drawCentre==null||centre.distanceToSqr(drawCentre)>3||
             Math.abs(Mth.wrapDegrees(heading-drawHeading))>32;
         if(reset){
             previousCentre=drawCentre=centre;drawHeading=oldHeading=heading;
-            oldSteer=steer=lock;oldSpeed=driveSpeed=speed();
+            oldSteer=steer=lock;oldSpeed=driveSpeed=speed;
         }else{
             previousCentre=drawCentre;oldHeading=drawHeading;oldSpeed=driveSpeed;
             oldSteer=steer;steer+=(lock-steer)*.39f;
-            driveSpeed+=(speed()-driveSpeed)*.38f;
-            double advance=(backing()?-1:1)*speed();
-            if(advance!=0){
-                // Feed forward the road speed and curvature, with tightly bounded
-                // correction to the most recent centre (even when packets stall).
-                double turn=Math.toDegrees(advance*Math.tan(Math.toRadians(lock))/2.832);
-                float residual=Mth.wrapDegrees((float)(drawHeading+turn-heading));
-                drawHeading=heading+Math.clamp(.56f*residual,-.9f,.9f);
-                var ahead=new Vec3(0,0,-advance).yRot(Mth.rotLerp(.5f,oldHeading,drawHeading)*Mth.DEG_TO_RAD);
-                var error=drawCentre.add(ahead).subtract(centre);
-                drawCentre=centre.add(error.scale(Math.min(.56,.105/Math.max(.001,error.length()))));
-            }else{
-                drawCentre=centre;drawHeading=heading;
-            }
+            driveSpeed+=(speed-driveSpeed)*.38f;
+            drawCentre=centre;drawHeading=heading;
         }
         double rear=drawCentre.subtract(previousCentre)
             .yRot(-Mth.rotLerp(.5f,oldHeading,drawHeading)*Mth.DEG_TO_RAD).z;
@@ -446,7 +460,7 @@ public final class Foma extends PathfinderMob {
         boolean rolling=travelling()||roll()!=0;
         double floor=snowAt(drawCentre);
         boolean trail=onTrail();
-        double grade=trail?entityData.get(GRADE):0;
+        double grade=trail&&pose!=null?pose.grade():0;
         for(int i=0;i<4;i++){
             double x=(i%2==0?-.817:.817),z=i<2?-1.416:1.416;
             oldTravel[i]=travel[i];
@@ -529,7 +543,7 @@ public final class Foma extends PathfinderMob {
         boolean armed=draw>0||action()==Act.DRAW;
         handset=Math.clamp(handset+(!armed&&(idlePhone()||phone())?.16:-.16),0,1);
         if(engine()&&tickCount%(travelling()?5:10)==0){
-            Vec3 p=local(.59,.29,2.34);
+            Vec3 p=rendered(1).add(new Vec3(.59,.29,2.34).yRot(heading(1)*Mth.DEG_TO_RAD));
             level().addParticle(ParticleTypes.POOF,p.x,p.y,p.z,0,.012,0);
         }
     }
