@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class IngredientMixin {
     @Inject(method="test(Lnet/minecraft/world/item/ItemStack;)Z",at=@At("HEAD"),cancellable=true)
     private void market$protect(ItemStack item,CallbackInfoReturnable<Boolean> cir){
-        if(item!=null&&Cash.isCoin(item))cir.setReturnValue(false);
+        if(item!=null&&Cash.marked(item))cir.setReturnValue(false);
     }
 }

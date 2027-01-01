@@ -1,6 +1,32 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "frostmarket:item/wallet"
-  }
+    "layer0": "frostmarket:item/billfold_0"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "frostmarket:fullness": 0.25
+      },
+      "model": "frostmarket:item/billfold_1"
+    },
+    {
+      "predicate": {
+        "frostmarket:fullness": 0.5
+      },
+      "model": "frostmarket:item/billfold_2"
+    },
+    {
+      "predicate": {
+        "frostmarket:fullness": 0.75
+      },
+      "model": "frostmarket:item/billfold_3"
+    },
+    {
+      "predicate": {
+        "frostmarket:fullness": 1
+      },
+      "model": "frostmarket:item/billfold_4"
+    }
+  ]
 }

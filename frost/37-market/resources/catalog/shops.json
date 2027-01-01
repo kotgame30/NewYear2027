@@ -1,7 +1,19 @@
 {
   "shiftMinutes": 90,
-  "sew": {"leather":8,"string":4,"chest":1,"coins":1},
-  "expand": {"leather":4,"string":2,"iron":2,"coins":1},
+  "earlyMinutes": 15,
+  "fittingCoins": 1,
+  "sew": {
+    "leather": 8,
+    "string": 4,
+    "chest": 1,
+    "coins": 1
+  },
+  "expand": {
+    "leather": 4,
+    "string": 2,
+    "iron": 2,
+    "coins": 1
+  },
   "guide": [
     "Пробный каталог. После правок перезапусти сервер. Стабильные id сохраняют лимиты уже проданных партий.",
     "shiftMinutes — минуты активной игры в смене. fromShift — первая доступная смена, счёт от нуля.",
@@ -10,96 +22,1871 @@
     "order — общий заказ жителей, stock — покупка у торговца, swap — бартер за receive. batches — партий на смену (по умолчанию 1).",
     "amount и coins задают размер и цену ОДНОЙ партии. Для поставки нужны обычные предметы без дополнительных свойств.",
     "У одного торговца строки с общими type и rotate по очереди занимают одно место. Без rotate товар постоянный.",
-    "Отсутствующие предметы и заказы на выкуп товаров из других прилавков пропускаются. Подробности в журнале сервера."
+    "Отсутствующие предметы и заказы на выкуп товаров из других прилавков пропускаются. Подробности в журнале сервера.",
+    "У Моржа паёк и свет продаются порознь. У Бобра стройматериалы и наковальня, у Соболя по-прежнему пошив и расширение.",
+    "У Фомы первые две смены для дороги, следующие две для стройки и разведки, затем добавляется мастерская. Старые партии возвращаются в ротацию.",
+    "Патроны чередуются отдельно. Личные привозы сохраняются до получения или добровольной отмены.",
+    "У testOnly отдельный переключатель frost.market.testLots. Параметры phase, flag, access, clock, after, before задают серверные условия."
   ],
   "vendors": {
     "grinch": [
-      {"id":"loaves","type":"first","item":"minecraft:bread","name":"Хлеб","amount":12,"coins":1,"note":"В лагере двенадцать ртов. Один каравай каждому. Мне горбушку!"},
-      {"id":"pie","type":"personal","item":"minecraft:pumpkin_pie","name":"Тыквенный пирог","amount":8,"coins":1,"rotate":"food","note":"К чаю гости нагрянули. Угощать нечем, угощу твоим пирогом."},
-      {"id":"stew","type":"personal","item":"minecraft:mushroom_stew","name":"Тушёные грибы","amount":6,"coins":1,"rotate":"food","note":"Принеси шесть горячих порций. Миски, так и быть, оставлю себе."},
-      {"id":"pantry","type":"order","item":"minecraft:baked_potato","name":"Печёный картофель","amount":48,"coins":1,"batches":2,"note":"Замёрзшие клубни сам ешь! Мои покупатели любят с корочкой."},
-      {"id":"paper","type":"order","item":"minecraft:paper","name":"Бумага","amount":48,"coins":1,"rotate":"shop","note":"Каждый просит завернуть подарок. Тут и целого рулона мало."},
-      {"id":"lanterns","type":"order","item":"minecraft:lantern","name":"Фонарь","amount":12,"coins":1,"rotate":"shop","note":"Освещу прилавок. Даже ночью от меня ни одна монета не укатится."},
-      {"id":"cake","type":"order","item":"minecraft:cake","name":"Торт","amount":4,"coins":2,"fromShift":3,"rotate":"shop","note":"Говорят, праздник. Убедим их купить ещё и свечи."},
-      {"id":"torch","type":"stock","item":"minecraft:torch","name":"Факел","amount":48,"coins":1,"batches":3,"note":"Свет на всю дорогу. Чиркни аккуратно, лавка деревянная."},
-      {"id":"charm","type":"stock","item":"minecraft:name_tag","name":"Бирка","amount":1,"coins":3,"rotate":"rare","note":"Пиши своё имя. А лучше имя того, кто тебе должен."},
-      {"id":"disc","type":"stock","item":"minecraft:globe_banner_pattern","name":"Узор «Глобус»","amount":1,"coins":6,"rotate":"rare","note":"Далеко собрался? Не заблудишься, если весь мир на знамени."},
-      {"id":"trims","type":"stock","item":"minecraft:sentry_armor_trim_smithing_template","name":"Отделка «Часовой»","amount":1,"coins":7,"rotate":"rare","fromShift":3,"note":"Узор для брони. За такую цену все захотят как у тебя."},
-      {"id":"gift","type":"swap","item":"minecraft:sweet_berries","name":"Сладкие ягоды","amount":24,"receive":{"item":"minecraft:flower_banner_pattern","name":"Узор «Цветок»","amount":1},"note":"Сделаю варенье, а ты укрась знамя."}
+      {
+        "id": "loaves",
+        "type": "first",
+        "item": "minecraft:bread",
+        "name": "Хлеб",
+        "amount": 8,
+        "coins": 1,
+        "note": "На стол по караваю каждому из шестерых. И ещё два про запас."
+      },
+      {
+        "id": "pie",
+        "type": "personal",
+        "item": "minecraft:pumpkin_pie",
+        "name": "Тыквенный пирог",
+        "amount": 5,
+        "coins": 1,
+        "rotate": "food",
+        "note": "К чаю гости нагрянули. Угощать нечем, угощу твоим пирогом."
+      },
+      {
+        "id": "stew",
+        "type": "personal",
+        "item": "minecraft:mushroom_stew",
+        "name": "Тушёные грибы",
+        "amount": 4,
+        "coins": 1,
+        "rotate": "food",
+        "note": "Четыре порции в отдельных мисках. Сами миски тоже оставлю себе."
+      },
+      {
+        "id": "pantry",
+        "type": "order",
+        "item": "minecraft:baked_potato",
+        "name": "Печёный картофель",
+        "amount": 32,
+        "coins": 1,
+        "batches": 2,
+        "note": "Замёрзшие клубни сам ешь! Мои покупатели любят с корочкой."
+      },
+      {
+        "id": "paper",
+        "type": "order",
+        "item": "minecraft:paper",
+        "name": "Бумага",
+        "amount": 36,
+        "coins": 1,
+        "rotate": "shop",
+        "note": "Каждый просит завернуть подарок. Тут и целого рулона мало."
+      },
+      {
+        "id": "lanterns",
+        "type": "order",
+        "item": "minecraft:lantern",
+        "name": "Фонарь",
+        "amount": 8,
+        "coins": 1,
+        "rotate": "shop",
+        "note": "Освещу прилавок. Даже ночью от меня ни одна монета не укатится."
+      },
+      {
+        "id": "cake",
+        "type": "order",
+        "item": "minecraft:cake",
+        "name": "Торт",
+        "amount": 2,
+        "coins": 2,
+        "fromShift": 3,
+        "rotate": "shop",
+        "note": "Говорят, праздник. Убедим их купить ещё и свечи."
+      },
+      {
+        "id": "torch",
+        "type": "stock",
+        "item": "minecraft:torch",
+        "name": "Факел",
+        "amount": 48,
+        "coins": 1,
+        "batches": 6,
+        "note": "Свет на всю дорогу. Чиркни аккуратно, лавка деревянная."
+      },
+      {
+        "id": "charm",
+        "type": "stock",
+        "item": "minecraft:name_tag",
+        "name": "Бирка",
+        "amount": 1,
+        "coins": 3,
+        "rotate": "rare",
+        "note": "Пиши своё имя. А лучше имя того, кто тебе должен."
+      },
+      {
+        "id": "disc",
+        "type": "stock",
+        "item": "minecraft:globe_banner_pattern",
+        "name": "Узор «Глобус»",
+        "amount": 1,
+        "coins": 6,
+        "rotate": "rare",
+        "note": "Далеко собрался? Не заблудишься, если весь мир на знамени."
+      },
+      {
+        "id": "trims",
+        "type": "stock",
+        "item": "minecraft:sentry_armor_trim_smithing_template",
+        "name": "Отделка «Часовой»",
+        "amount": 1,
+        "coins": 7,
+        "rotate": "rare",
+        "fromShift": 3,
+        "note": "Узор для брони. За такую цену все захотят как у тебя."
+      },
+      {
+        "id": "gift",
+        "type": "swap",
+        "item": "minecraft:sweet_berries",
+        "name": "Сладкие ягоды",
+        "amount": 24,
+        "receive": {
+          "item": "minecraft:flower_banner_pattern",
+          "name": "Узор «Цветок»",
+          "amount": 1
+        },
+        "note": "Сделаю варенье, а ты укрась знамя."
+      },
+      {
+        "id": "parcel",
+        "type": "stock",
+        "item": "windswept:gingerbread_cookie",
+        "name": "Имбирное печенье",
+        "amount": 8,
+        "coins": 1,
+        "batches": 3,
+        "fromShift": 0,
+        "note": "Восемь штук в дорогу. Нынче заверну, а то все крошки в рюкзаке."
+      },
+      {
+        "id": "grand",
+        "type": "stock",
+        "item": "frostmarket:grand_box",
+        "name": "Слишком дорогая упаковка",
+        "amount": 1,
+        "coins": 2,
+        "batches": 1,
+        "fromShift": 1,
+        "note": "Коробка без подарка. Торжественный момент уже внутри. Открой её в руках.",
+        "rotate": "rare"
+      },
+      {
+        "id": "pack",
+        "type": "swap",
+        "item": "frostmarket:rainy_pack",
+        "name": "Сигареты «На чёрный день»",
+        "amount": 1,
+        "receive": {
+          "item": "frostmarket:grand_box",
+          "name": "Посылка с подвохом",
+          "amount": 1
+        },
+        "batches": 1,
+        "fromShift": 0,
+        "note": "Только целую пачку. Сыграем шутку? Перевяжу воздух, а ты вручишь его как подарок."
+      },
+      {
+        "id": "valenkomet",
+        "type": "stock",
+        "item": "luckygroundwork:valenkomet",
+        "name": "Валенкомёт",
+        "amount": 1,
+        "coins": 5,
+        "batches": 2,
+        "fromShift": 1,
+        "rotate": "rare",
+        "note": "Три заряда. Не расходуй их впустую.",
+        "guide": true
+      }
     ],
     "crow": [
-      {"id":"blue","type":"first","item":"minecraft:lapis_lazuli","name":"Лазурит","amount":8,"coins":1,"note":"Синие, как мои перья у самого крыла. Сосчитаю сам."},
-      {"id":"quartz","type":"personal","item":"minecraft:quartz","name":"Незер-кварц","amount":18,"coins":1,"rotate":"gems","note":"Люблю белые камни. Разложу по краю гнезда."},
-      {"id":"spark","type":"personal","item":"minecraft:redstone","name":"Редстоуновая пыль","amount":32,"coins":1,"rotate":"gems","note":"Сыпь в мешочек. Один раз уже чихнул на прилавок."},
-      {"id":"violet","type":"order","item":"minecraft:amethyst_shard","name":"Осколок аметиста","amount":24,"coins":1,"batches":2,"note":"Чем длиннее осколок, тем чище звон. Проверь в жеоде."},
-      {"id":"ink","type":"order","item":"minecraft:glow_ink_sac","name":"Светящийся чернильный мешок","amount":8,"coins":1,"rotate":"curio","note":"Запишу долги на табличках. Теперь и в темноте прочту."},
-      {"id":"sand","type":"order","item":"minecraft:prismarine_crystals","name":"Кристалл призмарина","amount":8,"coins":1,"rotate":"curio","note":"Вот это находка. Будто льдинка, а не тает."},
-      {"id":"eye","type":"order","item":"minecraft:fermented_spider_eye","name":"Маринованный паучий глаз","amount":12,"coins":2,"rotate":"curio","fromShift":3,"note":"Для настойки. Нет, угощать не буду."},
-      {"id":"peek","type":"stock","item":"minecraft:spyglass","name":"Подзорная труба","amount":1,"coins":2,"batches":2,"note":"Разведай путь с башни, пока снег не пошёл."},
-      {"id":"sniffer","type":"stock","item":"minecraft:torchflower_seeds","name":"Семена факельника","amount":2,"coins":5,"rotate":"rare","note":"Из тёплых земель. Вырасти диковинку у себя на крыльце."},
-      {"id":"horn","type":"stock","item":"minecraft:creeper_banner_pattern","name":"Узор «Крипер»","amount":1,"coins":6,"rotate":"rare","note":"Морда на знамени пусть пугает врагов. Узор останется у тебя."},
-      {"id":"ward","type":"stock","item":"minecraft:ward_armor_trim_smithing_template","name":"Отделка «Хранитель»","amount":1,"coins":8,"rotate":"rare","fromShift":3,"note":"Не спрашивай, из какой глубины я это вытащил."},
-      {"id":"clay","type":"swap","item":"minecraft:flint","name":"Кремень","amount":20,"receive":{"item":"minecraft:echo_shard","name":"Осколок эха","amount":1},"note":"Накопи восемь таких и сделай компас восстановления."},
-      {"id":"coinless","type":"swap","item":"minecraft:gold_ingot","name":"Золотой слиток","amount":5,"receive":{"item":"minecraft:glow_berries","name":"Светящиеся ягоды","amount":16},"batches":2,"note":"Ты мне жёлтое, я тебе светлое. По лапам?"}
+      {
+        "id": "blue",
+        "type": "first",
+        "item": "minecraft:lapis_lazuli",
+        "name": "Лазурит",
+        "amount": 8,
+        "coins": 1,
+        "note": "Синие, как мои перья у самого крыла. Сосчитаю сам."
+      },
+      {
+        "id": "granite",
+        "type": "personal",
+        "item": "minecraft:polished_granite",
+        "name": "Полированный гранит",
+        "amount": 48,
+        "coins": 1,
+        "rotate": "gems",
+        "note": "Белый камень пока не везут. Давай рыжий, гладкий, без сколов."
+      },
+      {
+        "id": "spark",
+        "type": "personal",
+        "item": "minecraft:redstone",
+        "name": "Редстоуновая пыль",
+        "amount": 32,
+        "coins": 1,
+        "rotate": "gems",
+        "note": "Сыпь в мешочек. Один раз уже чихнул на прилавок."
+      },
+      {
+        "id": "violet",
+        "type": "order",
+        "item": "minecraft:amethyst_shard",
+        "name": "Осколок аметиста",
+        "amount": 16,
+        "coins": 1,
+        "batches": 2,
+        "note": "Чем длиннее осколок, тем чище звон. Проверь в жеоде."
+      },
+      {
+        "id": "ink",
+        "type": "order",
+        "item": "minecraft:glow_ink_sac",
+        "name": "Светящийся чернильный мешок",
+        "amount": 4,
+        "coins": 1,
+        "rotate": "curio",
+        "note": "Запишу долги на табличках. Теперь и в темноте прочту."
+      },
+      {
+        "id": "ink_dark",
+        "type": "order",
+        "item": "minecraft:ink_sac",
+        "name": "Чернильный мешок",
+        "amount": 8,
+        "coins": 1,
+        "rotate": "curio",
+        "note": "А вот и чернила для карты. Нужны обычные, под снегом всё равно светло."
+      },
+      {
+        "id": "eye",
+        "type": "order",
+        "item": "minecraft:fermented_spider_eye",
+        "name": "Маринованный паучий глаз",
+        "amount": 6,
+        "coins": 2,
+        "rotate": "curio",
+        "fromShift": 3,
+        "note": "Для настойки. Нет, угощать не буду."
+      },
+      {
+        "id": "peek",
+        "type": "stock",
+        "item": "minecraft:spyglass",
+        "name": "Подзорная труба",
+        "amount": 1,
+        "coins": 2,
+        "batches": 2,
+        "note": "Разведай путь с башни, пока снег не пошёл."
+      },
+      {
+        "id": "sniffer",
+        "type": "stock",
+        "item": "minecraft:torchflower_seeds",
+        "name": "Семена факельника",
+        "amount": 2,
+        "coins": 5,
+        "rotate": "rare",
+        "note": "Из тёплых земель. Вырасти диковинку у себя на крыльце."
+      },
+      {
+        "id": "horn",
+        "type": "stock",
+        "item": "minecraft:creeper_banner_pattern",
+        "name": "Узор «Крипер»",
+        "amount": 1,
+        "coins": 6,
+        "rotate": "rare",
+        "note": "Морда на знамени пусть пугает врагов. Узор останется у тебя."
+      },
+      {
+        "id": "ward",
+        "type": "stock",
+        "item": "minecraft:ward_armor_trim_smithing_template",
+        "name": "Отделка «Хранитель»",
+        "amount": 1,
+        "coins": 8,
+        "rotate": "rare",
+        "fromShift": 3,
+        "note": "Не спрашивай, из какой глубины я это вытащил."
+      },
+      {
+        "id": "clay",
+        "type": "swap",
+        "item": "minecraft:flint",
+        "name": "Кремень",
+        "amount": 20,
+        "receive": {
+          "item": "minecraft:echo_shard",
+          "name": "Осколок эха",
+          "amount": 1
+        },
+        "note": "Накопи восемь таких и сделай компас восстановления."
+      },
+      {
+        "id": "coinless",
+        "type": "swap",
+        "item": "minecraft:gold_ingot",
+        "name": "Золотой слиток",
+        "amount": 5,
+        "receive": {
+          "item": "minecraft:glow_berries",
+          "name": "Светящиеся ягоды",
+          "amount": 16
+        },
+        "batches": 2,
+        "note": "Ты мне жёлтое, я тебе светлое. По лапам?"
+      },
+      {
+        "id": "hitch",
+        "type": "swap",
+        "item": "minecraft:amethyst_shard",
+        "name": "Осколок аметиста",
+        "amount": 4,
+        "receive": {
+          "item": "minecraft:lead",
+          "name": "Поводок",
+          "amount": 2
+        },
+        "batches": 3,
+        "note": "За один держишь лошадь. За другой — того, кто продал тебе карту."
+      },
+      {
+        "id": "lens",
+        "type": "swap",
+        "item": "minecraft:amethyst_shard",
+        "name": "Осколок аметиста",
+        "amount": 12,
+        "receive": {
+          "item": "create:goggles",
+          "name": "Инженерные очки",
+          "amount": 1
+        },
+        "batches": 1,
+        "fromShift": 2,
+        "note": "Через них прочтёшь, где механизм встал. В чужие сундуки они не заглядывают."
+      },
+      {
+        "id": "lesser_oblivion",
+        "type": "stock",
+        "item": "frosteye:lesser_oblivion",
+        "name": "Малый свиток забвения",
+        "amount": 1,
+        "coins": 8,
+        "batches": 16,
+        "note": "Вернёт очки одной ветки, школы или специализации. Книги останутся у тебя.",
+        "guide": true
+      },
+      {
+        "id": "greater_oblivion",
+        "type": "stock",
+        "item": "frosteye:greater_oblivion",
+        "name": "Великий свиток забвения",
+        "amount": 1,
+        "coins": 24,
+        "batches": 8,
+        "note": "Вернёт очки всех навыков. Четыре разные победы принесут такой же свиток бесплатно.",
+        "guide": true
+      },
+      {
+        "id": "forge_glowstone",
+        "type": "swap",
+        "item": "minecraft:redstone",
+        "name": "Редстоуновая пыль",
+        "amount": 32,
+        "receive": {
+          "item": "minecraft:glowstone_dust",
+          "name": "Светокаменная пыль",
+          "amount": 4
+        },
+        "batches": 12,
+        "note": "Обменял у приезжих обычную светокаменную пыль. Четыре порции для кузницы и синтеза.",
+        "guide": true
+      }
     ],
     "beaver": [
-      {"id":"posts","type":"first","item":"minecraft:spruce_log","name":"Еловое бревно","amount":24,"coins":1,"note":"Крепь для первых шести пролётов. Бери целые брёвна, распилю сам."},
-      {"id":"tiles","type":"personal","item":"minecraft:stone_bricks","name":"Каменные кирпичи","amount":48,"coins":1,"rotate":"yard","note":"Кладу ступени к забою. Нужен обожжённый камень."},
-      {"id":"wood","type":"personal","item":"minecraft:barrel","name":"Бочка","amount":12,"coins":1,"rotate":"yard","note":"Доски без щелей, дно покрепче. Хочу сложить сюда руду."},
-      {"id":"copper","type":"order","item":"minecraft:copper_ingot","name":"Медный слиток","amount":48,"coins":1,"batches":2,"note":"Медь пойдёт на водосток. Сырой рудой дырку не залатаешь."},
-      {"id":"piston","type":"order","item":"minecraft:piston","name":"Поршень","amount":8,"coins":2,"rotate":"mill","note":"Поднимем ворота у шахты. Начнём с восьми поршней."},
-      {"id":"gear","type":"order","item":"create:cogwheel","name":"Шестерня","amount":12,"coins":1,"rotate":"mill","note":"Двенадцать шестерён на подъёмник. Большие не влезут."},
-      {"id":"rail","type":"order","item":"minecraft:rail","name":"Рельсы","amount":48,"coins":2,"rotate":"mill","note":"Удлиню путь к складу. Бери обычные рельсы."},
-      {"id":"alloy","type":"order","item":"create:andesite_alloy","name":"Андезитовый сплав","amount":20,"coins":2,"rotate":"mill","fromShift":3,"note":"Хочу заменить валы на мельнице. Нужен крепкий сплав."},
-      {"id":"brass","type":"order","item":"create:brass_sheet","name":"Латунный лист","amount":12,"coins":2,"rotate":"mill","fromShift":3,"note":"Листы для кожуха. Проверь каждый после пресса."},
-      {"id":"composite","type":"order","item":"frostbases:composite","name":"Композит","amount":12,"coins":2,"rotate":"mill","fromShift":3,"note":"Пора укреплять свод в дальнем забое. Нужна вся дюжина разом."},
-      {"id":"ax","type":"stock","item":"minecraft:iron_axe","name":"Железный топор","amount":1,"coins":1,"batches":3,"note":"Береги лезвие. Камни грызи киркой."},
-      {"id":"workbench","type":"stock","item":"minecraft:stonecutter","name":"Камнерез","amount":1,"coins":1,"rotate":"tool","note":"Одинаковые плиты, точный рез. Пальцы береги."},
-      {"id":"furnace","type":"stock","item":"minecraft:blast_furnace","name":"Плавильная печь","amount":1,"coins":2,"rotate":"tool","note":"Металл пойдёт вдвое быстрее. Для еды заведи коптильню."},
-      {"id":"anvil","type":"stock","item":"minecraft:anvil","name":"Наковальня","amount":1,"coins":4,"rotate":"tool","fromShift":3,"note":"Кузнецам под заказ. Сам тащишь, сам и устанавливаешь."},
-      {"id":"load","type":"swap","item":"minecraft:smooth_stone","name":"Гладкий камень","amount":32,"receive":{"item":"minecraft:minecart","name":"Вагонетка","amount":1},"batches":2,"note":"Гружу гладкие плиты. Держи вагонетку за труды."}
+      {
+        "id": "posts",
+        "type": "first",
+        "item": "minecraft:spruce_log",
+        "name": "Еловое бревно",
+        "amount": 12,
+        "coins": 1,
+        "note": "Крепь для первых шести пролётов. Бери целые брёвна, распилю сам."
+      },
+      {
+        "id": "tiles",
+        "type": "personal",
+        "item": "minecraft:stone_bricks",
+        "name": "Каменные кирпичи",
+        "amount": 48,
+        "coins": 1,
+        "rotate": "yard",
+        "note": "Кладу ступени к забою. Нужен обожжённый камень."
+      },
+      {
+        "id": "wood",
+        "type": "personal",
+        "item": "minecraft:barrel",
+        "name": "Бочка",
+        "amount": 12,
+        "coins": 1,
+        "rotate": "yard",
+        "note": "Доски без щелей, дно покрепче. Хочу сложить сюда руду."
+      },
+      {
+        "id": "yard_stone",
+        "type": "personal",
+        "item": "minecraft:cobblestone",
+        "name": "Булыжник",
+        "amount": 32,
+        "coins": 1,
+        "rotate": "yard",
+        "note": "Вход размывает. Подсыплю щебня, и тачки снова пойдут."
+      },
+      {
+        "id": "copper",
+        "type": "order",
+        "item": "minecraft:copper_ingot",
+        "name": "Медный слиток",
+        "amount": 32,
+        "coins": 1,
+        "batches": 2,
+        "note": "На водостоке без меди никак. Переплавь в печи, нужна целая партия слитков."
+      },
+      {
+        "id": "piston",
+        "type": "order",
+        "item": "minecraft:piston",
+        "name": "Поршень",
+        "amount": 8,
+        "coins": 2,
+        "rotate": "mill",
+        "note": "Для ворот шахты нужны 8 поршней вместе. Оплата первому, кто доставит всю партию."
+      },
+      {
+        "id": "gear",
+        "type": "order",
+        "item": "create:cogwheel",
+        "name": "Шестерня",
+        "amount": 12,
+        "coins": 1,
+        "rotate": "mill",
+        "note": "Двенадцать шестерён на подъёмник. Большие не влезут."
+      },
+      {
+        "id": "rail",
+        "type": "order",
+        "item": "minecraft:rail",
+        "name": "Рельсы",
+        "amount": 32,
+        "coins": 2,
+        "rotate": "mill",
+        "note": "Две связки по шестнадцать для пути к складу. Мне нужны обычные рельсы."
+      },
+      {
+        "id": "alloy",
+        "type": "order",
+        "item": "create:andesite_alloy",
+        "name": "Андезитовый сплав",
+        "amount": 20,
+        "coins": 2,
+        "rotate": "mill",
+        "fromShift": 3,
+        "note": "Хочу заменить валы на мельнице. Нужен крепкий сплав."
+      },
+      {
+        "id": "iron_plate",
+        "type": "order",
+        "item": "create:iron_sheet",
+        "name": "Железный лист",
+        "amount": 12,
+        "coins": 2,
+        "rotate": "mill",
+        "fromShift": 3,
+        "note": "Дюжина листов на кожух. Прокатишь железо под прессом?"
+      },
+      {
+        "id": "copper_plate",
+        "type": "order",
+        "item": "create:copper_sheet",
+        "name": "Медный лист",
+        "amount": 24,
+        "coins": 2,
+        "rotate": "mill",
+        "fromShift": 3,
+        "note": "На крышу нужен тонкий металл. Расплющишь медь на прессе?"
+      },
+      {
+        "id": "ax",
+        "type": "stock",
+        "item": "minecraft:iron_axe",
+        "name": "Железный топор",
+        "amount": 1,
+        "coins": 1,
+        "batches": 6,
+        "note": "Береги лезвие. Камни грызи киркой."
+      },
+      {
+        "id": "windows",
+        "type": "stock",
+        "item": "minecraft:glass_pane",
+        "name": "Стеклянная панель",
+        "amount": 64,
+        "coins": 1,
+        "batches": 3,
+        "note": "На целый фасад. Я уже переплавил песок и нарезал панели, ставь сразу."
+      },
+      {
+        "id": "stairs",
+        "type": "stock",
+        "item": "minecraft:ladder",
+        "name": "Лестница",
+        "amount": 36,
+        "coins": 1,
+        "batches": 2,
+        "note": "На три пролёта по двенадцать. Если ставишь шахту, оставь место и для спуска."
+      },
+      {
+        "id": "workbench",
+        "type": "stock",
+        "item": "minecraft:stonecutter",
+        "name": "Камнерез",
+        "amount": 1,
+        "coins": 1,
+        "rotate": "tool",
+        "note": "Одинаковые плиты, точный рез. Пальцы береги."
+      },
+      {
+        "id": "furnace",
+        "type": "stock",
+        "item": "minecraft:blast_furnace",
+        "name": "Плавильная печь",
+        "amount": 1,
+        "coins": 2,
+        "rotate": "tool",
+        "note": "Металл пойдёт вдвое быстрее. Для еды заведи коптильню."
+      },
+      {
+        "id": "anvil",
+        "type": "stock",
+        "item": "minecraft:anvil",
+        "name": "Наковальня",
+        "amount": 1,
+        "coins": 6,
+        "fromShift": 1,
+        "note": "Тридцать один слиток железа в одной наковальне. Хочешь подешевле, попроси кузнеца."
+      },
+      {
+        "id": "precision_spare",
+        "type": "stock",
+        "item": "create:precision_mechanism",
+        "name": "Точный механизм",
+        "amount": 1,
+        "coins": 9,
+        "batches": 2,
+        "fromShift": 6,
+        "note": "Сменная партия для мастерской. Дороже самостоятельной сборки; по две штуки на всё поселение за смену."
+      },
+      {
+        "id": "load",
+        "type": "swap",
+        "item": "minecraft:smooth_stone",
+        "name": "Гладкий камень",
+        "amount": 32,
+        "receive": {
+          "item": "minecraft:minecart",
+          "name": "Вагонетка",
+          "amount": 1
+        },
+        "batches": 2,
+        "note": "Гружу гладкие плиты. Держи вагонетку за труды."
+      },
+      {
+        "id": "seal",
+        "type": "stock",
+        "item": "frostmarket:claim_stamp",
+        "name": "Отдел рекламаций",
+        "amount": 1,
+        "coins": 4,
+        "batches": 1,
+        "fromShift": 2,
+        "note": "Нажми и удерживай для замаха, затем отпусти у самого зомби. Печать устаёт вместе с хозяином.",
+        "rotate": "tool",
+        "testOnly": true
+      }
     ],
     "sable": [
-      {"id":"hide","type":"first","item":"minecraft:leather","name":"Кожа","amount":4,"coins":1,"note":"Из четырёх шкур выкрою ремни. Рюкзак заказывай отдельно."},
-      {"id":"cloth","type":"personal","item":"minecraft:white_wool","name":"Белая шерсть","amount":20,"coins":1,"rotate":"fabric","note":"Подкладку шью только из белой шерсти. Цвет поменяю сам."},
-      {"id":"cord","type":"personal","item":"minecraft:string","name":"Нить","amount":24,"coins":1,"rotate":"fabric","note":"Уходит целая катушка, пока прошьёшь один полог."},
-      {"id":"belt","type":"order","item":"minecraft:rabbit_hide","name":"Кроличья шкурка","amount":8,"coins":1,"batches":2,"note":"Половину на варежки, остальное на латки. Беру даже маленькие."},
-      {"id":"green","type":"order","item":"minecraft:green_dye","name":"Зелёный краситель","amount":20,"coins":1,"rotate":"dye","note":"В лесу яркие накидки выдают путников. Перекрашу в зелёный."},
-      {"id":"blue","type":"order","item":"minecraft:light_blue_wool","name":"Голубая шерсть","amount":24,"coins":1,"rotate":"dye","note":"Под цвет ледяных стен. Возьму уже окрашенную шерсть."},
-      {"id":"sail","type":"order","item":"minecraft:white_banner","name":"Белый флаг","amount":6,"coins":2,"rotate":"dye","fromShift":3,"note":"Пришёл заказ на полевые знамёна. Узоры нанесу сам."},
-      {"id":"boots","type":"stock","item":"minecraft:leather_boots","name":"Кожаные ботинки","amount":1,"coins":1,"batches":3,"note":"По рыхлому снегу иди в коже. Провалишься — далеко не уйдёшь."},
-      {"id":"lead","type":"stock","item":"minecraft:lead","name":"Поводок","amount":2,"coins":2,"rotate":"kit","note":"Не потеряй вьючную живность в метель."},
-      {"id":"saddle","type":"stock","item":"minecraft:saddle","name":"Седло","amount":1,"coins":4,"rotate":"kit","note":"Сшито для дальней дороги, строчка в три ряда."},
-      {"id":"horse","type":"stock","item":"minecraft:diamond_horse_armor","name":"Алмазная конская броня","amount":1,"coins":7,"rotate":"kit","fromShift":3,"note":"На хорошего коня ничего не жалко."},
-      {"id":"mats","type":"swap","item":"minecraft:white_carpet","name":"Белый ковёр","amount":12,"receive":{"item":"minecraft:scaffolding","name":"Подмостки","amount":24},"batches":2,"note":"Обменяю старые леса на свежие ковры для мастерской."}
+      {
+        "id": "hide",
+        "type": "first",
+        "item": "minecraft:leather",
+        "name": "Кожа",
+        "amount": 4,
+        "coins": 1,
+        "note": "Из четырёх шкур выкрою ремни. Рюкзак заказывай отдельно."
+      },
+      {
+        "id": "cloth",
+        "type": "personal",
+        "item": "minecraft:white_wool",
+        "name": "Белая шерсть",
+        "amount": 20,
+        "coins": 1,
+        "rotate": "fabric",
+        "note": "Подкладку шью только из белой шерсти. Цвет поменяю сам."
+      },
+      {
+        "id": "cord",
+        "type": "personal",
+        "item": "minecraft:string",
+        "name": "Нить",
+        "amount": 24,
+        "coins": 1,
+        "rotate": "fabric",
+        "note": "Уходит целая катушка, пока прошьёшь один полог."
+      },
+      {
+        "id": "belt",
+        "type": "order",
+        "item": "minecraft:rabbit_hide",
+        "name": "Кроличья шкурка",
+        "amount": 4,
+        "coins": 1,
+        "batches": 2,
+        "note": "Половину на варежки, остальное на латки. Беру даже маленькие."
+      },
+      {
+        "id": "indigo",
+        "type": "order",
+        "item": "minecraft:blue_dye",
+        "name": "Синий краситель",
+        "amount": 16,
+        "coins": 1,
+        "rotate": "dye",
+        "note": "Разотри лазурит или васильки. Мне хватит на шестнадцать нашивок."
+      },
+      {
+        "id": "blue",
+        "type": "order",
+        "item": "minecraft:light_blue_wool",
+        "name": "Голубая шерсть",
+        "amount": 12,
+        "coins": 1,
+        "rotate": "dye",
+        "note": "Под цвет ледяных стен. Возьму уже окрашенную шерсть."
+      },
+      {
+        "id": "sail",
+        "type": "order",
+        "item": "minecraft:white_banner",
+        "name": "Белый флаг",
+        "amount": 4,
+        "coins": 2,
+        "rotate": "dye",
+        "fromShift": 3,
+        "note": "Пришёл заказ на полевые знамёна. Узоры нанесу сам."
+      },
+      {
+        "id": "boots",
+        "type": "stock",
+        "item": "minecraft:leather_boots",
+        "name": "Кожаные ботинки",
+        "amount": 1,
+        "coins": 1,
+        "batches": 3,
+        "note": "По рыхлому снегу иди в коже. Провалишься — далеко не уйдёшь."
+      },
+      {
+        "id": "lead",
+        "type": "stock",
+        "item": "minecraft:lead",
+        "name": "Поводок",
+        "amount": 2,
+        "coins": 2,
+        "rotate": "kit",
+        "note": "Не потеряй вьючную живность в метель."
+      },
+      {
+        "id": "saddle",
+        "type": "stock",
+        "item": "minecraft:saddle",
+        "name": "Седло",
+        "amount": 1,
+        "coins": 4,
+        "rotate": "kit",
+        "note": "Сшито для дальней дороги, строчка в три ряда."
+      },
+      {
+        "id": "horse",
+        "type": "stock",
+        "item": "minecraft:diamond_horse_armor",
+        "name": "Алмазная конская броня",
+        "amount": 1,
+        "coins": 7,
+        "rotate": "kit",
+        "fromShift": 3,
+        "note": "На хорошего коня ничего не жалко."
+      },
+      {
+        "id": "mats",
+        "type": "swap",
+        "item": "minecraft:white_carpet",
+        "name": "Белый ковёр",
+        "amount": 12,
+        "receive": {
+          "item": "minecraft:scaffolding",
+          "name": "Подмостки",
+          "amount": 24
+        },
+        "batches": 2,
+        "note": "Обменяю старые леса на свежие ковры для мастерской."
+      }
     ],
     "walrus": [
-      {"id":"cod","type":"first","item":"minecraft:cooked_cod","name":"Жареная треска","amount":8,"coins":1,"note":"Самых терпеливых рыбаков видать по дымку от печи."},
-      {"id":"salmon","type":"personal","item":"minecraft:cooked_salmon","name":"Жареный лосось","amount":10,"coins":1,"rotate":"shore","note":"Этих возьму с собой в поход. Каждую рыбину прожарь как следует."},
-      {"id":"kelp","type":"personal","item":"minecraft:dried_kelp_block","name":"Блок сушёной ламинарии","amount":6,"coins":1,"rotate":"shore","note":"Высуши ламинарию и спрессуй. Сырые водоросли тяжёлые."},
-      {"id":"catch","type":"order","item":"minecraft:cod","name":"Сырая треска","amount":20,"coins":1,"batches":2,"note":"Уха на всю команду! На сей раз рыбу не жарь."},
-      {"id":"puffer","type":"order","item":"minecraft:pufferfish","name":"Иглобрюх","amount":6,"coins":1,"rotate":"catch","note":"Для зельевара. Этих держи подальше от котла."},
-      {"id":"fish","type":"order","item":"minecraft:salmon","name":"Сырой лосось","amount":16,"coins":1,"rotate":"catch","note":"Солить буду в бочках, нужен свежий улов."},
-      {"id":"bait","type":"order","item":"minecraft:tropical_fish","name":"Тропическая рыба","amount":6,"coins":2,"rotate":"catch","fromShift":3,"note":"Южный улов ценится в наших краях. Бери рыбу без ведра."},
-      {"id":"rod","type":"stock","item":"minecraft:fishing_rod","name":"Удочка","amount":1,"coins":1,"batches":3,"note":"Бери удочку и становись с наветренной стороны."},
-      {"id":"boat","type":"stock","item":"minecraft:spruce_chest_boat","name":"Еловая грузовая лодка","amount":1,"coins":1,"rotate":"sea","note":"Для тех, кто всегда возвращается с полными трюмами."},
-      {"id":"compass","type":"stock","item":"minecraft:compass","name":"Компас","amount":1,"coins":2,"rotate":"sea","note":"Магнитная стрелка ведёт к точке появления мира."},
-      {"id":"dive","type":"stock","item":"minecraft:turtle_helmet","name":"Черепаший панцирь","amount":1,"coins":6,"rotate":"sea","fromShift":3,"note":"Десять лишних секунд под водой. Не забудь вынырнуть."},
-      {"id":"rations","type":"swap","item":"minecraft:dried_kelp","name":"Сушёная ламинария","amount":32,"receive":{"item":"minecraft:cooked_beef","name":"Стейк","amount":8},"batches":2,"note":"Береговая команда любит хрустеть. Держи мой сухой паёк."}
+      {
+        "id": "cod",
+        "type": "first",
+        "item": "minecraft:cooked_cod",
+        "name": "Жареная треска",
+        "amount": 6,
+        "coins": 1,
+        "note": "Зажарь шесть тресок. На причале обедать будем, по одной каждому."
+      },
+      {
+        "id": "salmon",
+        "type": "personal",
+        "item": "minecraft:cooked_salmon",
+        "name": "Жареный лосось",
+        "amount": 6,
+        "coins": 1,
+        "rotate": "shore",
+        "note": "Этих возьму с собой в поход. Каждую рыбину прожарь как следует."
+      },
+      {
+        "id": "hooks",
+        "type": "personal",
+        "item": "minecraft:tripwire_hook",
+        "name": "Крюк",
+        "amount": 8,
+        "coins": 1,
+        "rotate": "shore",
+        "note": "Сделаю подвесы для сетей. Хватит четырёх железных слитков на все крючки."
+      },
+      {
+        "id": "catch",
+        "type": "order",
+        "item": "minecraft:cod",
+        "name": "Сырая треска",
+        "amount": 12,
+        "coins": 1,
+        "batches": 2,
+        "note": "Уха на всю команду! На сей раз рыбу не жарь."
+      },
+      {
+        "id": "nets",
+        "type": "order",
+        "item": "minecraft:string",
+        "name": "Нить",
+        "amount": 20,
+        "coins": 1,
+        "rotate": "catch",
+        "note": "Сети порвались. До рассвета их штопать, не хватит своих ниток."
+      },
+      {
+        "id": "fish",
+        "type": "order",
+        "item": "minecraft:salmon",
+        "name": "Сырой лосось",
+        "amount": 10,
+        "coins": 1,
+        "rotate": "catch",
+        "note": "Солить буду в бочках, нужен свежий улов."
+      },
+      {
+        "id": "tanks",
+        "type": "order",
+        "item": "minecraft:bucket",
+        "name": "Ведро",
+        "amount": 4,
+        "coins": 2,
+        "rotate": "catch",
+        "fromShift": 3,
+        "note": "Выловим мальков вместе с водой. Принеси пустые вёдра, без рыбы и без воды."
+      },
+      {
+        "id": "food",
+        "type": "stock",
+        "item": "minecraft:cooked_beef",
+        "name": "Стейк",
+        "amount": 8,
+        "coins": 1,
+        "batches": 6,
+        "note": "Восемь стейков на вылазку. Свет у меня отдельно. Без монет меняю паёк на сушёную ламинарию."
+      },
+      {
+        "id": "beacons",
+        "type": "stock",
+        "item": "minecraft:jack_o_lantern",
+        "name": "Светильник Джека",
+        "amount": 12,
+        "coins": 1,
+        "batches": 4,
+        "note": "Разметь обратный путь по льду. В отличие от факелов, эти светильники горят и под водой."
+      },
+      {
+        "id": "rod",
+        "type": "stock",
+        "item": "minecraft:fishing_rod",
+        "name": "Удочка",
+        "amount": 1,
+        "coins": 1,
+        "batches": 3,
+        "note": "Бери удочку и становись с наветренной стороны."
+      },
+      {
+        "id": "boat",
+        "type": "stock",
+        "item": "minecraft:spruce_chest_boat",
+        "name": "Еловая грузовая лодка",
+        "amount": 1,
+        "coins": 1,
+        "rotate": "sea",
+        "note": "Для тех, кто всегда возвращается с полными трюмами."
+      },
+      {
+        "id": "compass",
+        "type": "stock",
+        "item": "minecraft:compass",
+        "name": "Компас",
+        "amount": 1,
+        "coins": 2,
+        "rotate": "sea",
+        "note": "Магнитная стрелка ведёт к точке появления мира."
+      },
+      {
+        "id": "dive",
+        "type": "stock",
+        "item": "minecraft:turtle_helmet",
+        "name": "Черепаший панцирь",
+        "amount": 1,
+        "coins": 6,
+        "rotate": "sea",
+        "fromShift": 3,
+        "note": "Десять лишних секунд под водой. Не забудь вынырнуть."
+      },
+      {
+        "id": "rations",
+        "type": "swap",
+        "item": "minecraft:dried_kelp",
+        "name": "Сушёная ламинария",
+        "amount": 32,
+        "receive": {
+          "item": "minecraft:cooked_beef",
+          "name": "Стейк",
+          "amount": 8
+        },
+        "batches": 2,
+        "note": "Береговая команда любит хрустеть. Держи мой сухой паёк."
+      },
+      {
+        "id": "reserve",
+        "type": "swap",
+        "item": "frostmarket:house_reserve",
+        "name": "Настойка «Резерв Фомы»",
+        "amount": 1,
+        "receive": {
+          "item": "minecraft:nautilus_shell",
+          "name": "Раковина наутилуса",
+          "amount": 1
+        },
+        "batches": 1,
+        "fromShift": 1,
+        "note": "Узнаю печать! Сберегу к спуску на воду. Забирай, что попалось в сети."
+      },
+      {
+        "id": "smoke",
+        "type": "swap",
+        "item": "minecraft:cod",
+        "name": "Сырая треска",
+        "amount": 6,
+        "receive": {
+          "item": "minecraft:cooked_cod",
+          "name": "Жареная треска",
+          "amount": 6
+        },
+        "batches": 2,
+        "fromShift": 0,
+        "note": "Моя коптильня уже разогрета. Шесть рыб уложатся за раз."
+      }
     ],
     "yeti": [
-      {"id":"coals","type":"first","item":"minecraft:charcoal","name":"Древесный уголь","amount":16,"coins":1,"note":"Пережги брёвна в печи. Обычный уголь оставь кузнецу."},
-      {"id":"leaves","type":"personal","item":"minecraft:birch_leaves","name":"Берёзовая листва","amount":48,"coins":1,"rotate":"bath","note":"Веников на всю артель хватит. Не забудь ножницы."},
-      {"id":"wax","type":"personal","item":"minecraft:honeycomb","name":"Пчелиные соты","amount":9,"coins":1,"rotate":"bath","note":"Из сот натоплю воска для свечей. Пчёл не тревожь зазря."},
-      {"id":"heat","type":"order","item":"minecraft:coal_block","name":"Угольный блок","amount":6,"coins":1,"batches":2,"note":"Блоками топить удобно. Один подбросил и иди париться."},
-      {"id":"pots","type":"order","item":"minecraft:brick","name":"Кирпич","amount":48,"coins":1,"rotate":"heat","note":"Переложу трубу, пока снег не пошёл. Блоки не подойдут."},
-      {"id":"glass","type":"order","item":"minecraft:glass_bottle","name":"Бутылочка","amount":32,"coins":1,"rotate":"heat","note":"Остудим морс в снегу. Нужны пустые бутылки."},
-      {"id":"candles","type":"order","item":"minecraft:candle","name":"Свеча","amount":16,"coins":2,"rotate":"heat","fromShift":3,"note":"К вечерней смене расставлю по всей бане свечи."},
-      {"id":"milk","type":"stock","item":"minecraft:milk_bucket","name":"Ведро молока","amount":1,"coins":1,"batches":3,"note":"Снимет все эффекты. Даже те, что хочется оставить."},
-      {"id":"tea","type":"stock","item":"minecraft:honey_bottle","name":"Бутылочка мёда","amount":4,"coins":1,"rotate":"food","note":"Мёд помогает при отравлении. Одну бутылочку оставь на дорогу."},
-      {"id":"roots","type":"stock","item":"minecraft:golden_carrot","name":"Золотая морковь","amount":8,"coins":2,"rotate":"food","note":"Плотно поешь перед дорогой, согреешься изнутри."},
-      {"id":"brew","type":"stock","item":"minecraft:glistering_melon_slice","name":"Сверкающий ломтик арбуза","amount":12,"coins":3,"rotate":"food","fromShift":3,"note":"Для зелий исцеления. Есть сырым бесполезно."},
-      {"id":"benches","type":"swap","item":"minecraft:spruce_slab","name":"Еловая плита","amount":48,"receive":{"item":"minecraft:campfire","name":"Костёр","amount":3},"batches":2,"note":"Сложу из плит новый полок. Возьми в дорогу огонь."}
+      {
+        "id": "coals",
+        "type": "first",
+        "item": "minecraft:charcoal",
+        "name": "Древесный уголь",
+        "amount": 8,
+        "coins": 1,
+        "note": "Пережги брёвна в печи. Обычный уголь оставь кузнецу."
+      },
+      {
+        "id": "leaves",
+        "type": "personal",
+        "item": "minecraft:birch_leaves",
+        "name": "Берёзовая листва",
+        "amount": 48,
+        "coins": 1,
+        "rotate": "bath",
+        "note": "Веников на всю артель хватит. Не забудь ножницы."
+      },
+      {
+        "id": "spruce",
+        "type": "personal",
+        "item": "minecraft:spruce_leaves",
+        "name": "Хвоя",
+        "amount": 64,
+        "coins": 1,
+        "rotate": "bath",
+        "note": "Набери еловых веток ножницами. Проложим настил к бане."
+      },
+      {
+        "id": "heat",
+        "type": "order",
+        "item": "minecraft:coal_block",
+        "name": "Угольный блок",
+        "amount": 4,
+        "coins": 1,
+        "batches": 2,
+        "note": "Блоками топить удобно. Один подбросил и иди париться."
+      },
+      {
+        "id": "pots",
+        "type": "order",
+        "item": "minecraft:brick",
+        "name": "Кирпич",
+        "amount": 32,
+        "coins": 1,
+        "rotate": "heat",
+        "note": "Переложу трубу, пока снег не пошёл. Блоки не подойдут."
+      },
+      {
+        "id": "glass",
+        "type": "order",
+        "item": "minecraft:glass_bottle",
+        "name": "Бутылочка",
+        "amount": 32,
+        "coins": 1,
+        "rotate": "heat",
+        "note": "Остудим морс в снегу. Нужны пустые бутылки."
+      },
+      {
+        "id": "flue",
+        "type": "order",
+        "item": "minecraft:bricks",
+        "name": "Кирпичи",
+        "amount": 16,
+        "coins": 2,
+        "rotate": "heat",
+        "fromShift": 3,
+        "note": "Переложим печку целиком. Мне нужны готовые блоки, а не отдельные кирпичи."
+      },
+      {
+        "id": "milk",
+        "type": "stock",
+        "item": "minecraft:milk_bucket",
+        "name": "Ведро молока",
+        "amount": 1,
+        "coins": 1,
+        "batches": 3,
+        "note": "Снимет все эффекты. Даже те, что хочется оставить."
+      },
+      {
+        "id": "tea",
+        "type": "stock",
+        "item": "minecraft:honey_bottle",
+        "name": "Бутылочка мёда",
+        "amount": 4,
+        "coins": 1,
+        "rotate": "food",
+        "note": "Мёд помогает при отравлении. Одну бутылочку оставь на дорогу."
+      },
+      {
+        "id": "roots",
+        "type": "stock",
+        "item": "minecraft:golden_carrot",
+        "name": "Золотая морковь",
+        "amount": 8,
+        "coins": 2,
+        "rotate": "food",
+        "note": "Запас еды на длинный переход. Не заменит сухой одежды."
+      },
+      {
+        "id": "brew",
+        "type": "stock",
+        "item": "minecraft:glistering_melon_slice",
+        "name": "Сверкающий ломтик арбуза",
+        "amount": 12,
+        "coins": 3,
+        "rotate": "food",
+        "fromShift": 3,
+        "note": "Для зелий исцеления. Есть сырым бесполезно."
+      },
+      {
+        "id": "benches",
+        "type": "swap",
+        "item": "minecraft:spruce_slab",
+        "name": "Еловая плита",
+        "amount": 48,
+        "receive": {
+          "item": "minecraft:campfire",
+          "name": "Костёр",
+          "amount": 2
+        },
+        "batches": 2,
+        "note": "Сложу из плит новый полок. Отдам два костра, по одному на каждой стороне перевала."
+      },
+      {
+        "id": "kettle",
+        "type": "stock",
+        "item": "windswept:ginger_tea",
+        "name": "Имбирный чай",
+        "amount": 2,
+        "coins": 1,
+        "batches": 3,
+        "fromShift": 0,
+        "note": "Две кружки к выходу из бани. Можешь собрать сам из имбиря и сахара в бутылочке."
+      }
+    ],
+    "foma": [
+      {
+        "id": "provisions",
+        "type": "stock",
+        "rotate": "road",
+        "item": "minecraft:golden_carrot",
+        "name": "Золотая морковь",
+        "amount": 5,
+        "coins": 1,
+        "batches": 6,
+        "note": "Пять штук на переход. С утра в ящике по свёртку на каждого."
+      },
+      {
+        "id": "map",
+        "type": "stock",
+        "rotate": "road",
+        "item": "minecraft:map",
+        "name": "Чистая карта",
+        "amount": 2,
+        "coins": 1,
+        "batches": 5,
+        "note": "Одна тебе, вторая напарнику. Разверните, когда дойдёте до места."
+      },
+      {
+        "id": "ropes",
+        "type": "stock",
+        "rotate": "road",
+        "item": "minecraft:scaffolding",
+        "name": "Строительные леса",
+        "amount": 48,
+        "coins": 2,
+        "batches": 4,
+        "advance": 1,
+        "note": "Поставишь вышку у дороги. Выбьешь нижний ярус и соберёшь всё обратно.",
+        "fromShift": 2
+      },
+      {
+        "id": "light",
+        "type": "stock",
+        "rotate": "road",
+        "item": "windswept:ice_lantern",
+        "name": "Ледяной фонарь",
+        "amount": 4,
+        "coins": 1,
+        "batches": 5,
+        "fromShift": 2,
+        "note": "Выставь вдоль зимника. Свои и в темноте найдут дорогу."
+      },
+      {
+        "id": "bag",
+        "type": "stock",
+        "rotate": "road",
+        "item": "travelersbackpack:green_sleeping_bag",
+        "name": "Зелёный спальный мешок",
+        "amount": 1,
+        "coins": 2,
+        "batches": 4,
+        "note": "В рюкзаке ещё найдётся место? По снегу я бы без спальника не пошёл.",
+        "fromShift": 4
+      },
+      {
+        "id": "snack",
+        "type": "stock",
+        "rotate": "road",
+        "item": "windswept:minty_snow_cone",
+        "name": "Мятный снежный рожок",
+        "amount": 3,
+        "coins": 1,
+        "batches": 5,
+        "note": "Три рожка из моего морозильника. Один себе, два тому, кто тащит рюкзак.",
+        "fromShift": 4
+      },
+      {
+        "id": "whistle",
+        "type": "stock",
+        "rotate": "road",
+        "item": "naturalist:whistle",
+        "name": "Походный свисток",
+        "amount": 1,
+        "coins": 1,
+        "batches": 4,
+        "note": "Спрячь в карман куртки. На ветру пригодится.",
+        "fromShift": 4
+      },
+      {
+        "id": "threads",
+        "type": "stock",
+        "rotate": "road",
+        "item": "minecraft:cobweb",
+        "name": "Паутина",
+        "amount": 6,
+        "coins": 2,
+        "batches": 4,
+        "fromShift": 4,
+        "note": "Задержи погоню в узком проходе. Себе оставь запасной выход."
+      },
+      {
+        "id": "boots",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "windswept:snow_boots",
+        "name": "Снегоступы",
+        "amount": 1,
+        "coins": 3,
+        "batches": 2,
+        "fromShift": 0,
+        "note": "Намело по самую дверь. На твоём месте я бы переобулся до перевала."
+      },
+      {
+        "id": "glock",
+        "type": "stock",
+        "rotate": "rounds",
+        "item": "tacz:ammo",
+        "variant": "tacz:9mm",
+        "name": "9 мм · Glock 17",
+        "amount": 24,
+        "coins": 5,
+        "batches": 3,
+        "advance": 2,
+        "note": "Двадцать четыре штуки, прямо здесь. На своём оружейном столе обойдётся дешевле."
+      },
+      {
+        "id": "iron",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "minecraft:iron_ingot",
+        "name": "Железо для мастерской",
+        "amount": 8,
+        "coins": 3,
+        "batches": 3,
+        "advance": 1,
+        "note": "Восемь слитков. Хватит на восемь поршней, если всё остальное уже есть.",
+        "fromShift": 1
+      },
+      {
+        "id": "field",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "frostbases:repair_kit",
+        "name": "Ремкомплект",
+        "amount": 2,
+        "coins": 4,
+        "batches": 2,
+        "advance": 2,
+        "note": "Два ремкомплекта с базы. Берёшь запасные детали на выезд.",
+        "fromShift": 2
+      },
+      {
+        "id": "gears",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "create:gearbox",
+        "name": "Угловая передача",
+        "amount": 4,
+        "coins": 3,
+        "batches": 3,
+        "note": "Хватит на четыре поворота вала. На месте только подсоединить.",
+        "fromShift": 2
+      },
+      {
+        "id": "buckshot",
+        "type": "stock",
+        "rotate": "rounds",
+        "item": "tacz:ammo",
+        "variant": "tacz:12g",
+        "name": "12 калибр · M870",
+        "amount": 8,
+        "coins": 4,
+        "batches": 2,
+        "advance": 2,
+        "fromShift": 4,
+        "note": "Восемь патронов для помпы. Береги на случай, когда подойдут вплотную."
+      },
+      {
+        "id": "winch",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "create:rope_pulley",
+        "name": "Верёвочная лебёдка",
+        "amount": 2,
+        "coins": 4,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Для шахтного подъёмника. Установи над площадкой."
+      },
+      {
+        "id": "sks",
+        "type": "stock",
+        "rotate": "rounds",
+        "item": "tacz:ammo",
+        "variant": "tacz:762x39",
+        "name": "7,62 × 39 · СКС",
+        "amount": 12,
+        "coins": 4,
+        "batches": 2,
+        "advance": 2,
+        "fromShift": 4,
+        "note": "Двенадцать карабинных. Сам СКС соберёшь в мастерской."
+      },
+      {
+        "id": "belts",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "create:belt_connector",
+        "name": "Механический ремень",
+        "amount": 5,
+        "coins": 2,
+        "batches": 3,
+        "note": "Пять лент для длинной линии. Выведи подачу к складу.",
+        "fromShift": 4
+      },
+      {
+        "id": "hopper",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "minecraft:hopper",
+        "name": "Воронка",
+        "amount": 3,
+        "coins": 4,
+        "batches": 2,
+        "advance": 1,
+        "note": "Запусти подачу из сундука, пока бегаешь по делам.",
+        "fromShift": 4
+      },
+      {
+        "id": "powder",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "minecraft:gunpowder",
+        "name": "Порох",
+        "amount": 6,
+        "coins": 3,
+        "batches": 3,
+        "fromShift": 4,
+        "note": "Порох сухой. Хватит на одну заводскую партию двенадцатого калибра."
+      },
+      {
+        "id": "oil",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "minecraft:slime_ball",
+        "name": "Сгусток слизи",
+        "amount": 6,
+        "coins": 3,
+        "batches": 3,
+        "note": "На липкие поршни и клей для мастерской."
+      },
+      {
+        "id": "glue",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "create:super_glue",
+        "name": "Суперклей",
+        "amount": 1,
+        "coins": 3,
+        "batches": 2,
+        "advance": 1,
+        "fromShift": 4,
+        "note": "Промажь стыки, прежде чем пускать механизм в ход."
+      },
+      {
+        "id": "tinted",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "minecraft:tinted_glass",
+        "name": "Тонированное стекло",
+        "amount": 20,
+        "coins": 3,
+        "batches": 3,
+        "fromShift": 4,
+        "note": "Смотри внутрь, свет оставь снаружи. Стекло забирается при разборке."
+      },
+      {
+        "id": "fiber",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "frostbases:substrate",
+        "name": "Керамическая подложка",
+        "amount": 6,
+        "coins": 4,
+        "batches": 2,
+        "advance": 2,
+        "fromShift": 4,
+        "note": "Материал для печатных плат. Обойдёшься без пресса, пока строишь мастерскую."
+      },
+      {
+        "id": "clutch",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "create:clutch",
+        "name": "Сцепление",
+        "amount": 3,
+        "coins": 3,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Подай сигнал, когда понадобится остановить часть линии."
+      },
+      {
+        "id": "coil",
+        "type": "stock",
+        "rotate": "cargo",
+        "item": "frostbases:winding",
+        "name": "Медная обмотка",
+        "amount": 8,
+        "coins": 4,
+        "batches": 2,
+        "advance": 2,
+        "fromShift": 4,
+        "note": "Восемь обмоток на проводку и запасные детали. Решишь на месте, что собирать."
+      },
+      {
+        "id": "misprint",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "frostmarket:grand_box",
+        "name": "Посылка с подвохом",
+        "amount": 1,
+        "coins": 3,
+        "batches": 1,
+        "fromShift": 0,
+        "note": "Передай приятелю. Когда он дёрнет за ленту, все услышат. Главное, чтоб он не заметил изнанку банта."
+      },
+      {
+        "id": "pack",
+        "type": "stock",
+        "item": "frostmarket:rainy_pack",
+        "name": "Сигареты «На чёрный день»",
+        "amount": 1,
+        "coins": 2,
+        "batches": 2,
+        "fromShift": 0,
+        "note": "Внутри четыре сигареты. Гринч за закрытую пачку отдаст посылку с подвохом.",
+        "rotate": "glove"
+      },
+      {
+        "id": "tools",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "create:brown_toolbox",
+        "name": "Ящик для инструментов",
+        "amount": 1,
+        "coins": 5,
+        "batches": 1,
+        "note": "Один дорожный ящик на всех. Ставь у стройки, пусть инструменты будут под рукой."
+      },
+      {
+        "id": "reserve",
+        "type": "stock",
+        "item": "frostmarket:house_reserve",
+        "name": "Настойка «Резерв Фомы»",
+        "amount": 1,
+        "coins": 3,
+        "batches": 1,
+        "fromShift": 1,
+        "note": "Настойка на клюкве. После глотка останется бутылка. Морж за целую даст раковину.",
+        "rotate": "glove"
+      },
+      {
+        "id": "bell",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:bell",
+        "name": "Колокол",
+        "amount": 1,
+        "coins": 5,
+        "batches": 1,
+        "note": "Позови своих с промысла. На всю стоянку один звонкий экземпляр."
+      },
+      {
+        "id": "view",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "create:goggles",
+        "name": "Инженерные очки",
+        "amount": 1,
+        "coins": 4,
+        "batches": 1,
+        "fromShift": 2,
+        "note": "Мастеру виднее. В очках видно и то, что скрыто в механизмах."
+      },
+      {
+        "id": "lights",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "travelersbackpack:lantern_upgrade",
+        "name": "Фонарь для рюкзака",
+        "amount": 1,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Модуль для походного рюкзака. Сам рюкзак можно сшить у Соболя."
+      },
+      {
+        "id": "blue",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:blue_ice",
+        "name": "Синий лёд",
+        "amount": 12,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Двенадцать блоков для скоростной дорожки. По льду выгоднее идти на лодке."
+      },
+      {
+        "id": "radio",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "create:redstone_link",
+        "name": "Редстоуновый передатчик",
+        "amount": 2,
+        "coins": 6,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Два прибора на одной частоте. Один настроишь у ворот, второй на посту."
+      },
+      {
+        "id": "diver",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "create:copper_diving_helmet",
+        "name": "Медный водолазный шлем",
+        "amount": 1,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Для подлёдной вылазки. Воздух в баллоне проверяй сам."
+      },
+      {
+        "id": "suit",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "create:copper_diving_boots",
+        "name": "Медные водолазные ботинки",
+        "amount": 1,
+        "coins": 4,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Ходи по дну, пока напарник караулит полынью."
+      },
+      {
+        "id": "gold",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:raw_gold",
+        "name": "Рудное золото",
+        "amount": 12,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Для тех, кто промывает руду самостоятельно. Мешок один."
+      },
+      {
+        "id": "horse",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:golden_horse_armor",
+        "name": "Золотая конская броня",
+        "amount": 1,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "На парад и в дальнюю дорогу. Седло привози своё."
+      },
+      {
+        "id": "bear",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "naturalist:plush_bear",
+        "name": "Плюшевый мишка",
+        "amount": 1,
+        "coins": 3,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Мягкий. С охраны снят по причине слишком добрых глаз."
+      },
+      {
+        "id": "conch",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:nautilus_shell",
+        "name": "Раковина наутилуса",
+        "amount": 2,
+        "coins": 6,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Две раковины с побережья. За остальными придётся порыбачить."
+      },
+      {
+        "id": "fair",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "minecraft:rabbit_foot",
+        "name": "Кроличья лапка",
+        "amount": 3,
+        "coins": 5,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "На счастье. Или сошьёшь мне брелок, если умеешь."
+      },
+      {
+        "id": "horns",
+        "type": "stock",
+        "rotate": "rare",
+        "item": "windswept:antler_helmet",
+        "name": "Шлем с рогами",
+        "amount": 1,
+        "coins": 4,
+        "batches": 1,
+        "fromShift": 4,
+        "note": "Примерь. Только к потолку в машине рогами не цепляй."
+      },
+      {
+        "id": "slate",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:cobbled_deepslate",
+        "name": "Колотый глубинный сланец",
+        "amount": 48,
+        "receive": {
+          "item": "minecraft:chain",
+          "name": "Цепь",
+          "amount": 6
+        },
+        "batches": 4,
+        "note": "Приму сланец для фундамента. На эти шесть цепей повесишь светильники."
+      },
+      {
+        "id": "windows",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:birch_log",
+        "name": "Берёзовое бревно",
+        "amount": 16,
+        "receive": {
+          "item": "minecraft:glass_pane",
+          "name": "Стеклянная панель",
+          "amount": 32
+        },
+        "batches": 3,
+        "note": "Приму берёзу на растопку. Дам полстопки готовых панелей для окон."
+      },
+      {
+        "id": "timber",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:stripped_spruce_log",
+        "name": "Обтёсанное еловое бревно",
+        "amount": 32,
+        "receive": {
+          "item": "frostbases:spanner",
+          "name": "Монтажный ключ",
+          "amount": 1
+        },
+        "batches": 2,
+        "fromShift": 2,
+        "note": "Мне ровное бревно на настил. Тебе ключ для работы с оборудованием."
+      },
+      {
+        "id": "chalk",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:bone_block",
+        "name": "Костный блок",
+        "amount": 3,
+        "receive": {
+          "item": "frostbases:builders_chalk",
+          "name": "Мел смотрителя",
+          "amount": 2
+        },
+        "batches": 2,
+        "fromShift": 2,
+        "note": "Нужна костная мука на следующую партию мела. Держи две готовые штуки."
+      },
+      {
+        "id": "whitewash",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:bone_meal",
+        "name": "Костная мука",
+        "amount": 48,
+        "receive": {
+          "item": "create:wrench",
+          "name": "Гаечный ключ",
+          "amount": 1
+        },
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Разбелю вывеску на стоянке. Отдам ключ, сразу подгонишь механизмы."
+      },
+      {
+        "id": "swap_boots",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:feather",
+        "name": "Перо",
+        "amount": 16,
+        "receive": {
+          "item": "windswept:snow_boots",
+          "name": "Снегоступы",
+          "amount": 1
+        },
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Мне на подушки в салон. А тебе в этих по снегу идти сподручнее."
+      },
+      {
+        "id": "linen",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:gray_wool",
+        "name": "Серая шерсть",
+        "amount": 8,
+        "receive": {
+          "item": "create:cardboard_helmet",
+          "name": "Картонный шлем",
+          "amount": 2
+        },
+        "batches": 3,
+        "note": "Мне обивка для сидений. Вам с другом по шлему. Берегите от дождя.",
+        "fromShift": 4
+      },
+      {
+        "id": "supply",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:iron_bars",
+        "name": "Железные решётки",
+        "amount": 16,
+        "receive": {
+          "item": "create:steam_whistle",
+          "name": "Паровой свисток",
+          "amount": 1
+        },
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Привези решётки на окна склада. Отдам свисток для котла."
+      },
+      {
+        "id": "cookie",
+        "type": "swap",
+        "rotate": "trade",
+        "item": "minecraft:beetroot",
+        "name": "Свёкла",
+        "amount": 48,
+        "receive": {
+          "item": "create:cardboard_sword",
+          "name": "Картонный меч",
+          "amount": 2
+        },
+        "batches": 2,
+        "fromShift": 4,
+        "note": "За полмешка свёклы отдам два клинка. Для товарищеской дуэли на снегу."
+      },
+      {
+        "id": "ore",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:raw_copper",
+        "name": "Рудная медь",
+        "amount": 48,
+        "coins": 1,
+        "batches": 2,
+        "note": "Беру прямо из шахты. Есть печь и время, вези в посёлок слитками, там выгоднее."
+      },
+      {
+        "id": "salvage",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:raw_iron",
+        "name": "Рудное железо",
+        "amount": 16,
+        "coins": 2,
+        "batches": 2,
+        "note": "Пока печь разгорается, успею заехать за железом. Бери руду прямо из шахты."
+      },
+      {
+        "id": "farm",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:pumpkin",
+        "name": "Тыква",
+        "amount": 32,
+        "coins": 2,
+        "batches": 2,
+        "note": "Местные просят на ярмарку. Вези целиком, рожицы сами вырежут.",
+        "fromShift": 2
+      },
+      {
+        "id": "clay",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:terracotta",
+        "name": "Терракота",
+        "amount": 48,
+        "coins": 2,
+        "batches": 3,
+        "note": "Беру обожжённую глину. Без краски, под роспись.",
+        "fromShift": 2
+      },
+      {
+        "id": "engine",
+        "type": "order",
+        "rotate": "order",
+        "item": "create:large_cogwheel",
+        "name": "Большая шестерня",
+        "amount": 20,
+        "coins": 2,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Нужны большие шестерни на лесопилку. Проверь размер перед погрузкой."
+      },
+      {
+        "id": "machine",
+        "type": "order",
+        "rotate": "order",
+        "item": "create:propeller",
+        "name": "Пропеллер",
+        "amount": 4,
+        "coins": 3,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Собираю вентиляцию на складе. Нужна крыльчатка, весь вентилятор не влезет."
+      },
+      {
+        "id": "ink",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:ink_sac",
+        "name": "Чернильный мешок",
+        "amount": 16,
+        "coins": 2,
+        "batches": 2,
+        "note": "Пока запишешь все заказы, полморя чернил уходит.",
+        "fromShift": 4
+      },
+      {
+        "id": "wheat",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:wheat",
+        "name": "Пшеница",
+        "amount": 64,
+        "coins": 2,
+        "batches": 2,
+        "note": "Беру целыми мешками. В пекарню поеду после вас.",
+        "fromShift": 4
+      },
+      {
+        "id": "concrete",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:white_concrete",
+        "name": "Белый бетон",
+        "amount": 64,
+        "coins": 2,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Для зимней стоянки. Порошок по дороге рассыплется, вези готовый бетон."
+      },
+      {
+        "id": "lining",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:rabbit",
+        "name": "Сырая крольчатина",
+        "amount": 10,
+        "coins": 2,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Охотникам плачу за свежее мясо. Готовить будем сами."
+      },
+      {
+        "id": "wool",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:black_wool",
+        "name": "Чёрная шерсть",
+        "amount": 24,
+        "coins": 2,
+        "batches": 3,
+        "fromShift": 4,
+        "note": "Старые коврики в салоне уже не отстирать. Сошью новые."
+      },
+      {
+        "id": "catch",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:cooked_salmon",
+        "name": "Жареный лосось",
+        "amount": 12,
+        "coins": 2,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Грузчикам нужен плотный ужин. Плачу за готовую рыбу."
+      },
+      {
+        "id": "fleece",
+        "type": "order",
+        "rotate": "order",
+        "item": "minecraft:hay_block",
+        "name": "Сноп сена",
+        "amount": 8,
+        "coins": 3,
+        "batches": 2,
+        "fromShift": 4,
+        "note": "Заеду к конюху. Снопами возьму, россыпью в салон не полезет."
+      },
+      {
+        "id": "neighbors_can",
+        "type": "stock",
+        "item": "luckygroundwork:neighbors_canned",
+        "name": "Консервы «Соседи сверху»",
+        "amount": 1,
+        "coins": 3,
+        "batches": 2,
+        "fromShift": 1,
+        "rotate": "rare",
+        "note": "Внутри кто-то ходит.",
+        "guide": true
+      }
     ]
   }
 }

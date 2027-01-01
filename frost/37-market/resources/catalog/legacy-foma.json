@@ -1,0 +1,16 @@
+[
+  {"id":"steak","type":"stock","rotate":"road","item":"minecraft:cooked_beef","name":"Стейк","amount":12,"coins":1,"batches":8,"note":"Горячее на обратную дорогу. Дюжина в свёртке."},
+  {"id":"torch","type":"stock","rotate":"road","item":"minecraft:torch","name":"Факел","amount":40,"coins":1,"batches":7,"note":"На лестницы и в подвал. В посёлке у Гринча связка побольше."},
+  {"id":"climb","type":"stock","rotate":"road","item":"minecraft:ladder","name":"Лестница","amount":36,"coins":1,"batches":6,"note":"Связка для спуска в тесную шахту."},
+  {"id":"rest","type":"stock","rotate":"cargo","item":"minecraft:campfire","name":"Костёр","amount":4,"coins":1,"batches":3,"note":"Четыре готовых костра. Ещё успеешь приготовить ужин до темноты."},
+  {"id":"hopper","type":"stock","rotate":"cargo","item":"minecraft:hopper","name":"Воронка","amount":3,"coins":2,"batches":3,"note":"Три воронки для мастерской. Меньше беготни между печью и сундуком."},
+  {"id":"shade","type":"stock","rotate":"cargo","item":"minecraft:tinted_glass","name":"Тонированное стекло","amount":16,"coins":2,"batches":3,"fromShift":1,"note":"Смотри внутрь, свет оставь снаружи. Забирается при разборке."},
+  {"id":"books","type":"stock","rotate":"rare","item":"minecraft:bookshelf","name":"Книжная полка","amount":6,"coins":4,"batches":1,"note":"Шесть полок на всю компанию. Займись библиотекой до следующей вылазки."},
+  {"id":"dig","type":"stock","rotate":"rare","item":"minecraft:diamond_shovel","name":"Алмазная лопата","amount":1,"coins":3,"batches":1,"fromShift":1,"note":"Одна лопата на всех. Для тех, кому за вечер надо расчистить целый двор."},
+  {"id":"slate","type":"swap","rotate":"trade","item":"minecraft:cobbled_deepslate","name":"Колотый глубинный сланец","amount":64,"receive":{"item":"minecraft:chain","name":"Цепь","amount":6},"batches":4,"note":"Отдай стопку сланца за шесть цепей. Будет на что вешать фонари."},
+  {"id":"birch","type":"swap","rotate":"trade","item":"minecraft:birch_log","name":"Берёзовое бревно","amount":24,"receive":{"item":"minecraft:glass","name":"Стекло","amount":16},"batches":3,"note":"Приму берёзу на растопку. Дам шестнадцать стёкол для окон."},
+  {"id":"gravel","type":"swap","rotate":"trade","item":"minecraft:gravel","name":"Гравий","amount":48,"receive":{"item":"minecraft:chest","name":"Сундук","amount":4},"batches":3,"note":"Выгрузи гравий. Четыре сундука для находок поедут с тобой."},
+  {"id":"ore","type":"order","rotate":"order","item":"minecraft:raw_copper","name":"Рудная медь","amount":48,"coins":1,"batches":3,"note":"Приму медь прямо из шахты. В печь не клади."},
+  {"id":"wheat","type":"order","rotate":"order","item":"minecraft:wheat","name":"Пшеница","amount":48,"coins":1,"batches":3,"note":"Плачу за зерно. Упакуй по сорок восемь."},
+  {"id":"snow","type":"order","rotate":"order","item":"minecraft:snow_block","name":"Блок снега","amount":64,"coins":1,"batches":2,"note":"Снежки сначала спрессуй в блоки. Багажник не резиновый."}
+]
