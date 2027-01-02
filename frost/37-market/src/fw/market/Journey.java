@@ -356,9 +356,9 @@ final class Journey {
     private static final String KEY="fomaJourney";
     private final int stopTicks;
     private Phase phase=Phase.PARKED;
-    private int stop,number,blocked,unseen;
+    private int stop,number,blocked,obstructed,unseen;
     private Course road;
-    private boolean reverse,planned,retryAtFork,retried;
+    private boolean reverse,planned,retryAtFork,retried,brakeForRetry;
     private double distance,velocity;
     // Keep the position of the original obstruction, not just the gearbox.
     private double turnaround=-1;
@@ -495,6 +495,7 @@ final class Journey {
             run.retryAtFork=r.getBoolean("retryAtFork")&&run.phase==Phase.ROAD&&run.reverse&&
                 run.stop==0&&bypass!=null&&run.distance>=Course.FORK-1;
             run.blocked=Math.clamp(r.getInt("blocked"),0,400);
+            run.obstructed=Math.clamp(r.getInt("obstructed"),0,run.blocked);
             run.lastSignals=r.getInt("lights")&14;
             if(run.linked){
                 if(run.phase==Phase.TRANSFER)run.start(run.stop);
@@ -506,11 +507,11 @@ final class Journey {
     }
     private void start(int at){
         exchange=lastCall=0;sealing=false;
-        road=course;planned=retryAtFork=retried=false;
+        road=course;planned=retryAtFork=retried=brakeForRetry=false;
         pullIn=-1;paused=haltUntil=0;caller=null;hailed=urgent=false;
         idleAt=linked?now()+Math.min(stopTicks,20*(38+Math.floorMod(number*13+district*19+at*29,23))):
             now()+Math.min(stopTicks,20*(65+Math.floorMod(number*13+district*19+at*29,40)));
-        turnaround=-1;stop=at;distance=course.start(stop);velocity=0;blocked=0;lastSignals=0;
+        turnaround=-1;stop=at;distance=course.start(stop);velocity=0;blocked=obstructed=0;lastSignals=0;
         starting=reverse=rollingIn=braked=false;since=now();until=now()+stopTicks;phase=Phase.PARKED;
     }
     private void record(){
@@ -523,7 +524,7 @@ final class Journey {
         r.putBoolean("urgent",urgent);r.putBoolean("hailed",hailed);
         r.putInt("stamp",course.stops.hashCode());r.putString("phase",phase.name());r.putInt("stop",stop);
         r.putInt("number",number);r.putLong("since",since);r.putLong("until",until);
-        r.putDouble("metres",distance);r.putDouble("speed",velocity);r.putInt("blocked",blocked);
+        r.putDouble("metres",distance);r.putDouble("speed",velocity);r.putInt("blocked",blocked);r.putInt("obstructed",obstructed);
         r.putBoolean("bypass",road==bypass);r.putBoolean("planned",planned);
         r.putBoolean("retryAtFork",retryAtFork);r.putBoolean("retried",retried);
         r.putDouble("turnaround",turnaround);
@@ -551,6 +552,7 @@ final class Journey {
             f.rideState(7,run.phase==Phase.NOTICE||run.phase==Phase.BOARDING);
             f.rideState(9,(run.phase==Phase.PARKED||pickup)&&f.trunk.busy());
             f.rideState(10,run.phase==Phase.ROAD&&run.velocity<.001&&run.blocked>=35);
+            f.rideState(13,run.blocked>=35&&run.obstructed==0);
             if(f.destination().isEmpty()||run.phase!=Phase.ROAD||Ledger.now()%5==0){
                 boolean back=run.reverse&&!run.retryAtFork;
                 double goal=back?run.road.start(run.stop):run.road.end(run.stop);
@@ -691,7 +693,7 @@ final class Journey {
                     f.guard.reset();Gelik.cabin(f).headlights(true);
                 }else if(now()<until)return;
                 if(linked)calls.left();
-                distance=course.start(stop);blocked=0;reverse=false;velocity=0;
+                distance=course.start(stop);blocked=obstructed=0;reverse=false;velocity=0;
                 lastSignals=2;number++;
                 stage(Phase.ROAD,0);
                 if(f!=null){
@@ -752,19 +754,24 @@ final class Journey {
         var hull=new Course.Hull(nose);
         var p=w.players().stream().filter(e->!e.isPassenger()&&!e.isSpectator()&&
             hull.touches(e.getBoundingBox().inflate(.45))).findFirst().orElse(null);
-        if(blocked>12||!f.voice.blocked(f,p))Gelik.cabin(f).toot();
+        if(obstructed>12||!f.voice.blocked(f,p))Gelik.cabin(f).toot();
         for(var e:w.getEntitiesOfClass(Animal.class,hull.bounds.inflate(.3))){
+            // Naturalist birds can perch directly in the ruts on this map.
+            // Only a wild bird may respond. Let its own flight AI choose the path.
+            var type=e.getType().builtInRegistryHolder().key().location();
+            boolean bird=linked&&type.getNamespace().equals("naturalist")&&type.getPath().equals("bird");
+            if(!bird&&!type.getNamespace().equals("minecraft"))continue;
             if(e.isNoAi()||e.isPassenger()||e.isVehicle()||e.isLeashed()||e.hasCustomName()
                 ||e.isInLove()||e instanceof TamableAnimal tame&&tame.isTame()
                 ||e instanceof net.minecraft.world.entity.OwnableEntity own&&own.getOwnerUUID()!=null
                 ||e instanceof net.minecraft.world.entity.animal.horse.AbstractHorse horse&&horse.isTamed()
-                ||e.getTarget()!=null||!e.getType().builtInRegistryHolder().key().location().getNamespace().equals("minecraft")
+                ||e.getTarget()!=null
                 ||!hull.touches(e.getBoundingBox().inflate(.2)))continue;
             if(linked){
                 // Only request local paths in an already loaded neighbourhood.
                 var base=e.blockPosition();
                 if(!w.hasChunksAt(base.offset(-40,0,-40),base.offset(40,0,40)))continue;
-                if(stepAside(w,f,e))continue;
+                if(stepAside(w,f,e)||bird)continue;
             }
             var space=LandRandomPos.getPosAway(e,6,2,f.position());
             if(space!=null&&space.distanceToSqr(nose.pos())>10)e.getNavigation().moveTo(space.x,space.y,space.z,1.14);
@@ -810,7 +817,7 @@ final class Journey {
         return bypass.sweep(w,f,distance,end+extra)==CLEAR?bypass:null;
     }
     private void shift(Foma f,boolean back){
-        pullIn=-1;reverse=back;blocked=0;velocity=0;
+        pullIn=-1;reverse=back;brakeForRetry=false;blocked=obstructed=0;velocity=0;
         // Keep the blocked position on a retry. Once we really pass it, an
         // unrelated incident farther along the same road gets its own chance.
         if(back)turnaround=distance;
@@ -858,7 +865,7 @@ final class Journey {
     // Apply a low lateral impulse into clear space; never skip the next sweep,
     // move a player or damage a mob. Stop normally if there is nowhere to go.
     private void unpin(ServerLevel w,Foma f){
-        if(blocked!=1&&now()%10!=0)return;
+        if(obstructed!=1&&now()%10!=0)return;
         // A hostile next to a closed door can remain in the swept envelope
         // in BOTH directions, especially when it keeps tracking a passenger.
         // Leave named/tamed mobs, players and actual roadblocks alone.
@@ -866,7 +873,7 @@ final class Journey {
         for(var mob:w.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,hull.bounds.inflate(.28))){
             if(!Guard.roadsideMob(mob)||!hull.touches(mob.getBoundingBox().inflate(.10)))continue;
             f.guard.loseSight(mob);
-            if(!mob.onGround()||blocked<8||mob.getDeltaMovement().horizontalDistanceSqr()>.05)continue;
+            if(!mob.onGround()||obstructed<8||mob.getDeltaMovement().horizontalDistanceSqr()>.05)continue;
             var target=mob.getTarget();
             if(target!=null&&target!=f&&target.getVehicle()!=Gelik.cabin(f))continue;
             var at=f.relative(mob.position());
@@ -940,9 +947,14 @@ final class Journey {
         }
         // Check the original obstruction, not just the free road we've already
         // traversed backwards. Probe less often as the sweep gets longer.
-        if(reverse&&!retryAtFork&&!retried&&turnaround>=distance+1.6&&turnaround<distance+(linked?31:7)&&
-            now()%(turnaround-distance<13?12:30)==0&&forwardClear(w,f)){
-            retried=true;shift(f,false);return;
+        if(reverse&&!retryAtFork&&!retried&&!brakeForRetry&&turnaround>=distance+1.6&&
+            turnaround<distance+(linked?31:7)&&now()%(turnaround-distance<13?12:30)==0&&
+            forwardClear(w,f))brakeForRetry=true;
+        // Keep sweeping the rear during the stop. Recheck the open lane after
+        // braking, before changing gear, in case the same pedestrian steps back.
+        if(brakeForRetry&&velocity<.001){
+            brakeForRetry=false;
+            if(forwardClear(w,f)){retried=true;shift(f,false);return;}
         }
         if(!planned&&!reverse&&stop==0&&bypass!=null&&distance>=Course.FORK-1&&distance<=Course.FORK){
             var choice=chooseRoad(w,f);
@@ -963,7 +975,7 @@ final class Journey {
         if(road==bypass&&distance<Course.MERGE+road.second-course.second)limit=Math.min(limit,.19);
         if(f!=null&&f.life.snowstorm(w))limit*=.68;
         double decel=linked?.021:area().ice?.009:.013;
-        double wish=Math.min(limit,stopSpeed(remaining,linked?.014:area().ice?.0055:.007));
+        double wish=brakeForRetry?0:Math.min(limit,stopSpeed(remaining,linked?.014:area().ice?.0055:.007));
         double brakeDistance=velocity*velocity/(2*decel)+.8;
         Course.Risk obstacle=CLEAR;
         boolean loaded=Course.loaded(w,road.at(distance));
@@ -999,26 +1011,29 @@ final class Journey {
             if(risk!=CLEAR){speed=0;obstacle=risk;}
         }
         if(obstacle!=CLEAR&&speed<.001){
+            // The hazards reflect total delay. A person first seen once terrain
+            // arrives must get the full warning interval before we reverse.
             blocked=Math.min(400,blocked+1);
+            obstructed=obstacle==UNLOADED?0:Math.min(400,obstructed+1);
             if(f!=null&&obstacle==PERSON)unpin(w,f);
-            if(f!=null&&obstacle!=UNLOADED&&(blocked==12||blocked==110))horn(w,f);
+            if(f!=null&&(obstructed==12||obstructed==110))horn(w,f);
             // A late obstruction can appear after the fork. Back up along the actual
             // wheel tracks before considering a different lane, and only try it once.
             // A late chunk is not an obstruction. In particular, never
             // reverse half a kilometre while the passenger's view is loading.
-            if(blocked>=180&&!reverse&&obstacle!=UNLOADED){
+            if(obstructed>=180&&!reverse){
                 retryAtFork=!retried&&obstacle==OBJECT&&stop==0&&bypass!=null&&distance>Course.FORK&&
                     distance<Course.MERGE+road.second-course.second;
                 shift(f,true);return;
             }
             // A second obstruction behind us. A short forward recovery is
             // preferable to a permanent lock between two moving parties.
-            if(reverse&&blocked>=60&&now()%40==0&&forwardClear(w,f)){
+            if(reverse&&obstructed>=60&&now()%40==0&&forwardClear(w,f)){
                 retried=true;retryAtFork=false;shift(f,false);return;
             }
-        }else blocked=0;
+        }else blocked=obstructed=0;
         boolean braking=speed<velocity-.002||speed<.01||remaining<1.6;
-        if(f!=null&&!braked&&obstacle!=CLEAR&&velocity>.205&&speed<velocity-.008){
+        if(f!=null&&!braked&&obstacle!=CLEAR&&obstacle!=UNLOADED&&velocity>.205&&speed<velocity-.008){
             braked=true;f.voice.cue(f,"braking");
         }
         if(f!=null&&!rollingIn&&!reverse&&pullIn<0&&obstacle==CLEAR&&speed>.10&&

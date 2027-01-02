@@ -370,6 +370,7 @@ public final class CarCabin {
                 case CarInput.LEAVE->f.ridingAlong(seat)&&!f.inTransit()?"Отменить поездку и выйти":"Выйти из машины";
                 case CarInput.RIDE->"Пристегнуться и ехать до остановки";
                 default->{
+                    if(f.waitingForTerrain())yield "Ждём загрузки мира · 6 Выйти";
                     if(f.waitingOnRoad())yield "Путь занят. Можно выйти на обочину";
                     if(f.roadside()){
                         if(f.waitingForTrade()&&f.ridingAlong(seat))yield "Ждём покупателя у окна";

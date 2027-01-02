@@ -5,6 +5,8 @@ import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -381,7 +383,42 @@ final class Course {
             for(int i=0;i<4;i++)if(!wheel(p,i))return Risk.OBJECT;
             return Risk.CLEAR;
         }
-        Risk clearance(Point p){return test(p,MARGIN);}
+        // The server can simulate a section before a passenger has been sent it.
+        // Match ChunkMap.isChunkTracked: crossing into a pending chunk unpairs
+        // the driver or one piece of the car even though the seat is still held.
+        // Reuse a positive result only within this sweep, on this game tick.
+        private int sentMinX,sentMaxX=-1,sentMinZ,sentMaxZ=-1;
+        private boolean sent(Point p){
+            if(driver==null)return true;
+            var car=Gelik.cabin(driver);
+            if(car==null||!car.isVehicle())return true;
+            // All eight tracked origins, including the tailgate pivot, are
+            // within 2.44 m. Include a small margin for steering and float poses.
+            int minX=Mth.floor(p.x-2.6)>>4,maxX=Mth.floor(p.x+2.6)>>4;
+            int minZ=Mth.floor(p.z-2.6)>>4,maxZ=Mth.floor(p.z+2.6)>>4;
+            if(sentMinX<=minX&&maxX<=sentMaxX&&sentMinZ<=minZ&&maxZ<=sentMaxZ)return true;
+            for(var rider:car.getPassengers()){
+                if(!(rider instanceof ServerPlayer player)||player.hasDisconnected())continue;
+                var view=player.getChunkTrackingView();
+                var sender=player.connection.chunkSender;
+                // The renderer also needs the neighbouring columns for light
+                // and face culling. A lone delivered chunk can keep a passenger
+                // mounted while the windshield and even the car render as sky.
+                // Include one more visible strip beyond the glass. Never request
+                // tickets or require columns outside the rider's tracking view.
+                for(int x=minX-2;x<=maxX+2;x++)for(int z=minZ-2;z<=maxZ+2;z++){
+                    if(!view.contains(x,z)){
+                        if(x>=minX&&x<=maxX&&z>=minZ&&z<=maxZ)return false;
+                        continue;
+                    }
+                    if(sender.isPending(ChunkPos.asLong(x,z)))return false;
+                    if(x>=minX-1&&x<=maxX+1&&z>=minZ-1&&z<=maxZ+1&&!world.hasChunk(x,z))return false;
+                }
+            }
+            sentMinX=minX;sentMaxX=maxX;sentMinZ=minZ;sentMaxZ=maxZ;
+            return true;
+        }
+        Risk clearance(Point p){return sent(p)?test(p,MARGIN):Risk.UNLOADED;}
         private Risk test(Point p,double margin){
             if(!loaded(world,p))return Risk.UNLOADED;
             Hull hull=new Hull(p,margin);

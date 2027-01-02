@@ -209,6 +209,7 @@ public final class Foma extends PathfinderMob {
     public boolean departing(){return (entityData.get(TRIP)&128)!=0;}
     public boolean waitingForTrade(){return (entityData.get(TRIP)&512)!=0;}
     public boolean waitingOnRoad(){return travelling()&&(entityData.get(TRIP)&1024)!=0;}
+    public boolean waitingForTerrain(){return waitingOnRoad()&&(entityData.get(TRIP)&8192)!=0;}
     public boolean returnedToStop(){return (entityData.get(TRIP)&4096)!=0;}
     public boolean changingSeats(){return (entityData.get(TRIP)&2048)!=0;}
     public boolean whiteout(){return (entityData.get(TRIP)&256)!=0;}
