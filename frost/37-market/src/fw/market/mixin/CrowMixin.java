@@ -17,4 +17,8 @@ abstract class CrowMixin {
             ci.cancel();
         }
     }
+    @Inject(method="tryTrade",at=@At(value="INVOKE",target="Lgroundwork/CrowHoarder;peck()V"))
+    private void market$found(ServerPlayer player,CallbackInfo ci){
+        fw.market.Settlement.barter(player);
+    }
 }

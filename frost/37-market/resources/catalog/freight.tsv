@@ -1,0 +1,8 @@
+# Прямой рейс мастерских. Одна отправка на человека за смену.
+# отправитель  получатель  обычное сырьё  количество  плата тому, кто доставит груз
+grinch crow minecraft:paper 12 1
+crow grinch minecraft:ink_sac 3 1
+sable beaver minecraft:string 10 1
+beaver sable create:iron_sheet 5 1
+yeti walrus minecraft:charcoal 4 1
+walrus yeti minecraft:cooked_cod 3 1

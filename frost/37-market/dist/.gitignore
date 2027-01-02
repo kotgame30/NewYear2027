@@ -1,0 +1,5 @@
+# Only the standalone build of this module belongs here.
+*
+!.gitignore
+!FrostMarket.jar
+!FrostMarket.jar.sha256

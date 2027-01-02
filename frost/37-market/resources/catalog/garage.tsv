@@ -1,0 +1,9 @@
+# Version 1. Only a trusted, exact appraisal. No tag fallback or conversion from points.
+# key	grade	points	portion	wear	supply	sell	redeem	publicCost	sellPortions
+minecraft:diamond	редкая	3	1	0	false	1	4	7	1
+minecraft:emerald	необычная	2	4	0	false	1	2	4	2
+minecraft:iron_ingot	необычная	2	8	0	false	1	2	4	2
+minecraft:gold_ingot	необычная	2	8	0	false	1	3	5	2
+create:precision_mechanism	редкая	3	1	0	false	0	4	7	1
+frostbases:servo	редкая	3	2	0	false	0	4	7	1
+minecraft:bread	обычная	1	8	0	true	0	1	2	1
