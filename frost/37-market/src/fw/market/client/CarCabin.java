@@ -48,6 +48,18 @@ public final class CarCabin {
         var before=fitted.remove(root);
         if(before!=null){root.pose().set(before.pose());root.normal().set(before.normal());}
     }
+    // A nameplate at arm's length spans the windscreen. Only hide it for
+    // occupants looking through their own eyes inside this particular cabin.
+    @SubscribeEvent(priority=EventPriority.LOWEST)
+    public static void cabinName(RenderNameTagEvent event){
+        if(!(event.getEntity() instanceof net.minecraft.world.entity.player.Player other)||
+            !(other.getVehicle() instanceof Gelik car))return;
+        var mc=Minecraft.getInstance();
+        if(mc.options.getCameraType().isFirstPerson()&&mc.getCameraEntity()==mc.player&&
+            seated(mc)==car&&car.seat(other)>=0)
+            event.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
     private static Gelik prompted;
     private static boolean lastCall;
     // Consumed synchronously by the single world renderer. The portrait does not draw a car.

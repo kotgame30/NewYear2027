@@ -251,6 +251,9 @@ public final class Gelik extends Entity {
     private static int side(int slot){return (slot&1)==0?-1:1;}
     private static double pivotZ(int slot){return slot<2?-.873:.095;}
     private static double seatZ(int slot){return slot<2?-.269:.688;}
+    private static Vec3 seatLocal(int slot){
+        return new Vec3(side(slot)*.405,slot<2?.031:.06,seatZ(slot));
+    }
     private static Vec3 hinge(int slot){return new Vec3(.896*side(slot),0,pivotZ(slot));}
     private static double angle(int slot,double fraction){return side(slot)*(slot<2?68:62)*fraction;}
     private static Vec3 turn(Vec3 v,double angle){return v.yRot((float)(angle*Mth.DEG_TO_RAD));}
@@ -567,8 +570,11 @@ public final class Gelik extends Entity {
         boarding=p.getId();
         entityData.set(SEATS.get(slot),boarding);
         try{
-            p.setYRot(Mth.wrapDegrees(180f-owner.angle()));
-            p.setXRot(slot==0?19f:slot==1?7f:4f);
+            // The rear doors face the backs of the front seats. When boarding,
+            // look through the gap between them once, then leave free look alone.
+            float glance=slot==3?-26f:slot==2?22f:0f;
+            p.setYRot(Mth.wrapDegrees(180f-owner.angle()+glance));
+            p.setXRot(slot==0?19f:slot==1?7f:1f);
             // NeoForge still posts canMountEntity. Explicit seat checks let the player
             // move to another door without the generic 60-tick remount lock.
             if(!canAddPassenger(p)||!p.startRiding(this,true)){
@@ -588,7 +594,7 @@ public final class Gelik extends Entity {
     @Override protected void positionRider(Entity passenger,Entity.MoveFunction move){
         int i=seat(passenger);
         if(owner==null||i<0||!hasPassenger(passenger))return;
-        var local=new Vec3(side(i)*.405,i<2?.031:.06,seatZ(i));
+        var local=seatLocal(i);
         float heading=owner.angle();
         Vec3 feet=worldSpace(local);
         boolean moving=level().isClientSide&&owner.travelling();
@@ -679,9 +685,13 @@ public final class Gelik extends Entity {
     public int instrument(Player p){
         int i=seat(p);
         if(i<0||owner==null)return 0;
-        Vec3 a=carSpace(p.getEyePosition());
-        Vec3 b=a.add(turn(p.getLookAngle(),-owner.angle()).scale(1.7));
-        if(i>0&&owner.travelling()&&new AABB(-.76,1.04,-.60,-.12,1.97,.12).clip(a,b).isPresent())
+        // Use the same seat and heading as the eye. Mixing a smoothed passenger
+        // with the last server transform could turn a click on the windscreen
+        // into one on the driver's shoulder when braking or rounding a bend.
+        Vec3 a=seatLocal(i).add(0,p.getEyeHeight(),0);
+        float heading=level().isClientSide&&owner.travelling()?owner.heading(1):owner.angle();
+        Vec3 b=a.add(turn(p.getLookAngle(),-heading).scale(1.7));
+        if(i>0&&owner.travelling()&&new AABB(-.72,1.04,-.45,-.20,1.87,-.06).clip(a,b).isPresent())
             return CarInput.TALK;
         if(i==0){
             if(new AABB(-.59,1.10,-.75,-.26,1.42,-.526).clip(a,b).isPresent())return CarInput.HORN;
