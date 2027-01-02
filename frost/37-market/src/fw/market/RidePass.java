@@ -57,12 +57,12 @@ final class RidePass {
     void makeRoom(Gelik car){
         if(deciding(car))return;
         for(var rider:List.copyOf(car.getPassengers()))
-            if(car.seat(rider)>0&&!accepted(rider,car)){rider.stopRiding();return;}
+            if(car.seat(rider)>0&&!accepted(rider,car)){car.disembark(rider);return;}
     }
     void unloadOthers(){
         var car=Gelik.cabin(f);
         if(car!=null)for(var rider:List.copyOf(car.getPassengers()))
-            if(!accepted(rider,car))rider.stopRiding();
+            if(!accepted(rider,car))car.disembark(rider);
     }
     boolean booked(){return !seats.isEmpty();}
     boolean waiting(){return booked()&&Ledger.now()-asked>=40;}

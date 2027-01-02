@@ -121,7 +121,17 @@ public final class Gelik extends Entity {
         if(car!=null)car.ejectPassengers();
     }
     static void eject(Foma f,ServerPlayer player){
-        if(player.isPassenger()&&player.getVehicle()==cabin(f))player.stopRiding();
+        var car=cabin(f);
+        if(car!=null)car.disembark(player);
+    }
+    // The safe landing is chosen by vanilla *after* removePassenger.
+    // A look packet can follow the cab button in the very same tick. Validate
+    // it against the actual landing, never against the former seat inside the car.
+    void disembark(Entity rider){
+        if(rider.getVehicle()!=this)return;
+        rider.stopRiding();
+        if(!rider.isPassenger()&&rider instanceof ServerPlayer p&&p.connection!=null)
+            p.connection.resetPosition();
     }
     static boolean occupied(Foma f){
         var car=cabin(f);
@@ -168,7 +178,7 @@ public final class Gelik extends Entity {
     }
     static void vacateDriver(Foma f){
         var car=cabin(f);
-        if(car!=null)for(var rider:List.copyOf(car.getPassengers()))if(car.seat(rider)==0)rider.stopRiding();
+        if(car!=null)for(var rider:List.copyOf(car.getPassengers()))if(car.seat(rider)==0)car.disembark(rider);
     }
     static void invitePassenger(Foma f){invitePassenger(f,true);}
     static boolean invitePassenger(Foma f,boolean urgent){
@@ -684,7 +694,7 @@ public final class Gelik extends Entity {
 
     void control(ServerPlayer p,int action){
         if(p.getVehicle()!=this)return;
-        if(action==CarInput.LEAVE){p.stopRiding();return;}
+        if(action==CarInput.LEAVE){disembark(p);return;}
         if(owner==null||owner!=Foma.live||!Market.ready(p)||Page.busy(p))return;
         int slot=seat(p);
         if(slot<0)return;
